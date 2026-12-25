@@ -42,8 +42,8 @@ The heat spreads around the ring. After four time units every cell is within 0.0
 
 The same lattice holds the cells of a cellular automaton in computer science. In rule 90 of Wolfram a cell becomes
 live when exactly one of its two neighbours is live, and a single live cell grows into the Sierpinski triangle. An
-`UpdateLaw` with `neighborhood=` is a local rule: it reads the neighbours of every cell, and an update law makes the
-system step in discrete time.
+`update` with a `neighborhood` is a local rule: it reads the neighbours of every cell, and an update makes the system
+step in discrete time.
 
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
@@ -185,8 +185,8 @@ largest degree, the largest number of edges at a node.
 **How it combines.** An element with `space=` sits on its nodes, with `on='edges'` on its edges, and with
 `on='hyperedges'` on its hyperedges, links of more than two nodes. The dict `layers` adds named relations over the same
 nodes, such as the colleagues of each person at work, which `Neighborhood('adjacency', {'layer': 'work'})` reads by
-its label and an interaction runs along with `along='edges', along_params={'layer': 'work'}`. An `UpdateLaw` whose
-target is a kind of request, such as `'add-edge'`, adds and removes edges during a run.
+its label and an interaction runs along with `along='edges', along_params={'layer': 'work'}`. A jump that
+changes a count, such as `{edge(s.i, s.j): 1}`, adds and removes edges during a run.
 
 **Limits and errors.** The nodes are fixed for a run, and a node has no position of its own beyond the layout of the
 graph. Every layer holds the nodes of the graph, and `prepare` raises a `ValidationError` for a layer with other
@@ -514,9 +514,9 @@ The 80 sites have a periodic position axis, from the ring of the lattice, and a 
 `Element` on the space holds one density per site, and its laws read `coordinate('v')`, the velocity of the site,
 for streaming. Moments such as the density at each position, `moment(u, 0, axes=('v',))`, reduce over the class axes.
 
-**How it combines.** The usual partners are an `Element` on the space with the finite-volume discretization, a rate law
-of a divergence, `RateLaw(u, -divergence(flux))`, for streaming and forces, and a rate law for collisions. A phase space
-whose class axes are frequencies that sum to at most one, as in the [trimorphic multilevel
+**How it combines.** The usual partners are an `Element` on the space with the finite-volume discretization, a rate of a
+divergence, `DynamicLaw(target=u, rate=-divergence(flux))`, for streaming and forces, and a rate for collisions. A phase
+space whose class axes are frequencies that sum to at most one, as in the [trimorphic multilevel
 selection](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/cooperation/plot_trimorphic_multilevel_selection.py)
 of the gallery, cuts the cells along its slanted face.
 
@@ -655,7 +655,7 @@ table of the neighbour of every site at every offset, following its boundary, an
 offset.
 
 **How it combines.** It fills the same places as the kind `'radius'` on a lattice: a local rule
-`UpdateLaw(..., neighborhood=...)` and the `neighbors` reduction on a `LatticeSpace`.
+`DynamicLaw(update=..., update_params={'neighborhood': ...})` and the `neighbors` reduction on a `LatticeSpace`.
 
 **Limits and errors.** Every offset has the number of dimensions of the lattice, and `prepare` raises a
 `ValidationError` for offsets of different lengths.

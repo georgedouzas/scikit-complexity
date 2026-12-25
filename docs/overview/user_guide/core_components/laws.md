@@ -9,9 +9,10 @@ compares every law class and holds its fact sheet.
 
 ## Updates of a whole array
 
-An `UpdateLaw` with `arrays=True`, `UpdateLaw(state, f, arrays=True)`, takes a NumPy function of the whole array. It
-hands the array of the state to the function at every step and stores the array it returns. Without `arrays`, a
-function value is `f(t, values)` and gives the next value of one state. Here a sandpile of 5 by 5 sites receives one grain at a random site per step.
+An update with `'arrays': True`, `DynamicLaw(target=state, update=f, update_params={'arrays': True})`, takes a NumPy
+function of the whole array. It hands the array of the state to the function at every step and stores the array it
+returns. Without `arrays`, a function value is `f(t, values)` and gives the next value of one state. Here a sandpile of
+5 by 5 sites receives one grain at a random site per step.
 
 ```python
 from skcomplex.components.elements import Element
@@ -1015,7 +1016,8 @@ After twelve months the balance is 1061.68, which is `1000 * 1.005^12`.
 **How the engine runs it.** The law needs discrete time. `IterationSolver` computes every update from the states at
 the start of the step, so the order of the laws does not matter. With `order`, the members of a group update one after
 the other, and with `phase`, the law runs in a phase of the step. With `neighborhood`, the law is a local rule of the
-cells of a lattice or a network, such as `UpdateLaw(s.target.alive, life, neighborhood=MOORE)` for the Game of Life,
+cells of a lattice or a network, such as
+`DynamicLaw(target=s.target.alive, update=life, update_params={'neighborhood': MOORE})` for the Game of Life,
 which the lattice solver runs with lookup tables and fused loops.
 
 **How it combines.** A state takes one update law, unless each of its laws says how it combines: an `increment` law

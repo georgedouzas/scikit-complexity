@@ -3,14 +3,14 @@
 This page builds stocks that change only through flows, as in system dynamics, checks that what flows is conserved, and
 finds the feedback loops that drive them. A stock is an amount that accumulates, such as the people of a town or the
 water in a bath, and a flow is a rate at which an amount enters or leaves a stock. In the library a stock is a value
-tagged with a quantity, such as `Annotated[float, Quantity('people')]`, and a flow is one rate law whose target maps
-each stock to the sign of its change, such as `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`.
+tagged with a quantity, such as `Annotated[float, Quantity('people')]`, and a flow is one law whose target maps each
+stock to the sign of its change, such as `DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths')`.
 
 ## Stocks and their flows
 
 This section builds a population whose only changes are births and deaths. An
 [`Interaction`](../core_components/interactions.md#interaction) returns one
-[`RateLaw`](../core_components/laws.md#ratelaw) per flow, whose target maps each stock to the sign of its change and
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) per flow, whose target maps each stock to the sign of its change and
 whose label names the flow. A flow from outside the system only enters a stock, and a flow out of it only leaves one.
 The population is an [`Element`](../core_components/elements.md#element) with ten people of the quantity `people`, and
 the interaction holds a birth rate of 3 percent a year and a death rate of 1 percent. The birth rate falls to zero
@@ -59,9 +59,9 @@ trajectory = crowd.set_params(observables=observed).prepare().simulate(horizon=n
 round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajectory.get_values('crowd.deaths')[-1]), 3)
 ```
 
-After ten years the births run at 0.366 people a year and the deaths at 0.122. A flow between two stocks maps both,
-such as `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`. The trajectory records every flow `f` under its
-label, after the element of its stocks, such as `crowd.births`, or after the interaction when its stocks belong to
+After ten years the births run at 0.366 people a year and the deaths at 0.122. A flow between two stocks maps both, such
+as `DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths')`. The trajectory records every flow `f` under
+its label, after the element of its stocks, such as `crowd.births`, or after the interaction when its stocks belong to
 several elements. The gallery shares an interaction that takes the flows as a table, the [flow
 interaction][flowinteraction] of its general realizations.
 
@@ -163,10 +163,10 @@ This section moves money and claims between agents so that the totals stay const
 move conserved quantities between each other inside rules. `transfer(source, sink, amount, state)` moves an amount
 between two agents at once. A negative holding is an amount owed, and the total holdings stay constant. Here three
 traders, an [`Element`](../core_components/elements.md#element) with `n_members=3`, each hold 10 units of cash, and at
-every step each one lends a unit to the first trader in exchange for a claim, through a rule, an
-[`UpdateLaw`](../core_components/laws.md#updatelaw) whose value is a function. A run checks that an expression keeps
-its first value with the parameter `invariants={name: tolerance}` of the system, where the name is an observable of
-the run, here the total net worth.
+every step each one lends a unit to the first trader in exchange for a claim, through a rule, the `update` of a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose value is a function. A run checks that an expression keeps
+its first value with the parameter `invariants={name: tolerance}` of the system, where the name is an observable of the
+run, here the total net worth.
 
 ```python
 from typing import Annotated
@@ -302,9 +302,9 @@ Time in the module runs from zero, and `Time` in the file becomes `t + START`. T
   one interaction of the flows, labelled `flows`, whose laws follow the table `FLOWS` of the module. A flow
   variable of one stock is a flow with the environment, with only the stock it enters or leaves. The trajectory
   reports each flow as `<element>.<flow>`.
-- The rest of the net rate of a stock is a [`RateLaw`](../core_components/laws.md#ratelaw) of an interaction.
-  When it has the form `(goal - stock) / time` or `(goal - stock) * rate`, its rate is `(goal - stock) / time` of a
-  goal function and a time function.
+- The rest of the net rate of a stock is the `rate` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) of an
+  interaction. When it has the form `(goal - stock) / time` or `(goal - stock) * rate`, its rate is
+  `(goal - stock) / time` of a goal function and a time function.
 - An auxiliary is a private function `_name(s, t)` of the module that the laws call, and an `Observable` under its
   snake-case name. The observable reads the element, and the trajectory records it under the element, such as
   `people.doubling_share`.

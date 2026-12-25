@@ -46,9 +46,9 @@ type Fired = tuple[int, int, Mapping[str, object] | None, Array | None]
 class _TopologyRequest:
     """The kind and the settings of a change of a network that a law requests.
 
-    The engine builds it from `request` and `request_params` of an update law or a jump law, such as `UpdateLaw(None,
-    0.1, request='rewire', request_params={'keep': 'target'})`, and the topology kernel reads it. `UpdateLaw` lists the
-    meaning of every setting and `REQUEST_PARAMS` their defaults.
+    The engine builds it from the `request` and `request_params` that a jump of a `DynamicLaw` lowers to, such as the
+    rewiring `{edge(s.source, s.target): -1, edge(s.source, s.j): 1}`, and the topology kernel reads it.
+    `REQUEST_PARAMS` holds the defaults of every setting.
     """
 
     kind: str
@@ -977,7 +977,7 @@ class TopologyKernel(BaseKernel):
             change(item, node, t, x, p, rng=rng)
             if request.further:
                 self._join_further(item, node, t, x, p, rng=rng)
-        elif kind == 'add-edge' and item.rows == 'single':
+        elif kind == 'add-edge' and (item.rows == 'single' or (request.one and request.candidates > 1)):
             self._join_pairs(item, t, x, p, rng=rng)
         elif kind == 'add-edge' and item.rows == 'edge':
             self._join(item, self._get_kept(item, row, p), t, x, p, rng=rng)

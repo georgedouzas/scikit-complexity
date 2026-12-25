@@ -151,38 +151,29 @@ After one unit of time the three cities hold 41.3, 36.4, and 12.3, since the wid
 flow of the second. `on='hyperedges'` puts one member on every hyperedge of a network, which an interaction with
 `along='hyperedges'` reads as `s.hyperedge`, beside the members `s.member` and `s.others` of the hyperedge.
 
-**Groups that grow.** A group has no capacity to give. When rules or topology requests add members, the engine
+**Groups that grow.** A group has no capacity to give. When rules or jumps add members, the engine
 doubles the rows of the group as a Python list grows and goes on from the step where the group filled, so a network
 may start with one node and the trajectory holds one unbroken run. Here a network grows to 500 nodes by preferential
 attachment, each new node linking to a node drawn by its degree plus one.
 
 ```python continuation
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import neighbors
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge
 
 
-def degree(node):
-    return neighbors(1) + 1
-
-
-class Attach(Interaction):
-    def __init__(self, label, *, among: Role = 'nodes', along=None, along_params=None):
-        super().__init__(label, among=among, along=along, along_params=along_params)
-
-    def _prepare(self, s):
-        super()._prepare(s)
-        self.laws_ = [
-            UpdateLaw(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True, 'toward': degree})
-        ]
+def attach(s):
+    jump = {'probability': 1.0, 'change': {edge(s.created, s.j): 1}, 'weight': s.j.degree + 1}
+    return [DynamicLaw(jumps={'attach': jump})]
 
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
-web = System(elements=[nodes], interactions=[Attach('attach')], random_state=0).prepare()
+growth = Interaction('attach', roles={'created': 'nodes'}, along='pairs', laws=attach)
+web = System(elements=[nodes], interactions=[growth], random_state=0).prepare()
 grown = web.simulate(horizon=499).get_network(-1).get_graph()
 grown.number_of_nodes(), max(degree for _, degree in grown.degree())
 ```
 
-The network holds 500 nodes, and its largest hub has 27 links, far more than a network whose new nodes link uniformly
+The network holds 500 nodes, and its largest hub has 24 links, far more than a network whose new nodes link uniformly
 would give.
 
 See its [fact sheet](../../../components/elements.md#element)
@@ -190,10 +181,10 @@ and its [API entry][skcomplex.components.elements.Element].
 
 ## Quantity
 
-A `Quantity` says what a value holds, such as money, water, or energy. It is written in `Annotated` beside the
-allowed values of the value. The total of a quantity changes only through flows in and out of the system, so the
-conservation monitor checks the total at every frame, and a plain rate law that changes the value is rejected. A flow
-is a labelled `RateLaw` whose target maps each value to the sign of its change, and a flow out of the system names
+A `Quantity` says what a value holds, such as money, water, or energy. It is written in `Annotated` beside the allowed
+values of the value. The total of a quantity changes only through flows in and out of the system, so the conservation
+monitor checks the total at every frame, and a plain rate law that changes the value is rejected. A flow is a labelled
+`DynamicLaw` with a `rate` whose target maps each value to the sign of its change, and a flow out of the system names
 only the value it leaves. Here a tank drains into the ground, and the monitor follows the water that is left.
 
 ```python

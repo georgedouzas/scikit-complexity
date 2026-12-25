@@ -5,7 +5,7 @@ elements it binds and sets the laws that change them. Many processes share one m
 transfer: you pick the law that does what you need, bind the interaction to your elements, and write the expressions
 that make it your process. Here a stock of 8 units decays at the rate 0.5, through an
 [`Interaction`](../core_components/interactions.md#interaction) whose
-[`RateLaw`](../core_components/laws.md#ratelaw) gives the value `x` its rate.
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) gives the value `x` its `rate`.
 
 ```python
 from skcomplex.components.elements import Element
@@ -28,32 +28,32 @@ installed with the library, so you copy a recipe into your project to use it. Fi
 below, then follow the link to its subsection.
 
 - Change a state continuously by a rate, towards a goal, or with noise:
-  [`RateLaw`](../core_components/laws.md#ratelaw) and [`NoiseLaw`](../core_components/laws.md#noiselaw), in
+  the `rate` and the `noise` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw), in
   [Rates and relaxation](#rates-and-relaxation).
-- Move states down a potential, or write the mechanics of a Lagrangian or a Hamiltonian: rate laws of the derivatives
-  that Sage takes, in [Gradients and mechanics](#gradients-and-mechanics).
-- Evolve a metric by the Einstein equations, or move a particle along its geodesics: rate laws of the second derivative,
-  in [Curved spacetimes](#curved-spacetimes).
+- Move states down a potential, or write the mechanics of a Lagrangian or a Hamiltonian: rates of the derivatives that
+  Sage takes, in [Gradients and mechanics](#gradients-and-mechanics).
+- Evolve a metric by the Einstein equations, or move a particle along its geodesics: rates of the second derivative, in
+  [Curved spacetimes](#curved-spacetimes).
 - Conserve, carry, or spread a quantity over a field: the rate `-divergence(flux)` on a finite-volume field, in
   [Conservation laws](#conservation-laws).
-- Update a state in steps, search by trial and error, or run a cellular automaton: an
-  [`UpdateLaw`](../core_components/laws.md#updatelaw), with a neighbourhood for an automaton, in
+- Update a state in steps, search by trial and error, or run a cellular automaton: the
+  `update` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw), with a neighbourhood for an automaton, in
   [Discrete time](#discrete-time).
 - Couple members over the whole group or over close pairs: the kinds `'sum'` and `'count'` of `reduction`, and the
   binding `within=Neighborhood('radius', {'radius': r})`, in [Coupling over a structure](#coupling-over-a-structure).
 - Move particles through a viscous fluid by the forces, torques, and active slip of all of them: a recipe
   of physics, in [Coupling over a structure](#coupling-over-a-structure).
-- Fire random events: a [`JumpLaw`](../core_components/laws.md#jumplaw), in [Jumps](#jumps).
-- Move a member between discrete values, such as susceptible and infected: an update law with a random draw or a jump
-  law, in [Transitions between values](#transitions-between-values).
-- Reset states when a condition crosses zero, or at chosen times: an [`EventLaw`](../core_components/laws.md#eventlaw),
-  in [Crossings and impulses](#crossings-and-impulses).
-- Sample configurations by Monte Carlo: an [`ObjectiveLaw`](../core_components/laws.md#objectivelaw) moved by a
-  [`MetropolisSolver`](../core_components/laws.md#objectivelaw), in [Monte Carlo sampling](#monte-carlo-sampling).
-- Set a state from the time or the random stream of the step: an update law whose value is a function, in
+- Fire random events: the `jumps` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw), in [Jumps](#jumps).
+- Move a member between discrete values, such as susceptible and infected: an update with a random draw or a jump, in
+  [Transitions between values](#transitions-between-values).
+- Reset states when a condition crosses zero, or at chosen times: the `events` of a
+  [`DynamicLaw`](../core_components/laws.md#dynamiclaw), in [Crossings and impulses](#crossings-and-impulses).
+- Sample configurations by Monte Carlo: the `objective` of a [`StaticLaw`](../core_components/laws.md#staticlaw) moved
+  by a `MetropolisSolver`, in [Monte Carlo sampling](#monte-carlo-sampling).
+- Set a state from the time or the random stream of the step: an update whose value is a function, in
   [Updates that read the step](#updates-that-read-the-step).
 - Write an operation as symbolic laws or as agent rules: in [Agent and symbolic forms](#agent-and-symbolic-forms).
-- Learn from payoffs: an update law of a score, in [Learning](#learning).
+- Learn from payoffs: an update of a score, in [Learning](#learning).
 - Move amounts between stocks, form groups, or rewire a network: rate laws whose targets map stocks to signs, the
   binding `along='partition', along_params={'size': k}`, and update laws whose target is the kind of a change of a
   network, in [Agents, groups, and exchange](#agents-groups-and-exchange).
@@ -81,8 +81,8 @@ write, and the expressions you give.
   `-s.k * s.target.x`.
 - `params` holds the model parameters, such as `{'k': 0.5}`, which the expressions read as `s.k` and `set_params`
   changes as `<label>__k`.
-- A variant is a string, such as `kind='count'` of `reduction` or `rule='totalistic'` of an `UpdateLaw`, and its
-  settings go into a dict, such as `along_params={'size': 3}`.
+- A variant is a string, such as `kind='count'` of `reduction` or `rule='totalistic'` of an update, and its settings
+  go into a dict, such as `along_params={'size': 3}` or `update_params={'rule': 'totalistic'}`.
 
 ## What enters the core
 
@@ -178,12 +178,12 @@ This section writes differential equations, with or without noise, from rates, p
 
 ### Rates and relaxation
 
-Here you add a rate to a state, as the decay at the top of this page does, or pull a state towards a goal, with a
-`RateLaw`.
+Here you add a rate to a state, as the decay at the top of this page does, or pull a state towards a goal, with the
+`rate` of a `DynamicLaw`.
 
-`RateLaw(x, rate)` adds the rate to the state `x`, and `RateLaw(x.diff(s.t, k), rate)` to its derivative of order `k`.
-`NoiseLaw(x, amplitude)` adds the noise `amplitude dW`. The expressions read the entries of `params` as `s.<name>`, so
-one interaction holds the parameters of all its laws once.
+`DynamicLaw(target=x, rate=r)` adds the rate `r` to the state `x`, and `DynamicLaw(target=x.diff(s.t, k), rate=r)` to
+its derivative of order `k`. `DynamicLaw(target=x, noise=a)` adds the noise `a dW`. The expressions read the entries of
+`params` as `s.<name>`, so one interaction holds the parameters of all its laws once.
 
 ```python
 from skcomplex.components.elements import Element
@@ -329,9 +329,9 @@ three velocity Verlet steps. It first splits the states into two blocks whose ra
 the energy bounded over long runs.
 
 A Lagrangian gives the equation of motion of a coordinate `q` as `d/dt (dL/dq') = dL/dq`. Sage takes the derivatives in
-symbols for the coordinate, its velocity, and its acceleration, and a
-[`ConstraintLaw`](../core_components/laws.md#constraintlaw) states the equation. Here the pendulum above swings again
-from the Lagrangian `q'^2 / 2 + cos q`.
+symbols for the coordinate, its velocity, and its acceleration, and the `constraint` of a
+[`StaticLaw`](../core_components/laws.md#staticlaw) states the equation. Here the pendulum above swings again from the
+Lagrangian `q'^2 / 2 + cos q`.
 
 ```python continuation
 from sage.all__sagemath_symbolics import cos, var
@@ -467,9 +467,9 @@ The total stays 50.0 under each of the three rates.
 
 ## Discrete time
 
-This section updates states in steps, as maps, searches, cellular automata, and cascades. An
-[`UpdateLaw`](../core_components/laws.md#updatelaw) sets the next value of a state from the current one, and a system of
-next values steps once per unit of time. Here it is the logistic map `x(t+1) = 3 x (1 - x)`.
+This section updates states in steps, as maps, searches, cellular automata, and cascades. The `update` of a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) sets the next value of a state from the current one, and a system
+of next values steps once per unit of time. Here it is the logistic map `x(t+1) = 3 x (1 - x)`.
 
 ```python
 from skcomplex.components.elements import Element
@@ -513,7 +513,7 @@ The quote rises from 1.0 to 1.5 and to 2.0, where the signal `2 - x` vanishes, a
 `x (1 + step sign(signal))` kept within `[lower, upper]`. The gallery script of the [shops][shops] names this search
 `PriceAdjustmentInteraction`, with an additive stepping and a schedule that walks the agents.
 
-A cellular automaton updates each cell from the cells around it by a fixed rule. An `UpdateLaw` with a `neighborhood`
+A cellular automaton updates each cell from the cells around it by a fixed rule. An `update` with a `neighborhood`
 runs one, and here its [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` takes the two
 nearest cells. The cells are an element on a row of five sites.
 
@@ -542,10 +542,10 @@ system.simulate(horizon=np.arange(2.0)).states[-1].tolist()
 The rule turns on a cell whose neighbourhood holds exactly one live cell. The single live cell in the middle gives
 `[0.0, 1.0, 0.0, 1.0, 0.0]` after one step.
 
-`UpdateLaw(target, rule, neighborhood=...)` runs a cellular automaton from a rule table, a totalistic rule, or a
-function of the ordered neighbourhood, as [Lattice systems](lattice_systems.md) shows.
+`DynamicLaw(target=target, update=rule, update_params={'neighborhood': ...})` runs a cellular automaton from a rule
+table, a totalistic rule, or a function of the ordered neighbourhood, as [Lattice systems](lattice_systems.md) shows.
 
-A cascade, which relaxes every member at or above a threshold until none is left, is an `UpdateLaw` whose value is
+A cascade, which relaxes every member at or above a threshold until none is left, is an `update` whose value is
 the operator [`relax`](../core_components/laws.md#relax) of the core, in
 [Cascades](lattice_systems.md#cascades). The gallery names the cascade of a [sandpile][sandpile]
 `TopplingInteraction`.
@@ -661,8 +661,8 @@ This section changes states by discrete, often random, events.
 
 ### Jumps
 
-A [`JumpLaw`](../core_components/laws.md#jumplaw) fires random events that change states by fixed amounts, here
-arrivals to a queue at the rate 2.
+A jump of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) fires random events that change states by fixed
+amounts, here arrivals to a queue at the rate 2.
 
 ```python
 import numpy as np
@@ -684,9 +684,9 @@ all(count == round(count) for count in counts)
 
 Every recorded length of the queue is a whole number.
 
-`JumpLaw(rate, changes)` fires events at a rate that change states by signed amounts, and `JumpLaw(waiting=...,
-reset=...)` fires them after drawn waiting times. A system of jump laws is a jump process, which Gillespie's method
-runs.
+A jump `{'frequency': rate, 'change': changes}` fires events at a rate that change states by signed amounts, and a jump
+`{'waiting': ..., 'reset': ...}` fires them after drawn waiting times. A system of jumps is a jump process, which
+Gillespie's method runs.
 
 A reaction between species at a product propensity is a recipe on these jumps and on rates, the
 [`ReactionInteraction`][reaction] of the gallery.
@@ -754,8 +754,9 @@ More than three in ten sites are infected at the time 10. The epidemics of the
 
 ### Crossings and impulses
 
-An [`EventLaw`](../core_components/laws.md#eventlaw) acts when a guard crosses zero, or at chosen times with a guard of
-the time. The example wraps a clock back to zero each time it reaches 1, and kicks it forward once at the time 1.5.
+An event of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) acts when a guard crosses zero, or at chosen times
+with a guard of the time. The example wraps a clock back to zero each time it reaches 1, and kicks it forward once at
+the time 1.5.
 
 ```python
 import numpy as np
@@ -784,16 +785,16 @@ events = system.simulate(horizon=np.append(np.arange(5) * 0.5, 2.2)).events
 The events are a wrap at 1.0, the kick at 1.5, and a second wrap at 1.75, because the kick moved the clock from 0.5
 to 0.75.
 
-- `EventLaw(guard, reset=None, direction=0, terminal=False)` fires an event when a guard crosses zero. The event resets
-  states, or ends the run.
+- An event `{'when': guard, 'reset': ..., 'direction': 0, 'stop': False}` fires when a guard crosses zero. The event
+  resets states, or ends the run.
 - A guard `s.t - t_k` resets states at the time `t_k`, and the guard `periodic_guard(s.t, period, start, n_crossings)`
   of `skcomplex.components.laws.utils` at periodic times. The gallery names these resets `PulseInteraction` in its
   [signals of engineering][signals], and periodic ones `KickInteraction` in its [impulsive oscillator][kicks].
 
 ### Monte Carlo sampling
 
-An interaction gives the objective of every member as an `ObjectiveLaw`, and a `MetropolisSolver` samples the
-configurations of a lattice by its moves, here the spins of an Ising magnet at low temperature, which align.
+An interaction gives the objective of every member as the `objective` of a `StaticLaw`, and a `MetropolisSolver` samples
+the configurations of a lattice by its moves, here the spins of an Ising magnet at low temperature, which align.
 
 ```python
 import numpy as np
@@ -830,16 +831,16 @@ the change of the objective with probability `exp(-change)`, so an energy over a
 weight at that temperature, which stays a value of the system. With the move `'cluster'`, it makes Wolff cluster flips
 instead.
 
-An interaction that scores more than local terms returns its own Monte Carlo sweep as an `UpdateLaw` of a NumPy function
-of the whole array. The gallery samples whole rows of [RNA sequences][rna] this way, and the matrix links of a
+An interaction that scores more than local terms returns its own Monte Carlo sweep as an `update` of a NumPy function of
+the whole array. The gallery samples whole rows of [RNA sequences][rna] this way, and the matrix links of a
 [lattice gauge field][yang-mills]. A temperature near zero accepts a move only when the
 objective does not grow.
 
 ## Updates that read the step
 
-This section sets a state from outside, by the time of the step, with an
-[`UpdateLaw`](../core_components/laws.md#updatelaw) whose value is a Python function `f(t, values)`. Here it replays an
-ensemble of recorded configurations.
+This section sets a state from outside, by the time of the step, with the `update` of a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose value is a Python function `f(t, values)`. Here it replays
+an ensemble of recorded configurations.
 
 ```python
 import numpy as np
@@ -860,12 +861,12 @@ member after the end.
 
 ## Agent and symbolic forms
 
-This section writes one operation either as symbolic laws or as an agent rule. A symbolic law, such as an
-`UpdateLaw` whose value is an expression, updates every member at once and runs on every solver. An
-agent rule, `UpdateLaw(s.target, rule)`, is a Python function that reads and changes one agent, so it can also read
-the history of the system and the agent's neighbours and cell. Choose it when your members are agents, as
-[Agent-based systems](agent_based_systems.md) shows. Here three walkers step by one, first as a symbolic map and then
-as a rule that also records the step each walker reached.
+This section writes one operation either as symbolic laws or as an agent rule. A symbolic law, such as an `update` whose
+value is an expression, updates every member at once and runs on every solver. An agent rule,
+`DynamicLaw(target=s.target, update=rule)`, is a Python function that reads and changes one agent, so it can also read
+the history of the system and the agent's neighbours and cell. Choose it when your members are agents, as [Agent-based
+systems](agent_based_systems.md) shows. Here three walkers step by one, first as a symbolic map and then as a rule that
+also records the step each walker reached.
 
 ```python
 from skcomplex.components.elements import Element
@@ -991,8 +992,8 @@ The two levels still sum to 4.0, and the flow falls from 2.0 to 1.213 as the upp
 
 - The trajectory records the flow under its label, `pipe.flow`. A flow whose stocks belong to one element is recorded
   under that element instead, such as `population.births`.
-- A flow from outside the system names only the stock it enters, such as `RateLaw({s.tank.level: +1}, f, label='tap')`,
-  and a flow out of it only the stock it leaves.
+- A flow from outside the system names only the stock it enters, such as
+  `DynamicLaw(target={s.tank.level: +1}, rate=f, label='tap')`, and a flow out of it only the stock it leaves.
 - The [loops analysis](stocks_and_flows.md#feedback-loops) and its flow matrix read the signs of the stocks, so they
   draw every flow from the stock it leaves to the stock it enters.
 - The recipe [`FlowInteraction`][flow] of the gallery writes such flows between the stocks of one element from functions
@@ -1073,26 +1074,25 @@ the space, as [Networks](networks.md#random-groups-and-neighbourhoods) shows.
 
 ### Network topology
 
-An [`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is the kind of a change, such as
-`'remove-edge'`, changes the network itself, with the probability its value gives. Here every edge of a ring of five
-in a
-[`NetworkSpace`](../core_components/spaces.md#networkspace) is removed in one step, through an interaction that runs
-along the edges.
+A jump of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) that changes a count of the network, such as
+`{edge(s.source, s.target): -1}`, changes the network itself, with the probability it gives. Here every edge of a ring
+of five in a [`NetworkSpace`](../core_components/spaces.md#networkspace) is removed in one step, through an interaction
+that runs along the edges.
 
 ```python
 import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
 space = NetworkSpace(nx.cycle_graph(5))
 nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
-expiry = Interaction(
-    'expiry', among='nodes', along='edges', laws=lambda s: [UpdateLaw(None, 1.0, request='remove-edge')]
-)
+expire = lambda s: [DynamicLaw(jumps={'expire': {'probability': 1.0, 'change': {edge(s.source, s.target): -1}}})]
+expiry = Interaction('expiry', among='nodes', along='edges', laws=expire)
 system = System(elements=[nodes, links], interactions=[expiry], space=space, random_state=0).prepare()
 trajectory = system.simulate(horizon=1)
 len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
@@ -1100,9 +1100,10 @@ len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
 
 The ring has 5 edges at the start and none after the step.
 
-`UpdateLaw(None, value, request=kind, request_params={'edges': 1, 'toward': None, ...})` adds or removes nodes and edges
-of a network, and rewires edges, preferentially towards a weight. An interaction without roles fires it once per step,
-such as a node that arrives from outside the network, as [Networks](networks.md#topology-requests) shows.
+The helpers `node`, `edge`, `hyperedge`, `copy_links`, and `move_links` name the counts a jump adds or removes, and
+rewire edges, preferentially towards a `weight`. An interaction that binds only a created node fires its jump once per
+step, such as a node that arrives from outside the network, as [Networks](networks.md#counts-of-nodes-and-edges)
+shows.
 
 ### When no general class fits
 
@@ -1210,8 +1211,8 @@ traceless.
 
 - The element stores only the independent components, such as `Q_xx` and `Q_xy` for a symmetric traceless state in 2
   dimensions. Initial values give one value per independent component.
-- Laws read `s.Q` as a Sage matrix whose dependent entries are written in terms of the independent ones. A `RateLaw`
-  on it takes a matrix.
+- Laws read `s.Q` as a Sage matrix whose dependent entries are written in terms of the independent ones. A `rate` on it
+  takes a matrix.
 
 The operations on vectors and tensors are:
 

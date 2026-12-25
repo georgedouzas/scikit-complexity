@@ -15,7 +15,7 @@ distribution of `scipy.stats` by its name and its parameters, such as `draw('ste
 
 Here each walker of a persistent random walk keeps its direction with probability `q` and turns back otherwise, with a
 small normal jitter on every step. The interaction `Persistence` sets two
-[`UpdateLaw`](../core_components/laws.md#updatelaw) instances, one for the direction `d` and one for the position `x`,
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) instances with an `update`, one for the direction `d` and one for the position `x`,
 and an [`Element`](../core_components/elements.md#element) with `n_members=500` holds 500 walkers.
 
 ```python

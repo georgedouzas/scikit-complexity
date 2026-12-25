@@ -21,7 +21,7 @@ A [`PhaseSpace`](../core_components/spaces.md#phasespace) takes a position
 `(name, size, low, high, periodic)` of a name, a number of cells, the two ends of its interval, and whether
 the ends are joined. The gas starts as a Maxwell distribution in velocity
 with a density that varies as a sine in position. The position lattice uses finite volumes, and the interaction
-`stream` moves the gas along the flux `v f` in position with the rate law `RateLaw(f, -divergence(flux))`.
+`stream` moves the gas along the flux `v f` in position with the law `DynamicLaw(target=f, rate=-divergence(flux))`.
 
 ```python
 import numpy as np
@@ -259,14 +259,15 @@ writes them as rate laws of the `bilinear` form of the core.
 
 This section adds binary collisions between particles of different velocities, as in the Boltzmann equation. The
 function `collision_integral(f, kernel)` of `skcomplex.components.laws.utils` is the binary collision integral over
-two interval class axes, and a `RateLaw` of an interaction adds it to the rate of a density. The encounter interaction
+two interval class axes, and the `rate` of a `DynamicLaw` adds it to the rate of a density. The encounter interaction
 of the gallery writes the same rate from a `cross_section` and a `factor`. The scripts listed at the end build these
 collisions in full.
 
 - The cross-section is the kernel `B(speed, cosine)` of the relative speed and of the cosine of the deflection angle.
   It returns an expression of the two and numbers, written with Sage functions.
-- The rate is a [`RateLaw`](../core_components/laws.md#ratelaw) of `f` and `collision_integral(f, kernel)`, and the
-  call carries its kernel. A kernel that reads a state or a parameter raises a `ValidationError`.
+- The rate is the `rate` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) of `f` and
+  `collision_integral(f, kernel)`, and the call carries its kernel. A kernel that reads a state or a parameter raises a
+  `ValidationError`.
 - The integral enters the fast spectral method of Mouhot and Pareschi through a singular value decomposition, with a
   single term for Maxwell molecules.
 - The method uses products of fast Fourier transforms on a grid padded by `(3 + sqrt(2)) / 2`. It conserves the

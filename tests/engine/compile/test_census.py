@@ -14,7 +14,7 @@ from skcomplex.components.laws.utils import laplacian, logistic, neighbors
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
-from skcomplex.engine.solvers import MetropolisSolver, RungeKuttaSolver
+from skcomplex.engine.solvers import MetropolisSolver, RungeKuttaSolver, ScipyODESolver
 from skcomplex.errors import IncompatibleLawsError, ValidationError
 from skcomplex.systems import System
 
@@ -234,7 +234,7 @@ def test_inequality_of_another_interaction_joins_the_program_of_its_target():
 def test_inequality_outside_a_program_names_its_target():
     """Test that an inequality of an interaction without an objective and without a target is refused."""
     limit = Interaction('limit', roles={'target': 'plant'}, laws=lambda s: [StaticLaw(constraint=s.target.v <= 1)])
-    with pytest.raises(ValidationError, match='target'):
+    with pytest.raises(ValidationError, match='in `over`'):
         System(elements=[Element('plant', values={'v': 0.0})], interactions=[limit]).prepare()
 
 
@@ -336,3 +336,18 @@ def test_census_corrects_after_each_step_an_input_of_an_element_that_equations_m
     system = System(elements=[mass], interactions=[motion, feedback], solver=RungeKuttaSolver(dt=0.01))
     trajectory = system.prepare().simulate(horizon=1.0)
     assert abs(trajectory.get_values('mass.x')[-1] - np.cos(1.0)) < 1e-2
+
+
+def test_a_named_jump_of_three_stocks_runs_as_its_mean():
+    """Test that a named jump that joins two stocks into a third runs as the rates of its mean with an ODE solver."""
+    bind = Interaction(
+        'bind',
+        roles={'a': 'A', 'b': 'B', 'c': 'C'},
+        laws=lambda s: [
+            DynamicLaw(jumps={'bind': {'frequency': 0.01 * s.a.n, 'change': {s.a.n: -1, s.b.n: -1, s.c.n: 1}}}),
+        ],
+    )
+    molecules = [Element(name, values={'n': n}) for name, n in (('A', 100.0), ('B', 80.0), ('C', 0.0))]
+    trajectory = System(elements=molecules, interactions=[bind], solver=ScipyODESolver()).prepare().simulate(1.0)
+    assert trajectory.get_values('C.n')[-1] == pytest.approx(100 * (1 - np.exp(-0.01)), rel=1e-4)
+    assert trajectory.get_values('B.n')[-1] == pytest.approx(80 - 100 * (1 - np.exp(-0.01)), rel=1e-4)

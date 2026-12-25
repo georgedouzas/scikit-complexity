@@ -10,7 +10,7 @@ noise in the convention of your field. Each section holds the values in an
 
 Here a law reads a state as it was some time ago, as in a feedback that acts with a lag. `x(t=t - tau)`, written in
 Sage, is the state `x` at `t - tau`. The Mackey and Glass model of blood cell
-production feeds back the cell count of 17 days before through a [`RateLaw`](../core_components/laws.md#ratelaw).
+production feeds back the cell count of 17 days before through a [`DynamicLaw`](../core_components/laws.md#dynamiclaw).
 
 ```python
 from skcomplex.components.elements import Element
@@ -52,8 +52,8 @@ start.
 
 ## Events
 
-Here a law changes states at the moment a condition is met, such as a ball that bounces off the floor. A
-[`EventLaw`](../core_components/laws.md#eventlaw), `EventLaw(guard, reset, direction, terminal, label='')`, fires when
+Here a law changes states at the moment a condition is met, such as a ball that bounces off the floor. An event of a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw), `{'when': guard, 'reset': ..., 'direction': ..., 'stop': ...}`, fires when
 the guard crosses zero. The ball falls from the height 1 and keeps 0.8 of its speed `h'` at each impact.
 
 ```python
@@ -129,7 +129,7 @@ correct side of it, so a step response is exact to the solver tolerance.
 
 Here a noise law is read in the convention of your field. A convention fixes where in a step the amplitude of the
 noise is evaluated: at the start for Itô, at the midpoint for Stratonovich, and at the end for anti-Itô. A
-[`NoiseLaw`](../core_components/laws.md#noiselaw) with `convention='stratonovich'` or `'anti-ito'` declares how it is
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) with `noise_params={'convention': 'stratonovich'}` or `'anti-ito'` declares how it is
 read. The example grows an asset at the rate 0.5 with a noise of amplitude `0.8 x`.
 
 ```python
@@ -164,9 +164,9 @@ Itô equation.
 
 ## Shared and correlated noise
 
-Here several states share one source of noise, or sources that move together, such as the prices of two related
-assets. `NoiseLaw(..., process=...)` names the Wiener process a law draws. The interaction below takes two processes
-with the correlation 0.8 as an argument.
+Here several states share one source of noise, or sources that move together, such as the prices of two related assets.
+The key `process` of `noise_params` names the Wiener process a law draws. The interaction below takes two processes with
+the correlation 0.8 as an argument.
 
 ```python
 import numpy as np
@@ -231,8 +231,8 @@ convention. Validation reports:
 ## Conserved noise
 
 Here thermal noise enters a field without changing its total, as in System B and active field theories.
-`NoiseLaw(target, value, conserved=True)` on a state of a field on a lattice adds the divergence of a random flux,
-`div(value eta)`. The field is an [`Element`](../core_components/elements.md#element) on a
+`DynamicLaw(target=target, noise=value, noise_params={'conserved': True})` on a state of a field on a lattice adds the
+divergence of a random flux, `div(value eta)`. The field is an [`Element`](../core_components/elements.md#element) on a
 [`LatticeSpace`](../core_components/spaces.md#latticespace) of 16 by 16 sites.
 
 ```python

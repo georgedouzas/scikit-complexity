@@ -175,7 +175,7 @@ gives 30.0, 46.4, and 68.5 thousand hares.
 
 An algebraic state has no derivative of its own. The equations of its system fix its value at every time, so a rate
 law or an update on it has no meaning, and the compiler reports such a law with the code `algebraic-law` and this
-error. It suggests a `ConstraintLaw` for the value, which a system of plain elements writes as below.
+error. It suggests a constraint for the value, which a system of plain elements writes as below.
 
 ```python
 import numpy as np
@@ -680,8 +680,8 @@ message.splitlines()[-1]
 ```
 
 The code is `law-unregistered`. The message says that the law class `GrowthLaw` has no form the engine knows. The fix
-writes the law with a kind the core provides, here `RateLaw(s.target.x, 0.55 * s.target.x)`, where a rate law whose
-target is the value `x` itself gives the rate of change of `x`.
+writes the law with a kind the core provides, here `DynamicLaw(target=s.target.x, rate=0.55 * s.target.x)`, where a
+rate whose target is the value `x` itself gives the rate of change of `x`.
 
 ## IncompatibleLawsError
 
@@ -709,8 +709,8 @@ except IncompatibleLawsError as error:
 message.splitlines()[-1]
 ```
 
-The message says that the `RateLaw` of births holds the random draw `norm_kick(0.55, 0.1)`. It suggests noise laws for
-Wiener processes, jump laws for random events, or renewal laws in continuous time. A system whose own laws mix kinds
+The message says that the rate of births holds the random draw `norm_kick(0.55, 0.1)`. It suggests noises for Wiener
+processes, jumps for random events, or renewals in continuous time. A system whose own laws mix kinds
 that imply different times, such as a rate and an update, raises the same error with the code `laws-mixed`, and the fix
 moves each kind into a nested system of its own, as the tutorial [Simulate](simulate.md#co-simulation) shows.
 
@@ -828,8 +828,8 @@ message, run(demand=120.0).get_values('grid.gas').tolist()
 
 The message says that the program of `grid` has no solution at time 0, names the demand constraint and the variables
 `grid.coal` and `grid.gas`, and suggests `infeasible='zero'` or `infeasible='hold'`. The fix is a demand the plants can
-meet, or one of those policies on the `ObjectiveLaw`. A demand of 120 is met by 100 units of coal, the cheaper fuel,
-and 20 of gas.
+meet, or one of those policies in the `objective_params` of the `StaticLaw`. A demand of 120 is met by 100 units of
+coal, the cheaper fuel, and 20 of gas.
 
 ## HorizonError
 
@@ -905,20 +905,22 @@ the recorder holds the frames 30.0, 52.0, and 90.1.
 
 The engine raises this error inside a run when a group of members fills the rows it holds, and catches it at once: it
 doubles the rows, as a Python list grows, and goes on from the step where the group filled. A run never reports it.
-Here a network of three nodes gains one node at every step, with no room to give in advance. The interaction reads no
-element, so its law runs once per step for the whole system.
+Here a network of three nodes gains one node at every step, with no room to give in advance. The interaction binds
+only the node it creates, so its jump fires once per step for the whole system.
 
 ```python
 import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import node
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
-growth = Interaction('growth', laws=[UpdateLaw(None, 1.0, request='add-node')])
+arrive = lambda s: [DynamicLaw(jumps={'arrive': {'probability': 1.0, 'change': {node(s.created): 1}}})]
+growth = Interaction('growth', roles={'created': 'nodes'}, laws=arrive)
 network = System(elements=[nodes], interactions=[growth], random_state=0).prepare()
 network.simulate(horizon=3).get_network(-1).nodes.size
 ```

@@ -82,7 +82,8 @@ class BaseElement(BaseComponent[BaseSpace]):
         """Prepare the element on its space, checking that it holds values and no laws.
 
         Laws come from interactions, so an element whose `_prepare` sets `laws_` is rejected. Gravity on a ball, for
-        example, is an interaction whose `_prepare` sets `self.laws_ = [RateLaw(s.target.x.diff(s.t, 2), -s.g)]`.
+        example, is an interaction whose `_prepare` sets
+        `self.laws_ = [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)]`.
 
         Args:
             context:
@@ -103,7 +104,7 @@ class BaseElement(BaseComponent[BaseSpace]):
             error_msg = (
                 f'Element {self.label!r} sets laws_ in _prepare, but an element holds values only. Write the law in '
                 f'an interaction instead, such as a Gravity interaction whose _prepare sets '
-                f'self.laws_ = [RateLaw(s.target.x.diff(s.t, 2), -s.g)].'
+                f'self.laws_ = [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)].'
             )
             raise ValidationError(error_msg)
         return self

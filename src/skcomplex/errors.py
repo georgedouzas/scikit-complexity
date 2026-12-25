@@ -130,9 +130,10 @@ class ContextError(ValidationError):
 class AlgebraicStateError(ValidationError):
     """An error for a rate law on a state that equations fix.
 
-    A state fixed at every time by the equations of its system, such as the level held by `ConstraintLaw(x, 2.0)`, has
-    no rate of its own, so a rate law on it raises this error. Remove the rate law, or declare the state with an order.
-    It guards the voltages of a circuit, the balance of a chemical equilibrium, and the prices that clear a market.
+    A state fixed at every time by the equations of its system, such as the level held by `StaticLaw(constraint=x ==
+    2.0)`, has no rate of its own, so a rate law on it raises this error. Remove the rate law, or declare the state with
+    an order. It guards the voltages of a circuit, the balance of a chemical equilibrium, and the prices that clear a
+    market.
 
     Read more in the user guide, under Troubleshooting.
 

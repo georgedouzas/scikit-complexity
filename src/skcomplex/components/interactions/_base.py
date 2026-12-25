@@ -509,9 +509,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     ) -> list[BaseTerm]:
         """Return the forces of a pair energy on both members, or the law itself.
 
-        An `ObjectiveLaw(V)` of an interaction that runs for pairs is the energy of the pair, not an objective to
+        A `StaticLaw(objective=V)` of an interaction that runs for pairs is the energy of the pair, not an objective to
         minimise. Each member feels the force `-dV/dx` on its position `x`, divided by its mass `m` when it has one,
-        as the second derivative of `x`, such as `RateLaw(s.first.x.diff(s.t, 2), -dV/dx_first / s.first.m)`.
+        as the second derivative of `x`, such as
+        `DynamicLaw(target=s.first.x.diff(s.t, 2), rate=-dV/dx_first / s.first.m)`.
 
         Args:
             law:
@@ -536,7 +537,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         if law.targets is not None or law.controls is not None:
             error_msg = (
                 f'The pair energy of {self.label!r} names targets or controls. A pair energy acts on the positions of '
-                'both members, such as `ObjectiveLaw(4 * (r**-12 - r**-6))`.'
+                'both members, such as `StaticLaw(objective=4 * (r**-12 - r**-6))`.'
             )
             raise ValidationError(error_msg)
         energy = SR(law.value)
@@ -581,12 +582,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     ) -> UpdateLaw | None:
         """Return the rule of agents or of the system that an update law states, or `None`.
 
-        An update law whose target is a bound group, such as `UpdateLaw(s.target, move)`, is an agent rule: its value
-        is a function `move(agent, system)` that reads and changes one member, and every member runs it at each step.
-        An update law whose target is the namespace of the interaction itself, such as `UpdateLaw(s, brake)`, is a rule
-        of the whole system: its value is a function `brake(system)` that runs once per step after the agents' rules.
-        The rule targets what the engine passed, the namespace of the role or the namespace itself, so the engine
-        knows the role whose members run it.
+        An update law whose target is a bound group, such as `DynamicLaw(target=s.target, update=move)`, is an agent
+        rule: its value is a function `move(agent, system)` that reads and changes one member, and every member runs it
+        at each step. An update law whose target is the namespace of the interaction itself, such as
+        `DynamicLaw(target=s, update=brake)`, is a rule of the whole system: its value is a function `brake(system)`
+        that runs once per step after the agents' rules. The rule targets what the engine passed, the namespace of the
+        role or the namespace itself, so the engine knows the role whose members run it.
 
         Args:
             law:
@@ -626,7 +627,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         if role is None:
             error_msg = (
                 f'An update law of {self.label!r} targets {law.target!r}, which no role binds. A rule targets the '
-                'group of a role, such as UpdateLaw(s.target, move).'
+                'group of a role, such as DynamicLaw(target=s.target, update=move).'
             )
             raise ValidationError(error_msg)
         rule = law.value
@@ -688,8 +689,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """Return the namespace of a member a jump creates, or of an end it draws."""
         if name == 'created':
             return _Created(**vars(namespace))
-        values = vars(namespace)
-        return _Drawn(**values, **({} if 'degree' in values else {'degree': degree}))
+        values = {key: value for key, value in vars(namespace).items() if key != 'other'}
+        other = _Placeholder(
+            **{key: SR.var(f'drawn__other__{key}') for key, value in values.items() if isinstance(value, Expression)},
+        )
+        return _Drawn(**values, **({} if 'degree' in values else {'degree': degree}), other=other)
 
     def _get_request_settings(self) -> dict[str, object]:
         """Return the settings of the network changes every law of the interaction fires."""
@@ -713,7 +717,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         changed = {name: value for name, value in given.items() if name in names}
         return replace(term, **changed) if changed else term
 
-    def _check_counts(self, law: DynamicLaw, context: SimpleNamespace) -> None:
+    def _check_jump_counts(self, law: DynamicLaw, context: SimpleNamespace) -> None:
         """Raise an error for a count whose member no role of the interaction binds."""
         roles = [value for value in vars(context).values() if isinstance(value, SimpleNamespace)]
         jumps = dict(law.get_params(deep=False)['jumps'] or {})
@@ -742,7 +746,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                     law.roles_ = context
                 law._check()
                 if isinstance(law, DynamicLaw):
-                    self._check_counts(law, context)
+                    self._check_jump_counts(law, context)
             except ValidationError as error:
                 error_msg = f'{error} It is a law of the interaction {self.label!r}.'
                 raise ValidationError(error_msg) from error

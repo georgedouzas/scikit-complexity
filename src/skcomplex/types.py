@@ -94,10 +94,10 @@ type Visual = tuple[str | type, Mapping[str, object]]
 class Call:
     """A law value that a Python function computes.
 
-    It hands the value of a law to a function, such as `RateLaw(s.cell.n, Call(growth, (s.cell.n,)))` inside an
-    interaction, which calls `growth(t, n)` for the rate of every cell. The function runs once per member or pair and
-    returns a number for a scalar target, or one number per entry for a vector target. The Numba backend calls a
-    function that Numba compiles inside its own compiled loops, and the NumPy backend calls any function. A law that
+    It hands the value of a law to a function, such as `DynamicLaw(target=s.cell.n, rate=Call(growth, (s.cell.n,)))`
+    inside an interaction, which calls `growth(t, n)` for the rate of every cell. The function runs once per member or
+    pair and returns a number for a scalar target, or one number per entry for a vector target. The Numba backend calls
+    a function that Numba compiles inside its own compiled loops, and the NumPy backend calls any function. A law that
     sets `relative`, `random`, or `vectorized` runs in Python on every backend. It reads a measured input from a table,
     asks a weather model for the rain on a crop, and runs a trained network for the force on a robot.
 

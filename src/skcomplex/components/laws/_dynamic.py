@@ -24,7 +24,19 @@ UPDATE_KEYS = frozenset(
     {'source', 'neighborhood', 'reads', 'rule', 'rule_params', 'arrays', 'score', 'stochastic', 'activity', 'order'},
 )
 JUMP_KEYS = frozenset(
-    {'frequency', 'probability', 'waiting', 'change', 'reset', 'weight', 'draw', 'candidates', 'score', 'otherwise'},
+    {
+        'frequency',
+        'probability',
+        'waiting',
+        'change',
+        'reset',
+        'weight',
+        'fire',
+        'draw',
+        'candidates',
+        'score',
+        'otherwise',
+    },
 )
 CLOCKS = ('frequency', 'probability', 'waiting')
 EVENT_KEYS = frozenset({'when', 'reset', 'direction', 'stop'})

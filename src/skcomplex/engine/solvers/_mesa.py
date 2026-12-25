@@ -1358,8 +1358,8 @@ class AgentView:
 class MesaSolver(ExternalSolver):
     """A solver that runs agents in Mesa, one step per unit of time.
 
-    An agent is a member of a group whose interactions give it rules, such as `UpdateLaw(s.target, move)` with
-    `def move(agent, system): agent.x += system.random_state.normal()`. Every step moves Mesa's clock by one and
+    An agent is a member of a group whose interactions give it rules, such as `DynamicLaw(target=s.target, update=move)`
+    with `def move(agent, system): agent.x += system.random_state.normal()`. Every step moves Mesa's clock by one and
     activates the agents by `activation`, and each agent runs its rules in the order the interactions give them. A rule
     may add members with `agent.create()` and remove them with `agent.remove()`, and a step may run in named phases,
     such as traders that quote before a clerk settles. It runs walkers, flocks, traders, and growing populations, with
@@ -1380,7 +1380,7 @@ class MesaSolver(ExternalSolver):
             `repeat`, the rounds per step, `groups`, the agent groups of `'by-type'` or `'visits'`, `visits`, the visits
             per agent of `'visits'`, and `period` and `offset`, so that it runs in the steps `k` for which `k - offset`
             is a multiple of `period`. Rules join a phase by the label of their law in its key `laws`, such as
-            `{'quote': {'laws': ['quote']}}`, or with `UpdateLaw(s.target, quote, phase='quote')`.
+            `{'quote': {'laws': ['quote']}}` for `DynamicLaw(target=s.target, update=quote, label='quote')`.
 
     Attributes:
         system_:

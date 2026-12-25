@@ -54,13 +54,13 @@ FLOW_TABLE = """FLOWS = {{
 {rows}
 }}"""
 FLOW = "{indent}{name!r}: ({leaves!r}, {enters!r}, _amount__{name}),"
-FLOW_LAWS = """def _laws__{label}(namespace: SimpleNamespace) -> list[RateLaw]:
-    \"\"\"Return the rate law of every flow, which maps the stock it leaves and the stock it enters to signs.\"\"\"
+FLOW_LAWS = """def _laws__{label}(namespace: SimpleNamespace) -> list[DynamicLaw]:
+    \"\"\"Return the law of every flow, whose target maps the stock it leaves and the stock it enters to signs.\"\"\"
     laws = []
     for name, (leaves, enters, amount) in FLOWS.items():
         signs = {{stock: sign for stock, sign in ((leaves, -1), (enters, 1)) if stock is not None}}
         stocks = {{getattr(namespace.target, stock): sign for stock, sign in signs.items()}}
-        laws.append(RateLaw(stocks, amount(namespace), label=name))
+        laws.append(DynamicLaw(target=stocks, rate=amount(namespace), label=name))
     return laws"""
 RATE = """                Interaction(
                     {name!r},
@@ -248,17 +248,17 @@ class _ModuleWriter:
 
     def _write_laws(self, stock: str) -> str:
         """Return the function of the rate law of a stock, reading its rate."""
-        self.expressions.imports.update({(INTERACTIONS_MODULE, 'Interaction'), (LAWS_MODULE, 'RateLaw')})
+        self.expressions.imports.update({(INTERACTIONS_MODULE, 'Interaction'), (LAWS_MODULE, 'DynamicLaw')})
         return self._write_function(
-            f'_laws__{stock}(namespace: SimpleNamespace) -> list[RateLaw]',
+            f'_laws__{stock}(namespace: SimpleNamespace) -> list[DynamicLaw]',
             f'Return the rate law of the stock `{self._get_original(stock)}`.',
-            f'{INDENT}return [RateLaw(namespace.target.{stock}, _rate__{stock}(namespace))]',
+            f'{INDENT}return [DynamicLaw(target=namespace.target.{stock}, rate=_rate__{stock}(namespace))]',
         )
 
     def _write_flows(self, flows: dict[str, tuple[str | None, str | None]]) -> tuple[list[str], list[str]]:
         """Return the flow functions, the flow table, and the source of their interaction.
 
-        The interaction returns one rate law per flow, whose mapping target takes the stock the flow leaves to `-1` and
+        The interaction returns one law per flow, whose mapping target takes the stock the flow leaves to `-1` and
         the stock it enters to `+1`.
         """
         functions, rows = [], []
@@ -273,7 +273,7 @@ class _ModuleWriter:
             rows.append(FLOW.format(indent=INDENT, name=name, leaves=leaving, enters=entering))
         if not rows:
             return functions, []
-        self.expressions.imports.update({(INTERACTIONS_MODULE, 'Interaction'), (LAWS_MODULE, 'RateLaw')})
+        self.expressions.imports.update({(INTERACTIONS_MODULE, 'Interaction'), (LAWS_MODULE, 'DynamicLaw')})
         label = self._get_label('flows')
         functions += [FLOW_TABLE.format(rows='\n'.join(rows)), FLOW_LAWS.format(label=label)]
         return functions, [RATE.format(name=label, label=self.label, stock=label)]

@@ -370,7 +370,7 @@ a little on every turn of the cycle, so a smaller step or a solver of higher ord
 ### One model, two solvers
 
 The solver is a setting of the system, not of its components, so the same laws can run in two ways. In the reaction
-`A + B -> C` of the [running examples](index.md#the-running-examples), a `JumpLaw` fires at the rate `0.01 a b` and
+`A + B -> C` of the [running examples](index.md#the-running-examples), a jump fires at the rate `0.01 a b` and
 turns one molecule of `A` and one of `B` into one of `C`. By default the system is a jump process, run molecule by
 molecule by `GillespieSolver`. Given `ScipyODESolver()`, the same system runs the rate equations of the mean, which
 chemists write for large amounts.
@@ -463,11 +463,11 @@ system again skips compilation.
 The equations follow the mean of many animals. A small population also feels chance: a lynx may die before it finds a
 hare, and the last predators may vanish. This section runs the model as random events and makes the runs reproducible.
 
-The pelt model is a set of four reactions, and a [`JumpLaw`](core_components/laws.md#jumplaw) for each runs them as
-random events. Each reaction fires one at a time, at random times whose rate is its
+The pelt model is a set of four reactions, and a jump of a [`DynamicLaw`](core_components/laws.md#dynamiclaw) for each
+runs them as random events. Each reaction fires one at a time, at random times whose rate is its
 [propensity](glossary.md#propensity), the rate constant times the product of the reactant amounts. The gallery builds
-larger networks from a table of reactions with a
-[class of its own](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#reactionnetworksystem).
+larger networks from a table of reactions with a [class of its
+own](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#reactionnetworksystem).
 The amounts become counts of animals, as if the records described a small local population.
 
 ```python continuation fixture:extra_learning
@@ -648,8 +648,8 @@ round(float(system.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('h
 Each herd grows from 1 to 1.5571 in one time unit. A function compiled with Numba runs inside the compiled kernels,
 and the NumPy backend calls it from Python. The group holds 2000 members, so the run picks Numba by itself.
 
-A plain Python function of the values, as in `RateLaw(s.target.n, lambda t, values: ...)`, also works with the Numba
-backend. It runs in Python, though, and turns off the compiled stepper loops for that kind of law.
+A plain Python function of the values, as in `DynamicLaw(target=s.target.n, rate=lambda t, values: ...)`, also works
+with the Numba backend. It runs in Python, though, and turns off the compiled stepper loops for that kind of law.
 
 ## External simulators
 

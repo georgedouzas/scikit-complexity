@@ -37,7 +37,7 @@ builds one.
 
 This section computes the next value of a cell from the values of its neighbours, the rule of a cellular automaton.
 Conway's Game of Life is one. A dead cell with three live neighbours comes alive, and a live cell with two or three live
-neighbours stays alive. An [`UpdateLaw`](../core_components/laws.md#updatelaw) with a `neighborhood` is such a rule: it
+neighbours stays alive. A [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with a `neighborhood` is such a rule: it
 holds the state it changes, the rule, and the neighbours the rule reads. Here the neighbourhood is a
 [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` with the eight surrounding cells, and
 the rule is an outer totalistic rule, which reads the cell and the sum of its neighbours. An interaction sets the law in
@@ -90,7 +90,8 @@ system.equations_
 
 They are `{'cells.alive[i]': "life(neighbors(cells.alive, kind='each'))"}`.
 
-`UpdateLaw(target, value, neighborhood=..., rule=...)` reads the values of the neighbourhood in a fixed order.
+`DynamicLaw(target=target, update=value, update_params={'neighborhood': ..., 'rule': ...})` reads the values of the
+neighbourhood in a fixed order.
 
 - `Neighborhood('radius', {'radius': radius, 'metric': ...})`, the Euclidean, Chebyshev, Manhattan, or hexagonal ball
   in the dimensions of the lattice, or
@@ -98,26 +99,29 @@ They are `{'cells.alive[i]': "life(neighbors(cells.alive, kind='each'))"}`.
   neighbours. `center=True` puts the site first. A neighbourhood in an order of its own, such as the left neighbour,
   the cell, and the right neighbour of the rule numbers of Wolfram, lists its offsets in a `Neighborhood` of the kind
   `'lattice'`.
-- `rule='table'` takes a mapping of patterns as the value, `rule='totalistic'` a mapping or a function of the sum of
-  the neighbours, `rule='outer-totalistic'` one of the value of a cell and the sum of its neighbours, and
-  `rule='linear'` the coefficients of the neighbours. `rule_params` holds their settings, such as
-  `{'default': 0, 'states': 3}` or `{'field': 'GF(3)'}`. Without `rule`, the value is a rule code whose `get_table()`
-  returns a table, or a function of NumPy arrays, one per neighbour. A function also receives the
-  keywords of every rule of an update law: the parameters of the cells, `time`, `space`, `degree`, the number of
-  neighbours of each cell, and `random`, one uniform number per cell when the law says `stochastic=True` and `None`
-  otherwise. It takes `**kwargs` for the keywords it ignores.
+- The key `'rule': 'table'` takes a mapping of patterns as the value, `'totalistic'` a mapping or a function of the sum
+  of the neighbours, `'outer-totalistic'` one of the value of a cell and the sum of its neighbours, and `'linear'` the
+  coefficients of the neighbours. The key `rule_params` holds their settings, such as `{'default': 0, 'states': 3}` or
+  `{'field': 'GF(3)'}`. Without `rule`, the value is a rule code whose `get_table()` returns a table, or a function of
+  NumPy arrays, one per neighbour. A function also receives the keywords of every rule of an update: the parameters of
+  the cells, `time`, `space`, `degree`, the number of neighbours of each cell, and `random`, one uniform number per cell
+  when its `update_params` say `'stochastic': True` and `None` otherwise. It takes `**kwargs` for the keywords it
+  ignores.
 - A tuple of states as the target, such as `(s.target.color, s.target.ant)` for Langton's ant, sets them together from
-  one function that returns one array per state, and `reads=` names other states whose neighbours the function reads.
+  one function that returns one array per state, and the key `reads` names other states whose neighbours the function
+  reads.
 - Tables and totalistic rules run as lookups, fused into one compiled loop on the Numba backend, which a system picks
   for lattices of 1000 cells or more.
-- Rules update synchronously by default, every cell from the previous configuration. `schedule='random-sequential'`,
-  `'random-site'`, `'checkerboard'`, or `'colored'` update cells one at a time, or one class of sites at a time.
+- Rules update synchronously by default, every cell from the previous configuration. The `schedules` of a
+  `LatticeSolver` map the label of a rule to `'random-sequential'`, `'random-site'`, `'checkerboard'`, or `'colored'`,
+  such as `LatticeSolver(schedules={'move': 'random-sequential'})`, which update cells one at a time, or one class of
+  sites at a time.
 - Several rules of one state run one after the other in every step, such as the acceleration and the movement of the
   cars of the [Nagel-Schreckenberg traffic][nagel-schreckenberg] of the gallery.
 - One unit of time is one application of every rule, so the frame times of the horizon are whole numbers.
   `trajectory.get_lattice(name)` returns the states in the shape of the lattice.
-- A rule of the whole system, `UpdateLaw(s, rule)` with `def rule(system): ...`, runs once per step and changes a
-  whole lattice at once, such as dropping a grain on a random site.
+- A rule of the whole system, `DynamicLaw(target=s, update=rule)` with `def rule(system): ...`, runs once per step and
+  changes a whole lattice at once, such as dropping a grain on a random site.
 
 ## Cascades
 
@@ -178,7 +182,7 @@ max(event.size for event in trajectory.events)
 
 Over 2000 steps of the drive on a grid of 20 by 20, the largest avalanche has the size 613.
 
-An `UpdateLaw` whose value is [`relax(state, rules, stable, drive=...)`](../core_components/laws.md#relax) separates
+An `update` whose value is [`relax(state, rules, stable, drive=...)`](../core_components/laws.md#relax) separates
 the slow drive from the fast cascade. Every step applies the drive laws once, and the rules until `stable` holds. Each
 cascade is recorded among the events of the [trajectory](../glossary.md#trajectory) with its size, duration, area, and
 profile, the number of active sites of every round, which sums to the size. `activity` marks the sites that count as
@@ -202,13 +206,13 @@ The series holds one round per toppling round and one per avalanche, and its pow
 ## Bursts of activity
 
 This section records bursts of activity that last many steps, such as the fires of a forest or the jams of a road. An
-`UpdateLaw` with an `activity`, an expression of the values of its member such as `where(cover == 2, 1, 0)` for a
-burning site, records every burst of activity connected in space and time as an event under the label of the law. The
-active sites that are nearest neighbours of the space at one step, or the same site or nearest neighbours at
-consecutive steps, belong to one event, which closes once none of its sites is active. Its size sums the activity, its
-duration counts the steps, its area counts the distinct sites, and its profile holds the activity of every step. An
-event still active when the run ends is left out. Here a site is empty at 0, a tree at 1, and burning at 2. A fire from
-the corner of a full forest burns in diamonds.
+`update` with an `activity` in its `update_params`, an expression of the values of its member such as
+`where(cover == 2, 1, 0)` for a burning site, records every burst of activity connected in space and time as an event
+under the label of the law. The active sites that are nearest neighbours of the space at one step, or the same site or
+nearest neighbours at consecutive steps, belong to one event, which closes once none of its sites is active. Its size
+sums the activity, its duration counts the steps, its area counts the distinct sites, and its profile holds the activity
+of every step. An event still active when the run ends is left out. Here a site is empty at 0, a tree at 1, and burning
+at 2. A fire from the corner of a full forest burns in diamonds.
 
 ```python
 import numpy as np
@@ -255,12 +259,12 @@ process.
 
 ## Monte Carlo
 
-This section draws the configurations of a lattice at a temperature. In the Ising magnet each site holds a spin of
-plus or minus one, and the energy falls when neighbouring spins align. Below the critical temperature, about 2.27 on the
-square lattice, most spins align. An interaction gives the energy of every site over the temperature as an
-[`ObjectiveLaw`](../core_components/laws.md#objectivelaw), and a
-[`MetropolisSolver`](../core_components/laws.md#objectivelaw) proposes changes of a state and accepts them by
-their change of energy. Here the spins of a periodic grid of 32 by 32 start aligned and evolve at the temperature 1.5.
+This section draws the configurations of a lattice at a temperature. In the Ising magnet each site holds a spin of plus
+or minus one, and the energy falls when neighbouring spins align. Below the critical temperature, about 2.27 on the
+square lattice, most spins align. An interaction gives the energy of every site over the temperature as the `objective`
+of a [`StaticLaw`](../core_components/laws.md#staticlaw), and a `MetropolisSolver` proposes changes of a state and
+accepts them by their change of energy. Here the spins of a periodic grid of 32 by 32 start aligned and evolve at the
+temperature 1.5.
 
 ```python
 import numpy as np
@@ -363,8 +367,8 @@ This section uses the nodes of a network as the sites. An element also takes a
 [`NetworkSpace`](../core_components/spaces.md#networkspace), with one member per node in the order of `graph.nodes`, and
 initial values are arrays in node order. The [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind
 `'adjacency'` holds the neighbours of a node along its edges. Here an Ising magnet lives on a random regular graph of
-200 nodes, each with four neighbours. Its local energy over the temperature is an `ObjectiveLaw` of each spin, and a
-`MetropolisSolver` flips the spins in colored sweeps.
+200 nodes, each with four neighbours. Its local energy over the temperature is the `objective` of a `StaticLaw` of each
+spin, and a `MetropolisSolver` flips the spins in colored sweeps.
 
 ```python
 import numpy as np
@@ -420,9 +424,9 @@ it sorts cells of two kinds by differential adhesion on square, triangular, and 
 ## Reads that follow the state, and series in the cells
 
 This section builds rules whose reads depend on the configuration and states whose values are formal power series. In
-the map `τ(x)(g) = x(g · x(g))`, the alphabet is the group itself. Each cell holds an element of the group as the
-number of its site, and it reads the cell at the product of its site and its own value. The rule is an `UpdateLaw`
-with `arrays=True`, a function of the values of all the cells at once, which looks the products up in a table. Here it
+the map `τ(x)(g) = x(g · x(g))`, the alphabet is the group itself. Each cell holds an element of the group as the number
+of its site, and it reads the cell at the product of its site and its own value. The rule is an `update` with
+`'arrays': True`, a function of the values of all the cells at once, which looks the products up in a table. Here it
 runs once on the symmetric group of three letters, whose six elements are the sites. The sites are numbered by word
 length, the smallest number of generators whose product gives the element.
 
@@ -518,7 +522,8 @@ This section names two tools of the graph example that work on every lattice.
 
 - `neighbors(expression, kind='sum')` sums an expression of a site and one neighbour, read through `s.other`, over
   the real neighbours of the site. Local energies are therefore exact on sites of any degree and beside fixed edges.
-- `schedule='colored'` on local rules and samplers updates the classes of a proper coloring of the neighbour graph in
+- The schedule `'colored'`, in the `schedules` of a `LatticeSolver` for local rules and in the `schedule` of a
+  `MetropolisSolver`, updates the classes of a proper coloring of the neighbour graph in
   turn. A proper coloring gives neighbours different colors, so the sites of one class update independently. NetworkX
   computes the coloring once per law. The checkerboard schedule is the case of two colors on square lattices.
 
@@ -526,7 +531,7 @@ This section names two tools of the graph example that work on every lattice.
 
 This section acts at each step on the site with the worst or best value. In the Bak-Sneppen model of evolution, the
 least fit species of a ring is replaced together with its two neighbours, and each gets a new random fitness. An
-`UpdateLaw` writes it with two reductions: a species renews when the smallest fitness of the ring is its own or that of
+`update` writes it with two reductions: a species renews when the smallest fitness of the ring is its own or that of
 a neighbour, and keeps its fitness otherwise. Every step is one extinction.
 
 ```python

@@ -20,10 +20,10 @@ class MinimizeSolver(Solver):
     """A solver that finds the minimum of the objective of a static system once.
 
     It minimises the sum of the objective laws over their target states with `scipy.optimize.minimize` and the exact
-    slope of the objective, such as the ball of `ObjectiveLaw((x - 2) ** 2, x)` that settles at 2. The constraint laws
-    hold at the minimum as equalities, which the SLSQP method keeps, and the states they set move with the targets. It
-    finds the rest shape of a loaded structure, the purchase that maximises a utility under a budget, and the weights of
-    a model at its least loss.
+    slope of the objective, such as the ball of `StaticLaw(objective=(x - 2) ** 2, over=x)` that settles at 2. The
+    constraints hold at the minimum as equalities, which the SLSQP method keeps, and the states they set move with the
+    targets. It finds the rest shape of a loaded structure, the purchase that maximises a utility under a budget, and
+    the weights of a model at its least loss.
 
     Read more in the user guide, under Solvers.
 

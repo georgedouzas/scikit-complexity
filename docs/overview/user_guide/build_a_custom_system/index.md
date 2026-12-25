@@ -149,7 +149,7 @@ rates.prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x').round(1)
 ```
 
 The values match the system above. The same table also runs as random events of single animals, which suits a small
-population. Each row is then a [`JumpLaw`](../core_components/laws.md#jumplaw) in place of the rate laws.
+population. Each row is then a jump of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) in place of the rates.
 
 ```python continuation
 jumps = build_reactions({'hares': 30, 'lynx': 4}, reactions, mode='jump').prepare()

@@ -12,8 +12,8 @@ generation per step, and a visual.
 ## A first rewriting system
 
 This section grows the algae of Lindenmayer, a word over the symbols `A` and `B` where every `A` becomes `AB` and every
-`B` becomes `A`. The count of a symbol in the next generation is the sum of its counts in the successors, so an
-[`UpdateLaw`](../core_components/laws.md#updatelaw) per symbol gives the counts. The system runs five generations from
+`B` becomes `A`. The count of a symbol in the next generation is the sum of its counts in the successors, so a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) with an `update` per symbol gives the counts. The system runs five generations from
 the axiom `A`, the word of generation 0, and a function of Python writes the word itself.
 
 ```python
@@ -173,7 +173,7 @@ The gallery script of the [Koch curve][koch] draws it.
 This section grows a patch of tiles and measures it as a fractal. A patch holds tiles, each a segment or a polygon under
 an affine placement, and a substitution replaces every tile by smaller pieces. The Cantor set below keeps the outer
 thirds of every interval. Its tiles are the runs of ones on a lattice of 729 sites, and generation `t` clears the middle
-third of every interval, through an `UpdateLaw` whose value is a function of the time and the values.
+third of every interval, through an `update` whose value is a function of the time and the values.
 
 ```python
 import numpy as np

@@ -937,7 +937,7 @@ class CensusPass(BasePass):
             elif inequality and law.target is None:
                 error_msg = (
                     f'The inequality {relation} of {owner} holds in a linear program, so it names the value it bounds '
-                    'in `target`, such as `ConstraintLaw(flux >= -uptake, target=flux)`.'
+                    'in `over`, such as `StaticLaw(constraint=flux >= -uptake, over=flux)`.'
                 )
                 raise ValidationError(error_msg)
             elif inequality:
@@ -1009,7 +1009,8 @@ class CensusPass(BasePass):
         if not ode or not isinstance(law, JumpLaw) or law.waiting is not None or not isinstance(law.rate, Expression):
             return [law]
         changes = law._get_changes()
-        if law.label and all(change in (-1, 1) for change in changes.values()):
+        signs = list(changes.values())
+        if law.label and all(sign in (-1, 1) for sign in signs) and len(set(signs)) == len(signs):
             return list(_FlowTermLaw._get_terms(RateLaw(dict(changes), law.rate, label=law.label), law.label))
         return [RateLaw(target, SR(change) * law.rate) for target, change in changes.items()]
 

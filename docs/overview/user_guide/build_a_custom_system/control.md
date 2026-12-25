@@ -9,7 +9,7 @@ changes but that drive data, a solver, or a controller set during a run. Its bou
 
 This section declares a control input and drives it by data. A heater warms a room at the rate `power - T`, and
 its power is a control input between 0 and 1. The interaction `warming` sets a
-[`RateLaw`](../core_components/laws.md#ratelaw) that reads the power like any parameter. `prepare` raises a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose rate reads the power like any parameter. `prepare` raises a
 `ValidationError` for an initial value outside the bounds.
 
 ```python
@@ -185,12 +185,12 @@ This section closes the loop with a controller of your own. The core holds no fe
 controller is an [`Interaction`](../core_components/interactions.md#interaction) that you write.
 
 - Its control input is a plain value of the plant, such as the `force` of
-  `Element('cart', values={'x': 0.0, 'force': 0.0})`, and it sets that value with an
-  [`UpdateLaw`](../core_components/laws.md#updatelaw) beside the rate laws, such as `UpdateLaw(s.plant.force, -K * x)`.
-  A value that such an update sets after each solver step is a state that holds within the step, so the plant declares
-  nothing.
-- A proportional-integral-derivative controller sets it to `kp e + ki ∫ e dt - kd y'`, from the error
-  `e = setpoint - y` of a measured state. It adds a `RateLaw` for the integral of the error on an element of its own.
+  `Element('cart', values={'x': 0.0, 'force': 0.0})`, and it sets that value with the `update` of a
+  [`DynamicLaw`](../core_components/laws.md#dynamiclaw) beside the rates, such as
+  `DynamicLaw(target=s.plant.force, update=-K * x)`. A value that such an update sets after each solver step is a state
+  that holds within the step, so the plant declares nothing.
+- A proportional-integral-derivative controller sets it to `kp e + ki ∫ e dt - kd y'`, from the error `e = setpoint - y`
+  of a measured state. It adds a `DynamicLaw` with the integral of the error as its target on an element of its own.
 - A state feedback controller sets it to `-K x`.
 
 The update sets the control after every solver step. So a fixed-step solver with small steps makes the controller

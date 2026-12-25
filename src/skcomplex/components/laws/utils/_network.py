@@ -17,7 +17,8 @@ from ._draws import draws_in
 from ._reductions import neighbors
 
 REWIRE_COUNTS = 2
-DRAWS = (None, 'each', 'one')
+DRAWS = (None, 'each')
+FIRES = (None, 'one')
 EDGE_KINDS = frozenset({'add-edge', 'add-node', 'replace-node', 'add-hyperedge', 'duplicate-node'})
 FORMS = (
     'A jump removes a node with `{node(s.target): -1}` and an edge with `{edge(s.source, s.target): -1}`, adds m edges '
@@ -157,6 +158,11 @@ class _NetworkJump:
                 for name, item in vars(end).items()
                 if isinstance(item, Expression) and expression.has(item)
             }
+            neighbour = vars(candidate).get('other')
+            if isinstance(vars(end).get('other'), SimpleNamespace) and isinstance(neighbour, SimpleNamespace):
+                for name, item in vars(vars(end)['other']).items():
+                    if isinstance(item, Expression) and expression.has(item):
+                        mapping[item] = _NetworkJump._get_candidate_value(neighbour, name)
             source = vars(candidate).get('source')
             if isinstance(source, SimpleNamespace):
                 for name, item in vars(start).items():
@@ -310,13 +316,17 @@ class _NetworkJump:
 
     @staticmethod
     def _get_drawn_params(name: str, kind: str, jump: Mapping[str, Any]) -> dict[str, object]:
-        """Return the settings of the keys `draw` and `candidates` of a jump."""
-        draw, candidates = jump.get('draw'), jump.get('candidates')
+        """Return the settings of the keys `fire`, `draw` and `candidates` of a jump."""
+        fire, draw, candidates = jump.get('fire'), jump.get('draw'), jump.get('candidates')
         params: dict[str, object] = {}
-        if draw not in DRAWS:
-            error_msg = f"The `draw` of the jump {name!r} is 'each' or 'one', not {draw!r}."
+        if fire not in FIRES:
+            error_msg = f"The `fire` of the jump {name!r} is 'one', not {fire!r}."
             raise ValidationError(error_msg)
-        if draw == 'one':
+        if draw not in DRAWS:
+            hint = " Fire it for one member with `fire: 'one'`." if draw == 'one' else ''
+            error_msg = f"The `draw` of the jump {name!r} is 'each', not {draw!r}.{hint}"
+            raise ValidationError(error_msg)
+        if fire == 'one':
             if jump.get('frequency') is not None:
                 error_msg = (
                     f'The jump {name!r} draws one member a step, which needs a `probability`, not a `frequency`.'
@@ -361,7 +371,7 @@ class _NetworkJump:
         """Return the kind and settings of the request a jump fires, or `None` for values."""
         request = _NetworkJump._get_count_request(name, jump, roles)
         if request is None:
-            drawn = [key for key in ('draw', 'candidates', 'score', 'otherwise') if jump.get(key) is not None]
+            drawn = [key for key in ('fire', 'draw', 'candidates', 'score', 'otherwise') if jump.get(key) is not None]
             if drawn:
                 error_msg = f'The jump {name!r} has `{drawn[0]}`, which draws members of a network, but changes none.'
                 raise ValidationError(error_msg)
@@ -390,7 +400,9 @@ class _NetworkJump:
         if params.pop('paths', False):
             error_msg = f'The jump {name!r} forms a hyperedge, whose nodes `paths` does not weigh.'
             raise ValidationError(error_msg)
-        return ('add-node' if isinstance(bound[0], _Created) else 'add-hyperedge'), params
+        if isinstance(bound[0], _Created):
+            return 'add-node', {'edges': 0, **params}
+        return 'add-hyperedge', params
 
     @staticmethod
     def _get_closing_request(
@@ -441,6 +453,46 @@ class _NetworkJump:
         return None
 
     @staticmethod
+    def _get_attached_request(
+        name: str,
+        hyperedge: _Count,
+        edges: list[_Count],
+        change: Mapping[object, object],
+        jump: Mapping[str, Any],
+        *,
+        roles: SimpleNamespace | None,
+    ) -> tuple[str, dict]:
+        """Return the request of a jump that creates a node in a hyperedge and joins it by edges of its own.
+
+        Without `draw: 'each'` the new node joins every member of its hyperedge, the first two being the ends of an
+        existing edge, so a simplicial complex grows by gluing a simplex to an edge.
+        """
+        if change[hyperedge] != 1 or not isinstance(hyperedge.members[0], _Created):
+            error_msg = (
+                f'The jump {name!r} forms a hyperedge and edges at once, which only a node it creates takes, such as '
+                '`{hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1}`.'
+            )
+            raise ValidationError(error_msg)
+        kind, params = _NetworkJump._get_hyperedge_request(name, hyperedge, jump)
+        rest: dict[object, object] = {count: change[count] for count in edges}
+        joined = (
+            _NetworkJump._get_pair_request(name, edges, rest, jump, roles=roles)
+            if len(edges) == REWIRE_COUNTS
+            else (
+                _NetworkJump._get_single_request(name, edges[0], rest[edges[0]], jump, roles=roles)
+                if len(edges) == 1
+                else None
+            )
+        )
+        if joined is None or joined[0] != 'add-node':
+            error_msg = (
+                f'The jump {name!r} forms a hyperedge of the node it creates and edges that do not join that node. '
+                'Join it by `edge(s.created, s.j)`, `edge(s.j, s.created)`, or both.'
+            )
+            raise ValidationError(error_msg)
+        return kind, {**params, **joined[1]}
+
+    @staticmethod
     def _get_count_request(
         name: str,
         jump: Mapping[str, Any],
@@ -461,6 +513,10 @@ class _NetworkJump:
         counts = [key for key in keys if isinstance(key, _Count)]
         if len(links) == 1:
             return _NetworkJump._get_links_request(name, links[0], counts, change, jump, roles=roles)
+        hyperedges = [count for count in counts if count.kind == 'hyperedge']
+        if len(hyperedges) == 1 and len(counts) > 1 and not links:
+            edges = [count for count in counts if count.kind != 'hyperedge']
+            return _NetworkJump._get_attached_request(name, hyperedges[0], edges, change, jump, roles=roles)
         if len(counts) == REWIRE_COUNTS and not links:
             return _NetworkJump._get_pair_request(name, counts, change, jump, roles=roles)
         if len(counts) == 1 and not links:

@@ -2,9 +2,9 @@
 
 This page sets some values of a system to the optimum of a linear program, as flux balance analysis sets the fluxes of
 a cell. A linear program finds the least value of a linear objective over variables that satisfy linear equalities and
-inequalities. An [`ObjectiveLaw`](../core_components/laws.md#objectivelaw) linear in its targets, with
-[`ConstraintLaw`](../core_components/laws.md#constraintlaw) relations on them, is solved as a linear program, and the
-targets take an optimal solution at every time of a run. HiGHS solves the program through `highspy`, which the default
+inequalities. The `objective` of a [`StaticLaw`](../core_components/laws.md#staticlaw) linear in its
+values `over`, with `constraint` relations on them, is solved as a linear program, and the
+values take an optimal solution at every time of a run. HiGHS solves the program through `highspy`, which the default
 install holds.
 
 ## A first program
@@ -67,8 +67,9 @@ program follows these rules.
 
 ## Duals
 
-This section reads how much the optimum gains from a looser constraint. `ObjectiveLaw(..., duals=True)` records the dual
-of each constraint of its interaction, in the order of the constraints.
+This section reads how much the optimum gains from a looser constraint. A `StaticLaw` with
+`objective_params={'duals': True}` records the dual of each constraint of its interaction, in the order of the
+constraints.
 
 ```python continuation
 class PricedRouting(Routing):
@@ -126,8 +127,8 @@ The objective rises to -4.0, the flow of the detour alone. A knock-out sets the 
 
 - At construction, such as `Routing('routing', capacity=0.0)`.
 - Between runs, with `set_params`, as above.
-- During a run, by an [`UpdateLaw`](../core_components/laws.md#updatelaw) of an interaction that reads a Boolean
-  node.
+- During a run, by the `update` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) of an interaction that reads
+  a Boolean node.
 
 ## The forms of a program
 
@@ -191,14 +192,15 @@ except ValidationError as error:
 message
 ```
 
-The message says that the inequality of `closure` holds in a linear program, so it names the value it bounds in
-`target`, such as `ConstraintLaw(flux >= -uptake, target=flux)`. The other issues are these, with their codes.
+The message says that the inequality of `closure` holds in a linear program, so it names the value it bounds, which a
+`StaticLaw` gives in `over`, such as `StaticLaw(constraint=flux >= -uptake, over=flux)`. The other issues are these,
+with their codes.
 
 - `linear-program-form`: a relation is not linear in the targets, or a coefficient of a target reads a state.
-- `linear-program-objectives`: two interactions give objectives to one program. One `ObjectiveLaw` with a list of
+- `linear-program-objectives`: two interactions give objectives to one program. One `StaticLaw` with a list of
   objectives holds them instead.
 - `linear-program-variable`: a target of the program is bounded by no constraint, so the program has no bounded
-  optimum. A `ConstraintLaw` that bounds it, such as `ConstraintLaw(v >= 0, target=v)`, fixes it.
+  optimum. A `StaticLaw` that bounds it, such as `StaticLaw(constraint=v >= 0, over=v)`, fixes it.
 
 ## Elementary modes
 

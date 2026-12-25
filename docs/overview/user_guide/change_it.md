@@ -96,9 +96,8 @@ logistic = clone(system).set_params(interactions=[LogisticGrowth('growth', targe
 ```
 
 The system now holds a `LogisticGrowth` in the place of the `Growth`, and the predation is unchanged. A change of the
-kind of a law changes the problem too. The same epidemic runs as differential equations with a
-[`RateLaw`](core_components/laws.md#ratelaw) and as random jumps of whole people with a
-[`JumpLaw`](core_components/laws.md#jumplaw).
+kind of a law changes the problem too. The same epidemic runs as differential equations with the
+`rate` of a [`DynamicLaw`](core_components/laws.md#dynamiclaw) and as random jumps of whole people with its `jumps`.
 
 ```python
 import numpy as np

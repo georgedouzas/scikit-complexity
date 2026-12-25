@@ -168,9 +168,16 @@ of `objective_params` of a `StaticLaw`, the params dict of its objective.
   with the key `otherwise` for a node without an open pair. add-node, remove-node, and replace-node create through
   `created` or remove through a count, and `{node(s.i): -1, edge(s.created, s.j): m}` replaces `s.i`. contract-edge and
   duplicate-node use `move_links` and `copy_links`, whose `parent` joins the copy to the node, and a bare `copy_links`
-  gives an exact copy with no further edge. `hyperedge(s.i, s.j, size=k)` forms a hyperedge with drawn nodes. `toward`
-  becomes `weight`, `closing` and `further` a second jump with the weight `paths`, `independent` the key `draw: 'each'`,
-  and `one` the key `draw: 'one'`. `candidates` and `score` become jump keys of the same name. `values` and `mark`
+  gives an exact copy with no further edge. `hyperedge(s.i, s.j, size=k)` forms a hyperedge with drawn nodes, and a
+  created node in a hyperedge may add edges of its own in the same change. With `edge(s.created, s.j): 1` and no
+  `draw: 'each'` the new node is glued to an existing edge and joins every member, the old default of `edges: 1`, and a
+  hyperedge alone draws all its members, the old `edges: 0`. `{hyperedge(s.target): -1}` removes the hyperedge a role
+  binds, the old `remove-hyperedge`. `toward` becomes `weight`, which reads the
+  neighbours of the drawn end through `s.j.other`, `closing` and `further` a second jump with the weight `paths`,
+  `independent` the key `draw: 'each'`, and `one` the key `fire: 'one'`. The two keys are separate because one answers
+  which member fires and the other how its ends are drawn, so a duplication may fire for one node and join each other
+  node on its own. Under `fire: 'one'`, `candidates` draws whole pairs, which the product rule of explosive percolation
+  needs. `candidates` and `score` become jump keys of the same name. `values` and `mark`
   become the `reset` of the created member and of a bound member set to 1. `direction` is the order of the members of
   `edge`, and `layer` is what the pair interaction names. The jumps lower onto the requests, so the request passes and
   the kernel stay, and `request` and `request_params` leave the public surface with the seven classes.

@@ -128,27 +128,28 @@ not for a path, has no time at all.
 ```mermaid
 flowchart TD
     A{Does the state flow or step?} -->|it changes at every instant| B{By what?}
-    B -->|a rate| C[RateLaw]
-    B -->|a rate with a random term| D[NoiseLaw]
-    B -->|random events| E[JumpLaw]
-    B -->|a threshold that is crossed| F[EventLaw]
-    A -->|it changes once per round| G[UpdateLaw]
-    A -->|the answer is a balance or an optimum| H[ConstraintLaw or ObjectiveLaw]
+    B -->|a rate| C[DynamicLaw with a rate]
+    B -->|a rate with a random term| D[DynamicLaw with a noise]
+    B -->|random events| E[DynamicLaw with jumps]
+    B -->|a threshold that is crossed| F[DynamicLaw with events]
+    A -->|it changes once per round| G[DynamicLaw with an update]
+    A -->|the answer is a balance or an optimum| H[StaticLaw with a constraint or an objective]
 ```
 
 | Leaf | Law | Time |
 | --- | --- | --- |
-| a rate | [`RateLaw`](laws.md#ratelaw), such as `RateLaw(x.diff(t), -k * x)` | continuous |
-| a rate with a random term | [`NoiseLaw`](laws.md#noiselaw) beside a rate | continuous |
-| random events | [`JumpLaw`](laws.md#jumplaw), with a change of each state | continuous |
-| a threshold that is crossed | [`EventLaw`](laws.md#eventlaw) | continuous |
-| the next value at a step | [`UpdateLaw`](laws.md#updatelaw), also for agent rules and for the local rules of cells with `neighborhood=` | discrete |
-| a balance | [`ConstraintLaw`](laws.md#constraintlaw) | none |
-| an optimum | [`ObjectiveLaw`](laws.md#objectivelaw) | none |
+| a rate | the `rate` of a [`DynamicLaw`](laws.md#dynamiclaw), such as `DynamicLaw(target=x.diff(t), rate=-k * x)` | continuous |
+| a rate with a random term | the `noise` of a [`DynamicLaw`](laws.md#dynamiclaw) beside a rate | continuous |
+| random events | the `jumps` of a [`DynamicLaw`](laws.md#dynamiclaw), with a change of each state | continuous |
+| a threshold that is crossed | the `events` of a [`DynamicLaw`](laws.md#dynamiclaw) | continuous |
+| the next value at a step | the `update` of a [`DynamicLaw`](laws.md#dynamiclaw), also for agent rules and for the local rules of cells with a `neighborhood` | discrete |
+| a balance | the `constraint` of a [`StaticLaw`](laws.md#staticlaw) | none |
+| an optimum | the `objective` of a [`StaticLaw`](laws.md#staticlaw) | none |
 
-A flow that moves an amount from one stock to another is one `RateLaw` whose target maps each stock to the sign of its
-change, `RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')`. An `UpdateLaw` beside rates corrects a value after
-every step, such as a wall that keeps `x` at `abs(x)`. `prepare` records the problem the kinds add up to in `form_`.
+A flow that moves an amount from one stock to another is one `DynamicLaw` whose target maps each stock to the sign of
+its change, `DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths')`. An `update` beside rates corrects a
+value after every step, such as a wall that keeps `x` at `abs(x)`. `prepare` records the problem the kinds add up to in
+`form_`.
 
 ## A worked path
 
@@ -156,12 +157,11 @@ This section follows the four questions for one problem and builds the component
 lives on a friendship network, and each day every person moves their opinion halfway towards the mean opinion of their
 friends.
 
-1. There are many alike people, each with an opinion `x`, so the element is an [`Element`](elements.md#element) with
-   one opinion per person.
-2. The people sit on the nodes of a network, so the space is a [`NetworkSpace`](spaces.md#networkspace).
-3. Each person reads the mean of their neighbours, so the interaction binds the people as its role `target` and its law
-   reads `neighbors(s.target.other.x, kind='mean')`.
-4. The opinions change once a day, so the law is an [`UpdateLaw`](laws.md#updatelaw), and the system steps.
+1. There are many alike people, each with an opinion `x`, so the element is an [`Element`](elements.md#element) with one
+opinion per person. 2. The people sit on the nodes of a network, so the space is a
+[`NetworkSpace`](spaces.md#networkspace). 3. Each person reads the mean of their neighbours, so the interaction binds
+the people as its role `target` and its law reads `neighbors(s.target.other.x, kind='mean')`. 4. The opinions change
+once a day, so the law is a [`DynamicLaw`](laws.md#dynamiclaw) with an `update`, and the system steps.
 
 The network is a path of three people with the opinions 0, 3, and 9.
 

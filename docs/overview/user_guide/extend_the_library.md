@@ -66,9 +66,9 @@ dataclass, or a function, and each argument takes some of these.
 
 - The binding `along` takes `'edges'`, `'hyperedges'`, `'partition'`, or `'neighborhoods'`, with its settings, the layer
   of the edges and the size of the hyperedges or groups, in `along_params`.
-- The `schedule` of a local rule takes `'synchronous'`, `'random-sequential'`, `'random-site'`, `'checkerboard'`, or
-  `'colored'`, and a `Neighborhood` of the kind `'radius'` takes the `metric` of its distance, such as `'chebyshev'`
-  or `'manhattan'`.
+- The schedule of a local rule, in the `schedules` of a `LatticeSolver`, takes `'synchronous'`, `'random-sequential'`,
+  `'random-site'`, `'checkerboard'`, or `'colored'`, and a `Neighborhood` of the kind `'radius'` takes the `metric` of
+  its distance, such as `'chebyshev'` or `'manhattan'`.
 - The pairing of `pairs` takes `'random'`, `'partners'`, or a function that returns the pairs.
 
 Every other value raises an error that lists what the argument takes, so the checks of the parent keep working.
@@ -76,8 +76,9 @@ Every other value raises an error that lists what the argument takes, so the che
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
+from skcomplex.engine.solvers import LatticeSolver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -86,15 +87,16 @@ try:
         'flip',
         roles={'target': 'cells'},
         laws=lambda s: [
-            UpdateLaw(
-                s.target.x,
-                lambda x, **kwargs: 1 - x,
-                neighborhood=Neighborhood('radius', {'radius': 1}),
-                schedule='often',
+            DynamicLaw(
+                target=s.target.x,
+                update=lambda x, **kwargs: 1 - x,
+                update_params={'neighborhood': Neighborhood('radius', {'radius': 1})},
+                label='flip',
             )
         ],
     )
-    System(elements=[Element('cells', values={'x': 0}, space=LatticeSpace(5))], interactions=[flip]).prepare()
+    cells = Element('cells', values={'x': 0}, space=LatticeSpace(5))
+    System(elements=[cells], interactions=[flip], solver=LatticeSolver(schedules={'flip': 'often'})).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -143,7 +145,7 @@ The message says that the role `target` of `flip` accepts the domain `boolean`, 
 ### Partners and settlement
 
 This section says whom an agent pairs with, and how both partners settle the amount. A rule of the whole system,
-`UpdateLaw(s, rule)`, reads the agents of two groups with `system.get_agents`, pairs them with `pairs` of
+`DynamicLaw(target=s, update=rule)`, reads the agents of two groups with `system.get_agents`, pairs them with `pairs` of
 `skcomplex.components.laws.utils`, and settles every pair. In the example, three eaters buy a meal of 2 units
 from one of two providers, each agent a member of a group in a
 [`ContinuousSpace`](core_components/spaces.md#continuousspace) of 10 by 10.
@@ -201,7 +203,7 @@ the provider by one sale.
 ### Agent states that hold objects
 
 This section gives an agent a value that holds any object, such as a tuple of orders, and tells analyses what a value
-means. Each queue below keeps its last two orders, and an `UpdateLaw` whose target is the element and whose value is a
+means. Each queue below keeps its last two orders, and a `DynamicLaw` whose target is the element and whose update is a
 function of one agent and the system, a rule, appends the current time to them at each step.
 
 ```python

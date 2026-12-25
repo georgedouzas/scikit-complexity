@@ -139,11 +139,11 @@ follows it.
   argument `symmetry={'u': (None, 'odd')}` keeps a state odd or even along an axis, which represents walls on a
   doubled lattice, as the [Rayleigh-Bénard convection][rayleigh-benard] of the gallery does.
   `LatticeSpace(spacing=(dx, dy))` sets a spacing per axis.
-- `'finite-volume'` fields read a rate `RateLaw(u, -divergence(flux))` of a state as the conservation law `du/dt +
-  divergence(flux) = 0`, and its other terms as sources. They update with MUSCL reconstruction, minmod or van Leer
-  limiters, and Rusanov or exact Godunov fluxes, which the lattice arguments `scheme` and `scheme_params` choose, such
-  as `LatticeSpace(200, discretization='finite-volume', scheme='godunov')`. `RungeKuttaSolver(method='ssprk')` steps
-  them by the CFL condition and by the stability limit of their Laplacian rates at the current parameters, and it
+- `'finite-volume'` fields read a rate `DynamicLaw(target=u, rate=-divergence(flux))` of a state as the conservation law
+  `du/dt + divergence(flux) = 0`, and its other terms as sources. They update with MUSCL reconstruction, minmod or van
+  Leer limiters, and Rusanov or exact Godunov fluxes, which the lattice arguments `scheme` and `scheme_params` choose,
+  such as `LatticeSpace(200, discretization='finite-volume', scheme='godunov')`. `RungeKuttaSolver(method='ssprk')`
+  steps them by the CFL condition and by the stability limit of their Laplacian rates at the current parameters, and it
   conserves their totals. A [`PhaseSpace`](../core_components/spaces.md#phasespace) takes the discretization of its
   position lattice.
 - Finite-element fields live on a [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of the points

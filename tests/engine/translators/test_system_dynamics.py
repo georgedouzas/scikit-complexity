@@ -295,7 +295,7 @@ def test_run_other_remaining_rates_become_rates(tmp_path, equation):
     """Test that a remaining rate of any other form becomes an interaction that returns its rate law."""
     text = f'Level = INTEG({equation}, 1) ~ ~ |\nGoal = 2 ~ ~ |\nSpeed = 0.5 ~ ~ |\n'
     source = _translate_text(tmp_path, text).apply().source_
-    assert 'return [RateLaw(namespace.target.level, _rate__level(namespace))]' in source
+    assert 'return [DynamicLaw(target=namespace.target.level, rate=_rate__level(namespace))]' in source
     assert 'def _goal__level(' not in source
     assert 'class SystemElement(Element)' in source
     assert 'StockFlowSystem' not in source

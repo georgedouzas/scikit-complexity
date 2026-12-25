@@ -60,7 +60,7 @@ class SystemDynamicsTranslator(BaseConfig[None, None]):
             or saving interval is not positive, raised by `apply`.
 
     See Also:
-        RateLaw: The law of a flow, whose mapping target gives each stock its sign.
+        DynamicLaw: The law of a flow, whose mapping target gives each stock its sign.
 
     Examples:
         >>> import pathlib, tempfile

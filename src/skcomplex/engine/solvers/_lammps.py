@@ -64,8 +64,8 @@ class LammpsSolver(ExternalSolver):
     an atom type, with the mass of its members or 1, the parameter `mass` of the interaction whose role binds the group,
     such as `InertiaInteraction` of the physics systems. Boxes become LAMMPS walls, an interaction whose class names a
     native pair style or fix becomes that style or fix, such as a Lennard-Jones pair within
-    `Neighborhood('radius', {'radius': 2.5})`, and a pair energy `ObjectiveLaw(V)` without a native style becomes a
-    Lepton expression. Any other interaction that only sets accelerations runs through `fix external`, computed by the
+    `Neighborhood('radius', {'radius': 2.5})`, and a pair energy `StaticLaw(objective=V)` without a native style becomes
+    a Lepton expression. Any other interaction that only sets accelerations runs through `fix external`, computed by the
     library. Choose it for large systems of particles, such as liquids, solids, and polymers.
 
     Read more in the user guide, under Solvers.

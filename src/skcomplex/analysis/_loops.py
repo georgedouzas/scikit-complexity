@@ -290,15 +290,15 @@ def loops(
             polarity, the sign of the gain. Rate laws of single elements give the edges into the states they change,
             and the Jacobian, as `stability` derives it with the parameters at their values, gives the edges into
             every other state, such as the members of a group or the velocity of a state of second order. A flow is a
-            rate law whose target maps each stock to the sign of its change, such as
-            `RateLaw({s.source.n: -1, s.sink.n: +1}, f, label='births')`, or a transfer. When a system declares flows,
-            the flows are nodes too, with an edge from each state to every flow whose amount depends on it and from
-            each flow to its sink with sign `+` and to its source with sign `-`. `'dominance'` gives the gains of the
-            loops at every frame of a trajectory and the dominant loop, the one with the largest absolute gain.
-            `'flow-matrix'` gives the transaction flow matrix of one frame of a trajectory, with flows as rows and
-            holders as columns. Every row holds the outflow of its flow at the source, negative, and the inflow at the
-            sink, positive, so every row sums to zero, and flows of a group sum over its members. It needs a system
-            that declares flows, since the Jacobian does not hold the amounts the flows move.
+            law whose target maps each stock to the sign of its change, such as `DynamicLaw(target={s.source.n: -1,
+            s.sink.n: +1}, rate=f, label='births')`, or a transfer. When a system declares flows, the flows are nodes
+            too, with an edge from each state to every flow whose amount depends on it and from each flow to its sink
+            with sign `+` and to its source with sign `-`. `'dominance'` gives the gains of the loops at every frame of
+            a trajectory and the dominant loop, the one with the largest absolute gain. `'flow-matrix'` gives the
+            transaction flow matrix of one frame of a trajectory, with flows as rows and holders as columns. Every row
+            holds the outflow of its flow at the source, negative, and the inflow at the sink, positive, so every row
+            sums to zero, and flows of a group sum over its members. It needs a system that declares flows, since the
+            Jacobian does not hold the amounts the flows move.
 
         kind_params:
             The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `'loops'` reads

@@ -72,15 +72,16 @@ and the experiments read it and return frozen results. They never change its par
 Four small systems come back on many pages, each built on one kind of law. The README builds all four, and the pages
 below take them further.
 
-- **A falling ball.** `Element('ball', values={'x': 10.0, 'm': 1.0})` and a gravity whose `RateLaw` sets the second
+- **A falling ball.** `Element('ball', values={'x': 10.0, 'm': 1.0})` and a gravity whose `DynamicLaw` sets the second
   derivative `x.diff(t, 2)` to `-g`. It shows states, parameters, equations, and one prepared system run many times.
-- **A reaction network.** The reaction `A + B -> C` as a `JumpLaw` that removes one `A` and one `B` and adds one `C`.
-  It runs as random jumps with `GillespieSolver` and as rate equations with `ScipyODESolver`, by changing only
-  `solver=`.
-- **Heat in a rod.** One value `u` per cell of a `LatticeSpace`, with `RateLaw(u.diff(t), D * laplacian(u))`. It shows
-  elements with one member per site and the operators of a space.
-- **The Ising model.** One spin per site of a square lattice, with its energy over the temperature as an
-  `ObjectiveLaw`, sampled by `MetropolisSolver`. It shows objectives, sampling solvers, and sweeps over a parameter.
+- **A reaction network.** The reaction `A + B -> C` as a jump of a `DynamicLaw` that removes one `A` and one `B` and
+  adds one `C`. It runs as random jumps with `GillespieSolver` and as rate equations with `ScipyODESolver`, by changing
+  only `solver=`.
+- **Heat in a rod.** One value `u` per cell of a `LatticeSpace`, with
+  `DynamicLaw(target=u.diff(t), rate=D * laplacian(u))`. It shows elements with one member per site and the operators of
+  a space.
+- **The Ising model.** One spin per site of a square lattice, with its energy over the temperature as the `objective` of
+  a `StaticLaw`, sampled by `MetropolisSolver`. It shows objectives, sampling solvers, and sweeps over a parameter.
 
 The four look like this in one block. The README explains each line.
 

@@ -25,9 +25,10 @@ def fractional(x: object, alpha: float) -> Expression:
     """Return the derivative of a fractional order of a value, for a rate law.
 
     The Caputo derivative `D^alpha x` of an order `0 < alpha < 1` weighs the whole past of the value, so a value it
-    moves remembers its history. `RateLaw(fractional(x, 0.5), -k * x)` states `D^0.5 x = -k x`, a decay slower than any
-    exponential, as the Mittag-Leffler function `E_alpha(-k t^alpha)`, and the order 1 is the ordinary first derivative.
-    It models charges that relax in a dielectric, stress in a material that flows slowly, and drugs held in tissue.
+    moves remembers its history. `DynamicLaw(target=fractional(x, 0.5), rate=-k * x)` states `D^0.5 x = -k x`, a decay
+    slower than any exponential, as the Mittag-Leffler function `E_alpha(-k t^alpha)`, and the order 1 is the ordinary
+    first derivative. It models charges that relax in a dielectric, stress in a material that flows slowly, and drugs
+    held in tissue.
 
     Read more in the user guide, under Laws.
 

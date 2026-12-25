@@ -46,7 +46,7 @@ distribution component is needed, and a population of several functional subsyst
 This section says who meets whom and where they end up, and lets the compiler derive the equations. An encounter is a
 meeting of a candidate particle at activity `h` with a field particle at activity `k`. Traders here exchange wealth,
 and cooperation moves the candidate one class towards its partner while competition moves it one class away. A
-[`RateLaw`](../core_components/laws.md#ratelaw) whose rate is the form `bilinear` of
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose rate is the form `bilinear` of
 `skcomplex.components.laws.utils` states the rate of the encounters and the table of their outcomes, and an
 [`Interaction`](../core_components/interactions.md#interaction) sets it in `_prepare`, with its role bound to the
 population. A rate law runs in continuous time, so the system needs no setting for it.
@@ -92,9 +92,9 @@ The total density stays at 1.0 from the start to the end, since every encounter 
 After 100 time units the wealth spreads to the two ends, with 0.173 in the poorest and the richest classes and 0.078 in
 the middle class. Competition, at the probability 0.3, outweighs cooperation at 0.2, so the traders drift apart.
 
-`RateLaw(target, bilinear(rate, outcomes, first, second, conserved=True))` says that a candidate of the first density
-at activity `h` meets a particle of the second density at activity `k` at the rate `eta[h, k]`. It ends at activity `i`
-with the probability `A[h, k, i]`. The compiler derives the gain and loss equations
+`DynamicLaw(target=target, rate=bilinear(rate, outcomes, first, second, conserved=True))` says that a candidate of the
+first density at activity `h` meets a particle of the second density at activity `k` at the rate `eta[h, k]`. It ends at
+activity `i` with the probability `A[h, k, i]`. The compiler derives the gain and loss equations
 
 `df_i/dt = sum_hk eta[h, k] A[h, k, i] f_h g_k - f_i sum_k eta[i, k] g_k`
 
@@ -117,7 +117,7 @@ rules.
 ## The bilinear form
 
 This section writes encounters of other fields with the same form. `bilinear(rate, outcomes, first, second)` is an
-operator of `skcomplex.components.laws.utils`, kept unevaluated in the rate of a `RateLaw` until the compiler
+operator of `skcomplex.components.laws.utils`, kept unevaluated in the `rate` of a `DynamicLaw` until the compiler
 lowers it to sparse contractions of the densities. Immune cells that meet tumour cells destroy them at the rate
 `0.5 f g`, where `f` and `g` are the two densities. A negative rate on the first density, with no outcome table, is a
 loss.
@@ -231,9 +231,9 @@ for the outcome probabilities `B[h, k, i]`. The fix is an array `outcomes` of sh
 This section adds a policy that acts on the population from outside. External actions need no component of their own. A
 micro-scale action, such as a welfare policy that acts on the transitions between wealth classes, is an encounter whose
 field role binds an element that no law changes. A macro-scale action, such as a recruitment of security forces in
-proportion to the mean criminality, is a [`RateLaw`](../core_components/laws.md#ratelaw) that reads the moments of a
-distribution. The policy below lifts the three poorest classes by one and taxes the three richest down by one, through
-encounters with a government of fixed density one.
+proportion to the mean criminality, is a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose rate reads the
+moments of a distribution. The policy below lifts the three poorest classes by one and taxes the three richest down by
+one, through encounters with a government of fixed density one.
 
 ```python continuation
 class Policy(Interaction):
@@ -382,8 +382,8 @@ elements all reduced words in the generators and their inverses, and its Cayley 
 
 The core has no space made from a group, but a [`NetworkSpace`](../core_components/spaces.md#networkspace) takes any
 Cayley graph. The function below lists the elements of a group by word length, starting from the identity, and joins
-them by the generators. A `radius` keeps the ball of the words up to that length. The rule is an
-[`UpdateLaw`](../core_components/laws.md#updatelaw) that gives every cell the majority of itself and its neighbours,
+them by the generators. A `radius` keeps the ball of the words up to that length. The rule is a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) with an `update` that gives every cell the majority of itself and its neighbours,
 and a tie keeps its value. The automaton runs on the ball of radius 4 of the free group.
 
 ```python fixture:extra_algebra
@@ -508,8 +508,8 @@ The quotient on level 3 has 128 elements.
 This section asks whether an automaton is injective or surjective, finds a pattern that no configuration reaches, and
 inverts a reversible rule. The analysis `automaton` of `skcomplex.analysis` decides these properties on finite
 universes, where they are decidable: periodic configurations on a torus or a finite quotient, and patterns on windows.
-It does not decide them on infinite groups. A cellular automaton is a `System` whose interaction sets an
-[`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, and the analysis reads the system. The cells
+It does not decide them on infinite groups. A cellular automaton is a `System` whose interaction sets a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) with a neighbourhood, and the analysis reads the system. The cells
 allow the values 0 and 1, written in `Annotated`. The first system is the Game of Life on a torus of 6 by 6 cells,
 whose rule a [`Neighborhood`](../core_components/spaces.md#neighborhood) of the kind `'radius'` with the eight
 surrounding cells reads.
@@ -605,7 +605,7 @@ from typing import Annotated
 from skcomplex.analysis import automaton
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.types import Subshift
 from skcomplex.systems import System
@@ -621,7 +621,9 @@ def local_rule(label, value, neighborhood, **settings):
     return Interaction(
         label,
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.alive, value, neighborhood=neighborhood, **settings)],
+        laws=lambda s: [
+            DynamicLaw(target=s.target.alive, update=value, update_params={'neighborhood': neighborhood, **settings})
+        ],
     )
 
 

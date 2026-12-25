@@ -1,8 +1,8 @@
 # Static systems
 
-This page solves a system of equations that has no time axis, such as a dose-response curve, and sweeps its
-parameters. A system whose laws are only [`ConstraintLaw`](../core_components/laws.md#constraintlaw)s is static: each
-equation names its `target`, the state it solves for, and a run solves them once and gives one frame.
+This page solves a system of equations that has no time axis, such as a dose-response curve, and sweeps its parameters.
+A system whose laws are only constraints of a [`StaticLaw`](../core_components/laws.md#staticlaw) is static: each
+equation names its `over`, the state it solves for, and a run solves them once and gives one frame.
 
 ## Equations and sweeps
 
@@ -57,10 +57,10 @@ that is not a state.
 
 This section reduces over a group without overflow. `reduction(expression, kind='logsumexp')` reduces over the members
 of a group like a sum, as `log sum_j exp(a_j)`, without overflow for values of any size. A system-level observable
-cannot reach a group from another element. So a quantity built on it is a `ConstraintLaw` on a scalar element, read by
-an interaction that binds the group. The random energy system of Derrida computes its entropy this way, from the
-energies of all the configurations of its spins. The energies are independent Gaussian numbers of variance `N / 2` for
-`N` spins, one per member of the group `levels`.
+cannot reach a group from another element. So a quantity built on it is the `constraint` of a `StaticLaw` on a scalar
+element, read by an interaction that binds the group. The random energy system of Derrida computes its entropy this way,
+from the energies of all the configurations of its spins. The energies are independent Gaussian numbers of variance
+`N / 2` for `N` spins, one per member of the group `levels`.
 
 ```python
 import numpy as np

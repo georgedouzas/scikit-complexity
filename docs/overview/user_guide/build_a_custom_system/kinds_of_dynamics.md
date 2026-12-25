@@ -45,17 +45,17 @@ system from, and the column "Engine" names what compiles and runs them.
 
 | Kind | Core | Engine |
 | --- | --- | --- |
-| agents | [`UpdateLaw`](../core_components/laws.md#updatelaw) with a rule on a group, `pairs` | the agents passes, `MesaSolver` |
-| lattices | [`UpdateLaw`](../core_components/laws.md#updatelaw) with a neighbourhood, [`relax`](../core_components/laws.md#relax), [`Element`](../core_components/elements.md#element) with `space=`, [`LatticeSpace`](../core_components/spaces.md#latticespace), `ObjectiveLaw` | `LatticeSolver` |
-| finitely generated groups | `UpdateLaw`, with the space and the neighbourhood of [the group automata of the gallery][cayley] | `LatticeSolver` |
+| agents | [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with a rule on a group, `pairs` | the agents passes, `MesaSolver` |
+| lattices | [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with a neighbourhood, [`relax`](../core_components/laws.md#relax), [`Element`](../core_components/elements.md#element) with `space=`, [`LatticeSpace`](../core_components/spaces.md#latticespace), [`StaticLaw`](../core_components/laws.md#staticlaw) | `LatticeSolver` |
+| finitely generated groups | `DynamicLaw`, with the space and the neighbourhood of [the group automata of the gallery][cayley] | `LatticeSolver` |
 | rewriting | the [production law][productionlaw], the [substitution law][substitutionlaw], the [words][wordelement], and the [patches][patchelement] of the gallery | the compiler, the solver, and the visual of the same shared code |
 | operator | `local_operator`, `dagger`, [`GeneratorLaw`](../core_components/laws.md#generatorlaw), and [`DissipatorLaw`](../core_components/laws.md#dissipatorlaw), with the [subsystem element][quantum] of the gallery, as in [quantum systems](quantum_systems.md) | the operator compiler, `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver` |
 | fields | [`Element`](../core_components/elements.md#element) with `space=`, `LatticeSpace(scheme=...)`, [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of a mesh, `laplacian` and the other operators | the fields passes, `SplitSolver`, `SplitSolver(method='crank-nicolson')`, `RungeKuttaSolver(method='ssprk')` |
-| kinetics | [`RateLaw`](../core_components/laws.md#ratelaw) of [`bilinear`](kinetic_systems_of_active_particles.md#the-bilinear-form), `moment` | the encounter passes, `KineticSolver` |
-| fractional | [`fractional`](../core_components/laws.md#fractional)`(x, alpha)` with `alpha` in `(0, 1)`, [`NoiseLaw`](../core_components/laws.md#noiselaw)`(..., hurst=)` | the fractional passes, `FractionalSolver`, `FractionalSolver(method='grunwald-letnikov')`, `FractionalEulerMaruyamaSolver` |
-| topology | `UpdateLaw` or `JumpLaw` of a kind of request | the topology passes |
+| kinetics | [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with a rate of [`bilinear`](kinetic_systems_of_active_particles.md#the-bilinear-form), `moment` | the encounter passes, `KineticSolver` |
+| fractional | [`fractional`](../core_components/laws.md#fractional)`(x, alpha)` with `alpha` in `(0, 1)`, [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with `noise_params={'hurst': ...}` | the fractional passes, `FractionalSolver`, `FractionalSolver(method='grunwald-letnikov')`, `FractionalEulerMaruyamaSolver` |
+| topology | jumps of a `DynamicLaw` that change `node`, `edge`, and `hyperedge` counts | the topology passes |
 | particles | a vector position `x` with laws of `x.diff(t, 2)`, `neighbors` within `Neighborhood('radius')`, [gradients of a potential][gradientinteraction] | `SymplecticSolver`, `SymplecticSolver(order=4)`, `LammpsSolver` |
-| control | allowed values in `Annotated`, [`ObjectiveLaw`](../core_components/laws.md#objectivelaw)`(cost, controls=...)` | `OptimalControlSolver(method='pontryagin')`, `OptimalControlSolver` |
+| control | allowed values in `Annotated`, [`StaticLaw`](../core_components/laws.md#staticlaw)`(objective=integral(cost), over=controls)` | `OptimalControlSolver(method='pontryagin')`, `OptimalControlSolver` |
 
 `prepare` compiles a system into the problem of its form, and `simulate` runs it. You never name the compiler of a
 form that the library ships. An element can name the compiler of its system, as the words and patches of the gallery

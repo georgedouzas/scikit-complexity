@@ -491,6 +491,24 @@ def test_chattering_event_raises(solver):
         _system('c', sticky, solver(), x=1.0).prepare().simulate(horizon=_horizon(2, 0.5))
 
 
+def test_events_of_one_name_in_two_components_fire_together():
+    """Test that two components whose events share a name fire them at the same time without a chattering error."""
+
+    def fill(s):
+        """Return a growth whose event resets the level to 1 when it crosses 2."""
+        x = s.target.x
+        return [
+            DynamicLaw(target=x.diff(s.t), rate=x / 2),
+            DynamicLaw(events={'refill': {'when': x - 2, 'reset': {x: 1.0}, 'direction': 1}}),
+        ]
+
+    tanks = [Element(name, values={'x': 1.0}) for name in ('a', 'b')]
+    interactions = [Interaction(f'fill_{name}', roles={'target': name}, laws=fill) for name in ('a', 'b')]
+    trajectory = System(elements=tanks, interactions=interactions, solver=ScipyODESolver()).prepare().simulate(2.0)
+    assert [event.label for event in trajectory.events] == ['refill', 'refill']
+    assert trajectory.events[0].time == pytest.approx(trajectory.events[1].time)
+
+
 @pytest.mark.parametrize('solver', [ScipyODESolver, pytest.param(RungeKuttaSolver, marks=pytest.mark.slow)])
 def test_step_response(solver):
     """Test that a first-order system is unforced before a step at 5 and follows the step response after it."""

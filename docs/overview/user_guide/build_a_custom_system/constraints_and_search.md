@@ -8,10 +8,9 @@ like any other dynamics.
 
 This section anneals twenty candidates towards the minimum of `(x - 2)^2`. Simulated annealing proposes a random move
 and accepts it with a probability that falls as the move worsens the objective and as the search cools. An interaction
-gives the objective over a temperature that falls with the time, here `T / (1 + t)`, as an `ObjectiveLaw`, and a
-[`MetropolisSolver`](../core_components/laws.md#objectivelaw) moves the candidates. The candidates form a group on
-the sites of a one-dimensional [`LatticeSpace`](../core_components/spaces.md#latticespace), and every sweep is one
-step.
+gives the objective over a temperature that falls with the time, here `T / (1 + t)`, as the `objective` of a
+`StaticLaw`, and a `MetropolisSolver` moves the candidates. The candidates form a group on the sites of a
+one-dimensional [`LatticeSpace`](../core_components/spaces.md#latticespace), and every sweep is one step.
 
 ```python
 import numpy as np
@@ -56,10 +55,10 @@ bound on how many literals hold. The interaction reports at every step whether t
 
 ## Populations of candidates
 
-This section optimises an objective with a population of candidates, one generation per step. In a particle swarm,
-every candidate moves with a velocity that pulls it towards the best position it has seen and towards the best
-position of the swarm. Here 40 candidates search the Rastrigin function, whose many local minima surround the global
-minimum 0, for 20 steps in the plane. The rule `fly` is an [`UpdateLaw`](../core_components/laws.md#updatelaw) of the
+This section optimises an objective with a population of candidates, one generation per step. In a particle swarm, every
+candidate moves with a velocity that pulls it towards the best position it has seen and towards the best position of the
+swarm. Here 40 candidates search the Rastrigin function, whose many local minima surround the global minimum 0, for 20
+steps in the plane. The rule `fly` is a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with an `update` of the
 whole system, which reads and writes the vector states of the candidates.
 
 ```python

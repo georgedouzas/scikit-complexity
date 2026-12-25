@@ -145,15 +145,17 @@ def edge(source: object, target: object) -> _Count:
 def hyperedge(*members: object, size: int | None = None) -> _Count:
     """Return the count of the hyperedge that joins some nodes, for a jump to change.
 
-    A jump whose `change` brings the count to 0 removes the hyperedge, such as a group conversation that ends. The nodes
-    are the members of the hyperedge the interaction runs on. A jump that adds 1 to `hyperedge(s.i, s.j, size=3)` forms
+    A jump whose `change` brings the count to 0 removes the hyperedge, such as a group conversation that ends. One
+    member names the hyperedge itself, the member of a role bound to a group on the hyperedges, such as
+    `{hyperedge(s.target): -1}`. A jump that adds 1 to `hyperedge(s.i, s.j, size=3)` forms
     a hyperedge of `s.i` and two nodes drawn by its `weight`, and `hyperedge(s.created, s.j, size=3)` one of a new node.
 
     Read more in the user guide, under Networks.
 
     Args:
         *members:
-            The nodes the hyperedge joins, each the namespace of a role, or the drawn end `s.j` last.
+            The nodes the hyperedge joins, each the namespace of a role, with the drawn end `s.j` last, or the one
+            member of a role bound to a group on the hyperedges.
 
         size:
             The number of nodes of a new hyperedge, when its last member `s.j` stands for the drawn nodes, or `None`
@@ -165,7 +167,7 @@ def hyperedge(*members: object, size: int | None = None) -> _Count:
 
     Raises:
         ValidationError:
-            A node is not the namespace of a role, fewer than two are given, or `size` is less than their number.
+            A node is not the namespace of a role, none is given, or `size` is less than their number.
 
     See Also:
         node: Returns the count of a node.
@@ -177,8 +179,11 @@ def hyperedge(*members: object, size: int | None = None) -> _Count:
         >>> hyperedge(SimpleNamespace(), SimpleNamespace(), SimpleNamespace()).kind
         'hyperedge'
     """
-    if len(members) < MIN_HYPEREDGE:
-        error_msg = f'`hyperedge` joins two or more nodes, not {len(members)}. Pass the nodes it joins.'
+    if not members or (len(members) < MIN_HYPEREDGE and size is not None):
+        error_msg = (
+            f'`hyperedge` joins two or more nodes, or names one hyperedge, not {len(members)} members with the size '
+            f'{size!r}. Pass the nodes it joins, or the member of a group on the hyperedges.'
+        )
         raise ValidationError(error_msg)
     if size is not None and (not isinstance(size, int) or isinstance(size, bool) or size < len(members)):
         error_msg = f'The `size` of a hyperedge is a whole number of at least its {len(members)} members, not {size!r}.'

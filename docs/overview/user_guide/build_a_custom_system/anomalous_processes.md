@@ -12,8 +12,8 @@ This section draws from any distribution of `scipy.stats`, such as a Lévy stabl
 `'expon'`, `'beta'`, or `'levy_stable'`, with its shape parameters, `loc`, and `scale` as keywords.
 
 Here 100 fliers, an [`Element`](../core_components/elements.md#element) with `n_members=100`, each take a step drawn
-from a symmetric stable law of index 1.5 on every step, through an
-[`UpdateLaw`](../core_components/laws.md#updatelaw) of a one-off interaction.
+from a symmetric stable law of index 1.5 on every step, through the
+`update` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) of a one-off interaction.
 
 ```python
 import numpy as np
@@ -62,8 +62,8 @@ The largest of the 2000 steps has a length of 91, and the median length is 1.0. 
 
 ## Jumps on clocks of waiting times
 
-This section fires an event after a random waiting time, such as a trapped particle that escapes after a
-heavy-tailed wait. [`JumpLaw`](../core_components/laws.md#jumplaw)`(waiting=..., reset=..., label=...)` fires after a
+This section fires an event after a random waiting time, such as a trapped particle that escapes after a heavy-tailed
+wait. A jump `{'waiting': ..., 'reset': ...}` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) fires after a
 waiting time, applies its reset to the states all at once, and draws the next waiting time from the states after the
 reset. A renewal is one such firing.
 
@@ -124,7 +124,7 @@ compiler keeps the count of every member in a hidden state, `<group>.<label>~ren
 ## Fractional noise
 
 This section drives a state with noise that remembers its past, as in rough or persistent paths.
-[`NoiseLaw`](../core_components/laws.md#noiselaw)`(targets, value, hurst=hurst)` drives a state with fractional
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw)`(target=targets, noise=value, noise_params={'hurst': hurst})` drives a state with fractional
 Brownian motion of Hurst index `0 < H < 1`. The Hurst index sets how the increments correlate.
 
 Here 500 walkers follow rough paths of index 0.3 with amplitude 1 up to time 1.
@@ -178,8 +178,9 @@ This section gives a state a derivative of fractional order, for relaxation that
 rate law whose target is `fractional(x, 0.6)` sets the Caputo derivative of that order of the state `x`. The Caputo
 derivative of order `alpha` weighs the whole past of the rate of change with a kernel that decays as a power of time.
 
-Here a state relaxes under the [`RateLaw`](../core_components/laws.md#ratelaw) `RateLaw(fractional(x, 0.6), -x)`, the
-equation `D^0.6 x = -x`, from 1.0, and the run compares with the exact solution at time 20.
+Here a state relaxes under the [`DynamicLaw`](../core_components/laws.md#dynamiclaw)
+`DynamicLaw(target=fractional(x, 0.6), rate=-x)`, the equation `D^0.6 x = -x`, from 1.0, and the run compares with the
+exact solution at time 20.
 
 ```python
 import numpy as np

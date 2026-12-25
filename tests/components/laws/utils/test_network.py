@@ -32,7 +32,7 @@ MORE_FORMS = {
                             'probability': 1,
                             'change': {edge(s.j, s.k): 1},
                             'otherwise': {edge(s.i, s.j): 1},
-                            'draw': 'one',
+                            'fire': 'one',
                         },
                     },
                 ),
@@ -109,7 +109,14 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': 3, 'values': (('age', 2.0),)})],
+            laws=[
+                UpdateLaw(
+                    None,
+                    1,
+                    request='add-node',
+                    request_params={'hyperedge': 3, 'edges': 0, 'values': (('age', 2.0),)},
+                ),
+            ],
         ),
         nx.cycle_graph(10),
     ),
@@ -134,6 +141,126 @@ MORE_FORMS = {
                     0.1,
                     request='duplicate-node',
                     request_params={'inherit': 0.5, 'parent': 0.4, 'edges': 0},
+                ),
+            ],
+        ),
+        nx.cycle_graph(10),
+    ),
+    'node glued to an edge': (
+        Interaction(
+            'a',
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 1,
+                            'change': {hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1},
+                        },
+                    },
+                ),
+            ],
+        ),
+        Interaction('a', laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': 3})]),
+        nx.cycle_graph(10),
+    ),
+    'node in a hyperedge with edges': (
+        Interaction(
+            'a',
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 1,
+                            'change': {hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1},
+                            'weight': 0.3,
+                            'draw': 'each',
+                        },
+                    },
+                ),
+            ],
+        ),
+        Interaction(
+            'a',
+            laws=[
+                UpdateLaw(
+                    None,
+                    1,
+                    request='add-node',
+                    request_params={'hyperedge': 3, 'edges': 1, 'independent': True, 'toward': lambda n: 0.3},
+                ),
+            ],
+        ),
+        nx.cycle_graph(10),
+    ),
+    'neighbour weight': (
+        Interaction(
+            'a',
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 1,
+                            'change': {edge(s.created, s.j): 1},
+                            'weight': neighbors(s.j.other.age + 1),
+                        },
+                    },
+                ),
+            ],
+        ),
+        Interaction(
+            'a',
+            laws=[
+                UpdateLaw(
+                    None,
+                    1,
+                    request='add-node',
+                    request_params={'edges': 1, 'toward': lambda n: neighbors(n.other.age + 1)},
+                ),
+            ],
+        ),
+        SPARSE,
+    ),
+    'one copy joining each node': (
+        Interaction(
+            'a',
+            among='nodes',
+            roles={'created': 'nodes'},
+            along='pairs',
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 1,
+                            'change': {**copy_links(s.i, s.created, keep=0.5, parent=0.4), edge(s.created, s.j): 1},
+                            'weight': 0.2,
+                            'fire': 'one',
+                            'draw': 'each',
+                        },
+                    },
+                ),
+            ],
+        ),
+        Interaction(
+            'a',
+            roles={'target': 'nodes'},
+            laws=[
+                UpdateLaw(
+                    None,
+                    1,
+                    request='duplicate-node',
+                    request_params={
+                        'one': True,
+                        'inherit': 0.5,
+                        'parent': 0.4,
+                        'independent': True,
+                        'toward': lambda n: 0.2,
+                    },
                 ),
             ],
         ),
@@ -175,7 +302,7 @@ MORE_FORMS = {
 }
 FORMS = {
     'closure': (
-        lambda s: {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {edge(s.i, s.j): 1}, 'draw': 'one'},
+        lambda s: {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {edge(s.i, s.j): 1}, 'fire': 'one'},
         ('close-triangle', {'one': True}),
         {'among': 'nodes', 'along': 'pairs'},
         RANDOM,
@@ -376,7 +503,7 @@ FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=lambda s: [DynamicLaw(jumps={'j': {'probability': 1, 'change': {node(s.target): -1}, 'draw': 'one'}})],
+            laws=lambda s: [DynamicLaw(jumps={'j': {'probability': 1, 'change': {node(s.target): -1}, 'fire': 'one'}})],
         ),
         Interaction(
             'a',
@@ -986,10 +1113,51 @@ def test_one_removal_per_step():
     removal = Interaction(
         'removal',
         roles={'target': 'nodes'},
-        laws=lambda s: [DynamicLaw(jumps={'die': {'probability': 1, 'change': {node(s.target): -1}, 'draw': 'one'}})],
+        laws=lambda s: [DynamicLaw(jumps={'die': {'probability': 1, 'change': {node(s.target): -1}, 'fire': 'one'}})],
     )
     trajectory = _get_trajectory([removal], nx.cycle_graph(30), np.arange(11.0))
     assert [trajectory.get_network(frame).nodes.size for frame in range(11)] == [30 - step for step in range(11)]
+
+
+def test_one_member_draws_whole_pairs_among_candidates():
+    """Test that a jump fired for one member a step with candidates adds one edge a step between random pairs."""
+    linking = Interaction(
+        'linking',
+        among='nodes',
+        along='pairs',
+        laws=lambda s: [
+            DynamicLaw(
+                jumps={
+                    'link': {
+                        'probability': 1,
+                        'change': {edge(s.i, s.j): 1},
+                        'fire': 'one',
+                        'candidates': 3,
+                        'score': s.i.age + s.j.age,
+                    },
+                },
+            ),
+        ],
+    )
+    trajectory = _get_trajectory([linking], nx.empty_graph(20), np.arange(11.0))
+    network = trajectory.get_network(10)
+    assert network.sources.size == 10
+    assert len(set(network.sources.tolist()) | set(network.targets.tolist())) > 2
+
+
+def test_jump_removes_the_hyperedge_it_binds():
+    """Test that a jump of an interaction on the hyperedges removes the hyperedge it binds."""
+    space = NetworkSpace(nx.cycle_graph(6), hyperedges=[(0, 1, 2), (3, 4, 5)])
+    elements = [Element('nodes', space=space), Element('groups', space=space, on='hyperedges')]
+    dissolve = Interaction(
+        'dissolve',
+        roles={'target': 'groups'},
+        laws=lambda s: [DynamicLaw(jumps={'dissolve': {'probability': 1, 'change': {hyperedge(s.target): -1}}})],
+    )
+    system = System(elements=elements, interactions=[dissolve], space=space, random_state=1)
+    trajectory = system.prepare().simulate(horizon=np.arange(3.0))
+    assert np.asarray(trajectory.get_network(0).hyperedges).shape[0] == 2
+    assert np.asarray(trajectory.get_network(2).hyperedges).size == 0
 
 
 def test_independent_ends_join_both_ways():
@@ -1010,10 +1178,12 @@ def test_independent_ends_join_both_ways():
     ('jump', 'message'),
     [
         (
-            lambda s: {'die': {'frequency': 1, 'change': {node(s.target): -1}, 'draw': 'one'}},
+            lambda s: {'die': {'frequency': 1, 'change': {node(s.target): -1}, 'fire': 'one'}},
             'needs a `probability`, not a `frequency`',
         ),
-        (lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'draw': 'all'}}, "is 'each' or 'one'"),
+        (lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'draw': 'all'}}, "is 'each', not"),
+        (lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'draw': 'one'}}, "`fire: 'one'`"),
+        (lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'fire': 'all'}}, "is 'one', not"),
         (
             lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'draw': 'each'}},
             'needs a `weight`, the probability of each new edge',
@@ -1022,7 +1192,7 @@ def test_independent_ends_join_both_ways():
             lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'candidates': 2}},
             'chooses among `candidates`',
         ),
-        (lambda s: {'grow': {'probability': 1, 'change': {s.target.age: 1}, 'draw': 'one'}}, 'but changes none'),
+        (lambda s: {'grow': {'probability': 1, 'change': {s.target.age: 1}, 'fire': 'one'}}, 'but changes none'),
     ],
 )
 def test_draws_are_checked(jump, message):

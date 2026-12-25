@@ -303,11 +303,13 @@ An `Element` takes its values as data. Here a tank holds a real amount, and a de
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
-decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
+)
 sorted(tank.get_tags().system_tags.domains)
 trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(horizon=2)
 round(trajectory.get_values('tank.x')[-1], 2)
@@ -325,7 +327,7 @@ from typing import Annotated
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -338,7 +340,7 @@ class SwitchElement(Element):
 
 switch = SwitchElement('switch')
 sorted(switch.get_tags().system_tags.domains)
-flip = Interaction('flip', roles={'target': 'switch'}, laws=lambda s: [RateLaw(s.target.lit, 1)])
+flip = Interaction('flip', roles={'target': 'switch'}, laws=lambda s: [DynamicLaw(target=s.target.lit, rate=1)])
 try:
     System(elements=[switch], interactions=[flip]).prepare()
 except ValidationError as error:
@@ -347,8 +349,8 @@ message
 assert 'finite set {0, 1}' in message
 ```
 
-The message says that the `RateLaw` of `flip` changes `switch.lit` continuously, while its allowed values are the
-finite set `{0, 1}`. Change the value with an `UpdateLaw` or a `JumpLaw`, or allow it a range of real numbers.
+The message says that the rate of `flip` changes `switch.lit` continuously, while its allowed values are the finite
+set `{0, 1}`. Change the value with an `update` or a jump, or allow it a range of real numbers.
 """
     facts = _facts(_family_classes(elements), 'elements')
     header = ['Element', 'Values', 'Domains', 'Law kinds']
@@ -391,11 +393,13 @@ accepts the real amount of an element.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
-decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
+)
 system = System(elements=[tank], interactions=[decay]).prepare()
 sorted(system.get_tags().system_tags.laws), sorted(system.get_tags().system_tags.time)
 round(system.simulate(horizon=2).get_values('tank.x')[-1], 2)
@@ -411,13 +415,15 @@ time. `prepare` raises a `TagError` that names the law form.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.errors import TagError
 from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
-decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
+)
 try:
     System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
@@ -460,12 +466,16 @@ An arrival adds one unit to a queue at random times, at a rate of 2 per time uni
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.systems import System
 
 queue = Element('queue', values={'x': 0.0})
-arrive = Interaction('arrive', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
+arrive = Interaction(
+    'arrive',
+    roles={'target': 'queue'},
+    laws=lambda s: [DynamicLaw(jumps={'arrive': {'frequency': 2.0, 'change': {s.target.x: 1}}})],
+)
 system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
 sorted(system.get_tags().system_tags.laws)
 system.simulate(horizon=5).get_values('queue.x')[-1]
@@ -473,29 +483,33 @@ system.simulate(horizon=5).get_values('queue.x')[-1]
 
 The law kind is `jump`, and with the seed 0 the queue holds 11 after five time units, near the mean of 10.
 
-## A jump law under an ODE solver
+## A jump under an ODE solver
 
 An ODE solver such as `RungeKuttaSolver` integrates rates and does not draw jumps, so `prepare` raises a `TagError` for
-the arrivals above. Their mean, 2 units per time unit, is a `RateLaw`, which the solver integrates, and the queue then
+the arrivals above. Their mean, 2 units per time unit, is a `rate`, which the solver integrates, and the queue then
 grows as `2 t`.
 
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import TagError
 from skcomplex.systems import System
 
 queue = Element('queue', values={'x': 0.0})
-arrive = Interaction('arrive', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
+arrive = Interaction(
+    'arrive',
+    roles={'target': 'queue'},
+    laws=lambda s: [DynamicLaw(jumps={'arrive': {'frequency': 2.0, 'change': {s.target.x: 1}}})],
+)
 try:
     System(elements=[queue], interactions=[arrive], solver=RungeKuttaSolver()).prepare()
 except TagError as error:
     message = str(error)
 message
 assert 'jump process' in message
-mean = Interaction('arrive', roles={'target': 'queue'}, laws=lambda s: [RateLaw(s.target.x, 2.0)])
+mean = Interaction('arrive', roles={'target': 'queue'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=2.0)])
 system = System(elements=[queue], interactions=[mean], solver=RungeKuttaSolver())
 round(float(system.prepare().simulate(horizon=5).get_values('queue.x')[-1]), 2)
 ```
@@ -511,13 +525,15 @@ a decay at a rate.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.errors import TagError
 from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
-decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
+)
 try:
     System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
@@ -613,12 +629,12 @@ A rate with a noise term returns a `rate` and a `noise` law, which together form
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
-laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
+laws = lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x, noise=0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
 system = System(elements=[tank], interactions=[decay], solver=SDESolver(), random_state=0).prepare()
 system.form_, sorted(SDESolver().get_tags().solver_tags.law_forms)
@@ -636,13 +652,13 @@ decay without noise.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import TagError
 from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
-laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
+laws = lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x, noise=0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
 try:
     System(elements=[tank], interactions=[decay], solver=RungeKuttaSolver()).prepare()
@@ -676,12 +692,14 @@ it out. The table lists the supported tags of every backend.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import NumbaBackend
 from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
-decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
+)
 system = System(elements=[tank], interactions=[decay], backend=NumbaBackend()).prepare()
 round(system.simulate(horizon=1).get_values('tank.x')[-1], 2)
 ```
@@ -695,13 +713,13 @@ The tank holds 6.07 after one time unit, which is `10 exp(-0.5)`.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import JaxBackend
 from skcomplex.errors import TagError
 from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
-laws = lambda s: [RateLaw(s.target.x, -0.5 * s.target.x), NoiseLaw(s.target.x, 0.1)]
+laws = lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x, noise=0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
 sorted(JaxBackend().get_tags().backend_tags.law_forms)
 try:
@@ -780,11 +798,13 @@ runs separate. In theory it is `log 2`.
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 logistic = Interaction(
-    'logistic', roles={'target': 'map'}, laws=lambda s: [UpdateLaw(s.target.x, 4 * s.target.x * (1 - s.target.x))]
+    'logistic',
+    roles={'target': 'map'},
+    laws=lambda s: [DynamicLaw(target=s.target.x, update=4 * s.target.x * (1 - s.target.x))],
 )
 system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
 system.prepare().get_tags().system_tags.randomness
@@ -803,14 +823,16 @@ from skcomplex.analysis import lyapunov
 from skcomplex.errors import TagError
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def epidemic(s):
     infections = 0.3 * s.target.S * s.target.I / 1000
     recoveries = 0.1 * s.target.I
-    return [JumpLaw(infections, {s.target.S: -1, s.target.I: 1}), JumpLaw(recoveries, {s.target.I: -1, s.target.R: 1})]
+    infection = {'frequency': infections, 'change': {s.target.S: -1, s.target.I: 1}}
+    recovery = {'frequency': recoveries, 'change': {s.target.I: -1, s.target.R: 1}}
+    return [DynamicLaw(jumps={'infection': infection, 'recovery': recovery})]
 
 
 people = Element('people', values={'S': 990, 'I': 10, 'R': 0})
@@ -835,7 +857,7 @@ from skcomplex.analysis import network_measures
 from skcomplex.errors import TagError
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
@@ -843,9 +865,9 @@ def epidemic(s):
     infections = 0.3 * s.target.S * s.target.I / 1000
     recoveries = 0.1 * s.target.I
     return [
-        RateLaw(s.target.S, -infections),
-        RateLaw(s.target.I, infections - recoveries),
-        RateLaw(s.target.R, recoveries),
+        DynamicLaw(target=s.target.S, rate=-infections),
+        DynamicLaw(target=s.target.I, rate=infections - recoveries),
+        DynamicLaw(target=s.target.R, rate=recoveries),
     ]
 
 
@@ -894,14 +916,16 @@ An SIR epidemic written with jump laws draws its events at random, so `ensemble`
 from skcomplex.experiments import ensemble
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
 def epidemic(s):
     infections = 0.3 * s.target.S * s.target.I / 1000
     recoveries = 0.1 * s.target.I
-    return [JumpLaw(infections, {s.target.S: -1, s.target.I: 1}), JumpLaw(recoveries, {s.target.I: -1, s.target.R: 1})]
+    infection = {'frequency': infections, 'change': {s.target.S: -1, s.target.I: 1}}
+    recovery = {'frequency': recoveries, 'change': {s.target.I: -1, s.target.R: 1}}
+    return [DynamicLaw(jumps={'infection': infection, 'recovery': recovery})]
 
 
 people = Element('people', values={'S': 990, 'I': 10, 'R': 0})
@@ -922,7 +946,7 @@ from skcomplex.errors import TagError
 from skcomplex.experiments import ensemble
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 
@@ -930,9 +954,9 @@ def epidemic(s):
     infections = 0.3 * s.target.S * s.target.I / 1000
     recoveries = 0.1 * s.target.I
     return [
-        RateLaw(s.target.S, -infections),
-        RateLaw(s.target.I, infections - recoveries),
-        RateLaw(s.target.R, recoveries),
+        DynamicLaw(target=s.target.S, rate=-infections),
+        DynamicLaw(target=s.target.I, rate=infections - recoveries),
+        DynamicLaw(target=s.target.R, rate=recoveries),
     ]
 
 
@@ -960,11 +984,11 @@ import numpy as np
 from skcomplex.experiments import calibrate
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 150.0},
-    laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+    laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
 system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
 
 times = np.arange(0, 21.0)
@@ -988,11 +1012,11 @@ from skcomplex.errors import ValidationError
 from skcomplex.experiments import calibrate
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
 growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 150.0},
-    laws=lambda s: [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])
+    laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
 system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
 
 times = np.arange(0, 21.0)
@@ -1041,12 +1065,16 @@ A system of random arrivals has jump laws, which `GillespieSolver` draws one eve
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.systems import System
 
 queue = Element('queue', values={'x': 0.0})
-arrive = Interaction('arrive', roles={'target': 'queue'}, laws=lambda s: [JumpLaw(2.0, {s.target.x: 1})])
+arrive = Interaction(
+    'arrive',
+    roles={'target': 'queue'},
+    laws=lambda s: [DynamicLaw(jumps={'arrive': {'frequency': 2.0, 'change': {s.target.x: 1}}})],
+)
 system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
 system.form_
 system.simulate(horizon=5).get_values('queue.x')[-1]
@@ -1062,13 +1090,15 @@ names the law form.
 ```python
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.errors import TagError
 from skcomplex.systems import System
 
 tank = Element('tank', values={'x': 10.0})
-decay = Interaction('decay', roles={'target': 'tank'}, laws=lambda s: [RateLaw(s.target.x, -0.5 * s.target.x)])
+decay = Interaction(
+    'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
+)
 try:
     System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:

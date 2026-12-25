@@ -63,16 +63,15 @@ sorted(tags.time), sorted(tags.laws), sorted(tags.domains), tags.randomness
 ```
 
 The system runs in continuous time, its laws are rates, its states are real numbers, and it draws no random numbers. So
-it is an [ordinary differential equation](glossary.md#ordinary-differential-equation). The tags of one law and one
-element show where each tag comes from.
+it is an [ordinary differential equation](glossary.md#ordinary-differential-equation). The tags of one element show
+where the domains come from.
 
 ```python continuation
-law = RateLaw.get_tags().law_tags
 prey = system.elements[0]
-law.kind, sorted(law.time), sorted(prey.get_tags().system_tags.domains)
+sorted(prey.get_tags().system_tags.domains)
 ```
 
-The rate laws of `predation` give the [law kind](glossary.md#law-kind) `rate` and the time `continuous`, and the element
+The rates of `predation` give the [law kind](glossary.md#law-kind) `rate` and the time `continuous`, and the element
 `prey` gives the domain `real`. The tags of an interaction written by hand leave its laws unknown, so ask the
 prepared system for them.
 The component pages list the tags of every [element](../../components/elements.md),

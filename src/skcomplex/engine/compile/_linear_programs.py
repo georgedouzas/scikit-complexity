@@ -258,7 +258,7 @@ class LinearProgramsPass(BasePass):
         for (name, _), column in columns.items():
             if column not in bounded:
                 message = f'The linear program of {owner} sets {name}, which no constraint bounds.'
-                fix = f'Add a `ConstraintLaw` that bounds {name}, such as `ConstraintLaw(v >= 0, target=v)`.'
+                fix = f'Add a constraint that bounds {name}, such as `StaticLaw(constraint=v >= 0, over=v)`.'
                 issues.append(Issue('linear-program-variable', owner, message, fix))
         return issues
 

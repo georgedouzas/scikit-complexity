@@ -44,8 +44,8 @@ SHIFT = 'shift_member'
 class _OrderedNoiseLaw(NoiseLaw):
     """A noise law on a state that keeps the order of the derivative it drives.
 
-    The compiler writes `NoiseLaw(x.diff(t, k), g)` as this law on `x` of the order `k`. A noise of the order `None`
-    drives the derivative of the order of its state.
+    The compiler writes `DynamicLaw(target=x.diff(t, k), noise=g)` as this law on `x` of the order `k`. A noise of the
+    order `None` drives the derivative of the order of its state.
 
     Args:
         target:
@@ -89,9 +89,9 @@ class _OrderedNoiseLaw(NoiseLaw):
 class _OrderedRateLaw(RateLaw):
     """A rate law on a state that keeps the order of the derivative it gives.
 
-    The compiler writes `RateLaw(x.diff(t, k), f)` as this law on `x` of the order `k`, and a rate on a fractional
-    derivative as this law of a fractional order. A rate of the order `None` gives the derivative of the order of its
-    state.
+    The compiler writes `DynamicLaw(target=x.diff(t, k), rate=f)` as this law on `x` of the order `k`, and a rate on a
+    fractional derivative as this law of a fractional order. A rate of the order `None` gives the derivative of the
+    order of its state.
 
     Args:
         target:
@@ -165,8 +165,8 @@ class _OrderedRateLaw(RateLaw):
             state, order = found
             if not isinstance(law, RateLaw) or not state.is_symbol():
                 error_msg = (
-                    f'A {law._get_name()} of {law.label!r} targets a fractional derivative, but only a RateLaw of a '
-                    'state takes one, such as `RateLaw(fractional(s.target.x, 0.5), -s.k * s.target.x)`.'
+                    f'A {law._get_name()} of {law.label!r} targets a fractional derivative, but only the rate of a '
+                    'state takes one, such as `DynamicLaw(target=fractional(s.target.x, 0.5), rate=-s.k * s.target.x)`.'
                 )
                 raise ValidationError(error_msg)
             return _OrderedRateLaw._get_ordered(law, state, 1 if order == 1 else order)
@@ -183,11 +183,11 @@ class _FlowTermLaw(_OrderedRateLaw):
     """A law of the rate `sign * f` that a flow adds to one of its stocks.
 
     The compiler splits a flow into one term per stock and keeps the sign of each, so it knows which stock the flow
-    leaves and which it enters without reading the sign of `f`. A flow `RateLaw({s.alive: -1, s.dead: +1}, f,
-    label='deaths')` becomes the term `-f` on `alive` with the sign `-1` and the term `f` on `dead` with the sign `+1`,
-    and the analysis of feedback loops draws the flow from the living to the dead. In discrete time a flow is an
-    increment, such as `UpdateLaw({s.lane: +1}, f, increment=True, label='entry')`, and its terms are increments too.
-    Models write the flow itself and never this law. People die out of the living, water drains from a tank into a
+    leaves and which it enters without reading the sign of `f`. A flow `DynamicLaw(target={s.alive: -1, s.dead: +1},
+    rate=f, label='deaths')` becomes the term `-f` on `alive` with the sign `-1` and the term `f` on `dead` with the
+    sign `+1`, and the analysis of feedback loops draws the flow from the living to the dead. In discrete time a flow is
+    an increment, such as `DynamicLaw(target={s.lane: +1}, increment=f, label='entry')`, and its terms are increments
+    too. Models write the flow itself and never this law. People die out of the living, water drains from a tank into a
     river, and capital wears out of an economy.
 
     Read more in the user guide, under Laws.
@@ -230,15 +230,15 @@ class _FlowTermLaw(_OrderedRateLaw):
         """Return the terms of a flow, one per stock, or a law of one state as it is."""
         if not isinstance(law.target, Mapping):
             return [law]
-        example = "such as RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths')"
+        example = "such as DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths')"
         if not law.label:
             error_msg = f'A flow of {owner!r} has no label. Name it, {example}.'
             raise ValidationError(error_msg)
         increment = isinstance(law, UpdateLaw)
         if isinstance(law, UpdateLaw) and not law.increment:
             error_msg = (
-                f'The flow {law.label!r} of {owner!r} is an update law that maps stocks, but not an increment. Write '
-                f"it as one, such as UpdateLaw({{s.lane: +1}}, f, increment=True, label={law.label!r})."
+                f'The flow {law.label!r} of {owner!r} is an update that maps stocks, but not an increment. Write '
+                f"it as one, such as DynamicLaw(target={{s.lane: +1}}, increment=f, label={law.label!r})."
             )
             raise ValidationError(error_msg)
         signs = list(law.target.values())
@@ -1247,8 +1247,8 @@ FORMLESS_LAWS = (_BoundaryLaw, EventLaw, _BilinearLaw, _FluxLaw, _LinearProgramL
 class _ArrayUpdateLaw(BaseTerm):
     """A law that replaces a whole array state by the output of a function.
 
-    The compiler runs it for an `UpdateLaw` with `arrays=True`, whose value is a NumPy function of the whole array,
-    such as `UpdateLaw(s.target.height, drop, arrays=True, stochastic=True)` with
+    The compiler runs it for an update with `arrays=True`, whose value is a NumPy function of the whole array, such as
+    `DynamicLaw(target=s.target.height, update=drop, update_params={'arrays': True, 'stochastic': True})` with
     `def drop(values, *, random, **kwargs): ...`. At every step the function receives the state of every member as one
     array, shaped like the lattice or with one row per member of a group on the edges or hyperedges of a network. A
     state of several values per member has them on a last axis. The function also receives the keywords of every rule

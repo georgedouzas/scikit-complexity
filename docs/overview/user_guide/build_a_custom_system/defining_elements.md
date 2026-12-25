@@ -8,7 +8,7 @@ element it acts on.
 
 Here a deer population is a subclass of [`Element`](../core_components/elements.md#element) with one nonnegative value
 `n`, and births are a subclass of [`Interaction`](../core_components/interactions.md#interaction) that adds the rate
-`rate * n` through a [`RateLaw`](../core_components/laws.md#ratelaw).
+`rate * n` through a [`DynamicLaw`](../core_components/laws.md#dynamiclaw).
 
 ```python
 import numpy as np
@@ -85,9 +85,9 @@ change them during a run without compiling again.
 
 ## Constructor settings
 
-This section adds a setting to a class, an argument that is neither a value, a parameter of a law, nor a role, such as
-a switch between two sets of laws, a radius, or a layer. Here a switch turns the births into random events of a
-[`JumpLaw`](../core_components/laws.md#jumplaw).
+This section adds a setting to a class, an argument that is neither a value, a parameter of a law, nor a role, such as a
+switch between two sets of laws, a radius, or a layer. Here a switch turns the births into random events, the jumps of a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw).
 
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
@@ -175,13 +175,13 @@ The equations read `'-decay.a*decay_rate.k'` for `decay.a` and `'-decay.b*decay_
 the values it changes and the expressions it reads as arguments, and an optional `label` by keyword. It has no
 parameters of its own and no methods to call, since it is the mathematics an interaction states.
 
-Each kind of law implies a kind of time. Rates such as `RateLaw` flow in continuous time, updates such as
-[`UpdateLaw`](../core_components/laws.md#updatelaw) step in discrete time, and objectives and constraints alone are
-static. `prepare` infers the time from the kinds present and raises an error that lists kinds that do not combine.
+Each kind of law implies a kind of time. The rates of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) flow in
+continuous time, its updates step in discrete time, and the objectives and constraints of a
+[`StaticLaw`](../core_components/laws.md#staticlaw) alone are static. `prepare` infers the time from the kinds present
+and raises an error that lists kinds that do not combine.
 
-A law of one value, such as `RateLaw`, takes the value as its first argument. A local rule that updates several values
-together takes a tuple of them, and laws that name their values in other arguments, such as the changes of a
-`JumpLaw`, change the values they name.
+A law of one value takes the value as its `target`. A local rule that updates several values together takes a tuple of
+them, and laws that name their values elsewhere, such as the changes of a jump, change the values they name.
 
 A system is defined by its elements, its interactions, and the laws they set in `laws_`, and by nothing else. Two kinds
 of value stay outside it.
@@ -227,8 +227,8 @@ The herd falls from 60 to 50 and stays there, since the cull stops at 50.
 
 This section writes laws as Python functions, for rules that have no symbolic form. Every law whose value the engine
 evaluates numerically takes a function, and `Call` sets how the function is called. Here a tank fills at a rate
-proportional to its level, and an [`EventLaw`](../core_components/laws.md#eventlaw) resets the level to 1.0 when it
-crosses 2.0 upward. One tank sits at the top of the system and one inside a nested system `plant`.
+proportional to its level, and an event of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) resets the level to
+1.0 when it crosses 2.0 upward. One tank sits at the top of the system and one inside a nested system `plant`.
 
 ```python
 import numpy as np
@@ -277,10 +277,10 @@ takes.
 
 | Law | Argument | Function |
 | --- | --- | --- |
-| `RateLaw`, `NoiseLaw`, `UpdateLaw` | `value` | `f(t, values)` or `Call` |
-| `JumpLaw` | `rate`, and each value of `changes` | `f(t, values)` or `Call` |
-| `JumpLaw` on a clock of waiting times | `waiting` | `f(random_state, size=, t=, **values)` |
-| `EventLaw` | `guard`, and each value of `reset` | `f(t, values)` or `Call(f, relative=True)` |
+| `DynamicLaw` | `rate`, `noise`, `update`, and `increment` | `f(t, values)` or `Call` |
+| a jump of a `DynamicLaw` | `frequency`, and each value of `change` | `f(t, values)` or `Call` |
+| a jump on a clock of waiting times | `waiting` | `f(random_state, size=, t=, **values)` |
+| an event of a `DynamicLaw` | `when`, and each value of `reset` | `f(t, values)` or `Call(f, relative=True)` |
 | `LatticeSpace` | `scheme_params['speed']` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
 | `reduction(expression, kind=function)` | `function` | `f(array)` of the values of the members |
 | `Observable` | `function` | `f(t, values)` |
@@ -297,7 +297,7 @@ takes.
 `vectorized`.
 
 A random function draws from `random_state`, so two runs with the same seed agree. Here a walker adds a normal step to its
-level on every step of discrete time, which its `UpdateLaw` implies.
+level on every step of discrete time, which its `update` implies.
 
 ```python continuation
 class Walk(Interaction):
@@ -400,12 +400,12 @@ observed.get_values('sum').shape
 The observable holds three values, one per frame at the times 0, 0.5, and 1. Some laws need symbols by nature, and
 each says so when given a function.
 
-- [`ConstraintLaw`](../core_components/laws.md#constraintlaw) is solved symbolically, so a function goes in a `RateLaw`
-  of the highest derivative.
+- The `constraint` of a [`StaticLaw`](../core_components/laws.md#staticlaw) is solved symbolically, so a function goes
+  in the `rate` of the highest derivative.
 - `GeneratorLaw` and `DissipatorLaw` of the [quantum package](quantum_systems.md) build quantum operators from
   symbols.
-- A conservation law `RateLaw(u, -divergence(flux))` on a finite-volume field takes the derivative of its flux, for the
-  wave speeds and for the critical points of the Godunov flux, so a function goes in the `speed` of the
+- A conservation law `DynamicLaw(target=u, rate=-divergence(flux))` on a finite-volume field takes the derivative of its
+  flux, for the wave speeds and for the critical points of the Godunov flux, so a function goes in the `speed` of the
   `scheme` and `scheme_params` of the lattice of the field.
 - A crossing and a jump change read no delays.
 - A reset of a renewal stays symbolic, because it shares its draws with the waiting time.
@@ -550,8 +550,8 @@ use the imaginary unit `I`, arithmetic, the elementary functions over the comple
 ## Equations of any order
 
 This section writes an equation of motion as it reads, with second or higher derivatives. Newton's second law for a
-pendulum, `m l θ'' = -m g sin θ`, is a [`ConstraintLaw`](../core_components/laws.md#constraintlaw) on the second
-derivative `theta.diff(t, 2)`.
+pendulum, `m l θ'' = -m g sin θ`, is the `constraint` of a [`StaticLaw`](../core_components/laws.md#staticlaw) on the
+second derivative `theta.diff(t, 2)`.
 
 ```python
 from sage.all__sagemath_symbolics import sin
@@ -594,17 +594,17 @@ The equations read `"bob.theta'"` for `bob.theta` and `'-gravity.g*sin(bob.theta
 - A derivative is named with primes, such as `"theta'"` and `"theta''"`, in the values, in start data, and in
   trajectories. Its starting value defaults to zero, so `values={"theta'": 0.5}` starts the pendulum with an angular
   velocity.
-- Rate and noise laws on the same derivative add up. So separate interactions supply separate forces, voltages, or
-  growth terms. `RateLaw(x.diff(t, 2), -k * x / m)` from a spring and `RateLaw(x.diff(t, 2), -c * x.diff(t) / m)` from
-  a damper superpose.
-- A law reads a lower derivative as `x.diff(t)`. A `ConstraintLaw` may contain the highest derivative linearly. The
-  compiler solves all equations of a system jointly for those derivatives, which couples, for example, the two angles
-  of a double pendulum.
+- Rates and noises on the same derivative add up. So separate interactions supply separate forces, voltages, or growth
+  terms. `DynamicLaw(target=x.diff(t, 2), rate=-k * x / m)` from a spring and
+  `DynamicLaw(target=x.diff(t, 2), rate=-c * x.diff(t) / m)` from a damper superpose.
+- A law reads a lower derivative as `x.diff(t)`. The `constraint` of a `StaticLaw` may contain the highest derivative
+  linearly. The compiler solves all equations of a system jointly for those derivatives, which couples, for example, the
+  two angles of a double pendulum.
 - Any order works the same way, such as Sprott's chaotic jerk equation `x''' = -A x'' - x' + |x| - 1` with the third
   derivative `x.diff(t, 3)`.
-- Difference equations read past values as `x(t=t - j)`, the value `j` steps before the current one, and an update law
+- Difference equations read past values as `x(t=t - j)`, the value `j` steps before the current one, and an `update`
   gives the next value. Past values are named with an index, such as `'x[-1]'`. So
-  `UpdateLaw(x, x + x(t=t - 1))` with `values={'x': 1, 'x[-1]': 0}` is the Fibonacci recurrence.
+  `DynamicLaw(target=x, update=x + x(t=t - 1))` with `values={'x': 1, 'x[-1]': 0}` is the Fibonacci recurrence.
 
 ```python continuation
 from skcomplex.components.laws import DynamicLaw

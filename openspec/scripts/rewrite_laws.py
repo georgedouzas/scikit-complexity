@@ -199,7 +199,11 @@ def add_phase_laws(source: str) -> str:
     inserts: list[tuple[int, str]] = []
     for phases in get_phase_dicts(tree):
         for key, value in zip(phases.keys, phases.values, strict=True):
-            if key is None or not isinstance(value, ast.Dict):
+            if (
+                key is None
+                or not isinstance(value, ast.Dict)
+                or (isinstance(key, ast.Constant) and key.value == 'default')
+            ):
                 continue
             if any(isinstance(item, ast.Constant) and item.value == 'laws' for item in value.keys):
                 continue

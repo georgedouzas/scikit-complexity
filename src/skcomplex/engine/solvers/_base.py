@@ -32,7 +32,7 @@ class _EventLocator:
         self.problem = problem
         self.records: list[BaseRecord] = []
         self.stopped_at: float | None = None
-        self._last: dict[tuple[str, int | None], float] = {}
+        self._last: dict[tuple[int, int | None], float] = {}
         self._tied: list[int] = []
         self._slots = [
             (index, member)
@@ -154,14 +154,14 @@ class _EventLocator:
         event = self.problem.events[position]
         if event.hidden:
             return state.copy()
-        last = self._last.get((event.label, member))
+        last = self._last.get((position, member))
         if last is not None and time - last < SEPARATION * max(1.0, abs(time)):
             error_msg = (
                 f'Event {event.label} fired again at t = {time} right after its previous firing, which signals '
                 'chattering. Change the reset so that the guard leaves zero, or end the run with a terminal event.'
             )
             raise SolverError(error_msg)
-        self._last[(event.label, member)] = time
+        self._last[(position, member)] = time
         single = event if member is None else self._get_member_event(event, member)
         after = single.apply(RunState(time, state, p)).values_
         self.records.append(EventRecord(event.label, time, state.copy(), after.copy(), member))

@@ -217,8 +217,8 @@ it once with `simulate`, or to give it a component or a [solver](glossary.md#sol
 randomness is one of the capability [tags](glossary.md#tag) of a system, which the page [Check a system](check.md)
 describes.
 
-On a small island the populations are counted one animal at a time, and chance decides each birth and death. A
-[`JumpLaw`](core_components/laws.md#jumplaw) for each of the four terms of the model makes it a random event that
+On a small island the populations are counted one animal at a time, and chance decides each birth and death. A jump of a
+[`DynamicLaw`](core_components/laws.md#dynamiclaw) for each of the four terms of the model makes it a random event that
 changes a count by one animal, drawn by the algorithm of Gillespie. Each law holds the rate of its event and the change
 of the count.
 

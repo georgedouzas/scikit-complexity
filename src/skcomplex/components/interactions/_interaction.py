@@ -39,16 +39,16 @@ class Interaction(BaseInteraction):
     """An interaction whose laws run once for the elements its roles bind.
 
     It states the laws that change the values of the elements its roles bind, such as gravity on a ball in
-    `Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [RateLaw(s.target.x.diff(s.t, 2), -9.81)])`. When a
-    role binds a group, the laws run once for every member, as arrays. With `among` and `along`, they run once for every
-    edge of a network and read `s.source` and `s.target`, the members at its two ends, or once for every hyperedge,
-    random small group, or neighbourhood and read `s.member`, `s.others`, and `s.members`. With `within`, they run once
-    for every pair of members closer than a radius and read `s.first` and `s.second`. A subclass takes its roles, typed
-    `Role`, and its parameters as arguments of its `__init__` and sets `laws_` in its `_prepare`. A rule written without
-    a class takes its model parameters in `params`, as scikit-learn's `FunctionTransformer` takes `kw_args`, and its
-    laws read them as `s.<name>`, such as the growth rate `r` of fish in
-    `Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=...)`. It states predation between two
-    populations, a reaction between two chemicals, and an infection along the contacts of a network.
+    `Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2),
+    rate=-9.81)])`. When a role binds a group, the laws run once for every member, as arrays. With `among` and `along`,
+    they run once for every edge of a network and read `s.source` and `s.target`, the members at its two ends, or once
+    for every hyperedge, random small group, or neighbourhood and read `s.member`, `s.others`, and `s.members`. With
+    `within`, they run once for every pair of members closer than a radius and read `s.first` and `s.second`. A subclass
+    takes its roles, typed `Role`, and its parameters as arguments of its `__init__` and sets `laws_` in its `_prepare`.
+    A rule written without a class takes its model parameters in `params`, as scikit-learn's `FunctionTransformer` takes
+    `kw_args`, and its laws read them as `s.<name>`, such as the growth rate `r` of fish in `Interaction('growth',
+    roles={'target': 'fish'}, params={'r': 0.5}, laws=...)`. It states predation between two populations, a reaction
+    between two chemicals, and an infection along the contacts of a network.
 
     Read more in the user guide, under Interactions.
 
@@ -61,9 +61,9 @@ class Interaction(BaseInteraction):
             without a class, or `None`.
 
         laws:
-            The function of the namespace that returns the laws of a rule written without a class, such as
-            `lambda s: [RateLaw(s.target.n.diff(s.t), s.target.n)]`, the laws themselves when they read no element, or
-            `None`.
+            The function of the namespace that returns the laws of a rule written without a class, such as `lambda s:
+            [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n)]`, the laws themselves when they read no element,
+            or `None`.
 
         params:
             The model parameters of a rule written without a class, by name, such as `{'r': 0.5}`, or `None`. A
@@ -100,8 +100,8 @@ class Interaction(BaseInteraction):
             A `Neighborhood('radius', {'radius': r})` for laws that run once for every pair of members of the roles
             `first` and `second` closer than `r`, which read `s.first` and `s.second` and give the laws of both, such as
             the repulsion of walkers of two crowds, or `None` for no pairs. With `among`, both members come from that
-            group. The laws may give the energy of the pair as `ObjectiveLaw(V)` in place of its forces, and each member
-            then feels the force `-dV/dx` on its position `x`.
+            group. The laws may give the energy of the pair as `StaticLaw(objective=V)` in place of its forces, and each
+            member then feels the force `-dV/dx` on its position `x`.
 
     See Also:
         BaseInteraction: The base of every interaction.
@@ -281,7 +281,8 @@ class Interaction(BaseInteraction):
         if self.laws is not None and not callable(self.laws) and not isinstance(self.laws, list | tuple):
             error_msg = (
                 f'The laws of {self.label!r} are {self.laws!r}. Give a function that takes the bound elements as '
-                '`s` and returns the laws, such as `laws=lambda s: [RateLaw(s.target.n.diff(s.t), s.target.n)]`.'
+                '`s` and returns the laws, such as '
+                '`laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n)]`.'
             )
             raise ValidationError(error_msg)
         self._check_params()

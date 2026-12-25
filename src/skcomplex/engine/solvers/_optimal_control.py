@@ -172,11 +172,11 @@ class _ControlSolution:
 class OptimalControlSolver(Solver):
     """A solver that finds the controls of a run that minimise a cost.
 
-    An objective law names the controls and the cost, such as
-    `ObjectiveLaw(s.plant.x**2 + s.plant.u**2, controls=[s.plant.u], terminal=...)`, whose running cost adds up over the
-    run and whose terminal cost counts at the end time. Without one, the bounded adaptive parameters are the controls
-    and `objective` and `terminal` the costs, minimised for `sense='min'` and maximised for `'max'`. The whole run is
-    solved at once and then handed on frame by frame, and the `method` picks the approach. `'collocation'`, the
+    A run objective names the controls and the cost, such as
+    `StaticLaw(objective=integral(s.plant.x**2 + s.plant.u**2) + final(...), over=[s.plant.u])`, whose running cost adds
+    up over the run and whose terminal cost counts at the end time. Without one, the bounded adaptive parameters are the
+    controls and `objective` and `terminal` the costs, minimised for `sense='min'` and maximised for `'max'`. The whole
+    run is solved at once and then handed on frame by frame, and the `method` picks the approach. `'collocation'`, the
     default, turns the states and controls on a grid into the unknowns of one optimisation by SciPy's `minimize`, with
     the trapezoidal or Hermite-Simpson scheme, such as the fishing effort of 1 that a fishery keeps at the start. Its
     `method_params` are `nodes`, 101, `scheme`, `'hermite-simpson'` or `'trapezoidal'`, `optimizer`, `'SLSQP'` or

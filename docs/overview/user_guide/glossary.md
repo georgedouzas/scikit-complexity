@@ -12,8 +12,8 @@ member at a time. Agents move, choose, trade, and die, which equations of averag
 ## Algebraic state
 
 An algebraic state has no derivative of its own, because the equations of its system fix its value at every time. It
-takes a `ConstraintLaw`, such as `0 = g(x)`, or a linear program, never a rate. See
-[ConstraintLaw](core_components/laws.md#constraintlaw).
+takes the `constraint` of a `StaticLaw`, such as `0 = g(x)`, or a linear program, never a rate. See
+[StaticLaw](core_components/laws.md#staticlaw).
 
 ## Approximate Bayesian computation
 
@@ -191,8 +191,9 @@ names start with it. See [Check a system](check.md#two-components-with-one-label
 
 ## Law
 
-A law is one piece of mathematics for one state, of one of seven kinds: a rate, a noise, a jump, an update, a
-constraint, an event, or an objective, such as `RateLaw(x.diff(t, 2), -g)` for a falling ball. Interactions set laws,
+A law is one piece of mathematics for some values, of one of two kinds. A `DynamicLaw` states how values change, by a
+rate, a noise, an update, jumps, or events, such as `DynamicLaw(target=x.diff(t, 2), rate=-g)` for a falling ball. A
+`StaticLaw` states which values are allowed or chosen, by a constraint or an objective. Interactions set laws,
 and `prepare` joins them into a problem. See [Laws](core_components/laws.md).
 
 ## Law kind

@@ -233,7 +233,7 @@ class TransferLowering(
         if len(set(signs)) < len(signs):
             error_msg = (
                 f'{scope.owner} has {len(terms)} flows labelled {label!r} on {names}. A flow leaves one stock and '
-                "enters one, such as RateLaw({s.alive: -1, s.dead: +1}, f, label='deaths'). Rename one."
+                "enters one, such as DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths'). Rename one."
             )
             raise ValidationError(error_msg)
         amounts = [term.sign * SR(term.value) for term in terms]
@@ -241,7 +241,8 @@ class TransferLowering(
         if len(amounts) == FLOW_TERMS and not shifted and not bool((amounts[0] - amounts[1]).is_trivial_zero()):
             error_msg = (
                 f'The flows labelled {label!r} of {scope.owner} move {amounts[0]} out of {names[0]} and {amounts[1]} '
-                f'into {names[1]}. Write one flow, such as RateLaw({{s.alive: -1, s.dead: +1}}, f, label={label!r}).'
+                f'into {names[1]}. Write one flow, such as '
+                f'DynamicLaw(target={{s.alive: -1, s.dead: +1}}, rate=f, label={label!r}).'
             )
             raise ValidationError(error_msg)
         source = next((name for name, sign in zip(names, signs, strict=True) if sign < 0), None)
@@ -292,7 +293,8 @@ class TransferLowering(
                 error_msg = (
                     f'A {law._get_name()} of {scope.owner} changes {name}, which holds the quantity '
                     f'{quantity!r}, by {value} outside any flow. Write the change as a flow, such as '
-                    f"RateLaw({{s.{name.rpartition('.')[2]}: -1}}, f, label='outflow') for a flow out of the system."
+                    f"DynamicLaw(target={{s.{name.rpartition('.')[2]}: -1}}, rate=f, label='outflow') "
+                    'for a flow out of the system.'
                 )
                 raise ConservationError(error_msg)
 

@@ -825,7 +825,7 @@ def test_get_terms_of_an_increment_flow_are_increments():
 def test_get_terms_refuses_an_update_flow_that_is_no_increment():
     """Test that an update law that maps stocks but sets the next value asks for an increment."""
     full = var('full')
-    with pytest.raises(ValidationError, match='increment=True'):
+    with pytest.raises(ValidationError, match='increment=f'):
         _FlowTermLaw._get_terms(UpdateLaw({full: -1}, 0.5 * full, label='drain'), 'draining')
 
 

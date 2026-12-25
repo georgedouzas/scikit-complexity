@@ -385,7 +385,7 @@ class FunctionsPass(BasePass):
                 error_msg = (
                     f'The phase {phase.name!r} has the activation {phase.activation!r}, but update laws change all '
                     'members at once, and their phases take only a period and an offset. Remove the activation, or '
-                    "order the members with `UpdateLaw(schedule='sequential', schedule_params={'order': ...})`."
+                    "order the members with the solver `schedules`, such as `schedules={'move': 'sequential'}`."
                 )
                 raise ValidationError(error_msg)
         return [(phase, kernels[phase.name]) for phase in plan if phase.name in kernels]

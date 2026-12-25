@@ -65,7 +65,7 @@ such a gas.
 
 This section lets the law of a member read a quantity of the whole group, such as its total, its mean, or the number
 of members above a threshold. Such a quantity is a reduction. Here every unit of 50 relaxes toward the hyperbolic
-tangent of the group total, through a [`RateLaw`](../core_components/laws.md#ratelaw).
+tangent of the group total, through a [`DynamicLaw`](../core_components/laws.md#dynamiclaw).
 
 ```python
 import numpy as np
@@ -95,8 +95,8 @@ total turns strongly negative, and every unit is pulled toward -1.
 `reduction` of `skcomplex.components.laws.utils`, with the kinds `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, and
 `'count'`, reduces an expression over the members of a group inside any law. Inside the reduction, the symbols of a
 member stand for the reduced member. Outside it, they stand for the reading member. So
-`RateLaw(x.diff(t), -x + tanh(reduction(x)))` reads the group total in every member's own law, and `system.equations_`
-shows it as `{'units.x[i]': '-units.x[i] + tanh(sum(units.x))'}`.
+`DynamicLaw(target=x.diff(t), rate=-x + tanh(reduction(x)))` reads the group total in every member's own law, and
+`system.equations_` shows it as `{'units.x[i]': '-units.x[i] + tanh(sum(units.x))'}`.
 
 The engine evaluates a reduction once per evaluation of the laws, before the member laws, at a cost linear in the
 size of the group, on NumPy and Numba.
@@ -195,10 +195,10 @@ take all.
 
 ## Variadic roles
 
-This section gives one law any number of inputs, such as a node that sums weighted signals from a chosen list of
-other nodes. A variadic role binds such a list. Here the node `out` sums two single nodes and the member 3 of a group,
-with the weights 1, 1, and 10, through an [`UpdateLaw`](../core_components/laws.md#updatelaw). Drive data set the
-third weight to 0 from time 1.
+This section gives one law any number of inputs, such as a node that sums weighted signals from a chosen list of other
+nodes. A variadic role binds such a list. Here the node `out` sums two single nodes and the member 3 of a group, with
+the weights 1, 1, and 10, through a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with an `update`. Drive data
+set the third weight to 0 from time 1.
 
 ```python
 import numpy as np
@@ -414,8 +414,9 @@ positions, so the velocities `atoms.x'` are states too.
 
 This section keeps members inside a box, by walls that reflect them or by edges that wrap around. The gas at the top
 of this page bounces off the walls of its `ContinuousSpace(boundary='reflecting')`. A wall of your own is an
-[`UpdateLaw`](../core_components/laws.md#updatelaw) beside the rate laws, which corrects the state after every step.
-Here 1000 walkers drift toward 0 with noise, and `UpdateLaw(x, abs(x))` reflects them at the wall at 0.
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) with an `update` beside the rates, which corrects the state after
+every step. Here 1000 walkers drift toward 0 with noise, and `DynamicLaw(target=x, update=abs(x))` reflects them at the
+wall at 0.
 
 ```python
 import numpy as np
@@ -446,7 +447,7 @@ bool(x.min() >= 0), round(float(x[-1].mean()), 2)
 No walker goes below 0, and their mean position at time 10 is 0.95, close to the mean 1 of the exponential spread
 that a reflected walk with this drift settles into. Boundaries follow these rules.
 
-- An `UpdateLaw` of a state that rate or noise laws also change is a correction. It sets the value of the state after
+- An `update` of a state that rates or noises also change is a correction. It sets the value of the state after
   every internal solver step, however long the frame, so a frame never reports a state that a boundary would change.
 - Adaptive solvers find the first time in a step where a boundary acts, and restart there.
 - The walls and periodic boxes of a space work for differential equations, stochastic systems, jump processes, and

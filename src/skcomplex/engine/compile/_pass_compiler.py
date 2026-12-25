@@ -1818,7 +1818,10 @@ class PassCompiler(BaseCompiler):
                     f'The {PassCompiler._get_law_name(record)} uses the Wiener handle {", ".join(record.handles)} in a '
                     'value, but a handle is only the process of a noise law.'
                 )
-                fix = 'Name the handle as the process of a noise law, `NoiseLaw(target, value, process=s.<role>.dW)`.'
+                fix = (
+                    'Name the handle as the process of a noise, '
+                    "`DynamicLaw(target=x, noise=value, noise_params={'process': s.<role>.dW})`."
+                )
                 issues.append(Issue('wiener-handle', record.path, message, fix))
         return issues
 

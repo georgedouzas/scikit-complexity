@@ -10,7 +10,7 @@ them give birth and die, and let them read each other on a grid, a network, or a
 This section lets a thousand walkers take random steps along a line. The walkers are one
 [`Element`](../core_components/elements.md#element) with `n_members=1000`, each with its own position `x`. The interaction
 `Walk` binds the walkers through its role `target`, and its `_prepare` sets the law
-[`UpdateLaw`](../core_components/laws.md#updatelaw)`(s.target, self.move)`. An update law whose target is a group and
+`DynamicLaw(target=s.target, update=self.move)`. An update whose target is a group and
 whose value is a function is a rule: every walker runs `move(agent, system)` once per step.
 
 ```python
@@ -210,7 +210,7 @@ The walkers start at `(22.7, 1.5)` and `(5.0, 30.0)` and end three units to the 
 ## Rules of the whole system
 
 A rule may also act on the whole system once per step, such as a matching of riders and drivers or a braking event
-drawn for a whole road. Its law is [`UpdateLaw`](../core_components/laws.md#updatelaw)`(s, rule)`, whose target is the
+drawn for a whole road. Its law is `DynamicLaw(target=s, update=rule)`, whose target is the
 namespace of the interaction itself, and the rule is a function of the system alone, `rule(system)`. It runs once per
 step after the rules of the agents. Here three cars drive on a ring road of 30 cells, each speeding up by one cell per
 step up to three, and with probability 0.3 a step brings every car of the road to a halt.
@@ -273,11 +273,12 @@ How agents take turns is a setting of the solver, given to the system as `solver
 - `'synchronous'` lets every agent read the values of the start of the step, and its changes apply at the end.
 - `'by-type'` activates group after group, each in random order.
 
-A step may also run in named phases, the dict `phases` of the solver of the settings of every phase by name, each
-with an activation of its own, and a rule joins a phase with
-`UpdateLaw(s.target, rule, phase=name)`. Here 20 traders quote bids in the phase `quote`, and then a clerk, a group of
-one agent, reads the best bid in the phase `settle` and sets a fee of one percent of it. The clerk reads the traders
-through the role `traders` of its interaction, with `system.get_agents('traders')`.
+A step may also run in named phases, the dict `phases` of the solver of the settings of every phase by name, each with
+an activation of its own, and a rule joins a phase when its key `laws` lists the label of the rule, such as
+`DynamicLaw(target=s.target, update=rule, label=name)` with `phases={name: {'laws': [name]}}`. Here 20 traders quote
+bids in the phase `quote`, and then a clerk, a group of one agent, reads the best bid in the phase `settle` and sets a
+fee of one percent of it. The clerk reads the traders through the role `traders` of its interaction, with
+`system.get_agents('traders')`.
 
 ```python
 import numpy as np
@@ -323,7 +324,7 @@ clerk = Element('clerk', values={'best': 0.0, 'fee': 0.0})
 market = System(
     elements=[traders, clerk],
     interactions=[Quote('quote'), Settle('settle')],
-    solver=MesaSolver(phases={'quote': {}, 'settle': {}}),
+    solver=MesaSolver(phases={'quote': {'laws': ['quote']}, 'settle': {'laws': ['settle']}}),
     random_state=0,
 )
 trajectory = market.prepare().simulate(horizon=3)
@@ -332,8 +333,9 @@ trajectory = market.prepare().simulate(horizon=3)
 
 The best bids of the three steps are 1.537, 1.77, and 1.529, and the fee of every step is one percent of its best bid.
 
-- A phase `{name: {'activation': activation, 'repeat': repeat}}` in `phases` of the solver runs its agents with its
-  own activation, for `repeat` rounds, such as intraday rounds. Rules without a phase run in the phase `'default'`, which runs first.
+- A phase `{name: {'activation': activation, 'repeat': repeat}}` in `phases` of the solver runs its agents with its own
+  activation, for `repeat` rounds, such as intraday rounds. Rules no phase lists run in the phase `'default'`, which
+  runs first.
 - `system.get_agents(role)` and `system.count(role)` read the agents of a group bound to a role of the interaction of
   the rule, so a rule works unchanged inside a nested system.
 - `pairs(left, right, system.random_state)` of `skcomplex.components.laws.utils` pairs the agents of one or two groups

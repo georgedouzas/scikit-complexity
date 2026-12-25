@@ -143,6 +143,42 @@ two values, SHALL be a validation error.
   `{s.created.added: 1, s.edge.added: 1}`
 - **THEN** every link adds at most one shortcut, and every shortcut starts marked
 
+### Requirement: A created node joins a hyperedge and edges together
+A change that creates a node in `hyperedge(s.created, s.j, size=k)` SHALL also accept `edge(s.created, s.j)`,
+`edge(s.j, s.created)`, or both, so the new node forms a hyperedge with `k - 1` nodes drawn by the weight and joins
+further nodes by edges of its own. A hyperedge together with edges that do not join the created node is an error.
+
+#### Scenario: New good of a catalytic network
+- **WHEN** a jump creates a node with `{hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1}`, the weight
+  0.3, and `draw: 'each'`
+- **THEN** it runs as the node in a hyperedge that also joins each node with probability 0.3
+
+### Requirement: Weights read the neighbours of the drawn end
+The drawn end `s.j` SHALL hold `other`, the namespace of its neighbours, so a weight such as
+`neighbors(s.j.other.age)` reads the values of the neighbours of every candidate.
+
+#### Scenario: Weight by the neighbours
+- **WHEN** a jump creates a node joined to one node with the weight `neighbors(s.j.other.age + 1)`
+- **THEN** it draws every candidate with the weight of its number of neighbours
+
+### Requirement: Simplices glue to edges
+Without `draw: 'each'`, `edge(s.created, s.j): 1` beside a hyperedge of a created node SHALL join the new node to every
+member of its hyperedge, the first two being the ends of an existing edge drawn uniformly. A created node in a hyperedge
+without edges SHALL draw all its members by the weight and add no edge.
+
+#### Scenario: Triangles glued to edges
+- **WHEN** a jump creates a node at every step for 20 steps from one triangle with
+  `{hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1}`
+- **THEN** the network holds 21 triangles and 43 edges
+
+### Requirement: Jumps remove the hyperedge a role binds
+A jump of an interaction whose role binds a group on the hyperedges SHALL remove the bound hyperedge with
+`{hyperedge(s.target): -1}`, the count of one member.
+
+#### Scenario: Dissolving every hyperedge
+- **WHEN** a network with two hyperedges runs `{hyperedge(s.target): -1}` with probability one
+- **THEN** it holds no hyperedge after one step
+
 ## MODIFIED Requirements
 
 ### Requirement: Laws change the topology
@@ -184,9 +220,8 @@ values that the jump's `reset` sets as `s.created`, beside the symbols of the ot
 - **THEN** every edge of a new node joins nodes whose angles differ by at most 0.1
 
 ### Requirement: Laws add and remove hyperedges
-Jumps SHALL remove a hyperedge by bringing its count to 0 and form one by adding 1 to `hyperedge(s.i, s.j, size=k)`,
-which joins `s.i` to `k - 1` nodes drawn by the `weight`, or `hyperedge(s.created, s.j, size=k)` for a new node. A
-variable group on hyperedges SHALL take a `rank` and hold hyperedges of every size up to it, padded with -1, and laws
+Jumps SHALL remove a hyperedge by bringing its count to 0 and form one by adding 1 to `hyperedge(s.i, s.j, size=k)`, which joins `s.i`
+to `k - 1` nodes drawn by the `weight`, or `hyperedge(s.created, s.j, size=k)` for a new node. A variable group on hyperedges SHALL take a `rank` and hold hyperedges of every size up to it, padded with -1, and laws
 per hyperedge on a ranked group SHALL raise `RoleError`.
 
 #### Scenario: Hyperedges of several sizes
@@ -217,8 +252,8 @@ one change send one each way.
 ### Requirement: New edges are chosen among candidates
 A jump that adds edges from `s.i` SHALL take the keys `candidates`, a number `k` of candidate ends, and `score`, an
 expression of `s.j` and `s.i`. The jump SHALL draw `k` candidate ends by its weight and join the candidate of the
-smallest score. A jump with `draw: 'one'` SHALL run once per step, and every candidate SHALL join two distinct nodes not
-yet joined, drawn uniformly.
+smallest score. A jump with `fire: 'one'` SHALL run once per step, and every candidate SHALL then be a whole pair of
+two distinct nodes not yet joined, drawn uniformly.
 
 #### Scenario: Product rule
 - **WHEN** edges are added one per step to 2000 isolated nodes by a jump with `candidates: 2` and a `score` that is the
@@ -264,6 +299,11 @@ probability `parent`. The same change MAY add `edge(s.created, s.j): m` to join 
 - **WHEN** a node of a cycle duplicates with `copy_links(s.i, s.created, keep=1)` and no other edge
 - **THEN** the copy has the neighbours of the node
 
+#### Scenario: One copy joining each node
+- **WHEN** a jump with `fire: 'one'` and `draw: 'each'` holds `copy_links(s.i, s.created, keep=0.5, parent=0.4)` and
+  `edge(s.created, s.j): 1` with the weight 0.2
+- **THEN** one node is copied at every step and the copy joins each other node with probability 0.2
+
 ### Requirement: Replacements remove and add together
 A jump along pairs with the change `{node(s.i): -1, edge(s.created, s.j): m}` SHALL remove the node `s.i` and create a
 new node that joins `m` nodes drawn by its `weight`, so a replacement fired with a probability removes and adds
@@ -274,16 +314,16 @@ together.
 - **THEN** the network holds 50 nodes at every step
 
 ### Requirement: Requests act on one drawn member
-A jump with the key `draw: 'one'` SHALL fire at every step for one member drawn uniformly among the members present,
+A jump with the key `fire: 'one'` SHALL fire at every step for one member drawn uniformly among the members present,
 node, edge, or hyperedge, with the `probability` of the jump for that member. The key SHALL need discrete time, so a
-jump with `draw: 'one'` and a `frequency` is an error, as are a `draw` other than `'each'` or `'one'` and a `draw` on a
-jump that changes no network.
+jump with `fire: 'one'` and a `frequency` is an error, as are a `fire` other than `'one'`, a `draw` other than
+`'each'`, and a `fire` or `draw` on a jump that changes no network.
 
 #### Scenario: One removal per step
-- **WHEN** a network of 30 nodes runs a jump with `draw: 'one'` that brings the count of the drawn node to 0 with
+- **WHEN** a network of 30 nodes runs a jump with `fire: 'one'` that brings the count of the drawn node to 0 with
   probability one
 - **THEN** it holds `30 - t` nodes after `t` steps
 
 #### Scenario: Jump with one member
-- **WHEN** a jump with `draw: 'one'` holds a `frequency`
+- **WHEN** a jump with `fire: 'one'` holds a `frequency`
 - **THEN** preparing the simulation raises `ValidationError`

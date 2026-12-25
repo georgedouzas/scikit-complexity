@@ -18,8 +18,8 @@ The first five edges join member 0 to the members 1 to 5, so the sources read `[
 `[1, 2, 3, 4, 5]`.
 
 The states and the structure of a network can change together. Interactions read and change the states of edges, laws
-reduce over the neighbours of a node and over its shortest paths, and topology requests add and remove nodes, edges,
-and hyperedges. The sections below take these in turn.
+reduce over the neighbours of a node and over its shortest paths, and jumps add and remove nodes, edges, and
+hyperedges. The sections below take these in turn.
 
 ## Generators and layers
 
@@ -397,6 +397,7 @@ from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors, reduction, where
 from skcomplex.components.spaces import LatticeSpace
+from skcomplex.engine.solvers import IterationSolver
 from skcomplex.systems import System
 
 
@@ -424,18 +425,20 @@ interactions = [
     Interaction('play', among='players', along='neighborhoods', laws=play),
     Interaction('imitation', roles={'target': 'players'}, laws=imitate),
 ]
-run = System(elements=[players], interactions=interactions, random_state=0).prepare().simulate(horizon=30)
+solver = IterationSolver(phases={'play': {'laws': ['play']}, 'imitate': {'laws': ['imitate']}})
+system = System(elements=[players], interactions=interactions, solver=solver, random_state=0)
+run = system.prepare().simulate(horizon=30)
 round(float(run.get_values('players.s')[0].mean()), 2), round(float(run.get_values('players.s')[-1].mean()), 2)
 ```
 
 The share of cooperators falls from 0.46 to 0.04 over 30 steps.
 
-- [`UpdateLaw(state, value, phase=...)`](../core_components/laws.md#updatelaw) names a phase.
-- The phases run one after the other within a step, on the NumPy and Numba backends. Each reads the states the phases
-  before it set.
-- Laws without a phase run in the default phase.
+- The `phases` of the solver name each phase and list the labels of its laws, such as `{'play': {'laws': ['play']}}`,
+  and the [`label`](../core_components/laws.md#dynamiclaw) of a law is the name its phase lists.
+- The phases run one after the other within a step, in the order the solver lists them, on the NumPy and Numba
+  backends. Each reads the states the phases before it set.
+- Laws no phase lists run in the default phase, before the others.
 - The draws of a step are made once, before the first phase.
-- The phases run in the order their laws first appear, so the order of the interactions of a system orders them.
 
 ## Reductions over neighbourhoods
 
@@ -493,7 +496,7 @@ The neighbours come from the space.
 The reductions are `'sum'`, `'mean'`, `'count'`, `'max'`, `'min'`, and `'normalized-mean'`. A weight may read the state
 of the edge group of the layer through a role of an interaction, as the weight of the edge that joins the member to its
 neighbour. The Kuramoto coupling on a network is
-`RateLaw(s.theta, s.omega + s.K * neighbors(sin(s.other.theta - s.theta), kind='mean'))`.
+`DynamicLaw(target=s.theta, rate=s.omega + s.K * neighbors(sin(s.other.theta - s.theta), kind='mean'))`.
 
 `simulate` rejects a reduction whose neighbourhood the space does not offer, such as
 `Neighborhood('radius', {'radius': 1.0})` on a network, with the code `law-space`, and a layer the network lacks with
@@ -551,9 +554,9 @@ The NumPy backend runs the `connected_components` of SciPy on the active links, 
 
 This section reads a quantity of the shortest paths on the network as it is now, such as the load of a node, the number
 of shortest paths through it. In the cascade of Motter and Lai (2002), every node has a capacity a little above its
-initial load, and a node fails once its load exceeds it. An
-[`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is the kind of request `'remove-node'` removes such a
-node with the probability its value gives, here 1 for an overloaded node and 0 for the others. Here
+initial load, and a node fails once its load exceeds it. A jump of a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) that brings `node(s.target)` to 0 removes such a node with the
+probability it gives, here 1 for an overloaded node and 0 for the others. Here
 the node of the largest load on a scale-free graph of 100 nodes fails first, with a capacity of -1.
 
 ```python
@@ -561,15 +564,15 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import shortest_paths, where
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import node, shortest_paths, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
 
 def overload(s):
     failure = where(shortest_paths(1) > s.target.capacity, 1, 0)
-    return [UpdateLaw(None, failure, request='remove-node')]
+    return [DynamicLaw(jumps={'fail': {'probability': failure, 'change': {node(s.target): -1}}})]
 
 
 graph = nx.barabasi_albert_graph(100, 2, seed=0)
@@ -677,68 +680,32 @@ jump of a law that creates nodes, `{edge(s.created, s.j): 2}` with the weight `p
 probability 0.7, adds two further edges that close triangles with the first contacts with probability 0.7, the
 growth of Holme and Kim.
 
-Three jump keys change how the ends are drawn. `draw: 'each'` joins every candidate on its own with the probability of
-the `weight`, as in a random graph, and `draw: 'one'` fires the jump for one member drawn uniformly at every step.
-`candidates: k` with a `score` draws `k` ends by the weight and joins the one of the smallest score. On a directed
+Three jump keys change how members are drawn. `fire: 'one'` fires the jump for one member drawn uniformly at every
+step, and `draw: 'each'` joins every candidate on its own with the probability of the `weight`, as in a random graph.
+The two combine, so one member drawn each step joins each candidate with that probability. `candidates: k` with a
+`score` draws `k` ends by the weight and joins the one of the smallest score, and with `fire: 'one'` it draws `k`
+whole pairs of nodes, the product rule of explosive percolation. On a directed
 layer `edge(s.j, s.i)` adds an edge into `s.i`, and both orders in one change add one each way. The change
 `{node(s.i): -1, edge(s.created, s.j): 2}` replaces `s.i` by a new node that joins two nodes, so the network keeps its
 size.
 
 `{edge(s.j, s.k): 1}` joins two unjoined neighbours `s.j` and `s.k` of `s.i`, as a node introduces two of its friends,
 and its key `otherwise`, such as `{edge(s.i, s.j): 1}`, joins a node without such a pair to another node.
-`{hyperedge(s.i, s.j, size=3): 1}` forms a hyperedge of `s.i` and two nodes drawn by the weight, and
+`{hyperedge(s.i, s.j, size=3): 1}` forms a hyperedge of `s.i` and two nodes drawn by the weight. A node created into a
+hyperedge may join other nodes by edges of its own in the same change, such as
+`{hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1}`, and a weight may read the neighbours of the drawn
+end, such as `neighbors(s.j.other.age)`. Finally
 `copy_links(s.i, s.created, keep=0.5, parent=0.2)` joins the copy to its original with the probability 0.2. A `reset`
 that sets a value of a bound member to 1, such as `{s.edge.added: 1}`, marks the member when the jump fires, so a law
-that reads the mark fires once, and the role `created` bound to the edges sets the start values of a new edge. The
+that reads the mark fires once, as each ring edge of the Newman-Watts graph in the gallery script of
+[random graph ensembles][ensembles] adds at most one shortcut. The role `created` bound to the edges sets the start
+values of a new edge. The
 start values of a created node may read the node the jump fires for and draws, such as
 `{s.created.trait: s.i.trait + draw('mutation', 'norm', scale=0.1)}` for a child that inherits a mutated trait.
 
-## Topology requests
+## Networks that change
 
-This section grows, shrinks, and rewires a network while it runs. A change of structure is a kind of request, such as
-`'add-node'`, with a dict of its settings, and an [`UpdateLaw`](../core_components/laws.md#updatelaw) whose target is
-the kind fires it with a probability at every step, such as
-`UpdateLaw(None, 1, request='add-node', request_params={'edges': 2})`. In the growth of Barabási and Albert, one node
-joins with two edges at every step, and the new edges prefer nodes of high degree. Here the growth starts from a
-triangle and runs 200 steps. The links carry no value, so their element on the edges takes no values. An interaction
-without roles, such as `growth` below, runs its laws once per step for the whole network.
-
-```python
-import networkx as nx
-import numpy as np
-
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
-from skcomplex.components.laws.utils import neighbors
-from skcomplex.components.spaces import NetworkSpace
-from skcomplex.systems import System
-
-
-def degree(node):
-    return neighbors(1)
-
-
-space = NetworkSpace(nx.complete_graph(3))
-nodes = Element('nodes', values={'age': 0.0}, space=space)
-links = Element('links', space=space, on='edges')
-ageing = Interaction(
-    'ageing', roles={'target': 'nodes'}, laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)]
-)
-growth = Interaction(
-    'growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 2, 'toward': degree})]
-)
-system = System(elements=[nodes, links], interactions=[ageing, growth], space=space, random_state=1)
-trajectory = system.prepare().simulate(horizon=np.arange(5) * 50.0)
-snapshot = trajectory.get_network(-1)
-degrees = np.bincount(np.concatenate([snapshot.sources, snapshot.targets]))
-snapshot.nodes.size, snapshot.sources.size, int(degrees.max()) > 10
-```
-
-The network ends with 203 nodes and 403 edges, the triangle plus 200 nodes with two edges each, and its largest degree
-exceeds 10, the hubs that preferential attachment grows.
-
-A network that changes needs no setting to grow. When a law requests a change of the network, the elements on its
+A network that changes needs no setting to grow. When a jump changes a count of nodes or edges, the elements on the
 nodes and edges become variable, and the engine enlarges their arrays as a Python list grows. The NumPy and Numba
 backends run them with fixed array shapes between enlargements, and mark the members present as active.
 
@@ -746,22 +713,11 @@ backends run them with fixed array shapes between enlargements, and mark the mem
 - reductions read the members present,
 - neighbourhoods and interactions over neighbours read the edges present.
 
-A request has the kind `'add-node'`, `'remove-node'`, `'replace-node'`, `'add-edge'`, `'remove-edge'`, `'rewire'`,
-`'add-hyperedge'`, `'remove-hyperedge'`, `'close-triangle'`, `'contract-edge'`, or `'duplicate-node'`, and its settings,
-such as `edges`, `toward`, `keep`, `values`, `further`, `closing`, and `mark`, form a dict. `UpdateLaw` lists them all.
+The iteration and Gillespie steppers apply the jumps that change the network between steps. Trajectories hold the
+values of absent members as NaN, and `trajectory.get_network(frame)` returns the nodes and edges present at a frame.
+Rerun draws the nodes present, and the edges at every frame where they change.
 
-- `UpdateLaw(None, probability, request=kind, request_params=params)` fires the request with a probability at every
-  step, for every member or edge its law runs for.
-- [`JumpLaw(rate, request=kind, request_params=params)`](../core_components/laws.md#jumplaw) fires it at a rate.
-
-The iteration and Gillespie steppers apply the requests between steps. A request that joins nodes draws the new ends
-with weights from `toward`. This is a module-level function of the namespace of a candidate node, such as `degree`
-above, which returns `neighbors(1)`.
-
-Trajectories hold the values of absent members as NaN, and `trajectory.get_network(frame)` returns the nodes and edges
-present at a frame. Rerun draws the nodes present, and the edges at every frame where they change.
-
-New nodes can also attach by their distance to the others. Here every new node draws an angle and links to the nodes
+New nodes can also attach by their distance to the others. Here every new node draws an angle and links to a node
 whose angle lies within 0.1 of its own.
 
 ```python
@@ -770,19 +726,23 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
-from skcomplex.components.laws.utils import where
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import draw, edge, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
+
+
+def arrive(s):
+    near = where(abs(s.j.angle - s.created.angle) <= 0.1, 1, 0)
+    reset = {s.created.angle: draw('angle', 'uniform', loc=0.0, scale=6.0)}
+    jump = {'probability': 1, 'change': {edge(s.created, s.j): 1}, 'weight': near, 'reset': reset}
+    return [DynamicLaw(jumps={'arrive': jump})]
+
 
 space = NetworkSpace(nx.empty_graph(80))
 nodes = Element('nodes', values={'angle': np.linspace(0.0, 6.0, 80)}, space=space)
 links = Element('links', space=space, on='edges')
-request = {
-    'values': (('angle', lambda rng: rng.uniform(0.0, 6.0)),),
-    'toward': lambda node: where(abs(node.angle - node.source.angle) <= 0.1, 1, 0),
-}
-growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+growth = Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=arrive)
 system = System(elements=[nodes, links], interactions=[growth], space=space, random_state=0)
 trajectory = system.prepare().simulate(horizon=50)
 network = trajectory.get_network(-1)
@@ -792,18 +752,14 @@ network.sources.size, bool((abs(placed[network.sources] - placed[network.targets
 
 After 50 steps the network holds 50 edges, and every one of them joins two nodes whose angles differ by at most 0.1.
 
-- The weight `toward` reads the node a new edge starts from as `node.source`, beside the candidate. That node is the new
-  node of `'add-node'`, with the values it drew, the adding node of `'add-edge'`, and the kept end of `'rewire'`.
-- A weight written in the laws of an interaction reads the parameters of that interaction as `s.<name>`, such as
-  `laws=lambda s: [UpdateLaw(None, 1, request='add-node', request_params={'toward': lambda node: neighbors(1) +
-  s.offset})]` with `params={'offset': 1.0}`, so `set_params(growth__offset=2.0)` moves the weight.
-- An `'add-edge'` request fired for an edge starts its new edge at the end `keep` names, as `'rewire'` keeps it, so a
-  link of a ring adds a shortcut from its lattice end.
-- `mark` names a variable of the member or edge a request fires for, which is set to 1 when it fires. A law that
-  fires while the mark is 0 fires once, as each ring edge of the Newman-Watts graph in the gallery script of
-  [random graph ensembles][ensembles] adds at most one shortcut.
-- An interaction without roles fires its requests once per step, and an interaction with a role once for every member
-  it binds, with the probability its law gives that member.
+- The `weight` reads the candidate as `s.j` and the node a new edge starts from as `s.i`, or as `s.created` for a new
+  node with the values its `reset` drew. With `s.j.other`, inside `neighbors`, it reads the neighbours of the
+  candidate, such as `neighbors(s.j.other.age)`.
+- A weight reads the parameters of its interaction as `s.<name>`, such as `'weight': s.j.degree + s.offset` with
+  `params={'offset': 1.0}`, so `set_params(growth__offset=2.0)` moves the weight.
+- An interaction that binds only the role `created` fires its jumps once per step, an interaction along pairs once
+  for every node `s.i`, and an interaction with a role once for every member it binds, with the probability its jump
+  gives that member.
 - Where fewer candidates have a positive weight than the edges to draw, the new ends are drawn uniformly.
 
 The gallery networks of [popularity and similarity][popularity] and of [urban scaling][urban] grow by the hyperbolic
@@ -819,7 +775,8 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge, hyperedge
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
@@ -829,7 +786,9 @@ elements = [
     Element('links', space=space, on='edges'),
     Element('triangles', space=space, on='hyperedges'),
 ]
-growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': 3})])
+glue = lambda s: {hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1}
+arrive = lambda s: [DynamicLaw(jumps={'arrive': {'probability': 1, 'change': glue(s)}})]
+growth = Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=arrive)
 trajectory = (
     System(elements=elements, interactions=[growth], space=space, random_state=0).prepare().simulate(horizon=20)
 )
@@ -839,28 +798,38 @@ trajectory.get_network(-1).hyperedges.shape, trajectory.get_network(-1).sources.
 After 20 steps the network holds 21 triangles of 3 members and 43 edges, the first triangle and its 3 edges plus 20
 triangles with 2 new edges each.
 
-`UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': k})` makes every new node form a hyperedge of `k`
-members with `k
-- 1` existing nodes, and join each of them by an edge.
+`{hyperedge(s.created, s.j, size=k): 1, edge(s.created, s.j): 1}` makes every new node form a hyperedge of `k` members
+with `k - 1` existing nodes, and join each of them by an edge. Without the edge, the new node forms the hyperedge
+alone, with `k - 1` members all drawn by the `weight`, and adds no edge.
 
-- The first two members are the ends of an edge drawn uniformly, the others are drawn by `toward`, and the new node is
-  the last member. So an edge joins the first two members of every hyperedge.
+- With the edge, the first two members are the ends of an edge drawn uniformly, the others are drawn by the `weight`,
+  and the new node is the last member. So an edge joins the first two members of every hyperedge.
 - The hyperedges are the members of the element on the hyperedges, `Element(label, space=space, on='hyperedges')`.
-  The initial hyperedges and the new ones have one size.
 - Interactions along hyperedges read the hyperedges present at every step, and
   `trajectory.get_network(frame).hyperedges` holds the members of those present at a frame.
 
-Hyperedges also come and go on their own, and hyperedges of several sizes share one group. Here nodes form random
-triangles that dissolve, and new nodes join hyperedges of two to four members.
+Hyperedges of several sizes share one group. Here nodes form random triangles, which dissolve with probability 0.2 at
+every step, and new nodes join hyperedges of two to four members.
 
 ```python
 import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import hyperedge
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
+
+
+def form(s):
+    return [DynamicLaw(jumps={'form': {'probability': 0.1, 'change': {hyperedge(s.i, s.j, size=3): 1}}})]
+
+
+def join(size):
+    change = lambda s: {hyperedge(s.created, s.j, size=size): 1}
+    return lambda s: [DynamicLaw(jumps={'join': {'probability': 1, 'change': change(s)}})]
+
 
 space = NetworkSpace(nx.empty_graph(10))
 elements = [
@@ -868,21 +837,12 @@ elements = [
     Element('links', space=space, on='edges'),
     Element('groups', space=space, on='hyperedges'),
 ]
-form = {'hyperedge': 3}
+dissolve = lambda s: [DynamicLaw(jumps={'dissolve': {'probability': 0.2, 'change': {hyperedge(s.target): -1}}})]
 interactions = [
-    Interaction(
-        'form',
-        roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw(None, 0.1, request='add-hyperedge', request_params=form)],
-    ),
-    Interaction(
-        'dissolve', roles={'target': 'groups'}, laws=lambda s: [UpdateLaw(None, 0.2, request='remove-hyperedge')]
-    ),
+    Interaction('form', among='nodes', along='pairs', laws=form),
+    Interaction('dissolve', roles={'target': 'groups'}, laws=dissolve),
     *(
-        Interaction(
-            f'join_{size}',
-            laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': size, 'edges': 0})],
-        )
+        Interaction(f'join_{size}', roles={'created': 'nodes'}, along='pairs', laws=join(size))
         for size in (2, 3, 4)
     ),
 ]
@@ -891,26 +851,28 @@ trajectory = system.prepare().simulate(horizon=10)
 trajectory.get_network(-1).hyperedges[:3].tolist()
 ```
 
-The first three hyperedges at the end are `[[16, 28, -1, -1], [18, 19, -1, -1], [13, 37, -1, -1]]`, three pairs,
-with -1 in the unused places.
+The first three hyperedges at the end are `[[16, 28, -1, -1], [18, 19, -1, -1], [13, 37, -1, -1]]`, three pairs, with
+-1 in the unused places.
 
-- `'add-hyperedge'` runs for every node, which forms a hyperedge of
-  size `hyperedge` with nodes drawn by `toward` and is its last member.
-- `'remove-hyperedge'` runs for every hyperedge of the element on the hyperedges that the role binds.
+- `{hyperedge(s.i, s.j, size=3): 1}` along pairs runs for every node `s.i`, which forms a hyperedge of size 3 with
+  nodes drawn by the `weight` and is its last member.
+- `{hyperedge(s.target): -1}` runs for every hyperedge of the element on the hyperedges that the role binds, and
+  removes it.
 - An element on the hyperedges holds hyperedges of every size. Its rows hold as many members as the largest
   hyperedge, and a smaller hyperedge fills its last ones with -1, as `trajectory.get_network(frame).hyperedges` shows.
-- With `edges=0` or `independent=True`, a new node with a hyperedge draws every other member by `toward`, and joins
-  them by no edge of its own.
+- A new node in a hyperedge may join other nodes by edges of its own in the same change, such as
+  `{hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1, edge(s.j, s.created): 1}` with `draw: 'each'`,
+  where every candidate joins it on its own with the probability of the `weight`.
 
-A new node can also join a random number of nodes. With `independent=True`, every candidate becomes a new end on its own
-with the probability `toward`, and on a directed layer `direction` sends the new edges `'out'` of the node, `'in'` to
-it, or `'both'` ways, each way drawn apart. The gallery script of [catalysis among goods][tap] grows goods whose
+With `draw: 'each'`, a new node joins a random number of nodes, every candidate on its own with the probability of the
+`weight`, and on a directed layer `edge(s.created, s.j)` sends a new edge out of the node, `edge(s.j, s.created)` into
+it, and both together each way, drawn apart. The gallery script of [catalysis among goods][tap] grows goods whose
 production functions are hyperedges of every size up to the number of parents, with catalysis edges both ways, and
 `autocatalytic_sets` finds the largest autocatalytic set of its production functions.
 
 ### Choices, closures, contractions, and copies
 
-This section chooses a new edge among candidates and applies the other requests that run for a node. In explosive
+This section chooses a new edge among candidates and applies the other changes that run for a node. In explosive
 percolation, each step draws two candidate edges and adds the one whose product of the sizes of the components it
 joins is smaller, which delays the giant component. Here 400 edges join 500 nodes.
 
@@ -919,14 +881,16 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
-from skcomplex.components.laws.utils import components
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import components, edge
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
 
-def product(node):
-    return node.cluster_size * node.source.cluster_size
+def link(s):
+    score = s.i.cluster_size * s.j.cluster_size
+    jump = {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'fire': 'one', 'candidates': 2, 'score': score}
+    return [DynamicLaw(jumps={'link': jump})]
 
 
 space = NetworkSpace(nx.empty_graph(500))
@@ -937,58 +901,63 @@ size = Interaction(
     roles={'target': 'nodes'},
     laws=lambda s: [DynamicLaw(target=s.target.cluster_size, update=components(1, kind='size'))],
 )
-linking = Interaction(
-    'linking', laws=[UpdateLaw(None, 1, request='add-edge', request_params={'candidates': 2, 'score': product})]
-)
+linking = Interaction('linking', among='nodes', along='pairs', laws=link)
 system = System(elements=[nodes, links], interactions=[size, linking], space=space, random_state=0)
 trajectory = system.prepare().simulate(horizon=400)
 largest = int(trajectory.get_values('nodes.cluster_size')[-1].max())
 largest < 100
 ```
 
-The largest cluster holds fewer than 100 nodes, 33 in this run. With 400 random edges the mean degree would be 1.6,
+The largest cluster holds fewer than 100 nodes, 46 in this run. With 400 random edges the mean degree would be 1.6,
 above the threshold of 1 where a giant component of random graphs appears.
 
-- `candidates` draws that many candidate ends for every new edge of `'add-edge'`, and `score`, a function of the
-  namespace of a candidate end that reads the other end as `node.source`, picks the candidate of the smallest score.
-  A negated score picks the largest.
-- Without a target, `'add-edge'` runs once per step, and every candidate joins two distinct nodes not yet joined,
-  drawn uniformly. With one candidate the edges form an Erdős-Rényi graph.
+- `candidates` draws that many candidate ends for every new edge, and `score`, an expression of `s.i` and `s.j`, picks
+  the candidate of the smallest score. A negated score picks the largest.
+- With `fire: 'one'`, every candidate is a whole pair of distinct nodes not yet joined, drawn uniformly. With one
+  candidate the edges form an Erdős-Rényi graph.
 
-Further requests run for a node.
+Further changes run for a node.
 
-- `'close-triangle'` joins two neighbours of the node that are not yet joined, drawn uniformly among such pairs. A node
-  without such a pair joins `edges` nodes by `toward` instead, as `'add-edge'` does, and `edges=0` turns this off.
-- `'contract-edge'` draws a neighbour by `toward` and merges it into the node, which keeps the union of their links on
-  every layer, without loops or repeated links. The neighbour leaves with its hyperedges.
-- `'duplicate-node'` adds a copy of the node with its values, overridden by `values`. The copy inherits each link with
-  probability `inherit` and joins the node with probability `parent`, and joins further ends like a new node, among
-  the nodes joined to neither.
-- `'replace-node'` removes the node and adds a new one in one request, so a replacement fired with a probability
-  removes and adds together.
+- `{edge(s.j, s.k): 1}` joins two neighbours of the node that are not yet joined, drawn uniformly among such pairs. A
+  node without such a pair joins nodes by its `otherwise` instead, and without `otherwise` it joins none.
+- `{**move_links(s.j, s.i), node(s.j): -1}` merges a neighbour drawn by the `weight` into the node, which keeps the
+  union of their links on every layer, without loops or repeated links. The neighbour leaves with its hyperedges.
+- `copy_links(s.i, s.created, keep=k, parent=q)` adds a copy of the node with its values, overridden by the `reset`.
+  The copy inherits each link with probability `k` and joins the node with probability `q`, and its further edges,
+  such as `edge(s.created, s.j)`, join it like a new node, among the nodes joined to neither.
+- `{node(s.i): -1, edge(s.created, s.j): 1}` removes the node and adds a new one in one change, so a replacement fired
+  with a probability removes and adds together.
 
-With `one=True`, a request runs at every step for one member drawn uniformly among the members present, node, edge, or
-hyperedge, and fires with the probability of its law there. The member is drawn when the request applies, after the
-requests before it, so a deletion followed by a duplication never duplicates the deleted node. A jump law cannot take
-it, since a jump channel already belongs to one member. Here a network of fixed size closes triangles and replaces
-nodes.
+With `fire: 'one'`, a jump runs at every step for one member drawn uniformly among the members present, node, edge, or
+hyperedge, and fires with the probability it gives there. The member is drawn when the jump applies, after the jumps
+before it, so a deletion followed by a duplication never duplicates the deleted node. It needs a `probability`, since a
+jump at a `frequency` already belongs to one member. Here a network of fixed size closes triangles and replaces nodes.
 
 ```python
 import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.utils import edge, node
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
-one = {'one': True}
-closure = lambda s: [UpdateLaw(None, 1, request='close-triangle', request_params=one)]
-turnover = lambda s: [UpdateLaw(None, 0.2, request='replace-node', request_params=one)]
+
+def closure(s):
+    jump = {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {edge(s.i, s.j): 1}, 'fire': 'one'}
+    return [DynamicLaw(jumps={'close': jump})]
+
+
+def turnover(s):
+    jump = {'probability': 0.2, 'change': {node(s.i): -1, edge(s.created, s.j): 1}, 'fire': 'one'}
+    return [DynamicLaw(jumps={'replace': jump})]
+
+
 space = NetworkSpace(nx.gnm_random_graph(50, 50, seed=0))
 interactions = [
-    Interaction('closure', roles={'target': 'nodes'}, laws=closure),
-    Interaction('turnover', roles={'target': 'nodes'}, laws=turnover),
+    Interaction('closure', among='nodes', along='pairs', laws=closure),
+    Interaction('turnover', among='nodes', roles={'created': 'nodes'}, along='pairs', laws=turnover),
 ]
 elements = [Element('nodes', space=space), Element('links', space=space, on='edges')]
 system = System(elements=elements, interactions=interactions, space=space, random_state=0)
@@ -1000,7 +969,7 @@ After 500 steps the network still holds 50 nodes, because each replacement remov
 
 The gallery scripts of [explosive percolation][explosive], of the [acquaintance network of Davidsen, Ebel, and
 Bornholdt][davidsen], of [node merging][merging], and of [duplication and deletion][duplication] build on these
-requests.
+jumps.
 
 ## Sets of members on the nodes
 

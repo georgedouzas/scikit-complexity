@@ -658,7 +658,7 @@ class LatticeProblemPass(BasePass):
         if not isinstance(target, Expression) or not set(value.variables()) <= {target}:
             error_msg = (
                 f'A drive of {context.owner} updates {target} by {value}, but an update in a cascade reads its state '
-                'alone, such as UpdateLaw(h, h + 1). Give a function of the whole array to read others.'
+                'alone, such as DynamicLaw(target=h, update=h + 1). Give a function of the whole array to read others.'
             )
             raise ValidationError(error_msg)
         step = fast_callable(value, vars=[target], domain=float)

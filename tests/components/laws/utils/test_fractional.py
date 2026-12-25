@@ -129,5 +129,5 @@ def test_fractional_and_ordinary_rates_of_one_state_raise_an_error():
 
 def test_noise_of_a_fractional_derivative_raises_an_error():
     """Test that a noise law cannot target a fractional derivative."""
-    with pytest.raises(ValidationError, match='only a RateLaw of a state takes one'):
+    with pytest.raises(ValidationError, match='only the rate of a state takes one'):
         relaxation(extra='noise').prepare()

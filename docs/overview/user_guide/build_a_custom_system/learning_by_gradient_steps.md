@@ -9,10 +9,10 @@ on a loss of the runs of the inner system.
 
 This section fits the decay rate of the map `x -> a x` to the series `0.8^k`, starting from the guess `a = 0.5`. The
 [`Element`](../core_components/elements.md#element) `unit` holds the value `x`, the rate `a`, and the observed value,
-the interaction `decay` sets an [`UpdateLaw`](../core_components/laws.md#updatelaw), and a nested system `decay` holds
-both. The outer system `fitting` holds the nested system and the solver `GradientDescentSolver`, whose settings name
-the nested system and the trained rate by its path `unit.a` and minimise the squared error. `prepare` takes the observed
-series as training data, and `simulate` runs 300 epochs.
+the interaction `decay` sets a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with an `update`, and a nested
+system `decay` holds both. The outer system `fitting` holds the nested system and the solver `GradientDescentSolver`,
+whose settings name the nested system and the trained rate by its path `unit.a` and minimise the squared error.
+`prepare` takes the observed series as training data, and `simulate` runs 300 epochs.
 
 ```python fixture:extra_learning
 import numpy as np
@@ -134,7 +134,7 @@ This section gives an interaction a weight matrix whose shape follows the groups
 interaction given as an array keeps its shape, here one row per target member and one column per source member. Three
 cells, the members of an [`Element`](../core_components/elements.md#element) with `n_members=3`, relax towards the
 weighted sum of two inputs through an [`Interaction`](../core_components/interactions.md#interaction) subclass with a
-[`RateLaw`](../core_components/laws.md#ratelaw). Drive data double the weights at time 20.
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw). Drive data double the weights at time 20.
 
 ```python
 import numpy as np

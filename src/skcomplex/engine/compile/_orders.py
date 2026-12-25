@@ -231,7 +231,8 @@ class OrdersPass(BasePass):
                 error_msg = (
                     f'{owner} uses {call}, but laws read the derivatives of a state only below its declared order, '
                     f'here {order}, the highest derivative its rate laws give. Give the state a rate law of a higher '
-                    'derivative, such as RateLaw(x.diff(t, 2), ...), or state the derivative with a ConstraintLaw.'
+                    'derivative, such as DynamicLaw(target=x.diff(t, 2), rate=...), or state the derivative with a '
+                    'StaticLaw(constraint=...).'
                 )
                 raise ValidationError(error_msg)
             replacements[call] = OrdersPass._get_companion_symbol(scope, item, f'_d{int(degree)}')

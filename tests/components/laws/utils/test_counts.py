@@ -47,7 +47,8 @@ def test_helpers_hold_the_kind_and_the_members():
     [
         (lambda: node(1.0), 'takes the members a role binds'),
         (lambda: edge(SimpleNamespace(), 'b'), 'takes the members a role binds'),
-        (lambda: hyperedge(SimpleNamespace()), 'joins two or more nodes, not 1'),
+        (hyperedge, 'joins two or more nodes, or names one hyperedge, not 0'),
+        (lambda: hyperedge(SimpleNamespace(), size=3), 'not 1 members with the size 3'),
     ],
 )
 def test_helpers_reject_what_is_not_a_member(count, message):
