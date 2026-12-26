@@ -49,7 +49,7 @@ NOISE_KINDS = frozenset({'conserved', 'correlated', 'diagonal', 'fractional', 's
 class _LoweredFunctions:
     """Numeric functions that a backend writes from a problem.
 
-    It holds what a solver calls, each a function of the time, the states, and the parameters: the rates `f` of
+    It holds what a solver calls, each a function of the time, the states, and the constants: the rates `f` of
     `x' = f(t, x, p)`, the size of the noise, the rates of random jumps, or the next state of a map. A field that the
     problem does not need stays `None`, so `_LoweredFunctions()` holds no function at all.
 

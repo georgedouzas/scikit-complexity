@@ -86,10 +86,10 @@ class _GradientDescentKernels:
                 The form of the nested system, a discrete map or ordinary differential equations.
 
             trained:
-                The indices of the trained parameters in the state of the nested system.
+                The indices of the trained constants in the state of the nested system.
 
             slices:
-                The slices of the parameter vector that the data set, one per array of data.
+                The slices of the constant vector that the data set, one per array of data.
 
             measures:
                 The pure functions of the loss and of every metric.
@@ -101,7 +101,7 @@ class _GradientDescentKernels:
                 The number of inner steps the gradient flows back through, or `None` for the whole run.
 
             initial:
-                The initial state and parameters of the nested system.
+                The initial state and constants of the nested system.
 
         Returns:
             unroll:
@@ -141,7 +141,7 @@ class _GradientDescentKernels:
 
         Returns:
             update:
-                The function `update(theta, state, batch)` that returns the trained parameters, the state of the
+                The function `update(theta, state, batch)` that returns the trained constants, the state of the
                 optimizer, and the loss of the batch.
 
             measures:
@@ -170,18 +170,18 @@ class _GradientDescentKernels:
         optimizer: optax.GradientTransformation,
         values: Array,
     ) -> tuple[TracedArray, optax.OptState]:
-        """Return the trained parameters and the initial state of the optimizer.
+        """Return the trained constants and the initial state of the optimizer.
 
         Args:
             optimizer:
                 The Optax optimizer.
 
             values:
-                The trained parameters.
+                The trained constants.
 
         Returns:
             theta:
-                The trained parameters.
+                The trained constants.
 
             state:
                 The state of the optimizer.
@@ -191,11 +191,11 @@ class _GradientDescentKernels:
 
     @staticmethod
     def get_restarted(values: Array, state: optax.OptState, settings: Mapping[str, float]) -> TracedArray:
-        """Return the trained parameters and set the hyperparameters of the optimizer.
+        """Return the trained constants and set the hyperparameters of the optimizer.
 
         Args:
             values:
-                The trained parameters.
+                The trained constants.
 
             state:
                 The state of the optimizer, whose hyperparameters it sets.
@@ -205,7 +205,7 @@ class _GradientDescentKernels:
 
         Returns:
             theta:
-                The trained parameters.
+                The trained constants.
         """
         for name, value in settings.items():
             state.hyperparams[name] = jnp.asarray(value)
@@ -220,7 +220,7 @@ class _GradientDescentKernels:
                 The compiled measures of sequences.
 
             theta:
-                The trained parameters.
+                The trained constants.
 
             values:
                 The arrays of the data, over sequences and steps.
@@ -239,14 +239,14 @@ class _GradientDescentKernels:
         weights: Array,
         batches: Sequence[Array],
     ) -> tuple[TracedArray, optax.OptState, float]:
-        """Return the parameters, optimizer state, and mean loss after one epoch.
+        """Return the constants, optimizer state, and mean loss after one epoch.
 
         Args:
             update:
                 The compiled update of a batch.
 
             trained:
-                The trained parameters and the state of the optimizer.
+                The trained constants and the state of the optimizer.
 
             values:
                 The arrays of the data, over sequences and steps.
@@ -259,7 +259,7 @@ class _GradientDescentKernels:
 
         Returns:
             theta:
-                The trained parameters.
+                The trained constants.
 
             state:
                 The state of the optimizer.

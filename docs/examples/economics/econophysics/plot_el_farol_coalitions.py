@@ -160,7 +160,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
 
         It returns the number of splits.
         """
-        rng, capacity, splits = system.random_state, system.get_parameter('capacity'), 0
+        rng, capacity, splits = system.random_state, system.get_constant('capacity'), 0
         for label in rng.permutation(np.unique(labels)):
             members = np.flatnonzero(labels == label)
             excesses = [attendance - capacity for attendance, _ in records.get(int(label), []) if attendance > capacity]
@@ -186,7 +186,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
 
         Safely means without risking crowding, and it returns the joins.
         """
-        capacity, joins = system.get_parameter('capacity'), 0
+        capacity, joins = system.get_constant('capacity'), 0
         present = [int(label) for label in system.random_state.permutation(np.unique(labels[attended]))]
         merged: set[int] = set()
         for first in present:
@@ -216,7 +216,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         """
         patrons = sorted(cast(list[CoalitionPatronView], system.get_agents('patrons')), key=lambda patron: patron.id)
         strategies = np.asarray(self.strategies, dtype=float)
-        memory, size, capacity = strategies.shape[-1] - 1, len(patrons), system.get_parameter('capacity')
+        memory, size, capacity = strategies.shape[-1] - 1, len(patrons), system.get_constant('capacity')
         stored = system.storage.get('history')
         history = (
             np.asarray(stored)
@@ -240,7 +240,7 @@ class CoalitionBarInteraction(PolicyRuleInteraction[SystemView]):
         attendance = float(attends.sum())
         crowded = attendance > capacity
         good = np.where(attends, not crowded, crowded)
-        smoothing = system.get_parameter('smoothing')
+        smoothing = system.get_constant('smoothing')
         scores = np.array([patron.score for patron in patrons]) * (1 - smoothing) + smoothing * good
         for label in np.unique(labels[attends]):
             records.setdefault(int(label), []).append((attendance, float(np.sum(labels == label))))
@@ -379,7 +379,7 @@ class ElFarolCoalitionsSystem(BaseSystem):
         self.coalitions = coalitions
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         strategies = rng.uniform(-1.0, 1.0, (self.n_agents, self.n_strategies, self.memory + 1))
         patrons = CoalitionPatronElement(

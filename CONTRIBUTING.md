@@ -185,7 +185,7 @@ form.
 
 1. Write the docstring of the script: a title, and a caption of the behaviour the system is known for, which the
    thumbnail must show.
-2. Define the system as a subclass of `BaseSystem` whose name ends in `System`. Its `__init__` takes the parameters of
+2. Define the system as a subclass of `BaseSystem` whose name ends in `System`. Its `__init__` takes the constants of
    the model and stores each under its own name, and its hook `_build_system` returns the `System` of its components.
    Its docstring has a References section with the works the model comes from.
 3. Set `SYSTEM` to the name of the script without `plot_`, and run the system with

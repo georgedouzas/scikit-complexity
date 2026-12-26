@@ -279,7 +279,7 @@ class BarabasiAlbertSystem(BaseSystem):
             'growth',
             roles={'created': 'nodes'},
             along='pairs',
-            params={'offset': self.offset},
+            constants={'offset': self.offset},
             laws=self._get_arrival,
         )
 

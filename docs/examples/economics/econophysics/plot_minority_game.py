@@ -388,7 +388,7 @@ class MinorityGameSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         codes = check_random_state(self.random_state).integers(MAX_SEED, size=(2, self.n_agents)).astype(float)
         players = MinorityPlayerElement('players', first=codes[0], second=codes[1], n_members=self.n_agents)
         choice = ChoiceInteraction(

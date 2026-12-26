@@ -83,7 +83,7 @@ class ZeroRangeHopsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the sites, the time `t`, and the parameters.
+                The namespace of the sites, the time `t`, and the constants.
         """
         super()._prepare(context)
         n = context.sites.n

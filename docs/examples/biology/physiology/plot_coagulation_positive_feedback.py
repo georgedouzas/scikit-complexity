@@ -46,7 +46,7 @@ class CoagulationElement(Element):
     `dF/dt = s_f T - k_p P F`. Fibrin activates plasmin, `dP/dt = s_p F - d_p P`, which dissolves the fibrin.
 
     The element holds the states and has no laws of its own. The interactions of `CoagulationPositiveFeedbackSystem`
-    hold the parameters.
+    hold the constants.
 
     Args:
         label:
@@ -238,14 +238,14 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
             Interaction(
                 'trigger',
                 roles={'target': 'blood'},
-                params={'injury': self.injury, 'injury_time': self.injury_time, 'duration': self.duration},
+                constants={'injury': self.injury, 'injury_time': self.injury_time, 'duration': self.duration},
                 laws=lambda s: [DynamicLaw(target=s.target.T, rate=s.injury * pulse(s.t, s.injury_time, s.duration))],
             ),
             ReactionInteraction(
                 'thrombin_feedback',
                 target='blood',
                 products={'T': 1},
-                params={'ka': self.ka, 'k_half': self.k_half},
+                constants={'ka': self.ka, 'k_half': self.k_half},
                 propensity=lambda s: s.ka * hill(s.target.T, s.k_half, 2),
             ),
             ReactionInteraction(
@@ -259,7 +259,7 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 target='blood',
                 reactants={'T': 1},
                 modifiers={'C': 1},
-                params={'k_c': self.k_c},
+                constants={'k_c': self.k_c},
                 propensity=lambda s: s.k_c * s.target.C * s.target.T,
             ),
             ReactionInteraction(
@@ -287,7 +287,7 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 target='blood',
                 reactants={'F': 1},
                 modifiers={'P': 1},
-                params={'k_p': self.k_p},
+                constants={'k_p': self.k_p},
                 propensity=lambda s: s.k_p * s.target.P * s.target.F,
             ),
             ReactionInteraction(

@@ -10,11 +10,11 @@ This section gives a general class of the library the words of your field. A gen
 operation, and a subclass names what it means in a field. The subclass overrides hooks, the private methods that a
 class reads to let a subclass change one step, and the checks and the laws of its parent keep working.
 
-### Roles and parameters
+### Roles and constants
 
-This section writes an interaction with the roles and parameters of your field. A [role](glossary.md#role) is the
+This section writes an interaction with the roles and constants of your field. A [role](glossary.md#role) is the
 name under which an interaction reads and changes an element, an argument typed `Role`. Every other argument is a
-parameter of the relation. So an interaction names its roles and parameters in its own `__init__`, and its `_prepare`
+constant of the relation. So an interaction names its roles and constants in its own `__init__`, and its `_prepare`
 sets its laws from them. The example fills a tank through a role `stock` at the rate `q`.
 
 ```python
@@ -43,16 +43,16 @@ inflow = System(
 round(float(inflow.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')[-1]), 3)
 ```
 
-The level rises from 1.0 to 2.0 in one unit of time. The laws read the role as `s.stock` and the parameter as `s.q`,
-so `get_params` and `set_params` name the parameter `fill__q` in the system. A subclass of an interaction
+The level rises from 1.0 to 2.0 in one unit of time. The laws read the role as `s.stock` and the constant as `s.q`,
+so `get_params` and `set_params` name the param `fill__q` in the system. A subclass of an interaction
 renames nothing: it keeps the arguments of its parent and adds its own.
 
-A one-off `Interaction` takes the same parameter in `params`, as scikit-learn's `FunctionTransformer` takes `kw_args`.
+A one-off `Interaction` takes the same constant in `constants`, as scikit-learn's `FunctionTransformer` takes `kw_args`.
 Its laws read it as `s.q`, and the system names it `fill__q` too, so the class and the one-off rule are interchangeable.
 
 ```python continuation
 fill = Interaction(
-    'fill', roles={'stock': 'tank'}, params={'q': 1.0}, laws=lambda s: [DynamicLaw(target=s.stock.level, rate=s.q)]
+    'fill', roles={'stock': 'tank'}, constants={'q': 1.0}, laws=lambda s: [DynamicLaw(target=s.stock.level, rate=s.q)]
 )
 one_off = System(elements=[Element('tank', values={'level': 1.0})], interactions=[fill])
 levels = one_off.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')
@@ -263,7 +263,7 @@ This section checks the arguments of a new component. The constructor only store
 bad argument is built without error. Preparing it, alone or within its system, raises the error. The check goes in the
 private hook `_check`, which begins with `super()._check()` and which `prepare` calls before `_prepare`. The base of the
 components checks the label and the allowed values first, and then the component checks its own arguments, naming
-itself and the parameter, before `_prepare` sets any attribute that ends in `_`. Solvers, backends, and observers
+itself and the constant, before `_prepare` sets any attribute that ends in `_`. Solvers, backends, and observers
 check their options in the same hook, and they also write `_apply`, the hook their public `apply(inputs, final=False)`
 calls to act on one input, as `prepare` calls `_prepare`. A solver with several schemes takes the scheme as `method`
 and its settings as `method_params`, such as `RungeKuttaSolver(method='ssprk', method_params={'order': 2})`, and lists
@@ -304,7 +304,7 @@ tank with the default capacity of 10 and level of 1 has 9.0 free. The fix is a p
 
 A value such as `MatrixGroup` is a plain frozen dataclass, not an estimator, so it has neither `prepare` nor `apply`. The
 component that reads it checks it, through the private method `_check` of the value when it has one. The states,
-parameters, and roles a component declares are read as plain dicts, the `Declaration` of `skcomplex.types`,
+constants, and roles a component declares are read as plain dicts, the `Declaration` of `skcomplex.types`,
 through `get_declarations`, and their values through `get_params`.
 
 ## Package layout
@@ -324,7 +324,7 @@ from skcomplex.systems import BaseSystem, System
 ```
 
 All four checks return `True`. Every component, an element, an interaction, a law, and a system, derives from
-`BaseComponent`, which gives parameters, cloning, tags, and `prepare`. The engine that runs them, such as a solver,
+`BaseComponent`, which gives params, cloning, tags, and `prepare`. The engine that runs them, such as a solver,
 derives from `BaseConfig`, which adds `apply`. A system is prepared and simulated by its own methods, and the
 analyses and the experiments, calibration among them, are functions of these estimators.
 
@@ -409,7 +409,7 @@ runs. They are listed in their import order, so a module imports only the module
 
 - `types`: the types of the components, such as the targets of laws and the pairings of transfers, and
   `RequirementsResult`, what `get_requirements()` of an interaction returns.
-- `base`: `BaseComponent`, the base of every component of a system. It gives parameters, cloning, `get_tags`, the
+- `base`: `BaseComponent`, the base of every component of a system. It gives params, cloning, `get_tags`, the
   capability tags of a component, and `prepare`, and no `apply`.
 - `spaces`: the continuous, lattice, network, cell complex, and phase spaces, and their neighbourhoods.
 - `laws`: the two laws `DynamicLaw` and `StaticLaw`, nothing else. `laws.terms` holds the internal terms they lower
@@ -431,7 +431,7 @@ too. The [API policy](../api_policy.md) says which of their names are public.
 
 - `types`: the types of the engine. It exports the few that the systems, the analyses, and the experiments read too,
   such as `TracedFunction`, and its private sibling `_enums` holds the enumerations that only the engine reads.
-- `problems`: the compiled problems, their layouts of states and parameters, and their numeric functions. It
+- `problems`: the compiled problems, their layouts of states and constants, and their numeric functions. It
   exports the problems, layouts, kernels, and records that a system package reads, and keeps the rest private.
 - `backends`: the NumPy, Numba, and JAX [backends](glossary.md#backend), which lower expressions to numeric functions.
 - `compile`: the compilers and the passes that turn a system into a problem. It exports `BaseCompiler`, `BasePass`,
@@ -447,7 +447,7 @@ too. The [API policy](../api_policy.md) says which of their names are public.
 This section names the two packages that study runs. `skcomplex.analysis` holds the analysis functions of
 systems, trajectories, and data, and their frozen results, with the types that only they read in
 `skcomplex.analysis.types`. `skcomplex.experiments` holds the experiment functions over designs of
-parameters, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, calibration, and the
+constants, scenarios, and replicates, sensitivity, basin stability, orbit diagrams, calibration, and the
 identification of a system from data. Its `types` hold the rows of a design, the systems it runs, the scorers of its
 runs, the metrics of its fits, and the runs of data it identifies a system from.
 

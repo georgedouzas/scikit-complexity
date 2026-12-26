@@ -194,7 +194,7 @@ class DuplicationDeletionSystem(BaseSystem):
         death = Interaction(
             'death',
             roles={'target': 'nodes'},
-            params={'kill': self.kill},
+            constants={'kill': self.kill},
             laws=lambda s: [
                 DynamicLaw(jumps={'die': {'probability': s.kill, 'change': {node(s.target): -1}, 'fire': 'one'}}),
             ],
@@ -203,7 +203,7 @@ class DuplicationDeletionSystem(BaseSystem):
             'birth',
             roles={'target': 'nodes', 'created': 'nodes'},
             along='pairs',
-            params={'new': self.new},
+            constants={'new': self.new},
             laws=lambda s: [DynamicLaw(jumps={'duplicate': self._get_duplicate(s)})],
         )
         space = NetworkSpace(graph)
@@ -276,7 +276,7 @@ expected = (new * (n_nodes - 2) + parent) / (n_nodes - 1 + (new - inherit) * (n_
 assert {len(trajectory.get_network(frame).nodes) for frame in frames} == {n_nodes}
 np.testing.assert_allclose(np.mean(connectance), expected, rtol=0.15, atol=0.0)
 
-# Check that the deletion probability is a parameter of the death, so no node leaves when it is set to 0.
+# Check that the deletion probability is a constant of the death, so no node leaves when it is set to 0.
 built = DuplicationDeletionSystem(n_nodes=20, kill=0.5, random_state=0).prepare().system_
 assert built.get_params()['death__kill'] == 0.5
 trajectory = built.set_params(death__kill=0.0).prepare().simulate(horizon=10)

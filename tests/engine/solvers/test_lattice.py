@@ -160,7 +160,12 @@ def _xy_laws(s):
 def _xy(shape, random_state=None):
     """Return the planar spins `spins.theta` of the XY system on a torus at random angles, rotated by Monte Carlo."""
     angles = check_random_state(random_state).uniform(0, 2 * np.pi, size=(shape, shape))
-    sampling = Interaction('sampling', roles={'target': 'spins'}, params={'J': 1.0, 'temperature': 1.0}, laws=_xy_laws)
+    sampling = Interaction(
+        'sampling',
+        roles={'target': 'spins'},
+        constants={'J': 1.0, 'temperature': 1.0},
+        laws=_xy_laws,
+    )
     return System(
         elements=[AngleElement('spins', theta=angles.ravel(), space=LatticeSpace((shape, shape)))],
         interactions=[sampling],
@@ -365,8 +370,8 @@ def test_forest_fire_is_reproducible():
     assert not np.array_equal(first, third)
 
 
-def test_rule_reads_parameters_by_keyword():
-    """Test that a function rule receives the parameters it names, which change live."""
+def test_rule_reads_constants_by_keyword():
+    """Test that a function rule receives the constants it names, which change live."""
 
     def grow(s):
         """Return the rule that adds the rate to the value."""
@@ -384,7 +389,7 @@ def test_rule_reads_parameters_by_keyword():
         .simulate(np.arange(4.0), data={'cells.rate': (np.array([0.0, 2.0]), np.array([[1.0, 1.0], [5.0, 5.0]]))})
     )
     assert trajectory.states[2].tolist() == [2.0, 2.0]
-    assert trajectory.parameters[-1].tolist() == [5.0, 5.0]
+    assert trajectory.constants[-1].tolist() == [5.0, 5.0]
     assert trajectory.states[-1].tolist() == [7.0, 7.0]
 
 

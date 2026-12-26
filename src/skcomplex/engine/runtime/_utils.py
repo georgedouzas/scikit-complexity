@@ -90,7 +90,7 @@ def compile_problem(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> system = system.prepare().system_
@@ -161,7 +161,7 @@ def run_problem(
             The tolerance of every observable that must stay constant, or `None` for none.
 
         drive:
-            The data times and values per dotted parameter name, or `None` for none.
+            The data times and values per dotted constant name, or `None` for none.
 
         random_state:
             The seed or the generator of the random numbers of the run.
@@ -194,7 +194,7 @@ def run_problem(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> system = system.prepare({'population.x': 2.0})

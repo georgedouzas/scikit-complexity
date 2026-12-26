@@ -167,7 +167,7 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         return s.vmax * road.rho * (1 - road.rho / s.rho_max)
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         density = np.where(np.arange(self.n_cells) < self.n_cells // 2, self.upstream, self.downstream).astype(float)
         space = LatticeSpace(
             self.n_cells,
@@ -181,7 +181,7 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         density = Interaction(
             'density',
             roles={'target': 'road'},
-            params={'vmax': self.vmax, 'rho_max': self.rho_max},
+            constants={'vmax': self.vmax, 'rho_max': self.rho_max},
             laws=lambda s: [DynamicLaw(target=s.target.rho, rate=-divergence([flux(s)]))],
         )
         return System(
@@ -228,7 +228,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, its shock moves at the Rankine-Hugoniot speed, and its free
-# speed is a parameter of the density interaction that stops the traffic at zero.
+# speed is a constant of the density interaction that stops the traffic at zero.
 
 
 def _horizon(until, dt=None):
@@ -247,7 +247,7 @@ density = trajectory.get_values('road.rho')[-1]
 centers = (np.arange(200) + 0.5) / 200
 assert math.isclose(centers[np.argmax(np.diff(density))], 0.5 + (1 - 1.1), abs_tol=0.01)
 
-# Check that the free speed is a parameter of the density interaction, set by nested name.
+# Check that the free speed is a constant of the density interaction, set by nested name.
 lighthill = LighthillWhithamRichardsSystem(n_cells=20, vmax=2.0).prepare().system_
 assert lighthill.get_params()['density__vmax'] == 2.0
 assert 'road__vmax' not in lighthill.get_params()

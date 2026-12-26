@@ -37,7 +37,7 @@ def test_series_compiles_long_held_data(backend):
     """Test that a held series of 1000 points compiles and holds each value until the next time."""
     times, values = np.arange(1000.0), np.sin(np.arange(1000.0))
     problem = _driven_by(lambda t: series(t, times, values, 'previous'), backend).prepare()._problem
-    rates = [problem.drift(k + 0.5, problem.initial_state, problem.initial_parameters)[0] for k in range(1000)]
+    rates = [problem.drift(k + 0.5, problem.initial_state, problem.initial_constants)[0] for k in range(1000)]
     np.testing.assert_allclose(rates, values, rtol=0, atol=1e-12)
 
 
@@ -48,7 +48,7 @@ def test_series_interpolates_long_linear_data(backend):
     times, values = np.arange(1000.0), np.sin(np.arange(1000.0))
     problem = _driven_by(lambda t: series(t, times, values), backend).prepare()._problem
     probes = np.linspace(-3.0, 1003.0, 2501)
-    rates = [problem.drift(time, problem.initial_state, problem.initial_parameters)[0] for time in probes]
+    rates = [problem.drift(time, problem.initial_state, problem.initial_constants)[0] for time in probes]
     np.testing.assert_allclose(rates, np.interp(probes, times, values), rtol=0, atol=1e-12)
     assert problem.breakpoints.get_between(-1.0, 1000.0) == list(times)
 
@@ -58,7 +58,7 @@ def test_pulse_train_with_a_count_stops_after_its_last_pulse(backend):
     """Test that a pulse train of three pulses matches the pulses of NumPy and is 0 after the third."""
     problem = _driven_by(lambda t: pulse_train(t, 4, 1, 2.0, start=1, n_pulses=3), backend).prepare()._problem
     probes = np.linspace(0.0, 20.0, 401)
-    rates = [problem.drift(time, problem.initial_state, problem.initial_parameters)[0] for time in probes]
+    rates = [problem.drift(time, problem.initial_state, problem.initial_constants)[0] for time in probes]
     expected = np.where((probes >= 1) & (probes < 13) & (np.mod(probes - 1, 4) < 1), 2.0, 0.0)
     np.testing.assert_allclose(rates, expected, rtol=0, atol=1e-12)
 
@@ -134,5 +134,5 @@ def test_ramp_with_a_symbolic_end_compiles():
     """Test that a ramp that ends at a state compiles and rises in a straight line to its height."""
     system = _rate_system('d', 'y', lambda s: ramp(s.t, 0, s.target.width, 4.0), y=0.0, width=2.0)
     problem = system.prepare()._problem
-    rates = [problem.drift(time, problem.initial_state, problem.initial_parameters)[0] for time in (-1.0, 1.0, 3.0)]
+    rates = [problem.drift(time, problem.initial_state, problem.initial_constants)[0] for time in (-1.0, 1.0, 3.0)]
     np.testing.assert_allclose(rates, [0.0, 2.0, 4.0], rtol=0, atol=1e-12)

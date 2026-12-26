@@ -30,7 +30,7 @@ def hunt(s):
 predation = Interaction(
     'predation',
     roles={'prey': 'prey', 'predators': 'predators'},
-    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=hunt,
 )
 system = System(
@@ -123,7 +123,7 @@ the third derivative of `x` here, raises an error that names it.
 A group holds many identical members, and an observable may reduce a variable of every member to one number. The
 reduction is the `kind` of `reduction`, `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, `'count'`, `'logsumexp'`, or a function. Here a group of 100 phase oscillators, each
 turning at its own frequency, records the mean of the phase vector `exp(i theta)` of the members, and the order
-parameter, its modulus, is an expression that reads the earlier observable by its label as `s.z`. An order parameter
+constant, its modulus, is an expression that reads the earlier observable by its label as `s.z`. An order parameter
 near 1 means the phases sit together, and near 0 that they spread around the circle.
 
 ```python
@@ -163,7 +163,7 @@ The oscillators start within one radian of each other and drift apart at their o
 from 0.958 to 0.12.
 
 The expression of one member reads the namespace of its system beside the values of the member, so it reads a
-parameter of an interaction as `member.<interaction>.<name>`, as an observable of the system does. Here the turn holds
+constant of an interaction as `member.<interaction>.<name>`, as an observable of the system does. Here the turn holds
 a speed that scales every frequency, and the mean angular velocity of the oscillators follows it.
 
 ```python continuation
@@ -177,7 +177,7 @@ def angular_velocity(member):
 
 spun = System(
     elements=[Element('phases', values=values, n_members=100)],
-    interactions=[Interaction('spin', roles={'target': 'phases'}, params={'speed': 2.0}, laws=spin)],
+    interactions=[Interaction('spin', roles={'target': 'phases'}, constants={'speed': 2.0}, laws=spin)],
     observables=[Observable('velocity', angular_velocity, group='phases')],
 )
 slow = spun.prepare().simulate(horizon=1).get_values('velocity')
@@ -280,7 +280,7 @@ def hunt(s):
 predation = Interaction(
     'predation',
     roles={'prey': 'prey', 'predators': 'predators'},
-    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=hunt,
 )
 system = System(
@@ -295,7 +295,7 @@ system.prepare().simulate(np.arange(201) * 0.1, observers=[observer])
 
 The recording exists, and with `interval=5` the observer logged every fifth of the 201 frames, 41 in all. Open it with
 `rerun pelts.rrd`. The entity paths follow the system tree, so the hares appear under `prey` and the lynx under
-`predators`, and the parameters under `parameters/`. Each frame sets the timelines `sim_time`, the simulated time, and
+`predators`, and the constants under `constants/`. Each frame sets the timelines `sim_time`, the simulated time, and
 `step`, the index of the frame.
 
 ### Visuals
@@ -326,7 +326,7 @@ Both populations are drawn by a `ScalarsVisual`, one at the path `prey` and one 
 | `'phase_ring'` | `PhaseRingVisual` | the wrapped phases of oscillators against their position |
 | `'axes'` | `AxisVisual` | the axes of a tensor state or the arrows of a vector state |
 | `'bodies'` | `BodiesVisual` | bodies at positions computed from the states of an element |
-| `'matrix'` | `MatrixVisual` | a matrix-valued state or parameter as an image |
+| `'matrix'` | `MatrixVisual` | a matrix-valued state or constant as an image |
 | `'expectations'` | `ExpectationVisual` | the local expectations of operator elements and groups |
 | `'linear_program'` | `LinearProgramVisual` | the linear program of an element |
 
@@ -338,7 +338,7 @@ by default.
 The default visuals follow the kind of element:
 
 - Particles appear as 3D points, and populations as time series.
-- Agents on grids and in continuous spaces appear as points coloured by a state or a parameter, and agents on networks as graph nodes.
+- Agents on grids and in continuous spaces appear as points coloured by a state or a constant, and agents on networks as graph nodes.
 - Reporters appear under `reporters/`.
 - A group is logged as one batch per state.
 - Points and agents in a continuous space without a given `radius` take a share of the extent of the view. A group of
@@ -385,18 +385,18 @@ a compiled problem and sets its views in `views_`, and `apply(frame)` logs the e
 `recording`. A new visual implements the hook `_log` for elements or `_log_agents` for agents, declares its views with
 `_views`, and is given as the first item of the tuple of a visual, in place of a kind.
 
-A visual reads the parameters of the interactions that bind its element beside the values of the element, by their
+A visual reads the constants of the interactions that bind its element beside the values of the element, by their
 names, and lists the dotted name of each in `value_names_`. The positions a `BodiesVisual` computes, and an option
-written as an expression of parameters, such as the radius `'R_0 / 2'` of a points visual, thus read the length of a pendulum or
-the radius of a disc from the interaction that holds it. A value of the element hides a parameter of the same name, and
-a name that two interactions of the element give to different parameters names neither.
+written as an expression of constants, such as the radius `'R_0 / 2'` of a points visual, thus read the length of a pendulum or
+the radius of a disc from the interaction that holds it. A value of the element hides a constant of the same name, and
+a name that two interactions of the element give to different constants names neither.
 
 As the displays of scikit-learn take their styling in the plotting call, the value that colours agents is an argument of
 the drawing, not of the element class. `AgentsVisual(color_by=...)` takes a state of the agents or the dotted name of a
-parameter of an interaction. The residents of the [Schelling
+constant of an interaction. The residents of the [Schelling
 model](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/segregation/plot_schelling.py)
 of the gallery are thus coloured by the kind their relocation holds with
-`visuals={'residents': ('agents', {'color_by': 'relocation.kind'})}`. A parameter per member gives every agent the value
+`visuals={'residents': ('agents', {'color_by': 'relocation.kind'})}`. A constant per member gives every agent the value
 of its place among the members its group starts with, which a snapshot holds in `members`.
 
 ### Layouts and blueprints
@@ -424,7 +424,7 @@ The default blueprint arranges these views:
 
 - Spatial views come first and side by side, with time series views below them.
 - Scalar elements of one type share a time series view with at most six series.
-- Parameters are left out unless `parameters=True`.
+- Constants are left out unless `constants=True`.
 - The side panels are collapsed, the top panel is hidden, and the time panel follows the latest frame.
 
 `primary` names the view to put first, so the first view shows the behaviour that defines the system. The observer
@@ -487,7 +487,7 @@ lynx = np.array(
 predation = Interaction(
     'predation',
     roles={'prey': 'prey', 'predators': 'predators'},
-    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=hunt,
 )
 system = System(

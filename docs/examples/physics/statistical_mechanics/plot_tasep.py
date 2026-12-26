@@ -104,7 +104,7 @@ class ParallelHopInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         occupied = context.target.occupied
@@ -139,7 +139,7 @@ class LaneEntryInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         occupied = context.target.occupied
@@ -173,7 +173,7 @@ class LaneExitInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         occupied = context.target.occupied

@@ -49,7 +49,7 @@ class LemaitreTolmanBondiSpace(SpacetimeSpace):
     The line element in `(t, r, theta, phi)` is
     `ds² = -dt² + (∂R/∂r)² dr² / (1 + 2 E(r)) + R(t, r)² (dθ² + sin²θ dφ²)`, where the areal radius `R(t, r)` of the
     shell of comoving radius `r` is the unknown and `E(r)` is the energy of the shell per unit mass. They are the
-    functions `R` and `energy`, a state and a parameter of the target of `EinsteinFieldEquationsInteraction`.
+    functions `R` and `energy`, a state and a constant of the target of `EinsteinFieldEquationsInteraction`.
 
     Args:
         label:
@@ -257,7 +257,7 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
         self.mass = mass
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

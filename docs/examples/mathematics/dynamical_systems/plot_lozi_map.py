@@ -6,7 +6,7 @@ built of straight segments folded at sharp angles instead of curved bands.
 """
 
 # %%
-# The map iterates 3000 steps from the origin with Lozi's parameters `a = 1.7` and `b = 0.5`, and the system logs `x`
+# The map iterates 3000 steps from the origin with Lozi's constants `a = 1.7` and `b = 0.5`, and the system logs `x`
 # and `y` as time series. After the run, the orbit is logged once more as points in the plane, which the blueprint
 # shows first.
 
@@ -221,7 +221,7 @@ observer.recording_.flush()
 
 slopes = np.linspace(1.2, 1.8, 13)
 spectra = np.array(
-    [lyapunov(LoziMapSystem(), kind_params={'until': 5000, 'parameters': {'lozi.a': a}}).exponents for a in slopes],
+    [lyapunov(LoziMapSystem(), kind_params={'until': 5000, 'constants': {'lozi.a': a}}).exponents for a in slopes],
 )
 fig, (attractor, exponent_axes) = plt.subplots(1, 2, figsize=(10, 4))
 attractor.plot(points[:, 0], -points[:, 1], ',', color='C0')

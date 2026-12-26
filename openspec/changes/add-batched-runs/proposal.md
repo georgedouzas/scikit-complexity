@@ -13,7 +13,7 @@ through the private `_replicate_prepared` and `_run_replicated`. That path has t
 - Only two experiments offer it, and the result reads members of one trajectory rather than runs.
 
 A batch of runs of one compiled problem needs no new system. It is the same problem with a leading run axis on its
-states, parameters, and random keys. On the JAX backend `jax.vmap` runs the batch as one device program. On the Numba
+states, constants, and random keys. On the JAX backend `jax.vmap` runs the batch as one device program. On the Numba
 backend the loops run on threads, one run per thread. This change adds batched runs to every experiment of runs and
 retires the replication.
 
@@ -60,14 +60,14 @@ wording:
   interactions replicate, but 'system' has nested systems or elements of many members. Build the ensemble as an
   element with n_members= instead.`
 - `{"elements.x[0]": (-2, 2), "elements.x[1]": (-2, 2)}` with `vectorized=True`: the same error. Serially it raises
-  `ValidationError: elements.x[0] is neither a state nor a parameter of the system. Available paths are: elements.x,
+  `ValidationError: elements.x[0] is neither a state nor a constant of the system. Available paths are: elements.x,
   coupling.d, coupling.c.`
 - Serially `{"elements.x": (-2, 2)}` runs, but both nodes start from one value, such as `[0.548 0.548]`, the defect
   of #121.
 
 ## What Changes
 
-- **Batched runs in the engine.** A private runtime function runs a batch of states, parameters, keys, and schedules
+- **Batched runs in the engine.** A private runtime function runs a batch of states, constants, keys, and schedules
   of one compiled problem with a solver that has an accelerated loop, and returns one trajectory per run. The JAX
   backend batches its loops with `jax.vmap`. The Numba backend compiles its loops with `nogil=True` and runs them on a
   thread pool, each run with its own generator. The NumPy backend loops over the runs, as the reference.
@@ -75,7 +75,7 @@ wording:
   `vectorized=False` and `batch_size=None`, and `basin_stability` and `orbit_diagram` keep `vectorized` and gain
   `batch_size`. With `vectorized=True`, runs that share a compiled structure run in batches, and the result equals the
   result of the runs one by one on the same backend.
-- **Memory-aware batch sizes.** `batch_size=None` sizes a batch from the bytes one run needs, its state, parameters,
+- **Memory-aware batch sizes.** `batch_size=None` sizes a batch from the bytes one run needs, its state, constants,
   loop workspace, and kept frames, and from the free memory of the device, or of the host for the CPU.
 - **Every kind of system.** Single elements, elements of many members, nested systems, fields, and reaction networks
   batch, since the batch never rebuilds the system. Lattices, networks, and agent groups whose laws are symbolic batch
@@ -103,7 +103,7 @@ wording:
 
 ### New Capabilities
 
-- `batched-runs`: runs of one compiled problem over a leading axis of states, parameters, and keys, on every backend.
+- `batched-runs`: runs of one compiled problem over a leading axis of states, constants, and keys, on every backend.
 
 ### Modified Capabilities
 
@@ -116,7 +116,7 @@ wording:
 - Core: a new private module `engine/runtime/_batches.py`. `engine/backends/_jax.py` and
   `engine/backends/_numba.py` gain the batched loops. `experiments/_runs.py` groups tasks into batches.
   `experiments/_replicate.py` and `tests/experiments/test_replicate.py` are removed.
-- API: batches are options of the experiment functions, which clone the system, set parameters, prepare it once per
+- API: batches are options of the experiment functions, which clone the system, set constants, prepare it once per
   structure, and simulate it, as every experiment does since `redesign-core-api`. No class and no verb is added, and
   `simulate` of a prepared system is unchanged.
 - Dependencies: none.

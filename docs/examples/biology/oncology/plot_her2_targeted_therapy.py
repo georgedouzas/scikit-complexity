@@ -159,8 +159,8 @@ class HER2TargetedTherapySystem(DynamicalSystem):
             'Pin': 0.0,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'r': 0.83,
             'kc': 0.67,

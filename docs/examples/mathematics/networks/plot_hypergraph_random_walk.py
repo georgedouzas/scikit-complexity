@@ -72,7 +72,7 @@ for backend in [NumpyBackend(), NumbaBackend()]:
     )
     state = problem.initial_state.copy()
     state[:] = np.random.default_rng(0).dirichlet(np.ones(state.size))
-    drift = problem.states.read(problem.drift(0.0, state, problem.initial_parameters), 'nodes.p')
+    drift = problem.states.read(problem.drift(0.0, state, problem.initial_constants), 'nodes.p')
     probabilities = problem.states.read(state, 'nodes.p')
     expected = probabilities @ _transitions(hypergraph) - probabilities
     assert np.allclose(drift, expected, atol=1e-12)

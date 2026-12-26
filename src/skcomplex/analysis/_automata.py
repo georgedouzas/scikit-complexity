@@ -644,7 +644,7 @@ def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _L
         if element is None or not isinstance(path, str):
             return None
         states = {name: SR.var(name) for name in element.get_states()}
-        roles[role] = (path, SimpleNamespace(**states, **_get_parameters(element)))
+        roles[role] = (path, SimpleNamespace(**states, **_get_constants(element)))
     namespace = SimpleNamespace(**{role: states for role, (_, states) in roles.items()}, t=SR.var('t'))
     laws = [
         (
@@ -685,7 +685,7 @@ def _find_rule(system: CompositeSystem) -> _LocalRule | None:
 def _find_subshift(system: CompositeSystem) -> tuple[GroupElement, Subshift] | None:
     """Return the first group of a system with a value whose domain is a subshift.
 
-    It comes with its declaration, or is `None`. The value is a state, or a parameter when no law changes it, as the
+    It comes with its declaration, or is `None`. The value is a state, or a constant when no law changes it, as the
     cells of a window whose words are counted.
     """
     for element in system.elements:
@@ -1313,7 +1313,7 @@ def _read_network(system: CompositeSystem) -> _Network:
                 )
                 raise AnalysisError(error_msg)
             counts.add(count)
-        namespaces[element.label] = SimpleNamespace(**symbols, **_get_parameters(element))
+        namespaces[element.label] = SimpleNamespace(**symbols, **_get_constants(element))
     if len(counts) != 1:
         error_msg = f'The states of a finite network share their number of values, but they take {sorted(counts)}.'
         raise AnalysisError(error_msg)
@@ -1326,32 +1326,32 @@ def _read_network(system: CompositeSystem) -> _Network:
     return _Network(system, states, sum(item.size for item in columns.values()), tuple(laws))
 
 
-def _get_parameters(element: object) -> dict[str, object]:
-    """Return the values of the parameters of an element.
+def _get_constants(element: object) -> dict[str, object]:
+    """Return the values of the constants of an element.
 
-    A parameter of a group with a row per member gives one column per entry of the rows, as laws read it.
+    A constant of a group with a row per member gives one column per entry of the rows, as laws read it.
     """
     if isinstance(element, DeclaredElement):
         declarations = element.get_declarations()
-        return {name: element.get_value(name) for name, fields in declarations.items() if fields['kind'] == 'parameter'}
+        return {name: element.get_value(name) for name, fields in declarations.items() if fields['kind'] == 'constant'}
     if not isinstance(element, GroupElement):
         return {}
     values = element.values or {}
-    parameters = {}
+    constants = {}
     for name, declaration in element._get_member_declarations().items():
-        if declaration['kind'] == 'parameter' and name in values:
+        if declaration['kind'] == 'constant' and name in values:
             array = np.asarray(values[name])
-            parameters[name] = tuple(array.T) if array.ndim == MATRIX_AXES else values[name]
-    return parameters
+            constants[name] = tuple(array.T) if array.ndim == MATRIX_AXES else values[name]
+    return constants
 
 
 def _get_namespace(interaction: BaseInteraction, namespaces: dict[str, SimpleNamespace]) -> SimpleNamespace:
     """Return the namespace an interaction states its laws on.
 
-    It holds the elements its roles bind and its parameters.
+    It holds the elements its roles bind and its constants.
     """
     roles = interaction.get_requirements().roles
-    parameters = {name: value for name, value in interaction.get_params(deep=False).items() if name not in roles}
+    constants = {name: value for name, value in interaction.get_params(deep=False).items() if name not in roles}
     bound: dict[str, object] = {}
     for role in roles:
         binding = interaction._get_binding(role)
@@ -1365,7 +1365,7 @@ def _get_namespace(interaction: BaseInteraction, namespaces: dict[str, SimpleNam
             raise AnalysisError(error_msg)
         items = [namespaces[path] for path in paths]
         bound[role] = items[0] if isinstance(binding, str) else items
-    return SimpleNamespace(**parameters, **bound, t=SR.var('t'))
+    return SimpleNamespace(**constants, **bound, t=SR.var('t'))
 
 
 def _read_network_law(label: str, law: BaseTerm, columns: dict[str, IntArray], states: int) -> _NetworkLaw:

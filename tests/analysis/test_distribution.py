@@ -27,7 +27,7 @@ def _market(random_state: int) -> System:
     gbm = Interaction(
         'gbm',
         roles={'target': 'asset'},
-        params={'mu': 0.05, 'sigma': 0.2},
+        constants={'mu': 0.05, 'sigma': 0.2},
         laws=_geometric_brownian_motion_laws,
     )
     return System(elements=[Element('asset', values={'price': 100.0})], interactions=[gbm], random_state=random_state)

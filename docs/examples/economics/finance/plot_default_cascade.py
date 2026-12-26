@@ -91,9 +91,9 @@ class DefaultCascadeInteraction(PolicyRuleInteraction[SystemView]):
         status = np.array([bank.status for bank in banks])
         equity = np.array([bank.equity for bank in banks])
         defaulting = status == DEFAULTING
-        losses = (1 - system.get_parameter('recovery')) * np.asarray(self.liabilities, dtype=float).T @ defaulting
+        losses = (1 - system.get_constant('recovery')) * np.asarray(self.liabilities, dtype=float).T @ defaulting
         equity = equity - losses
-        hit = (status == SOLVENT) & (equity < system.get_parameter('threshold'))
+        hit = (status == SOLVENT) & (equity < system.get_constant('threshold'))
         status = np.where(defaulting, DEFAULTED, np.where(hit, DEFAULTING, status))
         for bank, value, code in zip(banks, equity, status, strict=True):
             bank.equity, bank.status = float(value), float(code)
@@ -265,7 +265,7 @@ class DefaultCascadeSystem(BaseSystem):
         return liabilities, external, capital
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         if self.liabilities is None or self.equity is None:
             rng = check_random_state(self.random_state)
             matrix, external, capital = self._get_gai_kapadia_network(

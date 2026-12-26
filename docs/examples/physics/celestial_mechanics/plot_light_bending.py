@@ -33,7 +33,7 @@ class LightBendingSystem(BaseSystem):
     """A light ray that passes a static mass and is deflected towards it.
 
     The ray follows a null geodesic of the Schwarzschild spacetime `SchwarzschildSpace`, in units with `G = c = 1`, with
-    the affine parameter as the time of the system. It starts at the distance `D` along the axis behind the mass, offset
+    the affine constant as the time of the system. It starts at the distance `D` along the axis behind the mass, offset
     by the impact parameter `b`, aimed parallel to the axis, with the energy `E = 1` and the angular momentum `L = b`.
     Far from the mass the ray bends by `4 M / b`, twice the Newtonian deflection of a particle at the speed of light, as
     the eclipse of 1919 measured for starlight that grazes the Sun. The system has the position `photon.x = (t, r,
@@ -135,12 +135,12 @@ class LightBendingSystem(BaseSystem):
         self.mass = mass
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
                 The impact parameter lets the mass capture the ray, or the distance is not larger than the impact
-                parameter, named in the message.
+                constant, named in the message.
         """
         super()._check()
         owner = self._get_owner()

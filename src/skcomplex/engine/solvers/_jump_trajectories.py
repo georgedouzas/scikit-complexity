@@ -53,7 +53,7 @@ class JumpTrajectoriesSolver(OperatorSolver):
     """
 
     def _create(self, p: Array) -> object:
-        """Return QuTiP's Monte Carlo solver at fixed parameters."""
+        """Return QuTiP's Monte Carlo solver at fixed constants."""
         problem = self.operator_
         generator = self._get_operator(problem.generator, p)
         collapses = [self._get_operator(terms, p) for terms in problem.dissipators]

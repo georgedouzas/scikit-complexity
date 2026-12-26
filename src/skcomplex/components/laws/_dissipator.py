@@ -31,7 +31,7 @@ class DissipatorTerm(BaseTerm):
             The collapse operator `L`, an expression of local operators of the namespaces the law receives.
 
         rate:
-            The non-negative rate, a number or a Sage expression of parameters and time.
+            The non-negative rate, a number or a Sage expression of constants and time.
 
         label:
             The name of the law, or the empty string for a law without one.

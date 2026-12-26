@@ -22,19 +22,19 @@ PRECISIONS = ('float64', 'float32')
 
 
 class GradientDescentSolver(BaseSolver[LearningProblem]):
-    """A solver that trains the parameters of a nested system by gradient steps.
+    """A solver that trains the constants of a nested system by gradient steps.
 
     A system that has this solver trains its nested system `system` instead of running laws of its own. Every unit of
     time is one epoch on JAX and Optax. The training data come from the data of `prepare` of the system, arrays over
-    `sample` (or `episode`) and `step` bound to parameters of the nested system with the role drive, such as
+    `sample` (or `episode`) and `step` bound to constants of the nested system with the role drive, such as
     `{'net.inputs.x': inputs}`. The solver shuffles the sequences of the data, splits them into batches, and for every
-    batch runs the nested system over each sequence, writing the values of the data into its parameters before every
+    batch runs the nested system over each sequence, writing the values of the data into its constants before every
     inner step, every sequence starting from the initial values of the system. Arrays bound with the role compare to
     `solver/loss` or `solver/<metric>` weight the steps of the loss or of a metric, and the coordinate `step` gives the
     ends of the inner steps of a system of ordinary differential equations, `1, 2, ...` by default. The loss is the
     weighted mean of the loss observable over the steps, its gradient comes from `jax.value_and_grad`, and an Optax
-    optimizer updates the trained parameters. Backpropagation through time stops every `truncation` steps. The settings
-    of the optimizer are parameters of the learning problem, such as `solver.learning_rate`, so drive data of `simulate`
+    optimizer updates the trained constants. Backpropagation through time stops every `truncation` steps. The settings
+    of the optimizer are constants of the learning problem, such as `solver.learning_rate`, so drive data of `simulate`
     change them between epochs. The mean loss of every epoch and each metric are recorded as reporters, such as
     `solver/loss`. It trains a recurrent network on text, a model of an epidemic on case counts, and a controller of a
     pendulum.
@@ -43,10 +43,10 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
 
     Args:
         system:
-            The path of the nested system whose parameters the solver trains, such as `'net'`.
+            The path of the nested system whose constants the solver trains, such as `'net'`.
 
         trained:
-            The dotted paths of the parameters of the nested system to train, such as `readout.W`.
+            The dotted paths of the constants of the nested system to train, such as `readout.W`.
 
         loss:
             The observable of the nested system whose weighted mean over the steps of a batch is minimized.
@@ -76,7 +76,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
 
     Attributes:
         theta_:
-            The trained parameters after the last epoch, as a JAX array.
+            The trained constants after the last epoch, as a JAX array.
 
         optimizer_state_:
             The state of the Optax optimizer, such as the moments of Adam.
@@ -84,7 +84,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
     Raises:
         ValidationError:
             The precision or the optimizer or a key of `optimizer_params` is unknown, a setting lies outside its
-            domain, the batch size or the truncation is not a positive integer, no nested system or parameter is
+            domain, the batch size or the truncation is not a positive integer, no nested system or constant is
             trained, or the loss or a metric has the wrong type or label.
 
     See Also:
@@ -160,24 +160,24 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
             names['decay'] = 'beta2'
         elif name == OptimizerKind.ADAM:
             names.update(b1='beta1', b2='beta2')
-        values = self._get_hyperparameters(self.problem_.initial_parameters)
+        values = self._get_hyperparameters(self.problem_.initial_constants)
         settings = {key: values[item] for key, item in names.items()}
         return self._load_kernels()._GradientDescentKernels.get_optimizer(OptimizerKind(name), settings), names
 
     def _get_hyperparameters(self, p: Array) -> dict[str, float]:
-        """Return the hyperparameters of the optimizer in a parameter vector, by name."""
-        layout = self.problem_.parameters
+        """Return the hyperparameters of the optimizer in a constant vector, by name."""
+        layout = self.problem_.constants
         return {name: float(p[layout.get_entry(path).start]) for name, path in self.problem_.hyperparameters.items()}
 
     def _get_data(self) -> tuple[tuple[slice, ...], tuple[Array, ...], dict[str, Array]]:
-        """Return the parameter slices the dataset sets, its values, and the step weights."""
+        """Return the constant slices the dataset sets, its values, and the step weights."""
         inner = self.problem_.inner
         if inner is None:
             error_msg = 'The learning problem holds no inner problem. Compile a system that trains.'
             raise SolverError(error_msg)
         data = cast(Mapping[str, Array], self.problem_.data['values'])
         sequences, steps = self.problem_.shape
-        slices = tuple(inner.parameters.locate(path)[1] for path in data)
+        slices = tuple(inner.constants.locate(path)[1] for path in data)
         values = tuple(np.asarray(array, dtype=float).reshape(sequences, steps, -1) for array in data.values())
         given = cast(Mapping[str, object], self.problem_.data.get('weights') or {})
         labels = ['loss', *(item.label for item in self.metrics)]
@@ -215,7 +215,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
                 measures,
                 times=(starts, ends),
                 truncation=self.truncation,
-                initial=(inner.initial_state, inner.initial_parameters),
+                initial=(inner.initial_state, inner.initial_constants),
             ),
         )
 
@@ -277,7 +277,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
                 raise ValidationError(error_msg)
 
     def _check_observables(self) -> None:
-        """Raise an error for no nested system or trained parameter, or bad observables."""
+        """Raise an error for no nested system or trained constant, or bad observables."""
         if not isinstance(self.system, str) or not self.system:
             error_msg = (
                 f'GradientDescentSolver trains the nested system {self.system!r}. Give the path of a nested system, '
@@ -287,7 +287,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
         trained = self.trained
         if isinstance(trained, str) or not trained or not all(isinstance(path, str) for path in trained):
             error_msg = (
-                f'GradientDescentSolver trains {trained!r}. Give the dotted paths of the parameters to train, such as '
+                f'GradientDescentSolver trains {trained!r}. Give the dotted paths of the constants to train, such as '
                 "['readout.W']."
             )
             raise ValidationError(error_msg)
@@ -322,7 +322,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
             raise SolverError(error_msg)
         if not self.problem_.data:
             error_msg = (
-                'GradientDescentSolver trains on data. Pass arrays over `sample` and `step`, bound to parameters of '
+                'GradientDescentSolver trains on data. Pass arrays over `sample` and `step`, bound to constants of '
                 'the nested system, to `prepare` of the system.'
             )
             raise SolverError(error_msg)
@@ -333,7 +333,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
             self.snapshot_ = self._get_reporters(self.theta_, None)
 
     def _get_epoch(self, values: tuple[Array, ...], weights: Array) -> float:
-        """Run one epoch of shuffled batches and update the trained parameters."""
+        """Run one epoch of shuffled batches and update the trained constants."""
         order = self.random_state_.permutation(self.problem_.shape[0])
         batches = [order[start : start + self.batch_size] for start in range(0, len(order), self.batch_size)]
         trained = (self.theta_, self.optimizer_state_)
@@ -349,14 +349,14 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Train for the whole epochs from time `t` to time `until`.
 
-        Training uses the hyperparameters of the parameter vector.
+        Training uses the hyperparameters of the constant vector.
 
         Args:
             t:
                 The current epoch.
 
             x:
-                The trained parameters.
+                The trained constants.
 
             p:
                 The hyperparameters.
@@ -366,7 +366,7 @@ class GradientDescentSolver(BaseSolver[LearningProblem]):
 
         Returns:
             state:
-                The trained parameters after the epochs.
+                The trained constants after the epochs.
         """
         _, values, weights = self._get_data()
         loss = math.nan

@@ -25,7 +25,7 @@ SHARED_OPTIONS = ('states', 'low', 'high')
 class GroupElement(BaseElement):
     """A group element, which holds many members of one element class as arrays.
 
-    Each state and parameter of the group is an array with one row per member, or one value that every member shares,
+    Each state and constant of the group is an array with one row per member, or one value that every member shares,
     and a variable without a value takes the default of the element class. The laws of the class are written for one
     member and run for every member at once. A group may sit on the sites, the edges, or the hyperedges of a space, and
     with `variable=True` laws add and remove members during a run. The herds of a grazing ecosystem, the assets of a
@@ -44,7 +44,7 @@ class GroupElement(BaseElement):
             The number of members, such as `100`, or `None` for one member per part of the space that `on` names.
 
         values:
-            The value of each state or parameter by name, with one row per member or one value for all, such as
+            The value of each state or constant by name, with one row per member or one value for all, such as
             `{'x': [40.0, 25.0, 60.0]}`. On sites, a value may also be an array of the lattice shape, or a mapping from
             each node of a network to its value.
 
@@ -162,7 +162,7 @@ class GroupElement(BaseElement):
         return self.element._get_class_declarations()
 
     def get_declaring_element(self) -> type[BaseElement] | BaseElement:
-        """Return what declares the states and parameters of a member.
+        """Return what declares the states and constants of a member.
 
         It is the element class, or a member with the values of the group when the class takes its variables as data.
 

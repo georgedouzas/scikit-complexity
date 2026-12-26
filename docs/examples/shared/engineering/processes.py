@@ -28,7 +28,7 @@ BRAN_SHARE = 0.08
 class RiceMillInteraction(Interaction):
     """Procurement, milling, and sales of a rice mill, and the adjustment of its capacity.
 
-    The flows read the stocks of the element the role `target` binds and the parameters of the interaction.
+    The flows read the stocks of the element the role `target` binds and the constants of the interaction.
 
     Args:
         label:
@@ -107,7 +107,7 @@ class RiceMillInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = SimpleNamespace(**vars(context), **vars(context.target))
@@ -163,7 +163,7 @@ class RiceMillInteraction(Interaction):
 
 
 def observe(function: Callable[[SimpleNamespace], Expression], holder: str, s: SimpleNamespace) -> Expression:
-    """Return a function of the stocks of a holder and the parameters of its flows.
+    """Return a function of the stocks of a holder and the constants of its flows.
 
     The holder is read from the namespace of the system.
     """

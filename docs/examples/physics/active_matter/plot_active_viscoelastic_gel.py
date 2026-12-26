@@ -42,7 +42,7 @@ class ContractileGelSiteElement(Element):
     Every site has the density of contractile cells and the gel displacement.
 
     A site holds the density `c` of the cells and the displacement `u` of a Kelvin-Voigt gel. The stiffness, the
-    viscosity, the friction against the substrate and the active stress of the cells are parameters of the interaction
+    viscosity, the friction against the substrate and the active stress of the cells are constants of the interaction
     that moves the gel, such as `stress` of `ActiveViscoelasticGelSystem`.
 
     Args:
@@ -251,7 +251,7 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         stress = Interaction(
             'stress',
             roles={'target': 'gel'},
-            params={'gamma': self.gamma, 'eta': self.eta, 'E': self.E, 'T0': self.T0, 'c_sat': self.c_sat},
+            constants={'gamma': self.gamma, 'eta': self.eta, 'E': self.E, 'T0': self.T0, 'c_sat': self.c_sat},
             laws=self._get_stress_laws,
         )
         diffusion = DiffusivityInteraction('diffusion', target='gel', state='c', coefficient=self.D)

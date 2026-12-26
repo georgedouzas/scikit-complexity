@@ -44,7 +44,7 @@ class IrradiatedTumourElement(Element):
     `m1`. The radiosensitizer is eliminated as `dUs/dt = -du Us`.
 
     The element holds the states and has no laws of its own. The interactions of `LQRadiosensitizerSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -390,7 +390,7 @@ class LQRadiosensitizerSystem(BaseSystem):
             Interaction(
                 'growth',
                 roles={'target': 'tumour'},
-                params={'r': self.r, 'a_gamma': self.a_gamma},
+                constants={'r': self.r, 'a_gamma': self.a_gamma},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.A1, rate=s.r * s.target.A1 * exp(-s.a_gamma * s.target.u_tot)),
                     DynamicLaw(target=s.target.A5, rate=-s.r * s.target.A5),
@@ -400,7 +400,7 @@ class LQRadiosensitizerSystem(BaseSystem):
             Interaction(
                 'transit',
                 roles={'target': 'tumour'},
-                params={'m1': self.m1},
+                constants={'m1': self.m1},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.A5, rate=-s.m1 * s.target.A5),
                     DynamicLaw(target=s.target.A6, rate=-s.m1 * s.target.A6),

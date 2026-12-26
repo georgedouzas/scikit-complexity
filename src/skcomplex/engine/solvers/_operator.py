@@ -26,7 +26,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
     """A base of the solvers that step operator problems with QuTiP.
 
     It runs evolutions on a Hilbert space with a stepwise QuTiP solver, from the extra `physics-quantum`. The solver is
-    created at the first frame and again whenever the parameters change, from the current state, so a parameter update
+    created at the first frame and again whenever the constants change, from the current state, so a constant update
     or a schedule applies from the next frame on. Coefficients that depend on time stay functions of time, and the
     others are folded into constant matrices. Its subclasses solve closed systems, open systems, and quantum jumps.
 
@@ -87,7 +87,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
         return load_extra('qutip', 'physics-quantum', type(self).__name__)
 
     def _get_operator(self, terms: Sequence[OperatorKernel], p: Array) -> object:
-        """Return the QuTiP operator of terms at fixed parameters.
+        """Return the QuTiP operator of terms at fixed constants.
 
         The operator is constant or a function of time.
         """
@@ -134,11 +134,11 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
         return {'atol': self.atol, 'rtol': self.rtol, 'nsteps': self.nsteps}
 
     def _create(self, p: Array) -> object:
-        """Return the QuTiP solver at fixed parameters.
+        """Return the QuTiP solver at fixed constants.
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             solver:
@@ -185,7 +185,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
             raise SolverError(error_msg)
         self.operator_: OperatorProblem = problem
         self.solver_: Any = None
-        self.parameters_: Array | None = None
+        self.constants_: Array | None = None
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Advance the state from time `t` to time `until` with the QuTiP solver.
@@ -198,7 +198,7 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
                 The current state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.
@@ -207,18 +207,18 @@ class OperatorSolver(BaseSolver[OperatorProblem]):
             state:
                 The state vector at time `until`.
         """
-        if self.solver_ is None or self.parameters_ is None or not np.array_equal(p, self.parameters_):
+        if self.solver_ is None or self.constants_ is None or not np.array_equal(p, self.constants_):
             self.solver_ = self._create(p)
-            self.parameters_ = p.copy()
+            self.constants_ = p.copy()
             self._start(x, t)
         return self._get_stored(self.solver_.step(until).full())
 
     @staticmethod
     def _get_coefficient(term: OperatorKernel, p: Array) -> Callable[[float], complex]:
-        """Return the coefficient of a term as a function of time, at fixed parameters."""
-        parameters = p.copy()
+        """Return the coefficient of a term as a function of time, at fixed constants."""
+        constants = p.copy()
 
         def value(t: float) -> complex:
-            return term.apply(RunState(t, np.zeros(0), parameters)).values_
+            return term.apply(RunState(t, np.zeros(0), constants)).values_
 
         return value

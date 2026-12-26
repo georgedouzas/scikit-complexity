@@ -340,7 +340,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         return np.asarray(field, dtype=float)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         space = CellComplexSpace(LatticeSpace(tuple(self.shape))).prepare()
         density = 1.0 + self.bump * check_random_state(self.random_state).random(int(np.prod(self.shape)))
         field = self._get_initial_field(space.incidences_[0], density - density.mean())
@@ -413,7 +413,7 @@ n_sites, n_links = edges.shape[1], edges.shape[0]
 state[n_sites : n_sites + n_links] = np.random.default_rng(1).normal(size=n_links)
 density = state[:n_sites]
 potential, field = state[n_sites : n_sites + n_links], state[n_sites + n_links :]
-rates = problem.drift(0.0, state, problem.initial_parameters)
+rates = problem.drift(0.0, state, problem.initial_constants)
 current = -diffusion * (edges @ density - charge * potential * (np.abs(edges) @ density / 2))
 assert np.allclose(rates[:n_sites], edges.T @ current)
 assert np.allclose(rates[n_sites : n_sites + n_links], field)

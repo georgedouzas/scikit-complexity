@@ -56,7 +56,7 @@ class AdlerInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the phase difference, the time `t`, and the parameters.
+                The namespace of the phase difference, the time `t`, and the constants.
         """
         super()._prepare(context)
         phi = context.target.phi

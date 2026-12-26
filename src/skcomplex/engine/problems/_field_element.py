@@ -66,7 +66,7 @@ class FieldElement(GroupElement):
               For a tensor state the value may be a matrix with the symmetry of the state.
 
         values:
-            The initial value of each state or parameter by name, as an array of the lattice shape, one value per node
+            The initial value of each state or constant by name, as an array of the lattice shape, one value per node
             of a network in node order, or one value for all sites, such as `{'u': [9.0, 0.0, 0.0]}`.
 
         discretization:

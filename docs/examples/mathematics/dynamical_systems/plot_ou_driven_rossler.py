@@ -8,7 +8,7 @@ in three dimensions, with the spikes of `z` that lift the trajectory out of the 
 """
 
 # %%
-# The example builds `OUDrivenRosslerSystem` with the parameters `a = 0.2`, `b = 0.4`, and `c = 5.743` of Cestnik
+# The example builds `OUDrivenRosslerSystem` with the constants `a = 0.2`, `b = 0.4`, and `c = 5.743` of Cestnik
 # and Martens, the correlation time `tau = 50`, and the noise amplitude `rho = 1.5`, so the control has the standard
 # deviation `rho / sqrt(2 tau) = 0.15`. After the run of 600 time units, the trajectory is logged once as a line in
 # three dimensions, and the blueprint puts that view first, as the primary view.

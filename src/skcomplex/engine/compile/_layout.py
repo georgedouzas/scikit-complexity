@@ -1,4 +1,4 @@
-"""Find the states and parameters of every component of a system."""
+"""Find the states and constants of every component of a system."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -51,10 +51,10 @@ MAX_SHOWN_COMPONENTS = 10
 
 
 class LayoutPass(BasePass):
-    """A pass that finds the states and parameters of every component.
+    """A pass that finds the states and constants of every component.
 
-    A state is a value that a law changes and a parameter is a value that no law changes. The pass gives every value its
-    place in the vector of states or of parameters, in the order of the tree, and checks that no two values share a
+    A state is a value that a law changes and a constant is a value that no law changes. The pass gives every value its
+    place in the vector of states or of constants, in the order of the tree, and checks that no two values share a
     name.
 
     Read more in the user guide, under Extend the library.
@@ -70,14 +70,14 @@ class LayoutPass(BasePass):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
-        >>> growth = Interaction('growth', roles={'target': 'prey'}, params={'r': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> growth = Interaction('growth', roles={'target': 'prey'}, constants={'r': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x, rate=s.r * s.target.x)])
-        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, params={'a': 0.1,
+        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
         ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
         ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
         >>> system = System(elements=[prey, predators], interactions=[growth, predation])
         >>> compilation = PassCompiler().prepare(system).compilation_
-        >>> [entry.name for entry in compilation.layout.parameters]
+        >>> [entry.name for entry in compilation.layout.constants]
         ['growth.r', 'predation.a', 'predation.b']
     """
 
@@ -167,21 +167,21 @@ class LayoutPass(BasePass):
         block = _Block(node)
         states = {} if node.is_agent else declarations_of(node.component_type, VariableKind.STATE)
         shaped = LayoutPass._get_member_shaped(node, groups)
-        parameters = {**declarations_of(node.component_type, VariableKind.CONSTANT), **shaped}
+        constants = {**declarations_of(node.component_type, VariableKind.CONSTANT), **shaped}
         adaptive = {
             variable: replace(declaration, kind=VariableKind.STATE, adaptive=True)
-            for variable, declaration in parameters.items()
+            for variable, declaration in constants.items()
             if f'{node.path}.{variable}' in trained
         }
         states = {**states, **adaptive}
-        parameters = {variable: item for variable, item in parameters.items() if variable not in adaptive}
+        constants = {variable: item for variable, item in constants.items() if variable not in adaptive}
         for variable, declaration in states.items():
             if declaration.shape is None:
                 declarations, block = LayoutPass._declare(declarations, block, variable, declaration, is_state=True)
-        for variable, declaration in parameters.items():
+        for variable, declaration in constants.items():
             if declaration.shape is None:
                 declarations, block = LayoutPass._declare(declarations, block, variable, declaration, is_state=False)
-        for variable, declaration in {**states, **parameters}.items():
+        for variable, declaration in {**states, **constants}.items():
             if declaration.shape is not None and LayoutPass._binds_one(node, declaration, groups):
                 plain = LayoutPass._get_one_member_declaration(node, variable, declaration)
                 is_state = variable in states
@@ -252,8 +252,8 @@ class LayoutPass(BasePass):
             )
         return replace(
             declarations,
-            parameters=(*declarations.parameters, entry),
-            initial_parameters=(*declarations.initial_parameters, value),
+            constants=(*declarations.constants, entry),
+            initial_constants=(*declarations.initial_constants, value),
         )
 
     @staticmethod
@@ -310,7 +310,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _binds_one(node: _Node, declaration: _Variable, groups: Mapping[str, int]) -> bool:
-        """Return whether a parameter per member has a role that binds one element."""
+        """Return whether a constant per member has a role that binds one element."""
         shape = declaration.shape or ()
         roles = declarations_of(node.component_type, VariableKind.ROLE)
         if len(shape) != 1 or shape[0] not in roles:
@@ -320,7 +320,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_one_member_declaration(node: _Node, variable: str, declaration: _Variable) -> _Variable:
-        """Return the declaration of a parameter per member whose role binds one element."""
+        """Return the declaration of a constant per member whose role binds one element."""
         value = np.asarray(LayoutPass._get_value_of(node, variable), dtype=object)
         if value.ndim == 1:
             return replace(declaration, shape=None, vector=True, n_dim=value.shape[0])
@@ -328,7 +328,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_active_of(node: _Node, declaration: _Variable, actives: Mapping[str, int]) -> int | None:
-        """Return the starting size of the group of a parameter per member, or `None`."""
+        """Return the starting size of the group of a constant per member, or `None`."""
         shape = declaration.shape or ()
         label = binding_of(node.component, shape[0]) if len(shape) == 1 else None
         return actives.get(f'{node.scope}{label}') if isinstance(label, str) else None
@@ -340,7 +340,7 @@ class LayoutPass(BasePass):
         declaration: _Variable,
         groups: Mapping[str, int],
     ) -> tuple[int, ...]:
-        """Return the shape of a shaped parameter."""
+        """Return the shape of a shaped constant."""
         roles = declarations_of(node.component_type, VariableKind.ROLE)
         shape = []
         for role in declaration.shape or ():
@@ -349,7 +349,7 @@ class LayoutPass(BasePass):
             if size is None:
                 error_msg = (
                     f'{node.path}.{variable} is shaped by the role {role!r}, which binds {label!r}, not a group. Bind '
-                    f'the role {role!r} to a group, whose number of members gives the size of the parameter.'
+                    f'the role {role!r} to a group, whose number of members gives the size of the constant.'
                 )
                 raise ValidationError(error_msg)
             shape.append(size)
@@ -400,7 +400,7 @@ class LayoutPass(BasePass):
         *,
         active: int | None = None,
     ) -> tuple[_Declarations, _Block]:
-        """Return the declarations and the block with a shaped parameter added."""
+        """Return the declarations and the block with a shaped constant added."""
         node = block.node
         name = f'{node.path}.{variable}'
         given = LayoutPass._get_value_of(node, variable)
@@ -444,7 +444,7 @@ class LayoutPass(BasePass):
         declarations: _Declarations,
         block: _Block,
     ) -> tuple[_Declarations, _Block]:
-        """Return the declarations and block with the hidden class coordinate parameters."""
+        """Return the declarations and block with the hidden class coordinate constants."""
         component = block.node.component
         space = component.space if isinstance(component, FieldElement) else None
         if not isinstance(space, PhaseSpace):
@@ -493,7 +493,7 @@ class LayoutPass(BasePass):
         variable: str,
         values: Array,
     ) -> tuple[_Declarations, _Block]:
-        """Return the declarations and block with a hidden parameter."""
+        """Return the declarations and block with a hidden constant."""
         node = block.node
         rows = node.members or 1
         shape = (rows, *np.shape(values)[1:])
@@ -606,7 +606,7 @@ class LayoutPass(BasePass):
 
     @staticmethod
     def _get_per_entry_shape(node: _Node, variable: str, declaration: _Variable) -> tuple[int, ...]:
-        """Return the shape of a parameter with one value per entry of a variadic role."""
+        """Return the shape of a constant with one value per entry of a variadic role."""
         roles = declarations_of(node.component_type, VariableKind.ROLE)
         role = declaration.per
         if role not in roles or not roles[role].variadic:
@@ -620,7 +620,7 @@ class LayoutPass(BasePass):
         given = len(value) if isinstance(value, list | tuple | np.ndarray) and np.ndim(value) else None
         if given is not None and given != entries:
             error_msg = (
-                f'Interaction {node.path} gives its parameter {variable!r} {given} values, but its role {role!r} binds '
+                f'Interaction {node.path} gives its constant {variable!r} {given} values, but its role {role!r} binds '
                 f'{entries} entries. Give one value per entry.'
             )
             raise ValidationError(error_msg)

@@ -133,7 +133,7 @@ class HopfieldUpdateInteraction(Interaction):
         """
         neighbors = [other for other in agent.get_neighbors() if isinstance(other, NeuronView)]
         field = sum(
-            system.get_parameter(f'weights[{int(np.asarray(other.location))}]', agent) * other.spin
+            system.get_constant(f'weights[{int(np.asarray(other.location))}]', agent) * other.spin
             for other in neighbors
         )
         agent.spin = float(np.sign(field)) if field != 0 else float(agent.spin)
@@ -251,7 +251,7 @@ class HopfieldSystem(BaseSystem):
         return weights
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         rng = check_random_state(self.random_state)
         stored: Array = np.asarray(
             rng.choice([-1.0, 1.0], size=(self.n_patterns, self.n_neurons)) if self.patterns is None else self.patterns,

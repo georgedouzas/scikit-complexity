@@ -67,7 +67,7 @@ def _neighbor_rate(function, space):
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=neighbors(function(s.target), kind='sum'))],
     )
     problem = System(elements=[Element('m', values={'u': field}, space=space)], interactions=[rule]).prepare()._problem
-    return np.ravel(problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'm.u'))
+    return np.ravel(problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'm.u'))
 
 
 def test_lower_fields_reads_a_diffusive_neighbour_sum_on_a_spectral_lattice_as_its_laplacian():

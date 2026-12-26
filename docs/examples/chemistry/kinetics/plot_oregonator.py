@@ -6,7 +6,7 @@ while bromous acid and the catalyst stay low, and spikes again once it falls bel
 """
 
 # %%
-# The example builds `OregonatorSystem` with the standard parameters and integrates it with its tuned LSODA solver,
+# The example builds `OregonatorSystem` with the standard constants and integrates it with its tuned LSODA solver,
 # since the small `epsilon` and `delta` make it stiff. The run covers five periods, and the default blueprint shows the
 # three concentrations in one time series view, where the spikes of bromide dominate.
 
@@ -80,7 +80,7 @@ class OregonatorSystem(BaseSystem):
     of the mechanism, bromate with bromide `Y -> X` at `q y`, bromous acid with bromide `X + Y -> 0` at `x y`, the
     autocatalysis `X -> 2X + Z` at `x`, the disproportionation `2X -> 0` at `x^2`, and the reduction of the catalyst
     `Z -> f Y` at `z`, change `x` and `y` by stoichiometric coefficients scaled by `1 / epsilon` and `1 / delta`. With
-    the standard parameters the reaction settles on a relaxation limit cycle, and the small `epsilon` and `delta` make
+    the standard constants the reaction settles on a relaxation limit cycle, and the small `epsilon` and `delta` make
     it stiff. The concentrations are `reactor.x`, `reactor.y`, and `reactor.z`. The interaction `scales` holds
     `epsilon` and `delta`, which every reaction reads, bromate with bromide holds `q`, and the reduction holds `f`.
 
@@ -237,7 +237,7 @@ class OregonatorSystem(BaseSystem):
                 Interaction(
                     'scales',
                     roles={'target': 'reactor'},
-                    params={'epsilon': self.epsilon, 'delta': self.delta},
+                    constants={'epsilon': self.epsilon, 'delta': self.delta},
                 ),
                 ReactionInteraction(
                     'bromate_bromide',
@@ -245,7 +245,7 @@ class OregonatorSystem(BaseSystem):
                     reactants={'y': self._get_y_scale},
                     products={'x': self._get_x_scale},
                     propensity=self._get_bromate_bromide,
-                    params={'q': self.q},
+                    constants={'q': self.q},
                 ),
                 ReactionInteraction(
                     'bromous_bromide',
@@ -270,7 +270,7 @@ class OregonatorSystem(BaseSystem):
                     target='reactor',
                     reactants={'z': 1},
                     products={'y': self._get_y_yield},
-                    params={'f': self.f},
+                    constants={'f': self.f},
                 ),
             ],
         )

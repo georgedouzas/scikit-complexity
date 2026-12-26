@@ -88,22 +88,22 @@ class _CapacityRows:
             The path of the group.
 
         variables:
-            The entry of every state and parameter of the members by name, with whether it is a state.
+            The entry of every state and constant of the members by name, with whether it is a state.
 
         defaults:
             The flat values of one new member of every variable by name.
 
         active:
-            The parameter entry of the activity of every row.
+            The constant entry of the activity of every row.
 
         source:
-            The parameter entry of the source node of every edge row, or `None` for a group on the nodes.
+            The constant entry of the source node of every edge row, or `None` for a group on the nodes.
 
         target:
-            The parameter entry of the target node of every edge row, or `None` for a group on the nodes.
+            The constant entry of the target node of every edge row, or `None` for a group on the nodes.
 
         members:
-            The parameter entry of the member nodes of every hyperedge row, one column per member, or `None` for a
+            The constant entry of the member nodes of every hyperedge row, one column per member, or `None` for a
             group on the nodes or edges.
     """
 
@@ -120,7 +120,7 @@ class _CapacityRows:
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             present:
@@ -133,7 +133,7 @@ class _CapacityRows:
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             row:
@@ -158,7 +158,7 @@ class _CapacityRows:
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             ends:
@@ -173,7 +173,7 @@ class _CapacityRows:
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             members:
@@ -213,7 +213,7 @@ class _NetworkRows:
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             present:
@@ -253,7 +253,7 @@ class _NetworkRows:
                 The node row.
 
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             neighbours:
@@ -268,11 +268,11 @@ class _NetworkRows:
         return np.concatenate([found, sources[present & (targets == node)]])
 
     def get_snapshot(self, p: Array, layer: str | None) -> NetworkSnapshotResult:
-        """Return the nodes and the edges of a layer present at the parameters of a frame.
+        """Return the nodes and the edges of a layer present at the constants of a frame.
 
         Args:
             p:
-                The parameter vector of the frame.
+                The constant vector of the frame.
 
             layer:
                 The layer.
@@ -481,7 +481,7 @@ class TopologyKernel(BaseKernel):
         """Fire the requests of update laws at the state and apply them.
 
         The state after them is set. The requests decide at the state which rows fire, and the fired requests change a
-        copy of the state vector and the parameter vector of the state in place.
+        copy of the state vector and the constant vector of the state in place.
         """
         state = self._get_state_of(inputs)
         t, x, p, rng = state.t, state.x, state.p, self._get_generator_of(state)
@@ -504,11 +504,11 @@ class TopologyKernel(BaseKernel):
         return state
 
     def read_network(self, p: Array, nodes: str | None = None, layer: str | None = None) -> NetworkSnapshotResult:
-        """Return the nodes and edges of a layer of a network at the parameters of a frame.
+        """Return the nodes and edges of a layer of a network at the constants of a frame.
 
         Args:
             p:
-                The parameter vector of the frame.
+                The constant vector of the frame.
 
             nodes:
                 The path of a group on the nodes of the network, or `None` for the first network.
@@ -528,7 +528,7 @@ class TopologyKernel(BaseKernel):
 
     @property
     def variable_names(self) -> frozenset[str]:
-        """Dotted names of the states and parameters of the variable groups.
+        """Dotted names of the states and constants of the variable groups.
 
         The rows of variable groups hold no fixed member.
         """
@@ -550,10 +550,10 @@ class TopologyKernel(BaseKernel):
 
         Args:
             name:
-                The dotted name of a state or parameter.
+                The dotted name of a state or constant.
 
             p:
-                The parameter vector of a frame.
+                The constant vector of a frame.
 
         Returns:
             present:
@@ -1113,7 +1113,7 @@ class TopologyKernel(BaseKernel):
 
     @staticmethod
     def _set_ends(edges: _CapacityRows, row: int, ends: Pair, p: Array) -> None:
-        """Write the source and target node of an edge row into the parameter vector."""
+        """Write the source and target node of an edge row into the constant vector."""
         if edges.source is None or edges.target is None:
             error_msg = 'Only the rows of an edge group have a source and a target node.'
             raise ValidationError(error_msg)

@@ -229,7 +229,7 @@ class ForagingInteraction(Interaction):
     def _burn(forager: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Burn the sugar a forager needs in a step."""
         if forager.alive and isinstance(forager, ForagerView):
-            forager.sugar -= system.get_parameter('metabolism', forager)
+            forager.sugar -= system.get_constant('metabolism', forager)
 
     @staticmethod
     def _grow_older(forager: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -365,14 +365,14 @@ class SugarscapeSystem(BaseSystem):
     @staticmethod
     def _get_vision(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the number of cells a forager sees along every direction, which the foraging holds."""
-        return system.get_parameter('foraging.vision', agent)
+        return system.get_constant('foraging.vision', agent)
 
     @staticmethod
     def _is_dead(forager: AgentViewProtocol, system: SystemViewProtocol) -> bool:
         """Return whether the wealth of a forager has fallen below zero or its age exceeds its lifespan."""
         if not isinstance(forager, ForagerView):
             return False
-        return forager.sugar < 0 or forager.age > system.get_parameter('foraging.lifespan', forager)
+        return forager.sugar < 0 or forager.age > system.get_constant('foraging.lifespan', forager)
 
     @staticmethod
     def _get_free_cell(system: SystemViewProtocol, shape: tuple[int, int]) -> tuple[int, int]:
@@ -403,7 +403,7 @@ class SugarscapeSystem(BaseSystem):
             forager.move_to(SugarscapeSystem._get_free_cell(system, shape))
             for name, (low, high) in traits.items():
                 value = rng.uniform(low, high) if name == 'metabolism' else rng.integers(int(low), int(high) + 1)
-                system.set_parameter(f'foraging.{name}', float(value), forager)
+                system.set_constant(f'foraging.{name}', float(value), forager)
         return {'sugar': float(rng.uniform(*sugar)), 'age': 0.0}
 
     @staticmethod
@@ -518,7 +518,7 @@ class SugarscapeSystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         capacity = self._get_landscape(*self.shape).ravel()
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]

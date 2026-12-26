@@ -336,7 +336,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, keeps every level between healthy and ill with waves of
-# infection, and passes a changed parameter to its cells.
+# infection, and passes a changed constant to its cells.
 
 
 check_system(HodgepodgeSystem(random_state=0))

@@ -27,7 +27,7 @@ class _Direction:
     """A record of the value that holds the direction of the members.
 
     The direction is a vector, or an angle in two dimensions. It is a state, such as a heading that turns, or a
-    parameter, such as the fixed heading of a sensor.
+    constant, such as the fixed heading of a sensor.
 
     Args:
         entry:
@@ -37,7 +37,7 @@ class _Direction:
             Whether the value is a scalar angle, whose direction is `(cos, sin)`.
 
         is_state:
-            Whether the value is a state, read from the state vector, or a parameter, read from the parameters.
+            Whether the value is a state, read from the state vector, or a constant, read from the constants.
     """
 
     entry: Entry
@@ -52,7 +52,7 @@ class _Direction:
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             directions:
@@ -101,15 +101,15 @@ class NeighborSearch(BaseSearch):
             The node index of the target of every edge of a fixed layer, of `'edges'`.
 
         source:
-            The parameter entry of the source node of every edge row, of `'edge_rows'` and of a changing layer of
+            The constant entry of the source node of every edge row, of `'edge_rows'` and of a changing layer of
             `'edges'`, or `None` for fixed edges.
 
         target:
-            The parameter entry of the target node of every edge row, of `'edge_rows'` and of a changing layer of
+            The constant entry of the target node of every edge row, of `'edge_rows'` and of a changing layer of
             `'edges'`, or `None` for fixed edges.
 
         active:
-            The parameter entry of the activity of every edge row, of `'edge_rows'`.
+            The constant entry of the activity of every edge row, of `'edge_rows'`.
 
         size:
             The number of node rows of `'edge_rows'`, the capacity of the groups on the nodes, or the number of edges of
@@ -128,7 +128,7 @@ class NeighborSearch(BaseSearch):
             The entry of the positions of the second members, of `'pairs'`.
 
         cutoff:
-            The parameter entry of the cutoff distance of `'pairs'`, or the distance itself.
+            The constant entry of the cutoff distance of `'pairs'`, or the distance itself.
 
         period:
             The side of a periodic box of `'pairs'`, or `None` for an open space.

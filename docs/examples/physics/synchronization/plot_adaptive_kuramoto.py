@@ -122,7 +122,7 @@ class AdaptiveCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the ends `source` and `target`, the link `edge`, the time `t`, and the parameters.
+                The namespace of the ends `source` and `target`, the link `edge`, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context

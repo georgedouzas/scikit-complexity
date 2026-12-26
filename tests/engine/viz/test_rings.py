@@ -61,13 +61,13 @@ def _chimera_ring(n_oscillators: int, R: int, random_state: int | None = None) -
     coupling = Interaction(
         'coupling',
         roles={'target': 'ring'},
-        params={'K': 1 / (2 * R), 'alpha': LAG},
+        constants={'K': 1 / (2 * R), 'alpha': LAG},
         laws=lambda s: _coupling_laws(neighborhood, s),
     )
     rotation = Interaction(
         'rotation',
         roles={'target': 'ring'},
-        params={'omega': 0.0},
+        constants={'omega': 0.0},
         laws=lambda s: [DynamicLaw(target=s.target.theta.diff(s.t), rate=SR(s.omega))],
     )
     return System(elements=[ring], interactions=[rotation, coupling], random_state=random_state)
@@ -92,7 +92,7 @@ def test_phase_ring_visual_logs_wrapped_phases_against_index():
     """Test that every oscillator of a chimera ring is a point at its index and its phase in (-π, π], drawn upward."""
     trajectory = _chimera_ring(20, 3, random_state=0).prepare().simulate(horizon=0.0)
     problem = trajectory.problem
-    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], problem)
     logs = Logs()
     (
         PhaseRingVisual('theta', position='x', path=problem.elements[0].path, recording=logs)

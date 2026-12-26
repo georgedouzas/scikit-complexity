@@ -70,7 +70,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
     the budget fills and that depreciates over its lifetime. The share of the first competitor is a table function of
     its success, its fraction of all resources, that gives more than a proportional share to the more successful one.
     The two reinforcing loops make the symmetric state unstable, so the competitor that starts larger ends with the
-    whole budget and the other one disappears. The book gives the structure only, so the table and the parameters are a
+    whole budget and the other one disappears. The book gives the structure only, so the table and the constants are a
     documented choice.
 
     The system has the resources `contest.a` and `contest.b` in years, the flows `contest.allocation_a`,
@@ -215,11 +215,11 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         return s.target.b / s.lifetime
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         allocation = Interaction(
             'allocation',
             roles={'target': 'contest'},
-            params={'budget': self.budget, 'lifetime': self.lifetime},
+            constants={'budget': self.budget, 'lifetime': self.lifetime},
             laws=lambda s: [
                 DynamicLaw(target={s.target.a: +1}, rate=self._get_allocation_a(s), label='allocation_a'),
                 DynamicLaw(target={s.target.b: +1}, rate=self._get_allocation_b(s), label='allocation_b'),
@@ -285,7 +285,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the initially larger competitor takes the whole budget,
-# the budget is a parameter of the allocation, and a lifetime out of its bounds is rejected.
+# the budget is a constant of the allocation, and a lifetime out of its bounds is rejected.
 
 
 def _horizon(until, dt=None):

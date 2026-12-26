@@ -30,7 +30,7 @@
   of the spec, marked slow where they pass 10 seconds
 - [ ] 3.4 Add the keys `budget`, `estimator`, and `summary` of `method_params` to the settings that
   `get_method_params` checks for the neural methods, the `estimator` field to `CalibrationResult`, reuse with
-  `'budget': 0`, and the parameter check. Test the unknown-setting and amortized scenarios and the mismatched estimator
+  `'budget': 0`, and the constant check. Test the unknown-setting and amortized scenarios and the mismatched estimator
 - [ ] 3.5 Add the key `rounds` and the refinement of a pretrained estimator. Test the Brock-Hommes rounds scenario and
   the rejection of a tied estimator for other data
 - [ ] 3.6 Add the keys `embedding`, `'mlp'` or `'cnn'`, and `embedding_params`. Test the learned embedding scenario
@@ -47,11 +47,11 @@
   `src/skcomplex/experiments/_neural_operator.py`, reading observed runs and trajectories of fields with the last
   times of every run held out by `validation`. Test the Gray-Scott, source-without-fields, and settings-of-the-method
   scenarios in `tests/experiments/test_identify.py`
-- [ ] 4.2 Build the surrogate `system` as a private system with `_OperatorStep` and the model parameter
+- [ ] 4.2 Build the surrogate `system` as a private system with `_OperatorStep` and the model constant
   `shape`, and fill `fitted` of the `IdentificationResult`. Test that it prepares and simulates, and the finer-grid
   Kuramoto-Sivashinsky scenario
-- [ ] 4.3 Take the variables over `sample` without `time` as input channels and as model parameters of the surrogate
-  system. Test the surrogate-over-parameter-values scenario
+- [ ] 4.3 Take the variables over `sample` without `time` as input channels and as model constants of the surrogate
+  system. Test the surrogate-over-constant-values scenario
 - [ ] 4.4 Document the method in the calibrate page of the user guide beside the other methods of `identify` and add a
   gallery example of a Gray-Scott surrogate. Verify with the docs build
 
@@ -95,7 +95,7 @@
 - [ ] 7.3 Add the boundaries and Fourier features. Test the heat, Allen-Cahn, and periodic scenarios, marked slow where
   they pass 10 seconds
 - [ ] 7.4 Add `method='pinn'` to `calibrate`, with the network settings as keys of `method_params`, which trains a
-  physics-informed network of the field system with the calibrated parameters as trainable variables of deepxde and
+  physics-informed network of the field system with the calibrated constants as trainable variables of deepxde and
   the compared values of the data as point constraints, the inverse mode
   of the solver, and verify the diffusion-coefficient-from-sparse-samples scenario, marked slow
 - [ ] 7.5 Document the solver in `docs/overview/user_guide/simulate.md` and add a gallery example of Gray-Scott with the

@@ -71,7 +71,7 @@ class WasteSystemElement(Element):
 class WasteSystemInteraction(Interaction):
     """Generation, collection, treatment, and sales of the solid waste of a city.
 
-    The flows read the stocks of the element the role `target` binds and the parameters of the interaction.
+    The flows read the stocks of the element the role `target` binds and the constants of the interaction.
 
     Args:
         label:
@@ -140,7 +140,7 @@ class WasteSystemInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = SimpleNamespace(**vars(context), **vars(context.target))
@@ -203,7 +203,7 @@ class SolidWasteSystem(BaseSystem):
     recycled, composted, or sent to the landfill in fixed shares. Recycled material and compost leave for industry and
     farms. The landfill accepts waste until it nears its capacity, and a table function then turns the residual waste to
     open dumping. Waste is conserved, so the landfill fills up to its capacity and dumping takes over. The structure
-    follows the solid waste management case of Bala, Arshad and Noh (2017), with illustrative parameters in tonnes and
+    follows the solid waste management case of Bala, Arshad and Noh (2017), with illustrative constants in tonnes and
     years for a city of a million people.
 
     The system has the population `city.population`, the waste stocks `city.uncollected`, `city.recycled`,
@@ -319,7 +319,7 @@ class SolidWasteSystem(BaseSystem):
         self.landfill_capacity = landfill_capacity
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         city = WasteSystemElement(
             'city',
             population=self.population,

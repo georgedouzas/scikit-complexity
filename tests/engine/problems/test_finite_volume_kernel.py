@@ -96,7 +96,7 @@ def _shallow_water(n_cells, solver=FINITE_VOLUME_SOLVER):
     momentum = Interaction(
         'momentum',
         roles={'target': 'channel'},
-        params={'g': 9.81},
+        constants={'g': 9.81},
         laws=lambda s: [
             DynamicLaw(target=s.target.q, rate=-divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
         ],
@@ -141,9 +141,9 @@ def test_max_speed_matches_numerical_eigenvalues():
     x = problem.initial_state.copy()
     x[depth : depth + 200] = rng.uniform(0.5, 2.0, 200)
     x[discharge : discharge + 200] = rng.uniform(-1.0, 1.0, 200)
-    closed = volume.get_max_speed(x, problem.initial_parameters)
+    closed = volume.get_max_speed(x, problem.initial_constants)
     assert volume.speeds
-    numerical = volume.set_params(speeds=()).get_max_speed(x, problem.initial_parameters)
+    numerical = volume.set_params(speeds=()).get_max_speed(x, problem.initial_constants)
     assert not volume.speeds
     assert closed == pytest.approx(numerical, rel=1e-12)
 
@@ -154,7 +154,7 @@ def _timed_dam_break(closed):
     if not closed:
         problem.volumes[0].set_params(speeds=())
     solver = RungeKuttaSolver(method='ssprk', dt=0.01).prepare(dataclasses.replace(problem, until=0.5))
-    step = Step(0.0, solver.initial_state_.copy(), problem.initial_parameters.copy(), 0.5)
+    step = Step(0.0, solver.initial_state_.copy(), problem.initial_constants.copy(), 0.5)
     start = time.perf_counter()
     state = solver.apply(step, final=True).state_
     return time.perf_counter() - start, state
@@ -206,7 +206,7 @@ def test_max_speed_rejects_states_outside_the_hyperbolic_region():
     x = problem.initial_state.copy()
     x[volume.starts[0] : volume.starts[0] + 20] = -1.0
     with pytest.raises(SolverError, match='channel'):
-        volume.get_max_speed(x, problem.initial_parameters)
+        volume.get_max_speed(x, problem.initial_constants)
 
 
 @pytest.mark.parametrize('space_type', [PhaseSpace, SimplexSpace])
@@ -221,5 +221,5 @@ def test_max_speed_divides_by_the_smallest_cell_volume(space_type):
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([0, 0.5 * s.target.x, -0.25 * s.target.x]))],
     )
     problem, volume = _volume(System(elements=[groups], interactions=[flow]))
-    speed = volume.get_max_speed(problem.initial_state, problem.initial_parameters)
+    speed = volume.get_max_speed(problem.initial_state, problem.initial_constants)
     assert speed == pytest.approx(1.0 if space_type is SimplexSpace else 0.5)

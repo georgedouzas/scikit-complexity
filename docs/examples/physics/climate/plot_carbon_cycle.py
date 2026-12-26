@@ -116,7 +116,7 @@ class CarbonCycleInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the ocean, the time `t`, and the parameters.
+                The namespace of the ocean, the time `t`, and the constants.
         """
         super()._prepare(context)
         c, w, t = context.target.c, context.target.w, context.t

@@ -21,11 +21,11 @@ class EquationInteraction(Interaction):
     named with `k` primes, such as `"x''"` for an acceleration, and a noise amplitude adds a noise in the Itô or
     Stratonovich convention. In discrete time the equation is the next value of the state, read from the values at the
     start of the step. An equation and a noise are functions of the namespace whose `target` holds the values of the
-    element, whose `t` holds the time, and which holds every entry of `params` by name, such as
+    element, whose `t` holds the time, and which holds every entry of `constants` by name, such as
     `lambda s: -s.k * s.target.x`.
 
     Unlike `Interaction`, which a subclass gives laws of its own, it takes the equations as functions, and it holds the
-    model parameters they read, as one scikit-learn estimator holds the parameters of its model. Choose it when states
+    model constants they read, as one scikit-learn estimator holds its params. Choose it when states
     follow formulas, with no class of their own.
 
     It appears in many fields. The decay of a tank, the logistic map of a population, and the income of an economy are
@@ -52,12 +52,12 @@ class EquationInteraction(Interaction):
         time:
             The time of the equations, `'continuous'` for rates or `'discrete'` for next values.
 
-        params:
-            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+        constants:
+            The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
             lists them as `<label>__<name>`.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
             `s.<name>`.
     """
@@ -71,10 +71,10 @@ class EquationInteraction(Interaction):
         noises: Noises | None = None,
         convention: str = 'ito',
         time: str = 'continuous',
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
         self.equations = equations
         self.noises = noises

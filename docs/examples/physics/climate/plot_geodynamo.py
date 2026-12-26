@@ -6,7 +6,7 @@ an irregular time, as the magnetic field of the Earth has reversed throughout it
 """
 
 # %%
-# The example builds `GeodynamoSystem` with Gissinger's parameters `mu = 0.119`, `nu = 0.1`, and
+# The example builds `GeodynamoSystem` with Gissinger's constants `mu = 0.119`, `nu = 0.1`, and
 # `Gamma = 0.9`. The run covers 600 time units, and the default blueprint shows the quadrupolar field `Q`, the dipolar
 # field `D`, and the velocity `V` in one time series view.
 
@@ -71,7 +71,7 @@ class GeodynamoInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the dynamo, the time `t`, and the parameters.
+                The namespace of the dynamo, the time `t`, and the constants.
         """
         super()._prepare(context)
         Q, D, V, t = context.target.Q, context.target.D, context.target.V, context.t

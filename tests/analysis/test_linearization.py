@@ -92,8 +92,8 @@ def test_linearize_at_an_operating_point():
 
 
 def test_linearize_rejects_unknown_controls():
-    """Test that a control that is not a parameter is rejected."""
-    with pytest.raises(AnalysisError, match='not parameters or adaptive parameters'):
+    """Test that a control that is not a constant is rejected."""
+    with pytest.raises(AnalysisError, match='not constants or adaptive constants'):
         linearization(_pendulum(), controls=['p.theta'])
 
 
@@ -135,8 +135,8 @@ class PushInteraction(Interaction):
         self.laws_ = [DynamicLaw(target=cart.x.diff(t, 2), rate=cart.force)]
 
 
-def test_linearize_a_system_with_a_parameter_as_control():
-    """Test that a plain parameter no law changes is a control of a `System`, and that derivatives carry primes."""
+def test_linearize_a_system_with_a_constant_as_control():
+    """Test that a plain constant no law changes is a control of a `System`, and that derivatives carry primes."""
     cart = Element('cart', values={'x': 0.0, 'force': 0.0})
     system = System(elements=[cart], interactions=[PushInteraction('push', target='cart')])
     linear = linearization(system, controls=['cart.force'], state_weights=np.eye(2), control_weights=[[1.0]])

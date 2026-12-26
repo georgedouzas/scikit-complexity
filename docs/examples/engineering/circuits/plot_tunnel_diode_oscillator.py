@@ -142,8 +142,8 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
             'i': self.i,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'L': self.L,
             'C': self.C,

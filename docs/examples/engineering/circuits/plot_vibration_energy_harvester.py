@@ -36,7 +36,7 @@ from skcomplex.types import Observable, Role
 class RoadInteraction(Interaction):
     """Tyre between the unsprung mass of a car and a road of the profile `z(t) = A sin(omega t)`.
 
-    The tyre pushes the mass with the force `-k1 (y1 - z(t))`, which accelerates it divided by the mass, a parameter
+    The tyre pushes the mass with the force `-k1 (y1 - z(t))`, which accelerates it divided by the mass, a constant
     of the suspension of the car, which holds the masses of both coordinates.
 
     Args:
@@ -50,7 +50,7 @@ class RoadInteraction(Interaction):
             The name of the displacement of the unsprung mass.
 
         mass:
-            The parameter of another interaction that holds the unsprung mass, as `'<interaction>.<name>'`,
+            The constant of another interaction that holds the unsprung mass, as `'<interaction>.<name>'`,
             such as `'suspension.m1'`.
 
         k1:
@@ -93,7 +93,7 @@ class RoadInteraction(Interaction):
         y1, t = getattr(context.target, self.state), context.t
         force = -context.k1 * (y1 - context.A * sin(context.omega * t))
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=y1.diff(t, 2), rate=force / self._read_parameter(context, self.mass)),
+            DynamicLaw(target=y1.diff(t, 2), rate=force / self._read_constant(context, self.mass)),
         ]
 
 
@@ -237,7 +237,7 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         self.C = C
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         suspension = SpringDamperInteraction(
             'suspension',
             target='harvester',
@@ -246,7 +246,7 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
             m2=self.m2,
             k=self.k2,
             b=self.b,
-            params={'n': self.n, 'd': self.d, 'C': self.C},
+            constants={'n': self.n, 'd': self.d, 'C': self.C},
         )
         road = RoadInteraction('road', target='harvester', k1=self.k1, A=self.A, omega=self.omega)
         return System(
@@ -293,7 +293,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the sprung mass settles on the amplitude of the linear
-# response, its forces check the parameter of their mass, and the spring and damper of
+# response, its forces check the constant of their mass, and the spring and damper of
 # `shared.engineering.mechanics` keep the momentum and damp the relative motion.
 
 check_system(VibrationEnergyHarvesterSystem())
@@ -312,7 +312,7 @@ stroke = run.get_values('harvester.y2') - run.get_values('harvester.y1')
 np.testing.assert_allclose(run.get_values('voltage'), 10.0 * 4.0e-10 * 2.0e4 * stroke / 1.0e-8, rtol=1e-6, atol=1e-12)
 
 for mass, message in [
-    ('suspension.m9', "no parameter 'm9'"),
+    ('suspension.m9', "no constant 'm9'"),
     ('suspensions.m1', 's.suspensions'),
     ('m1', "'<interaction>.<name>'"),
 ]:
@@ -333,7 +333,7 @@ for states in [('a',), ('a', 'b', 'c')]:
     with expect_error(ValidationError, 'Give two names'):
         SpringDamperInteraction('joint', target='body', states=states).prepare()
 
-# The masses are parameters that `set_params` reaches: a heavier second mass moves less than the first.
+# The masses are constants that `set_params` reaches: a heavier second mass moves less than the first.
 body = Element('body', values={'a': 1.0, 'b': 0.0})
 joint = SpringDamperInteraction('joint', target='body', states=('a', 'b'), k=4.0)
 run = (

@@ -2,12 +2,12 @@
 # Two-layer sepsis
 
 Parenchymal and immune cells are two layers of phase oscillators whose couplings, the cytokines, adapt to their phase
-differences. A low age parameter lets both layers lock into the healthy, frequency-synchronized state, while a higher
+differences. A low age constant lets both layers lock into the healthy, frequency-synchronized state, while a higher
 one leaves them in a desynchronized, pathological state.
 """
 
 # %%
-# The example builds `TwoLayerSepsisSystem` with 20 cells per layer at the age parameter `beta = pi / 2`. The observer
+# The example builds `TwoLayerSepsisSystem` with 20 cells per layer at the age constant `beta = pi / 2`. The observer
 # saves every frame with the default blueprint, whose primary view is the network of cells with their phases.
 
 import math
@@ -94,7 +94,7 @@ class CellRotationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = [DynamicLaw(target=context.target.phi, rate=context.omega)]
@@ -103,7 +103,7 @@ class CellRotationInteraction(Interaction):
 class CytokineLinkElement(Element):
     """Link between two cells of a layer, with an adaptive cytokine coupling `kappa`.
 
-    The fixed connectivity of every link is the parameter `a` of `AdaptivePhaseCouplingInteraction`.
+    The fixed connectivity of every link is the constant `a` of `AdaptivePhaseCouplingInteraction`.
 
     Args:
         label:
@@ -138,7 +138,7 @@ class AdaptivePhaseCouplingInteraction(Interaction):
 
     Along the link from cell `j` to cell `i`, `dphi_i/dt += -(a_ij + kappa_ij) sin(phi_i - phi_j + alpha) / N` and
     `dkappa_ij/dt = -epsilon (kappa_ij + sin(phi_i - phi_j - beta))`. The phase lag `alpha` sets the preferred phase
-    difference of the coupling, and the age parameter `beta` the rule of the adaptation. The links are the group on
+    difference of the coupling, and the age constant `beta` the rule of the adaptation. The links are the group on
     the edges the coupling runs along, and the fixed connectivity `a` holds one value per link.
 
     Args:
@@ -167,7 +167,7 @@ class AdaptivePhaseCouplingInteraction(Interaction):
             The phase lag of the coupling.
 
         beta:
-            The age parameter of the adaptation.
+            The age constant of the adaptation.
 
         epsilon:
             The adaptation rate.
@@ -200,7 +200,7 @@ class AdaptivePhaseCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the two cells of an edge, its link, and the parameters, with the connectivity `a` of
+                The namespace of the two cells of an edge, its link, and the constants, with the connectivity `a` of
                 the link.
         """
         super()._prepare(context)
@@ -254,7 +254,7 @@ class LayerCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the two cells of an edge and the parameters.
+                The namespace of the two cells of an edge and the constants.
         """
         super()._prepare(context)
         s = context
@@ -271,7 +271,7 @@ class TwoLayerSepsisSystem(BaseSystem):
     alone, which adapt ten times faster, and every cell couples to its partner in the other layer with strength `sigma`.
     Following Eqs. (40) and (41) of Berner et al. (2023), `dphi_i/dt = omega_i - sum_j (a_ij + kappa_ij) sin(phi_i -
     phi_j + alpha) / N - sigma sin(phi_i - phi_i')` and `dkappa_ij/dt = -epsilon (kappa_ij + sin(phi_i - phi_j -
-    beta))`. The healthy state is the frequency-synchronized one, and the age parameter `beta` and a fraction
+    beta))`. The healthy state is the frequency-synchronized one, and the age constant `beta` and a fraction
     `pathological` of cells with another natural frequency push the layers into desynchronized, pathological states. The
     system has the phases `cells.phi`, the parenchymal cells first and the immune cells after, and the couplings
     `parenchymal_links.kappa` and `immune_links.kappa`.
@@ -281,7 +281,7 @@ class TwoLayerSepsisSystem(BaseSystem):
             The number of cells of each layer.
 
         beta:
-            The age parameter of the adaptation.
+            The age constant of the adaptation.
 
         sigma:
             The coupling between the layers.
@@ -487,15 +487,15 @@ for beta in betas:
     spreads.append(((phases[-1] - phases[-51]) / 50)[:20].std())
 fig, ax = plt.subplots(figsize=(7, 4.5))
 ax.plot(betas / math.pi, spreads, 'o-')
-ax.set_xlabel('age parameter beta / pi')
+ax.set_xlabel('age constant beta / pi')
 ax.set_ylabel('spread of the parenchymal frequencies')
-ax.set_title('The age parameter desynchronizes the tissue')
+ax.set_title('The age constant desynchronizes the tissue')
 plt.show()
 
 # %%
 # Checks
 # ------
-# The system works as every system of the library must, the layers lock their frequencies at a low age parameter and
+# The system works as every system of the library must, the layers lock their frequencies at a low age constant and
 # lose synchrony at `beta = pi / 2`, and the cytokine couplings stay in `[-1, 1]`.
 
 

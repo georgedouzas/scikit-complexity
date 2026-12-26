@@ -88,7 +88,7 @@ def _drift(graph, weights, occupied, backend, reduce, *, sites=False):
         backend=backend,
     )
     problem = system.prepare()._problem
-    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'nodes.a')
+    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'nodes.a')
 
 
 def test_components_prints_its_reduction():

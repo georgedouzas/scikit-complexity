@@ -7,7 +7,7 @@ next pair of spikes, the pattern `2^11` that Trzaska reports.
 """
 
 # %%
-# The example builds `MemristiveMixedModeOscillatorSystem` with Trzaska's parameters, `epsilon = 0.01`, `R = 2`,
+# The example builds `MemristiveMixedModeOscillatorSystem` with Trzaska's constants, `epsilon = 0.01`, `R = 2`,
 # `alpha = 1.55`, `beta = 0.15`, `e = -0.04`, `a = -0.34`, and `b = 0.05`, and starts at rest. The default blueprint
 # shows the four states in one time series view.
 
@@ -289,7 +289,7 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
         self.b = b
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         circuit = MemristiveCircuitElement('circuit', x=self.x, y=self.y, z=self.z, w=self.w)
         dynamics = MemristiveDynamicsInteraction(
             'dynamics',

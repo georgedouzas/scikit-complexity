@@ -142,7 +142,7 @@ class LightSensitivityInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the robots, the time `t`, and the parameters.
+                The namespace of the robots, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -294,7 +294,7 @@ class LightSeekingRobotsSystem(BaseSystem):
         self.R = R
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         headings = np.linspace(0.0, 2 * np.pi, self.n_robots, endpoint=False)
         robots = LightSensitiveRobotElement(
             'robots',

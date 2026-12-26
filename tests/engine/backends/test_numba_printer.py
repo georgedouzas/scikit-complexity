@@ -50,7 +50,7 @@ def _schnakenberg(
     reactions = Interaction(
         'equations',
         roles={'target': 'cells'},
-        params={'a': a, 'b': b, 'Du': Du, 'Dv': Dv},
+        constants={'a': a, 'b': b, 'Du': Du, 'Dv': Dv},
         laws=_schnakenberg_laws,
     )
     return System(elements=[cells], interactions=[reactions], solver=RungeKuttaSolver(dt=0.005), backend=backend)
@@ -81,7 +81,7 @@ def _crowd(*, n_agents: int, backend: BaseBackend, random_state: int) -> System:
     forces = Interaction(
         'forces',
         roles={'target': 'agents'},
-        params={'epsilon': 25.0, 'exponent': 1.5, 'radius': 0.025},
+        constants={'epsilon': 25.0, 'exponent': 1.5, 'radius': 0.025},
         laws=_crowd_laws,
     )
     return System(elements=[agents], interactions=[forces], space=box, backend=backend)

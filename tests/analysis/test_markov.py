@@ -52,7 +52,7 @@ def events(s):
     return [JumpTerm(s.rate, {s.target.count: 1})]
 
 counters = Element('counters', values={'count': 0}, n_members=1)
-poisson = Interaction('events', roles={'target': 'counters'}, params={'rate': 1.0}, laws=events)
+poisson = Interaction('events', roles={'target': 'counters'}, constants={'rate': 1.0}, laws=events)
 system = System(elements=[counters], interactions=[poisson], random_state=0)
 trajectory = system.prepare().simulate(30.0)
 listed = []

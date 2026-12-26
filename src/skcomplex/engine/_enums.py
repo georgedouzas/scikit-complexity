@@ -10,7 +10,7 @@ class LinearProgramBound(IntEnum):
     """A kind of bound of a linear program that a value computed during a run sets.
 
     A linear program has a lower and an upper bound on every variable, its columns, and on every constraint, its rows,
-    and a bound that depends on the states or parameters is computed again before every solve, such as the uptake limit
+    and a bound that depends on the states or constants is computed again before every solve, such as the uptake limit
     of a nutrient that falls as the medium runs out. The engine marks which of the four bounds such a value sets. It
     sets the uptake limits of a cell, the capacity of a pipe, and the budget of a firm.
 
@@ -82,7 +82,7 @@ class LinearOperatorKind(StrEnum):
         >>> from skcomplex.components.laws.utils import laplacian
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
-        >>> conduction = Interaction('conduction', roles={'target': 'rod'}, params={'D': 1.0}, laws=lambda s: [
+        >>> conduction = Interaction('conduction', roles={'target': 'rod'}, constants={'D': 1.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))])
         >>> rod = Element('rod', values={'u': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
         >>> system = System(elements=[rod], interactions=[conduction])

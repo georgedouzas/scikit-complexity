@@ -175,7 +175,7 @@ class PayneSystem(BaseSystem):
 
     @staticmethod
     def _get_equilibrium_flow(s: SimpleNamespace) -> Expression:
-        """Return the equilibrium flow `rho vmax (1 - rho / rho_max)`, with the parameters of the flow."""
+        """Return the equilibrium flow `rho vmax (1 - rho / rho_max)`, with the constants of the flow."""
         return s.target.rho * s.flow.vmax * (1 - s.target.rho / s.flow.rho_max)
 
     @staticmethod
@@ -190,7 +190,7 @@ class PayneSystem(BaseSystem):
         return road.q**2 / road.rho + s.vmax * road.rho / (2 * s.tau * s.rho_max)
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         density = self.density
         rho = get_density_bump(self.n_cells, density, self.bump)
         road = PayneElement(
@@ -207,7 +207,7 @@ class PayneSystem(BaseSystem):
         flow = Interaction(
             'flow',
             roles={'target': 'road'},
-            params={'vmax': self.vmax, 'rho_max': self.rho_max, 'tau': self.tau},
+            constants={'vmax': self.vmax, 'rho_max': self.rho_max, 'tau': self.tau},
             laws=lambda s: [DynamicLaw(target=s.target.q, rate=-divergence([self._get_payne_flux(s)]))],
         )
         relaxation = SpeedAdaptationInteraction(
@@ -260,7 +260,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, it conserves the cars and keeps uniform flow at the
-# equilibrium speed, and its speed, density, and time are parameters of its interactions. The speed adaptation of
+# equilibrium speed, and its speed, density, and time are constants of its interactions. The speed adaptation of
 # its flow, the relaxation of `shared.general.dynamics` under the name of traffic, relaxes a speed towards a goal.
 
 
@@ -288,7 +288,7 @@ def test_relaxation_follows_the_exponential_approach() -> None:
     np.testing.assert_allclose(trajectory.get_values('stock.x'), 2.0 * (1 - np.exp(-trajectory.times / 0.5)), rtol=1e-5)
 
 
-def test_relaxation_reads_a_number_goal_as_its_parameter() -> None:
+def test_relaxation_reads_a_number_goal_as_its_constant() -> None:
     """Test that a sweep of the dotted path of a number goal changes the run, as `set_params` does."""
     for interaction_class in [RelaxationInteraction, *FIELD_CLASSES]:
         system = _stock(interaction_class('relax', target='stock', goal=2.0, time=1.0))
@@ -300,7 +300,7 @@ def test_relaxation_reads_a_number_goal_as_its_parameter() -> None:
         assert np.allclose(dotted[1], 2 * dotted[0], rtol=1e-6, atol=1e-12)
 
 
-def test_michaelis_menten_reads_a_number_vmax_as_its_parameter() -> None:
+def test_michaelis_menten_reads_a_number_vmax_as_its_constant() -> None:
     """Test that a sweep of the dotted path of a number `vmax` changes the run, as `set_params` does."""
     uptake = MichaelisMentenInteraction('uptake', target='cell', reactants={'x': 1}, vmax=1.0, km=10.0)
     system = System(elements=[CompartmentElement('cell', x=50.0)], interactions=[uptake])
@@ -334,7 +334,7 @@ np.testing.assert_allclose(
 uniform = PayneSystem(n_cells=50, bump=0.0).prepare().simulate(horizon=_horizon(0.5, 0.1))
 assert np.ptp(uniform.get_values('road.q')[-1]) < 1e-12
 
-# Check that the speed, density, and time are parameters of the interactions, set by nested name.
+# Check that the speed, density, and time are constants of the interactions, set by nested name.
 payne = PayneSystem(n_cells=20, tau=0.25).prepare().system_.get_params()
 assert (payne['flow__tau'], payne['flow__rho_max']) == (0.25, 1.0)
 
@@ -362,7 +362,7 @@ with expect_error(ValidationError, 'time'):
 
 # Check the general relaxation, which the speed adaptation of traffic is.
 test_relaxation_follows_the_exponential_approach()
-test_relaxation_reads_a_number_goal_as_its_parameter()
-test_michaelis_menten_reads_a_number_vmax_as_its_parameter()
+test_relaxation_reads_a_number_goal_as_its_constant()
+test_michaelis_menten_reads_a_number_vmax_as_its_constant()
 test_field_relaxations_are_the_general_one()
 test_relaxation_rejects_a_goal_that_is_no_function_or_number()

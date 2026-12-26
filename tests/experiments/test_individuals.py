@@ -33,8 +33,8 @@ def test_calibrate_individuals_fits_every_individual():
 
 
 @pytest.mark.slow
-def test_calibrate_individuals_passes_known_parameters_to_a_factory():
-    """Test that a factory of systems receives the known parameters of every individual."""
+def test_calibrate_individuals_passes_known_constants_to_a_factory():
+    """Test that a factory of systems receives the known constants of every individual."""
     data = {'a': {'population.x': (TIMES, 100 / (1 + 4 * np.exp(-0.5 * TIMES)))}}
     result = calibrate_individuals(_logistic_growth, data, {'r': (0.1, 2.0)}, known={'a': {'n': 20.0}})
     assert result.estimates.loc['a', 'r'] == pytest.approx(0.5, rel=1e-3)
@@ -43,12 +43,12 @@ def test_calibrate_individuals_passes_known_parameters_to_a_factory():
 @pytest.mark.parametrize(
     ('known', 'match'),
     [
-        ({'a': {'growth__r': 0.5}}, "parameter growth__r of the individual 'a' is both known and fitted"),
+        ({'a': {'growth__r': 0.5}}, "constant growth__r of the individual 'a' is both known and fitted"),
         ({'c': {'n': 1.0}}, 'no data'),
     ],
 )
-def test_calibrate_individuals_rejects_bad_known_parameters(known, match):
-    """Test that a known parameter that is also fitted, or of an individual without data, raises an error."""
+def test_calibrate_individuals_rejects_bad_known_constants(known, match):
+    """Test that a known constant that is also fitted, or of an individual without data, raises an error."""
     with pytest.raises(ValidationError, match=match):
         calibrate_individuals(
             _logistic_growth(),
@@ -82,5 +82,5 @@ def test_digital_twins_of_virtual_patients_recover_their_rates():
     result = calibrate_individuals(TumourSystem(start=START), data, QSP_BOUNDS, known=known, random_state=0)
     assert len(result.estimates) == 5
     for name, truth in truths.items():
-        for parameter, value in truth.items():
-            assert result.estimates.loc[name, parameter] == pytest.approx(value, rel=0.1)
+        for constant, value in truth.items():
+            assert result.estimates.loc[name, constant] == pytest.approx(value, rel=0.1)

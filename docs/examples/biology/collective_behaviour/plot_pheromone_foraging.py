@@ -45,7 +45,7 @@ class PheromoneElement(Element):
     It is a level that diffuses to the neighbouring cells and evaporates.
 
     The element holds the level. The system adds the diffusion `D laplacian(level)` and the evaporation
-    `-evaporation level` as interactions, which hold the parameters.
+    `-evaporation level` as interactions, which hold the constants.
 
     Args:
         label:
@@ -281,7 +281,7 @@ class PheromoneForagingSystem(BaseSystem):
             return False
         x, y = cast('tuple[int, int]', ant.location)
         food = self._get_food()
-        return bool(np.hypot(x - food[0], y - food[1]) > system.get_parameter('search.food_radius'))
+        return bool(np.hypot(x - food[0], y - food[1]) > system.get_constant('search.food_radius'))
 
     def _get_home_step(self, ant: AgentViewProtocol, system: SystemViewProtocol) -> object:
         """Return the cell one step straight toward the nest."""
@@ -305,8 +305,8 @@ class PheromoneForagingSystem(BaseSystem):
         distance = np.hypot(x - nest[0], y - nest[1])
         weights = np.asarray(
             [
-                (1.0 + system.get_parameter('attraction') * system.get_field(PHEROMONE, cell))
-                * np.exp(system.get_parameter('outward') * (np.hypot(cell[0] - nest[0], cell[1] - nest[1]) - distance))
+                (1.0 + system.get_constant('attraction') * system.get_field(PHEROMONE, cell))
+                * np.exp(system.get_constant('outward') * (np.hypot(cell[0] - nest[0], cell[1] - nest[1]) - distance))
                 for cell in cells
             ],
         )
@@ -325,7 +325,7 @@ class PheromoneForagingSystem(BaseSystem):
     def _get_deposit(ant: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> float:
         """Return the pheromone `deposit` of the marking that an ant leaves on its cell."""
         del cell
-        return float(system.get_parameter('deposit')) if isinstance(ant, AntView) else 0.0
+        return float(system.get_constant('deposit')) if isinstance(ant, AntView) else 0.0
 
     def _mark(self, ant: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Leave the pheromone of an ant that carries food on the ground of its cell."""
@@ -388,7 +388,7 @@ class PheromoneForagingSystem(BaseSystem):
                         Interaction(
                             'diffusion',
                             roles={'target': 'pheromone'},
-                            params={'D': self.D},
+                            constants={'D': self.D},
                             laws=lambda s: [
                                 DynamicLaw(
                                     target=s.target.level,
@@ -417,7 +417,7 @@ class PheromoneForagingSystem(BaseSystem):
                     'marking',
                     roles={'target': 'colony/ants', 'pheromone': 'ground/pheromone'},
                     laws=lambda s: [DynamicLaw(target=s.target, update=self._mark)],
-                    params={'deposit': self.deposit},
+                    constants={'deposit': self.deposit},
                 ),
                 MovementInteraction(
                     'search',
@@ -425,7 +425,7 @@ class PheromoneForagingSystem(BaseSystem):
                     step=self._get_search_step,
                     condition=self._searches,
                     schedule='member',
-                    params={'attraction': self.attraction, 'outward': self.outward, 'food_radius': self.food_radius},
+                    constants={'attraction': self.attraction, 'outward': self.outward, 'food_radius': self.food_radius},
                 ),
                 Interaction(
                     'carrying',

@@ -280,7 +280,7 @@ class ExchangeRatesSystem(BaseSystem):
         """Return the maps of the home price, the exchange rate, and the trade volumes, and the spending.
 
         There is one map of each at every stage, and the balanced start sets the prices of the exports and the imports
-        from the exchange rate `rate`. Every parameter lives on one map, and the map of the exchange rate reads the
+        from the exchange rate `rate`. Every constant lives on one map, and the map of the exchange rate reads the
         prices of the others as `s.<label>.<name>`. The spending has no laws and holds the import share, the demand, and
         the government spending that the observables read.
         """
@@ -288,19 +288,19 @@ class ExchangeRatesSystem(BaseSystem):
             Interaction(
                 'PH_adjustment',
                 roles={'target': 'home'},
-                params={'home_price': self.home_price, 'inflation': self.inflation},
+                constants={'home_price': self.home_price, 'inflation': self.inflation},
                 laws=lambda s: [DynamicLaw(target=s.target.PH, update=self._get_home_price(s))],
             ),
             Interaction(
                 'E_adjustment',
                 roles={'target': 'home'},
-                params={'floating': float(self.floating)},
+                constants={'floating': float(self.floating)},
                 laws=lambda s: [DynamicLaw(target=s.target.E, update=self._exchange_rate(s))],
             ),
             Interaction(
                 'X_adjustment',
                 roles={'target': 'home'},
-                params={
+                constants={
                     'exports': self.exports,
                     'export_price': self.home_price * rate,
                     'export_elasticity': self.export_elasticity,
@@ -310,7 +310,7 @@ class ExchangeRatesSystem(BaseSystem):
             Interaction(
                 'M_adjustment',
                 roles={'target': 'home'},
-                params={
+                constants={
                     'imports': self.imports,
                     'import_price': self.world_price / rate,
                     'import_elasticity': self.import_elasticity,
@@ -321,7 +321,7 @@ class ExchangeRatesSystem(BaseSystem):
             Interaction(
                 'spending',
                 roles={'target': 'home'},
-                params={
+                constants={
                     'import_share': self.imports / (self.demand + self.government + self.exports - self.imports),
                     'demand': self.demand,
                     'government': self.government,
@@ -330,7 +330,7 @@ class ExchangeRatesSystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rate = self.imports * self.world_price / (self.exports * self.home_price)
         home = TradingEconomyElement(
             'home',

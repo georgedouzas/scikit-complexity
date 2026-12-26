@@ -51,7 +51,7 @@ The objective reaches -7.0, so the total flow is 7, three on the direct road at 
 program follows these rules.
 
 - The constraints are Sage relations, `==`, `<=`, or `>=`, linear in the targets, each naming the value it bounds in
-  `target`. A coefficient of a target reads no state, and the other terms may read states, parameters, and the time. A
+  `target`. A coefficient of a target reads no state, and the other terms may read states, constants, and the time. A
   relation in one target is a bound of that target.
 - The objective is minimised, so a value to make as large as it can be, such as a flow or a growth, is minimised with
   its sign changed. It is linear in the targets or a sum of their absolute values. A list of objectives solves in
@@ -116,14 +116,14 @@ closure is tighter than the bound 4 of the routing, so it holds.
 ## Switches
 
 This section turns a part of a program on or off, such as a gene knock-out in a metabolic network. A switch is a
-parameter that a bound reads, such as `v <= 1000 * either(g1 > 0.5, g2 > 0.5)`. The capacity of the direct road acts as
+constant that a bound reads, such as `v <= 1000 * either(g1 > 0.5, g2 > 0.5)`. The capacity of the direct road acts as
 such a switch, and setting it to 0 between runs closes the road.
 
 ```python continuation
 system.set_params(routing__capacity=0.0).prepare().simulate(horizon=0.0).get_values('flows.objective_0')[0]
 ```
 
-The objective rises to -4.0, the flow of the detour alone. A knock-out sets the parameter to 0 in one of three ways.
+The objective rises to -4.0, the flow of the detour alone. A knock-out sets the constant to 0 in one of three ways.
 
 - At construction, such as `Routing('routing', capacity=0.0)`.
 - Between runs, with `set_params`, as above.
@@ -162,7 +162,7 @@ Both stores hold 7 after one unit of time and 14 after two, since the roads carr
   This is the direct approach. Its right side is only piecewise smooth, so fixed steps, such as `RungeKuttaSolver`,
   suit it better than an adaptive integrator.
 - Beside update laws, the system steps in discrete time, and each step solves the program first.
-- Alone, each frame solves the program from the current parameters.
+- Alone, each frame solves the program from the current constants.
 - In a nested system that steps beside a sibling with rate laws, the program solves at every synchronisation point of
   `CoSimulationSolver`, whatever the length of the interval, and the sibling reads its targets as held inputs. This is
   the static optimisation approach.
@@ -213,7 +213,7 @@ combinatorially, so the enumeration stops after `timeout` seconds with `Enumerat
 
 The metabolic systems of the gallery are built from the components above. A metabolic network is an element whose data
 are its reactions. It has one algebraic state per reaction, one adaptive switch per gene, and one lower and one upper
-bound parameter per reaction. In the smallest case, a cell takes up at most 10 units of a nutrient, grows on it, and
+bound constant per reaction. In the smallest case, a cell takes up at most 10 units of a nutrient, grows on it, and
 may leak it, and the program finds the fluxes of the largest growth.
 
 ```python
@@ -234,7 +234,7 @@ def balance(s):
 
 
 cell = Element('cell', values={'uptake': 0.0, 'growth': 0.0, 'leak': 0.0})
-metabolism = Interaction('metabolism', roles={'cell': 'cell'}, params={'supply': 10.0}, laws=balance)
+metabolism = Interaction('metabolism', roles={'cell': 'cell'}, constants={'supply': 10.0}, laws=balance)
 fluxes = System(elements=[cell], interactions=[metabolism]).prepare().simulate(horizon=0.0)
 [float(fluxes.get_values(f'cell.{name}')[-1]) for name in ('uptake', 'growth', 'leak')]
 ```

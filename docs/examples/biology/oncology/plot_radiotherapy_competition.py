@@ -43,7 +43,7 @@ class RadiationCompetitionElement(Element):
     and 0 otherwise, and `epsilon N` is the radiation that spills over to the normal tissue.
 
     The element holds the states and has no laws of its own. The interactions of `RadiotherapyCompetitionSystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -226,7 +226,7 @@ class RadiotherapyCompetitionSystem(BaseSystem):
             Interaction(
                 'normal_growth',
                 roles={'target': 'tissue'},
-                params={'r1': self.r1, 'b1': self.b1},
+                constants={'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [DynamicLaw(target=s.target.N, rate=s.r1 * s.target.N * (1 - s.b1 * s.target.N))],
             ),
             ReactionInteraction(
@@ -234,7 +234,7 @@ class RadiotherapyCompetitionSystem(BaseSystem):
                 target='tissue',
                 reactants={'N': 1},
                 modifiers={'A': 1},
-                params={'c1': self.c1},
+                constants={'c1': self.c1},
                 propensity=lambda s: s.c1 * s.target.N * s.target.A,
             ),
             ReactionInteraction(
@@ -246,7 +246,7 @@ class RadiotherapyCompetitionSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tissue'},
-                params={'r2': self.r2, 'b2': self.b2},
+                constants={'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r2 * s.target.A * (1 - s.b2 * s.target.A))],
             ),
             ReactionInteraction(
@@ -254,14 +254,14 @@ class RadiotherapyCompetitionSystem(BaseSystem):
                 target='tissue',
                 reactants={'A': 1},
                 modifiers={'N': 1},
-                params={'c2': self.c2},
+                constants={'c2': self.c2},
                 propensity=lambda s: s.c2 * s.target.N * s.target.A,
             ),
             ReactionInteraction(
                 'irradiation',
                 target='tissue',
                 reactants={'A': 1},
-                params={'a2': self.a2},
+                constants={'a2': self.a2},
                 propensity=lambda s: s.a2 * pulse_train(s.t, self.period, self.width) * s.target.A,
             ),
         ]

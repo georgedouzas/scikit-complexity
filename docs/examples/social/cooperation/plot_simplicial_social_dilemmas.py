@@ -93,7 +93,7 @@ class SimplicialDilemmaInteraction(Interaction):
     2-simplex is one hyperedge of three members, where a player plays each other member while the third looks on: game 2
     of `S2` and `T2` when the third member shares the player's strategy, and game 3 of `S3` and `T3` otherwise. The
     payoff of a player is the sum over the two links of every triangle around it divided by twice its number of
-    triangles, a parameter of the players.
+    triangles, a constant of the players.
 
     Args:
         label:
@@ -335,7 +335,7 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         return graph, triangles
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         graph, triangles = self._get_triangle_attachment(self.n_nodes, rng)
         filled = rng.random(len(triangles)) < self.simplices

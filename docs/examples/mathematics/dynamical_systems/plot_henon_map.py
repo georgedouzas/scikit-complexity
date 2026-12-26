@@ -6,7 +6,7 @@ folded on itself: the Hénon strange attractor, whose bands split into finer ban
 """
 
 # %%
-# The map iterates 3000 steps from the origin with the classic parameters `a = 1.4` and `b = 0.3`. The system logs `x`
+# The map iterates 3000 steps from the origin with the classic constants `a = 1.4` and `b = 0.3`. The system logs `x`
 # and `y` as time series. After the run, the whole orbit is logged once more as points in the plane, and the blueprint
 # puts that view of the attractor first, as the primary view.
 

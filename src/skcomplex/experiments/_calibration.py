@@ -1,4 +1,4 @@
-"""Fit the model parameters of a system to observed time series."""
+"""Fit the model constants of a system to observed time series."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -116,9 +116,9 @@ def _load_inference(module: str) -> ModuleType:
 
 @dataclass(frozen=True)
 class CalibrationResult:
-    """A result of `calibrate`, the fitted parameters and system, with measures of fit.
+    """A result of `calibrate`, the fitted constants and system, with measures of fit.
 
-    It holds the system with the fitted parameters, the estimates, and the scores of how well the runs match the data,
+    It holds the system with the fitted constants, the estimates, and the scores of how well the runs match the data,
     such as `r2`, the share of the variation of the data the fit explains. A method that samples the likely values also
     holds the samples, their weights, its own checks, and a band of simulated series around the data. It reports the
     fitted rates of an epidemic, the constants of a reaction, and the growth of a firm.
@@ -127,10 +127,10 @@ class CalibrationResult:
 
     Args:
         system:
-            The system with the fitted model parameters.
+            The system with the fitted model constants.
 
         estimates:
-            The fitted value of every parameter, the posterior median for the posterior methods.
+            The fitted value of every constant, the posterior median for the posterior methods.
 
         scores:
             The score of every metric of `scoring` by name, from the observed and the simulated values of all data
@@ -144,11 +144,11 @@ class CalibrationResult:
             The simulated values at the data times, by path.
 
         success:
-            Whether the method converged, such as the optimiser of a point fit, the split R-hat of every parameter of
+            Whether the method converged, such as the optimiser of a point fit, the split R-hat of every constant of
             MCMC, or a finite loss of variational calibration.
 
         samples:
-            The samples of every parameter of a posterior method, or `None` for a point fit.
+            The samples of every constant of a posterior method, or `None` for a point fit.
 
         weights:
             The normalised weights of the samples, or `None` for a point fit.
@@ -177,7 +177,7 @@ class CalibrationResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> trajectory = clone(system).set_params(growth__r=0.5).prepare().simulate(horizon=list(range(21)))
@@ -211,7 +211,7 @@ class CalibrationResult:
 class _CalibrationObjective:
     """Objective of a calibration, which every method searches or samples.
 
-    It builds the candidate system of a parameter vector, simulates it at the data times, and scores it by residuals,
+    It builds the candidate system of a constant vector, simulates it at the data times, and scores it by residuals,
     the Gaussian log-likelihood with an unknown variance, the log-probability of recorded draws, and the log prior. It
     also gives the summaries that ABC-SMC compares.
 
@@ -223,13 +223,13 @@ class _CalibrationObjective:
             The observed `(times, values)` by path, those the data compare.
 
         priors:
-            The prior of every parameter, a frozen SciPy distribution.
+            The prior of every constant, a frozen SciPy distribution.
 
         data:
             The data every candidate is prepared with, which drive it and give its start values, or `None` for none.
 
         seeds:
-            The seeds of the runs averaged per evaluation, fixed so the loss is smooth in the parameters.
+            The seeds of the runs averaged per evaluation, fixed so the loss is smooth in the constants.
 
         random_state:
             The seed of the recorded run that the event likelihood replays.
@@ -243,7 +243,7 @@ class _CalibrationObjective:
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the runs of an evaluation.
 
-    A candidate is a function of its parameter vector and its seed, so the values of a run are kept by both and a run
+    A candidate is a function of its constant vector and its seed, so the values of a run are kept by both and a run
     asked for again, such as the estimate that a local fit, its covariance, and its result each evaluate, or the same
     point that a finite difference gradient evaluates twice, is not built, compiled, and simulated again.
     """
@@ -273,7 +273,7 @@ class _CalibrationObjective:
 
     @property
     def names(self) -> list[str]:
-        """Names of the parameters, in the order of parameter vectors."""
+        """Names of the constants, in the order of constant vectors."""
         return list(self.priors)
 
     @property
@@ -302,7 +302,7 @@ class _CalibrationObjective:
         values: Sequence[float] | Array,
         random_state: int | np.random.Generator | None = None,
     ) -> BaseSystem:
-        """Return the candidate of a parameter vector and a seed, prepared with the data."""
+        """Return the candidate of a constant vector and a seed, prepared with the data."""
         system = build_system(self.source, dict(zip(self.names, map(float, values), strict=True)), random_state)
         return prepare_system(system, self.data)
 
@@ -318,7 +318,7 @@ class _CalibrationObjective:
     def _simulate_seeded(self, values: Sequence[float] | Array, seed: int) -> dict[str, Array]:
         """Return the values of one seeded run of a candidate at the data times.
 
-        The values are kept by the exact bits of the parameter vector and the seed, so a run asked for again is reused.
+        The values are kept by the exact bits of the constant vector and the seed, so a run asked for again is reused.
         The kept runs live outside the objective, in `KEPT_RUNS`, so an objective sent to a worker process carries none,
         and they go once the objective does.
         """
@@ -344,7 +344,7 @@ class _CalibrationObjective:
         }
 
     def _replay(self, values: Sequence[float] | Array) -> TrajectoryResult:
-        """Return the replay of the recorded draws under a parameter vector."""
+        """Return the replay of the recorded draws under a constant vector."""
         recorded = self.recorded
         if recorded is None:
             error_msg = 'The event likelihood needs a trajectory recorded with its draws.'
@@ -374,7 +374,7 @@ class _CalibrationObjective:
         return float(-0.5 * residuals.size * np.log(np.sum(residuals**2)))
 
     def get_event_log_likelihood(self, values: Sequence[float] | Array) -> float:
-        """Return the log-probability of the recorded draws replayed under parameters.
+        """Return the log-probability of the recorded draws replayed under constants.
 
         A replay whose draws do not match the recording, such as a group that grows otherwise, has probability 0.
         """
@@ -385,7 +385,7 @@ class _CalibrationObjective:
         return -np.inf if probability is None else float(probability)
 
     def get_loss(self, values: Sequence[float] | Array, loss: str) -> float:
-        """Return the loss of a parameter vector to minimise.
+        """Return the loss of a constant vector to minimise.
 
         It is half the sum of squares, the negative Gaussian log-likelihood, or the negative event log-likelihood.
         """
@@ -402,11 +402,11 @@ class _CalibrationObjective:
         return np.atleast_1d(np.asarray(self.summary(simulated), dtype=float))
 
     def _get_compiled(self, values: Sequence[float] | Array) -> tuple[Problem, Callable[..., object]]:
-        """Return the JAX problem of the candidate of a parameter vector, and its function.
+        """Return the JAX problem of the candidate of a constant vector, and its function.
 
         Args:
             values:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             compiled:
@@ -436,27 +436,27 @@ class _CalibrationObjective:
         return problem, backend.traced_
 
     def get_traced(self) -> Callable[..., Array]:
-        """Return the JAX function from a parameter vector to the simulated data values.
+        """Return the JAX function from a constant vector to the simulated data values.
 
         The values at the data times are concatenated.
 
         The function `predict(theta, key=None)` takes a JAX key when the system draws, which draws its uniform and
         normal values.
 
-        The system is compiled on JAX at the medians of the priors and at small steps of every parameter, and the
-        initial states and the parameter vector of its problem must be affine in the model parameters, as they are
-        when model parameters set values of components.
+        The system is compiled on JAX at the medians of the priors and at small steps of every constant, and the
+        initial states and the constant vector of its problem must be affine in the model constants, as they are
+        when model constants set values of components.
 
         Returns:
             predict:
-                The function from a parameter vector, and a JAX key for a system that draws, to the simulated values.
+                The function from a constant vector, and a JAX key for a system that draws, to the simulated values.
 
         Raises:
             MissingExtraError:
                 The extra `inference` is not installed.
 
             ValidationError:
-                The problem changes its structure or is not affine in a model parameter, or a path is not a state.
+                The problem changes its structure or is not affine in a model constant, or a path is not a state.
         """
         jnp = load_extra('jax.numpy', 'inference', 'calibrate')
         center = np.asarray([float(prior.median()) for prior in self.priors.values()])
@@ -470,19 +470,19 @@ class _CalibrationObjective:
                 shifted[index] += factor * step
                 other = self._get_compiled(shifted)[0]
                 if other.initial_state.size != problem.initial_state.size or (
-                    other.initial_parameters.size != problem.initial_parameters.size
+                    other.initial_constants.size != problem.initial_constants.size
                 ):
-                    error_msg = f'The model parameter {name} changes the structure of the system.'
+                    error_msg = f'The model constant {name} changes the structure of the system.'
                     raise ValidationError(error_msg)
-                changed = np.concatenate([other.initial_state - problem.initial_state, other.initial_parameters])
-                base = np.concatenate([np.zeros(problem.initial_state.size), problem.initial_parameters])
+                changed = np.concatenate([other.initial_state - problem.initial_state, other.initial_constants])
+                base = np.concatenate([np.zeros(problem.initial_state.size), problem.initial_constants])
                 slopes.append((changed - base) / (factor * step))
             if not np.allclose(slopes[0], slopes[1], rtol=1e-6, atol=1e-9):
                 error_msg = f'Differentiable runs need values of components that are affine in {name}.'
                 raise ValidationError(error_msg)
             columns.append(slopes[0])
         jacobian = np.stack(columns, axis=1)
-        start = np.concatenate([problem.initial_state, problem.initial_parameters])
+        start = np.concatenate([problem.initial_state, problem.initial_constants])
         size = problem.initial_state.size
         times = np.unique(np.concatenate([times for times, _ in self.series.values()]))
         run = JaxBackend.unroll(function, problem.form, times, throw=False, draws=problem.draws)
@@ -555,17 +555,17 @@ class _CalibrationObjective:
 
 
 def _check_priors(bounds: Bounds) -> dict[str, stats.rv_continuous]:
-    """Return the prior of every parameter from its bounds.
+    """Return the prior of every constant from its bounds.
 
     A pair `(low, high)` is the uniform prior on it, and a SciPy distribution is the prior itself.
 
     Args:
         bounds:
-            The pair or the SciPy distribution of every parameter by name.
+            The pair or the SciPy distribution of every constant by name.
 
     Returns:
         priors:
-            The SciPy distribution of every parameter by name.
+            The SciPy distribution of every constant by name.
 
     Raises:
         ValidationError:
@@ -603,7 +603,7 @@ def _check_settings(method: str, loss: str, data: object, bounds: Bounds, replic
     dotted = sorted(name for name in bounds if '.' in name)
     if dotted:
         error_msg = (
-            f'Calibration fits parameters of the system, which `set_params` takes, not the dotted paths '
+            f'Calibration fits params of the system, which `set_params` takes, not the dotted paths '
             f'{", ".join(dotted)}.'
         )
         raise ValidationError(error_msg)
@@ -664,7 +664,7 @@ def _get_observations(
 def _fit_local(objective: _CalibrationObjective, loss: str, start: Array) -> tuple[Array, bool]:
     """Return the local SciPy fit of a loss from a start, and whether it converged.
 
-    The optimiser works in units of the box, from 0 at its lower bound to 1 at its upper one, so parameters of very
+    The optimiser works in units of the box, from 0 at its lower bound to 1 at its upper one, so constants of very
     different sizes, such as a rate of `1e-10` and one of `0.1`, take steps of the same size.
     """
     low, high = objective.box
@@ -726,7 +726,7 @@ def _numpyro_prior(name: str, prior: stats.rv_continuous) -> object:
 
     Args:
         name:
-            The name of the parameter.
+            The name of the constant.
 
         prior:
             The SciPy distribution of its prior.
@@ -843,9 +843,9 @@ def _fit_abc(
     runs = copy.copy(objective)
     runs.executor = 'serial'
 
-    def model(parameters: Mapping[str, float]) -> dict[str, float]:
+    def model(constants: Mapping[str, float]) -> dict[str, float]:
         seed = int((np.random.default_rng() if parallel else rng).integers(SEED_LIMIT))
-        summaries = runs.get_summaries(runs.simulate([parameters[name] for name in names], [seed]))
+        summaries = runs.get_summaries(runs.simulate([constants[name] for name in names], [seed]))
         return {f's{index}': float(value) for index, value in enumerate(summaries)}
 
     observed = objective.get_summaries({path: values for path, (_, values) in objective.series.items()})
@@ -898,7 +898,7 @@ def _fit_mcmc(
 
     A deterministic differentiable system with the Gaussian likelihood runs NUTS on its JAX run. Every other system runs
     the affine invariant ensemble sampler, with the log-likelihood evaluated on the host, and at least two walkers per
-    parameter and two more. The host returns the log-likelihood in single precision, since XLA may run the callback on a
+    constant and two more. The host returns the log-likelihood in single precision, since XLA may run the callback on a
     thread of its own, where the double precision that `jax.enable_x64` sets for the calling thread does not hold.
     """
     jax, jnp = _load_inference('jax'), _load_inference('jax.numpy')
@@ -956,7 +956,7 @@ def _fit_variational(
 
     The fit goes through the JAX run of the system.
 
-    The guide is a multivariate normal on the unconstrained parameters, fitted by Adam. The model adds the negative
+    The guide is a multivariate normal on the unconstrained constants, fitted by Adam. The model adds the negative
     loss, the Gaussian log-likelihood or the negative sum of squares, so the ELBO is the expected loss plus the
     divergence from the prior. A system that draws runs with a fresh JAX key at every step of the fit, so the ELBO also
     averages over the draws.
@@ -1080,9 +1080,9 @@ def calibrate(
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> CalibrationResult:
-    """Return the fit of the model parameters of a system to observed time series.
+    """Return the fit of the model constants of a system to observed time series.
 
-    It searches the parameters within `bounds` for the run that best matches `data`, observed series such as the times
+    It searches the constants within `bounds` for the run that best matches `data`, observed series such as the times
     and values of `'population.x'`, and returns a copy of the system with them. Every candidate is prepared with the
     data, so forcing in the data drives it and start values start it, runs through the data times, and is scored on the
     variables the data compare. A random system averages `replicates` runs with fixed seeds. A point method returns one
@@ -1095,16 +1095,16 @@ def calibrate(
 
     Args:
         system:
-            The system, whose clones take the parameters through `set_params`, or a factory of systems, such as
+            The system, whose clones take the params through `set_params`, or a factory of systems, such as
             a system class, which takes them as keyword arguments.
 
         data:
             The observations and forcing, any input `as_dataset` takes, such as a mapping from state or observable
             path to its observed `(times, values)`, or a trajectory recorded with its draws for the loss `'events'`.
-            States and observables over time compare, parameters drive, and `bindings` of the system change the roles.
+            States and observables over time compare, constants drive, and `bindings` of the system change the roles.
 
         bounds:
-            A mapping from a parameter of the system, such as `r` or the nested `growth__r`, to its `(low, high)` bounds
+            A mapping from a param of the system, such as `r` or the nested `growth__r`, to its `(low, high)` bounds
             or its SciPy prior. A pair reads as a uniform prior, and a point fit searches the pair or the central
             99.9% of the prior.
 
@@ -1122,7 +1122,7 @@ def calibrate(
 
         method_params:
             The settings of the method, or `None` for its defaults. `'local'` takes `initial`, the starting values of
-            the parameters, `None` for the medians of their priors. `'global'` takes `n_trials`, 200 by default.
+            the constants, `None` for the medians of their priors. `'global'` takes `n_trials`, 200 by default.
             `'abc_smc'` takes `n_samples`, the size of a population, 1000 by default, `max_simulations`, 20000 by
             default, and `summary`, the function from simulated or observed series by path to the summary statistics
             it compares, `None` for the concatenated series. `'mcmc'` takes `n_samples` per chain, 1000 by default,
@@ -1172,7 +1172,7 @@ def calibrate(
 
     See Also:
         calibrate_individuals: Fits each individual to its own data.
-        identifiability: Tells which parameters the data determine.
+        identifiability: Tells which constants the data determine.
         posterior_coverage: Checks the intervals of a method that samples.
 
     Examples:
@@ -1182,7 +1182,7 @@ def calibrate(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> trajectory = clone(system).set_params(growth__r=0.5).prepare().simulate(horizon=list(range(21)))

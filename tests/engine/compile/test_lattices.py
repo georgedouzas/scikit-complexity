@@ -311,7 +311,7 @@ def test_checkerboard_rejected_where_it_does_not_apply(space):
 def test_triangular_forest_fire_streams_hexagonal_cells(tmp_path):
     """Test that a triangular forest fire logs one colored cell per site at its position at every logged step."""
     trajectory = _forest_fire().prepare().simulate(horizon=np.arange(2.0))
-    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], trajectory.problem)
     recording = Recording()
     (SiteVisual(path=trajectory.problem.elements[0].path, recording=recording).prepare(trajectory.problem).apply(frame))
     ((path, points, _),) = recording.entries
@@ -329,7 +329,7 @@ def test_triangular_forest_fire_streams_hexagonal_cells(tmp_path):
 def test_graph_lattices_stream_nodes_and_static_edges():
     """Test that a lattice group on a graph logs its edges once and its nodes at every frame."""
     trajectory = _ising(graph=nx.cycle_graph(8), random_state=0).prepare().simulate(horizon=np.arange(2.0))
-    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], trajectory.problem)
     recording = Recording()
     visual = SiteVisual(low=-1, high=1, path=trajectory.problem.elements[0].path, recording=recording)
     visual.prepare(trajectory.problem)
@@ -418,7 +418,7 @@ def test_update_with_a_neighborhood_lowers_to_the_kernel_of_a_local_rule():
 
 
 class CarryInteraction(Interaction):
-    """Interaction whose local rule sets every site to the weight of its left neighbour, a parameter per member."""
+    """Interaction whose local rule sets every site to the weight of its left neighbour, a constant per member."""
 
     _law_classes = (UpdateTerm,)
 
@@ -451,8 +451,8 @@ class CarryInteraction(Interaction):
         return values[3]
 
 
-def test_local_rule_reads_a_parameter_per_member_of_its_interaction_at_the_neighbours():
-    """Test that a function rule receives a parameter per member of its interaction at every neighbour."""
+def test_local_rule_reads_a_constant_per_member_of_its_interaction_at_the_neighbours():
+    """Test that a function rule receives a constant per member of its interaction at every neighbour."""
     weight = np.arange(5.0)
     ring = Element('ring', values={'x': 0.0}, space=LatticeSpace(5))
     system = System(elements=[ring], interactions=[CarryInteraction('carry', weight=weight)])

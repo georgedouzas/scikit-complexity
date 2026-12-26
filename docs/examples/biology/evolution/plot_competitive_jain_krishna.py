@@ -146,7 +146,7 @@ class CompetitiveSelectionInteraction(Interaction):
         weakest = np.flatnonzero(populations <= populations.min() + 1e-12)
         k = int(system.random_state.choice(weakest))
         drawn = system.random_state.uniform(-1, 1, (2, size)) * (
-            system.random_state.random((2, size)) < system.get_parameter('p')
+            system.random_state.random((2, size)) < system.get_constant('p')
         )
         matrix[k, :], matrix[:, k] = drawn[0], drawn[1]
         matrix[k, k] = -system.random_state.random()

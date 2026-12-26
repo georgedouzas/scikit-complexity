@@ -200,16 +200,16 @@ class RegionSamplingInteraction(Interaction):
             The name of the state that holds the label of a site.
 
         contact:
-            The function `contact(first, second, **parameters)` of two arrays of labels, which broadcast, and the
-            parameters of the system that it names, which returns the cost `c` per unit of boundary between regions of
+            The function `contact(first, second, **constants)` of two arrays of labels, which broadcast, and the
+            constants of the system that it names, which returns the cost `c` per unit of boundary between regions of
             the labels, symmetric in the labels.
 
         volume:
-            The function `volume(labels, **parameters)` of an array of labels, which returns the strength `a_l` and the
+            The function `volume(labels, **constants)` of an array of labels, which returns the strength `a_l` and the
             target `A_l` of the volume constraint of every label, or `None` for no volume constraint.
 
         surface:
-            The function `surface(labels, **parameters)` of an array of labels, which returns the strength `b_l` and
+            The function `surface(labels, **constants)` of an array of labels, which returns the strength `b_l` and
             the target `B_l` of the surface constraint of every label, or `None` for no surface constraint.
 
         hits:
@@ -268,15 +268,15 @@ class RegionSamplingInteraction(Interaction):
 
     def _get_intensity(self, namespace: SimpleNamespace) -> object:
         """Return the intensity of the acceptance before cooling."""
-        return self._get_parameter_symbol('intensity', namespace)
+        return self._get_constant_symbol('intensity', namespace)
 
-    def _get_keywords(self, function: Callable[..., object], parameters: Mapping[str, object]) -> dict[str, object]:
-        """Return the parameters that a function names."""
+    def _get_keywords(self, function: Callable[..., object], constants: Mapping[str, object]) -> dict[str, object]:
+        """Return the constants that a function names."""
         try:
             names = inspect.signature(function).parameters
         except (TypeError, ValueError):
             return {}
-        return {name: value for name, value in parameters.items() if name in names}
+        return {name: value for name, value in constants.items() if name in names}
 
     def _check(self) -> None:
         """Raise an error for a sampling it cannot run.
@@ -311,7 +311,7 @@ class RegionSamplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target and the parameters.
+                The namespace of the target and the constants.
         """
         super()._prepare(context)
         target = getattr(self._get_member(context, 'target'), self.state)
@@ -391,7 +391,7 @@ class RegionSamplingInteraction(Interaction):
         self,
         function: Callable[..., object] | None,
         labels: Indices,
-        parameters: Mapping[str, object],
+        constants: Mapping[str, object],
     ) -> tuple[Array, Array]:
         """Return the strength and the target of a constraint of every label.
 
@@ -399,7 +399,7 @@ class RegionSamplingInteraction(Interaction):
         """
         if function is None:
             return np.zeros(labels.size), np.zeros(labels.size)
-        constraint = np.asarray(function(labels, **self._get_keywords(function, parameters)), dtype=object)
+        constraint = np.asarray(function(labels, **self._get_keywords(function, constants)), dtype=object)
         strengths = np.asarray(np.broadcast_to(np.asarray(constraint[0], dtype=np.float64), labels.shape), dtype=float)
         targets = np.asarray(np.broadcast_to(np.asarray(constraint[1], dtype=np.float64), labels.shape), dtype=float)
         return strengths, targets
@@ -411,7 +411,7 @@ class RegionSamplingInteraction(Interaction):
         random: np.random.Generator,
         time: float,
         space: BaseSpace,
-        **parameters: object,
+        **constants: object,
     ) -> Array:
         """Return a state of labels after one sweep of label copies.
 
@@ -425,17 +425,17 @@ class RegionSamplingInteraction(Interaction):
         if labels.size and labels.min() < 0:
             error_msg = f'The region score of sampling {self.label!r} reads labels from 0, but got {labels.min()}.'
             raise ValidationError(error_msg)
-        intensity = float(SR(self._get_intensity(SimpleNamespace(**parameters))))
+        intensity = float(SR(self._get_intensity(SimpleNamespace(**constants))))
         if self.cooling is not None:
             intensity /= float(SR(self.cooling(time)))
         neighbors, counts, weights, sizes = self._get_contacts(space, self.neighborhood)
         ids = np.arange(int(labels.max(initial=-1)) + 1)
-        contact = self.contact(ids[:, None], ids[None, :], **self._get_keywords(self.contact, parameters))
+        contact = self.contact(ids[:, None], ids[None, :], **self._get_keywords(self.contact, constants))
         contact = np.ascontiguousarray(np.broadcast_to(np.asarray(contact, dtype=float), (ids.size, ids.size)))
         constraints = np.stack(
             [
-                *self._get_constraint(self.volume, ids, parameters),
-                *self._get_constraint(self.surface, ids, parameters),
+                *self._get_constraint(self.volume, ids, constants),
+                *self._get_constraint(self.surface, ids, constants),
             ],
         )
         foreign = (weights * (labels[neighbors] != labels[:, None])).sum(axis=1)
@@ -552,7 +552,7 @@ class CellAdhesionInteraction(RegionSamplingInteraction):
 
     def _get_intensity(self, namespace: SimpleNamespace) -> object:
         """Return the intensity of the acceptance, one over the temperature."""
-        return 1 / SR(self._get_parameter_symbol('temperature', namespace))
+        return 1 / SR(self._get_constant_symbol('temperature', namespace))
 
     def _get_contact(self, first: Indices, second: Indices) -> Array:
         """Return the adhesion energy per unit contact between the cells of two arrays.
@@ -983,10 +983,10 @@ _SIDE = 12
 _TARGET = 30.0
 
 
-def _series(lattice, until, **parameters):
+def _series(lattice, until, **constants):
     """Return the trajectory of a cellular Potts tissue on a lattice."""
     return (
-        CellularPottsSystem(shape=_SHAPE, geometry=lattice, **parameters, random_state=0)
+        CellularPottsSystem(shape=_SHAPE, geometry=lattice, **constants, random_state=0)
         .prepare()
         .simulate(horizon=until)
     )
@@ -1088,9 +1088,9 @@ assert abs(sum(area for _, area in tiling.nodes(data='volume')) - _SHAPE[0] * _S
 assert abs(np.mean([weight for *_, weight in tiling.edges(data='weight')]) - 1.0) < 1e-12
 assert 5.5 < 2 * tiling.number_of_edges() / tiling.number_of_nodes() < 6.5
 
-for parameters, match in (({'geometry': 'hexagonal'}, 'lattice'), ({'shape': (31, 32)}, 'multiple of the cell_shape')):
+for constants, match in (({'geometry': 'hexagonal'}, 'lattice'), ({'shape': (31, 32)}, 'multiple of the cell_shape')):
     with expect_error(ValidationError, match):
-        CellularPottsSystem(**{'shape': _SHAPE, **parameters}).prepare()
+        CellularPottsSystem(**{'shape': _SHAPE, **constants}).prepare()
 
 for arguments, match in (
     ({'kinds': (0, 1), 'adhesion': ((1.0, 2.0), (3.0, 1.0))}, 'symmetric matrix'),

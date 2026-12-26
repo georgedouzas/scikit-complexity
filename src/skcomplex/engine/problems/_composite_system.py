@@ -163,7 +163,7 @@ class CompositeSystem(BaseComponent[BaseSpace]):
                     element = self._find_element(path)
                     if element is None:
                         continue
-                    states = element.get_states() or self._get_parameter_states(element)
+                    states = element.get_states() or self._get_constant_states(element)
                     read = {name: states[name] for name in needs['states'] if name in states} or states
                     for name, declaration in read.items():
                         domain = declaration['domain_tag']
@@ -177,10 +177,10 @@ class CompositeSystem(BaseComponent[BaseSpace]):
                         raise RoleElementError(error_msg)
 
     @staticmethod
-    def _get_parameter_states(element: BaseElement) -> dict[str, Declaration]:
-        """Return the declarations of the parameters of an element, by name."""
+    def _get_constant_states(element: BaseElement) -> dict[str, Declaration]:
+        """Return the declarations of the constants of an element, by name."""
         declarations = element.get_declarations()
-        return {name: fields for name, fields in declarations.items() if fields['kind'] == 'parameter'}
+        return {name: fields for name, fields in declarations.items() if fields['kind'] == 'constant'}
 
     @staticmethod
     def _join_tag(name: str, components: Mapping[str, BaseComponent], joining: frozenset[str]) -> frozenset[str]:

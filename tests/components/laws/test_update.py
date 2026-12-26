@@ -55,7 +55,7 @@ def test_update_gives_its_value_and_targets_a_topology_request():
     assert law._get_targets() == ('rewire',)
 
 
-def test_adaptive_parameter_changes_only_when_the_policy_fires():
+def test_adaptive_constant_changes_only_when_the_policy_fires():
     """Test that the adaptive rate changes only at steps where prices exceed the target, and starts from its value."""
     trajectory = _run('economy', {'price': 1.0, 'rate': 0.03}, _policy, 4)
     rates, prices = trajectory.get_values('economy.rate'), trajectory.get_values('economy.price')
@@ -88,8 +88,8 @@ class PumpElement(Element):
         self.u = u
 
 
-def test_adaptive_parameters_compile_with_their_bounds():
-    """Test that compiling keeps the bounded adaptive parameters, the controls, and leaves the form an ODE."""
+def test_adaptive_constants_compile_with_their_bounds():
+    """Test that compiling keeps the bounded adaptive constants, the controls, and leaves the form an ODE."""
 
     def laws(s):
         """Return the filling of the tank and a cost of the control."""
@@ -101,8 +101,8 @@ def test_adaptive_parameters_compile_with_their_bounds():
     rule = Interaction('fill', roles={'target': 'pump'}, laws=laws)
     problem = System(elements=[PumpElement('pump')], interactions=[rule]).prepare()._problem
     assert problem.form.name == 'ODE'
-    assert set(problem.adaptive_parameters) == {'pump.u'}
-    assert problem.adaptive_parameters['pump.u'].bounds == (0.0, 1.0)
+    assert set(problem.adaptive_constants) == {'pump.u'}
+    assert problem.adaptive_constants['pump.u'].bounds == (0.0, 1.0)
 
 
 def _counters(laws, initial, until=1):

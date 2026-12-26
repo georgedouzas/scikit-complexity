@@ -404,7 +404,7 @@ class HeatedRoomSystem(BaseSystem):
         self.surface_conductance = surface_conductance
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         upper, lower = self.setting + self.band / 2, self.setting - self.band / 2
         return System(
             self.label,

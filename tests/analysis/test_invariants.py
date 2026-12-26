@@ -57,7 +57,12 @@ def _kepler_motion(s: SimpleNamespace) -> list[BaseTerm]:
 def _two_body_orbit() -> System:
     """Return a light planet on a circular orbit around a heavy star, the Kepler problem of their separation."""
     planet = Element('planet', values={'x': 10.0, 'y': 0.0, 'px': 0.0, 'py': 10.0})
-    gravity = Interaction('gravity', roles={'target': 'planet'}, params={'G': 1.0, 'mass': 1000.0}, laws=_kepler_motion)
+    gravity = Interaction(
+        'gravity',
+        roles={'target': 'planet'},
+        constants={'G': 1.0, 'mass': 1000.0},
+        laws=_kepler_motion,
+    )
     return System(elements=[planet], interactions=[gravity])
 
 

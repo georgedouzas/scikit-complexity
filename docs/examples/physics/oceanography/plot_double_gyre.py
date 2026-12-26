@@ -241,7 +241,7 @@ class DoubleGyreSystem(BaseSystem):
         self.tau0 = tau0
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
@@ -280,7 +280,7 @@ class DoubleGyreSystem(BaseSystem):
             state='zeta',
             drift=self._get_velocity,
             source=self._get_beta_drift,
-            params={'Rd': self.Rd, 'beta': self.beta},
+            constants={'Rd': self.Rd, 'beta': self.beta},
         )
         wind = WindStressInteraction(
             'wind',
@@ -359,7 +359,7 @@ transform = scipy.fft.dstn
 scipy.fft.dstn = lambda *args, **kwargs: solves.append(1) or transform(*args, **kwargs)
 try:
     problem = DoubleGyreSystem(n_sites=16, backend=NumpyBackend()).prepare().system_._problem
-    problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    problem.drift(0.0, problem.initial_state, problem.initial_constants)
 finally:
     scipy.fft.dstn = transform
 assert len(solves) == 1
@@ -367,6 +367,6 @@ assert len(solves) == 1
 built = DoubleGyreSystem(n_sites=4, backend=NumpyBackend()).prepare().system_
 curl = np.arange(16.0)
 problem = built.set_params(wind__curl=curl).prepare()._problem
-rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 entry = problem.states.get_entry('basin.zeta')
 np.testing.assert_allclose(rates[entry.start : entry.start + 16], curl, atol=1e-12)

@@ -182,7 +182,7 @@ class MitigationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the population and the forest, the time `t`, and the parameters.
+                The namespace of the population and the forest, the time `t`, and the constants.
         """
         super()._prepare(context)
         people, forest, t = context.target, context.forest, context.t

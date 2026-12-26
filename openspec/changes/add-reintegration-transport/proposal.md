@@ -3,7 +3,7 @@
 Flow-Lenia makes Lenia conserve mass: the growth of Lenia becomes an affinity whose gradient moves matter, and the
 matter moves by reintegration tracking, a semi-Lagrangian scheme that sends the mass of every cell to a square around
 its target and sums what lands in each cell (2212.07906). Because mass is conserved, almost every pattern stays
-localised, and because the parameters of the rule can travel with the matter, creatures with different rules meet and
+localised, and because the constants of the rule can travel with the matter, creatures with different rules meet and
 compete in one world, a step towards open-ended evolution. The core convolves fields, reads them at shifted positions,
 and has `advection` and `divergence` terms of rate laws, but no update that moves a field along a flow while it
 conserves its total exactly. Conservative transport of this kind is used beyond artificial life, in the advection of
@@ -16,7 +16,7 @@ tracers in oceans and atmospheres and in the transport of densities of cells and
   `dt` times the flow, with the share of each target cell given by the overlap of the square with the cell. The total
   of the field is conserved on periodic lattices and at fixed edges.
 - The mass-weighted mean of a field carried with the matter is the ratio of two reintegrations, which the guide shows,
-  so parameters travel with the mass with no second operator.
+  so constants travel with the mass with no second operator.
 - The JAX, NumPy, and Numba backends lower the operator as a gather over a fixed window of offsets, so a Flow-Lenia run
   is differentiable on JAX.
 - New gallery system `FlowLeniaSystem` in `docs/examples/computer_science/automata`, used as

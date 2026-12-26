@@ -29,7 +29,7 @@ def _gbm_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _gbm(*, price: float = 1.0, mu: float = 0.05, sigma: float = 0.2, backend: BaseBackend | str = 'auto') -> System:
     """Return the price `s.price` of an asset that follows geometric Brownian motion."""
-    gbm = Interaction('gbm', roles={'target': 's'}, params={'mu': mu, 'sigma': sigma}, laws=_gbm_laws)
+    gbm = Interaction('gbm', roles={'target': 's'}, constants={'mu': mu, 'sigma': sigma}, laws=_gbm_laws)
     return System(elements=[Element('s', values={'price': price})], interactions=[gbm], backend=backend)
 
 
@@ -69,7 +69,7 @@ def test_euler_maruyama_without_noise_matches_ode():
     problem = _gbm(price=1.0, mu=1.0, sigma=0.0).prepare()._problem
     stepper = SDESolver(dt=1e-4)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_constants, 1.0)).state_
     assert state[0] == pytest.approx(np.e, rel=1e-3)
 
 
@@ -88,7 +88,7 @@ def test_euler_maruyama_same_seed_on_both_backends():
         rng = np.random.default_rng(0)
         stepper = SDESolver(dt=0.1)
         stepper.prepare(dataclasses.replace(problem, random_state=rng))
-        states.append(stepper.apply(Step(0.1, problem.initial_state, problem.initial_parameters, 0.4)).state_)
+        states.append(stepper.apply(Step(0.1, problem.initial_state, problem.initial_constants, 0.4)).state_)
         three_steps = np.random.default_rng(0)
         for _ in range(3):
             three_steps.normal(0.0, 0.1, size=1)

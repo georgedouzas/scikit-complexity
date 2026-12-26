@@ -77,7 +77,7 @@ class LogicalRegulationInteraction(Interaction):
 
     It steps one level at a time towards the focal level its regulators set.
 
-    In the formalism of Thomas, every regulator acts when its level reaches its threshold. The logical parameters map
+    In the formalism of Thomas, every regulator acts when its level reaches its threshold. The logical constants map
     every combination of acting regulators, a tuple of truth values in the order of the regulators, to the focal level
     of the target. The target rises or falls by one level towards its focal level at the unit rate, so the transitions
     of all variables are asynchronous random events.
@@ -95,7 +95,7 @@ class LogicalRegulationInteraction(Interaction):
         thresholds:
             The level at which every regulator acts, in the order of the regulators.
 
-        parameters:
+        constants:
             The focal level of the target for every combination of acting regulators.
     """
 
@@ -106,20 +106,20 @@ class LogicalRegulationInteraction(Interaction):
         target: Role,
         regulators: tuple[Role, ...] = (),
         thresholds: Sequence[int] = (),
-        parameters: Mapping[tuple[bool, ...], int] | None = None,
+        constants: Mapping[tuple[bool, ...], int] | None = None,
     ) -> None:
         super().__init__(label)
         self.target = target
         self.regulators = regulators
         self.thresholds = thresholds
-        self.parameters = parameters
+        self.constants = constants
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the steps of the target up and down towards its focal level.
 
         Args:
             context:
-                The namespace of the bound elements, the time `t`, and the parameters.
+                The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -133,9 +133,9 @@ class LogicalRegulationInteraction(Interaction):
     def _get_focal(self, regulators: Sequence[SimpleNamespace]) -> Expression:
         """Return the focal level of the target.
 
-        It is the logical parameter of the regulators that act.
+        It is the logical constant of the regulators that act.
         """
-        parameters = self.parameters or {}
+        constants = self.constants or {}
         focal: Expression = SR(0)
         for acting in product((False, True), repeat=len(regulators)):
             indicator: Expression = SR(1)
@@ -143,7 +143,7 @@ class LogicalRegulationInteraction(Interaction):
                 indicator *= (
                     where(regulator.level >= threshold, 1, 0) if active else where(regulator.level < threshold, 1, 0)
                 )
-            focal += parameters.get(acting, 0) * indicator
+            focal += constants.get(acting, 0) * indicator
         return focal
 
 
@@ -153,7 +153,7 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
     Its variables step asynchronously towards focal levels.
 
     Every variable takes discrete levels, and each of its regulators acts once its level reaches a threshold. The
-    logical parameters give the focal level of the variable for every combination of acting regulators, and the variable
+    logical constants give the focal level of the variable for every combination of acting regulators, and the variable
     rises or falls one level at a time towards it, each step a random event, so the dynamics explores the asynchronous
     state transition graph. The default is the negative circuit of a three-level `x` that activates `y` at its second
     threshold and a Boolean `y` that represses `x`, whose state graph is a cycle, a sustained oscillation. A positive
@@ -161,7 +161,7 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
 
     Args:
         regulations:
-            For every variable, its regulators, their thresholds, and the logical parameters of its focal level, or
+            For every variable, its regulators, their thresholds, and the logical constants of its focal level, or
             `None` for the negative circuit.
 
         levels:
@@ -256,9 +256,9 @@ class GeneralizedLogicalNetworkSystem(BaseSystem):
                     target=name,
                     regulators=tuple(regulators),
                     thresholds=tuple(thresholds),
-                    parameters=dict(parameters),
+                    constants=dict(constants),
                 )
-                for name, (regulators, thresholds, parameters) in network.items()
+                for name, (regulators, thresholds, constants) in network.items()
             ],
         )
 
@@ -342,12 +342,12 @@ def test_nonnegative_lists_its_value_and_its_members() -> None:
 
 
 def test_nonnegative_value_is_a_state_when_a_law_changes_it() -> None:
-    """Test that the value `x` is a state under a decay and a parameter without laws."""
+    """Test that the value `x` is a state under a decay and a constant without laws."""
     decay = ReactionInteraction('decay', reactants={('S', 'x'): 1}, k=1.0)
     changed = System(elements=[NonnegativeElement('S', x=1.0)], interactions=[decay]).prepare()
     kept = System(elements=[NonnegativeElement('S', x=1.0)]).prepare()
     assert changed.states_ == ('S.x',)
-    assert kept.parameters_ == ('S.x',)
+    assert kept.constants_ == ('S.x',)
 
 
 def test_nonnegative_rejects_a_negative_value() -> None:

@@ -258,14 +258,14 @@ class SIRSystem(BaseSystem):
     @staticmethod
     def _get_step(agent: AgentViewProtocol, destination: object, system: SystemViewProtocol) -> float:
         """Return the probability `m` of the travel that a traveller moves to a neighbouring node."""
-        return float(cast(float, system.get_parameter('m'))) if isinstance(agent, TravellerView) else 0.0
+        return float(cast(float, system.get_constant('m'))) if isinstance(agent, TravellerView) else 0.0
 
     @staticmethod
     def _infect(traveller: TravellerView, system: SystemViewProtocol) -> None:
         """Let an infected traveller infect every susceptible traveller of its node, with the probability `tau`."""
         if not traveller.alive or float(traveller.health) != INFECTED:
             return
-        tau = float(cast(float, system.get_parameter('tau')))
+        tau = float(cast(float, system.get_constant('tau')))
         infected = [
             other
             for other in cast(list[TravellerView], traveller.get_agents_here(traveller.group))
@@ -285,14 +285,14 @@ class SIRSystem(BaseSystem):
         record = system.storage.get(f'recovery.{traveller.id}')
         held = record[1] + 1 if isinstance(record, tuple) and record[0] == value else 0
         system.storage[f'recovery.{traveller.id}'] = (value, held)
-        days = float(cast(float, system.get_parameter('days')))
+        days = float(cast(float, system.get_constant('days')))
         if value == INFECTED and held + 1 >= math.floor(days) + 1:
             traveller.health = RECOVERED
 
     def _get_travellers(self, settings: Mapping[str, object]) -> System:
         """Return the system of the travellers in the cities at the nodes of a network.
 
-        The rules read `tau`, `days`, and `m` as parameters of the infection, the recovery, and the travel.
+        The rules read `tau`, `days`, and `m` as constants of the infection, the recovery, and the travel.
         """
         rng = check_random_state(self.random_state)
         graph = settings['graph']
@@ -314,16 +314,21 @@ class SIRSystem(BaseSystem):
         infection = Interaction(
             'infection',
             roles={'target': 'travellers'},
-            params={'tau': settings['tau']},
+            constants={'tau': settings['tau']},
             laws=lambda s: [DynamicLaw(target=s.target, update=self._infect)],
         )
         recovery = Interaction(
             'recovery',
             roles={'target': 'travellers'},
-            params={'days': settings['days']},
+            constants={'days': settings['days']},
             laws=lambda s: [DynamicLaw(target=s.target, update=self._recover)],
         )
-        travel = MovementInteraction('travel', target='travellers', accept=self._get_step, params={'m': settings['m']})
+        travel = MovementInteraction(
+            'travel',
+            target='travellers',
+            accept=self._get_step,
+            constants={'m': settings['m']},
+        )
         return System(self.label, elements=[group], interactions=[infection, recovery, travel], space=space)
 
     def _build_system(self) -> System:

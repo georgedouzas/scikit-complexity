@@ -16,13 +16,13 @@ from skcomplex.errors import ValidationError
 
 
 class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
-    """Single actor that reads the system and sets parameters from what it reads.
+    """Single actor that reads the system and sets constants from what it reads.
 
     It reads the system once per round of its phase. Its rule runs once per round of its phase, after the agents of the
     phase. It reads observables with `system.get_observable(name)`, reporters with `system.get_history(name)`, and
-    agents with `system.get_agents(name)`, and sets parameters of any group or interaction with
-    `system.set_parameter(name, value)`. A change is visible to every rule at once and recorded in the trajectory like
-    any parameter. Subclasses declare their own parameters, such as a target, and override `_act`. Otherwise
+    agents with `system.get_agents(name)`, and sets constants of any group or interaction with
+    `system.set_constant(name, value)`. A change is visible to every rule at once and recorded in the trajectory like
+    any constant. Subclasses declare their own constants, such as a target, and override `_act`. Otherwise
     `rule(system)` acts.
 
     Args:
@@ -58,7 +58,7 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._act, label=self.phase)]
 
     def _act(self, system: SystemT) -> None:
-        """Read the system and set parameters.
+        """Read the system and set constants.
 
         Args:
             system:

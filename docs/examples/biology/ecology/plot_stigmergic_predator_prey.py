@@ -123,7 +123,7 @@ class ForagerElement(Element):
     empty neighbouring cell with the probability `reproduction`, which happiness raises and distress lowers, and its
     offspring shares its hunger, so a lineage starves together when its food is gone. Subclasses name their food and
     the marks they read, and the system adds the ageing, the hunger, the starvation, the experience of distress, the
-    move, the meal, the emotions, the marks, and the breeding as member interactions, which hold the parameters.
+    move, the meal, the emotions, the marks, and the breeding as member interactions, which hold the constants.
 
     Args:
         label:
@@ -493,7 +493,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
 
     def _spreads(self, plant: AgentViewProtocol, system: SystemViewProtocol) -> bool:
         """Return whether a plant of age `maturity` has an empty neighbouring cell to spread into."""
-        mature = isinstance(plant, PlantView) and plant.age >= system.get_parameter('maturity')
+        mature = isinstance(plant, PlantView) and plant.age >= system.get_constant('maturity')
         return mature and bool(self._get_empty_cells(plant))
 
     @staticmethod
@@ -502,7 +502,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
 
         The animal then dies.
         """
-        return isinstance(animal, ForagerView) and animal.hunger > system.get_parameter('starvation')
+        return isinstance(animal, ForagerView) and animal.hunger > system.get_constant('starvation')
 
     def _get_fear(self, prey: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the number of predators around a prey, its experience of fear."""
@@ -514,7 +514,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         """Return the anger of a predator, its hunger as a share of its `starvation`."""
         if not isinstance(predator, ForagerView):
             return 0.0
-        return float(predator.hunger / system.get_parameter('starvation'))
+        return float(predator.hunger / system.get_constant('starvation'))
 
     def _get_preference(
         self,
@@ -530,7 +530,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         """
         food, happiness_mark, distress_mark = marks
         meal = 1.0 if occupant is not None and self._get_kind(occupant) == food else 0.0
-        if not system.get_parameter('emotions'):
+        if not system.get_constant('emotions'):
             return meal
         happiness = system.get_field(f'{MARKS}.{happiness_mark}', cell) - animal.happiness
         distress = system.get_field(f'{MARKS}.{distress_mark}', cell) - animal.distress
@@ -581,10 +581,10 @@ class StigmergicPredatorPreySystem(BaseSystem):
         """
         if not isinstance(animal, ForagerView):
             return 0.0
-        if not system.get_parameter('emotions'):
+        if not system.get_constant('emotions'):
             return float(animal.happiness)
         ate = float(animal.hunger == 0)
-        keep, share = system.get_parameter('memory'), system.get_parameter('communication')
+        keep, share = system.get_constant('memory'), system.get_constant('communication')
         return (1 - keep) * (ate + share * self._get_marked(animal, system, mark)) + keep * animal.happiness
 
     def _get_distress(self, animal: AgentViewProtocol, system: SystemViewProtocol, mark: str) -> float:
@@ -594,9 +594,9 @@ class StigmergicPredatorPreySystem(BaseSystem):
         """
         if not isinstance(animal, ForagerView):
             return 0.0
-        if not system.get_parameter('emotions'):
+        if not system.get_constant('emotions'):
             return float(animal.distress)
-        keep, share = system.get_parameter('memory'), system.get_parameter('communication')
+        keep, share = system.get_constant('memory'), system.get_constant('communication')
         return (1 - keep) * (
             animal.experience + share * self._get_marked(animal, system, mark)
         ) + keep * animal.distress
@@ -608,7 +608,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         An animal guided by emotions marks its cell.
         """
         del cell
-        return isinstance(animal, ForagerView) and bool(system.get_parameter('emotions'))
+        return isinstance(animal, ForagerView) and bool(system.get_constant('emotions'))
 
     @staticmethod
     def _get_marked_happiness(animal: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> float:
@@ -628,12 +628,12 @@ class StigmergicPredatorPreySystem(BaseSystem):
         The animal needs the age `maturity` and an empty neighbouring cell, and happiness raises the probability
         `reproduction`.
         """
-        if not isinstance(animal, ForagerView) or animal.age < system.get_parameter('maturity'):
+        if not isinstance(animal, ForagerView) or animal.age < system.get_constant('maturity'):
             return 0.0
         if not self._get_empty_cells(animal):
             return 0.0
-        mood = system.get_parameter('emotions') * (animal.happiness - animal.distress)
-        return float(system.get_parameter('reproduction') * (1 + mood))
+        mood = system.get_constant('emotions') * (animal.happiness - animal.distress)
+        return float(system.get_constant('reproduction') * (1 + mood))
 
     @staticmethod
     def _grow_older(organism: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -688,7 +688,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
             label,
             roles={'target': group, **roles},
             laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
-            params=params,
+            constants=params,
         )
 
     def _get_plants(self, system: str, label: str) -> list[Interaction]:
@@ -706,7 +706,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 values=self._get_seedling,
                 reset={'age': 0.0},
                 schedule='member',
-                params={'maturity': self.plant_maturity},
+                constants={'maturity': self.plant_maturity},
             ),
         ]
 
@@ -753,7 +753,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 target=group,
                 death=self._starves,
                 schedule='member',
-                params={'starvation': starvation},
+                constants={'starvation': starvation},
             ),
             self._get_rule(f'{label}_experience', group, partial(self._feel, sense=sense), {'starvation': starvation}),
             MovementInteraction(
@@ -761,7 +761,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 target=group,
                 step=partial(self._get_preferred, marks=marks),
                 schedule='member',
-                params={'emotions': emotions},
+                constants={'emotions': emotions},
             ),
             self._get_rule(f'{label}_meal', group, self._eat, food=f'{system}/{element._food}'),
             self._get_rule(
@@ -790,7 +790,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 inherit=('hunger',),
                 reset={'age': 0.0},
                 schedule='member',
-                params={'emotions': emotions, 'maturity': maturity, 'reproduction': reproduction},
+                constants={'emotions': emotions, 'maturity': maturity, 'reproduction': reproduction},
             ),
         ]
 
@@ -967,7 +967,7 @@ trajectory = system.prepare().simulate(horizon=_horizon(1, 0.001))
 expected = np.array([1.0, 2.0, 3.0, 4.0]) * np.exp(-0.5)
 np.testing.assert_allclose(np.asarray(trajectory.get_values('marks.level'))[-1], expected, rtol=1e-3)
 
-# Check that the rate of evaporation is a parameter of the system that `set_params` changes.
+# Check that the rate of evaporation is a constant of the system that `set_params` changes.
 system = System(
     elements=[Element('marks', values={'level': 1.0})],
     interactions=[EvaporationInteraction('evaporation', target='marks', state='level')],

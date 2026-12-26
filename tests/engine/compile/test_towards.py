@@ -15,12 +15,12 @@ def _get_growth(s):
     return [UpdateTerm(None, 1, request='add-node', request_params=request)]
 
 
-def test_toward_weight_reads_a_parameter_of_the_interaction_that_holds_the_request():
+def test_toward_weight_reads_a_constant_of_the_interaction_that_holds_the_request():
     """Test that the weight of a request reads `s.alpha` of its interaction, and follows `set_params`."""
     space = NetworkSpace(nx.path_graph(2))
     nodes = Element('nodes', values={'x': [1.0, 2.0]}, space=space)
     links = Element('links', space=space, on='edges')
-    growth = Interaction('growth', laws=_get_growth, params={'alpha': 1.0})
+    growth = Interaction('growth', laws=_get_growth, constants={'alpha': 1.0})
     system = System(elements=[nodes, links], interactions=[growth], random_state=0)
     joined = system.prepare().simulate(horizon=1).get_network(-1)
     assert sorted(zip(joined.sources.tolist(), joined.targets.tolist(), strict=True))[-1] == (1, 2)

@@ -6,7 +6,7 @@ to fill the tumour's capacity.
 """
 
 # %%
-# The example builds `DrugResistanceSwitchingSystem` with the parameters of the book of Padmanabhan, Meskin, and Al
+# The example builds `DrugResistanceSwitchingSystem` with the constants of the book of Padmanabhan, Meskin, and Al
 # Moustafa (2021): a spontaneous resistance rate of 10^-6, a resistance induced at the rate 0.01 per unit of dose, and a
 # resistant population that grows at a fifth of the rate of the sensitive one. The observer saves every frame with the
 # default blueprint, whose primary view is the time series of the three populations.
@@ -169,8 +169,8 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
             'Rp': 0.0,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'r1': 1.0,
             'r2': self.r2,

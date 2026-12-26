@@ -43,7 +43,7 @@ class SoilTemperatureSystem(DynamicalSystem):
             The initial dimensionless deeper soil temperature.
 
         r:
-            The logistic parameter of the surface energy balance.
+            The logistic constant of the surface energy balance.
 
         epsilon:
             The coupling between the surface and the deeper soil.
@@ -137,8 +137,8 @@ class SoilTemperatureSystem(DynamicalSystem):
             'y': self.y,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the parameters of the equations."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the constants of the equations."""
         return {
             'r': self.r,
             'epsilon': self.epsilon,
@@ -185,7 +185,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, and the coupled soil maps settle on their nontrivial
-# fixed point for a moderate logistic parameter. The checks of `NetworkDynamicalSystem` of
+# fixed point for a moderate logistic constant. The checks of `NetworkDynamicalSystem` of
 # `shared.general.dynamics` follow.
 
 
@@ -216,7 +216,7 @@ def diffusion(states: dict[str, object]) -> NetworkDynamicalSystem:
         graph=nx.path_graph(3),
         states=states,
         coupling={'u': lambda s: s.D * (s.other.u - s.member.u)},
-        parameters={'D': 1.0},
+        constants={'D': 1.0},
     )
 
 

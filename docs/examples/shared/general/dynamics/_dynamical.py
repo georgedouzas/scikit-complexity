@@ -28,17 +28,17 @@ STARTING = re.compile(r"(?P<name>\w+)('+|\[-\d+\])")
 class DynamicalSystem(BaseSystem):
     """A system of states and the equations that evolve them, as rates or as maps.
 
-    The states are the values of one element, and the parameters of the model belong to the one `EquationInteraction` of
-    the equations, labelled `equations`, as scikit-learn keeps the data apart from the parameters of an estimator. In
+    The states are the values of one element, and the constants of the model belong to the one `EquationInteraction` of
+    the equations, labelled `equations`, as scikit-learn keeps the data apart from the params of an estimator. In
     continuous time the equation of a state is its rate, or the rate of its derivative when the state is named with
     primes, such as `"x''"` for an acceleration, and it may carry a noise amplitude in the Itô or Stratonovich
     convention. In discrete time it is the next value of the state, and every map reads the states at the start of the
     step. An equation is a function of a namespace whose `target` holds the states as functions of the time `t`, and
-    which holds the time and every parameter by name, such as `lambda s: -s.k * s.target.x`. A derivative or a past
+    which holds the time and every constant by name, such as `lambda s: -s.k * s.target.x`. A derivative or a past
     value starts from the value named with primes or a past index among the states, such as `{'y': 1.0, 'y[-1]': 1.0}`.
 
-    A subclass takes the parameters of its model under its own names and returns the states, equations, parameters, and
-    noises from `_get_states`, `_get_equations`, `_get_parameters`, and `_get_noises`, the allowed values and
+    A subclass takes the constants of its model under its own names and returns the states, equations, constants, and
+    noises from `_get_states`, `_get_equations`, `_get_constants`, and `_get_noises`, the allowed values and
     quantities of its states from `_get_allowed` and `_get_quantities`, the time from `_get_time`, and the label of the
     element from `_get_element_label`.
 
@@ -50,7 +50,7 @@ class DynamicalSystem(BaseSystem):
 
     Attributes:
         system_:
-            The `System` of the element and its equations built from the parameters at the last `prepare`.
+            The `System` of the element and its equations built from the constants at the last `prepare`.
 
     See Also:
         StockFlowSystem: Stocks that change only through named flows between them.
@@ -61,7 +61,7 @@ class DynamicalSystem(BaseSystem):
         *,
         states: Mapping[str, object] | None = None,
         equations: Equations | None = None,
-        parameters: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         noises: Noises | None = None,
         allowed: Mapping[str, object] | None = None,
         quantities: Mapping[str, str] | None = None,
@@ -80,7 +80,7 @@ class DynamicalSystem(BaseSystem):
         backend: BaseBackend | str = 'auto',
         backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        """Store the states, equations, parameters, noises, time, labels, and settings.
+        """Store the states, equations, constants, noises, time, labels, and settings.
 
         Args:
             states:
@@ -89,8 +89,8 @@ class DynamicalSystem(BaseSystem):
             equations:
                 The rate or the next value of every state, by name, as a function of the namespace, or `None`.
 
-            parameters:
-                The value of every model parameter by name, or `None`. The interaction of the equations holds them, as
+            constants:
+                The value of every model constant by name, or `None`. The interaction of the equations holds them, as
                 `equations__<name>`, and its functions read them as `s.<name>`.
 
             noises:
@@ -165,7 +165,7 @@ class DynamicalSystem(BaseSystem):
         )
         self.states = states
         self.equations = equations
-        self.parameters = parameters
+        self.constants = constants
         self.noises = noises
         self.allowed = allowed
         self.quantities = quantities
@@ -176,7 +176,7 @@ class DynamicalSystem(BaseSystem):
     def _get_states(self) -> Mapping[str, object]:
         """Return the initial value of every state by name.
 
-        A subclass with parameters of its own returns it.
+        A subclass with constants of its own returns it.
         """
         return self.states or {}
 
@@ -187,12 +187,12 @@ class DynamicalSystem(BaseSystem):
         """
         return self.equations or {}
 
-    def _get_parameters(self) -> Mapping[str, object]:
-        """Return the value of every parameter by name.
+    def _get_constants(self) -> Mapping[str, object]:
+        """Return the value of every constant by name.
 
-        A subclass with parameters of its own returns them.
+        A subclass with constants of its own returns them.
         """
-        return self.parameters or {}
+        return self.constants or {}
 
     def _get_noises(self) -> Noises:
         """Return the noise amplitude of every state that has one.
@@ -298,8 +298,8 @@ class DynamicalSystem(BaseSystem):
     def _get_interactions(self) -> list[BaseInteraction]:
         """Return the kinetics a subclass writes and the interaction of the equations.
 
-        The interaction of the equations is labelled `equations` and holds the model parameters its functions read, so a
-        model parameter is listed once, as `equations__<name>`, and compiled once, as `equations.<name>`.
+        The interaction of the equations is labelled `equations` and holds the model constants its functions read, so a
+        model constant is listed once, as `equations__<name>`, and compiled once, as `equations.<name>`.
         """
         equations = EquationInteraction(
             EQUATIONS,
@@ -308,7 +308,7 @@ class DynamicalSystem(BaseSystem):
             noises=dict(self._get_noises()),
             convention=self.convention,
             time=self._get_time(),
-            params=dict(self._get_parameters()) or None,
+            constants=dict(self._get_constants()) or None,
         )
         return [*self._get_equation_interactions(), equations]
 

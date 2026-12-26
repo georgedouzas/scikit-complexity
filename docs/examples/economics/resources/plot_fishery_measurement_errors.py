@@ -128,7 +128,7 @@ class QuotaHarvestInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the fishery and of the parameters of the harvest.
+                The namespace of the fishery and of the constants of the harvest.
         """
         super()._prepare(context)
         s, fishery = context, context.target
@@ -296,7 +296,7 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
         self.restocking = restocking
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         fisheries = MeasuredFisheryElement('fisheries', x=self.x, n_members=self.n_fisheries)
         harvest = QuotaHarvestInteraction(
             'harvest',

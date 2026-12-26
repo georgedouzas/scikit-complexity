@@ -301,7 +301,7 @@ class CoupledColpittsSystem(BaseSystem):
         self.epsilon = epsilon
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         starts = ((0.1, 0.0, 0.0), (0.0, 0.1, 0.2))
         oscillators = [
             ColpittsOscillatorElement(f'oscillator_{index}', x=start[0], y=start[1], z=start[2])

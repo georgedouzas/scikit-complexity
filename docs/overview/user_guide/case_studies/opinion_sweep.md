@@ -2,7 +2,7 @@
 
 This case study takes the bounded confidence model of Deffuant et al. and asks how many opinion groups it forms. It
 writes and checks the model, runs it once, counts the clusters of opinions, sweeps the confidence bound with an ensemble
-of runs per value, compares the counts with the known result `1 / (2 d)`, and measures which parameter the final
+of runs per value, compares the counts with the known result `1 / (2 d)`, and measures which constant the final
 consensus depends on.
 
 ## The model and the known result

@@ -153,7 +153,7 @@ class ClockPendulumInteraction(LagrangianInteraction):
 
         Args:
             context:
-                The namespace of the clock, the time `t`, and the parameters.
+                The namespace of the clock, the time `t`, and the constants.
 
             positions:
                 The symbols of the angle and the position of the support.
@@ -218,7 +218,7 @@ class SupportSpringInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the two clocks, the time `t`, and the parameters.
+                The namespace of the two clocks, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context

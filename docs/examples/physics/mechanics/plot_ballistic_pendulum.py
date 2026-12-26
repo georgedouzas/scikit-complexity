@@ -36,7 +36,7 @@ from skcomplex.types import Observable, Period, Role
 class BallisticPendulumElement(Element):
     """Bullet at the position `x` flying towards the block of a pendulum.
 
-    The pendulum has the angle `theta`, and the masses and the length are parameters of `BulletImpactInteraction`.
+    The pendulum has the angle `theta`, and the masses and the length are constants of `BulletImpactInteraction`.
 
     The bullet flies freely, the pendulum swings, and the impact transfers the momentum of the bullet to the pendulum.
     The velocities are `x'` and `theta'`.
@@ -173,7 +173,7 @@ class BulletImpactInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the bullet and pendulum, the time `t`, and the parameters.
+                The namespace of the bullet and pendulum, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context

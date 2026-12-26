@@ -58,7 +58,7 @@ def _rule(label, target, rule, phase='', **roles):
 
 def _growing_herd() -> System:
     """Return the herd `herd` that grows exponentially at the rate 1."""
-    growth = Interaction('growth', roles={'target': 'herd'}, params={'r': 1.0}, laws=_exponential_growth_laws)
+    growth = Interaction('growth', roles={'target': 'herd'}, constants={'r': 1.0}, laws=_exponential_growth_laws)
     return System(elements=[Element('herd', values={'x': 1.0})], interactions=[growth])
 
 
@@ -191,7 +191,7 @@ class Give(Interaction):
     def give(self, agent, system):
         """Give the transfer to a random agent of the group."""
         if agent.wealth > 0:
-            transfer = system.get_parameter('transfer')
+            transfer = system.get_constant('transfer')
             agents = system.get_agents(agent.group, AgentView)
             other = agents[int(system.random_state.integers(len(agents)))]
             other.wealth += transfer
@@ -219,10 +219,10 @@ class Pay(Interaction):
 
     def pay(self, agent, system):
         """Pay the first fee."""
-        agent.wealth -= system.get_parameter('fees[0]')
+        agent.wealth -= system.get_constant('fees[0]')
 
 
-def test_get_parameter_reads_one_number_of_a_sequence_argument():
+def test_get_constant_reads_one_number_of_a_sequence_argument():
     """Test that a rule reads one entry of a tuple of numbers of its interaction, before and after `set_params`."""
     system = System(
         elements=[Element('agents', values={'wealth': 1.0}, n_members=2)],
@@ -248,19 +248,19 @@ class Tax(Interaction):
 
     def pay(self, agent, system):
         """Pay the transfer of the other interaction."""
-        agent.wealth -= system.get_parameter(f'{self.source}.transfer')
+        agent.wealth -= system.get_constant(f'{self.source}.transfer')
 
 
 def _taxed_system(source='give', params=None):
     """Return agents whose tax reads the transfer of the interaction labelled `give`, nested in a market."""
     agents = Element('agents', values={'wealth': 1.0}, n_members=2)
     params = {'transfer': 0.25} if params is None else params
-    give = Interaction('give', roles={'target': 'agents'}, params=params, laws=lambda s: [])
+    give = Interaction('give', roles={'target': 'agents'}, constants=params, laws=lambda s: [])
     town = System('town', elements=[agents], interactions=[give, Tax('tax', target='agents', source=source)])
     return System('market', systems=[town])
 
 
-def test_get_parameter_reads_a_parameter_of_another_interaction():
+def test_get_constant_reads_a_constant_of_another_interaction():
     """Test that a rule reads `<label>.<name>` of another interaction of its system, also after `set_params`."""
     system = _taxed_system()
     assert system.prepare().simulate(horizon=1).get_agents('town/agents', 1).values['wealth'].tolist() == [0.75, 0.75]
@@ -272,17 +272,17 @@ def test_get_parameter_reads_a_parameter_of_another_interaction():
     ('source', 'params', 'message'),
     [
         ('gift', None, r"no interaction of its system has the label 'gift'. Its interactions are: give, tax"),
-        ('give', {'rate': 0.25}, r"the interaction 'give' has no parameter 'transfer'. Its parameters are: rate"),
+        ('give', {'rate': 0.25}, r"the interaction 'give' has no constant 'transfer'. Its constants are: rate"),
     ],
 )
-def test_get_parameter_raises_label_error_for_unknown_labels(source, params, message):
-    """Test that a rule reading a label or a parameter no interaction of its system has raises a `LabelError`."""
+def test_get_constant_raises_label_error_for_unknown_labels(source, params, message):
+    """Test that a rule reading a label or a constant no interaction of its system has raises a `LabelError`."""
     with pytest.raises(LabelError, match=message):
         _taxed_system(source, params).prepare().simulate(horizon=1)
 
 
 class Levy(Interaction):
-    """Every agent pays its own fee, a parameter per member, and newborn agents join the group."""
+    """Every agent pays its own fee, a constant per member, and newborn agents join the group."""
 
     def __init__(
         self,
@@ -306,7 +306,7 @@ class Levy(Interaction):
         """Pay the own fee, or create a newborn agent before paying."""
         if self.breed:
             agent.create()
-        agent.wealth -= system.get_parameter('fee', agent)
+        agent.wealth -= system.get_constant('fee', agent)
 
 
 def _paid(s):
@@ -325,7 +325,7 @@ def _levied_system(fee, breed=False):
     )
 
 
-def test_get_parameter_reads_the_value_of_one_agent():
+def test_get_constant_reads_the_value_of_one_agent():
     """Test that rules and group observables read the value per member of every agent, also after `set_params`."""
     system = _levied_system([0.25, 0.5])
     trajectory = system.prepare().simulate(horizon=1)
@@ -339,15 +339,15 @@ def test_get_parameter_reads_the_value_of_one_agent():
 
 def _pay_taxes(agent, system):
     """Pay the taxes of the agent, a vector of its own, weighted by the rate of every tax."""
-    agent.wealth -= system.get_parameter('taxes[0]', agent) + 0.5 * system.get_parameter('taxes[1]', agent)
+    agent.wealth -= system.get_constant('taxes[0]', agent) + 0.5 * system.get_constant('taxes[1]', agent)
 
 
-def test_get_parameter_reads_the_vector_of_one_agent_from_an_entry_of_params():
+def test_get_constant_reads_the_vector_of_one_agent_from_an_entry_of_params():
     """Test that a rule reads the components of its own row of an entry of `params` per member, after `set_params`."""
     taxes = Interaction(
         'taxes',
         roles={'target': 'agents'},
-        params={'taxes': [[0.25, 0.5], [0.0, 1.0]]},
+        constants={'taxes': [[0.25, 0.5], [0.0, 1.0]]},
         per_member={'taxes': 'target'},
         laws=lambda s: [DynamicLaw(target=s.target, update=_pay_taxes)],
     )
@@ -360,10 +360,10 @@ def test_get_parameter_reads_the_vector_of_one_agent_from_an_entry_of_params():
 
 def _pay_all_taxes(agent, system):
     """Pay the taxes of the agent read as a whole vector, which needs an index."""
-    agent.wealth -= system.get_parameter('taxes', agent)
+    agent.wealth -= system.get_constant('taxes', agent)
 
 
-def test_get_parameter_raises_for_a_vector_per_member_with_no_index():
+def test_get_constant_raises_for_a_vector_per_member_with_no_index():
     """Test that reading a vector per member without a component index raises.
 
     Reading a vector per member of an agent without the index of a component raises a `SimulationError`.
@@ -371,7 +371,7 @@ def test_get_parameter_raises_for_a_vector_per_member_with_no_index():
     taxes = Interaction(
         'taxes',
         roles={'target': 'agents'},
-        params={'taxes': np.ones((2, 2))},
+        constants={'taxes': np.ones((2, 2))},
         per_member={'taxes': 'target'},
         laws=lambda s: [DynamicLaw(target=s.target, update=_pay_all_taxes)],
     )
@@ -380,7 +380,7 @@ def test_get_parameter_raises_for_a_vector_per_member_with_no_index():
         system.prepare().simulate(horizon=1)
 
 
-def test_get_parameter_raises_for_an_agent_created_during_the_run():
+def test_get_constant_raises_for_an_agent_created_during_the_run():
     """Test that reading a value per member of an agent the group does not start with raises a `SimulationError`."""
     with pytest.raises(SimulationError, match=r'holds one value per starting member of agents'):
         _levied_system([0.25, 0.5], breed=True).prepare().simulate(horizon=2)
@@ -389,15 +389,15 @@ def test_get_parameter_raises_for_an_agent_created_during_the_run():
 def _raise_first_fee(agent, system):
     """Raise the fee of the first agent to 0.5, then pay the own fee."""
     if agent.member == 0:
-        system.set_parameter('fee', 0.5, agent)
-    agent.wealth -= system.get_parameter('fee', agent)
+        system.set_constant('fee', 0.5, agent)
+    agent.wealth -= system.get_constant('fee', agent)
 
 
 def _breed_and_set_fee(agent, system):
     """Let the first agent breed, then set the own fee."""
     if agent.member == 0:
         agent.create()
-    system.set_parameter('levy.fee', 0.5, agent)
+    system.set_constant('levy.fee', 0.5, agent)
 
 
 def _fee_system(rule):
@@ -405,21 +405,21 @@ def _fee_system(rule):
     levy = Interaction(
         'levy',
         roles={'target': 'agents'},
-        params={'fee': [0.25, 0.25]},
+        constants={'fee': [0.25, 0.25]},
         per_member={'fee': 'target'},
         laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
     )
     return System(elements=[Element('agents', values={'wealth': 1.0}, n_members=2)], interactions=[levy])
 
 
-def test_set_parameter_sets_the_value_of_one_agent():
+def test_set_constant_sets_the_value_of_one_agent():
     """Test that a rule sets the value per member of one agent, which it reads from then on, and the other keeps."""
     trajectory = _fee_system(_raise_first_fee).prepare().simulate(horizon=2)
     assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.75]
     assert trajectory.get_agents('agents', 2).values['wealth'].tolist() == [0.0, 0.5]
 
 
-def test_set_parameter_raises_for_an_agent_created_during_the_run():
+def test_set_constant_raises_for_an_agent_created_during_the_run():
     """Test that setting a value per member of an agent the group does not start with raises a `SimulationError`."""
     with pytest.raises(SimulationError, match=r'has no entry among the starting members of that group'):
         _fee_system(_breed_and_set_fee).prepare().simulate(horizon=2)
@@ -569,8 +569,8 @@ def test_boltzmann_wealth_keeps_wealth():
     assert trajectory.get_agents('agents', 5).ids.tolist() == list(range(1, 51))
 
 
-def test_agent_parameter_changes_live():
-    """Test that a parameter update reaches the rules of the agents."""
+def test_agent_constant_changes_live():
+    """Test that a constant update reaches the rules of the agents."""
     data = {'give.transfer': (np.array([0.0, 5.0]), np.array([1.0, 0.0]))}
     trajectory = _money_system().set_params(random_state=0).prepare().simulate(10, data=data)
     frames = [trajectory.get_agents('agents', frame).values['wealth'] for frame in (7, 10)]
@@ -594,7 +594,7 @@ def test_mesa_validates_systems_against_its_support():
 
 
 class Census(Interaction):
-    """Interaction whose rule records its parameter, the groups of its roles, and the labels of their agents."""
+    """Interaction whose rule records its constant, the groups of its roles, and the labels of their agents."""
 
     def __init__(
         self,
@@ -617,11 +617,11 @@ class Census(Interaction):
         self.laws_ = [DynamicLaw(target=context, update=self.record)]
 
     def record(self, system):
-        """Record the parameter, the counts and labels of the groups, and the space of the system."""
+        """Record the constant, the counts and labels of the groups, and the space of the system."""
         counted = system.get_agents(self.looked_up, AgentView)
         SEEN.append(
             {
-                'threshold': system.get_parameter('threshold'),
+                'threshold': system.get_constant('threshold'),
                 'counted': len(counted),
                 'others': system.count('others'),
                 'labels': {agent.group_label for agent in counted},
@@ -649,8 +649,8 @@ def _census(looked_up='counted', space=None, data=None):
     return trajectory, list(SEEN)
 
 
-def test_rule_reads_parameter_of_nested_owner():
-    """Test that a nested interaction reads its own parameter by name, also after a live update."""
+def test_rule_reads_constant_of_nested_owner():
+    """Test that a nested interaction reads its own constant by name, also after a live update."""
     _, records = _census(data={'farm/census.threshold': (np.array([0.0, 2.0]), np.array([0.9, 0.5]))})
     assert [record['threshold'] for record in records] == [0.9, 0.9, 0.5]
 
@@ -799,7 +799,7 @@ def test_mesa_solver_run_sets_agents_and_snapshot():
     problem = _breeders(2).prepare()._problem
     solver = MesaSolver().prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0), until=3.0))
     assert len(solver.agents_['herd']) == 2
-    solver.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0))
+    solver.apply(Step(0.0, problem.initial_state, problem.initial_constants, 2.0))
     assert len(solver.agents_['herd']) == 8
     assert solver.snapshot_.reporters['herd.count'] == 8.0
     for name in ('agents_of', 'snapshot', 'create_agent', 'resolve_group', 'spec_of', 'group_agents'):
@@ -997,7 +997,7 @@ class Echo(Interaction):
 
     def echo(self, agent, system):
         """Log the agent with the gain of the interaction."""
-        LOG.append((f'member {system.get_parameter("gain")}', agent.id))
+        LOG.append((f'member {system.get_constant("gain")}', agent.id))
 
 
 def test_member_rules_run_in_the_activation_of_every_member_after_its_first_rules():
@@ -1046,9 +1046,9 @@ def _stepped(
     )
     solver = system.solver if isinstance(system.solver, MesaSolver) else MesaSolver()
     solver = solver.prepare(dataclasses.replace(problem, random_state=random_state, until=until))
-    state, parameters = solver.initial_state_, problem.initial_parameters
+    state, constants = solver.initial_state_, problem.initial_constants
     for time in range(until):
-        state = solver.apply(Step(time, state, parameters, time + 1), final=time + 1 == until).state_
+        state = solver.apply(Step(time, state, constants, time + 1), final=time + 1 == until).state_
     return solver
 
 
@@ -1143,12 +1143,12 @@ def test_history_reads_an_observable_at_earlier_steps():
 
 
 def _weight_of(agent: VisitedView) -> float:
-    """Return the weight of an agent, a parameter of its group."""
+    """Return the weight of an agent, a constant of its group."""
     return agent.weight
 
 
 def test_observables_read_agent_views():
-    """Test that an observable of an agent group reads the views of its agents, with the parameters of the group."""
+    """Test that an observable of an agent group reads the views of its agents, with the constants of the group."""
     observables = [Observable('weights', group='visited', expression=_weight_of, kind='sum')]
     trajectory = _visited_system(_visits(1.0)).set_params(observables=observables).prepare().simulate(horizon=1)
     assert trajectory.get_values('weights').tolist() == [8.0, 8.0]

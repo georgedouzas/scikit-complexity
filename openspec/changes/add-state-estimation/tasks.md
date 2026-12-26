@@ -12,7 +12,7 @@
 
 ## 2. Noisy pendulum
 
-- [ ] 2.1 Add the model parameter `noise` to `PendulumSystem` and have `PendulumSwingInteraction` state a `DynamicLaw`
+- [ ] 2.1 Add the model constant `noise` to `PendulumSystem` and have `PendulumSwingInteraction` state a `DynamicLaw`
   noise on `bob.theta'` when it is positive, with the docstring citing Särkkä (Example 3.7), and verify the
   variance-of-the-velocity and default-unchanged scenarios in the Checks cell of
   `docs/examples/physics/mechanics/plot_pendulum.py`
@@ -44,7 +44,7 @@
 - [ ] 3.9 Add `augmented` and `augmented_noise` with the estimates of the result, and verify the gravity-of-the-pendulum
   scenario
 - [ ] 3.10 Return in the result's `system` a prepared clone whose initial state is the last estimate and whose
-  augmented parameters are set to their estimates, and verify the forecast-from-the-last-estimate scenario
+  augmented constants are set to their estimates, and verify the forecast-from-the-last-estimate scenario
 - [ ] 3.11 Check the DAPPER benchmark value of the ensemble filter on Lorenz-96 in the setting of Sakov and Oke (2008),
   record it with its filter variant and inflation, and tighten the bound of the Lorenz-96 scenario to it
 

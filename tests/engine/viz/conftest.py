@@ -87,7 +87,7 @@ def _first_frame(system: System | BaseSystem) -> tuple[BaseProblem, Frame]:
     """Return the problem and the first frame of a system."""
     trajectory = _simulate(system, horizon=0.0)
     problem = trajectory.problem
-    return problem, Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    return problem, Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], problem)
 
 
 def _radius(archetype: rr.Points2D | rr.Points3D) -> float:
@@ -150,7 +150,7 @@ def log_agents() -> Callable[..., BaseVisual]:
                 step,
                 float(step),
                 prepared.initial_state,
-                prepared.initial_parameters,
+                prepared.initial_constants,
                 prepared,
                 {path: snapshot},
             )

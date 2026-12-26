@@ -73,22 +73,22 @@ def _get_output(economy: SimpleNamespace, rates: SimpleNamespace) -> Expression:
 
 
 def _get_consumption(economy: SimpleNamespace, rates: SimpleNamespace) -> Expression:
-    """Return the optimal consumption `(1 - alpha beta) Y` of an economy, with the parameters of `rates`."""
+    """Return the optimal consumption `(1 - alpha beta) Y` of an economy, with the constants of `rates`."""
     return (1 - rates.alpha * rates.beta) * _get_output(economy, rates)
 
 
 def _observe_productivity(s: SimpleNamespace) -> Expression:
-    """Return the productivity of the economy of the namespace of the system, with the parameters of its saving."""
+    """Return the productivity of the economy of the namespace of the system, with the constants of its saving."""
     return _get_productivity(s.economy, s.saving)
 
 
 def _observe_output(s: SimpleNamespace) -> Expression:
-    """Return the output of the economy of the namespace of the system, with the parameters of its saving."""
+    """Return the output of the economy of the namespace of the system, with the constants of its saving."""
     return _get_output(s.economy, s.saving)
 
 
 def _observe_consumption(s: SimpleNamespace) -> Expression:
-    """Return the consumption of the economy of the namespace of the system, with the parameters of its saving."""
+    """Return the consumption of the economy of the namespace of the system, with the constants of its saving."""
     return _get_consumption(s.economy, s.saving)
 
 
@@ -250,7 +250,7 @@ class BrockMirmanGrowthSystem(BaseSystem):
         return draw('productivity', 'categorical', weights=weights)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         chain = ((self.persistence, 1 - self.persistence), (1 - self.persistence, self.persistence))
         return System(
             self.label,
@@ -261,7 +261,7 @@ class BrockMirmanGrowthSystem(BaseSystem):
                 Interaction(
                     'saving',
                     roles={'target': 'economy'},
-                    params={'alpha': self.alpha, 'beta': self.beta, 'z_low': self.z_low, 'z_high': self.z_high},
+                    constants={'alpha': self.alpha, 'beta': self.beta, 'z_low': self.z_low, 'z_high': self.z_high},
                     laws=lambda s: [DynamicLaw(target=s.target.K, update=s.alpha * s.beta * _get_output(s.target, s))],
                 ),
                 Interaction(

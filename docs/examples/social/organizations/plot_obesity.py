@@ -61,7 +61,7 @@ MEALS = ('home', 'work', 'evening')
 class EaterView(AgentViewProtocol, Protocol):
     """View of a person of the obesity system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     weight: float
@@ -73,7 +73,7 @@ class EaterView(AgentViewProtocol, Protocol):
 class RestaurantView(AgentViewProtocol, Protocol):
     """View of a restaurant of the obesity system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     sold: float
@@ -182,7 +182,7 @@ class EaterElement(Element):
             position:
                 The position of the home.
         """
-        return np.array([system.get_parameter(f'go_home.home[{axis}]', agent) for axis in range(2)])
+        return np.array([system.get_constant(f'go_home.home[{axis}]', agent) for axis in range(2)])
 
     @staticmethod
     def _go_to_work(agent: EaterView, system: SystemView) -> npt.NDArray[np.float64]:
@@ -199,7 +199,7 @@ class EaterElement(Element):
             position:
                 The position of the workplace.
         """
-        return np.array([system.get_parameter(f'go_work.work[{axis}]', agent) for axis in range(2)])
+        return np.array([system.get_constant(f'go_work.work[{axis}]', agent) for axis in range(2)])
 
 
 class DietInteraction(Interaction):
@@ -292,9 +292,9 @@ class DietInteraction(Interaction):
             system:
                 The system.
         """
-        height, age, male = (system.get_parameter(name, agent) for name in ('height', 'age', 'male'))
+        height, age, male = (system.get_constant(name, agent) for name in ('height', 'age', 'male'))
         rate = basal_metabolic_rate(agent.weight, height, age, male)
-        needs = DAYS_PER_WEEK * system.get_parameter('activity') * rate
+        needs = DAYS_PER_WEEK * system.get_constant('activity') * rate
         agent.weight += (agent.calories - needs) / KCAL_PER_KG
         agent.calories = 0.0
         agent.bmi = agent.weight / (height / 100) ** 2
@@ -368,7 +368,7 @@ class MealInteraction(Interaction):
                     restaurants,
                     system.random_state,
                     'partners',
-                    candidates=system.get_parameter('reach'),
+                    candidates=system.get_constant('reach'),
                     fallback='nearest',
                 ),
             ),
@@ -381,8 +381,8 @@ class MealInteraction(Interaction):
     @staticmethod
     def _serve(eater: EaterView, restaurant: RestaurantView, system: SystemView) -> None:
         """Credit a person with the calories of a meal drawn by its habit, and count the sale on the restaurant."""
-        low, high = MEAL_RANGES[int(system.get_parameter('kind', restaurant))]
-        start, stop = HABIT_RANGES[int(system.get_parameter('habit', eater))]
+        low, high = MEAL_RANGES[int(system.get_constant('kind', restaurant))]
+        start, stop = HABIT_RANGES[int(system.get_constant('habit', eater))]
         calories = float(system.random_state.uniform(low + start * (high - low), low + stop * (high - low)))
         eater.calories += calories
         restaurant.sold += 1
@@ -548,7 +548,7 @@ class ObesitySystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         homes, works = rng.uniform(0, self.size, (2, self.n_places, 2))
         home, work = (
@@ -592,7 +592,7 @@ class ObesitySystem(BaseSystem):
                     target='people',
                     step=step,
                     phase=phase,
-                    params=params,
+                    constants=params,
                     per_member=per_member,
                 ),
             )

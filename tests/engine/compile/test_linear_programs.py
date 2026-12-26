@@ -317,7 +317,7 @@ def test_merged_laws_use_the_smaller_of_two_upper_bounds():
 def test_merged_laws_bound_uptake_by_michaelis_menten():
     """Test that an uptake of 10 S / (0.015 + S) at S = 0.015 is bounded by 5 at that solve."""
     problem = _culture_cell(glucose=0.015).prepare()._problem
-    state = problem.programs[0].apply(RunState(0.0, problem.initial_state, problem.initial_parameters)).values_
+    state = problem.programs[0].apply(RunState(0.0, problem.initial_state, problem.initial_constants)).values_
     assert problem.states.read(state, 'cell.uptake') == pytest.approx(5)
 
 
@@ -406,8 +406,8 @@ def test_infeasible_program_with_the_hold_policy_keeps_the_last_values():
     """Test that the hold policy keeps the last values through an infeasible solve."""
     problem = _flows(infeasible='hold').prepare()._problem
     kernel = problem.programs[0]
-    position = problem.parameters.names.index('flows.capacity')
-    p = problem.initial_parameters.copy()
+    position = problem.constants.names.index('flows.capacity')
+    p = problem.initial_constants.copy()
     first = kernel.apply(RunState(0.0, problem.initial_state, p)).values_.copy()
     p[position] = -1.0
     second = kernel.apply(RunState(1.0, problem.initial_state, p)).values_
@@ -448,7 +448,7 @@ def test_discrete_program_solves_once_per_step_before_the_updates():
     system = System(elements=[FlowsElement('flows'), clock], interactions=[FlowInteraction('flow'), tick])
     problem = system.prepare()._problem
     kernel = problem.programs[0]
-    x, p = problem.initial_state, problem.initial_parameters
+    x, p = problem.initial_state, problem.initial_constants
     for step in range(3):
         x = problem.update(float(step), x, p)
     assert kernel.solves_ == 3
@@ -475,7 +475,7 @@ def test_drift_solves_the_program_once_per_evaluation(backend):
         backend=backend(),
     )
     problem = system.prepare()._problem
-    derivative = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    derivative = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     assert problem.programs[0].solves_ == 1
     assert problem.states.read(derivative, 'e.c') == pytest.approx(2)
 
@@ -627,7 +627,7 @@ def test_group_program_solves_only_the_active_sites():
     """Test that one evaluation on 25 by 25 sites solves the 9 active ones, and the others have zero variables."""
     active = np.arange(9) * 7
     problem = _lattice_system(25, active).prepare()._problem
-    state = problem.algebraic(0.0, problem.initial_state, problem.initial_parameters)
+    state = problem.algebraic(0.0, problem.initial_state, problem.initial_constants)
     assert problem.programs[0].solves_ == 9
     values = problem.states.read(state, 'cells.uptake')
     assert np.count_nonzero(values) == 9

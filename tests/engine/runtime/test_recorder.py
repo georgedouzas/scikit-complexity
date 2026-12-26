@@ -28,14 +28,14 @@ def test_recorder_builds_the_trajectory_of_its_frames():
     assert recorder.trajectory_.get_values('a.x').tolist() == [2.0, 2.0, 2.0]
 
 
-def test_recorder_keeps_one_row_of_parameters_that_stay_the_same():
-    """Test that frames share unchanged parameters, so large constant parameters take no memory per frame."""
+def test_recorder_keeps_one_row_of_constants_that_stay_the_same():
+    """Test that frames share unchanged constants, so large constant constants take no memory per frame."""
     recorder = RecorderObserver()
     _sir(random_state=0).prepare().simulate(observers=[recorder], horizon=np.arange(3.0))
-    parameters = recorder.trajectory_.parameters
-    assert parameters.shape[0] == 3
-    assert parameters.shape[1] > 0
-    assert np.shares_memory(parameters[0], parameters[2])
+    constants = recorder.trajectory_.constants
+    assert constants.shape[0] == 3
+    assert constants.shape[1] > 0
+    assert np.shares_memory(constants[0], constants[2])
 
 
 def test_recorder_without_a_problem_raises():

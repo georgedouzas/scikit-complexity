@@ -303,16 +303,16 @@ class ScheduleKind(StrEnum):
 
 
 class OptimizerKind(StrEnum):
-    """A kind of optimizer that trains parameters by gradient steps, such as Adam.
+    """A kind of optimizer that trains constants by gradient steps, such as Adam.
 
-    It names the rule that moves the parameters against the gradient of a loss at every step, from plain steps,
+    It names the rule that moves the constants against the gradient of a loss at every step, from plain steps,
     `'sgd'`, to steps that adapt their size, `'adam'`. It trains the weights of a neural network, fits the rates of a
     model of growth, and tunes the gains of a controller.
 
     Read more in the user guide, under Solvers.
 
     See Also:
-        CalibrationMethodKind: Names the method that fits parameters to data.
+        CalibrationMethodKind: Names the method that fits constants to data.
 
     Examples:
         >>> from skcomplex.enums import OptimizerKind
@@ -425,13 +425,13 @@ class ExecutorKind(StrEnum):
     """A kind of executor that runs the calls of an experiment, such as threads.
 
     An experiment that runs a system many times runs the calls one after the other, in threads, or in processes, as in
-    `ensemble(system, replicates=100, executor='process')`. It runs the seeds of an epidemic, the grid of parameters
+    `ensemble(system, replicates=100, executor='process')`. It runs the seeds of an epidemic, the grid of constants
     of a climate model, and the trials of a market at once.
 
     Read more in the user guide, under Run experiments.
 
     See Also:
-        CalibrationMethodKind: Names the method that fits parameters to data.
+        CalibrationMethodKind: Names the method that fits constants to data.
 
     Examples:
         >>> from skcomplex.enums import ExecutorKind
@@ -445,9 +445,9 @@ class ExecutorKind(StrEnum):
 
 
 class CalibrationMethodKind(StrEnum):
-    """A kind of method that calibrates the parameters of a system to data.
+    """A kind of method that calibrates the constants of a system to data.
 
-    It names how `calibrate` searches for the parameters that make a run fit the data, from a local search, `'local'`,
+    It names how `calibrate` searches for the constants that make a run fit the data, from a local search, `'local'`,
     to a sample of the whole range of likely values, `'mcmc'`. It fits the rates of an epidemic to case counts, the
     constants of a reaction to measured concentrations, and the growth of a firm to its sales.
 
@@ -479,7 +479,7 @@ class LossKind(StrEnum):
     Read more in the user guide, under Calibrate.
 
     See Also:
-        CalibrationMethodKind: Names the method that searches for the parameters.
+        CalibrationMethodKind: Names the method that searches for the constants.
 
     Examples:
         >>> from skcomplex.enums import LossKind

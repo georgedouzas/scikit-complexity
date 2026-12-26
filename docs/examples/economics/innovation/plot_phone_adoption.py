@@ -152,14 +152,14 @@ class AdoptionInteraction(Interaction):
 
     def _grow(self, system: SystemView) -> None:
         """Grow the income of every household by a year."""
-        growth = system.get_parameter('growth')
+        growth = system.get_constant('growth')
         for household in cast(list[HouseholdView], system.get_agents('target')):
             household.income *= 1 + growth
 
     def _adopt(self, system: SystemView) -> None:
         """Give a phone to every household that can afford it and has a neighbour with one, in a random order."""
         households = cast(list[HouseholdView], system.get_agents('target'))
-        threshold = system.get_parameter('threshold')
+        threshold = system.get_constant('threshold')
         for index in system.random_state.permutation(len(households)):
             household = households[int(index)]
             if household.alive and not household.phone and household.income >= threshold:

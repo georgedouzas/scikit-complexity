@@ -25,8 +25,10 @@ constant.
   become `constants_`.
 - **BREAKING** `SystemView.parameters`, `get_parameter`, and `set_parameter` become `constants`, `get_constant`, and
   `set_constant`, in `SystemViewProtocol` too.
-- **BREAKING** `RerunObserver(parameters=...)` becomes `RerunObserver(constants=...)`, and `FitLawResult.parameters` and
-  `InvariantsResult.parameters` become `constants`.
+- **BREAKING** `RerunObserver(parameters=...)` becomes `RerunObserver(constants=...)`, and `InvariantsResult.parameters`
+  becomes `constants`. `FitLawResult.parameters` stays, since it holds the parameters of a SciPy distribution.
+- **BREAKING** The key `parameters` of the `kind_params` of `stability` and `lyapunov` becomes `constants`, and the
+  logged entities of `RerunObserver` move from `parameters/` to `constants/`.
 - **BREAKING** The arguments that name `get_params` entries take the scikit-learn word: `sweep(parameters=...)` becomes
   `sweep(params=...)`, and `orbit_diagram(parameter=...)` becomes `orbit_diagram(param=...)`.
 - Names that keep the scikit-learn sense stay: `get_params`, `set_params`, and every `*_params` argument, such as
@@ -66,5 +68,6 @@ None.
   sense before it changes.
 - `tests`, `docs/examples` (the gallery), `docs/overview` (the user guide), `README.md`, and `CONTRIBUTING.md`.
 - The main specs of the modified capabilities, through the deltas of this change.
-- The changelog: one breaking commit per package, with a trailer for each renamed public name.
+- The changelog: one breaking commit for the enums and errors, and one for the names of every other package, with a
+  trailer for each renamed public name.
 - The active changes whose artifacts say parameter in the constant sense take the new word when they are posted again.

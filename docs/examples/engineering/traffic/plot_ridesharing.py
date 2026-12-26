@@ -49,7 +49,7 @@ IDLE, PICKING_UP, DELIVERING = 0.0, 1.0, 2.0
 class CabView(AgentViewProtocol, Protocol):
     """View of a cab of the ridesharing system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     task: float
@@ -370,7 +370,7 @@ class ArrivalInteraction(BirthDeathInteraction):
             demand:
                 The demand.
         """
-        return system.get_parameter('demand')
+        return system.get_constant('demand')
 
     def _place(self, agent: RiderView | None, system: SystemView) -> tuple[int, int]:
         """Return a random cell of the grid for a new rider.
@@ -569,7 +569,7 @@ class RidesharingSystem(BaseSystem):
         cab.task = PICKING_UP
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         rng = check_random_state(self.random_state)
         cells = rng.integers((self.shape[0], self.shape[1]), size=(self.n_cabs + 1, 2))
         grid = LatticeSpace((self.shape[0], self.shape[1]), boundary='fixed', metric='manhattan')

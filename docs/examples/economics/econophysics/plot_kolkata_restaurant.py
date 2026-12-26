@@ -369,7 +369,7 @@ class KolkataRestaurantSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         n_restaurants = self.n_restaurants
         n_restaurants = self.n_agents if n_restaurants is None else n_restaurants
         options = [float(restaurant) for restaurant in range(n_restaurants)]

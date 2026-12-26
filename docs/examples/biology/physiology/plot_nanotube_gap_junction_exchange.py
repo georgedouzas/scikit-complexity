@@ -106,7 +106,7 @@ class MetabolismInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context.target
@@ -270,7 +270,7 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
             roles={'nodes': 'cells'},
             laws=NanotubeGapJunctionExchangeSystem._exchange,
             along='edges',
-            params={'g': self.g, 'xi': self.xi},
+            constants={'g': self.g, 'xi': self.xi},
         )
         metabolism = MetabolismInteraction('metabolism', target='cells', alpha=self.alpha, beta=self.beta)
         return System(

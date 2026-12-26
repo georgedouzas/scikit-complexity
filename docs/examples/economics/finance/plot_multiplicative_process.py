@@ -80,7 +80,7 @@ class ReflectingFloorInteraction(Interaction):
     def _raise(self, system: SystemView) -> None:
         """Raise every size below `c` times the mean size of the group before the step to that floor."""
         firms = cast(list[GibratFirmView], system.get_agents('target'))
-        floor = system.get_parameter('c') * float(np.mean([firm.previous for firm in firms]))
+        floor = system.get_constant('c') * float(np.mean([firm.previous for firm in firms]))
         for firm in firms:
             firm.x = max(firm.x, floor)
 
@@ -192,7 +192,7 @@ class MultiplicativeProcessSystem(BaseSystem):
         self.c = c
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, n_members=self.n_firms)
         return System(
             self.label,

@@ -121,9 +121,9 @@ class RelocationInteraction(MovementInteraction):
         neighbors = agent.get_neighbors()
         if not neighbors:
             return None
-        kinds = [system.get_parameter('kind', neighbor) for neighbor in neighbors]
-        similar = kinds.count(system.get_parameter('kind', agent)) / len(neighbors)
-        return system.get_random_empty_cell() if similar < system.get_parameter('threshold') else None
+        kinds = [system.get_constant('kind', neighbor) for neighbor in neighbors]
+        similar = kinds.count(system.get_constant('kind', agent)) / len(neighbors)
+        return system.get_random_empty_cell() if similar < system.get_constant('threshold') else None
 
     def _get_sorted_destination(self, resident: AgentViewProtocol, system: SystemView) -> object:
         """Return the empty cell with the highest share of similar neighbours.
@@ -134,13 +134,13 @@ class RelocationInteraction(MovementInteraction):
         if storage.get('time') != system.time:
             storage['time'] = system.time
             storage['kinds'] = {
-                item.location_key: system.get_parameter('kind', item) for item in system.get_agents(self.target)
+                item.location_key: system.get_constant('kind', item) for item in system.get_agents(self.target)
             }
         kinds = storage['kinds']
         if not isinstance(kinds, dict):
             return None
         width, height = system.dimensions or (0, 0)
-        kind = system.get_parameter('kind', resident)
+        kind = system.get_constant('kind', resident)
         best, best_share = None, -1.0
         for _ in range(int(self.choices or 0)):
             cell = system.get_random_empty_cell()
@@ -174,7 +174,7 @@ class RelocationInteraction(MovementInteraction):
 class DwellerView(AgentViewProtocol, Protocol):
     """View of a dweller of the stochastic Schelling system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     block: float
@@ -500,9 +500,9 @@ class SchellingSystem(BaseSystem):
             )
             raise ValidationError(error_msg)
         shares = (('density', self.density), ('minority', self.minority), ('threshold', self.threshold))
-        for parameter, value in shares:
+        for constant, value in shares:
             if not 0 <= value <= 1:
-                error_msg = f'The {parameter} of {name} must lie in [0, 1], not {value!r}.'
+                error_msg = f'The {constant} of {name} must lie in [0, 1], not {value!r}.'
                 raise ValidationError(error_msg)
         side = int(self._get_rule_params()['side'])
         if self.rule == 'blocks' and any(int(length) % side for length in self.shape):
@@ -572,7 +572,7 @@ class SchellingSystem(BaseSystem):
         )
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         if self.rule == 'blocks':
             return self._get_blocks()
         rng = check_random_state(self.random_state)

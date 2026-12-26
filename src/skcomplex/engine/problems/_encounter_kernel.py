@@ -19,9 +19,9 @@ from ._run_state import RunState
 
 @dataclass(frozen=True)
 class _TableValues:
-    """A record of the values of chosen entries of a table at a parameter vector.
+    """A record of the values of chosen entries of a table at a constant vector.
 
-    The table holds numbers or parameter expressions.
+    The table holds numbers or constant expressions.
 
     Args:
         table:
@@ -30,8 +30,8 @@ class _TableValues:
         positions:
             The indices of the selected entries, one array per dimension.
 
-        parameters:
-            The flat index in the parameter vector of every parameter symbol the selected entries read.
+        constants:
+            The flat index in the constant vector of every constant symbol the selected entries read.
 
         time:
             The time symbol.
@@ -39,7 +39,7 @@ class _TableValues:
 
     table: AnyArray
     positions: tuple[Indices, ...]
-    parameters: Mapping[Expression, int]
+    constants: Mapping[Expression, int]
     time: Expression
 
 
@@ -153,16 +153,16 @@ class EncounterKernel(BaseKernel):
         return {}
 
     def _get_values(self, table: _TableValues, p: Array) -> Array:
-        """Return the values of the selected entries of a table at a parameter vector."""
+        """Return the values of the selected entries of a table at a constant vector."""
         values = table.table
         selected = values[table.positions] if values.ndim else np.full(table.positions[0].size, values[()])
         if selected.dtype != object:
             return np.asarray(selected, dtype=float)
-        symbols = sorted(table.parameters, key=str)
+        symbols = sorted(table.constants, key=str)
         if id(table) not in self._functions:
             printer = ExpressionPrinter(time=table.time, compiled=True).prepare(symbols)
             self._functions[id(table)] = ExpressionPrinter._get_function_of(printer.apply(list(selected)).code_)
-        indices = np.asarray([table.parameters[item] for item in symbols], dtype=np.intp)
+        indices = np.asarray([table.constants[item] for item in symbols], dtype=np.intp)
         computed = self._functions[id(table)](0.0, *(float(value) for value in p[indices]))
         return np.asarray(ExpressionPrinter._get_values_of(computed), dtype=float)
 
@@ -183,7 +183,7 @@ class EncounterKernel(BaseKernel):
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             rates:
@@ -198,7 +198,7 @@ class EncounterKernel(BaseKernel):
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             weights:

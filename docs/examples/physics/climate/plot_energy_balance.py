@@ -6,7 +6,7 @@ the albedo and keeps a cold planet cold. Started at 290 K, the temperature settl
 """
 
 # %%
-# The example builds `EnergyBalanceSystem` with the default parameters and the initial temperature of 290 K. The
+# The example builds `EnergyBalanceSystem` with the default constants and the initial temperature of 290 K. The
 # default blueprint shows the temperature in one time series view.
 
 import math
@@ -91,7 +91,7 @@ class IceAlbedoBalanceInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the planet, the time `t`, and the parameters.
+                The namespace of the planet, the time `t`, and the constants.
         """
         super()._prepare(context)
         T = context.target.T
@@ -107,7 +107,7 @@ class EnergyBalanceSystem(BaseSystem):
 
     In units of the mean insolation, the global temperature follows `dT/dt = s (1 - a(T)) - sigma epsilon T^4`, with the
     albedo `a(T) = albedo - contrast tanh((T - T_ice) / width)`, high on an icy planet and low on a warm one. For the
-    default parameters a warm climate near 286 K and a frozen climate near 232 K are both stable. The system has the
+    default constants a warm climate near 286 K and a frozen climate near 232 K are both stable. The system has the
     temperature `earth.T`.
 
     Args:

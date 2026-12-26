@@ -61,7 +61,7 @@ class LammpsSolver(ExternalSolver):
     """A solver that runs systems of points in the LAMMPS program by velocity Verlet.
 
     A group whose members have a vector position whose second derivative a law sets, such as the atoms of a gas, becomes
-    an atom type, with the mass of its members or 1, the parameter `mass` of the interaction whose role binds the group,
+    an atom type, with the mass of its members or 1, the constant `mass` of the interaction whose role binds the group,
     such as `InertiaInteraction` of the physics systems. Boxes become LAMMPS walls, an interaction whose class names a
     native pair style or fix becomes that style or fix, such as a Lennard-Jones pair within
     `Neighborhood('radius', {'radius': 2.5})`, and a pair energy `StaticLaw(objective=V)` without a native style becomes
@@ -75,13 +75,13 @@ class LammpsSolver(ExternalSolver):
             The largest LAMMPS time step.
 
         pairs:
-            The native LAMMPS pair style of pair potential classes, with the function of the parameter values that
+            The native LAMMPS pair style of pair potential classes, with the function of the constant values that
             returns the coefficients of `pair_coeff` without the cutoff, which the solver appends.
 
         fixes:
             The function that returns the native LAMMPS fix command of interaction classes. It is called with the
             keyword arguments `name`, the unique name of the fix, `group`, the LAMMPS group of the atoms it acts on,
-            `value`, the function that returns the current value of a parameter of the interaction by name, `mass`,
+            `value`, the function that returns the current value of a constant of the interaction by name, `mass`,
             the function that returns the mass of the atoms of its target, and `seed`, the function that draws a
             random seed, and takes `**kwargs` for those it ignores.
 
@@ -177,7 +177,7 @@ class LammpsSolver(ExternalSolver):
         if self._get_native(self.pairs or {}, item.interaction) is not None:
             return []
         try:
-            self._get_pair_expression(problem, problem.initial_parameters, item)
+            self._get_pair_expression(problem, problem.initial_constants, item)
         except BackendError as error:
             return [f'pair interaction {item.path}, because {error}']
         return []
@@ -226,7 +226,7 @@ class LammpsSolver(ExternalSolver):
         if interaction._get_within() is None:
             return None
         values = {
-            name: float(self._get_parameter(problem, p, item.path, name)[0])
+            name: float(self._get_constant(problem, p, item.path, name)[0])
             for name in declarations_of(interaction, VariableKind.CONSTANT)
         }
         roles = {}
@@ -237,7 +237,7 @@ class LammpsSolver(ExternalSolver):
             name = self._get_position_name(element)
             n_dim = self._get_state_indices(problem, element.states[name]).shape[1]
             members = SimpleNamespace(
-                **{key: float(self._get_parameter(problem, p, path, key)[0]) for key in element.parameters},
+                **{key: float(self._get_constant(problem, p, path, key)[0]) for key in element.constants},
             )
             setattr(members, name, vector(SR, [offset, *[0] * (n_dim - 1)]))
             roles[role] = members
@@ -254,7 +254,7 @@ class LammpsSolver(ExternalSolver):
             boundary = ['p' if box.boundary == 'periodic' else 'f'] * self.n_dim_
         else:
             cutoffs = [
-                self._get_cutoff(problem, problem.initial_parameters, item)
+                self._get_cutoff(problem, problem.initial_constants, item)
                 for item in problem.interactions
                 if self._is_potential(problem, item)
             ]
@@ -288,7 +288,7 @@ class LammpsSolver(ExternalSolver):
             native = self._get_native(self.pairs or {}, item.interaction)
             if native is not None:
                 style, coefficients_of = native
-                arguments = f'{coefficients_of(functools.partial(self._get_parameter, problem, p, item.path))} {cutoff}'
+                arguments = f'{coefficients_of(functools.partial(self._get_constant, problem, p, item.path))} {cutoff}'
             else:
                 style = 'lepton'
                 arguments = f'"{self._get_pair_expression(problem, p, item)}" {cutoff}'
@@ -323,7 +323,7 @@ class LammpsSolver(ExternalSolver):
                 command(
                     name=f'fix{index}',
                     group=f'group{self.atom_numbers_[target]}' if target is not None else 'all',
-                    value=functools.partial(self._get_parameter, problem, p, item.path),
+                    value=functools.partial(self._get_constant, problem, p, item.path),
                     mass=functools.partial(self._get_target_mass, problem, p, target),
                     seed=self._seed,
                 ),
@@ -362,7 +362,7 @@ class LammpsSolver(ExternalSolver):
         )
         masses = np.concatenate(
             [
-                np.full(element.members or 1, self._get_mass(self.problem_, self.parameters_, element))
+                np.full(element.members or 1, self._get_mass(self.problem_, self.constants_, element))
                 for element in self.atom_elements_
             ],
         )
@@ -378,11 +378,11 @@ class LammpsSolver(ExternalSolver):
             state = sub_problem.initial_state.copy()
             state[sub_positions[order]] = x[:n_local, : self.n_dim_]
             state[sub_velocities[order]] = self.lammps_.numpy.extract_atom('v')[:n_local, : self.n_dim_]
-            parameters = sub_problem.initial_parameters.copy()
-            for entry in sub_problem.parameters.entries:
-                parameters[entry.indices] = self.parameters_[self.problem_.parameters.get_entry(entry.name).indices]
+            constants = sub_problem.initial_constants.copy()
+            for entry in sub_problem.constants.entries:
+                constants[entry.indices] = self.constants_[self.problem_.constants.get_entry(entry.name).indices]
             time = self.time_ + (step - self.start_step_) * self.timestep_
-            accelerations = drift(time, state, parameters)
+            accelerations = drift(time, state, constants)
             forces[:n_local, :] = 0.0
             forces[:n_local, : self.n_dim_] = accelerations[sub_velocities[order]] * masses[order, None]
 
@@ -398,25 +398,25 @@ class LammpsSolver(ExternalSolver):
         self._set_atoms(problem)
         external = self._get_external_paths(problem)
         self.external_ = self._compile_external(problem.system, external) if external else None
-        self.parameters_ = problem.initial_parameters.copy()
+        self.constants_ = problem.initial_constants.copy()
         self.time_, self.timestep_, self.start_step_ = 0.0, self.dt, 0
         self.lammps_ = load_extra('lammps', 'physics-particles', 'LammpsSolver').lammps(cmdargs=LAMMPS_ARGUMENTS)
         self.released_ = False
         self.lammps_.commands_list(self._get_box_commands(problem, problem.initial_state))
         for element in self.atom_elements_:
             self.lammps_.command(
-                f'mass {self.atom_numbers_[element.path]} {self._get_mass(problem, self.parameters_, element)}',
+                f'mass {self.atom_numbers_[element.path]} {self._get_mass(problem, self.constants_, element)}',
             )
         self._create_atoms(problem.initial_state)
         self.lammps_.commands_list([f'group group{number} type {number}' for number in self.atom_numbers_.values()])
         self.lammps_.commands_list(
             [
-                *self._get_pair_commands(problem, self.parameters_),
+                *self._get_pair_commands(problem, self.constants_),
                 'neigh_modify delay 0 every 1 check yes',
                 f'timestep {self.dt}',
             ],
         )
-        self.lammps_.commands_list(self._fix_commands(problem, self.parameters_))
+        self.lammps_.commands_list(self._fix_commands(problem, self.constants_))
         if self.external_ is not None:
             self.lammps_.set_fix_external_callback('external', self._get_external_callback(), None)
 
@@ -434,10 +434,10 @@ class LammpsSolver(ExternalSolver):
             velocities.ravel().tolist(),
         )
 
-    def _update_parameters(self, p: Array) -> None:
-        """Reissue the masses, pair coefficients, and fixes after a parameter change."""
+    def _update_constants(self, p: Array) -> None:
+        """Reissue the masses, pair coefficients, and fixes after a constant change."""
         problem = self.problem_
-        self.parameters_ = p.copy()
+        self.constants_ = p.copy()
         for element in self.atom_elements_:
             self.lammps_.command(f'mass {self.atom_numbers_[element.path]} {self._get_mass(problem, p, element)}')
         self.lammps_.commands_list(self._get_pair_commands(problem, p))
@@ -464,7 +464,7 @@ class LammpsSolver(ExternalSolver):
                 The current state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.
@@ -480,8 +480,8 @@ class LammpsSolver(ExternalSolver):
         if self.released_:
             error_msg = 'LammpsSolver closed its LAMMPS instance at the end of the run. Fit the solver again to rerun.'
             raise SolverError(error_msg)
-        if not np.array_equal(p, self.parameters_):
-            self._update_parameters(p)
+        if not np.array_equal(p, self.constants_):
+            self._update_constants(p)
         order, positions, velocities = self._get_local_atoms()
         positions[:, : self.n_dim_] = x[self.position_indices_[order]]
         velocities[:, : self.n_dim_] = x[self.velocity_indices_[order]]
@@ -544,21 +544,21 @@ class LammpsSolver(ExternalSolver):
         return path
 
     @staticmethod
-    def _get_parameter(problem: Problem, p: Array, path: str, name: str) -> Array:
-        """Return the value of a parameter of an element, group, or interaction."""
-        return np.atleast_1d(np.asarray(problem.parameters.read(p, f'{path}.{name}'), dtype=float))
+    def _get_constant(problem: Problem, p: Array, path: str, name: str) -> Array:
+        """Return the value of a constant of an element, group, or interaction."""
+        return np.atleast_1d(np.asarray(problem.constants.read(p, f'{path}.{name}'), dtype=float))
 
     @staticmethod
     def _get_mass(problem: Problem, p: Array, element: CompiledElement) -> float:
         """Return the mass of the members of an element or group."""
         path = LammpsSolver._get_mass_path(problem, element)
-        return 1.0 if path is None else float(LammpsSolver._get_parameter(problem, p, path, 'mass')[0])
+        return 1.0 if path is None else float(LammpsSolver._get_constant(problem, p, path, 'mass')[0])
 
     @staticmethod
     def _get_mass_path(problem: Problem, element: CompiledElement) -> str | None:
         """Return the path of the interaction that holds the mass of a group, or `None`."""
         for item in problem.interactions:
-            if element.path in item.roles.values() and problem.parameters.has(f'{item.path}.mass'):
+            if element.path in item.roles.values() and problem.constants.has(f'{item.path}.mass'):
                 return item.path
         return None
 
@@ -567,7 +567,7 @@ class LammpsSolver(ExternalSolver):
         if self._get_native(self.pairs or {}, item.interaction) is not None:
             return True
         distance = symbol('r', RealSet.open(0, oo))
-        return self._get_pair_energy(problem, problem.initial_parameters, item, distance) is not None
+        return self._get_pair_energy(problem, problem.initial_constants, item, distance) is not None
 
     @staticmethod
     def _get_cutoff(problem: Problem, p: Array, item: _CompiledInteraction) -> float:
@@ -575,7 +575,7 @@ class LammpsSolver(ExternalSolver):
         within = item.interaction._get_within()
         if isinstance(within, Neighborhood) and within.kind == 'radius':
             return within._get_number('radius')
-        return float(LammpsSolver._get_parameter(problem, p, item.path, 'cutoff')[0])
+        return float(LammpsSolver._get_constant(problem, p, item.path, 'cutoff')[0])
 
     @staticmethod
     def _get_pair_paths(item: _CompiledInteraction) -> tuple[str, str]:
@@ -665,7 +665,7 @@ class LammpsSolver(ExternalSolver):
         path = LammpsSolver._get_mass_path(problem, element)
         if path is None:
             return []
-        masses = LammpsSolver._get_parameter(problem, problem.initial_parameters, path, 'mass')
+        masses = LammpsSolver._get_constant(problem, problem.initial_constants, path, 'mass')
         if not np.all(masses == masses[0]):
             return [f'group {element.path}, whose members have different masses']
         return []

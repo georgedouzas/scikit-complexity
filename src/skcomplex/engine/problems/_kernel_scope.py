@@ -68,7 +68,7 @@ class KernelScope:
             The namespace the laws of the component read.
 
         references:
-            The component of a state or parameter every symbol of the namespace stands for.
+            The component of a state or constant every symbol of the namespace stands for.
 
         rows:
             The number of rows the laws are evaluated over.

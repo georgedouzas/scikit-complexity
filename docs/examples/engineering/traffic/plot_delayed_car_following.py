@@ -77,7 +77,7 @@ class LeadCarInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -135,7 +135,7 @@ class DelayedFollowingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the cars, the time `t`, and the parameters.
+                The namespace of the cars, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -272,7 +272,7 @@ class DelayedCarFollowingSystem(BaseSystem):
         self.power = power
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         cars = [
             CarElement(f'car_{index}', -index * self.spacing, values={"x'": self.u}) for index in range(self.n_cars)
         ]

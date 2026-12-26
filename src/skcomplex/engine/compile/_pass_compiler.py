@@ -159,7 +159,7 @@ class PassCompiler(BaseCompiler):
             system, so a co-simulation can advance them with separate solvers.
 
         trained:
-            The dotted paths of the parameters a training trains, such as `recurrence.A`, which the compilation makes
+            The dotted paths of the constants a training trains, such as `recurrence.A`, which the compilation makes
             adaptive states.
 
     Attributes:
@@ -195,7 +195,7 @@ class PassCompiler(BaseCompiler):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 0.1}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> compiler = PassCompiler().prepare(system)
@@ -429,7 +429,7 @@ class PassCompiler(BaseCompiler):
             element,
             path=f'{prefix}{element.path}',
             states={name: f'{prefix}{value}' for name, value in element.states.items()},
-            parameters={name: f'{prefix}{value}' for name, value in element.parameters.items()},
+            constants={name: f'{prefix}{value}' for name, value in element.constants.items()},
         )
 
     def _get_nested_problem(self, main: BaseProblem | None) -> Problem:
@@ -437,20 +437,20 @@ class PassCompiler(BaseCompiler):
         problems = [('', main)] if main is not None else []
         problems += [(f'{label}/', compiler.apply().problem_) for label, compiler in self.nested_.items()]
         states: list[Entry] = []
-        parameters: list[Entry] = []
+        constants: list[Entry] = []
         partitions: list[Partition] = []
         elements: list[CompiledElement] = []
         rows, columns = 0, 0
         for prefix, problem in problems:
-            size, count = len(problem.initial_state), len(problem.initial_parameters)
+            size, count = len(problem.initial_state), len(problem.initial_constants)
             owned = np.arange(rows, rows + size)
             read = np.arange(columns, columns + count)
             states += self._get_renamed(problem.states.entries, prefix, rows)
-            parameters += self._get_renamed(problem.parameters.entries, prefix, columns)
+            constants += self._get_renamed(problem.constants.entries, prefix, columns)
             elements += [self._get_renamed_element(item, prefix) for item in problem.elements]
             rows, columns = rows + size, columns + count
             if isinstance(problem, Problem) and problem.partitions:
-                partitions += [dataclasses.replace(item, states=owned, parameters=read) for item in problem.partitions]
+                partitions += [dataclasses.replace(item, states=owned, constants=read) for item in problem.partitions]
                 continue
             label = prefix.removesuffix('/')
             solver = self.nested_[label]._get_solver(problem) if label else None
@@ -461,9 +461,9 @@ class PassCompiler(BaseCompiler):
         return Problem(
             form=FormKind.COUPLED,
             states=Layout(tuple(states)),
-            parameters=Layout(tuple(parameters)),
+            constants=Layout(tuple(constants)),
             initial_state=np.concatenate([problem.initial_state for _, problem in problems]),
-            initial_parameters=np.concatenate([problem.initial_parameters for _, problem in problems]),
+            initial_constants=np.concatenate([problem.initial_constants for _, problem in problems]),
             time=problems[0][1].time,
             symbols=dict(main.symbols) if main is not None else {},
             equations=dict(main.equations) if isinstance(main, Problem) else {},
@@ -613,9 +613,9 @@ class PassCompiler(BaseCompiler):
         return Problem(
             form=FormKind.COUPLED,
             states=first.states,
-            parameters=first.parameters,
+            constants=first.constants,
             initial_state=first.initial_state,
-            initial_parameters=first.initial_parameters,
+            initial_constants=first.initial_constants,
             time=first.time,
             symbols=first.symbols,
             equations=equations,
@@ -1039,7 +1039,7 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_shape_issues(nodes: list[_Node]) -> list[Issue]:
-        """Return the shaped parameters whose roles are not bound to groups."""
+        """Return the shaped constants whose roles are not bound to groups."""
         groups = LayoutPass._get_group_sizes(nodes)
         issues = []
         for node in nodes:
@@ -1060,7 +1060,7 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_bound_issues(nodes: list[_Node]) -> list[Issue]:
-        """Return the adaptive parameters whose initial values lie outside their bounds."""
+        """Return the adaptive constants whose initial values lie outside their bounds."""
         issues = []
         for node in nodes:
             for name, declaration in declarations_of(node.component_type, VariableKind.STATE).items():
@@ -1072,7 +1072,7 @@ class PassCompiler(BaseCompiler):
                     continue
                 path = f'{node.path}.{name}'
                 message = (
-                    f'The adaptive parameter {path} starts at {value.tolist()}, outside its bounds ({lower}, {upper}).'
+                    f'The adaptive constant {path} starts at {value.tolist()}, outside its bounds ({lower}, {upper}).'
                 )
                 fix = f'Give {path} an initial value inside its bounds ({lower}, {upper}).'
                 issues.append(Issue('constant-bounds', path, message, fix, error=ParamError))
@@ -1364,7 +1364,7 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_field_symbols(nodes: list[_Node]) -> tuple[dict[str, FieldElement], dict[str, float]]:
-        """Return the field of every state symbol of a field and the parameter numbers."""
+        """Return the field of every state symbol of a field and the constant numbers."""
         fields: dict[str, FieldElement] = {}
         numbers: dict[str, float] = {}
         for node in nodes:
@@ -1420,14 +1420,14 @@ class PassCompiler(BaseCompiler):
             states = sorted(str(item) for item in operands[1].variables() if str(item) in fields)
             if states:
                 message = f'The {law} applies {name} with a kernel that reads the state {", ".join(states)}.'
-                fix = 'Write the kernel in the displacements or the coordinates, and the parameters only.'
+                fix = 'Write the kernel in the displacements or the coordinates, and the constants only.'
                 return Issue('kernel-state', record.path, message, fix)
         if name == 'inverse_helmholtz' and PassCompiler._is_negative(SR(operands[1]), fields, numbers):
             message = (
                 f'The {law} inverts with the screening {operands[1]}, whose square can be negative or that reads a '
                 'state.'
             )
-            fix = 'Use a screening of parameters whose square is non-negative.'
+            fix = 'Use a screening of constants whose square is non-negative.'
             return Issue('screening', record.path, message, fix)
         return PassCompiler._place_issue(record, name, next(iter(places.values()))) if places else None
 

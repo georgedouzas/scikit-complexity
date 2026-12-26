@@ -53,7 +53,7 @@ def _swing_up(solver: BaseSolver) -> System:
     equations = Interaction(
         'equations',
         roles={'target': 'pendulum'},
-        params={'omega': 1.5652475842498528, 'mu': 0.1},
+        constants={'omega': 1.5652475842498528, 'mu': 0.1},
         laws=_swing_up_laws,
     )
     return System(elements=[pendulum], interactions=[equations], solver=solver)

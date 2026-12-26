@@ -75,7 +75,7 @@ class RiceSectorElement(Element):
     chemical fertiliser degrades the soil and fallow regenerates it, and training improves the farming practice through
     a learning table. The training, the share of bio-fertiliser, and the cropping intensity relax towards their targets
     through relaxation interactions of the system, which hold the targets and the times. The interaction `sector` holds
-    the funding of research, the subsidy, and the other parameters of the productivity, the production, and the
+    the funding of research, the subsidy, and the other constants of the productivity, the production, and the
     requirement, which the observables read.
 
     Args:
@@ -192,12 +192,12 @@ def _get_self_sufficiency(s: SimpleNamespace) -> Expression:
 
 
 def _get_sector(s: SimpleNamespace) -> SimpleNamespace:
-    """Return the factors of the sector `rice` of the namespace of the system, with the parameters of `sector`."""
+    """Return the factors of the sector `rice` of the namespace of the system, with the constants of `sector`."""
     return SimpleNamespace(**vars(s.sector), **vars(s.rice))
 
 
 def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
-    """Return a function of the factors of the sector and of the parameters of the interaction `sector`."""
+    """Return a function of the factors of the sector and of the constants of the interaction `sector`."""
     return function(_get_sector(s))
 
 
@@ -338,7 +338,7 @@ class FoodSecuritySystem(BaseSystem):
 
     @staticmethod
     def _get_rice_laws(namespace: SimpleNamespace) -> list[DynamicLaw]:
-        """Return the yield potential, the soil, and the practice of the sector, with the parameters it holds."""
+        """Return the yield potential, the soil, and the practice of the sector, with the constants it holds."""
         s = SimpleNamespace(**{**vars(namespace), **vars(namespace.target)})
         chemical = 1 - s.bio_fraction
         return [
@@ -355,19 +355,19 @@ class FoodSecuritySystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         sector = RiceSectorElement('rice')
         transfers = [
             Interaction(
                 'sector',
                 roles={'target': 'rice'},
-                params={'research': self.research, 'subsidy': self.subsidy, **SECTOR},
+                constants={'research': self.research, 'subsidy': self.subsidy, **SECTOR},
                 laws=self._get_rice_laws,
             ),
             Interaction(
                 'land_use',
                 roles={'target': 'rice'},
-                params={**LAND_USE},
+                constants={**LAND_USE},
                 laws=lambda s: [
                     DynamicLaw(
                         target={s.target.available_land: -1, s.target.rice_area: +1},
@@ -384,7 +384,7 @@ class FoodSecuritySystem(BaseSystem):
             Interaction(
                 'births',
                 roles={'target': 'rice'},
-                params={'growth_rate': GROWTH_RATE},
+                constants={'growth_rate': GROWTH_RATE},
                 laws=lambda s: [
                     DynamicLaw(
                         target={s.target.population: +1},
@@ -482,7 +482,7 @@ plt.show()
 # ------
 # The system runs as every system must, self-sufficiency falls and recovers with policy, the partial adjustment is the
 # general relaxation of `shared.general.dynamics` and follows a moving target, and the policy and the consumption are
-# parameters of the interactions.
+# constants of the interactions.
 
 check_system(FoodSecuritySystem())
 

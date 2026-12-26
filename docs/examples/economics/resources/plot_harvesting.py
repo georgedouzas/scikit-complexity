@@ -195,7 +195,7 @@ class CatchInteraction(Interaction):
         if not isinstance(stock, int | float | np.number):
             error_msg = f'The input {self.resource!r} of the farmers is {stock!r}, not a number.'
             raise ValidationError(error_msg)
-        agent.wealth += system.parameters[self.effort] * float(stock)
+        agent.wealth += system.constants[self.effort] * float(stock)
 
 
 class HarvestInteraction(Interaction):
@@ -353,7 +353,7 @@ class HarvestingSystem(BaseSystem):
         self.K = K
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         land = System(
             'land',
             elements=[StockElement('stock', n=self.K)],

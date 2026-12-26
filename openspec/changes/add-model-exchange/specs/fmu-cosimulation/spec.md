@@ -7,12 +7,12 @@ beside native partitions, so models exported by Modelica tools and other simulat
 
 ### Requirement: An FMU is an element of a system
 `FmuElement(label, path=...)` SHALL hold an FMU for co-simulation of FMI 2.0 or 3.0. When prepared, it SHALL read the
-model description of the FMU, and its numeric outputs SHALL become its states, its parameters its parameters, and its
+model description of the FMU, and its numeric outputs SHALL become its states, its parameters its constants, and its
 inputs the values it reads.
 
 #### Scenario: Variables of the element
 - **WHEN** a user prepares an element on the Reference FMU `Dahlquist` of FMI 3.0
-- **THEN** the element has the state `x` with the start value 1 and the parameter `k` with the value 1
+- **THEN** the element has the state `x` with the start value 1 and the constant `k` with the value 1
 
 ### Requirement: Names and types of FMU variables are checked
 A name of the FMU SHALL become a state or parameter name by replacing every character that no identifier holds with an
@@ -42,7 +42,7 @@ fmpy at the same communication step.
 - **THEN** its outputs equal fmpy's `simulate_fmu` of the same FMU with the output interval 0.1 within 1e-12
 
 #### Scenario: Parameters from the system
-- **WHEN** a user sets the parameter `k` of the `Dahlquist` element to 2 with `set_params` before the run
+- **WHEN** a user sets the constant `k` of the `Dahlquist` element to 2 with `set_params` before the run
 - **THEN** the trajectory holds `x` equal to `0.8^n` within 1e-12
 
 ### Requirement: Unsupported FMUs are rejected before running

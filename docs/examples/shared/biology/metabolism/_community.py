@@ -237,9 +237,9 @@ def _abundances_at(
 
     It returns `None` when they cannot reach a sum of 1.
     """
-    parameters = problem.initial_parameters.copy()
-    parameters[problem.parameters.names.index(f'{ELEMENT_LABEL}.rate')] = rate
-    solved = problem.programs[0].apply(RunState(rate, problem.initial_state, parameters)).values_
+    constants = problem.initial_constants.copy()
+    constants[problem.constants.names.index(f'{ELEMENT_LABEL}.rate')] = rate
+    solved = problem.programs[0].apply(RunState(rate, problem.initial_state, constants)).values_
     found = {
         member[1].label: float(np.real(np.ravel(problem.states.read(solved, f'{ELEMENT_LABEL}.x_{position}'))[0]))
         for position, member in enumerate(members)

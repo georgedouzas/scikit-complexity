@@ -54,13 +54,13 @@ class ScopesPass(BasePass):
     """A pass that ties the symbols of the laws of every component to their values.
 
     For every component it records where each symbol of its laws, such as `x_prey`, finds its value among the states and
-    parameters, and the groups the laws run over. An interaction that binds several sets of elements gets one record per
+    constants, and the groups the laws run over. An interaction that binds several sets of elements gets one record per
     set.
 
     Read more in the user guide, under Extend the library.
 
     See Also:
-        LayoutPass: Places the states and parameters.
+        LayoutPass: Places the states and constants.
         CollectPass: Gathers the laws of every component.
 
     Examples:
@@ -70,9 +70,9 @@ class ScopesPass(BasePass):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
-        >>> growth = Interaction('growth', roles={'target': 'prey'}, params={'r': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> growth = Interaction('growth', roles={'target': 'prey'}, constants={'r': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x, rate=s.r * s.target.x)])
-        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, params={'a': 0.1,
+        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
         ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
         ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
         >>> system = System(elements=[prey, predators], interactions=[growth, predation])
@@ -130,7 +130,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_members_of_group(block: _Block, group: str | None) -> list[str]:
-        """Return the parameters per member of an interaction whose role binds a group."""
+        """Return the constants per member of an interaction whose role binds a group."""
         if group is None:
             return []
         variables = declarations_of(block.node.component, VariableKind.CONSTANT)
@@ -138,7 +138,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_group_of(block: _Block, variable: str) -> str | None:
-        """Return the group a parameter per member has its values for, or `None`."""
+        """Return the group a constant per member has its values for, or `None`."""
         component = block.node.component
         declaration = declarations_of(component, VariableKind.CONSTANT).get(variable)
         shape = (declaration.shape if declaration is not None else None) or ()
@@ -150,8 +150,8 @@ class ScopesPass(BasePass):
         return f'{block.node.scope}{binding_of(component, shape[0])}'
 
     @staticmethod
-    def _copy_with_parameters(block: _Block, elements: dict[str, _Block]) -> dict[str, _Block]:
-        """Return the element blocks with the parameters per member on their groups."""
+    def _copy_with_constants(block: _Block, elements: dict[str, _Block]) -> dict[str, _Block]:
+        """Return the element blocks with the constants per member on their groups."""
         component = block.node.component
         if not isinstance(component, BaseInteraction):
             return elements
@@ -169,8 +169,8 @@ class ScopesPass(BasePass):
             clashes = sorted(set(names) & set(group.symbols))
             if clashes:
                 error_msg = (
-                    f'Interaction {block.node.path} has the parameters per member {", ".join(clashes)}, but the group '
-                    f'{path} holds values of these names. Rename the parameters or the values.'
+                    f'Interaction {block.node.path} has the constants per member {", ".join(clashes)}, but the group '
+                    f'{path} holds values of these names. Rename the constants or the values.'
                 )
                 raise LabelError(error_msg)
             items = [item for name in names for item in Problem.get_real_components_of(block.symbols[name])]
@@ -198,7 +198,7 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _read_per_member(references: dict[Expression, Reference]) -> dict[Expression, Reference]:
-        """Return the references of the parameters of an interaction, read per member."""
+        """Return the references of the constants of an interaction, read per member."""
         return {
             item: replace(reference, source=ReadKind.MEMBER) if reference.entry.members is not None else reference
             for item, reference in references.items()
@@ -702,7 +702,7 @@ class ScopesPass(BasePass):
         search: NeighborSearch,
         declarations: _Declarations,
     ) -> tuple[_Declarations, dict[str, Reference]]:
-        """Return the declarations with a hidden degree parameter and its references."""
+        """Return the declarations with a hidden degree constant and its references."""
         if search.source is not None:
             return declarations, {}
         assert search.sources is not None
@@ -754,7 +754,7 @@ class ScopesPass(BasePass):
     def _get_ends_scope(
         block: _Block,
         nodes: _Block,
-        parameters: SimpleNamespace,
+        constants: SimpleNamespace,
         references: dict[Expression, Reference],
         time: Expression,
         *,
@@ -778,7 +778,7 @@ class ScopesPass(BasePass):
                 degree = SR(2 * place.space.prepare().n_dim_)
                 namespaces[end] = SimpleNamespace(**vars(namespaces[end]), degree=degree)
             namespaces[end] = ScopesPass._copy_with_hyperedges(group, namespaces[end], references)
-        namespace = SimpleNamespace(t=time, **vars(parameters), **namespaces)
+        namespace = SimpleNamespace(t=time, **vars(constants), **namespaces)
         paths: dict[str, str | tuple[str, ...]] = {names[0]: ends[0].node.path, names[1]: nodes.node.path}
         edge = KernelScope(block.node.path, namespace, references, 0, roles=paths, place=place)
         return ScopesPass._get_end_scope(edge, nodes)
@@ -792,12 +792,12 @@ class ScopesPass(BasePass):
         """Return the scopes of an interaction over neighbours."""
         node = block.node
         nodes, edges, others = ScopesPass._get_edge_roles(node, elements)
-        parameters, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
+        constants, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
         names = ScopesPass._get_end_names(node, EDGE_NAMES)
-        clashes = sorted(set(vars(parameters)) & {*names, 't'})
+        clashes = sorted(set(vars(constants)) & {*names, 't'})
         if clashes:
             error_msg = (
-                f'Interaction {node.path} over neighbours declares the parameters {", ".join(clashes)}, whose names '
+                f'Interaction {node.path} over neighbours declares the constants {", ".join(clashes)}, whose names '
                 'its laws read as the ends and the member of an edge. Rename them.'
             )
             raise LabelError(error_msg)
@@ -817,7 +817,7 @@ class ScopesPass(BasePass):
             scope = ScopesPass._get_ends_scope(
                 block,
                 nodes,
-                parameters,
+                constants,
                 references,
                 declarations.time,
                 others=others,
@@ -849,7 +849,7 @@ class ScopesPass(BasePass):
             references[activity] = Reference(changing.entries[ACTIVE], False, 0, ReadKind.MEMBER)
             paths[names[2]] = changing.node.path
         namespaces.update(ScopesPass._get_placeholders(node, elements))
-        namespace = SimpleNamespace(t=declarations.time, **vars(parameters), **namespaces)
+        namespace = SimpleNamespace(t=declarations.time, **vars(constants), **namespaces)
         group = edges.node.path if edges is not None else None
         scope = KernelScope(
             node.path,
@@ -919,7 +919,7 @@ class ScopesPass(BasePass):
         nodes, second = roles
         mode, (focal, others, hyperedges, edges) = tables
         entry = None if growing is None else growing.entries[MEMBERS]
-        parameters, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
+        constants, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
         namespaces: dict[str, object] = {}
         namespaces['member'], gathered = ScopesPass._get_gathered(nodes, '__member', focal, entry, order)
         references.update(gathered)
@@ -944,7 +944,7 @@ class ScopesPass(BasePass):
             references[activity] = Reference(growing.entries[ACTIVE], False, 0, ReadKind.NEIGHBOR, read_activity)
         return KernelScope(
             block.node.path,
-            SimpleNamespace(t=time, **vars(parameters), **namespaces),
+            SimpleNamespace(t=time, **vars(constants), **namespaces),
             references,
             int(focal.size),
             roles=paths,
@@ -979,12 +979,12 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _check_slot_names(block: _Block) -> None:
-        """Raise an error for an interaction parameter named like a hyperedge slot."""
-        parameters, _ = ScopesPass._get_namespace(block, ReadKind.SINGLE)
-        clashes = sorted(set(vars(parameters)) & set(HYPEREDGE_NAMES))
+        """Raise an error for an interaction constant named like a hyperedge slot."""
+        constants, _ = ScopesPass._get_namespace(block, ReadKind.SINGLE)
+        clashes = sorted(set(vars(constants)) & set(HYPEREDGE_NAMES))
         if clashes:
             error_msg = (
-                f'Interaction {block.node.path} declares the parameters {", ".join(clashes)}, whose names its laws '
+                f'Interaction {block.node.path} declares the constants {", ".join(clashes)}, whose names its laws '
                 'read as the members of a hyperedge or a group. Rename them.'
             )
             raise LabelError(error_msg)
@@ -1041,7 +1041,7 @@ class ScopesPass(BasePass):
             if entry is None or not entry.member_shape:
                 error_msg = f'Pair interaction {node.path} needs the vector state {position!r} in {bound.node.path}.'
                 raise ValidationError(error_msg)
-        parameters, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
+        constants, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
         first_namespace, first_references = ScopesPass._get_namespace(first, ReadKind.FIRST)
         second_namespace, second_references = ScopesPass._get_namespace(second, ReadKind.SECOND, alias='_pair')
         references.update(first_references)
@@ -1060,7 +1060,7 @@ class ScopesPass(BasePass):
         ).prepare()
         namespace = SimpleNamespace(
             t=time,
-            **vars(parameters),
+            **vars(constants),
             **{names[0]: first_namespace, names[1]: second_namespace},
         )
         paths: dict[str, str | tuple[str, ...]] = {names[0]: first.node.path, names[1]: second.node.path}
@@ -1129,7 +1129,7 @@ class ScopesPass(BasePass):
         paths.update({role: ScopesPass._get_entry_path(*member) for role, member in single_members.items()})
         scopes = []
         for index in range(next(iter(sizes), 1)):
-            parameters, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
+            constants, references = ScopesPass._get_namespace(block, ReadKind.SINGLE)
             references = ScopesPass._read_per_member(references)
             namespaces: dict[str, SimpleNamespace | tuple[SimpleNamespace, ...]] = {}
             set_symbols: dict[Expression, _SetSymbol] = {}
@@ -1162,7 +1162,7 @@ class ScopesPass(BasePass):
             scopes.append(
                 KernelScope(
                     node.path,
-                    SimpleNamespace(t=time, **vars(parameters), **namespaces),
+                    SimpleNamespace(t=time, **vars(constants), **namespaces),
                     references,
                     groups[group] if group is not None else 1,
                     roles=paths,
@@ -1246,7 +1246,7 @@ class ScopesPass(BasePass):
         """Return the kernel scopes of a component."""
         if not block.node.interaction:
             return [ScopesPass._get_member_scope(block, declarations.time)], declarations
-        elements = ScopesPass._copy_with_parameters(block, elements)
+        elements = ScopesPass._copy_with_constants(block, elements)
         scopes, declarations = ScopesPass._get_interaction_scopes_of(block, elements, declarations, observer)
         blocks = list(declarations.blocks.values())
         return [ScopesPass._copy_with_interactions(scope, block, blocks) for scope in scopes], declarations

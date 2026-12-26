@@ -18,7 +18,7 @@ from ._group_element import GroupElement
 
 @dataclass(frozen=True)
 class _Variable:
-    """A state, parameter, or role of a component, as the compiler reads it.
+    """A state, constant, or role of a component, as the compiler reads it.
 
     It is the declaration as the compiler reads it. A state of order `k` adds the companion states `<name>_d1` to
     `<name>_d<k-1>` that hold its derivatives, and a state with `m` lags adds `<name>_lag1` to `<name>_lag<m>` that hold
@@ -26,7 +26,7 @@ class _Variable:
 
     Args:
         kind:
-            Whether the argument is a state, a parameter, or a role.
+            Whether the argument is a state, a constant, or a role.
 
         domain:
             The Sage set of the values, or `None` for a structure rewritten as a whole.
@@ -65,7 +65,7 @@ class _Variable:
             Whether a role may be bound to `None`, so it binds nothing.
 
         per:
-            The variadic role whose entries a parameter holds one value for, or `None`.
+            The variadic role whose entries a constant holds one value for, or `None`.
 
         quantity:
             The conserved quantity a state holds, or `None`.
@@ -74,16 +74,16 @@ class _Variable:
             The values of a state before the start, or `None`.
 
         adaptive:
-            Whether a parameter is adaptive, which laws may change.
+            Whether a constant is adaptive, which laws may change.
 
         bounds:
-            The lower and upper bound of an adaptive parameter, or `None`.
+            The lower and upper bound of an adaptive constant, or `None`.
 
         reference:
             The path of the agent group a member of which a state names by its id, or `None`.
 
         shape:
-            The names of the roles whose group sizes give the shape of a parameter, or `None`.
+            The names of the roles whose group sizes give the shape of a constant, or `None`.
 
         tensor:
             The symmetry of a rank-2 tensor state, or `None`.
@@ -150,7 +150,7 @@ class _Variable:
 class CompiledElement:
     """An element of a compiled problem, with the names of its values.
 
-    It holds the path of the element, the element, and the names its states and parameters take in the flat vectors,
+    It holds the path of the element, the element, and the names its states and constants take in the flat vectors,
     such as `{'x': 'population.x'}`, with its members, adaptive values, lattice shape, and roles. Observers and visuals
     read it to find the values of an element, for a population, a magnet, and a flock.
 
@@ -166,14 +166,14 @@ class CompiledElement:
         states:
             A mapping from state name to dotted name.
 
-        parameters:
-            A mapping from parameter name to dotted name.
+        constants:
+            A mapping from constant name to dotted name.
 
         members:
             The size of a group, or `None` for a single element.
 
         adaptive:
-            The declarations of the adaptive parameters, states that a schedule may set, by state name.
+            The declarations of the adaptive constants, states that a schedule may set, by state name.
 
         lattice_shape:
             The number of sites along every dimension of the lattice the element or group lives on, or `None` off a
@@ -190,7 +190,7 @@ class CompiledElement:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> element = system.prepare().simulate(horizon=0).problem.elements[0]
@@ -201,7 +201,7 @@ class CompiledElement:
     path: str
     element: Element | GroupElement
     states: Mapping[str, str]
-    parameters: Mapping[str, str]
+    constants: Mapping[str, str]
     visual: Visual
     members: int | None = None
     adaptive: Mapping[str, _Variable] = field(default_factory=dict)

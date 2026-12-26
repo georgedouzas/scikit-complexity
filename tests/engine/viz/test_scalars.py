@@ -55,7 +55,7 @@ def _relaxation_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _daisyworld() -> System:
     """Return the planet `planet` with the white and black daisies."""
     planet = Element('planet', values={'white': 0.2, 'black': 0.2})
-    bloom = Interaction('bloom', roles={'target': 'planet'}, params={'a': 0.1, 'b': 0.2}, laws=_bloom_laws)
+    bloom = Interaction('bloom', roles={'target': 'planet'}, constants={'a': 0.1, 'b': 0.2}, laws=_bloom_laws)
     return System(elements=[planet], interactions=[bloom])
 
 
@@ -64,7 +64,7 @@ def _coupled_pendulums() -> System:
     return System(
         elements=[Element('left', values={'theta': 0.5}), Element('right', values={'theta': 0.0})],
         interactions=[
-            Interaction('spring', roles={'first': 'left', 'second': 'right'}, params={'k': 1.0}, laws=_spring_laws),
+            Interaction('spring', roles={'first': 'left', 'second': 'right'}, constants={'k': 1.0}, laws=_spring_laws),
         ],
     )
 
@@ -76,8 +76,18 @@ def _delayed_sirs() -> System:
     return System(
         elements=[Element('first', values={'x': 0.01, **past}), Element('second', values={'x': 0.0, **past})],
         interactions=[
-            Interaction('visits_first', roles={'target': 'first', 'other': 'second'}, params=params, laws=_visit_laws),
-            Interaction('visits_second', roles={'target': 'second', 'other': 'first'}, params=params, laws=_visit_laws),
+            Interaction(
+                'visits_first',
+                roles={'target': 'first', 'other': 'second'},
+                constants=params,
+                laws=_visit_laws,
+            ),
+            Interaction(
+                'visits_second',
+                roles={'target': 'second', 'other': 'first'},
+                constants=params,
+                laws=_visit_laws,
+            ),
         ],
     )
 
@@ -86,7 +96,7 @@ def _ring() -> System:
     """Return the ring `ring` of `N_SITES` sites, a vector state `x`."""
     values = np.full(N_SITES, 8.0)
     values[0] += 0.01
-    relaxation = Interaction('relaxation', roles={'target': 'ring'}, params={'F': 8.0}, laws=_relaxation_laws)
+    relaxation = Interaction('relaxation', roles={'target': 'ring'}, constants={'F': 8.0}, laws=_relaxation_laws)
     return System(
         elements=[Element('ring', values={'x': values})],
         interactions=[relaxation],

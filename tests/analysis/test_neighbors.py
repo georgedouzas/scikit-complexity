@@ -59,14 +59,14 @@ def _lennard_jones_fluid(
     inertia = Interaction(
         'inertia',
         roles={'target': 'fluid'},
-        params={'mass': 1.0},
+        constants={'mass': 1.0},
         per_member={'mass': 'target'},
         laws=[],
     )
     lj = Interaction(
         'lj',
         roles={'target': 'fluid'},
-        params={'epsilon': 1.0, 'sigma': 1.0},
+        constants={'epsilon': 1.0, 'sigma': 1.0},
         laws=partial(_lennard_jones_laws, cutoff),
     )
     return System(

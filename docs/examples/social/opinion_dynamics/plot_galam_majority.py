@@ -246,7 +246,7 @@ class GalamMajoritySystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         citizens = CitizenElement(
             'citizens',
             opinion=get_shares(self.n_agents, self.share, self.random_state),

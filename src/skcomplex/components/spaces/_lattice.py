@@ -73,7 +73,7 @@ class LatticeSpace(BaseSpace):
         scheme_params:
             The settings of the scheme, or `None` for the defaults: `limiter`, the slope limiter of the MUSCL
             reconstruction, `'minmod'`, `'van-leer'`, or `None` for first order, and, for `'rusanov'` alone, `speed`,
-            a function `f(t, values)` of the mapping from the name of every conserved state and parameter of the
+            a function `f(t, values)` of the mapping from the name of every conserved state and constant of the
             fluxes to its array over the cells, which returns the wave speed, or one function per dimension. Without a
             speed, the speeds come from the eigenvalues of the flux Jacobians.
 

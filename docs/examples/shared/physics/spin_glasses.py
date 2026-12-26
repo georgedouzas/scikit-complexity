@@ -68,7 +68,7 @@ class BondSamplingInteraction(ThermalSamplingInteraction):
 
     The couplings `J_up`, `J_left`, `J_right`, and `J_down` are quenched values of every spin, in the order of the
     offsets of the von Neumann neighbourhood, so a bond between two sites is held at both of them with the same
-    value. They, the field `h`, and the temperature are parameters of the interaction.
+    value. They, the field `h`, and the temperature are constants of the interaction.
 
     Args:
         label:
@@ -230,7 +230,7 @@ class EdwardsAndersonSystem(systems.BaseSystem):
             raise ValidationError(error_msg)
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

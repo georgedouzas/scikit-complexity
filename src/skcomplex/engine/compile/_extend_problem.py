@@ -116,7 +116,7 @@ class ExtendProblemPass(BasePass):
             {**observed.references, **added},
             scope.rows,
             Layout(tuple(declarations.states)),
-            layout_parameters=Layout(tuple(declarations.parameters)),
+            layout_constants=Layout(tuple(declarations.constants)),
             outputs=[_Output(None, SR(lowered))],
         ).prepare()
 
@@ -141,7 +141,7 @@ class ExtendProblemPass(BasePass):
 
     @staticmethod
     def _get_hurst_function(kernel: LawKernel, hurst: object) -> Callable[[Array], Array]:
-        """Return the function of the parameter vector that gives the Hurst index."""
+        """Return the function of the constant vector that gives the Hurst index."""
         rows = kernel.rows
         if SR(hurst).is_numeric():
             value = float(SR(hurst))

@@ -83,7 +83,7 @@ class PlanPass(BasePass):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 0.1}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> compilation = PassCompiler().prepare(system).compilation_

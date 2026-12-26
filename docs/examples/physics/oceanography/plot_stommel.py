@@ -71,7 +71,7 @@ class StommelInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the boxes, the time `t`, and the parameters.
+                The namespace of the boxes, the time `t`, and the constants.
         """
         super()._prepare(context)
         T, S, t = context.target.T, context.target.S, context.t
@@ -89,7 +89,7 @@ class StommelSystem(BaseSystem):
 
     The dimensionless differences of temperature `T` and salinity `S` between an equatorial and a polar box relax to
     their forcing and are mixed by a flow proportional to the density difference `|T - S|`: `dT/dt = eta1 - T (1 + |T -
-    S|)` and `dS/dt = eta2 - S (eta3 + |T - S|)`. For the default parameters a strong circulation driven by temperature
+    S|)` and `dS/dt = eta2 - S (eta3 + |T - S|)`. For the default constants a strong circulation driven by temperature
     and a weak one driven by salinity are both stable. The system has the differences `ocean.T` and `ocean.S`.
 
     Args:

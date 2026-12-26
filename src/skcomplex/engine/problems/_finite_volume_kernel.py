@@ -47,13 +47,13 @@ class FiniteVolumeKernel(BaseKernel):
             The boundary condition of every state and its fixed value.
 
         fluxes:
-            One function per dimension of the states and the parameters that returns the flux of every state.
+            One function per dimension of the states and the constants that returns the flux of every state.
 
         jacobians:
             One function per dimension that returns the flux Jacobian, row by row.
 
-        parameters:
-            The references of the other values the fluxes read, parameters or states that no flux conserves.
+        constants:
+            The references of the other values the fluxes read, constants or states that no flux conserves.
 
         limiter:
             The slope limiter.
@@ -62,7 +62,7 @@ class FiniteVolumeKernel(BaseKernel):
             `'rusanov'` or `'godunov'`.
 
         reads:
-            One function of the time and the vectors per value of `parameters` held by no vector, such as a moment over
+            One function of the time and the vectors per value of `constants` held by no vector, such as a moment over
             class axes or a field solved from it, and `None` for a value of a vector. An empty tuple reads the vectors.
 
         edges:
@@ -71,15 +71,15 @@ class FiniteVolumeKernel(BaseKernel):
             states. An empty tuple gives every axis the boundary of its states.
 
         drifts:
-            One function per dimension of the states and the parameters that returns the coefficient `a` of the flux
+            One function per dimension of the states and the constants that returns the coefficient `a` of the flux
             `a u` of every state, or none when a flux is not such a linear drift.
 
         critical:
-            For Godunov fluxes, one function per dimension of the parameters that returns the states where the flux has
+            For Godunov fluxes, one function per dimension of the constants that returns the states where the flux has
             a minimum or maximum.
 
         speeds:
-            One function per dimension of the states and the parameters that returns the closed-form eigenvalues of the
+            One function per dimension of the states and the constants that returns the closed-form eigenvalues of the
             flux Jacobian, or none when the Jacobian has no closed form.
 
         volumes:
@@ -126,7 +126,7 @@ class FiniteVolumeKernel(BaseKernel):
         *,
         fluxes: tuple[Callable[..., object], ...],
         jacobians: tuple[Callable[..., object], ...],
-        parameters: tuple[Reference, ...],
+        constants: tuple[Reference, ...],
         limiter: str | None,
         riemann: str,
         reads: tuple[Callable[[float, Array, Array], object] | None, ...] = (),
@@ -144,7 +144,7 @@ class FiniteVolumeKernel(BaseKernel):
         self.boundaries = boundaries
         self.fluxes = fluxes
         self.jacobians = jacobians
-        self.parameters = parameters
+        self.constants = constants
         self.reads = reads
         self.edges = edges
         self.drifts = drifts
@@ -170,11 +170,11 @@ class FiniteVolumeKernel(BaseKernel):
         """Return the conserved states in lattice shape."""
         return [np.reshape(x[start : start + self.size], self.dimensions) for start in self.starts]
 
-    def _get_parameters(self, x: Array, p: Array, t: float = 0.0) -> list[float | Array]:
+    def _get_constants(self, x: Array, p: Array, t: float = 0.0) -> list[float | Array]:
         """Return the other values the fluxes read."""
         values: list[float | Array] = []
-        reads = self.reads or (None,) * len(self.parameters)
-        for reference, read in zip(self.parameters, reads, strict=True):
+        reads = self.reads or (None,) * len(self.constants)
+        for reference, read in zip(self.constants, reads, strict=True):
             column = np.asarray(reference.get_column_of(x, p) if read is None else read(t, x, p), dtype=float)
             if column.size == self.size and not np.all(column == column[0]):
                 values.append(np.reshape(column, self.dimensions))
@@ -182,8 +182,8 @@ class FiniteVolumeKernel(BaseKernel):
                 values.append(float(column[0]))
         return values
 
-    def _get_sides(self, parameters: list[float | Array], axis: int) -> tuple[list[float | Array], list[float | Array]]:
-        """Return the parameters of the cells around every interface along an axis."""
+    def _get_sides(self, constants: list[float | Array], axis: int) -> tuple[list[float | Array], list[float | Array]]:
+        """Return the constants of the cells around every interface along an axis."""
         n = self.dimensions[axis]
         width = [(0, 0)] * len(self.dimensions)
         width[axis] = (2, 2)
@@ -191,7 +191,7 @@ class FiniteVolumeKernel(BaseKernel):
         before, after = self._get_window(axis, 1, n + 2), self._get_window(axis, 2, n + 3)
         left: list[float | Array] = []
         right: list[float | Array] = []
-        for value in parameters:
+        for value in constants:
             if isinstance(value, float):
                 left.append(value)
                 right.append(value)
@@ -201,11 +201,11 @@ class FiniteVolumeKernel(BaseKernel):
             right.append(padded[after])
         return left, right
 
-    def _get_closed_speed(self, axis: int, states: Sequence[Array], parameters: Sequence[float | Array]) -> Array:
+    def _get_closed_speed(self, axis: int, states: Sequence[Array], constants: Sequence[float | Array]) -> Array:
         """Return the largest absolute closed-form eigenvalue of the flux Jacobian."""
         shape = np.broadcast_shapes(*(np.shape(item) for item in states))
         with np.errstate(invalid='ignore'):
-            values = ExpressionPrinter._get_values_of(self.speeds[axis](0.0, *states, *parameters))
+            values = ExpressionPrinter._get_values_of(self.speeds[axis](0.0, *states, *constants))
         speed = np.abs(np.broadcast_to(np.asarray(values[0], dtype=float), shape))
         for value in values[1:]:
             speed = np.maximum(speed, np.abs(np.asarray(value, dtype=float)))
@@ -218,11 +218,11 @@ class FiniteVolumeKernel(BaseKernel):
             raise SolverError(error_msg)
         return speed
 
-    def _get_speed(self, axis: int, states: Sequence[Array], parameters: Sequence[float | Array]) -> Array:
+    def _get_speed(self, axis: int, states: Sequence[Array], constants: Sequence[float | Array]) -> Array:
         """Return the largest wave speed of every cell or interface."""
         if self.speeds:
-            return self._get_closed_speed(axis, states, parameters)
-        entries = ExpressionPrinter._get_values_of(self.jacobians[axis](0.0, *states, *parameters))
+            return self._get_closed_speed(axis, states, constants)
+        entries = ExpressionPrinter._get_values_of(self.jacobians[axis](0.0, *states, *constants))
         count = len(states)
         shape = np.broadcast_shapes(*(np.shape(item) for item in states))
         matrix = np.stack([np.broadcast_to(np.asarray(item, dtype=float), shape) for item in entries], axis=-1)
@@ -231,23 +231,23 @@ class FiniteVolumeKernel(BaseKernel):
         eigenvalues = np.linalg.eigvals(matrix.reshape(*shape, count, count))
         return np.abs(eigenvalues).max(axis=-1)
 
-    def _get_flux(self, axis: int, states: Sequence[Array], parameters: Sequence[float | Array]) -> list[Array]:
+    def _get_flux(self, axis: int, states: Sequence[Array], constants: Sequence[float | Array]) -> list[Array]:
         """Return the physical flux of every state along an axis."""
         shape = np.broadcast_shapes(*(np.shape(item) for item in states))
-        values = ExpressionPrinter._get_values_of(self.fluxes[axis](0.0, *states, *parameters))
+        values = ExpressionPrinter._get_values_of(self.fluxes[axis](0.0, *states, *constants))
         return [np.broadcast_to(np.asarray(item, dtype=float), shape) for item in values]
 
-    def _get_godunov(self, axis: int, left: Array, right: Array, parameters: list[float | Array]) -> Array:
+    def _get_godunov(self, axis: int, left: Array, right: Array, constants: list[float | Array]) -> Array:
         """Return the exact Godunov flux of one state."""
-        if not all(isinstance(value, float) for value in parameters):
-            error_msg = f'The Godunov flux of {self.owner} takes uniform parameters. Use the Rusanov flux.'
+        if not all(isinstance(value, float) for value in constants):
+            error_msg = f'The Godunov flux of {self.owner} takes uniform constants. Use the Rusanov flux.'
             raise ValidationError(error_msg)
         low, high = np.minimum(left, right), np.maximum(left, right)
-        candidates = [self._get_flux(axis, [left], parameters)[0], self._get_flux(axis, [right], parameters)[0]]
-        for root in ExpressionPrinter._get_values_of(self.critical[axis](0.0, *parameters)):
+        candidates = [self._get_flux(axis, [left], constants)[0], self._get_flux(axis, [right], constants)[0]]
+        for root in ExpressionPrinter._get_values_of(self.critical[axis](0.0, *constants)):
             value = float(np.real(root))
             inside = (low <= value) & (value <= high)
-            flux = self._get_flux(axis, [np.full(left.shape, value)], parameters)[0]
+            flux = self._get_flux(axis, [np.full(left.shape, value)], constants)[0]
             candidates.append(np.where(inside, flux, np.where(left <= right, np.inf, -np.inf)))
         stacked = np.stack(candidates)
         return np.where(left <= right, stacked.min(axis=0), stacked.max(axis=0))
@@ -282,7 +282,7 @@ class FiniteVolumeKernel(BaseKernel):
         state = self._get_state_of(inputs)
         x, p = state.x, state.p
         states = self._get_states(x)
-        parameters = self._get_parameters(x, p, state.t)
+        constants = self._get_constants(x, p, state.t)
         totals = [np.zeros(self.dimensions) for _ in states]
         for axis in range(len(self.dimensions)):
             padded = self._pad(states, axis)
@@ -297,9 +297,9 @@ class FiniteVolumeKernel(BaseKernel):
                 left.append((cells + slopes / 2)[left_cells])
                 right.append((cells - slopes / 2)[right_cells])
             if self.riemann == 'godunov' and len(states) == 1:
-                interfaces = [self._get_godunov(axis, left[0], right[0], parameters)]
+                interfaces = [self._get_godunov(axis, left[0], right[0], constants)]
             else:
-                before, after = self._get_sides(parameters, axis)
+                before, after = self._get_sides(constants, axis)
                 speed = np.maximum(self._get_speed(axis, left, before), self._get_speed(axis, right, after))
                 left_flux, right_flux = self._get_flux(axis, left, before), self._get_flux(axis, right, after)
                 interfaces = [
@@ -336,15 +336,15 @@ class FiniteVolumeKernel(BaseKernel):
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             speed:
                 The largest wave speed.
         """
         states = self._get_states(x)
-        parameters = self._get_parameters(x, p)
-        speed = max(float(self._get_speed(axis, states, parameters).max()) for axis in range(len(self.dimensions)))
+        constants = self._get_constants(x, p)
+        speed = max(float(self._get_speed(axis, states, constants).max()) for axis in range(len(self.dimensions)))
         if self.volumes is None:
             return speed
         return speed / float(self.volumes[self.volumes > 0].min())
@@ -363,7 +363,7 @@ class FiniteVolumeKernel(BaseKernel):
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             t:
                 The time.
@@ -372,7 +372,7 @@ class FiniteVolumeKernel(BaseKernel):
             drifts:
                 The coefficient of every state, in lattice shape where it varies.
         """
-        values = ExpressionPrinter._get_values_of(self.drifts[axis](t, *states, *self._get_parameters(x, p, t)))
+        values = ExpressionPrinter._get_values_of(self.drifts[axis](t, *states, *self._get_constants(x, p, t)))
         return [np.asarray(item, dtype=float) for item in values]
 
     def get_pattern(self, size: int) -> scipy.sparse.csr_array:

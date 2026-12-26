@@ -58,7 +58,7 @@ reactor.simulate(horizon=np.arange(3.0)).get_values('A.x').round(3).tolist()
 The amount falls from 2.0 to 1.213 and then to 0.736, which is `2 exp(-1)`.
 
 **How the engine runs it.** The element adds no laws. A law of an interaction that changes `x` makes it a state, and
-without one `x` is a parameter.
+without one `x` is a constant.
 
 **How it combines.** It is the species of [`ReactionInteraction`](#reactioninteraction) and
 [`ReactionNetworkSystem`](#reactionnetworksystem), and on a lattice of classes, with `space=`, it is the distribution
@@ -311,7 +311,7 @@ message
 
 The message reads "Reaction 'infection' has the mode 'fast'. Use one of rate, jump, langevin."
 
-**A field realization.** A field system takes the parameters of its model under its own names. `SIRSystem` of
+**A field realization.** A field system takes the constants of its model under its own names. `SIRSystem` of
 biology takes `beta` and `gamma` this way. Epidemics and enzyme kinetics are both reaction networks with a product
 propensity, which epidemiology calls homogeneous mixing and chemistry the law of mass action, so they share the
 general system and differ in their realizations.
@@ -504,7 +504,7 @@ message
 The message reads "The potential of 'well' is 1.0. Give a function of the namespace." The fix is a function, such as
 `lambda s: s.target.x**2 / 2`.
 
-**A field realization.** A field fixes the potential and names its parameters, such as a spring of stiffness `k`.
+**A field realization.** A field fixes the potential and names its constants, such as a spring of stiffness `k`.
 
 ```python continuation
 class SpringInteraction(GradientInteraction):
@@ -586,7 +586,7 @@ message
 The message reads "The lagrangian of 'swing' is 0.5. Give a function of the namespace." The fix is a function of
 the namespace, as above.
 
-**A field realization.** A field fixes the Lagrangian and names its parameters, such as a pendulum of length `l` under
+**A field realization.** A field fixes the Lagrangian and names its constants, such as a pendulum of length `l` under
 gravity `g`.
 
 ```python continuation
@@ -601,17 +601,17 @@ class PendulumInteraction(EulerLagrangeInteraction):
 PendulumInteraction('swing', target='bob', l=2.0).get_params()
 ```
 
-Its parameters are the label, the target, `g`, and `l`.
+Its constants are the label, the target, `g`, and `l`.
 
 Its source is [`shared.general.mechanics`](mechanics.py).
 
 ## EquationInteraction
 
 An `EquationInteraction` gives the states of an element their equations, written as functions, and holds the model
-parameters they read in `params`, as one scikit-learn estimator holds the parameters of its model. In continuous time
+constants they read in `constants`, as one scikit-learn estimator holds its params. In continuous time
 the equation of a state is its rate, and in discrete time it is the next value. A state named with a prime takes the
 rate of its derivative, so `"x''"` gives an acceleration. A function reads the values of the element from `s.target`,
-the time from `s.t`, and a parameter as `s.<name>`. Here a tank drains at half its level.
+the time from `s.t`, and a constant as `s.<name>`. Here a tank drains at half its level.
 
 ```python
 import numpy as np
@@ -621,7 +621,7 @@ from skcomplex.systems import System
 from shared.general.dynamics import EquationInteraction
 
 tank = Element('tank', values={'x': 1.0})
-decay = EquationInteraction('decay', target='tank', equations={'x': lambda s: -s.k * s.target.x}, params={'k': 0.5})
+decay = EquationInteraction('decay', target='tank', equations={'x': lambda s: -s.k * s.target.x}, constants={'k': 0.5})
 system = System(elements=[tank], interactions=[decay]).prepare()
 system.simulate(horizon=np.arange(3.0)).get_values('tank.x').round(3).tolist()
 ```
@@ -637,7 +637,7 @@ growth = EquationInteraction(
     target='population',
     equations={'n': lambda s: s.r * s.target.n * (1 - s.target.n)},
     time='discrete',
-    params={'r': 3.2},
+    constants={'r': 3.2},
 )
 logistic = System(elements=[population], interactions=[growth]).prepare()
 logistic.simulate(horizon=3).get_values('population.n').round(3).tolist()
@@ -645,7 +645,7 @@ logistic.simulate(horizon=3).get_values('population.n').round(3).tolist()
 
 The population runs through 0.2, 0.512, 0.8, and 0.513, on its way to a cycle of two values. A noise amplitude per
 state, such as `noises={'n': 0.1}`, adds a noise in the Itô convention, or in the Stratonovich one with
-`convention='stratonovich'`. `DynamicalSystem` writes one such interaction for all its states, so every model parameter
+`convention='stratonovich'`. `DynamicalSystem` writes one such interaction for all its states, so every model constant
 is held once.
 
 Its source is [`shared.general.dynamics`](dynamics).
@@ -653,10 +653,10 @@ Its source is [`shared.general.dynamics`](dynamics).
 ## FlowInteraction
 
 A `FlowInteraction` moves amounts per unit of time between the stocks of an element, one named flow at a time, and
-holds the model parameters they read in `params`. Every flow sets one rate law whose target maps the stock it leaves to
+holds the model constants they read in `constants`. Every flow sets one rate law whose target maps the stock it leaves to
 `-1` and the stock it enters to `+1`, `DynamicLaw(target={leaves: -1, enters: +1}, rate=f, label=name)`, so what leaves
 one stock enters the other and the trajectory records the flow `f` under its name. An amount reads the values of the
-element from `s.target`, the time from `s.t`, and a parameter as `s.<name>`. Here people die at a rate of 0.05 and are
+element from `s.target`, the time from `s.t`, and a constant as `s.<name>`. Here people die at a rate of 0.05 and are
 counted among the dead.
 
 ```python
@@ -671,7 +671,7 @@ flows = FlowInteraction(
     'flows',
     target='population',
     flows={'deaths': ('alive', 'dead', lambda s: s.d * s.target.alive)},
-    params={'d': 0.05},
+    constants={'d': 0.05},
 )
 trajectory = System(elements=[population], interactions=[flows]).prepare().simulate(horizon=np.arange(2) * 10.0)
 trajectory.get_values('population.alive').round(2).tolist(), trajectory.get_values('population.deaths').round(
@@ -690,9 +690,9 @@ Its source is [`shared.general.dynamics`](dynamics).
 ## RelaxationInteraction
 
 A `RelaxationInteraction` brings a state of a target towards a goal over a relaxation time, at the rate
-`(goal - x) / time`, with an optional noise. A goal, a time, or a noise is a number, which the laws read as a parameter
+`(goal - x) / time`, with an optional noise. A goal, a time, or a noise is a number, which the laws read as a constant
 of the interaction, or a function of the namespace that reads the target from `s.target`, the time from `s.t`, and the
-entries of `params` by name. A state named with a prime, such as `"x'"`, relaxes the derivative, such as the speed of a
+entries of `constants` by name. A state named with a prime, such as `"x'"`, relaxes the derivative, such as the speed of a
 car. Several fields give it their own name: `LeakyIntegrationInteraction` in neuroscience,
 `SpeedAdaptationInteraction` in traffic, `PartialAdjustmentInteraction` in the economics of resources,
 `MassExchangeInteraction` in chemical kinetics, and `RelaxationTimeInteraction` in the kinetic equations of a gas. Here
@@ -711,7 +711,7 @@ trajectory = System(elements=[tank], interactions=[relax]).prepare().simulate(ho
 trajectory.get_values('tank.x').round(3).tolist()
 ```
 
-The tank rises to 1.264 and then 1.729, the curve `2 (1 - exp(-t / 0.5))`. The goal is the parameter `relax.goal`, so a
+The tank rises to 1.264 and then 1.729, the curve `2 (1 - exp(-t / 0.5))`. The goal is the constant `relax.goal`, so a
 sweep over `relax.goal` or `relax__goal` changes the run.
 
 Its source is [`shared.general.dynamics`](dynamics).
@@ -748,7 +748,7 @@ Its source is [`shared.general.dynamics`](dynamics).
 
 A `DynamicalSystem` is a set of states and the equations that evolve them, rates in continuous time or next values in
 discrete time. It takes its data by name and writes one [`AnnotatedElement`](#annotatedelement) with one
-[`EquationInteraction`](#equationinteraction) for all its states, which holds the model parameters. The populations
+[`EquationInteraction`](#equationinteraction) for all its states, which holds the model constants. The populations
 of Wilson and Cowan in neuroscience are rates.
 
 ```python
@@ -783,7 +783,7 @@ economy = DynamicalSystem(
         ),
         'previous': lambda s: s.target.y,
     },
-    parameters={'g': 1.0, 'c': 0.5, 'v': 0.5},
+    constants={'g': 1.0, 'c': 0.5, 'v': 0.5},
     time='discrete',
     element='economy',
 )
@@ -795,12 +795,12 @@ The income runs through 1.0, 1.5, 1.875, and 2.031, a damped oscillation around 
 **How the engine runs it.** In continuous time the rates form an ordinary differential equation, or a stochastic one
 with `noises`, whose amplitudes are read in the Itô or Stratonovich convention. In discrete time the maps set the
 next values once per step. An equation is a function of a namespace whose `target` holds the states, whose `t` holds
-the time, and which holds every parameter by name, as `s.r`. The one interaction of the equations, labelled
-`equations`, holds the parameters, so the built system lists each once, such as `equations__r`, and compiles it once,
+the time, and which holds every constant by name, as `s.r`. The one interaction of the equations, labelled
+`equations`, holds the constants, so the built system lists each once, such as `equations__r`, and compiles it once,
 as `equations.r`.
 
-**How it combines.** It is a `BaseSystem`, so every workflow takes it. A subclass takes the parameters of its model
-under its own names and returns its data from the hooks `_get_states`, `_get_equations`, `_get_parameters`,
+**How it combines.** It is a `BaseSystem`, so every workflow takes it. A subclass takes the constants of its model
+under its own names and returns its data from the hooks `_get_states`, `_get_equations`, `_get_constants`,
 `_get_noises`, `_get_time`, and `_get_element_label`. The arguments `allowed` and `quantities`, or the hooks
 `_get_allowed` and `_get_quantities`, give the allowed values and the quantity of a state, such as
 `allowed={'n': RealSet.closed_open(0, oo)}` for a population that cannot be negative.
@@ -825,7 +825,7 @@ message
 The message reads "DynamicalSystem has noise amplitudes in discrete time. Noise amplitudes need continuous time." The
 fix is `time='continuous'`, or no noise.
 
-**A field realization.** Ecology writes the logistic growth of a population with its own parameters.
+**A field realization.** Ecology writes the logistic growth of a population with its own constants.
 
 ```python continuation
 class LogisticSystem(DynamicalSystem):
@@ -868,7 +868,7 @@ class LogisticSystem(DynamicalSystem):
     def _get_equations(self):
         return {'n': lambda s: s.r * s.target.n * (1 - s.target.n / s.K)}
 
-    def _get_parameters(self):
+    def _get_constants(self):
         return {'r': self.r, 'K': self.K}
 
 
@@ -895,7 +895,7 @@ cells = NetworkDynamicalSystem(
     states={'v': [1.0, 0.0, 0.0, 0.0]},
     equations={'v': lambda s: -s.target.v / s.tau},
     coupling={'v': lambda s: s.g * (s.other.v - s.member.v)},
-    parameters={'tau': 10.0, 'g': 0.5},
+    constants={'tau': 10.0, 'g': 0.5},
     element='cells',
 )
 cells.prepare().simulate(horizon=np.arange(6.0)).get_values('cells.v')[-1].round(3).tolist()
@@ -923,7 +923,7 @@ The rooms reach the same temperature, 1.0 each, and the total stays 3.
 [`Element`](../../../overview/user_guide/core_components/elements.md#element) with one member on every node of the
 [`NetworkSpace`](../../../overview/user_guide/core_components/spaces.md#networkspace) of the graph. The equations are
 one
-[`EquationInteraction`](#equationinteraction), which holds the model parameters, and every coupling adds to the rate of
+[`EquationInteraction`](#equationinteraction), which holds the model constants, and every coupling adds to the rate of
 its state the reduction `neighbors` of its term, which reads node `i` as `s.member` and its neighbour as `s.other`. The
 rate laws make the time continuous.
 
@@ -966,7 +966,7 @@ front = ReactionDiffusionSystem(
     diffusivities={'u': 1.0},
     shape=50,
     boundary='reflecting',
-    parameters={'r': 1.0},
+    constants={'r': 1.0},
 )
 density = front.prepare().simulate(horizon=np.arange(3) * 5.0).get_values('medium.u')[-1]
 int((density > 0.5).sum())
@@ -985,7 +985,7 @@ channel = ReactionDiffusionSystem(
     diffusivities={'u': 0.5},
     shape=20,
     boundary='reflecting',
-    parameters={'k': 0.1},
+    constants={'k': 0.1},
 )
 round(float(channel.prepare().simulate(horizon=np.arange(2) * 5.0).get_values('medium.u')[-1].sum()), 3)
 ```
@@ -994,7 +994,7 @@ The total falls to 0.607, which is `exp(-0.5)`, since diffusion keeps the total 
 
 **How the engine runs it.** The states are the values of an `Element` with one member on every site of a
 `LatticeSpace`. The diffusion of every field adds to its rate in the one `EquationInteraction` of the equations, which
-holds the model parameters. A split solver finds it as the linear part of the rate and treats it apart from the
+holds the model constants. A split solver finds it as the linear part of the rate and treats it apart from the
 kinetics, and the compiler turns the Laplacian into a stencil of the lattice.
 
 **How it combines.** A subclass returns the diffusivities from `_get_diffusivities`, the lattice from `_get_space`, and
@@ -1040,7 +1040,7 @@ race = StockFlowSystem(
         'arming_a': (None, 'a', lambda s: s.k * s.target.b),
         'arming_b': (None, 'b', lambda s: s.k * s.target.a),
     },
-    parameters={'k': 0.1},
+    constants={'k': 0.1},
     element='nations',
 )
 trajectory = race.prepare().simulate(horizon=np.arange(3) * 5.0)
@@ -1072,10 +1072,10 @@ which holds the allowed values and quantities given by `allowed=` and `quantitie
 and `f` on the stock it enters, so a flow between two stocks keeps their total, and the trajectory reports it as
 `<element>.<flow>`. `None` stands for the outside of the system, which the flow matrix of the [loops
 analysis](../../../overview/user_guide/build_a_custom_system/stocks_and_flows.md#feedback-loops) books as
-`'environment'`. The amounts read the stocks from `s.target`, the time from `s.t`, and every parameter by name, such as
-`s.k`, since the interaction of the flows holds the parameters, once, as `flows__k`.
+`'environment'`. The amounts read the stocks from `s.target`, the time from `s.t`, and every constant by name, such as
+`s.k`, since the interaction of the flows holds the constants, once, as `flows__k`.
 
-**How it combines.** A subclass returns its data from the hooks `_get_stocks`, `_get_flows`, `_get_parameters`,
+**How it combines.** A subclass returns its data from the hooks `_get_stocks`, `_get_flows`, `_get_constants`,
 `_get_allowed`, `_get_quantities`, and `_get_element_label`. The translator of system dynamics files reads models into
 this system.
 
@@ -1167,8 +1167,8 @@ the order of `schedule`. The `step` chooses where an agent goes:
 An agent takes a step with the probability `probability` and then with the probability `accept(agent, destination,
 system)`. An exclusive movement never enters a cell held by another agent, and every step charges its `cost`.
 
-**Model parameters.** `params` holds the model parameters that the functions of the movement read with
-`system.get_parameter(name)`, as every general agent interaction does. Here every step costs the sheep the fare of
+**Model constants.** `constants` holds the model constants that the functions of the movement read with
+`system.get_constant(name)`, as every general agent interaction does. Here every step costs the sheep the fare of
 the walk, and the system names the fare `walk__fare`, so `set_params` changes it.
 
 ```python continuation
@@ -1176,12 +1176,12 @@ from skcomplex.components.spaces import LatticeSpace
 
 
 def pay(agent, system):
-    agent.energy -= system.get_parameter('fare')
+    agent.energy -= system.get_constant('fare')
 
 
 pasture = LatticeSpace((5, 5), metric='manhattan')
 sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2], 'energy': 10.0}, n_members=2, space=pasture)
-walk = MovementInteraction('walk', target='sheep', cost=pay, params={'fare': 1.5})
+walk = MovementInteraction('walk', target='sheep', cost=pay, constants={'fare': 1.5})
 grazing = System(elements=[sheep], interactions=[walk], space=pasture, random_state=0)
 spent = grazing.prepare().simulate(horizon=2).get_agents('sheep', 2).values['energy'].tolist()
 cheaper = grazing.set_params(walk__fare=0.5).prepare().simulate(horizon=2)
@@ -1352,8 +1352,8 @@ largest utility.
 
 **How it combines.** It writes a discrete state of the members of a group, in discrete time since its laws are
 updates, and the utility may read any state of the group, such as its mean, or of
-neighbours. Each member revises with the probability `activity`. `params` holds the model parameters of the choice,
-which a symbolic utility reads as `s.<name>` and the utility of agents with `system.get_parameter(name)`.
+neighbours. Each member revises with the probability `activity`. `constants` holds the model constants of the choice,
+which a symbolic utility reads as `s.<name>` and the utility of agents with `system.get_constant(name)`.
 
 **Limits and errors.** A choice needs at least two options, and `prepare` raises a `ValidationError` otherwise.
 
@@ -1441,7 +1441,7 @@ order with its own draws.
 
 **How it combines.** Its neighbours come from the space of the group, a `LatticeSpace` or a `NetworkSpace`, or from
 the `layer` of a network with several layers. The rules `'best'` and `'fermi'` read the payoff state, which another
-interaction, such as a game, writes. `params` holds model parameters, as for the other agent interactions.
+interaction, such as a game, writes. `constants` holds model constants, as for the other agent interactions.
 
 **Limits and errors.** It copies one discrete value, while a rate law along the edges, such as
 `DynamicLaw(target=s.target.x.diff(s.t), rate=s.source.x - s.target.x)`, averages numeric states. The rule `'better'`
@@ -1539,7 +1539,7 @@ truncation, or the best mutant.
 **How it combines.** The strategies and the fitness are values of the members of a group. An agent rule, a game, or
 the function `evaluate` writes the fitness, and the phases of
 [`MesaSolver`](../../../overview/user_guide/build_a_custom_system/agent_based_systems.md#activation-and-phases) order the scoring before the
-breeding. `params` holds the model parameters that `evaluate` reads with `system.get_parameter(name)`.
+breeding. `constants` holds the model constants that `evaluate` reads with `system.get_constant(name)`.
 
 **Limits and errors.** It replaces strategies across the whole group, while `ImitationInteraction` copies neighbours.
 The counts must be valid, and `prepare` raises a `ValidationError` for a negative elite.
@@ -1619,8 +1619,8 @@ runs it for every agent in the order of `schedule`. Offspring stand where `place
 **How it combines.** Its group grows and shrinks as members come and go, with no setting. Further options reset or
 replace the parent, renew a dying agent in place, cull a member of a kin group, and add arrivals without a parent. A
 [`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with a jump changes numeric states of a fixed set of members, while this interaction adds and removes
-the members themselves. `params` holds the model parameters that the functions of births and deaths read with
-`system.get_parameter(name)`, such as the upkeep below which an agent dies.
+the members themselves. `constants` holds the model constants that the functions of births and deaths read with
+`system.get_constant(name)`, such as the upkeep below which an agent dies.
 
 **Limits and errors.** Births come by a probability or by a rate, not both, and `prepare` raises a
 `ValidationError` when both are given.
@@ -1707,8 +1707,8 @@ pairs `metric` with `metric_params`. It can also be a function `rule(requesters,
 that returns pairs, which match at the midpoint of both limits. A name given as a pair, such as `reserve=('bid',
 'ask')`, names the state of the requesters and of the providers. A labelled
 [`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with a `rate` flow map moves amounts
-between given stocks, while this interaction forms the pairs first. `params` holds the model parameters that `on_match`
-and the rules of the agents read with `system.get_parameter(name)`, while `rule_params` holds the settings of the rule.
+between given stocks, while this interaction forms the pairs first. `constants` holds the model constants that `on_match`
+and the rules of the agents read with `system.get_constant(name)`, while `rule_params` holds the settings of the rule.
 
 **Limits and errors.** A transfer moves value with the sign -1 or quantity with the sign 1, and `prepare` raises a
 `ValidationError` for another sign.
@@ -1906,7 +1906,7 @@ class ClerkInteraction(Interaction):
     def _act(self, system):
         traded = sum(agent.goods for agent in system.get_agents('buyers'))
         system.report('traded', traded)
-        system.set_parameter('fee', 0.01 * traded)
+        system.set_constant('fee', 0.01 * traded)
 
 
 rng = np.random.default_rng(0)
@@ -2023,8 +2023,8 @@ The word holds 1, 2, 4, and 8 symbols.
 in `laws_` when it is prepared on the namespace of its word, and the rewriting compiler, which the word names, reads the
 rules back and compiles them into one kernel per word or patch.
 
-**How it combines.** Rules that read parameters of their own, such as the ratio of a Cantor set, are written as a
-subclass of `Interaction` whose `_prepare` sets them, and its numeric arguments are parameters of the system that a
+**How it combines.** Rules that read constants of their own, such as the ratio of a Cantor set, are written as a
+subclass of `Interaction` whose `_prepare` sets them, and its numeric arguments are constants of the system that a
 `schedule` may change between generations.
 
 **Limits and errors.** It takes only productions and substitutions, and `prepare` raises a `RewritingError` for any
@@ -2150,7 +2150,7 @@ A `Substitution` replaces every tile of a prototile, a shape of tile, by smaller
 Each piece pairs a prototile name with an affine map from the frame of the parent tile, a dict of the keywords
 `scale`, `rotation` in degrees, `translation`, and `reflect` across the x axis, or of `matrix`, a homogeneous 3 by 3
 matrix. A missing keyword keeps the identity, and the scale, the rotation, and the translation can be expressions of
-the parameters of the patch, which every generation evaluates. The Sierpinski carpet keeps eight of the nine thirds of
+the constants of the patch, which every generation evaluates. The Sierpinski carpet keeps eight of the nine thirds of
 every square.
 
 ```python

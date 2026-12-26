@@ -77,9 +77,9 @@ write, and the expressions you give.
   `target` usually names the element whose states the laws change, and other roles are read.
 - A law names the state it changes, so one law serves any meaning. A force is a rate of the second derivative of a
   position.
-- `laws` is a function of the namespace `s` that returns the laws, whose expressions read states and parameters, such as
+- `laws` is a function of the namespace `s` that returns the laws, whose expressions read states and constants, such as
   `-s.k * s.target.x`.
-- `params` holds the model parameters, such as `{'k': 0.5}`, which the expressions read as `s.k` and `set_params`
+- `constants` holds the model constants, such as `{'k': 0.5}`, which the expressions read as `s.k` and `set_params`
   changes as `<label>__k`.
 - A variant is a string, such as `kind='count'` of `reduction` or `rule='totalistic'` of an update, and its settings
   go into a dict, such as `along_params={'size': 3}` or `update_params={'rule': 'totalistic'}`.
@@ -116,19 +116,19 @@ system = System(
         Interaction(
             'growth',
             roles={'target': 'prey'},
-            params={'r': 0.55},
+            constants={'r': 0.55},
             laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)],
         ),
         Interaction(
             'predation',
             roles={'prey': 'prey', 'predators': 'predators'},
-            params={'a': 0.028, 'b': 0.024},
+            constants={'a': 0.028, 'b': 0.024},
             laws=predation,
         ),
         Interaction(
             'death',
             roles={'target': 'predators'},
-            params={'d': 0.8},
+            constants={'d': 0.8},
             laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.d * s.target.x)],
         ),
     ],
@@ -183,7 +183,7 @@ Here you add a rate to a state, as the decay at the top of this page does, or pu
 
 `DynamicLaw(target=x, rate=r)` adds the rate `r` to the state `x`, and `DynamicLaw(target=x.diff(s.t, k), rate=r)` to
 its derivative of order `k`. `DynamicLaw(target=x, noise=a)` adds the noise `a dW`. The expressions read the entries of
-`params` as `s.<name>`, so one interaction holds the parameters of all its laws once.
+`constants` as `s.<name>`, so one interaction holds the constants of all its laws once.
 
 ```python
 from skcomplex.components.elements import Element
@@ -194,7 +194,7 @@ from skcomplex.systems import System
 smoothing = Interaction(
     'smoothing',
     roles={'target': 'belief'},
-    params={'goal': 10.0},
+    constants={'goal': 10.0},
     laws=lambda s: [DynamicLaw(target=s.target.x, rate=(s.goal - s.target.x) / 0.5)],
 )
 system = System(elements=[Element('belief', values={'x': 0.0})], interactions=[smoothing]).prepare()
@@ -399,7 +399,7 @@ from skcomplex.systems import System
 expansion = Interaction(
     'expansion',
     roles={'target': 'universe'},
-    params={'H': 1.0},
+    constants={'H': 1.0},
     laws=lambda s: [DynamicLaw(target=s.target.a.diff(s.t, 2), rate=-(s.H**2) / (2 * s.target.a**2))],
 )
 universe = Element('universe', values={'a': 1.0, "a'": 1.0})
@@ -934,7 +934,7 @@ def learn(s):
     ]
 
 
-learning = Interaction('learning', roles={'target': 'learners'}, params={'rate': 0.5}, laws=learn)
+learning = Interaction('learning', roles={'target': 'learners'}, constants={'rate': 0.5}, laws=learn)
 learners = Element('learners', values={'first': 0.0, 'second': 0.0}, n_members=2)
 trajectory = System(elements=[learners], interactions=[learning]).prepare().simulate(horizon=10)
 first, second = trajectory.get_values('learners.first')[-1][0], trajectory.get_values('learners.second')[-1][0]

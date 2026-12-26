@@ -63,8 +63,8 @@ def recover(s):
 
 
 def get_school(beta=0.0003, gamma=0.1):
-    infection = Interaction('infection', roles={'healthy': 'S', 'sick': 'I'}, params={'beta': beta}, laws=infect)
-    recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, params={'gamma': gamma}, laws=recover)
+    infection = Interaction('infection', roles={'healthy': 'S', 'sick': 'I'}, constants={'beta': beta}, laws=infect)
+    recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, constants={'gamma': gamma}, laws=recover)
     start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
     return System(
         elements=[Element(label, values={'x': size}) for label, size in start.items()],
@@ -95,7 +95,7 @@ With `beta = 0.0003` and `gamma = 0.1` per day, the number infected creeps from 
 
 ## Calibrating the rates
 
-[calibrate][skcomplex.experiments.calibrate] fits parameters of a system to observed series. A parameter is named by its
+[calibrate][skcomplex.experiments.calibrate] fits constants of a system to observed series. A constant is named by its
 interaction and its own name, such as `infection__beta`. Each series is a pair of times and values under the path of a
 state, here `I.x`, the number infected. The bounds keep each rate in a range that a school epidemic allows. The default
 method `'local'` is a least squares fit. The basic reproduction number, the number of boys one sick boy infects in a
@@ -210,7 +210,7 @@ and the decline fixes `gamma`. A real study takes `method_params={'n_starts': 5}
 A scenario changes the system before or during a run. Isolating the sick boys from the others lowers the rate of
 infection, which the study models as halving `beta` from a given day. The system takes the fitted rates, rounded.
 [compare_scenarios][skcomplex.experiments.compare_scenarios] runs every scenario of the dict of their
-settings by name on it. The `data` of a scenario drive the parameter `beta` of the interaction `infection`, which
+settings by name on it. The `data` of a scenario drive the constant `beta` of the interaction `infection`, which
 takes the given value from the given day on. `scoring` names what every run gives: a path gives its last
 value, and a function of the trajectory gives what it returns, here the highest number of boys in bed and the whole
 series of the infected. The result is a dict of arrays with one entry per run, as `cross_validate` returns.
@@ -236,8 +236,8 @@ def recover(s):
 
 
 def get_school(beta=0.0003, gamma=0.1):
-    infection = Interaction('infection', roles={'healthy': 'S', 'sick': 'I'}, params={'beta': beta}, laws=infect)
-    recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, params={'gamma': gamma}, laws=recover)
+    infection = Interaction('infection', roles={'healthy': 'S', 'sick': 'I'}, constants={'beta': beta}, laws=infect)
+    recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, constants={'gamma': gamma}, laws=recover)
     start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
     return System(
         elements=[Element(label, values={'x': size}) for label, size in start.items()],

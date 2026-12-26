@@ -96,5 +96,5 @@ def test_condition_on_a_nested_modulo_of_time_compiles():
         return where(s.target.y < sin(where(mod(s.t, 2) < 1, 1, 0)), 1, 0)
 
     problem = _rate_system('n', 'y', rate, y=0.0).prepare()._problem
-    assert problem.drift(0.5, problem.initial_state, problem.initial_parameters)[0] == 1.0
-    assert problem.drift(1.5, problem.initial_state, problem.initial_parameters)[0] == 0.0
+    assert problem.drift(0.5, problem.initial_state, problem.initial_constants)[0] == 1.0
+    assert problem.drift(1.5, problem.initial_state, problem.initial_constants)[0] == 0.0

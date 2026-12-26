@@ -22,7 +22,7 @@ INVALID = [
     ({'jumps': {'birth': {'frequency': 0.1, 'size': 1}}}, "takes no key 'size'"),
     ({'events': {'floor': {'reset': 0}}}, "needs the key 'when'"),
     ({'rate': 'minus', 'noise_params': {'colour': 'pink'}}, "`noise_params` takes no key 'colour'"),
-    ({'update': 0, 'update_params': {'schedule': 'random'}}, 'the solver parameter `schedules`'),
+    ({'update': 0, 'update_params': {'schedule': 'random'}}, 'the solver param `schedules`'),
 ]
 
 
@@ -57,7 +57,7 @@ def test_positional_arguments() -> None:
 
 
 def test_params_of_dynamic_law() -> None:
-    """Test that a dynamic law lists its fields as its parameters."""
+    """Test that a dynamic law lists its fields as its params."""
     params = DynamicLaw(target=X, rate=-K * X).get_params()
     assert params['target'] is X
     assert bool(params['rate'] == -K * X)
@@ -66,7 +66,7 @@ def test_params_of_dynamic_law() -> None:
 
 
 def test_params_of_static_law() -> None:
-    """Test that a static law lists its fields as its parameters."""
+    """Test that a static law lists its fields as its params."""
     params = StaticLaw(objective=X**2, over=[X], label='cost').get_params()
     assert params == {
         'constraint': None,

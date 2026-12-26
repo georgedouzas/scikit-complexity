@@ -40,9 +40,9 @@ def test_optimal_control_stops_at_the_horizon(linear_quadratic):
     """Test that a run solved until a horizon cannot be extended beyond it."""
     problem = linear_quadratic().simulate(horizon=0).problem
     solver = OptimalControlSolver(method_params={'nodes': 11}).prepare(dataclasses.replace(problem, until=1.0))
-    state = solver.apply(Step(0.0, solver.initial_state_, problem.initial_parameters, 1.0)).state_
+    state = solver.apply(Step(0.0, solver.initial_state_, problem.initial_constants, 1.0)).state_
     with pytest.raises(SolverError, match='horizon'):
-        solver.apply(Step(1.0, state, problem.initial_parameters, 2.0))
+        solver.apply(Step(1.0, state, problem.initial_constants, 2.0))
 
 
 def test_optimal_control_needs_a_finite_horizon(linear_quadratic):

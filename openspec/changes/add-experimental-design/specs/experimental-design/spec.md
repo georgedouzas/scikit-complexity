@@ -2,12 +2,12 @@
 
 ## Purpose
 
-Lets a user choose the experiment that best determines the parameters of a system, before any data or round by round,
-and search the parameters of a system for the best outcome, with one or several objectives.
+Lets a user choose the experiment that best determines the constants of a system, before any data or round by round,
+and search the constants of a system for the best outcome, with one or several objectives.
 
 ## ADDED Requirements
 
-### Requirement: Designs maximise the information of the parameters
+### Requirement: Designs maximise the information of the constants
 `design_experiment(system, candidates, ...)` SHALL choose `size` points among candidate observation times, inputs, or
 conditions, or within their bounds, for the observed `variables` seen with `noise` and `noise_params`, by the D-optimal
 or A-optimal criterion of the Fisher information or by the expected information gain over a prior, and SHALL return a frozen `DesignResult` with the design, its value, the value
@@ -33,7 +33,7 @@ of every candidate, and the system set to the chosen conditions.
 - **THEN** both results hold equal designs and values
 
 #### Scenario: Unknown variable
-- **WHEN** a candidate variable is neither `'times'` nor a state, parameter, or input of the system
+- **WHEN** a candidate variable is neither `'times'` nor a state, constant, or input of the system
 - **THEN** it raises `ValidationError` that names the variable and lists the allowed kinds
 
 #### Scenario: Settings of a local criterion
@@ -56,11 +56,11 @@ SHALL return the prepared system holding the trained policy, so `result.system.s
 - **WHEN** a user calls `result.system.simulate()` on the result
 - **THEN** it records 10 designs and 10 outcomes, each design within its bounds
 
-### Requirement: Optimisation finds the best parameters of a system
-`optimize(system, parameters, objective, method=...)` SHALL search bounded parameters for the best value of one
+### Requirement: Optimisation finds the best constants of a system
+`optimize(system, params, objective, method=...)` SHALL search bounded constants for the best value of one
 objective with `'bayesian'` or `'cma'`, or the Pareto front of several with `'nsga2'`, and SHALL return a frozen
-`OptimizationResult` with the best parameters and value, the history of every evaluation, the front, and a prepared
-clone of the system set to the best parameters.
+`OptimizationResult` with the best constants and value, the history of every evaluation, the front, and a prepared
+clone of the system set to the best constants.
 
 #### Scenario: Switch time of a bang-bang control
 - **WHEN** the switch of the open-loop `MinimumTimeControlSystem` from `(3, 2)` is searched within `[0, 6.47]` to
@@ -81,7 +81,7 @@ clone of the system set to the best parameters.
 - **THEN** it raises `ValidationError` that names `'nsga2'`
 
 ### Requirement: Optimisation runs clones of the system
-Every evaluation of `optimize` SHALL clone the system, set the parameters with `set_params`, prepare the clone, and
+Every evaluation of `optimize` SHALL clone the system, set the constants with `set_params`, prepare the clone, and
 simulate it, as `sweep` does, and the system passed in SHALL stay unchanged.
 
 #### Scenario: The user's system is unchanged

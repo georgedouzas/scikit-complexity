@@ -46,59 +46,189 @@
 
 ## Overview
 
-`scikit-complexity` simulates and analyses complex systems from any field of science. You describe a system by its
-components, and the library derives its equations, picks a solver unless you choose one, runs the simulation, and can
-stream it to the [Rerun](https://rerun.io) viewer.
+`scikit-complexity` is a Python library for complex systems, such as a swinging pendulum, a chemical reaction, an epidemic, a
+market, opinions spreading through a society, an electric circuit, a random walk, or the Game of Life. You write down the parts ie
+elements, interactions and laws. The library turns that into equations, solves them, and lets you observe the simulation of the
+system in the [Rerun](https://rerun.io) viewer.
 
-Complex systems are usually modelled in separate tools, often one for each field, each with its own conventions. Here
-every field shares one small vocabulary in the style of [scikit-learn](https://scikit-learn.org). Elements carry
-states, interactions change them through laws, and systems nest and compose.
+Each field usually has its own tools for this, with its own conventions, so a model from one field is hard to reuse in another.
+`scikit-complexity` uses the same few pieces, named the way [scikit-learn](https://scikit-learn.org) names things. If you have
+fitted a model with scikit-learn, you already know most of the concepts:
 
-<table>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/cooling_coffee.png" alt="Cooling coffee" width="100%"><br><b>Physics</b><br><sub>Cooling coffee</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/duffing.png" alt="Duffing" width="100%"><br><b>Physics</b><br><sub>Duffing</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/mirollo_strogatz.png" alt="Mirollo-Strogatz" width="100%"><br><b>Physics</b><br><sub>Mirollo-Strogatz</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/brusselator_ode.png" alt="Brusselator" width="100%"><br><b>Chemistry</b><br><sub>Brusselator</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/cubic_autocatalysis.png" alt="Cubic autocatalysis" width="100%"><br><b>Chemistry</b><br><sub>Cubic autocatalysis</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/cyclic_cellular_automaton.png" alt="Cyclic cellular automaton" width="100%"><br><b>Chemistry</b><br><sub>Cyclic cellular automaton</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/agent_based_sir.png" alt="Agent-based SIR" width="100%"><br><b>Biology</b><br><sub>Agent-based SIR</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/boolean_repressilator.png" alt="Boolean repressilator" width="100%"><br><b>Biology</b><br><sub>Boolean repressilator</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/replicator_dynamics.png" alt="Replicator dynamics" width="100%"><br><b>Biology</b><br><sub>Replicator dynamics</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/correlated_geometric_brownian_motion.png" alt="Correlated geometric Brownian motions" width="100%"><br><b>Economics</b><br><sub>Correlated geometric Brownian motions</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/fishery_capital.png" alt="Fishery capital" width="100%"><br><b>Economics</b><br><sub>Fishery capital</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/geometric_brownian_motion.png" alt="Geometric Brownian motion" width="100%"><br><b>Economics</b><br><sub>Geometric Brownian motion</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/chua.png" alt="Chua's circuit" width="100%"><br><b>Engineering</b><br><sub>Chua's circuit</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/memristor_oscillator.png" alt="Memristor oscillator" width="100%"><br><b>Engineering</b><br><sub>Memristor oscillator</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/tunnel_diode_oscillator.png" alt="Tunnel-diode oscillator" width="100%"><br><b>Engineering</b><br><sub>Tunnel-diode oscillator</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/finite_time_blow_up.png" alt="Finite-time blow-up" width="100%"><br><b>Mathematics</b><br><sub>Finite-time blow-up</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/hypergraph_random_walk.png" alt="Random walk on a hypergraph" width="100%"><br><b>Mathematics</b><br><sub>Random walk on a hypergraph</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/julia.png" alt="Julia set" width="100%"><br><b>Mathematics</b><br><sub>Julia set</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/baumslag_solitar_automaton.png" alt="Majority automaton on the Baumslag-Solitar group" width="100%"><br><b>Computer science</b><br><sub>Majority automaton on the Baumslag-Solitar group</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/free_group_automaton.png" alt="Majority automaton on the free group" width="100%"><br><b>Computer science</b><br><sub>Majority automaton on the free group</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/game_of_life.png" alt="Game of Life" width="100%"><br><b>Computer science</b><br><sub>Game of Life</sub></td>
-  </tr>
-  <tr>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/hegselmann_krause.png" alt="Hegselmann-Krause" width="100%"><br><b>Social science</b><br><sub>Hegselmann-Krause</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/hypergraph_public_goods.png" alt="Public goods game on a hypergraph" width="100%"><br><b>Social science</b><br><sub>Public goods game on a hypergraph</sub></td>
-    <td align="center" valign="top" width="33%"><img src="https://raw.githubusercontent.com/georgedouzas/scikit-complexity/main/docs/assets/readme/prisoners_dilemma_tournament.png" alt="Prisoner's dilemma tournament" width="100%"><br><b>Social science</b><br><sub>Prisoner's dilemma tournament</sub></td>
-  </tr>
-</table>
+The examples below follow one system, the first one of classical mechanics: a ball that falls under constant gravity.
+By Newton's second law, `m x'' = -m g`, its mass cancels, so its height `x` follows `x'' = -g`. The exact solution,
+`x(t) = x0 + v0 t - g t² / 2` from the start height `x0` and the start velocity `v0`, lets you check every number the
+code prints.
 
-<p align="center"><em>A few of the systems of the gallery, each a documented script in the
-<a href="https://georgedouzas.github.io/scikit-complexity">gallery</a>.</em></p>
+An `Element` is a part of the system, such as a ball. It holds values. A value is a property of an element or an
+interaction, such as the height of the ball or the acceleration of gravity. Here the ball starts at a height `x` of 10
+metres and has a mass `m` of 1 kilogram.
+
+```python
+from skcomplex.components.elements import Element
+
+ball = Element('ball', values={'x': 10.0, 'm': 1.0})
+```
+
+An `Interaction` connects elements, such as gravity pulling the ball. Its roles name the elements it acts on, here the
+ball as its target. It can hold values of its own, such as the acceleration `g` of gravity, and it holds the laws. A law
+is a rule that values follow. A `DynamicLaw` says how values change over time. A `StaticLaw` gives a condition the
+values meet at every moment, either an equation, such as the currents that meet at a node of a circuit adding up to
+zero, or a quantity they minimise, such as the cost of a diet. The function `laws` gets the symbols of the interaction
+in `s`: `s.target.x` is the height of the ball, `s.t` is the time, and `s.g` is the acceleration. Its law says that
+`x'' = -g`.
+
+```python continuation
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import DynamicLaw
+
+
+def laws(s):
+    return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)]
+
+
+gravity = Interaction('gravity', roles={'target': 'ball'}, constants={'g': 9.81}, laws=laws)
+```
+
+A `System` holds elements and interactions, as a scikit-learn `Pipeline` holds its steps.
+
+```python continuation
+from skcomplex.systems import System
+
+earth = System(elements=[ball], interactions=[gravity])
+```
+
+`system.prepare()` plays the part of `pipeline.fit(X, y)`. It turns the laws into equations and chooses a solver for
+them.
+
+```python continuation
+earth.prepare()
+```
+
+`system.simulate(horizon)` plays the part of `pipeline.predict(X)`. It runs the system and returns its values at
+the times of the horizon, here every quarter of a second for 1 second.
+
+```python continuation
+import numpy as np
+
+trajectory = earth.simulate(horizon=np.arange(5) * 0.25)
+trajectory.get_values('ball.x').round(3).tolist()
+```
+
+The ball is at 10, 9.693, 8.774, 7.241, and 5.095 metres at times 0.0, 0.25, 0.5, 0.75 and 1.0, as `10 - 9.81 t² / 2` predicts.
+What `prepare` works out goes to attributes that end in an underscore, as the learned attributes of scikit-learn, such as `coef_`,
+do.
+
+```python continuation
+earth.equations_, earth.solver_
+```
+
+`prepare` turned the law into two first-order equations: the height changes at the velocity `ball.x'`, and the velocity
+changes at `-gravity.g`. These are ordinary differential equations, so it chose `ScipyODESolver`, which steps through
+time and keeps the error below a relative `1e-6` and an absolute `1e-9`.
+
+The laws split the values into two kinds. A state is a value that a law changes, such as the height of the ball. A
+constant is a value that no law changes, such as the mass of the ball or the acceleration of gravity.
+
+```python continuation
+earth.states_, earth.constants_
+```
+
+The states are the height `ball.x` and the velocity `ball.x'`, which `prepare` adds because the law is of second order.
+The constants are the mass `ball.m` and the acceleration `gravity.g`.
+
+`get_params` returns the params of the system under nested names, as it returns the params of a scikit-learn
+estimator. They are everything the system was built with: the start values of the states, such as the height
+`ball__x` the ball starts from, the constants, such as the mass `ball__m` and the acceleration `gravity__g`, and the
+other arguments, such as `solver`. So `system.set_params(ball__x=5.0)` changes where the ball starts as
+`pipeline.set_params(svc__C=10)` changes the classifier.
+
+```python continuation
+params = earth.get_params()
+params['ball__x'], params['ball__m'], params['gravity__g'], params['solver']
+```
+
+The ball starts at 10 metres with a mass of 1 kilogram, gravity is 9.81, and the solver is still `'auto'`, since the
+solver `prepare` chose is in `solver_`.
+
+`system.prepare(data)` can also start a run from other values, as `pipeline.fit(X, y)` learns from data. Here the ball
+is thrown up at 3 metres per second. The data leave the params as they are, as `fit` leaves the params of a
+pipeline.
+
+```python continuation
+earth.prepare({"ball.x'": 3.0})
+earth.simulate(horizon=[0.0, 1.0]).get_values('ball.x').round(3).tolist(), earth.get_params()['ball__x']
+```
+
+After 1 second the ball is 8.095 metres high, as `10 + 3 - 9.81 / 2` gives, and `ball__x` is still 10.
+
+The solver is a param too. The equations of the ball are linear in its height and velocity, so they can be solved
+exactly. `ExactLinearSDESolver` computes the solution at every frame with no approximation. A numerical solver takes its
+own params in `solver_params`, such as `solver_params={'rtol': 1e-10}` for `ScipyODESolver`.
+
+```python continuation
+earth.set_params(solver='exact_linear_sde').prepare()
+heights = earth.simulate(horizon=np.arange(5) * 0.25).get_values('ball.x')
+type(earth.solver_).__name__, float(np.abs(heights - (10 - 9.81 * (np.arange(5) * 0.25) ** 2 / 2)).max())
+```
+
+The heights now differ from the formula by about `1e-15`, the rounding of floating point numbers.
+
+`clone` copies the system with its params, as it copies a scikit-learn estimator, and `set_params` changes a
+param by its nested name. Here the copy moves to the Moon, and the ball is thrown up at 3 metres per second.
+
+```python continuation
+from sklearn.base import clone
+
+moon = clone(earth).set_params(gravity__g=1.62)
+trajectory = moon.prepare({"ball.x'": 3.0}).simulate(horizon=np.arange(5) * 0.5)
+moon.get_params()['gravity__g'], earth.get_params()['gravity__g'], trajectory.get_values('ball.x').round(4).tolist()
+```
+
+The Moon has a gravity of 1.62, and the Earth keeps 9.81. On the Moon the ball rises to 12.76 metres after 2 seconds,
+as `10 + 3 * 2 - 1.62 * 2² / 2` gives.
+
+The functions of `skcomplex.analysis` compute properties of a system or its runs, as `sklearn.metrics` does for a
+model. `lyapunov` measures how fast two runs that start close together drift apart.
+
+```python continuation
+from skcomplex.analysis import lyapunov
+
+exponents = lyapunov(trajectory).exponents
+exponents.tolist()
+```
+
+Both exponents are 0, so two throws that start close together neither drift apart nor come together exponentially.
+
+The functions of `skcomplex.experiments` run a system many times with different params, as
+`sklearn.model_selection` does for a model. `sweep` runs the system once for each value of a param and scores
+every run.
+
+```python continuation
+from skcomplex.experiments import sweep
+
+heights = sweep(earth, {'gravity__g': [1.62, 3.71, 9.81]}, horizon=1, scoring={'height': 'ball.x'})
+heights['score_height'].round(3).tolist()
+```
+
+Dropped from rest on the Moon, Mars, and the Earth, the ball is 9.19, 8.145, and 5.095 metres high after 1 second,
+as `10 - g / 2` gives.
+
+In short:
+
+| Concept | In scikit-learn | What it is | Example | Code |
+| --- | --- | --- | --- | --- |
+| `System` | `Pipeline` | Holds elements, interactions, and other systems | A ball falling under the gravity of the Earth | `earth = System(elements=[ball], interactions=[gravity])` |
+| `Element` | A named step | A part of the system and its values | A ball at a height of 10 metres, with a mass of 1 kilogram | `ball = Element('ball', values={'x': 10.0, 'm': 1.0})` |
+| `Interaction` | A named step | Connects elements and changes their values through laws | Gravity pulling the ball | `gravity = Interaction('gravity', roles={'target': 'ball'}, constants={'g': 9.81}, laws=laws)` |
+| `DynamicLaw`, `StaticLaw` | The objective function of the final step | A rule that values follow | The height of the ball falls with an acceleration of `g` | `def laws(s): return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)]` |
+| `system.prepare(data)` | `pipeline.fit(X, y)` | Gets the system ready to run, from the values of its elements or from data | The ball thrown up at 3 metres per second | `earth.prepare({"ball.x'": 3.0})` |
+| `system.simulate(horizon, data)` | `pipeline.predict(X)` | Runs the system and returns its values over time | The height of the ball every quarter of a second for 1 second | `trajectory = earth.simulate(horizon=np.arange(5) * 0.25)` |
+| `solver`, `solver_params` | The `solver` param of a step | The method that solves the equations, and its params | The exact solution in place of a numerical one | `earth.set_params(solver='exact_linear_sde')` |
+| `get_params`, `set_params`, `clone` | The same methods | Read, change, and copy the params | A copy of the system moved to the Moon | `moon = clone(earth).set_params(gravity__g=1.62)` |
+| `random_state` | The `random_state` param of a step | Makes random runs repeatable | The same random draws in every run | `earth.set_params(random_state=0)` |
+| `skcomplex.analysis` | `sklearn.metrics` | Compute properties of a system or its runs | How fast two nearby runs drift apart | `exponents = lyapunov(trajectory).exponents` |
+| `skcomplex.experiments` | `sklearn.model_selection` | Run a system many times with different params | The height after 1 second on the Moon, Mars, and the Earth | `heights = sweep(earth, {'gravity__g': [1.62, 3.71, 9.81]}, horizon=1, scoring={'height': 'ball.x'})` |
 
 ## Features
 
@@ -108,14 +238,14 @@ states, interactions change them through laws, and systems nest and compose.
 - **The problem is inferred.** The library reads the kinds of law of a system and decides what it is, such as
   ordinary differential equations for rates, a jump process for random events, a map for next values, or a
   minimisation for an objective. It then picks a default solver and compiles the system for NumPy, Numba, or JAX.
-- **Solvers are settings.** The same reaction network runs as random jumps or as rate equations by changing only
+- **The solver is a param.** The same reaction network runs as random jumps or as rate equations by changing only
   `solver=`, as `LogisticRegression` changes `solver` beside `C`. A solver or a backend is a name, such as
   `solver='scipy_ode'` with `solver_params={'method': 'LSODA'}`, or an object.
 - **Symbolic or numeric laws.** A law is a Sage symbolic expression, which you can inspect and solve exactly, or a
   Python function.
-- **Live runs.** A simulation streams to Rerun as it runs, and drive data change its parameters during the run.
+- **Live runs.** A simulation streams to Rerun as it runs, and drive data change its constants during the run.
 - **Analyses and experiments.** The analysis functions range from Lyapunov exponents and entropy to network motifs,
-  scaling laws, and system identification. The experiment functions run parameter sweeps, sensitivity analyses,
+  scaling laws, and system identification. The experiment functions run sweeps, sensitivity analyses,
   calibrations, and studies of basin stability.
 - **Mature libraries underneath.** SciPy, NetworkX, Mesa, LAMMPS, QuTiP, JAX, and others do the numerical work.
 - **Components of your own.** The systems of the gallery use the same public classes as you do, so each one is also
@@ -155,14 +285,14 @@ pdm install -G all
 
 ## Usage
 
-The library follows the conventions of scikit-learn. A system is built from components that hold parameters. It is
+The library follows the conventions of scikit-learn. A system is built from components that hold values. It is
 prepared once, as a model is fitted, and simulated many times, as a fitted model predicts:
 
 - `prepare()` checks every component, works out the equations, chooses a solver, and returns the system.
 - `prepare(data)` also takes the history of the system, such as start values and measured series.
 - `simulate(horizon, data)` runs the prepared system over the horizon, an end time or the times of the frames, with
-  data that drive its parameters, and returns a trajectory, the values at every recorded time.
-- `get_params`, `set_params`, and `clone` read, change, and copy the parameters, with nested names such as
+  data that drive its constants, and returns a trajectory, the values at every recorded time.
+- `get_params`, `set_params`, and `clone` read, change, and copy the params, with nested names such as
   `gravity__g`.
 
 Analyses and experiments are functions. An analysis measures a run, as `sklearn.metrics` scores a model, and an
@@ -196,11 +326,11 @@ A custom system has three kinds of component:
 - An `Element` holds values, such as `Element('ball', values={'x': 10.0, 'm': 1.0})` for a ball at the height 10 with
   the mass 1.
 - An `Interaction` binds elements through its roles and sets the laws that change their values. A class of your own
-  sets them in `laws_` from its method `_prepare`, where `s` holds the values of the bound elements, the parameters of
+  sets them in `laws_` from its method `_prepare`, where `s` holds the values of the bound elements, the constants of
   the interaction, and the time `s.t`. A rule used once needs no class: `Interaction(label, roles=..., laws=...)`.
 - A `System` holds the elements and the interactions, and optionally a space, a solver, and a backend.
 
-A value that some law changes is a state, and every other value is a parameter. Nobody declares which is which. A law
+A value that some law changes is a state, and every other value is a constant. Nobody declares which is which. A law
 is a `DynamicLaw`, how values change over time, or a `StaticLaw`, which values are allowed or chosen, and every field
 is given by keyword. The fields a system uses decide what problem it is and which solver runs it by default.
 
@@ -219,7 +349,7 @@ Four short systems follow, each on one field of a law.
 #### A falling ball
 
 Gravity pulls a ball down at 9.81 metres per second squared. The interaction `Gravity` binds the role `target` to the
-ball and owns the parameter `g`. Its law says that the second derivative of the height `x` is `-g`, written in Sage as
+ball and owns the constant `g`. Its law says that the second derivative of the height `x` is `-g`, written in Sage as
 `x.diff(t, 2)`.
 
 ```python
@@ -246,10 +376,10 @@ class Gravity(Interaction):
 ball = Element('ball', values={'x': 10.0, 'm': 1.0})
 system = System(elements=[ball], interactions=[Gravity('gravity', target='ball')]).prepare()
 earth = system.simulate(horizon=np.arange(3) * 0.7)
-system.states_, system.parameters_, system.equations_
+system.states_, system.constants_, system.equations_
 ```
 
-The states are the height `ball.x` and its velocity `ball.x'`, the parameters are `ball.m` and `gravity.g`, and the
+The states are the height `ball.x` and its velocity `ball.x'`, the constants are `ball.m` and `gravity.g`, and the
 equations say that the height changes at the velocity and the velocity at `-gravity.g`. The run above starts the ball
 at rest. One prepared system runs many times, here also thrown up at 3 metres per second, a start value given to
 `prepare`, and `set_params` moves it to the Moon.
@@ -423,7 +553,7 @@ transition of the square lattice lies at about 2.27.
 ### Record a run and change it as it runs
 
 A `RerunObserver` records a run for the [Rerun](https://rerun.io) viewer, and `RerunObserver('ball', spawn=True)`
-opens the viewer during the run. Drive data change a parameter while the system runs, here gravity that weakens to
+opens the viewer during the run. Drive data change a constant while the system runs, here gravity that weakens to
 a tenth at 0.7 seconds.
 
 ```python continuation

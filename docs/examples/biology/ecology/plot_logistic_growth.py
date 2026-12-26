@@ -185,7 +185,7 @@ interaction = LogisticGrowthInteraction('growth', target='population', r=1.0, K=
 times, population = _run(interaction, 2.0)
 np.testing.assert_allclose(population, 100.0 / (1 + 49.0 * np.exp(-times)), rtol=1e-4)
 
-# Check that Verhulst's logistic takes the rate, the capacity, and the delay as parameters.
+# Check that Verhulst's logistic takes the rate, the capacity, and the delay as constants.
 params = LogisticGrowthInteraction('growth', target='population').get_params()
 assert {'r', 'K', 'tau'} <= set(params)
 assert 'p' not in params

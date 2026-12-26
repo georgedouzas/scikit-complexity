@@ -4,7 +4,7 @@ A system composes elements, interactions, nested systems, and a space into one m
 interactions set the laws that change them, and a space places the members of an element. A `System` takes these
 components as settings, `prepare(data)` compiles them into one problem and takes the history, and
 `simulate(horizon, data)` runs it, as the constructor, `fit`, and `predict` do for a scikit-learn estimator. A
-`BaseSystem` builds its system from the parameters of a model, so users can set, sweep, and calibrate them. The call
+`BaseSystem` builds its system from the constants of a model, so users can set, sweep, and calibrate them. The call
 to `simulate` gives the horizon, as `predict` takes the rows. [How the components fit](index.md) shows the families
 together, and the [systems page](../../../components/systems.md) compares the system classes and holds their fact
 sheets.
@@ -129,7 +129,7 @@ See its [API entry][skcomplex.systems.System].
 
 ## BaseSystem
 
-A `BaseSystem` is the base of a system class with model parameters. The subclass takes the parameters as arguments of
+A `BaseSystem` is the base of a system class with model constants. The subclass takes the constants as arguments of
 its `__init__` and stores each under the same name, as a scikit-learn estimator does, and its `_build_system` returns
 the `System` of its components, which `prepare` keeps as `system_`. Here an outbreak grows logistically in a town, at
 the rate `beta` among `population` people.
@@ -197,7 +197,7 @@ outbreak.get_params(), trajectory.get_values('infected.x').round(1).tolist()
 803.0 after twenty, and 987.9 after thirty.
 
 In physics a cup of coffee cools toward the temperature of the room by the law of Newton. The same pattern gives it a
-cooling constant and a room temperature as parameters, and `set_params` changes one of them.
+cooling constant and a room temperature as constants, and `set_params` changes one of them.
 
 ```python continuation
 class CoolingSystem(BaseSystem):
@@ -255,9 +255,9 @@ before, after
 With `k = 0.1` the coffee falls from 90 to 45.8 and 29.5 degrees, and with `k = 0.05` it cools more slowly, to 62.5 and
 45.8 degrees.
 
-**How the engine runs it.** `prepare` calls `_build_system`, which builds the components from the current parameters,
-applies the observables, the solver, and the backend of the system to them, and prepares them as `system_`. A parameter
-set after `prepare` asks for `prepare` again before the next run, and `clone` copies the parameters, as for any
+**How the engine runs it.** `prepare` calls `_build_system`, which builds the components from the current constants,
+applies the observables, the solver, and the backend of the system to them, and prepares them as `system_`. A constant
+set after `prepare` asks for `prepare` again before the next run, and `clone` copies the params, as for any
 scikit-learn estimator.
 
 ```python continuation
@@ -270,7 +270,7 @@ copy.get_params(), type(copy.prepare().system_).__name__
 The clone has the cooling constant 0.05 that `set_params` gave the cup, and its components form a `System`.
 
 **How it combines.** A system class nests inside a `System` through `systems`, and its states are named by its path,
-such as `outbreak/infected.x`. The parameters are what calibration fits and what experiments sweep.
+such as `outbreak/infected.x`. The constants are what calibration fits and what experiments sweep.
 
 ```python continuation
 town = System('town', systems=[OutbreakSystem()]).prepare()
@@ -279,8 +279,8 @@ town.simulate(horizon=np.arange(2) * 10.0).get_values('outbreak/infected.x').rou
 
 The nested outbreak reaches 168.7 infected after ten days, as it does alone.
 
-**Limits and errors.** A system simulates only once it is prepared, and again after a parameter changes, so a run
-raises a `NotPreparedError` that names the parameter.
+**Limits and errors.** A system simulates only once it is prepared, and again after a param changes, so a run
+raises a `NotPreparedError` that names the param.
 
 ```python continuation
 from skcomplex.errors import NotPreparedError
@@ -292,11 +292,11 @@ except NotPreparedError as error:
 message
 ```
 
-The message says that the parameter `beta` of the system changed since it was prepared and asks to call `prepare()`
+The message says that the param `beta` of the system changed since it was prepared and asks to call `prepare()`
 again.
 
 **A field realization.** The subclasses above are field realizations, an outbreak of epidemiology and the cooling of
-physics. Each script of the gallery writes its system the same way, with a docstring that states its parameters and its
+physics. Each script of the gallery writes its system the same way, with a docstring that states its constants and its
 references. To use one, copy its class into your own code, as [Share a system](../share.md) shows for a class of your
 own.
 
@@ -305,7 +305,7 @@ and its [API entry][skcomplex.systems.BaseSystem].
 
 ## Run settings
 
-A system keeps each value of a run in one place. The constructor holds the settings, the parameters of the model,
+A system keeps each value of a run in one place. The constructor holds the settings, the constants of the model,
 `random_state`, `observables`, `invariants`, `bindings`, `learning`, `solver`, and `backend`. `prepare(data)` takes the
 history, and `simulate(horizon, data)` takes the query, the frame times and the drivers over them. No system keeps a
 horizon of its own, as no estimator keeps the rows that `predict` takes. An outbreak runs for a month, in frames ten
@@ -370,7 +370,7 @@ outbreak.simulate(horizon=np.arange(4) * 10.0).times.tolist()
 The run takes its frames from the horizon of the call, at 0, 10, 20, and 30.
 
 A pendulum in mechanics tunes its solver, a fixed step of Runge and Kutta of order four. It is the default of
-the parameter `solver`, which `prepare` hands to the system of the components.
+the param `solver`, which `prepare` hands to the system of the components.
 
 ```python continuation
 from skcomplex.engine.solvers import RungeKuttaSolver
@@ -438,7 +438,7 @@ len(spaced.times), given.times.tolist()
 The end time of 10 days gives frames 0.01 apart, the default spacing of ordinary differential equations over that
 time, 1001 of them. The array gives the frames 5 and 10 after the start at 0.
 
-`prepare` takes the data of the history. A state given with no time starts the run, and the parameter `bindings` names
+`prepare` takes the data of the history. A state given with no time starts the run, and the param `bindings` names
 the system variable of a data variable whose name differs, with its role.
 
 ```python continuation
@@ -449,7 +449,7 @@ reported.bindings_, reported.simulate(horizon=np.arange(4) * 10.0).get_values('i
 The outbreak starts from 100 reported cases. The [simulate tutorial](../simulate.md#data-and-its-roles) shows data that
 drive a run, observations that a run is nudged toward, and training data.
 
-**How it combines.** The settings are the parameters `random_state`, `observables`, `invariants`, `bindings`,
+**How it combines.** The settings are the params `random_state`, `observables`, `invariants`, `bindings`,
 `learning`, `learning_params`, `solver`, and `backend` of a `BaseSystem`, so `set_params`, `clone`, and the experiments
 see them. The horizon and the data are arguments of `prepare` and `simulate`, which the experiments pass on.
 
@@ -481,4 +481,4 @@ OutbreakSystem().prepare().simulate(horizon=season).times.tolist()
 
 The season has frames at 0, 20, 40, and 60 days.
 
-The run settings are parameters of [`BaseSystem`](#basesystem) and arguments of its methods, not a class of their own.
+The run settings are params of [`BaseSystem`](#basesystem) and arguments of its methods, not a class of their own.

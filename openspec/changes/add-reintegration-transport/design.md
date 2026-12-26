@@ -13,10 +13,10 @@ an interaction in `laws_`, and builds its `System` in `_prepare`.
 **Goals:**
 - One operator that moves a field along a flow with its total conserved to round-off, on every backend, and with
   gradients on JAX.
-- Flow-Lenia with localised parameters as the probe.
+- Flow-Lenia with localised constants as the probe.
 
 **Non-Goals:**
-- The softmax sampling of parameters (equation 10 of the paper). It is a random choice per cell and adds a draw that
+- The softmax sampling of constants (equation 10 of the paper). It is a random choice per cell and adds a draw that
   reads the incoming shares of every neighbour. The mass-weighted mean covers the multi-species runs of the paper.
 - Unstructured meshes. Reintegration is defined on lattices, where cells are squares.
 - The evolutionary optimisation of Flow-Lenia creatures. `calibrate` and the diversity search of
@@ -60,8 +60,8 @@ operator is added.
 
 - `FlowLeniaSystem(shape=(128, 128), *, channels=1, kernels=None, theta_A=1.0, n=2, dt=0.2, spread=0.65,
   localized=False, mutation_rate=0.0, random_state=None, label='system', solver='auto', backend='auto')`, a `BaseSystem`
-  whose constructor stores its model parameters and whose `_prepare` sets `system_`, as `LeniaSystem` does, with the
-  names `shape` and `channels` of `LeniaSystem`. A `kernels` of `None` draws the parameters of every kernel from the
+  whose constructor stores its model constants and whose `_prepare` sets `system_`, as `LeniaSystem` does, with the
+  names `shape` and `channels` of `LeniaSystem`. A `kernels` of `None` draws the constants of every kernel from the
   ranges of Table 1 of the paper: `R` in `[2, 25]`, `r` in `[0.2, 1]`, `a`, `b`, and `w` of three bumps, `h` in `[0,
   1]`, `mu` in `[0.05, 0.5]`, and `sigma` in `[0.001, 0.2]`, with an adjacency matrix of channels.
 - An element on a `LatticeSpace` holds the mass of every channel as its values. One interaction sets a `DynamicLaw`

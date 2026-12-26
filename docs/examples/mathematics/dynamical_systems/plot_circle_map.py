@@ -136,8 +136,8 @@ class CircleMapSystem(DynamicalSystem):
             'theta': self.theta,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the parameters of the equations."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the constants of the equations."""
         return {
             'Omega': self.Omega,
             'K': self.K,

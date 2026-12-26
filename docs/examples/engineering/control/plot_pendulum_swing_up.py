@@ -159,8 +159,8 @@ class PendulumSwingUpSystem(DynamicalSystem):
             error_msg = f'The mu of the system {self.label!r} must not be negative, not {self.mu!r}.'
             raise ValidationError(error_msg)
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'omega': self.omega,
             'mu': self.mu,

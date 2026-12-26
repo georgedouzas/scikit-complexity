@@ -80,7 +80,7 @@ class RayleighPropulsionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the agents, the time `t`, and the parameters.
+                The namespace of the agents, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -156,7 +156,7 @@ class MorseAlignmentInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -219,7 +219,7 @@ class FlankingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t, member = context, context.t, context.target
@@ -287,7 +287,7 @@ class EncirclementInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t, member = context, context.t, context.target
@@ -577,7 +577,7 @@ def _state_and_drift(backend, **arguments):
     built = ManyBodyAlignmentSwarmSystem(**arguments).prepare().system_
     problem = PassCompiler(backend=backend).prepare(built).apply().problem_
     state = problem.initial_state
-    drift = problem.drift(0.0, state, problem.initial_parameters)
+    drift = problem.drift(0.0, state, problem.initial_constants)
     positions, velocities = problem.states.read(state, 'agents.x'), problem.states.read(state, 'agents.x_d1')
     return positions, velocities, problem.states.read(drift, 'agents.x_d1')
 

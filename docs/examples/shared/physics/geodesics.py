@@ -45,7 +45,7 @@ class GeodesicParticleElement(Element):
 
     The position is a vector in the Schwarzschild or Boyer-Lindquist coordinates of the space, and its derivative `x'`
     is the four-velocity, the derivative of the position by the proper time of a massive particle or by the affine
-    parameter of a light ray. The particle is drawn in the equatorial plane, at `(r cos phi, r sin phi)`.
+    constant of a light ray. The particle is drawn in the equatorial plane, at `(r cos phi, r sin phi)`.
 
     Args:
         label:

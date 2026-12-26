@@ -15,7 +15,7 @@ a space. Every large system of the library has one:
   rules `rule(agent, system)` and Mesa step agents one by one in Python.
 
 A large run also copies its whole state to the host at every recorded frame, even when the user needs only an order
-parameter. This change lowers spaces, neighbourhoods, networks, and the symbolic laws of agent groups to JAX kernels,
+constant. This change lowers spaces, neighbourhoods, networks, and the symbolic laws of agent groups to JAX kernels,
 and keeps observables on the device.
 
 ## What Changes

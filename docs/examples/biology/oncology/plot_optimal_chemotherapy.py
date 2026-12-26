@@ -221,7 +221,7 @@ class OptimalChemotherapySystem(BaseSystem):
         cost = Interaction(
             'cost',
             roles={'patient': 'patient'},
-            params={'w': self.w},
+            constants={'w': self.w},
             laws=lambda s: [
                 StaticLaw(
                     objective=integral(self._get_chemotherapy_cost(s)) + final(self._get_tumour(s)),

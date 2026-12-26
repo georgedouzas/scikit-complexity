@@ -213,11 +213,11 @@ class BouchaudMezardWealthSystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         returns = Interaction(
             'returns',
             roles={'target': 'agents'},
-            params={'sigma': self.sigma},
+            constants={'sigma': self.sigma},
             laws=self._get_returns,
         )
         if self.graph is None:
@@ -225,7 +225,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
             exchange = Interaction(
                 'exchange',
                 roles={'target': 'agents'},
-                params={'J': self.J, 'degree': self.n_agents - 1},
+                constants={'J': self.J, 'degree': self.n_agents - 1},
                 laws=self._get_exchange,
             )
         else:
@@ -235,7 +235,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
                 'exchange',
                 among='agents',
                 along='edges',
-                params={'J': self.J, 'degree': degree},
+                constants={'J': self.J, 'degree': degree},
                 laws=self._get_edge_exchange,
             )
         return System(self.label, elements=[agents], interactions=[exchange, returns])
@@ -308,7 +308,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must. Exchange alone conserves and equalizes the wealth at rate `J N / (N - 1)`, the
-# exchange with the mean is the complete-graph Laplacian, and the rates are parameters of the interactions.
+# exchange with the mean is the complete-graph Laplacian, and the rates are constants of the interactions.
 
 
 def _horizon(until, dt=None):
@@ -343,10 +343,10 @@ built = BouchaudMezardWealthSystem(n_agents=50, sigma=0.0, wealth=start).prepare
 mean_field = PassCompiler(observables=observables).prepare(built).apply().problem_
 built = BouchaudMezardWealthSystem(n_agents=50, graph=nx.complete_graph(50), sigma=0.0, wealth=start).prepare().system_
 complete = PassCompiler(observables=observables).prepare(built).apply().problem_
-exchange = mean_field.drift(0.0, mean_field.initial_state, mean_field.initial_parameters)
+exchange = mean_field.drift(0.0, mean_field.initial_state, mean_field.initial_constants)
 np.testing.assert_allclose(
     exchange,
-    complete.drift(0.0, complete.initial_state, complete.initial_parameters),
+    complete.drift(0.0, complete.initial_state, complete.initial_constants),
     atol=1e-12,
 )
 assert abs(exchange.sum()) < 1e-12

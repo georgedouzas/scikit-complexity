@@ -170,7 +170,7 @@ class SchnakenbergSystem(ReactionDiffusionSystem):
             'v': np.full(shape, steady_v),
         }
 
-    def _get_parameters(self) -> dict[str, object]:
+    def _get_constants(self) -> dict[str, object]:
         """Return the diffusivities."""
         return {'Du': self.Du, 'Dv': self.Dv}
 

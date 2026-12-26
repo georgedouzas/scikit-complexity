@@ -65,7 +65,7 @@ class PottsSpinElement(Element):
 class PottsSamplingInteraction(ThermalSamplingInteraction):
     """Boltzmann weight of Potts spins in states `0` to `q - 1`, whose local energy is `-J` times the like neighbours.
 
-    The coupling `J` and the temperature are parameters of the interaction, and the `MetropolisSolver` of the system
+    The coupling `J` and the temperature are constants of the interaction, and the `MetropolisSolver` of the system
     proposes states drawn from the `q` states, `MetropolisSolver(moves={'spins.color': 'random-value'},
     values={'spins.color': range(q)})`.
 
@@ -228,7 +228,7 @@ class PottsSystem(systems.BaseSystem):
         return float(-J * (colors[first] == colors[second]).sum())
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

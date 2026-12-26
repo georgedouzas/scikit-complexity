@@ -65,7 +65,7 @@ CUSTOM_VARIANTS = {
 
 
 class GrowthInteraction(BaseInteraction):
-    """Interaction with a role and a parameter."""
+    """Interaction with a role and a constant."""
 
     def __init__(self, label, target: Role, r: float = 1.0):
         super().__init__(label)
@@ -79,10 +79,10 @@ class GrowthInteraction(BaseInteraction):
 
 
 def _get_fixed(interaction):
-    """Return a subclass of a general interaction that declares no parameter, so it reads its attributes."""
+    """Return a subclass of a general interaction that declares no constant, so it reads its attributes."""
 
     class FixedInteraction(interaction):
-        """Interaction that declares no parameter."""
+        """Interaction that declares no constant."""
 
         def __init__(self, label, *, target: Role, **arguments):
             super().__init__(label, target=target, **arguments)
@@ -91,10 +91,10 @@ def _get_fixed(interaction):
 
 
 def _get_aliased(interaction):
-    """Return a subclass of a general interaction that reads one parameter under the parameter `alias`."""
+    """Return a subclass of a general interaction that reads one constant under the constant `alias`."""
 
     class AliasInteraction(interaction):
-        """Interaction that reads a renamed parameter as `alias`."""
+        """Interaction that reads a renamed constant as `alias`."""
 
         def __init__(
             self,
@@ -109,8 +109,8 @@ def _get_aliased(interaction):
             self.renamed = renamed
             self.alias = alias
 
-        def _get_parameter(self, name):
-            """Return `alias` for the renamed parameter."""
+        def _get_constant(self, name):
+            """Return `alias` for the renamed constant."""
             return 'alias' if name == self.renamed else name
 
     return AliasInteraction
@@ -125,7 +125,7 @@ def _run_agents(interaction):
 
 
 def _get_renamed(interaction):
-    """Return a subclass of a general interaction that binds its target as `stock` and declares no parameter."""
+    """Return a subclass of a general interaction that binds its target as `stock` and declares no constant."""
 
     class StockInteraction(interaction):
         """Interaction that binds its target as `stock`."""
@@ -148,7 +148,7 @@ def _run_nodes(interaction):
     return system.simulate(horizon=np.arange(6.0)).get_values('nodes.s')
 
 
-def test_interaction_stores_its_roles_and_parameters():
+def test_interaction_stores_its_roles_and_constants():
     """Test that an interaction stores its arguments, which scikit-learn lists."""
     assert GrowthInteraction('growth', target='rabbits', r=0.5).get_params() == {
         'label': 'growth',
@@ -199,7 +199,7 @@ def test_interaction_prepares_into_itself():
 
 @pytest.mark.parametrize('name', RENAMED)
 def test_get_member_reads_a_renamed_target_in_the_symbolic_form(name):
-    """Test that a subclass that binds its target as `stock` and fixes its parameters gives the plain trajectory."""
+    """Test that a subclass that binds its target as `stock` and fixes its constants gives the plain trajectory."""
     interaction, arguments, _ = RENAMED[name]
     plain = _run_nodes(interaction(name, target='nodes', **arguments('target')))
     renamed = _run_nodes(_get_renamed(interaction)(name, stock='nodes', **arguments('stock')))
@@ -207,8 +207,8 @@ def test_get_member_reads_a_renamed_target_in_the_symbolic_form(name):
 
 
 @pytest.mark.parametrize('name', AGENTS)
-def test_get_parameter_value_reads_the_attributes_of_undeclared_parameters(name):
-    """Test that the agent form of a subclass that declares no parameter runs as the plain interaction."""
+def test_get_constant_value_reads_the_attributes_of_undeclared_constants(name):
+    """Test that the agent form of a subclass that declares no constant runs as the plain interaction."""
     interaction, arguments = AGENTS[name]
     plain = _run_agents(interaction(name, target='nodes', schedule='synchronous', **arguments))
     fixed = _run_agents(_get_fixed(interaction)(name, target='nodes', schedule='synchronous', **arguments))
@@ -216,16 +216,16 @@ def test_get_parameter_value_reads_the_attributes_of_undeclared_parameters(name)
 
 
 @pytest.mark.parametrize('case', AGENT_ALIASES)
-def test_get_parameter_value_reads_a_renamed_parameter_in_the_agent_form(case):
-    """Test that the agent form of a subclass that reads a parameter as `alias` runs as the plain interaction."""
-    name, parameter, value = AGENT_ALIASES[case]
+def test_get_constant_value_reads_a_renamed_constant_in_the_agent_form(case):
+    """Test that the agent form of a subclass that reads a constant as `alias` runs as the plain interaction."""
+    name, constant, value = AGENT_ALIASES[case]
     interaction, arguments = AGENTS[name]
-    plain = _run_agents(interaction(name, target='nodes', schedule='synchronous', **{**arguments, parameter: value}))
+    plain = _run_agents(interaction(name, target='nodes', schedule='synchronous', **{**arguments, constant: value}))
     aliased = _get_aliased(interaction)(
         name,
         target='nodes',
         schedule='synchronous',
-        renamed=parameter,
+        renamed=constant,
         alias=value,
         **arguments,
     )
@@ -233,11 +233,11 @@ def test_get_parameter_value_reads_a_renamed_parameter_in_the_agent_form(case):
 
 
 @pytest.mark.parametrize('case', SYMBOLIC_ALIASES)
-def test_get_parameter_symbol_reads_a_renamed_parameter_in_the_symbolic_form(case):
-    """Test that the symbolic form of a subclass that reads a parameter as `alias` gives the plain trajectory."""
-    interaction, parameter, value, arguments, _ = SYMBOLIC_ALIASES[case]
-    plain = _run_nodes(interaction(case, target='nodes', **{**arguments, parameter: value}))
-    aliased = _get_aliased(interaction)(case, target='nodes', renamed=parameter, alias=value, **arguments)
+def test_get_constant_symbol_reads_a_renamed_constant_in_the_symbolic_form(case):
+    """Test that the symbolic form of a subclass that reads a constant as `alias` gives the plain trajectory."""
+    interaction, constant, value, arguments, _ = SYMBOLIC_ALIASES[case]
+    plain = _run_nodes(interaction(case, target='nodes', **{**arguments, constant: value}))
+    aliased = _get_aliased(interaction)(case, target='nodes', renamed=constant, alias=value, **arguments)
     np.testing.assert_allclose(_run_nodes(aliased), plain)
 
 
@@ -430,8 +430,8 @@ def test_prepare_sets_laws_from_a_namespace():
     assert [(law.target, law.rate) for law in pull.laws_] == [(x.diff(t, 2), -g)]
 
 
-def test_prepare_keeps_parameters_symbolic_in_a_system():
-    """The laws a system learns from an interaction read its parameters as symbols."""
+def test_prepare_keeps_constants_symbolic_in_a_system():
+    """The laws a system learns from an interaction read its constants as symbols."""
     system = System(elements=[Element('ball', values={'x': 10.0})], interactions=[PullInteraction('pull')]).prepare()
     assert system.equations_["ball.x'"] == '-pull.g'
 
@@ -542,15 +542,15 @@ class TrapInteraction(Interaction):
         self.laws_ = [DynamicLaw(target=x, rate=-context.k.pairwise_product(x))]
 
 
-def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
-    """Test that a list of numbers is a vector parameter of its length, which a schedule changes during a run."""
+def test_list_argument_is_a_vector_constant_that_a_schedule_drives():
+    """Test that a list of numbers is a vector constant of its length, which a schedule changes during a run."""
     declaration = TrapInteraction('trap').get_declarations()['k']
-    assert declaration['kind'] == 'parameter'
+    assert declaration['kind'] == 'constant'
     assert declaration['vector']
     assert declaration['n_dim'] == 2
     bead = Element('bead', values={'x': [1.0, 1.0]})
     system = System(elements=[bead], interactions=[TrapInteraction('trap')]).prepare()
-    assert system.parameters_ == ('trap.k[0]', 'trap.k[1]')
+    assert system.constants_ == ('trap.k[0]', 'trap.k[1]')
     final = system.simulate(horizon=_horizon(1, 0.5)).get_values('bead.x')[-1]
     assert final == pytest.approx(np.exp([-1.0, -2.0]), rel=1e-4)
     driven = system.simulate(
@@ -560,8 +560,8 @@ def test_list_argument_is_a_vector_parameter_that_a_schedule_drives():
     assert driven.get_values('bead.x')[-1] == pytest.approx(np.exp([-3.0, 0.0]), rel=1e-4)
 
 
-def test_matrix_argument_is_a_matrix_parameter():
-    """Test that a square matrix of numbers is a parameter that laws read as a matrix."""
+def test_matrix_argument_is_a_matrix_constant():
+    """Test that a square matrix of numbers is a constant that laws read as a matrix."""
     rotation = np.array([[0.0, -1.0], [1.0, 0.0]])
     trap = TrapInteraction('trap', k=rotation)
     assert trap.get_declarations()['k']['tensor'] == 'full'
@@ -583,10 +583,10 @@ class SpringInteraction(Interaction):
         self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.k * (x - context.a))]
 
 
-def test_parameters_of_an_interaction_keep_the_order_of_its_arguments():
-    """Test that the parameters come in the order of the arguments, not the alphabetical one."""
+def test_constants_of_an_interaction_keep_the_order_of_its_arguments():
+    """Test that the constants come in the order of the arguments, not the alphabetical one."""
     system = System(elements=[Element('p', values={'x': 1.0})], interactions=[SpringInteraction('spring')]).prepare()
-    assert system.parameters_ == ('spring.k', 'spring.a')
+    assert system.constants_ == ('spring.k', 'spring.a')
 
 
 def langevin(noise):
@@ -832,18 +832,18 @@ class FallInteraction(BaseInteraction):
         """Set the acceleration of the ball to minus the gravity the path names."""
         super()._prepare(context)
         x = context.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=-self._read_parameter(context, self.gravity))]
+        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=-self._read_constant(context, self.gravity))]
 
 
 def _falling(gravity: str = 'field.g') -> System:
     """Return a ball that falls by the gravity of a lawless interaction `field`."""
     ball = Element('ball', values={'x': 10.0, "x'": 0.0})
-    field = Interaction('field', params={'g': 9.81})
+    field = Interaction('field', constants={'g': 9.81})
     return System(elements=[ball], interactions=[field, FallInteraction('fall', target='ball', gravity=gravity)])
 
 
-def test_read_parameter_reads_the_parameter_a_path_names():
-    """Test that an interaction reads the parameter of another interaction by its path, also after `set_params`."""
+def test_read_constant_reads_the_constant_a_path_names():
+    """Test that an interaction reads the constant of another interaction by its path, also after `set_params`."""
     system = _falling()
     fallen = system.prepare().simulate(horizon=np.arange(2.0)).get_values('ball.x')[-1]
     assert fallen == pytest.approx(10.0 - 9.81 / 2, rel=1e-3)
@@ -851,8 +851,8 @@ def test_read_parameter_reads_the_parameter_a_path_names():
     assert moon == pytest.approx(10.0 - 1.62 / 2, rel=1e-3)
 
 
-@pytest.mark.parametrize(('gravity', 'message'), [('g', "'<interaction>.<name>'"), ('field.h', "no parameter 'h'")])
-def test_read_parameter_raises_label_error_at_prepare(gravity, message):
-    """Test that a path that is no `<interaction>.<name>`, or names no parameter, raises a `LabelError`."""
+@pytest.mark.parametrize(('gravity', 'message'), [('g', "'<interaction>.<name>'"), ('field.h', "no constant 'h'")])
+def test_read_constant_raises_label_error_at_prepare(gravity, message):
+    """Test that a path that is no `<interaction>.<name>`, or names no constant, raises a `LabelError`."""
     with pytest.raises(LabelError, match=message):
         _falling(gravity).prepare()

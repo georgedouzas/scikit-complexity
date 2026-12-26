@@ -256,7 +256,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, and the random branch map settles, spreads, or is attracted
-# to 1 as its parameters say.
+# to 1 as its constants say.
 
 
 def _horizon(until, dt=None):

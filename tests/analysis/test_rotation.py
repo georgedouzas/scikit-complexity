@@ -31,7 +31,7 @@ def _circle_map(Omega: float, K: float, until: int = 1000) -> TrajectoryResult:
     equations = Interaction(
         'equations',
         roles={'target': 'map'},
-        params={'Omega': Omega, 'K': K},
+        constants={'Omega': Omega, 'K': K},
         laws=_circle_map_laws,
     )
     system = System('system', elements=[Element('map', values={'theta': 0.1})], interactions=[equations])

@@ -127,7 +127,7 @@ class SplitSolver(Solver):
                 f'{type(self).__name__} does not integrate delays or events. Use ScipyODESolver or RungeKuttaSolver.'
             )
             raise SolverError(error_msg)
-        self._parameters: Array | None = None
+        self._constants: Array | None = None
         self._last: tuple[float, Array, float] | None = None
 
     def _continues(self, t: float, x: Array, h: float) -> bool:
@@ -143,8 +143,8 @@ class SplitSolver(Solver):
         self._previous: Array | None = None
 
     def _build_operator(self, p: Array) -> None:
-        """Build the linear part for parameter values when they change."""
-        if self._parameters is None or not np.array_equal(p, self._parameters):
+        """Build the linear part for constant values when they change."""
+        if self._constants is None or not np.array_equal(p, self._constants):
             groups: dict[int, list[tuple[LinearTerm, complex]]] = {}
             triplets: list[tuple[Reference, Reference, csr_matrix]] = []
             for term in self.problem_.linear:
@@ -156,7 +156,7 @@ class SplitSolver(Solver):
             self.sparse_ = self._get_sparse(triplets, self.problem_)
             self.blocks_ = [self._get_spectral_block(terms) for terms in groups.values()]
             self._inverses: dict[float, tuple[SuperLU | None, list[ComplexArray]]] = {}
-            self._parameters = p.copy()
+            self._constants = p.copy()
             self._check_built()
 
     def _check_built(self) -> None:
@@ -273,7 +273,7 @@ class SplitSolver(Solver):
                 The current state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.

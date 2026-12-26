@@ -18,7 +18,7 @@ an algebraic state) are the laws the rest of an SBML file needs. The law utiliti
 A system that holds an element naming another compiler is compiled by that compiler. `PassCompiler._get_named_compiler`
 and `Simulation._get_named_compiler` read `BaseElement._get_compiler`, and `PassCompiler` also checks
 `OperatorCompiler._contains_operator` by type. `PassCompiler._get_nested_problem` gives every nested system compiled
-this way a `Partition` of a `COUPLED` problem with the indices `states` and `parameters` of its own layout, and
+this way a `Partition` of a `COUPLED` problem with the indices `states` and `constants` of its own layout, and
 `CoSimulationSolver._advance_partition` advances it on its own slice of the state vector. Such a partition reads no
 state of another partition today. Solvers tagged `reads_inputs`, such as `MesaSolver`, receive `inputs_` from the
 co-simulation, and observables and reductions read across partitions are held elements that the co-simulation writes at
@@ -69,7 +69,7 @@ keeps `load_extra` of `skcomplex.extras` as the loader, puts PySD in the extra `
   time, so it is the propensity of a `ReactionInteraction` whose species sit in different compartments, and the same
   reaction runs as a jump of the mode `'jump'` when the species count items. The module records the concentration of
   every species that SBML gives in concentration as the observable `<species>_concentration`. A species with
-  `boundaryCondition` is a modifier of its reactions, and a constant species is a parameter.
+  `boundaryCondition` is a modifier of its reactions, and a constant species is a constant.
 - **One module shape.** The written module holds one element class of the species, of the compartments and parameters
   that rules change, and of the constants, one system class named after the model id or `name`, one function per kinetic
   law and per assignment rule, and one function that returns the observables. The system class takes every constant
@@ -92,7 +92,7 @@ and required packages are problems.
   values of its parameters and inputs by FMI name, `inputs`, a mapping from FMI input name to the dotted name of a state
   of the system, and `outputs`, the FMI names it records, or `None` for every output. Its `_prepare` reads the model
   description with fmpy and sets `variables_`. Its numeric outputs are its states, as floats, its parameters are its
-  parameters, and string, binary, and clock variables stay out unless named, which raises. A name of FMI becomes a state
+  constants, and string, binary, and clock variables stay out unless named, which raises. A name of FMI becomes a state
   name by replacing every character that no identifier holds with an underscore, and two names that become one raise.
   The element cannot name the compiler of the engine, since components import no engine, so the two lookups of a named
   compiler return `FmuCompiler` for a system that holds an `FmuElement`, by type, as `PassCompiler` already checks

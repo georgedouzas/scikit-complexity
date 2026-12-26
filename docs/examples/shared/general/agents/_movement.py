@@ -107,14 +107,14 @@ class MovementInteraction(Interaction):
             The cell the step `'best'` takes among cells of equal highest score, `'random'`, `'first'`, or `'nearest'`,
             or `None` for `'random'` without a vision and `'nearest'` with one.
 
-        params:
-            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+        constants:
+            The model constants its functions read with `system.get_constant(name)`, such as `{'upkeep': 1.0}`, or
             `None` for none.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
-            `system.get_parameter(name, agent)`.
+            `system.get_constant(name, agent)`.
 
     Raises:
         ValidationError:
@@ -152,10 +152,10 @@ class MovementInteraction(Interaction):
         schedule: str = 'random-sequential',
         phase: str = '',
         ties: str | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
         self.step = step
         self.probability = probability
@@ -315,10 +315,10 @@ class MovementInteraction(Interaction):
             return cells[int(rng.integers(len(cells)))] if cells else None
         position = np.asarray(agent.location, dtype=float)
         if self.step == 'gaussian':
-            return position + rng.normal(0.0, self._get_parameter_value('scale', system), position.shape)
+            return position + rng.normal(0.0, self._get_constant_value('scale', system), position.shape)
         direction = rng.normal(size=position.shape)
-        length = self._get_parameter_value('scale', system) * (
-            1.0 + rng.pareto(self._get_parameter_value('exponent', system))
+        length = self._get_constant_value('scale', system) * (
+            1.0 + rng.pareto(self._get_constant_value('exponent', system))
         )
         return position + length * direction / np.linalg.norm(direction)
 
@@ -374,7 +374,7 @@ class MovementInteraction(Interaction):
                 if self.exclusive
                 else set()
             )
-            self._move(agent, system, self._get_parameter_value('probability', system), occupied)
+            self._move(agent, system, self._get_constant_value('probability', system), occupied)
 
     def _move_all(self, system: SystemViewProtocol) -> None:
         """Move every agent of the group whose condition holds.
@@ -383,7 +383,7 @@ class MovementInteraction(Interaction):
         """
         agents = system.get_agents(self._get_role('target'))
         occupied = {agent.location_key for agent in agents} if self.exclusive else set()
-        probability = self._get_parameter_value('probability', system)
+        probability = self._get_constant_value('probability', system)
         order = (
             system.random_state.permutation(len(agents)) if self.schedule == 'random-sequential' else range(len(agents))
         )

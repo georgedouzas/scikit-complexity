@@ -45,7 +45,7 @@ class LowerFieldsPass(BasePass):
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> plate = Element('plate', values={'u': 0.0}, space=LatticeSpace((8, 8)))
-        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, params={'D': 1.0}, laws=lambda s: [
+        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, constants={'D': 1.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))])
         >>> system = System(elements=[plate], interactions=[conduction])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_

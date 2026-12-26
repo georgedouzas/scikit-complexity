@@ -54,7 +54,7 @@ class HilsaElement(Element):
     """Life cycle of the hilsa, with one stock of fish per stage.
 
     It holds the fish of every stage. The stages of `HilsaFisherySystem` hold their durations and the shares of their
-    losses and catch, the egg deposition and the spawning the parameters of the spawning, and the weighing the
+    losses and catch, the egg deposition and the spawning the constants of the spawning, and the weighing the
     weights of the fish, which the observables read.
 
     Args:
@@ -121,7 +121,7 @@ def _get_juvenile_weight(s: SimpleNamespace) -> Expression:
 
 
 def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
-    """Return a function of the stages of the hilsa and of the parameters of the deposition, spawning, and weights."""
+    """Return a function of the stages of the hilsa and of the constants of the deposition, spawning, and weights."""
     return function(
         SimpleNamespace(**vars(s.egg_deposition), **vars(s.spawning), **vars(s.weighing), **vars(s.hilsa)),
     )
@@ -256,7 +256,7 @@ class HilsaFisherySystem(BaseSystem):
 
         durations = {name: duration for _, name, duration, _, _ in STAGES}
         params = {time: durations[time], **{share: value for share, value, _ in losses}}
-        return Interaction(label, roles={'target': 'hilsa'}, params=params, laws=drain)
+        return Interaction(label, roles={'target': 'hilsa'}, constants=params, laws=drain)
 
     @staticmethod
     def _get_outflow(s: SimpleNamespace, stock: str, time: str) -> Expression:
@@ -328,7 +328,7 @@ class HilsaFisherySystem(BaseSystem):
             Interaction(
                 'egg_deposition',
                 roles={'target': 'hilsa'},
-                params={
+                constants={
                     'eggs_per_nest': self.eggs_per_nest,
                     'female_fraction': FEMALE_FRACTION,
                     'max_nests': MAX_NESTS,
@@ -389,7 +389,7 @@ class HilsaFisherySystem(BaseSystem):
             Interaction(
                 'spawning',
                 roles={'target': 'hilsa'},
-                params={'adult_harvest': self.adult_harvest, 'spawning_time': SPAWNING_TIME},
+                constants={'adult_harvest': self.adult_harvest, 'spawning_time': SPAWNING_TIME},
                 laws=lambda s: [
                     DynamicLaw(
                         target={s.target.spawners: -1},
@@ -406,13 +406,13 @@ class HilsaFisherySystem(BaseSystem):
             Interaction(
                 'weighing',
                 roles={'target': 'hilsa'},
-                params={'weight_per_adult': WEIGHT_PER_ADULT, 'weight_per_juvenile': WEIGHT_PER_JUVENILE},
+                constants={'weight_per_adult': WEIGHT_PER_ADULT, 'weight_per_juvenile': WEIGHT_PER_JUVENILE},
             ),
         ]
 
     @staticmethod
     def _get_hilsa(s: SimpleNamespace, spawning: SimpleNamespace) -> SimpleNamespace:
-        """Return the stages of the hilsa an interaction binds, with its parameters and those of the spawning."""
+        """Return the stages of the hilsa an interaction binds, with its constants and those of the spawning."""
         return SimpleNamespace(**{**vars(s), **vars(spawning), **vars(s.target)})
 
     @staticmethod
@@ -437,7 +437,7 @@ class HilsaFisherySystem(BaseSystem):
         return {**stages, 'spawners': spawners}
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         hilsa = HilsaElement('hilsa')
         hilsa.set_params(
             **self._get_filled_stages(

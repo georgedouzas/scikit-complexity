@@ -24,8 +24,8 @@ __all__: list[str] = [
 ]
 
 
-class _BaseParameters(BaseEstimator):
-    """An object whose parameters are the arguments of its constructor.
+class _BaseParams(BaseEstimator):
+    """An object whose params are the arguments of its constructor.
 
     The constructor stores every setting unchanged under its own name, as a scikit-learn estimator does, so
     `get_params`, `set_params`, and `clone` work on every class, and a clone shares the symbolic values of Sage. The
@@ -36,7 +36,7 @@ class _BaseParameters(BaseEstimator):
     def _get_param_names(cls) -> list[str]:
         """Return the sorted names of the arguments of the constructor.
 
-        They are those scikit-learn reads, read once per class, since `get_params` runs at every read of a parameter
+        They are those scikit-learn reads, read once per class, since `get_params` runs at every read of a param
         during a run.
         """
         return list(cls._get_constructor_names())
@@ -51,7 +51,7 @@ class _BaseParameters(BaseEstimator):
         """Raise an error for a setting the object cannot take.
 
         It reads the settings alone, never what the object serves, so `prepare` calls it before anything else and a bad
-        setting fails at once. The error names the class and the parameter. A child chains with `super()._check()` and
+        setting fails at once. The error names the class and the param. A child chains with `super()._check()` and
         then checks its own settings. By default, it checks nothing.
         """
 
@@ -83,16 +83,16 @@ class _BaseParameters(BaseEstimator):
         if isinstance(value, FreeModuleElement | Matrix):
             return value if value.is_immutable() else copy.copy(value)
         if type(value) is dict:
-            return {key: _BaseParameters._get_cloned(item) for key, item in value.items()}
+            return {key: _BaseParams._get_cloned(item) for key, item in value.items()}
         if isinstance(value, list | tuple | set | frozenset) and type(value) in {list, tuple, set, frozenset}:
-            return type(value)([_BaseParameters._get_cloned(item) for item in value])
+            return type(value)([_BaseParams._get_cloned(item) for item in value])
         return clone(value, safe=False)
 
 
-class _BaseEstimator[ContextT](_BaseParameters, ABC):
+class _BaseEstimator[ContextT](_BaseParams, ABC):
     """An abstract estimator, the root of the engine classes and of the components.
 
-    It has the parameters of `_BaseParameters`, and its main public method `prepare(context)` first calls the hook
+    It has the params of `_BaseParams`, and its main public method `prepare(context)` first calls the hook
     `_check()`, which checks the settings alone, and then the abstract hook `_prepare(context)`, which sets the
     attributes that end in `_`.
     """

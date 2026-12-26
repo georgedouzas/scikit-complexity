@@ -71,7 +71,7 @@ def distributed_delay(value: object, time: object, order: int = 1, *, conserved:
             The symbolic input.
 
         time:
-            The mean delay time, a positive number or an expression of parameters.
+            The mean delay time, a positive number or an expression of constants.
 
         order:
             The number of hidden stocks.

@@ -236,7 +236,7 @@ class ConsumerGrowthInteraction(ConsumptionInteraction):
 
         Args:
             context:
-                The namespace of the bound elements, the time `t`, and the parameters.
+                The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -341,7 +341,7 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
 
         Args:
             context:
-                The namespace of the bound elements, the time `t`, and the parameters.
+                The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -712,7 +712,7 @@ np.testing.assert_allclose(trajectory.get_values('resources.R')[-1], reference[2
 with expect_error(ValidationError):
     ConsumerResourceSystem(consumers=[0.1, 0.1, 0.1]).prepare()
 
-# Check that the maintenance of every consumer is a parameter of the growth, which a higher value starves.
+# Check that the maintenance of every consumer is a constant of the growth, which a higher value starves.
 system = ConsumerResourceSystem(m=[1.0, 1.0]).prepare()
 assert np.asarray(system.system_.get_params()['growth__m']).tolist() == [1.0, 1.0]
 trajectory = _run_precise(system.set_params(m=[1.0, 3.0]), 200, dt=1.0)

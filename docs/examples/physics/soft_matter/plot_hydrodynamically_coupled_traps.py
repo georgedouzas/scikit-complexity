@@ -489,7 +489,7 @@ def _velocities(interaction, positions, **kwargs):
 
 
 def _external(s):
-    """Return the force of a sphere, its parameter `f`."""
+    """Return the force of a sphere, its constant `f`."""
     return s.target.f
 
 

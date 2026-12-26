@@ -3,9 +3,9 @@
 ## ADDED Requirements
 
 ### Requirement: Structural identifiability before data
-`identifiability(method='structural')` SHALL decide for every parameter whether it is locally structurally
+`identifiability(method='structural')` SHALL decide for every constant whether it is locally structurally
 identifiable from the variables its bindings compare in the data, with `order` in `method_params`, by the rank of the Jacobian of the Taylor coefficients of the outputs in the
-parameters, computed on the symbolic laws, with no data values.
+constants, computed on the symbolic laws, with no data values.
 
 #### Scenario: Sum of two rates
 - **WHEN** `x' = -(k1 + k2) x` is tested with `x` observed

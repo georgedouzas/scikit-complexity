@@ -141,7 +141,7 @@ class CohesiveAlignmentInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, member = context, context.target
@@ -288,7 +288,7 @@ class HeadingAlignmentInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         member, other = context.target, context.target.other
@@ -495,7 +495,7 @@ class VicsekSystem(BaseSystem):
         self.memory = memory
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ParamError:

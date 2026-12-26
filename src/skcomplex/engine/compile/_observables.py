@@ -89,7 +89,7 @@ class ObservableEvaluator:
 
     An observable is a quantity a run records beside the states, such as the total size of a herd. Preparing turns every
     observable into a function, in the order they are declared, and `evaluate` computes them all from the time, the
-    states, and the parameters. It records the mean wealth of traders, the total of a herd, and the order of a flock.
+    states, and the constants. It records the mean wealth of traders, the total of a herd, and the order of a flock.
 
     Read more in the user guide, under Observe.
 
@@ -107,11 +107,11 @@ class ObservableEvaluator:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 0.1}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> problem = system.prepare().simulate(horizon=0).problem
-        >>> ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)
+        >>> ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_constants)
         {}
     """
 
@@ -331,12 +331,12 @@ class ObservableEvaluator:
                 'operator system does not hold as a vector. Give an expression, or an expression of each agent.'
             )
             raise ValidationError(error_msg)
-        states, parameters = problem.states, problem.parameters
+        states, constants = problem.states, problem.constants
         prefix = f'{scope}/' if scope else ''
 
         def get(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             del done
-            values = {**states.get_values(x), **parameters.get_values(p)}
+            values = {**states.get_values(x), **constants.get_values(p)}
             local = {
                 Layout.get_display_name(name.removeprefix(prefix)): item
                 for name, item in values.items()
@@ -350,7 +350,7 @@ class ObservableEvaluator:
     def _get_scalar_sources(self) -> dict[Expression, tuple[str, int]]:
         """Return the vector and flat index of every single element or interaction symbol."""
         sources: dict[Expression, tuple[str, int]] = {}
-        for name, layout in (('x', self.problem.states), ('p', self.problem.parameters)):
+        for name, layout in (('x', self.problem.states), ('p', self.problem.constants)):
             for entry in layout.entries:
                 if entry.members is not None or entry.name not in self.problem.symbols:
                     continue
@@ -557,17 +557,17 @@ class ObservableEvaluator:
         return expression, stages
 
     def _get_entry(self, name: str) -> Entry:
-        """Return the entry of a state or parameter by name."""
+        """Return the entry of a state or constant by name."""
         entry = self._get_entry_of(self.problem, name)
         if entry is None:
-            error_msg = f'The problem has no state or parameter named {name!r}.'
+            error_msg = f'The problem has no state or constant named {name!r}.'
             raise ValidationError(error_msg)
         return entry
 
     def _get_active(self, group: str, x: Array, p: Array, size: int) -> npt.NDArray[np.bool_]:
         """Return which of the `size` rows of a group hold a member."""
         name = f'{group}.{ACTIVE}'
-        for layout, values in ((self.problem.states, x), (self.problem.parameters, p)):
+        for layout, values in ((self.problem.states, x), (self.problem.constants, p)):
             active = np.asarray(layout.read(values, name)).reshape(-1) > 0 if layout.has(name) else None
             if active is not None and active.size == size:
                 return active
@@ -579,14 +579,14 @@ class ObservableEvaluator:
         element = next((item for item in self.problem.elements if item.path == group), None)
         if element is None:
             return self._get_agent_getter(scope, group, path, observable)
-        names = {**element.states, **element.parameters}
+        names = {**element.states, **element.constants}
         if observable.variable is not None:
             if observable.variable not in names:
                 error_msg = f'Observable {path} reduces {observable.variable}, which {group} does not declare.'
                 raise ValidationError(error_msg)
             name = names[observable.variable]
             is_state = self.problem.states.has(name)
-            layout = self.problem.states if is_state else self.problem.parameters
+            layout = self.problem.states if is_state else self.problem.constants
 
             def read_variable(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
                 del t, done
@@ -602,7 +602,7 @@ class ObservableEvaluator:
                 raise ValidationError(error_msg)
             return lambda t, x, p, done: float(self._get_active(group, x, p, size).sum())
         members: dict[Expression, _Read] = {}
-        for name in (*names.values(), *self.problem.get_member_parameters(group)):
+        for name in (*names.values(), *self.problem.get_member_constants(group)):
             entry = self._get_entry(name)
             is_state = self.problem.states.has(name)
             for column, item in enumerate(Problem.get_real_components_of(self.problem.symbols[name])):
@@ -616,14 +616,14 @@ class ObservableEvaluator:
         )
         expression = self._read_derivatives(path, observable.expression, namespace)
         scalars = {item: _Read(vector == 'x', index) for item, (vector, index) in self._scalars.items()}
-        parameters = len(self.problem.initial_parameters)
+        constants = len(self.problem.initial_constants)
         lowering = _MemberReductions(
             path=path,
             group=group,
             size=size,
             reads={**scalars, **members},
             time=self.problem.time,
-            parameters=parameters,
+            constants=constants,
         )
         expression = lowering.prepare().apply(expression).expression_
         readers = {
@@ -632,7 +632,7 @@ class ObservableEvaluator:
             if item not in scalars
         }
         evaluate = self._compile(path, expression, {}, readers)
-        reductions = _ReductionSchedule(tuple(lowering.found_.values()), parameters)
+        reductions = _ReductionSchedule(tuple(lowering.found_.values()), constants)
 
         def read_expression(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             values = np.broadcast_to(np.asarray(evaluate(t, x, reductions.extend(t, x, p), done)), (size,))
@@ -667,12 +667,12 @@ class ObservableEvaluator:
             dict.fromkeys(
                 name
                 for item in records
-                for name in (*(Layout.get_display_name(state) for state in item.states), *item.parameters)
+                for name in (*(Layout.get_display_name(state) for state in item.states), *item.constants)
             ),
         )
 
         prefix = f'{scope}/' if scope else ''
-        per_member = [name for name in self.problem.get_member_parameters(group) if name.startswith(prefix)]
+        per_member = [name for name in self.problem.get_member_constants(group) if name.startswith(prefix)]
 
         def read_agents(t: float, x: Array, p: Array, done: Mapping[str, object]) -> object:
             agents_of = done['__agents__']
@@ -686,9 +686,7 @@ class ObservableEvaluator:
                 values = [getattr(agent, observable.variable) for agent in agents]
             elif callable(observable.expression):
                 items = self._get_system_items(scope, x, p)
-                members = {
-                    name[len(prefix) :]: np.asarray(self.problem.parameters.read(p, name)) for name in per_member
-                }
+                members = {name[len(prefix) :]: np.asarray(self.problem.constants.read(p, name)) for name in per_member}
                 system = vars(self.problem._get_tree(items, t=t))
                 values = []
                 for agent in agents:
@@ -715,7 +713,7 @@ class ObservableEvaluator:
         """Return the values of the single elements and interactions of a system."""
         prefix = f'{scope}/' if scope else ''
         items: dict[str, object] = {}
-        for layout, values in ((self.problem.states, x), (self.problem.parameters, p)):
+        for layout, values in ((self.problem.states, x), (self.problem.constants, p)):
             for entry in layout.entries:
                 if entry.members is None and entry.name.startswith(prefix):
                     value = np.asarray(layout.read(values, entry.name))
@@ -850,7 +848,7 @@ class ObservableEvaluator:
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             agents_of:
                 A function that returns the views of the agents of an agent group by path, or `None` without agents.
@@ -887,7 +885,7 @@ class ObservableEvaluator:
 
     @staticmethod
     def _create_from_vector(is_state: bool, indices: int | Indices) -> Callable[[Array, Array], Array]:
-        """Return a reader of components of the state or the parameter vector."""
+        """Return a reader of components of the state or the constant vector."""
         return lambda x, p: (x if is_state else p)[indices]
 
     @staticmethod
@@ -902,8 +900,8 @@ class ObservableEvaluator:
 
     @staticmethod
     def _get_entry_of(problem: BaseProblem, name: str) -> Entry | None:
-        """Return the entry of a state or parameter of a problem by name, or `None`."""
-        for layout in (problem.states, problem.parameters):
+        """Return the entry of a state or constant of a problem by name, or `None`."""
+        for layout in (problem.states, problem.constants):
             if layout.has(name):
                 return layout.get_entry(name)
         return None

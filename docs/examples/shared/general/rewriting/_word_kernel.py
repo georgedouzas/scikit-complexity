@@ -46,7 +46,7 @@ TURNS = (LEFT, RIGHT, REVERSE, PITCH_DOWN, PITCH_UP, ROLL_LEFT, ROLL_RIGHT)
 
 
 @dataclass(frozen=True)
-class _Parameters:
+class _Constants:
     """Parameter symbols of the rewritten elements.
 
     They are in the order of the parameter vector.
@@ -136,12 +136,12 @@ class WordKernel(BaseKernel):
         path: str,
         word: _word.WordElement,
         productions: Sequence[Production],
-        parameters: _Parameters,
+        constants: _Constants,
     ) -> None:
         self.path = path
         self.word = word
         self.productions = productions
-        self.parameters = parameters
+        self.constants = constants
 
     def _compile(self, values: npt.NDArray[np.float64]) -> None:
         """Compile the alphabet, the axiom, and the productions.
@@ -188,15 +188,15 @@ class WordKernel(BaseKernel):
         """Return the codes and the parameter table of numeric modules."""
         codes = np.array([self._get_code(module, where) for module in modules], dtype=np.int64)
         table = np.full((len(modules), self.width_), np.nan)
-        for row, (_, parameters) in enumerate(modules):
-            table[row, : len(parameters)] = [float(item) for item in parameters]
+        for row, (_, constants) in enumerate(modules):
+            table[row, : len(constants)] = [float(item) for item in constants]
         return codes, table
 
     def _get_code(self, module: Module, where: str) -> int:
         """Return the code of a module after checking its number of parameters."""
-        name, parameters = module
+        name, constants = module
         arity = self.arities_.get(name)
-        if arity is None or len(parameters) > arity:
+        if arity is None or len(constants) > arity:
             error_msg = (
                 f'{self._get_written(module)} in {where} of word {self.path!r} does not fit the alphabet, whose '
                 'symbols '
@@ -210,7 +210,7 @@ class WordKernel(BaseKernel):
         modules = self._parse_word(production.successor, self.names_)
         text = self._get_production_text(production)
         codes = np.array([self._get_code(module, text) for module in modules], dtype=np.int64)
-        slots = [(row, column) for row, (_, parameters) in enumerate(modules) for column in range(len(parameters))]
+        slots = [(row, column) for row, (_, constants) in enumerate(modules) for column in range(len(constants))]
         expressions = [modules[row][1][column] for row, column in slots]
         values = self._get_function(variables, expressions, text) if slots else None
         self.successors_.append(_Successor(codes, tuple(slots), values, len(variables)))
@@ -245,7 +245,7 @@ class WordKernel(BaseKernel):
                 An expression uses a symbol that is neither a variable nor a parameter.
         """
         values = [SR(item) for item in expressions]
-        symbols, time = self.parameters.symbols, self.parameters.time
+        symbols, time = self.constants.symbols, self.constants.time
         free = {item for value in values for item in value.variables()} - set(variables) - set(symbols) - {time}
         if free:
             error_msg = (
@@ -530,8 +530,8 @@ class WordKernel(BaseKernel):
         for production in productions:
             parts += [production.predecessor, production.successor, production.left or '', production.right or '']
         for part in parts:
-            for name, parameters in WordKernel._parse_word(part, list(declared)):
-                found[name] = max(found.get(name, 0), len(parameters))
+            for name, constants in WordKernel._parse_word(part, list(declared)):
+                found[name] = max(found.get(name, 0), len(constants))
         if word.alphabet is None:
             return found
         unknown = sorted(set(found) - set(declared))
@@ -570,10 +570,10 @@ class WordKernel(BaseKernel):
     @staticmethod
     def _get_written(module: Module) -> str:
         """Return a module as written, such as `A(x, 2)`."""
-        name, parameters = module
-        if not parameters:
+        name, constants = module
+        if not constants:
             return name
-        return f'{name}({", ".join(str(item) for item in parameters)})'
+        return f'{name}({", ".join(str(item) for item in constants)})'
 
     @staticmethod
     def _get_production_text(production: Production) -> str:
@@ -586,7 +586,7 @@ class WordKernel(BaseKernel):
             right = WordKernel._parse_word(production.right)
             head = f'{head} > {"".join(WordKernel._get_written(module) for module in right)}'
         modules = WordKernel._parse_word(production.successor)
-        separator = ' ' if any(parameters for _, parameters in modules) else ''
+        separator = ' ' if any(constants for _, constants in modules) else ''
         return f'{head} → {separator.join(WordKernel._get_written(module) for module in modules)}'
 
     @staticmethod

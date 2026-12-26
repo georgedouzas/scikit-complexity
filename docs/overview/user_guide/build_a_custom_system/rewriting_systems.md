@@ -63,7 +63,7 @@ structure itself lives next to the state vector, and the trajectory returns the 
 This section writes the rules of a word as productions with parameters and conditions. A production replaces a symbol by
 a string. A module, the tuple `(name, parameters)`, gives a symbol parameters, such as the length of a segment. Here an
 apex `A(x)` lays down a segment `F(x)` and a new apex of half the length, as long as `x` exceeds 0.1. The ratio one half
-is a parameter of the interaction, which sets its laws in `_prepare`. The state `x` holds the length of the apex, and
+is a constant of the interaction, which sets its laws in `_prepare`. The state `x` holds the length of the apex, and
 the state `stem` the total length of the segments.
 
 ```python
@@ -107,8 +107,8 @@ A [`Production`][production] of the gallery writes such a rule on the word itsel
   and treats bracketed branches as Prusinkiewicz and Lindenmayer (1990) do. A context-sensitive production takes
   precedence over context-free productions.
 - **Parametric.** It binds the parameters of the predecessor to symbols, such as `x` above. Its condition and the
-  parameters of its successor are expressions of these symbols and of the parameters of the interaction, such as
-  `shrinking.ratio`. Drive data of `simulate` change those parameters between generations.
+  parameters of its successor are expressions of these symbols and of the constants of the interaction, such as
+  `shrinking.ratio`. Drive data of `simulate` change those constants between generations.
 
 A word grows at every generation, so the element of the recipe bounds it with `max_size` and raises an error before it
 allocates a longer word. The frames before it stay recorded.

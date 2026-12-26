@@ -62,7 +62,7 @@ class _Task:
             The system, or the factory of systems.
 
         row:
-            The values of the run, by model parameter or dotted path.
+            The values of the run, by model constant or dotted path.
 
         scenario:
             The scenario.
@@ -286,7 +286,7 @@ def _parse_index(path: str) -> tuple[str, tuple[int, ...] | None]:
     parts = [] if match is None else [part.strip() for part in match['index'].split(',')]
     if match is None or not all(part.isdigit() for part in parts):
         error_msg = (
-            f'{path} is not a valid indexed path. An indexed path names one component of a state or a parameter by '
+            f'{path} is not a valid indexed path. An indexed path names one component of a state or a constant by '
             'nonnegative integers, such as bob.x[1] or grid.u[2, 3].'
         )
         raise ValidationError(error_msg)
@@ -294,7 +294,7 @@ def _parse_index(path: str) -> tuple[str, tuple[int, ...] | None]:
 
 
 def _find_layout(problem: BaseProblem, path: str) -> Layout | None:
-    """Return the layout of states or parameters that holds a path, or `None`.
+    """Return the layout of states or constants that holds a path, or `None`.
 
     Args:
         problem:
@@ -307,11 +307,11 @@ def _find_layout(problem: BaseProblem, path: str) -> Layout | None:
         layout:
             The layout that holds the path, or `None`.
     """
-    return next((layout for layout in (problem.states, problem.parameters) if layout.has(path)), None)
+    return next((layout for layout in (problem.states, problem.constants) if layout.has(path)), None)
 
 
 def _get_layout(problem: BaseProblem, path: str) -> Layout:
-    """Return the layout of states or parameters that holds the base of a path.
+    """Return the layout of states or constants that holds the base of a path.
 
     Args:
         problem:
@@ -326,12 +326,12 @@ def _get_layout(problem: BaseProblem, path: str) -> Layout:
 
     Raises:
         ValidationError:
-            The base path is neither a state nor a parameter.
+            The base path is neither a state nor a constant.
     """
     layout = _find_layout(problem, _parse_index(path)[0])
     if layout is None:
-        names = ', '.join([*problem.states.names, *problem.parameters.names])
-        error_msg = f'{path} is neither a state nor a parameter of the system. Available paths are: {names}.'
+        names = ', '.join([*problem.states.names, *problem.constants.names])
+        error_msg = f'{path} is neither a state nor a constant of the system. Available paths are: {names}.'
         raise ValidationError(error_msg)
     return layout
 
@@ -389,7 +389,7 @@ def _get_start(
     """
     if base in initial and not isinstance(initial[base], str):
         return np.asarray(cast(npt.ArrayLike, initial[base]))
-    vector = problem.initial_state if layout is problem.states else problem.initial_parameters
+    vector = problem.initial_state if layout is problem.states else problem.initial_constants
     entry, indices = layout.locate(base)
     return entry.decode(vector[indices]).reshape(entry.shape)
 
@@ -425,7 +425,7 @@ def _gather_indexed(
 
     Raises:
         ValidationError:
-            An indexed path is not valid, names neither a state nor a parameter, or names no component of its base.
+            An indexed path is not valid, names neither a state nor a constant, or names no component of its base.
     """
     plain: dict[str, Any] = {path: value for path, value in paths.items() if _parse_index(path)[1] is None}
     arrays: dict[str, npt.NDArray[Any]] = {}
@@ -450,7 +450,7 @@ def _split_paths(
     paths: Mapping[str, object],
     initial: Mapping[str, object] | None = None,
 ) -> tuple[Row, Row]:
-    """Return the values of dotted paths split into initial states and parameters.
+    """Return the values of dotted paths split into initial states and constants.
 
     An indexed path, such as `bob.x[1]`, sets one component of the value of its base path, whose other components keep
     their start. The values are checked against their domains.
@@ -469,32 +469,32 @@ def _split_paths(
         states:
             The initial values by dotted state path.
 
-        parameters:
-            The values by dotted parameter path.
+        constants:
+            The values by dotted constant path.
 
     Raises:
         ValidationError:
-            A path is neither a state nor a parameter, an index names no component, or a value is not in its domain.
+            A path is neither a state nor a constant, an index names no component, or a value is not in its domain.
     """
     states: Row = {}
-    parameters: Row = {}
+    constants: Row = {}
     for name, value in _gather_indexed(problem, paths, initial).items():
         layout = _get_layout(problem, name)
-        kept = states if layout is problem.states else parameters
+        kept = states if layout is problem.states else constants
         if not layout.get_entry(name).contains(value):
             error_msg = f'{name} = {value!r} is not in its domain {layout.get_entry(name).domain}.'
             raise ValidationError(error_msg)
         kept[name] = value
-    return states, parameters
+    return states, constants
 
 
 def _simulate_task(task: _Task, prepared: Prepared) -> TrajectoryResult:
     """Return the trajectory of one task.
 
-    Names without a dot are parameters, set on a clone of the system with `set_params` or passed to the factory, such as
-    the model parameter `r` or the nested name `growth__r`. Dotted paths of states are start data of `prepare`, and
-    dotted paths of parameters drive the run with their value from the start. The seed of the replicate seeds the run
-    unless the row sets `random_state` itself. The runs of one structure, the source, the parameters, and the seed of a
+    Names without a dot are params, set on a clone of the system with `set_params` or passed to the factory, such as
+    the model constant `r` or the nested name `growth__r`. Dotted paths of states are start data of `prepare`, and
+    dotted paths of constants drive the run with their value from the start. The seed of the replicate seeds the run
+    unless the row sets `random_state` itself. The runs of one structure, the source, the constants, and the seed of a
     system that takes one, share one prepared system and differ only by dotted paths. Arrays are written in full in the
     key of a structure, so two arrays that differ never share one.
 
@@ -524,8 +524,8 @@ def _simulate_task(task: _Task, prepared: Prepared) -> TrajectoryResult:
         {str(name): value for name, value in as_dataset(task.data).data_vars.items()} if task.data is not None else {}
     )
     if paths:
-        states, parameters = _split_paths(get_problem(system), paths, system.initial_state_)
-        history |= {**states, **parameters}
+        states, constants = _split_paths(get_problem(system), paths, system.initial_state_)
+        history |= {**states, **constants}
     if history:
         system = prepare_system(system, history)
     return simulate_system(system, task.horizon, data=task.scenario.data, random_state=seed)
@@ -564,7 +564,7 @@ def _run_experiment(
 
     Every replicate has one seed, spawned from `random_state` in a fixed order, so the results do not depend on the
     executor, and every row and scenario of a replicate shares it, so they differ only through their values. The seed
-    becomes the parameter `random_state` of a system that takes one. The prepared systems live for this call alone:
+    becomes the param `random_state` of a system that takes one. The prepared systems live for this call alone:
     serial and thread runs share them, and every worker process prepares its own.
 
     Args:
@@ -572,7 +572,7 @@ def _run_experiment(
             The system, or the factory of systems.
 
         rows:
-            The values of every row, by parameter name or dotted path.
+            The values of every row, by param name or dotted path.
 
         scenarios:
             The scenarios.

@@ -172,7 +172,7 @@ def test_compiler_counts_one_exchange_term_per_bond():
     qutip = importlib.import_module('qutip')
     system = _chain(8, interactions=[ExchangeInteraction('h', among='chain')])
     problem = OperatorCompiler().prepare(system).apply().problem_
-    matrix = problem.get_generator_at(0.0, problem.initial_parameters).toarray()
+    matrix = problem.get_generator_at(0.0, problem.initial_constants).toarray()
     spins = [[qutip.jmat(0.5, axis) for axis in 'xyz'] for _ in range(8)]
     expected = 0
     for site in range(8):
@@ -198,7 +198,7 @@ def test_compiler_rejects_non_hermitian_generators():
 
 
 def test_compiler_rejects_classical_symbols_in_coefficients():
-    """Test that a coefficient reading a symbol other than parameters and time raises an error."""
+    """Test that a coefficient reading a symbol other than constants and time raises an error."""
     foreign = _qubit(lambda q: [DynamicLaw(rate=symbol('n_rabbits') * local_operator(q.psi, 'z'))])
     with pytest.raises(ValidationError, match='n_rabbits'):
         OperatorCompiler().prepare(foreign).apply()
@@ -269,9 +269,7 @@ def test_compiler_starts_from_the_ground_state():
     system = _chain(4, interactions=[ExchangeInteraction('h', among='chain')])
     problem = OperatorCompiler().prepare(system).apply({'system.state': 'ground'}).problem_
     energy = (
-        ObservableEvaluator(problem)
-        .prepare()
-        .evaluate(0.0, problem.initial_state, problem.initial_parameters)['energy']
+        ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_constants)['energy']
     )
     assert energy == pytest.approx(-2.0)
 
@@ -284,7 +282,7 @@ def test_observable_evaluator_reads_local_magnetization():
         Observable('total', local_z, group='chain', kind='sum'),
     ]
     problem = OperatorCompiler(observables=observables).prepare(system).apply().problem_
-    values = ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_parameters)
+    values = ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_constants)
     assert values['sz'].tolist() == [0.5, -0.5] * 4
     assert values['total'] == 0.0
 
@@ -368,7 +366,7 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
     )
     spins = _chain(6, states, [ExchangeInteraction('h', among='chain', J=4 * 0.7)])
     problems = [OperatorCompiler().prepare(system).apply().problem_ for system in (plain, spins)]
-    matrices = [problem.get_generator_at(0.0, problem.initial_parameters).toarray() for problem in problems]
+    matrices = [problem.get_generator_at(0.0, problem.initial_constants).toarray() for problem in problems]
     assert np.allclose(matrices[0], matrices[1])
     assert np.array_equal(problems[0].initial_state, problems[1].initial_state)
     assert problems[0].dimensions == (2,) * 6

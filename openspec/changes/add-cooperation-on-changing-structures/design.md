@@ -10,7 +10,7 @@ layer and `along='neighborhoods'` for every member with the members around it, p
 `DynamicLaw` update with a `categorical` draw, or a `DynamicLaw` jump in continuous time, since the interactions that
 only wrapped one law are gone.
 
-Every system follows the current API. An element holds its values, an interaction owns the parameters of the relation
+Every system follows the current API. An element holds its values, an interaction owns the constants of the relation
 and sets its laws in `laws_` from `_prepare`, a system sets `system_` from `_prepare`, and a run is
 `system.prepare().simulate(horizon=...)` once `system-data-and-run-query` lands, which returns a `TrajectoryResult`.
 Every value a user passes is a plain keyword, list, tuple, or dict that its owner checks, as the constitution asks, and

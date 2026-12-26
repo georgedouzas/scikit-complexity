@@ -19,7 +19,7 @@ class DriveKernel(BaseKernel):
     """A kernel of a Python function that changes a whole state on a lattice at once.
 
     The function receives the array of the state in the shape of the lattice, with the components of a member on a last
-    axis, and the keywords of every rule of an `UpdateTerm`: the parameters by name, `time`, `space`, `degree`, which is
+    axis, and the keywords of every rule of an `UpdateTerm`: the constants by name, `time`, `space`, `degree`, which is
     `None`, and `random`, the generator for a stochastic drive and `None` otherwise. It runs between the steps of a
     cascade or of a local rule. It drops grains on a sandpile, lights fires in a forest, and plants seeds on a field.
 
@@ -36,7 +36,7 @@ class DriveKernel(BaseKernel):
             The function of the state's array in lattice shape.
 
         arguments:
-            The parameters the function receives by keyword.
+            The constants the function receives by keyword.
 
         stochastic:
             Whether the function draws numbers, so that it receives the random generator as `random`.
@@ -94,11 +94,11 @@ class DriveKernel(BaseKernel):
     def _get_keywords(self, t: float, x: Array, p: Array, random: np.random.Generator | None) -> dict[str, object]:
         """Return the keywords the functions receive."""
         shape = self.target.shape
-        parameters = {
+        constants = {
             name: np.reshape(value, shape) if np.size(value) == self.target.size and np.ndim(value) else value
             for name, value in self.arguments.get_values(x, p).items()
         }
-        return {**parameters, 'time': t, 'space': self.target.space, 'degree': None, 'random': random}
+        return {**constants, 'time': t, 'space': self.target.space, 'degree': None, 'random': random}
 
     def read_score(self, t: float, x: Array, p: Array) -> object:
         """Return the score of every row of the state.
@@ -111,7 +111,7 @@ class DriveKernel(BaseKernel):
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             scores:

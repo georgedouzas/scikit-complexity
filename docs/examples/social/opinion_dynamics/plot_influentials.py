@@ -146,9 +146,9 @@ class BeliefLearningInteraction(Interaction):
         for neighbor in (item for item in agent.get_neighbors() if isinstance(item, BelieverView)):
             weights = np.asarray(neighbor.belief, dtype=np.float64)
             levels = np.flatnonzero(weights == weights.max())
-            belief[levels[int(system.random_state.integers(len(levels)))]] += system.get_parameter(
+            belief[levels[int(system.random_state.integers(len(levels)))]] += system.get_constant(
                 'learning',
-            ) * system.get_parameter('influence', neighbor)
+            ) * system.get_constant('influence', neighbor)
         agent.belief = belief
 
 
@@ -259,7 +259,7 @@ class InfluentialsSystem(BaseSystem):
         agent.caring = float(np.argmax(agent.belief))
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         size = self.shape[0] * self.shape[1]
         belief = rng.integers(0, 5, (size, N_LEVELS)).astype(float)

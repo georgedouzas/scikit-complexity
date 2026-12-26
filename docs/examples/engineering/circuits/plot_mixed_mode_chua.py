@@ -237,7 +237,7 @@ class MixedModeChuaSystem(BaseSystem):
         self.c = c
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         circuit = ChuaCircuitElement('circuit', x=self.x, y=self.y, z=self.z)
         chua = MixedModeChuaInteraction(
             'chua',

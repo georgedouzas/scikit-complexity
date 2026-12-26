@@ -159,7 +159,7 @@ def _get_flow_interactions(
         Interaction(
             'buoyancy',
             roles={'target': 'flow'},
-            params={'Ra': Ra, 'Pr': Pr},
+            constants={'Ra': Ra, 'Pr': Pr},
             laws=lambda s: [
                 DynamicLaw(target=s.target.omega.diff(s.t), rate=s.Ra * s.Pr * gradient(s.target.theta, 2)[0]),
             ],

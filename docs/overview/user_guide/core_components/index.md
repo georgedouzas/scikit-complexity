@@ -8,7 +8,7 @@ numbers. It ends with a predator and its prey on a lattice, built one component 
 An [element](../glossary.md#element) holds values, such as the size of a population or the mass of a ball. An
 [interaction](../glossary.md#interaction) binds elements through its [roles](../glossary.md#role) and sets the
 [laws](../glossary.md#law) that change their values. A law is one piece of mathematics, such as a rate or the next
-value at a step. A value that some law changes is a [state](../glossary.md#state), and any other value is a parameter.
+value at a step. A value that some law changes is a [state](../glossary.md#state), and any other value is a constant.
 A [space](../glossary.md#space) places the [members](../glossary.md#member) of an element and says who neighbours whom.
 A `System` holds all of them, and the kinds of its laws decide whether it flows, steps, or is solved once.
 
@@ -29,7 +29,7 @@ classDiagram
     }
     class Interaction {
         roles
-        parameters
+        constants
         laws_
     }
     class Law {

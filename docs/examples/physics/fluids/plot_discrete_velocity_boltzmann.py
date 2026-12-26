@@ -208,7 +208,7 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
                 Interaction(
                     'right_movers',
                     roles={'target': 'gas'},
-                    params=movers,
+                    constants=movers,
                     laws=lambda s: [
                         DynamicLaw(target=s.target.f_plus, rate=-divergence([s.c * s.target.f_plus])),
                         DynamicLaw(target=s.target.f_plus, rate=self._get_collisions(s)),
@@ -217,7 +217,7 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
                 Interaction(
                     'left_movers',
                     roles={'target': 'gas'},
-                    params=movers,
+                    constants=movers,
                     laws=lambda s: [
                         DynamicLaw(target=s.target.f_minus, rate=-divergence([-s.c * s.target.f_minus])),
                         DynamicLaw(target=s.target.f_minus, rate=-self._get_collisions(s)),
@@ -261,7 +261,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the Carleman gas conserves its mass and relaxes to equal
-# densities of both velocities, and the speed and the collision rate are parameters of both movers.
+# densities of both velocities, and the speed and the collision rate are constants of both movers.
 
 check_system(DiscreteVelocityBoltzmannSystem(kappa=0.2))
 gas = DiscreteVelocityBoltzmannSystem().prepare().simulate(horizon=np.arange(51) * 0.1)

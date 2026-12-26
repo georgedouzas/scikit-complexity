@@ -46,7 +46,7 @@ class BoneMarrowBloodElement(Element):
     time `tau2`. Malignant cells inhibit normal ones in both places.
 
     The element holds the states and has no laws of its own. The interactions of `BoneMarrowBloodLeukaemiaSystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -306,7 +306,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             Interaction(
                 'marrow_growth',
                 roles={'target': 'patient'},
-                params={'r1': self.r1, 'b1': self.b1, 'b2': self.b2, 'theta1': self.theta1},
+                constants={'r1': self.r1, 'b1': self.b1, 'b2': self.b2, 'theta1': self.theta1},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.NBM,
@@ -331,7 +331,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             Interaction(
                 'release',
                 roles={'target': 'patient'},
-                params={'m2': self.m2, 'r2': self.r2, 'theta2': self.theta2},
+                constants={'m2': self.m2, 'r2': self.r2, 'theta2': self.theta2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.NBM,
@@ -342,7 +342,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             Interaction(
                 'arrival',
                 roles={'target': 'patient'},
-                params={'tau1': self.tau1, 'alpha1': self.alpha1},
+                constants={'tau1': self.tau1, 'alpha1': self.alpha1},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.NPB,
@@ -358,7 +358,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 target='patient',
                 reactants={'NBM': 1},
                 modifiers={'ABM': 1},
-                params={'c1': self.c1},
+                constants={'c1': self.c1},
                 propensity=lambda s: s.c1 * s.target.NBM * s.target.ABM,
             ),
             ReactionInteraction(
@@ -366,7 +366,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 target='patient',
                 reactants={'NPB': 1},
                 modifiers={'APB': 1},
-                params={'c2': self.c2},
+                constants={'c2': self.c2},
                 propensity=lambda s: s.c2 * s.target.NPB * s.target.APB,
             ),
             ReactionInteraction(
@@ -378,7 +378,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             Interaction(
                 'leukaemic_growth',
                 roles={'target': 'patient'},
-                params={'r3': self.r3, 'b3': self.b3, 'theta3': self.theta3},
+                constants={'r3': self.r3, 'b3': self.b3, 'theta3': self.theta3},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.ABM, rate=s.r3 * s.target.ABM * log(s.b3 / (s.theta3 + s.target.ABM))),
                 ],
@@ -393,7 +393,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             Interaction(
                 'conversion_arrival',
                 roles={'target': 'patient'},
-                params={'m5': self.m5, 'alpha2': self.alpha2, 'tau2': self.tau2, 'r4': self.r4},
+                constants={'m5': self.m5, 'alpha2': self.alpha2, 'tau2': self.tau2, 'r4': self.r4},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.ABM,
@@ -412,7 +412,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             Interaction(
                 'stem_growth',
                 roles={'target': 'patient'},
-                params={'r5': self.r5, 'b4': self.b4},
+                constants={'r5': self.r5, 'b4': self.b4},
                 laws=lambda s: [DynamicLaw(target=s.target.AS, rate=s.r5 * s.target.AS * (1 - s.b4 * s.target.AS))],
             ),
             Interaction(

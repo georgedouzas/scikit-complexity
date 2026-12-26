@@ -87,7 +87,7 @@ class ElasticLinkInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the two masses, the time `t`, and the parameters.
+                The namespace of the two masses, the time `t`, and the constants.
         """
         super()._prepare(context)
         t, first, second = context.t, context.first, context.second

@@ -153,7 +153,7 @@ class RepressilatorSystem(BaseSystem):
         label: str,
         repressor: str,
         target: str,
-        parameters: dict[str, float],
+        constants: dict[str, float],
         mode: str,
     ) -> RepressionInteraction:
         """Return the transcription of the mRNA of a target gene.
@@ -164,10 +164,10 @@ class RepressilatorSystem(BaseSystem):
             label,
             products={(target, 'm'): 1},
             modifiers={(repressor, 'p'): 1},
-            alpha=parameters['alpha'],
-            alpha0=parameters['alpha0'],
-            K=parameters['K'],
-            n=parameters['n'],
+            alpha=constants['alpha'],
+            alpha0=constants['alpha0'],
+            K=constants['K'],
+            n=constants['n'],
             mode=mode,
         )
 

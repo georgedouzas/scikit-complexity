@@ -50,7 +50,7 @@ class ExcitableElement(Element):
 
     Transitions move its phase every step. A quiescent element is excited by the external stimulus with probability
     `1 - exp(-r)`, where `r` is the stimulus rate per step, or by each excited neighbour with the transmission
-    probability `p`, both parameters of the excitation, so it stays quiescent with probability `exp(-r) (1 - p)^n`
+    probability `p`, both constants of the excitation, so it stays quiescent with probability `exp(-r) (1 - p)^n`
     when `n` neighbours are excited. An excited or refractory element moves to the next state, and the last refractory
     state returns to quiescence.
 
@@ -270,7 +270,7 @@ class KinouchiCopelliSystem(BaseSystem):
             'excitation',
             roles={'target': 'neurons'},
             laws=self._get_excitation,
-            params={'p': self.sigma / degree, 'stimulus': self.stimulus},
+            constants={'p': self.sigma / degree, 'stimulus': self.stimulus},
         )
         return System(
             self.label,

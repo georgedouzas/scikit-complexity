@@ -76,7 +76,7 @@ def _saturating():
 def _inertia(target: str) -> Interaction:
     """Return the inertia `inertia` of bodies, the mass of every member of the target, which the forces read."""
     masses = {'mass': 1.0}
-    return Interaction('inertia', roles={'target': target}, params=masses, per_member={'mass': 'target'}, laws=[])
+    return Interaction('inertia', roles={'target': target}, constants=masses, per_member={'mass': 'target'}, laws=[])
 
 
 def _constant_force_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -116,7 +116,7 @@ def _lennard_jones_fluid() -> System:
     pairs = Interaction(
         'lj',
         roles={'target': 'fluid'},
-        params={'epsilon': 1.0, 'sigma': 1.0},
+        constants={'epsilon': 1.0, 'sigma': 1.0},
         laws=_lennard_jones_laws,
     )
     return System(elements=[fluid], interactions=[_inertia('fluid'), pairs], space=box)
@@ -152,10 +152,10 @@ def _heisenberg_chain() -> System:
         'exchange',
         among='chain',
         along='edges',
-        params={'J': 1.0, 'delta': 1.0},
+        constants={'J': 1.0, 'delta': 1.0},
         laws=_exchange_laws,
     )
-    field = Interaction('field', roles={'target': 'chain'}, params={'h': 0.0}, laws=_field_laws)
+    field = Interaction('field', roles={'target': 'chain'}, constants={'h': 0.0}, laws=_field_laws)
     return System(elements=[chain], interactions=[exchange, field])
 
 
@@ -171,7 +171,7 @@ def _squared_output(unit: SimpleNamespace) -> Expression:
 
 def _trainer() -> System:
     """Return a system that trains the weight of a nested unit by gradient steps."""
-    readout = Interaction('readout', roles={'target': 'unit'}, params={'w': 0.5}, laws=_readout_laws)
+    readout = Interaction('readout', roles={'target': 'unit'}, constants={'w': 0.5}, laws=_readout_laws)
     net = System('net', elements=[Element('unit', values={'x': 1.0, 'y': 0.0})], interactions=[readout])
     loss = Observable('error', group='unit', kind='sum', expression=_squared_output)
     return System(systems=[net], solver=GradientDescentSolver(system='net', trained=['readout.w'], loss=loss))
@@ -194,7 +194,7 @@ def _free_particle(*interactions: Interaction) -> System:
 
 def _push(force: float) -> Interaction:
     """Return the constant force `push` of the value `force` on the body `p`."""
-    return Interaction('push', roles={'target': 'p'}, params={'F': force}, laws=_constant_force_laws)
+    return Interaction('push', roles={'target': 'p'}, constants={'F': force}, laws=_constant_force_laws)
 
 
 def test_equations_of_logistic_growth():
@@ -261,7 +261,7 @@ def test_solve_symbolically_harmonic_oscillator():
         elements=[BodyElement('p', x=[1.0], values={"x'": [0.0]})],
         interactions=[
             _inertia('p'),
-            Interaction('trap', roles={'target': 'p'}, params={'k': 1.0, 'center': 0.0}, laws=_trap_laws),
+            Interaction('trap', roles={'target': 'p'}, constants={'k': 1.0, 'center': 0.0}, laws=_trap_laws),
         ],
         space=ContinuousSpace(n_dim=1),
     )
@@ -283,7 +283,7 @@ def test_solve_symbolically_not_ode_raises_error():
     growth = Interaction(
         'g',
         roles={'target': 's'},
-        params={'mu': 0.05, 'sigma': 0.2},
+        constants={'mu': 0.05, 'sigma': 0.2},
         laws=_geometric_brownian_motion_laws,
     )
     system = System(elements=[Element('s', values={'price': 1.0})], interactions=[growth])
@@ -424,8 +424,8 @@ def test_nonlinear_pendulum_has_no_false_solution(system):
         symbolic(system, kind='solve', kind_params={'use_initial_state': True})
 
 
-def test_remaining_sign_question_names_parameter():
-    """Test that a sign Maxima still needs raises an error that names the parameter and the domain to declare."""
+def test_remaining_sign_question_names_constant():
+    """Test that a sign Maxima still needs raises an error that names the constant and the domain to declare."""
     spring = Element('a', values={'x': 0.1, "x'": 0.0, 'k': 0.0})
     system = _system(spring, lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.k * s.target.x)])
     with pytest.raises(AnalysisError, match=r'sign of k_a.*Solve the equations numerically'):
@@ -496,7 +496,7 @@ def test_mittag_leffler_complex_arguments():
 
 
 def test_mittag_leffler_rejects_nonpositive_alpha():
-    """Test that a nonpositive first parameter is rejected."""
+    """Test that a nonpositive first constant is rejected."""
     with pytest.raises(AnalysisError, match='alpha'):
         _MittagLefflerFunction._get_mittag_leffler(0.0, 1.0, 1.0)
 

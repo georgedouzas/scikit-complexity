@@ -78,8 +78,8 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
     system in `ScalarsVisual(path='prey')`. `prepare(problem)` finds the element at `path` and sets the views that show
     it, and `apply(frame)` draws it at one frame. A subclass draws elements with `_log`, agents with `_log_agents`, and
     names its views with `_views`. A subclass lists the options that take numbers in `_numeric_options`, so that
-    `RerunObserver` evaluates such an option given as an expression of parameters, such as `'R_0 / 2'`. A visual reads
-    the parameters of the interactions that bind its element beside the values of the element, by their names, so the
+    `RerunObserver` evaluates such an option given as an expression of constants, such as `'R_0 / 2'`. A visual reads
+    the constants of the interactions that bind its element beside the values of the element, by their names, so the
     length `l` of a pendulum is drawn the same whether the element or the interaction that swings it holds it.
     `RerunObserver` builds one visual per element. Its subclasses draw the populations of an ecosystem, the spins of a
     magnet, and the traders of a market.
@@ -107,8 +107,8 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
             The positions of the nodes of every network drawn so far, by the id of its graph.
 
         value_names_:
-            The dotted name of every value the visual reads, by its short name: the parameters of the interactions
-            that bind the element, then the parameters and states of the element.
+            The dotted name of every value the visual reads, by its short name: the constants of the interactions
+            that bind the element, then the constants and states of the element.
 
         views_:
             The Rerun views that show what the visual logs, each with an entity path of the element as origin.
@@ -165,7 +165,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         self.space_: BaseSpace | None = problem.agent_space
         self.layouts_: dict[int, dict[str, npt.NDArray[np.float64]]] = {}
         states = self.element_.states if isinstance(self.element_, CompiledElement) else {}
-        self.value_names_: dict[str, str] = {**self._get_parameter_names(self.element_, problem), **states}
+        self.value_names_: dict[str, str] = {**self._get_constant_names(self.element_, problem), **states}
         self.views_ = self._get_views(self.element_, problem)
 
     def _apply(self, inputs: Frame | None) -> None:
@@ -254,8 +254,8 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         """Log the agents of a group at one frame."""
 
     @staticmethod
-    def _get_parameter_names(element: CompiledElement | _CompiledAgents, problem: BaseProblem) -> dict[str, str]:
-        """Return the dotted names of the parameters a visual of an element reads."""
+    def _get_constant_names(element: CompiledElement | _CompiledAgents, problem: BaseProblem) -> dict[str, str]:
+        """Return the dotted names of the constants a visual of an element reads."""
         found: dict[str, set[str]] = {}
         for interaction in problem.interactions:
             bound = [
@@ -264,11 +264,11 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
             if element.path not in bound:
                 continue
             prefix = f'{interaction.path}.'
-            for name in problem.parameters.names:
+            for name in problem.constants.names:
                 if name.startswith(prefix):
                     found.setdefault(name.removeprefix(prefix), set()).add(name)
         shared = {short: next(iter(names)) for short, names in found.items() if len(names) == 1}
-        return {**shared, **element.parameters}
+        return {**shared, **element.constants}
 
     def _get_colors(
         self,

@@ -149,21 +149,21 @@ def test_simulate_before_prepare_raises() -> None:
 
 
 def test_simulate_after_set_params_raises() -> None:
-    """Simulating after a parameter changed raises an error that names the parameter."""
+    """Simulating after a constant changed raises an error that names the constant."""
     system = MeadowSystem().prepare().set_params(r=1.5)
-    with pytest.raises(NotPreparedError, match=r'parameters r of the system'):
+    with pytest.raises(NotPreparedError, match=r'params r of the system'):
         system.simulate(horizon=1.0)
 
 
 def test_prepare_reaches_run() -> None:
-    """A model parameter set before prepare reaches the components of the run."""
+    """A model constant set before prepare reaches the components of the run."""
     slow = MeadowSystem(r=0.1).prepare().simulate(horizon=2.0).get_values('meadow/prey.x')[-1]
     fast = MeadowSystem().set_params(r=2.0).prepare().simulate(horizon=2.0).get_values('meadow/prey.x')[-1]
     assert fast > slow
 
 
-def test_clone_keeps_model_parameters() -> None:
-    """Cloning a system keeps its model parameters."""
+def test_clone_keeps_model_constants() -> None:
+    """Cloning a system keeps its model constants."""
     assert clone(MeadowSystem(r=0.7)).get_params() == {
         'backend': 'auto',
         'backend_params': None,
@@ -175,7 +175,7 @@ def test_clone_keeps_model_parameters() -> None:
 
 
 def test_get_params_lists_the_solver_and_the_backend() -> None:
-    """A ready-made system lists the solver and the backend among its parameters, and a clone keeps them."""
+    """A ready-made system lists the solver and the backend among its constants, and a clone keeps them."""
     system = MeadowSystem(r=0.7, solver=RungeKuttaSolver(dt=0.01), backend=NumbaBackend())
     params = system.get_params(deep=False)
     assert isinstance(params['solver'], RungeKuttaSolver)
@@ -248,7 +248,7 @@ def test_clone_keeps_the_arguments_of_a_named_solver() -> None:
     ],
 )
 def test_prepare_rejects_a_bad_name_or_bad_arguments(settings: dict[str, Any], match: str) -> None:
-    """A name no solver or backend has, or arguments that do not fit, fail at prepare with the parameter named."""
+    """A name no solver or backend has, or arguments that do not fit, fail at prepare with the constant named."""
     with pytest.raises(ValidationError, match=match):
         MeadowSystem(**settings).prepare()
 
@@ -256,7 +256,7 @@ def test_prepare_rejects_a_bad_name_or_bad_arguments(settings: dict[str, Any], m
 def test_set_params_changes_the_backend() -> None:
     """Setting the backend of a prepared ready-made system asks to prepare it again."""
     system = MeadowSystem().prepare().set_params(backend=NumbaBackend())
-    with pytest.raises(NotPreparedError, match='parameters backend'):
+    with pytest.raises(NotPreparedError, match='params backend'):
         system.simulate(horizon=1.0)
     assert isinstance(system.prepare().backend_, NumbaBackend)
 
@@ -306,8 +306,8 @@ def test_get_tags_reads_the_laws_of_a_one_off_interaction_once_prepared() -> Non
     assert (tags.laws, tags.law_forms, tags.time, tags.form) == ({'update'}, {'map'}, {'discrete'}, 'discrete map')
 
 
-def test_get_tags_drops_the_learned_tags_once_a_parameter_changes() -> None:
-    """A parameter set after `prepare` makes the system give its declared tags, not the tags of the old compile."""
+def test_get_tags_drops_the_learned_tags_once_a_constant_changes() -> None:
+    """A constant set after `prepare` makes the system give its declared tags, not the tags of the old compile."""
     flip = Interaction(
         'flip',
         roles={'target': 'voter'},
@@ -324,7 +324,7 @@ def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
     net = System(
         'net',
         elements=[Element('unit', values={'x': 1.0})],
-        interactions=[Interaction('decay', roles={'target': 'unit'}, params={'k': 0.5}, laws=_decay_laws)],
+        interactions=[Interaction('decay', roles={'target': 'unit'}, constants={'k': 0.5}, laws=_decay_laws)],
     )
     solver = GradientDescentSolver(system='net', trained=['decay.k'], loss=Observable('error', _squared_level))
     system = System('trainer', systems=[net], solver=solver, random_state=0)
@@ -353,7 +353,7 @@ def test_simulate_runs_through_the_frames_of_an_array_horizon():
 
 
 def test_get_params_of_a_ready_made_system_hold_no_run_setting():
-    """Test that the settings of a ready-made system are parameters, with no end time, spacing, or schedule."""
+    """Test that the settings of a ready-made system are constants, with no end time, spacing, or schedule."""
     params = PredatorPreySystem().get_params()
     assert {'observables', 'invariants', 'random_state', 'bindings', 'learning', 'learning_params'} <= set(params)
     assert not {'until', 'dt', 'schedule'} & set(params)
@@ -370,7 +370,7 @@ def _tank(**settings: Any) -> System:
     drain = Interaction(
         'drain',
         roles={'target': 'tank'},
-        params={'k': 0.5},
+        constants={'k': 0.5},
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.k * s.target.x)],
     )
     return System(
@@ -414,7 +414,7 @@ def test_prepare_rejects_bad_data_settings(settings: dict[str, Any], match: str)
 
 
 def test_prepare_gives_the_default_roles():
-    """Test that a parameter drives, a state at one time starts, and an observable over time compares."""
+    """Test that a constant drives, a state at one time starts, and an observable over time compares."""
     system = _tank().prepare({'drain.k': ([0.0, 1.0], [0.5, 0.2]), 'tank.x': 3.0, 'double': ([0.0, 1.0], [6.0, 4.0])})
     assert system.bindings_ == {
         'drain.k': ('drain.k', 'drive'),
@@ -436,8 +436,8 @@ def test_prepare_starts_at_the_time_of_the_start_data():
     assert _tank().prepare({'tank.x': ([0.0, 1.0], [1.0, 0.6])}).bindings_ == {'tank.x': ('tank.x', 'compare')}
 
 
-def test_prepare_binds_a_free_name_to_a_parameter_of_an_interaction():
-    """Test that a data variable bound to the parameter of an interaction reaches its laws as the parameter does."""
+def test_prepare_binds_a_free_name_to_a_constant_of_an_interaction():
+    """Test that a data variable bound to the constant of an interaction reaches its laws as the constant does."""
     system = _tank(bindings={'rate': ('drain.k', 'drive')}).prepare({'rate': ([0.0, 1.0], [0.0, 0.0])})
     assert system.bindings_ == {'rate': ('drain.k', 'drive')}
     assert system.simulate(horizon=2.0).get_values('tank.x')[-1] == pytest.approx(1.0)
@@ -521,7 +521,7 @@ def _agent(**settings: Any) -> System:
     learn = Interaction(
         'learn',
         roles={'target': 'agent'},
-        params={'reward': 0.0, 'rate': 0.5},
+        constants={'reward': 0.0, 'rate': 0.5},
         laws=lambda s: [DynamicLaw(target=s.target.w, update=s.target.w + s.rate * s.reward)],
     )
     return System(elements=[Element('agent', values={'w': 1.0})], interactions=[learn], **settings)

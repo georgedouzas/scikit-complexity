@@ -107,7 +107,7 @@ class LorenzInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context.target
@@ -121,7 +121,7 @@ class LorenzInteraction(Interaction):
 class LorenzSystem(BaseSystem):
     """The Lorenz-63 system of convection.
 
-    The system is chaotic on a butterfly-shaped attractor for its standard parameters.
+    The system is chaotic on a butterfly-shaped attractor for its standard constants.
 
     The system has the states `lorenz.x`, `lorenz.y`, and `lorenz.z`.
 
@@ -229,7 +229,7 @@ class LorenzSystem(BaseSystem):
         self.beta = beta
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         lorenz = LorenzElement('lorenz', x=self.x, y=self.y, z=self.z)
         flow = LorenzInteraction('flow', sigma=self.sigma, rho=self.rho, beta=self.beta)
         return System(self.label, elements=[lorenz], interactions=[flow])

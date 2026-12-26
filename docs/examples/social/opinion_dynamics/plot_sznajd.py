@@ -38,7 +38,7 @@ from skcomplex.types import Observable, Role
 class PersuaderView(AgentViewProtocol, Protocol):
     """View of an agent of the Sznajd system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     opinion: float
@@ -214,7 +214,7 @@ class SznajdSystem(BaseSystem):
         self.share = share
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         graph = self.graph
         graph = nx.cycle_graph(50) if graph is None else graph
         size = nx.number_of_nodes(graph)

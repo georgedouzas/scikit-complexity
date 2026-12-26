@@ -197,7 +197,7 @@ def _group_of(laws, size=10, values=None):
 def _rates(system, backend=NumpyBackend):
     """Return the drift of a system at its initial state."""
     problem = system.set_params(backend=backend()).prepare()._problem
-    return problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    return problem.drift(0.0, problem.initial_state, problem.initial_constants)
 
 
 def _rotation():
@@ -272,7 +272,7 @@ def test_instantaneous_mean_in_interaction():
     problem = system.prepare()._problem
     expected = (1 + np.cos(theta)) * 1.5 * np.mean(2 / 3 * (1 - np.cos(theta)) ** 2)
     np.testing.assert_allclose(
-        problem.drift(0.0, problem.initial_state, problem.initial_parameters),
+        problem.drift(0.0, problem.initial_state, problem.initial_constants),
         expected,
         atol=1e-12,
     )
@@ -291,7 +291,7 @@ def test_maximum_drives_single_element(largest, drive):
         interactions=[DriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators')],
     )
     problem = system.prepare()._problem
-    rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     assert rates[problem.states.get_entry('inhibitor.z').start] == pytest.approx(3.0 * drive)
 
 
@@ -453,7 +453,7 @@ def test_kuramoto_through_observables(backend):
     ]
     problem = system.set_params(backend=backend()).set_params(observables=observables).prepare()._problem
     assert problem.form.name == 'ODE'
-    rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     np.testing.assert_allclose(rates, _all_to_all(theta, omega), atol=1e-12)
 
 
@@ -485,7 +485,7 @@ def test_observable_read_in_its_own_partition():
     assert not problem.partitions
     index = problem.states.get_entry('account.x').start
     for row, values in enumerate(trajectory.states):
-        rate = problem.drift(0.0, values, problem.initial_parameters)[index]
+        rate = problem.drift(0.0, values, problem.initial_constants)[index]
         assert rate == pytest.approx(trajectory.get_values('mean_wealth')[row], abs=1e-12)
 
 
@@ -503,7 +503,7 @@ def test_synchronous_map(backend):
         values=RNG.uniform(size=10),
     )
     problem = system.set_params(backend=backend()).prepare()._problem
-    updated = problem.update(0.0, problem.initial_state, problem.initial_parameters)
+    updated = problem.update(0.0, problem.initial_state, problem.initial_constants)
     logistic = 4 * x * (1 - x)
     np.testing.assert_allclose(updated, (1 - epsilon) * logistic + epsilon * logistic.mean(), atol=1e-12)
 
@@ -528,7 +528,7 @@ def test_propensity_after_event(backend):
 
     system, _ = _group_of(sis, size=size, values=(RNG.uniform(size=size) < 0.3).astype(float))
     problem = system.set_params(backend=backend()).prepare()._problem
-    state, p = problem.initial_state.copy(), problem.initial_parameters
+    state, p = problem.initial_state.copy(), problem.initial_constants
     for channel in RNG.integers(0, 2 * size, 20):
         infected = state > 0.5
         expected = np.r_[beta * (1 - state) * infected.sum() / size, gamma * state]
@@ -553,7 +553,7 @@ def test_linear_cost():
     durations = []
     for size in (10_000, 100_000):
         problem = _kuramoto(size)[0].set_params(backend=NumbaBackend()).prepare()._problem
-        x, p = problem.initial_state, problem.initial_parameters
+        x, p = problem.initial_state, problem.initial_constants
         problem.drift(0.0, x, p)
         samples = []
         for _ in range(15):

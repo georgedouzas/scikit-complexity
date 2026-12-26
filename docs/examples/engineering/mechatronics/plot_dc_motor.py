@@ -270,7 +270,7 @@ class DcMotorSystem(BaseSystem):
         return dissipation
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         return System(
             self.label,
             elements=[
@@ -289,7 +289,7 @@ class DcMotorSystem(BaseSystem):
                     states='phi',
                     lagrangian=self._get_rotor_lagrangian,
                     dissipation=self._get_rotor_dissipation,
-                    params={'J': self.J, 'b': self.b},
+                    constants={'J': self.J, 'b': self.b},
                 ),
                 MotorCouplingInteraction(
                     'motor',
@@ -411,7 +411,7 @@ def _check_simulate_matches_the_equation_of_a_damped_driven_pendulum() -> None:
 
 
 def _check_simulate_holds_an_inertia_of_the_element_fixed_beside_a_constraint() -> None:
-    """Check that an inertia `J` read from the element stays a parameter beside an algebraic state.
+    """Check that an inertia `J` read from the element stays a constant beside an algebraic state.
 
     The rotor `J q'' = -b q'` keeps the velocity `exp(-b t / J)` while a node holds a value fixed by a constraint.
     """

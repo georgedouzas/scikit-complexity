@@ -50,7 +50,7 @@ def _spring_chain() -> System:
         Interaction(
             f'spring_{index}',
             roles={'first': f'mass_{index}', 'second': f'mass_{index + 1}'},
-            params={'k': 1.0, 'm': 0.01},
+            constants={'k': 1.0, 'm': 0.01},
             laws=_spring_laws,
         )
         for index in range(N_MASSES - 1)
@@ -138,7 +138,7 @@ def test_points_visual_draws_two_dimensions_with_vertical_axis_up():
 
 
 def test_points_visual_keeps_given_color_range():
-    """Test that a given color range stays fixed and the visual does not overwrite its parameter."""
+    """Test that a given color range stays fixed and the visual does not overwrite its param."""
     system = _bodies('bodies', 2, 2, {"x'": [[1.0, 0.0], [3.0, 0.0]]})
     problem, frame = _first_frame(system)
     visual = PointsVisual(position='x', color_by="x'", states=(), path=problem.elements[0].path, recording=Logs())
@@ -199,11 +199,11 @@ def test_points_visual_logs_no_strip_by_default():
 
 
 def test_points_visual_draws_positions_and_colors_that_no_law_changes():
-    """Test that points sit at fixed positions and take colors from a value that are both parameters."""
+    """Test that points sit at fixed positions and take colors from a value that are both constants."""
     sites = Element('sites', values={'x': [[0.0, 0.0], [1.0, 0.0]], 'n': [1.0, 2.0]}, n_members=2)
     trajectory = System(elements=[sites]).prepare().simulate(horizon=0.0)
     problem = trajectory.problem
-    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], problem)
     logs = Logs()
     visual = PointsVisual(position='x', color_by='n', states=(), path=problem.elements[0].path, recording=logs)
     visual.prepare(problem).apply(frame)

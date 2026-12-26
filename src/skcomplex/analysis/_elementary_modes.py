@@ -192,7 +192,7 @@ def _kernel_of(problem: Problem) -> LinearProgramKernel:
     if len(problem.programs) != 1:
         error_msg = f'The analysis reads one linear program, but the system holds {len(problem.programs)}.'
         raise AnalysisError(error_msg)
-    state = RunState(0.0, problem.initial_state, problem.initial_parameters)
+    state = RunState(0.0, problem.initial_state, problem.initial_constants)
     return problem.programs[0].prepare(state)
 
 

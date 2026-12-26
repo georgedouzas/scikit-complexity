@@ -59,7 +59,7 @@ class SizeGrowthInteraction(Interaction):
     The drift field is `a(ns)`. The interaction sets the rate `-divergence(a u)` of the drift times the state, in
     conservative form, so the total of the state on a periodic field stays constant and a finite-volume field takes
     the differences of the flux between cells under its scheme. The drift is one expression for a field of one
-    dimension, or one per dimension, of the states and parameters of the field, and may read other states than the one
+    dimension, or one per dimension, of the states and constants of the field, and may read other states than the one
     it carries, such as the flow of a fluid derived from a streamfunction, or the drift of a probability density in a
     Fokker-Planck equation.
 
@@ -128,7 +128,7 @@ class SizeGrowthInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target and the sources, the time `t`, and the parameters.
+                The namespace of the target and the sources, the time `t`, and the constants.
         """
         super()._prepare(context)
         state = getattr(context.target, self.state)

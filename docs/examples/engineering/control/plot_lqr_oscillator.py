@@ -45,7 +45,7 @@ class DrivenOscillatorInteraction(Interaction):
 
     It follows `x'' = -omega^2 x - 2 zeta omega x' + force`, with the natural frequency `omega` and the damping ratio
     `zeta` it holds, and the control input `force` of the element it binds. A controller that sets `force`, such as
-    `StateFeedbackInteraction`, closes the loop, and without one `force` is a parameter that `linearization` takes as a
+    `StateFeedbackInteraction`, closes the loop, and without one `force` is a constant that `linearization` takes as a
     control.
 
     Args:
@@ -92,7 +92,7 @@ class DrivenOscillatorInteraction(Interaction):
 class StateFeedbackInteraction(Interaction):
     """Linear state feedback `u = -K x` of a control input of a plant.
 
-    It sets the control input from the states of the plant. The control input is an adaptive parameter of the plant,
+    It sets the control input from the states of the plant. The control input is an adaptive constant of the plant,
     which the controller sets after every solver step, so it holds within a step like a sampled controller. A gain from
     `linearization` of the plant makes the controller a linear-quadratic regulator.
 
@@ -104,7 +104,7 @@ class StateFeedbackInteraction(Interaction):
             The path of the element that holds the states and the control input.
 
         control:
-            The name of the adaptive parameter of the plant that the controller sets.
+            The name of the adaptive constant of the plant that the controller sets.
 
         states:
             The names of the fed back states of the plant, with a prime for a derivative, such as `('x', "x'")` for a
@@ -264,7 +264,7 @@ class LqrOscillatorSystem(BaseSystem):
         self.r = r
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         oscillator = Element('oscillator', values={'x': self.x, 'force': 0.0})
         motion = DrivenOscillatorInteraction('motion', target='oscillator', omega=self.omega, zeta=self.zeta)
 

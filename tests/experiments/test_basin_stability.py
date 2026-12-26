@@ -40,7 +40,7 @@ def _double_well_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _double_well() -> System:
     """Return the unforced Duffing oscillator `duffing` in a double well, at rest at `x = 1`."""
-    well = Interaction('well', roles={'target': 'duffing'}, params={'delta': 0.3}, laws=_double_well_laws)
+    well = Interaction('well', roles={'target': 'duffing'}, constants={'delta': 0.3}, laws=_double_well_laws)
     return System(elements=[Element('duffing', values={'x': 1.0, "x'": 0.0})], interactions=[well])
 
 
@@ -53,7 +53,7 @@ def _tipping_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _tipping_network(graph: nx.Graph) -> System:
     """Return the tipping elements `elements` on the nodes of a graph, all untipped at `x = -1`."""
     elements = Element('elements', values={'x': np.full(len(graph), -1.0)}, space=NetworkSpace(graph))
-    coupling = Interaction('coupling', roles={'target': 'elements'}, params={'d': 0.2}, laws=_tipping_laws)
+    coupling = Interaction('coupling', roles={'target': 'elements'}, constants={'d': 0.2}, laws=_tipping_laws)
     return System(elements=[elements], interactions=[coupling])
 
 
@@ -73,7 +73,7 @@ def _magnet_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def magnetic_pendulum(*, x: float = 1.0, y: float = 1.5) -> System:
     """Return the bob `bob` of a magnetic pendulum that starts at rest at `(x, y)`, the factory of the runs."""
     params = {'k': 1.0, 'q': 0.2, 'gamma': 1.0, 'd': 0.3}
-    swing = Interaction('swing', roles={'target': 'bob'}, params=params, laws=_magnet_laws)
+    swing = Interaction('swing', roles={'target': 'bob'}, constants=params, laws=_magnet_laws)
     return System(elements=[Element('bob', values={'x': x, 'y': y, "x'": 0.0, "y'": 0.0})], interactions=[swing])
 
 

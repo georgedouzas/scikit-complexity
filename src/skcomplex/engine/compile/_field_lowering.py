@@ -101,7 +101,7 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
             The stable steps of the explicit Laplacians of finite-difference fields.
 
         volume_limits_:
-            The stable steps of the Laplacians of finite-volume fields, as functions of the parameters.
+            The stable steps of the Laplacians of finite-volume fields, as functions of the constants.
 
         written_:
             The lowered value and the value as written of every law, by the entry name and column of its targets.
@@ -130,7 +130,7 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> plate = Element('plate', values={'u': 0.0}, space=LatticeSpace((8, 8)))
-        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, params={'D': 1.0}, laws=lambda s: [
+        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, constants={'D': 1.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))])
         >>> system = System(elements=[plate], interactions=[conduction])
         >>> compilation = PassCompiler().prepare(system).compilation_
@@ -218,18 +218,18 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
     def _get_initial_values(scope: KernelScope, declarations: _Declarations) -> dict[Expression, float]:
         """Return the initial value of every symbol of a component."""
         states = np.concatenate([np.zeros(0), *declarations.initial_states])
-        parameters = np.concatenate([np.zeros(0), *declarations.initial_parameters])
+        constants = np.concatenate([np.zeros(0), *declarations.initial_constants])
         return {
-            item: float((states if reference.is_state else parameters)[reference.entry.start + reference.column])
+            item: float((states if reference.is_state else constants)[reference.entry.start + reference.column])
             for item, reference in scope.references.items()
-            if reference.entry.start + reference.column < (states if reference.is_state else parameters).size
+            if reference.entry.start + reference.column < (states if reference.is_state else constants).size
         }
 
     def _get_known_reference(self, item: Expression) -> Reference:
         """Return the reference of a symbol of the scope."""
         reference = self._get_reference_of(item, self.scope)
         if reference is None:
-            error_msg = f'A law of {self.scope.owner} reads {item}, which is not a state or parameter it can read.'
+            error_msg = f'A law of {self.scope.owner} reads {item}, which is not a state or constant it can read.'
             raise ValidationError(error_msg)
         return reference
 
@@ -242,7 +242,7 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         if found is None:
             error_msg = (
                 f'A law of {self.scope.owner} applies a differential operator to {item}, which is not a state or '
-                'parameter of a field. Give the element a lattice or a mesh as its space.'
+                'constant of a field. Give the element a lattice or a mesh as its space.'
             )
             raise ValidationError(error_msg)
         return found
@@ -800,12 +800,12 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         )
 
     def _get_screening(self, screening: Expression) -> float:
-        """Return the value of a screening at the current parameters."""
+        """Return the value of a screening at the current constants."""
         value = SR(screening).subs(self.initial_)
         if value.variables() or not value.is_real() or float(value) < 0:
             error_msg = (
                 f'A law of {self.scope.owner} inverts with the screening {screening}, which is not a non-negative '
-                'number of the parameters. Use a screening whose square is non-negative and that reads no state.'
+                'number of the constants. Use a screening whose square is non-negative and that reads no state.'
             )
             raise ValidationError(error_msg)
         return float(value)
@@ -858,8 +858,8 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
             self.solution_boundaries_[solution] = (kind, value)
         return solution
 
-    def _get_parameter_values(self) -> dict[Expression, float]:
-        """Return the initial value of every parameter the scope reads."""
+    def _get_constant_values(self) -> dict[Expression, float]:
+        """Return the initial value of every constant the scope reads."""
         return {
             key: item
             for key, item in self.initial_.items()
@@ -873,15 +873,15 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         grids: Sequence[npt.NDArray[np.float64]],
         action: str,
     ) -> npt.NDArray[np.float64]:
-        """Return a kernel of some symbols and the parameters evaluated on their grids."""
-        parameters = {key: item for key, item in self._get_parameter_values().items() if key not in symbols}
-        value = SR(kernel).subs(parameters)
+        """Return a kernel of some symbols and the constants evaluated on their grids."""
+        constants = {key: item for key, item in self._get_constant_values().items() if key not in symbols}
+        value = SR(kernel).subs(constants)
         unknown = sorted(set(value.variables()) - set(symbols), key=str)
         if unknown:
             error_msg = (
                 f'A law of {self.scope.owner} {action} the kernel {kernel}, which reads '
                 f'{", ".join(map(str, unknown))}. Write the kernel in {", ".join(map(str, symbols))} and the '
-                'parameters.'
+                'constants.'
             )
             raise ValidationError(error_msg)
         printer = ExpressionPrinter(time=TIME, compiled=True).prepare(symbols)
@@ -899,7 +899,7 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
     ) -> npt.NDArray[np.float64]:
         """Return a kernel sampled at the lattice displacements within a radius."""
         axes = [displacement(axis) for axis in range(space.n_dim_)]
-        distance = float('inf') if SR(radius).is_infinity() else float(SR(radius).subs(self._get_parameter_values()))
+        distance = float('inf') if SR(radius).is_infinity() else float(SR(radius).subs(self._get_constant_values()))
         if wrapped:
             steps = [np.fft.fftfreq(size, d=1.0 / size) for size in space.shape_]
         else:

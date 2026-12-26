@@ -36,7 +36,7 @@ from ._events import RELATIONS, SWITCHES
 class ProblemPass(BasePass):
     """A pass that assembles the problem from what the earlier passes found.
 
-    It puts the states, the parameters, the functions, the Jacobian, the reductions, the events, and the delays into one
+    It puts the states, the constants, the functions, the Jacobian, the reductions, the events, and the delays into one
     problem, which the passes after it complete with agents, fields, flows, or other laws.
 
     Read more in the user guide, under Extend the library.
@@ -51,9 +51,9 @@ class ProblemPass(BasePass):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
-        >>> growth = Interaction('growth', roles={'target': 'prey'}, params={'r': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> growth = Interaction('growth', roles={'target': 'prey'}, constants={'r': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x, rate=s.r * s.target.x)])
-        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, params={'a': 0.1,
+        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
         ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
         ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
         >>> system = System(elements=[prey, predators], interactions=[growth, predation])
@@ -116,7 +116,7 @@ class ProblemPass(BasePass):
                     name: f'{block.node.path}.{name}'
                     for name in declarations_of(block.node.component_type, VariableKind.STATE)
                 },
-                parameters={
+                constants={
                     name: f'{block.node.path}.{name}'
                     for name in declarations_of(block.node.component_type, VariableKind.CONSTANT)
                 },
@@ -223,9 +223,9 @@ class ProblemPass(BasePass):
         return Problem(
             form=form,
             states=Layout(tuple(declarations.states)),
-            parameters=Layout(tuple(declarations.parameters)),
+            constants=Layout(tuple(declarations.constants)),
             initial_state=np.concatenate([np.zeros(0), *declarations.initial_states]),
-            initial_parameters=np.concatenate([np.zeros(0), *declarations.initial_parameters]),
+            initial_constants=np.concatenate([np.zeros(0), *declarations.initial_constants]),
             time=time,
             symbols={
                 entry.name: block.symbols[variable] for block in blocks for variable, entry in block.entries.items()
@@ -348,7 +348,7 @@ class ProblemPass(BasePass):
         if unknown:
             error_msg = (
                 f'An event or delay of {owner} uses {", ".join(map(str, unknown))}, which belong to group members. '
-                'Events and delays read states and parameters of single elements and interactions.'
+                'Events and delays read states and constants of single elements and interactions.'
             )
             raise ValidationError(error_msg)
         function = ExpressionPrinter(time=time, compiled=True).prepare(arguments).apply(values).code_
@@ -480,7 +480,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _reads_members(scope: KernelScope, guard: Expression) -> bool:
-        """Check whether a guard reads the states or parameters of the members of a group."""
+        """Check whether a guard reads the states or constants of the members of a group."""
         return any(
             reference is not None and reference.source is ReadKind.MEMBER
             for reference in (scope.references.get(item) for item in symbols_of([guard]))
@@ -577,7 +577,7 @@ class ProblemPass(BasePass):
             )
             compiled.append(
                 _Delay(
-                    parameters=hidden.start + np.arange(hidden.size),
+                    constants=hidden.start + np.arange(hidden.size),
                     states=item.states,
                     tau=ProblemPass._get_first_value(tau),
                     minimum=item.minimum,
@@ -632,16 +632,16 @@ class ProblemPass(BasePass):
                 '`Call(f, relative=True)`, because it reads its values by name and draws nothing.'
             )
             raise ValidationError(error_msg)
-        states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
+        states, constants = Layout(tuple(declarations.states)), Layout(tuple(declarations.constants))
         relative = isinstance(value, Call) and value.relative
         function = value.function if isinstance(value, Call) else value
         if not callable(function):
             error_msg = f'An event of {scope.owner} calls {function!r}, which is not a function.'
             raise ValidationError(error_msg)
-        names = scope._get_relative_names((*states.names, *parameters.names))
+        names = scope._get_relative_names((*states.names, *constants.names))
 
         def evaluate(t: float, x: Array, p: Array) -> object:
-            values = {**states.get_values(x), **parameters.get_values(p)}
+            values = {**states.get_values(x), **constants.get_values(p)}
             return function(t, {name: values[path] for name, path in names.items()} if relative else values)
 
         return evaluate

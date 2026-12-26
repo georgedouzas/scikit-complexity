@@ -39,7 +39,7 @@ from skcomplex.types import Observable, Role, check_random_state
 class TaskView(AgentViewProtocol, Protocol):
     """View of a task of the priority queue system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     priority: float
@@ -140,7 +140,7 @@ class ExecutionInteraction(Interaction):
         if not tasks:
             return
         priorities = [task.priority for task in tasks]
-        greedy = system.random_state.random() < system.get_parameter('greed')
+        greedy = system.random_state.random() < system.get_constant('greed')
         chosen = int(np.argmax(priorities)) if greedy else int(system.random_state.integers(len(tasks)))
         for index, task in enumerate(tasks):
             task.age += 1
@@ -239,7 +239,7 @@ class PriorityQueuesSystem(BaseSystem):
         self.greed = greed
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         priorities = check_random_state(self.random_state).random(self.n_tasks)
         tasks = TaskElement('tasks', priority=priorities, n_members=self.n_tasks)
         return System(

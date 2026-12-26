@@ -76,7 +76,7 @@ def test_shortest_paths_agrees_with_networkx_on_the_open_links(reduce):
     weights = (rng.uniform(size=graph.number_of_edges()) < 0.8).astype(float)
     space = NetworkSpace(graph)
     problem = _paths(space, weights, reduce, NumpyBackend()).prepare()._problem
-    drift = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'nodes.a')
+    drift = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'nodes.a')
     open_graph = nx.Graph()
     open_graph.add_nodes_from(graph)
     open_graph.add_edges_from(edge for edge, weight in zip(graph.edges, weights, strict=True) if weight)
@@ -126,5 +126,5 @@ def test_numba_runs_shortest_paths_in_python_with_a_warning():
     space = NetworkSpace(nx.path_graph(4))
     with pytest.warns(BackendWarning, match='shortest paths'):
         problem = _paths(space, 1.0, backend=NumbaBackend()).prepare()._problem
-    drift = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'nodes.a')
+    drift = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'nodes.a')
     assert drift.tolist() == [0.0, 2.0, 2.0, 0.0]

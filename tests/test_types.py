@@ -336,7 +336,7 @@ def test_member_rejects_a_group_that_is_not_a_nonempty_string(group):
 
 @pytest.mark.parametrize('role', ['', 3, None])
 def test_per_member_rejects_a_role_that_is_not_a_nonempty_string(role):
-    """Test that the check names the expected form of a parameter per member."""
+    """Test that the check names the expected form of a constant per member."""
     with pytest.raises(ValidationError, match=r"PerMember\('target'\)"):
         PerMember(role)._check()
 
@@ -469,7 +469,7 @@ def test_traceless_tensor_holds_five_components_in_three_dimensions():
 
 
 def test_step_holds_the_state_and_the_time_to_advance_to():
-    """Test that a step holds the state, the parameters, and the time to advance to."""
+    """Test that a step holds the state, the constants, and the time to advance to."""
     step = Step(0.0, np.ones(1), np.zeros(0), 2.0)
     assert (step.t, step.until, step.x.tolist()) == (0.0, 2.0, [1.0])
 

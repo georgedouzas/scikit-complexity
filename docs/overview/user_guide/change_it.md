@@ -1,18 +1,18 @@
 # Change it
 
-This page changes the parameters, the run settings, the data, and the components of a system, and nests it inside a
+This page changes the constants, the run settings, the data, and the components of a system, and nests it inside a
 larger system. The running example is the predator and prey model of Lotka (1925) and Volterra (1926). Its [gallery
 script](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py)
 holds it as a class of its own, and this page writes the same model from the components of the library.
 
 ## Changing a system
 
-A system changes in three places. The parameters of its components change the model, the settings of the system and the
+A system changes in three places. The constants of its components change the model, the settings of the system and the
 arguments of `simulate` change how it runs, and its components can be replaced by others.
 
-### Model parameters
+### Model constants
 
-This section changes the parameters of a model. An interaction owns the parameters of its laws, each an argument with a
+This section changes the constants of a model. An interaction owns the constants of its laws, each an argument with a
 default, and an element holds the start values.
 
 ```python
@@ -58,7 +58,7 @@ system = System(
 {name: value for name, value in system.get_params().items() if name in ('growth__r', 'predation__a', 'predators__x')}
 ```
 
-`get_params` lists every parameter by the label of its component and its own name, joined by two underscores, as a
+`get_params` lists every param by the label of its component and its own name, joined by two underscores, as a
 scikit-learn `Pipeline` does. The prey grow at the rate `growth__r`, 1.1, and the predators start from 9. `set_params`
 changes them, and `clone` first copies the system, so the original keeps its values.
 
@@ -75,7 +75,7 @@ at 1.1.
 
 ### Components
 
-This section changes a system by more than a number. The parameter `interactions` takes new components, here a
+This section changes a system by more than a number. The param `interactions` takes new components, here a
 growth of the prey that is logistic with the capacity `K`.
 
 ```python continuation
@@ -191,7 +191,7 @@ trajectory = fixed.prepare().simulate(horizon=np.arange(61) * 0.5)
 trajectory.get_values('predators.x')[-1].round(3)
 ```
 
-The predators end at 0.48 at time 30. States and parameters are named by their dotted path, such as `prey.x`. The
+The predators end at 0.48 at time 30. States and constants are named by their dotted path, such as `prey.x`. The
 section [Run settings](simulate.md#run-settings) of the simulation tutorial lists every run setting.
 
 ## Composing systems
@@ -249,7 +249,7 @@ trajectory.get_values('meadow/rabbits.n')[-1].round(3), landscape.get_params()['
 
 The rabbits fall from 50 to 0.735 in ten time units. The interaction `hunt` sits in the outer system and binds
 `forest/foxes` and `meadow/rabbits` to its roles, the names under which it reads and changes them. States are named
-by their path, such as `meadow/rabbits.n`, in the trajectory and in initial values. Parameters are named with double
+by their path, such as `meadow/rabbits.n`, in the trajectory and in initial values. Constants are named with double
 underscores, such as `hunt__a`, in `get_params` and `set_params`, as in a scikit-learn `Pipeline`.
 
 A system nests in the same way when it holds interactions of its own. The label of each nested system starts the paths
@@ -273,5 +273,5 @@ trajectory = islands.prepare().simulate(horizon=np.arange(51) * 0.1)
 ```
 
 The predators peak at 17.5 on the northern island and at 9.8 on the southern one, which starts with fewer prey. To
-write a model as a class whose parameters read like those of the model, subclass `BaseSystem`, as the section
+write a model as a class whose constants read like those of the model, subclass `BaseSystem`, as the section
 [BaseSystem](core_components/systems.md#basesystem) shows.

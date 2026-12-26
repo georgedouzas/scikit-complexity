@@ -6,7 +6,7 @@ and fall with a period of minutes, driven by the feedback of ATP and AMP on phos
 """
 
 # %%
-# The example builds `GlycolysisOscillationsSystem` with the parameters of Nielsen et al. (1998), and the observer saves
+# The example builds `GlycolysisOscillationsSystem` with the constants of Nielsen et al. (1998), and the observer saves
 # every third frame with the default blueprint, whose primary view is the time series of the metabolites.
 
 import math
@@ -89,7 +89,7 @@ class GlycolysisInteraction(Interaction):
     phosphate dehydrogenase, phosphoglycerate kinase, pyruvate kinase, pyruvate decarboxylase, alcohol dehydrogenase,
     adenylate kinase, and a glycerol branch to `P`. The reactor is fed with `ATP`, `ADP`, `NADH`, `NAD`, and glucose
     at fixed concentrations and washed out at the rate `flow`. The concentrations, in mM, are values of the target,
-    such as `Element('extract', values=CONCENTRATIONS)`, and the rate constants, in mM and per minute, are parameters
+    such as `Element('extract', values=CONCENTRATIONS)`, and the rate constants, in mM and per minute, are constants
     of the interaction, such as `params=CONSTANTS`, both named as in the source.
 
     Args:
@@ -99,12 +99,12 @@ class GlycolysisInteraction(Interaction):
         target:
             The path of the cell extract.
 
-        params:
+        constants:
             The rate constants and the flow by name, or `None` for none.
     """
 
-    def __init__(self, label: str, *, target: Role, params: Mapping[str, object] | None = None) -> None:
-        super().__init__(label, params=params)
+    def __init__(self, label: str, *, target: Role, constants: Mapping[str, object] | None = None) -> None:
+        super().__init__(label, constants=constants)
         self.target = target
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -115,7 +115,7 @@ class GlycolysisInteraction(Interaction):
                 The namespace of the interaction, with its rate constants and the cell extract.
         """
         super()._prepare(context)
-        constants = {name: vars(context)[name] for name in self.params or {}}
+        constants = {name: vars(context)[name] for name in self.constants or {}}
         s = SimpleNamespace(**vars(context.target), **constants)
         v1 = s.V1 * s.ATP * s.GLC / ((s.K1GLC + s.GLC) * (s.K1ATP + s.ATP))
         inhibition = s.K2 * (1 + s.k2 * (s.ATP / s.AMP) ** 2)
@@ -160,7 +160,7 @@ class GlycolysisOscillationsSystem(BaseSystem):
 
     The model of Nielsen et al. (1998), BioModels BIOMD0000000042, has fifteen metabolites, the inhibition of
     phosphofructokinase by `ATP` and its activation by `AMP`, and the exchange with the feed of the reactor at the rate
-    `flow`. With the published parameters the reactor settles on sustained oscillations of `NADH` and of all the other
+    `flow`. With the published constants the reactor settles on sustained oscillations of `NADH` and of all the other
     metabolites. Raman (2021, exercise 5.7) varies `V4`, `K4GAP`, `K4NAD`, `k8f`, and `k8b` by half to study their
     effect on `NAD` and `NADH`. The system has the concentrations `extract.<metabolite>`, such as `extract.NADH`, in mM.
 
@@ -253,7 +253,7 @@ class GlycolysisOscillationsSystem(BaseSystem):
         glycolysis = GlycolysisInteraction(
             'glycolysis',
             target='extract',
-            params={**CONSTANTS, 'flow': self.flow, 'V4': self.V4},
+            constants={**CONSTANTS, 'flow': self.flow, 'V4': self.V4},
         )
         return System(self.label, elements=[extract], interactions=[glycolysis])
 

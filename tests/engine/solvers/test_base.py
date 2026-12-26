@@ -76,7 +76,7 @@ def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
     production = Interaction(
         'production',
         roles={'target': 'cells'},
-        params={'beta': 0.2, 'gamma': 0.1, 'n': 10.0, 'tau': tau},
+        constants={'beta': 0.2, 'gamma': 0.1, 'n': 10.0, 'tau': tau},
         laws=_mackey_glass_laws,
     )
     return System(elements=[Element('cells', values={'x': x})], interactions=[production])
@@ -93,7 +93,7 @@ def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
     growth = Interaction(
         'growth',
         roles={'target': 'population'},
-        params={'r': r, 'K': 100.0, 'tau': tau},
+        constants={'r': r, 'K': 100.0, 'tau': tau},
         laws=_delayed_logistic_laws,
     )
     return System(elements=[Element('population', values={'x': 50.0})], interactions=[growth])
@@ -114,7 +114,7 @@ def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _bouncing_ball(solver: BaseSolver | str = 'auto') -> System:
     """Return a ball dropped from the height 1 that falls under gravity and bounces with restitution 0.8."""
     ball = Element('ball', values={'h': 1.0, "h'": 0.0})
-    motion = Interaction('motion', roles={'target': 'ball'}, params={'g': 9.81, 'e': 0.8}, laws=_bouncing_ball_laws)
+    motion = Interaction('motion', roles={'target': 'ball'}, constants={'g': 9.81, 'e': 0.8}, laws=_bouncing_ball_laws)
     return System(elements=[ball], interactions=[motion], solver=solver)
 
 
@@ -129,7 +129,7 @@ def _bathtub_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _bathtub(water: float) -> System:
     """Return a tub of water `tub.water` with equal inflow and outflow of 5 gallons per minute."""
-    flows = Interaction('flows', roles={'target': 'tub'}, params={'inflow': 5.0, 'outflow': 5.0}, laws=_bathtub_laws)
+    flows = Interaction('flows', roles={'target': 'tub'}, constants={'inflow': 5.0, 'outflow': 5.0}, laws=_bathtub_laws)
     return System(elements=[TubElement('tub', water=water)], interactions=[flows])
 
 
@@ -147,7 +147,7 @@ def _clocks(n_clocks: int = 2) -> System:
         Interaction(
             f'motion_{index}',
             roles={'target': f'clock_{index}'},
-            params={'g': 9.8, 'lam': 0.1, 'theta_c': 0.1},
+            constants={'g': 9.8, 'lam': 0.1, 'theta_c': 0.1},
             laws=_clock_laws,
         )
         for index in range(n_clocks)
@@ -214,10 +214,10 @@ def test_solver_run_advances_and_releases_on_the_final_run():
     """Test that `apply` keeps the advanced state in `state_` and releases only on the final run."""
     problem = _discrete_problem()
     solver = _DoublingSolver().prepare(dataclasses.replace(problem, random_state=0))
-    state = solver.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
+    state = solver.apply(Step(0.0, problem.initial_state, problem.initial_constants, 2.0)).state_
     assert state.tolist() == [4.0]
     assert solver.releases_ == 0
-    state = solver.apply(Step(2.0, state, problem.initial_parameters, 3.0), final=True).state_
+    state = solver.apply(Step(2.0, state, problem.initial_constants, 3.0), final=True).state_
     assert state.tolist() == [8.0]
     assert solver.releases_ == 1
 
@@ -227,7 +227,7 @@ def test_solver_run_of_no_length_returns_the_state():
     problem = _discrete_problem()
     solver = _DoublingSolver().prepare(dataclasses.replace(problem, random_state=0))
     state = np.array([5.0])
-    assert solver.apply(Step(1.0, state, problem.initial_parameters, 1.0), final=True).state_ is state
+    assert solver.apply(Step(1.0, state, problem.initial_constants, 1.0), final=True).state_ is state
     assert solver.releases_ == 1
 
 
@@ -287,7 +287,7 @@ def test_concrete_solvers_answer_their_hooks():
     ids=lambda klass: klass.__name__,
 )
 def test_solver_with_methods_rejects_an_unknown_method(solver):
-    """Test that a solver with several methods names itself, the parameter, and its methods for an unknown method."""
+    """Test that a solver with several methods names itself, the param, and its methods for an unknown method."""
     with pytest.raises(ValidationError, match=rf"The method of {solver.__name__} is 'unknown'. Use one of '"):
         solver(method='unknown').prepare(None)
 
@@ -533,12 +533,12 @@ def test_pulse_train_and_series_breakpoints():
     assert trajectory.get_values('d.y')[-1] == pytest.approx(1.5 + 2.0, abs=1e-6)
 
 
-def test_schedule_ramps_a_parameter():
-    """Test that a scheduled parameter takes the value of its function of time before every frame."""
+def test_schedule_ramps_a_constant():
+    """Test that a scheduled constant takes the value of its function of time before every frame."""
     system = _system('f', _first_order, y=0.0, k=1.0).prepare()
     times = np.arange(4.0)
     trajectory = system.simulate(times, data={'f.k': (times, 1.0 + times)})
-    assert trajectory.parameters[:, 0].tolist() == [1.0, 2.0, 3.0, 4.0]
+    assert trajectory.constants[:, 0].tolist() == [1.0, 2.0, 3.0, 4.0]
 
 
 @pytest.mark.slow
@@ -550,7 +550,7 @@ def test_stratonovich_geometric_brownian_motion(method):
         [
             SDESolver(method=method, dt=0.01)
             .prepare(dataclasses.replace(system, random_state=seed))
-            .apply(Step(0.0, system.initial_state, system.initial_parameters, 1.0))
+            .apply(Step(0.0, system.initial_state, system.initial_constants, 1.0))
             .state_[0]
             for seed in range(1000)
         ],
@@ -563,7 +563,7 @@ def test_noise_convention_adds_drift_correction():
     """Test that the Stratonovich and anti-Itô corrections add half and all of `g dg/dx` to the drift."""
     for noise, alpha in [('ito', 0.0), ('stratonovich', 0.5), ('anti-ito', 1.0)]:
         problem = _geometric_system(noise).prepare()._problem
-        drift = problem.drift(0.0, np.asarray([2.0]), problem.initial_parameters)
+        drift = problem.drift(0.0, np.asarray([2.0]), problem.initial_constants)
         assert drift[0] == pytest.approx(0.5 * 2 + alpha * 0.8**2 * 2)
 
 
@@ -646,13 +646,13 @@ def test_periodic_breakpoints_over_unbounded_runs():
 
 
 def _scaled_delay(s):
-    """Return a decay driven by the state twice the parameter `tau` ago."""
+    """Return a decay driven by the state twice the constant `tau` ago."""
     x = s.target.x
     return [DynamicLaw(target=x.diff(s.t), rate=-x(t=s.t - 2 * s.target.tau))]
 
 
-def test_delay_of_parameter_expression():
-    """Test that a delay that is an expression of parameters takes its smallest value from their values."""
+def test_delay_of_constant_expression():
+    """Test that a delay that is an expression of constants takes its smallest value from their values."""
     system = _system('d', _scaled_delay, x=1.0, tau=0.5).prepare()
     assert system._problem.delays[0].minimum == 1.0
     trajectory = system.simulate(horizon=_horizon(3, 0.5))

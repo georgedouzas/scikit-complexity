@@ -425,7 +425,7 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         return hyperedges, np.asarray(negatives), np.asarray(positives)
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         rng = check_random_state(self.random_state)
         graph = self._get_waxman_torus(
             round(self.density * self.side**2),

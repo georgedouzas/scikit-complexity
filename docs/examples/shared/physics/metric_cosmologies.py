@@ -38,7 +38,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
 
     The equations are reduced to rate laws of the unknowns of the ansatz. The metric of the space is an ansatz: a
     symmetric matrix whose unknowns are symbolic functions of the coordinates, each named after a state of the target
-    or a parameter of the interaction, such as the scale factor `a(t)` of a homogeneous universe or the areal radius
+    or a constant of the interaction, such as the scale factor `a(t)` of a homogeneous universe or the areal radius
     `R(t, r)` of the shells of a spherical dust ball. The interaction takes the mixed Einstein tensor
     `G^mu_nu = g^(mu lambda) G_(lambda nu)` the space derives, keeps one component `(mu, nu)` per state, and solves
     these equations, linear in the second time derivatives, for them, which gives one rate law per state of order 2.
@@ -53,14 +53,14 @@ class EinsteinFieldEquationsInteraction(Interaction):
 
     The source function takes the namespace of the interaction, with the namespace `target`, and returns the mixed
     energy-momentum tensor `T^mu_nu`, such as `diag(-rho, p, p, p)` of a perfect fluid at rest, in terms of the states
-    and parameters of the target.
+    and constants of the target.
 
     Args:
         label:
             The label of the interaction, unique among the components of its system.
 
         target:
-            The path of the element or field whose states and parameters are the unknowns of the ansatz.
+            The path of the element or field whose states and constants are the unknowns of the ansatz.
 
         states:
             The name of the state of order 2 that an equation determines, or the names of several states.
@@ -87,8 +87,8 @@ class EinsteinFieldEquationsInteraction(Interaction):
             The axis of the lattice of the target along every spatial coordinate the unknowns depend on, by the index
             of the coordinate.
 
-        params:
-            The model parameters the source reads as `s.<name>`, such as `{'H0': 1.0}`, or `None` for none.
+        constants:
+            The model constants the source reads as `s.<name>`, such as `{'H0': 1.0}`, or `None` for none.
 
     Attributes:
         space_:
@@ -119,9 +119,9 @@ class EinsteinFieldEquationsInteraction(Interaction):
         cosmological_constant: float = 0.0,
         time: int = 0,
         axes: Mapping[int, int] | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.states = states
         self.space = space
@@ -173,7 +173,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
 
         Raises:
             ValidationError:
@@ -193,12 +193,12 @@ class EinsteinFieldEquationsInteraction(Interaction):
             yield from self._walk(operand)
 
     def _get_unknown(self, context: SimpleNamespace, name: str) -> Expression:
-        """Return the state of the target or the parameter of the interaction that a function of the ansatz names."""
+        """Return the state of the target or the constant of the interaction that a function of the ansatz names."""
         holder = context.target if hasattr(context.target, name) else context
         if not hasattr(holder, name):
             error_msg = (
                 f'The metric of {self.label!r} has the function {name!r}, which is no state of the target or '
-                'parameter of the interaction. Name every function of the ansatz after a state or a parameter.'
+                'constant of the interaction. Name every function of the ansatz after a state or a constant.'
             )
             raise ValidationError(error_msg)
         return SR(getattr(holder, name))
@@ -285,7 +285,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
                 The entry of the mixed Einstein tensor.
 
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
 
             accelerations:
                 The symbols of the first and the second time derivatives of every state, by the order and the name.
@@ -335,7 +335,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
 
         Returns:
             laws:

@@ -28,7 +28,7 @@ roles, `as_dataset`, `simulate(horizon, data)`, xarray, and its rewrite of `lear
   times-that-decrease, no-runs, and variable-never-observed-in-a-run scenarios in `tests/data/test_runs.py`
 - [ ] 2.3 Add the private check of `noise` and `noise_params` in `src/skcomplex/data/_noise.py`, shared by
   `observe`, `identify`, and `GradientDescentSolver`, with the six noises, their scales, and errors that name the owner
-  and the parameter, and verify the unknown-noise scenario in `tests/data/test_noise.py`
+  and the constant, and verify the unknown-noise scenario in `tests/data/test_noise.py`
 - [ ] 2.4 Verify the paths-with-their-own-times and conditions-of-every-run scenarios with a Lotka-Volterra system
   prepared on observed runs with NaN and start data per sample
 - [ ] 2.5 Add `observe(source, variables, *, noise, noise_params, ...)` on trajectories with the six noises and
@@ -82,7 +82,7 @@ roles, `as_dataset`, `simulate(horizon, data)`, xarray, and its rewrite of `lear
   data of inner states or observables over `sample` and `time`, start data per sample, and drive inputs held since
   their last time, unrolling every run on the union of its times, and verify the observed-states-as-targets and
   unknown-path scenarios in `tests/engine/solvers/test_gradient_descent.py` and
-  `tests/engine/compile/test_learning_compiler.py`, and that the scenarios of "Datasets feed inner parameters at
+  `tests/engine/compile/test_learning_compiler.py`, and that the scenarios of "Datasets feed inner constants at
   every step" of `system-data-and-run-query` still pass
 - [ ] 4.3 Pad and mask runs of different lengths and missing values, and verify the missing-observations and
   runs-of-different-lengths scenarios
@@ -93,7 +93,7 @@ roles, `as_dataset`, `simulate(horizon, data)`, xarray, and its rewrite of `lear
   Poisson-likelihood and likelihood-without-noise scenarios and a binomial likelihood against `scipy.stats.binom` at
   whole counts
 - [ ] 4.6 Add the keywords `validation`, `split`, and `patience` to `GradientDescentSolver` with the reporter
-  `solver/validation_loss` and the best parameters, and verify the early-stop and held-out-times-of-one-run scenarios
+  `solver/validation_loss` and the best constants, and verify the early-stop and held-out-times-of-one-run scenarios
 - [ ] 4.7 Lift the Diffrax solver, tolerances, and adjoint to public module constants of
   `src/skcomplex/engine/solvers/_gradient_descent.py` read by the solver and `calibrate(method='variational')`,
   and verify the tests in `tests/experiments/test_calibration.py` still pass
@@ -111,7 +111,7 @@ roles, `as_dataset`, `simulate(horizon, data)`, xarray, and its rewrite of `lear
   verify the universal-differential-equation, rates-fitted-with-the-network, reproducible-fit,
   fitted-system-is-a-system, and forecast-of-a-fitted-system scenarios in `tests/experiments/test_identify.py`
 - [ ] 5.3 Add the checks of a missing or refused `system`, of trained names against `get_params`, and of random law
-  kinds, and verify the missing-system, system-given-to-a-surrogate-method, unknown-parameter, and jump-laws scenarios
+  kinds, and verify the missing-system, system-given-to-a-surrogate-method, unknown-constant, and jump-laws scenarios
 - [ ] 5.4 Add the keys `fit_initial`, `noise`, `noise_params`, and `fit_noise` with the fitted initial states per run
   and the noise scales per compared variable, fill `initial_states` and `noise_scales` of the result, and verify the
   initial-states-of-a-run and noise-scale scenarios
@@ -139,7 +139,7 @@ roles, `as_dataset`, `simulate(horizon, data)`, xarray, and its rewrite of `lear
 - [ ] 6.2 Make the `_prepare` of `PolicyInteraction` set one `DynamicLaw` update per action with the named draws
   `categorical` or `normal` of `laws.utils` or the deterministic mean, and verify the replay-of-actions scenario
 - [ ] 6.3 Make the runtime split runs at decision times, apply the laws of the policy there, and hold actions as drive
-  data hold parameters, and verify the actions-held-between-decisions and replay-of-actions scenarios
+  data hold constants, and verify the actions-held-between-decisions and replay-of-actions scenarios
 - [ ] 6.4 Act for every member of a group with shared weights, and verify the shared-weights-over-a-group scenario and
   that agents of the agent solver read the actions of their group
 - [ ] 6.5 Lower the deterministic policy on JAX in the traced function, and verify the

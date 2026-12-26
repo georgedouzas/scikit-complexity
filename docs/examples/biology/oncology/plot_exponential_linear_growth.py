@@ -72,7 +72,7 @@ class ExponentialLinearGrowthInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the bound elements, the time `t`, and the parameters.
+                The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = [DynamicLaw(target=context.target.x, rate=self._get_rate(context))]

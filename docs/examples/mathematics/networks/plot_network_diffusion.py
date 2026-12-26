@@ -134,7 +134,7 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
         initial[self.source] = 1.0
         return {'u': initial}
 
-    def _get_parameters(self) -> dict[str, object]:
+    def _get_constants(self) -> dict[str, object]:
         """Return the diffusion constant."""
         return {'D': self.D}
 

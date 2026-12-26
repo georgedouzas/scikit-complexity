@@ -64,7 +64,7 @@ def _xy(
     sampling = Interaction(
         'sampling',
         roles={'target': 'spins'},
-        params={'J': J, 'temperature': temperature},
+        constants={'J': J, 'temperature': temperature},
         laws=_xy_laws,
     )
     return System(
@@ -98,7 +98,7 @@ def _random_walk_with_memory(
     step = DrawingInteraction(
         'step',
         roles={'target': 'walkers'},
-        params={'alpha': alpha, 'sigma': sigma},
+        constants={'alpha': alpha, 'sigma': sigma},
         laws=_memory_step_laws,
     )
     return System('system', elements=[walkers], interactions=[step], **system_params)
@@ -134,7 +134,7 @@ def _optimal_velocity(
     following = Interaction(
         'follow',
         roles={'target': 'cars'},
-        params={'a': a, 'V0': V0, 'hc': hc, 'road_length': length},
+        constants={'a': a, 'V0': V0, 'hc': hc, 'road_length': length},
         laws=_optimal_velocity_laws,
     )
     return System('system', elements=[cars], interactions=[following])

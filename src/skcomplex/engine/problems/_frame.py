@@ -19,7 +19,7 @@ from ._base_problem import BaseProblem
 class Frame:
     """A frame, the state of a run at one time, which observers receive.
 
-    It holds the step, the time, the states and parameters, and the agents, reporters, observables, events, and
+    It holds the step, the time, the states and constants, and the agents, reporters, observables, events, and
     structures of one frame, such as the size 10 of a population at time 0. A run hands one to every observer at every
     frame. It records the course of an epidemic, the prices of a market, and the moves of a flock.
 
@@ -35,8 +35,8 @@ class Frame:
         state:
             A copy of the state vector.
 
-        parameters:
-            A copy of the parameter vector.
+        constants:
+            A copy of the constant vector.
 
         problem:
             The compiled problem, which gives the names of the vector components.
@@ -65,7 +65,7 @@ class Frame:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> recorder = RecorderObserver()
@@ -77,7 +77,7 @@ class Frame:
     step: int
     time: float
     state: Array
-    parameters: Array
+    constants: Array
     problem: BaseProblem
     agents: Mapping[str, AgentSnapshotResult] = field(default_factory=dict)
     reporters: Mapping[str, float] = field(default_factory=dict)
@@ -86,7 +86,7 @@ class Frame:
     structures: Mapping[str, object] = field(default_factory=dict)
 
     def get_value(self, name: str) -> npt.ArrayLike:
-        """Return the value of a state or a parameter by dotted name.
+        """Return the value of a state or a constant by dotted name.
 
         Args:
             name:
@@ -102,7 +102,7 @@ class Frame:
             return self.reporters[name]
         if name in self.observables:
             return self.observables[name]
-        return self.problem.parameters.read(self.parameters, name)
+        return self.problem.constants.read(self.constants, name)
 
     def get_lattice(self, name: str) -> AnyArray:
         """Return the values of a lattice state in lattice shape.

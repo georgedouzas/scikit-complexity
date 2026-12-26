@@ -43,7 +43,7 @@ class KerrSpace(SpacetimeSpace):
             The mass `M`.
 
         spin:
-            The spin parameter `a`, the angular momentum per unit mass, between `-M` and `M`.
+            The spin constant `a`, the angular momentum per unit mass, between `-M` and `M`.
 
         curvature:
             Whether `prepare` derives the curvature tensors besides the Christoffel symbols, which takes long.
@@ -129,7 +129,7 @@ class KerrFrameDraggingSystem(BaseSystem):
             The mass `M` of the central body.
 
         spin:
-            The spin parameter `a`, between `-M` and `M`.
+            The spin constant `a`, between `-M` and `M`.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -215,7 +215,7 @@ class KerrFrameDraggingSystem(BaseSystem):
         self.spin = spin
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

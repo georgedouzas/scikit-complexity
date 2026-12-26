@@ -46,7 +46,7 @@ class CellQuotaProstateElement(Element):
     every `period` days and to `U0` otherwise.
 
     The element holds the states and has no laws of its own. The interactions of `ProstateCellQuotaSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -345,7 +345,7 @@ class ProstateCellQuotaSystem(BaseSystem):
             Interaction(
                 'dependent_growth',
                 roles={'target': 'tumour'},
-                params={'rm': self.rm, 'q1': self.q1},
+                constants={'rm': self.rm, 'q1': self.q1},
                 laws=lambda s: [DynamicLaw(target=s.target.AD, rate=s.rm * (1 - s.q1 / s.target.Q1) * s.target.AD)],
             ),
             ReactionInteraction(
@@ -359,7 +359,7 @@ class ProstateCellQuotaSystem(BaseSystem):
                 target='tumour',
                 reactants={'AD': 1},
                 products={'AI': 1},
-                params={'mx1': self.mx1, 'm501': self.m501, 'n': self.n},
+                constants={'mx1': self.mx1, 'm501': self.m501, 'n': self.n},
                 propensity=lambda s: s.mx1 * (1 - hill(s.target.Q1, s.m501, s.n)) * s.target.AD,
             ),
             ReactionInteraction(
@@ -367,13 +367,13 @@ class ProstateCellQuotaSystem(BaseSystem):
                 target='tumour',
                 reactants={'AI': 1},
                 products={'AD': 1},
-                params={'mx2': self.mx2, 'm502': self.m502},
+                constants={'mx2': self.mx2, 'm502': self.m502},
                 propensity=lambda s: s.mx2 * hill(s.target.Q2, s.m502, s.to_independent.n) * s.target.AI,
             ),
             Interaction(
                 'independent_growth',
                 roles={'target': 'tumour'},
-                params={'q2': self.q2},
+                constants={'q2': self.q2},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.AI, rate=s.dependent_growth.rm * (1 - s.q2 / s.target.Q2) * s.target.AI),
                 ],
@@ -387,7 +387,7 @@ class ProstateCellQuotaSystem(BaseSystem):
             Interaction(
                 'dependent_uptake',
                 roles={'target': 'tumour'},
-                params={'vm': self.vm, 'qm': self.qm, 'v50': self.v50},
+                constants={'vm': self.vm, 'qm': self.qm, 'v50': self.v50},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.Q1,
@@ -405,7 +405,7 @@ class ProstateCellQuotaSystem(BaseSystem):
             Interaction(
                 'degradation',
                 roles={'target': 'tumour'},
-                params={'d3': self.d3},
+                constants={'d3': self.d3},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.Q1, rate=-s.d3 * s.target.Q1),
                     DynamicLaw(target=s.target.Q2, rate=-s.d3 * s.target.Q2),
@@ -439,13 +439,13 @@ class ProstateCellQuotaSystem(BaseSystem):
             Interaction(
                 'psa_leak',
                 roles={'target': 'tumour'},
-                params={'r0': self.r0},
+                constants={'r0': self.r0},
                 laws=lambda s: [DynamicLaw(target=s.target.P, rate=s.r0 * (s.target.AD + s.target.AI))],
             ),
             Interaction(
                 'psa_production',
                 roles={'target': 'tumour'},
-                params={'r1': self.r1, 'rho1': self.rho1, 'theta': self.theta, 'r2': self.r2, 'rho2': self.rho2},
+                constants={'r1': self.r1, 'rho1': self.rho1, 'theta': self.theta, 'r2': self.r2, 'rho2': self.rho2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.P,
@@ -463,7 +463,13 @@ class ProstateCellQuotaSystem(BaseSystem):
             Interaction(
                 'androgen',
                 roles={'target': 'tumour'},
-                params={'Umin': self.Umin, 'period': self.period, 'width': self.width, 'du1': self.du1, 'U0': self.U0},
+                constants={
+                    'Umin': self.Umin,
+                    'period': self.period,
+                    'width': self.width,
+                    'du1': self.du1,
+                    'U0': self.U0,
+                },
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.U,

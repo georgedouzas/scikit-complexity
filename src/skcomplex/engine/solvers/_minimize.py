@@ -157,7 +157,7 @@ class MinimizeSolver(Solver):
     def _prepare(self, context: Problem | None) -> None:
         """Prepare the solver for a problem and minimise its objective."""
         super()._prepare(context)
-        self.initial_state_ = self._get_minimum(self.problem_.initial_state, self.problem_.initial_parameters)
+        self.initial_state_ = self._get_minimum(self.problem_.initial_state, self.problem_.initial_constants)
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Return the state unchanged.
@@ -172,7 +172,7 @@ class MinimizeSolver(Solver):
                 The current state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.

@@ -291,7 +291,7 @@ class DebtrankSystem(BaseSystem):
         return lent / lent.sum()
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         if self.liabilities is None or self.capital is None:
             matrix, capitals = self._get_random_exposures(
                 self.n_banks,

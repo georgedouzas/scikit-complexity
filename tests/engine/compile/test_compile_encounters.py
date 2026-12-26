@@ -161,7 +161,7 @@ def test_encounter_rates_follow_gain_and_loss():
     f = _profile()
     table = _exchange_table(CLASSES)
     expected = np.einsum('hki,h,k->i', table, f, f) - f * f.sum()
-    np.testing.assert_allclose(problem.drift(0.0, problem.initial_state, problem.initial_parameters), expected)
+    np.testing.assert_allclose(problem.drift(0.0, problem.initial_state, problem.initial_constants), expected)
     assert problem.jacobian is None
     assert problem.encounters[0].kind == 'transition'
 
@@ -188,25 +188,25 @@ def test_numba_backend_fuses_the_gain():
     numpy_problem = PassCompiler(backend=NumpyBackend()).prepare(_wealth_system()).apply().problem_
     numba_problem = PassCompiler(backend=NumbaBackend()).prepare(_wealth_system()).apply().problem_
     assert numba_problem.encounters[0].fused
-    x, p = numpy_problem.initial_state, numpy_problem.initial_parameters
+    x, p = numpy_problem.initial_state, numpy_problem.initial_constants
     np.testing.assert_allclose(numba_problem.drift(0.0, x, p), numpy_problem.drift(0.0, x, p), rtol=1e-12)
 
 
-def test_encounter_rate_reads_its_parameter():
-    """Test that a parameter in the encounter rate scales the rates at its current value."""
+def test_encounter_rate_reads_its_constant():
+    """Test that a constant in the encounter rate scales the rates at its current value."""
     problem = PassCompiler(backend=NumpyBackend()).prepare(_wealth_system()).apply().problem_
-    x, p = problem.initial_state, problem.initial_parameters.copy()
+    x, p = problem.initial_state, problem.initial_constants.copy()
     base = problem.drift(0.0, x, p)
-    p[problem.parameters.get_entry('exchange.eta').start] = 3.0
+    p[problem.constants.get_entry('exchange.eta').start] = 3.0
     np.testing.assert_allclose(problem.drift(0.0, x, p), 3 * base)
 
 
 @pytest.mark.slow
-def test_parameter_in_transition_table_is_evaluated():
-    """Test that a transition table written with a parameter takes the parameter's value."""
+def test_constant_in_transition_table_is_evaluated():
+    """Test that a transition table written with a constant takes the constant's value."""
 
     class BiasedInteraction(Interaction):
-        """Encounter whose transition probability is a parameter."""
+        """Encounter whose transition probability is a constant."""
 
         def __init__(
             self,
@@ -241,7 +241,7 @@ def test_parameter_in_transition_table_is_evaluated():
         space=space,
     )
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
-    rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     f = _profile()
     expected = np.zeros(CLASSES)
     for candidate in range(CLASSES - 1):
@@ -262,7 +262,7 @@ def test_proliferation_and_destruction_change_the_density():
         space=space,
     )
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
-    x, p = problem.initial_state, problem.initial_parameters
+    x, p = problem.initial_state, problem.initial_constants
     rates = problem.drift(0.0, x, p)
     cells = problem.states.get_entry('cells.x')
     signal_total = 0.1 * CLASSES

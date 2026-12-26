@@ -78,7 +78,7 @@ def _rate(label, target, state, rate, source=None):
 def _rates(system, backend, name):
     """Return the rates of a dotted state of a system at its initial state."""
     problem = PassCompiler(backend=backend()).prepare(system).apply().problem_
-    rates = np.asarray(problem.drift(0.0, problem.initial_state, problem.initial_parameters))
+    rates = np.asarray(problem.drift(0.0, problem.initial_state, problem.initial_constants))
     entry = next(item for item in problem.states.entries if item.name == name)
     return rates[entry.start : entry.start + entry.size]
 
@@ -201,7 +201,7 @@ def test_codifferential_reads_the_spacings_of_a_lattice(backend):
 
 @pytest.mark.parametrize('backend', BACKENDS)
 def test_codifferential_reads_the_weights_of_the_groups_of_a_network(backend):
-    """Test the Hodge star of a network complex from the parameter `weight` of its edge group."""
+    """Test the Hodge star of a network complex from the constant `weight` of its edge group."""
     graph = nx.cycle_graph(4)
     space = CellComplexSpace(NetworkSpace(graph), faces=[(0, 1, 2, 3)]).prepare()
     weights = np.array([1.0, 2.0, 3.0, 4.0])

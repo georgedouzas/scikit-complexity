@@ -1,4 +1,4 @@
-"""Sample plausible parameter sets of a system and match them to observed values."""
+"""Sample plausible constant sets of a system and match them to observed values."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -30,7 +30,7 @@ MIN_PLAUSIBLE = 10
 class VirtualPopulationResult:
     """A result of `virtual_population`, the plausible rows and those selected.
 
-    It holds the sampled parameter rows whose runs look plausible, with their scores, the share of samples that passed,
+    It holds the sampled constant rows whose runs look plausible, with their scores, the share of samples that passed,
     and the rows selected to match observed values with their chance of selection. It holds virtual patients of a trial,
     plausible economies, and plausible ecosystems.
 
@@ -38,7 +38,7 @@ class VirtualPopulationResult:
 
     Args:
         plausible:
-            The plausible rows, with one column per parameter and per scorer.
+            The plausible rows, with one column per constant and per scorer.
 
         acceptance:
             The share of the sampled rows that are plausible.
@@ -123,9 +123,9 @@ def virtual_population(
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> VirtualPopulationResult:
-    """Return plausible parameter sets of a system, and those matching observed values.
+    """Return plausible constant sets of a system, and those matching observed values.
 
-    It draws `n` rows of parameters from the priors that `bounds` give, runs the system once per row with `sweep`, and
+    It draws `n` rows of constants from the priors that `bounds` give, runs the system once per row with `sweep`, and
     keeps the rows whose scores all lie in their `constraints` ranges. With `target`, the observed values of one
     score, it picks among them with the chance of Allen et al. (2016), so the picked scores follow the observed
     spread. It samples virtual patients whose tumours look like those of a trial, economies whose growth lies in
@@ -135,10 +135,10 @@ def virtual_population(
 
     Args:
         system:
-            The system, whose clones take the parameters through `set_params`, or a factory of systems.
+            The system, whose clones take the params through `set_params`, or a factory of systems.
 
         bounds:
-            A mapping from model parameter or dotted path to its `(low, high)` bounds or its SciPy prior.
+            A mapping from model constant or dotted path to its `(low, high)` bounds or its SciPy prior.
 
         scoring:
             The scorers of every run by name, as `sweep` takes them: paths of states or observables, whose last values
@@ -174,7 +174,7 @@ def virtual_population(
 
     Returns:
         result:
-            The plausible rows, with one column per parameter and per scorer, the acceptance rate, and the selected rows
+            The plausible rows, with one column per constant and per scorer, the acceptance rate, and the selected rows
             and their probabilities of inclusion.
 
     Raises:
@@ -187,7 +187,7 @@ def virtual_population(
 
     See Also:
         sweep: Runs a system over rows of values.
-        calibrate: Fits the parameters of a system to data.
+        calibrate: Fits the constants of a system to data.
 
     Examples:
         >>> from skcomplex.experiments import virtual_population
@@ -195,7 +195,7 @@ def virtual_population(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> scoring, run = {'size': 'population.x'}, {'n': 20, 'horizon': 5.0, 'random_state': 0}

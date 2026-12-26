@@ -266,7 +266,7 @@ class BilateralBarterInteraction(MatchingInteraction[SystemView]):
             super()._settle(match, system)
             return
         if BarterTraderElement.is_partner(first, second):
-            traded = self._barter(first, second, int(system.get_parameter('units')))
+            traded = self._barter(first, second, int(system.get_constant('units')))
             system.storage['trades'] = self._get_trades(system) + traded
         super()._settle(match, system)
 
@@ -480,7 +480,7 @@ class WilhiteTradeNetworksSystem(BaseSystem):
             trader.mrs = trader.good2 / trader.good1
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         graph = self._trade_network(self.topology, self.n_agents, self.n_groups, self.shortcuts, rng)
         goods = rng.integers(1, int(self.endowment) + 1, size=(2, self.n_agents)).astype(float)

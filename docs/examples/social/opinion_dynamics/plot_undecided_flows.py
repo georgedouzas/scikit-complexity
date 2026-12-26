@@ -232,7 +232,7 @@ class UndecidedFlowsSystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         population = UndecidedFlowsElement(
             'population',
             undecided=self.n_agents,
@@ -240,7 +240,7 @@ class UndecidedFlowsSystem(BaseSystem):
         flows = Interaction(
             'flows',
             roles={'target': 'population'},
-            params={'omega': self.omega, 'gamma': self.gamma, 'eta': self.eta, 'drive': 1.0 if self.driven else 0.0},
+            constants={'omega': self.omega, 'gamma': self.gamma, 'eta': self.eta, 'drive': 1.0 if self.driven else 0.0},
             laws=self._get_flows,
         )
         return System(self.label, elements=[population], interactions=[flows])

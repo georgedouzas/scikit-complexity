@@ -137,7 +137,7 @@ class SoftRepulsionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -196,7 +196,7 @@ class TargetSpeedInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -248,7 +248,7 @@ class VelocityFlockingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -267,7 +267,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
     force `mu (v0 - |v|) v / |v|` towards the target speed `v0` of their population. They also feel the flocking force
     `alpha V / |V|`, with `V` the sum of the velocities of the agents of both populations within the flocking radius,
     itself excluded, and a random force of amplitude `eta`. The first `n_active` agents form the first population, of
-    the parameters `alpha`, `v0`, `mu`, and `eta`, and the others the second, of the parameters `passive_alpha`,
+    the constants `alpha`, `v0`, `mu`, and `eta`, and the others the second, of the constants `passive_alpha`,
     `passive_v0`, `passive_mu`, and `passive_eta`. The defaults of the second population are those of the passive
     agents of section 10.4, which neither move by themselves nor flock nor feel noise. Section 10.5 gives them their own
     motion instead: the first population is the calm crowd, `(alpha, v0, eta) = (1, 0.02, 0.1)`, and the second the
@@ -277,7 +277,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
     those of figure 10.7 at the compactness `C = pi N r_0^2 / size^2 = 0.672`. The values `exponent=2.5`,
     `epsilon=100`, `mu=0.05`, `radius=1`, `flocking_radius=4`, and `v0=1` are those of Silverberg et al. (2013). The
     system has the group `agents` that holds the first population first, the positions `agents.x`, the velocities
-    `agents.x'`, the parameters per agent `propulsion.mu`, `propulsion.v0`, `propulsion.eta`, and `flocking.alpha`, and
+    `agents.x'`, the constants per agent `propulsion.mu`, `propulsion.v0`, `propulsion.eta`, and `flocking.alpha`, and
     the observables `velocity_x`, `velocity_y`, `mean_speed`, and `polarization` of the first population and
     `active_distance` and `passive_distance` of each.
 
@@ -516,7 +516,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
         ]
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
@@ -713,7 +713,7 @@ plt.show()
 # ------
 # The system works as every system of the library must. The propulsion brings every agent to its own target speed and
 # gives it its own noise, and the flocking gives it its own strength, on both backends. The defaults keep the saved
-# trajectory, a second population of the parameters of the first flocks with it, panicked agents move faster, and a
+# trajectory, a second population of the constants of the first flocks with it, panicked agents move faster, and a
 # crowd of the second population alone runs. With flocking on the active agents gather and with it off they do not,
 # passive agents stay near rest and slow at the rate of the propulsion, active ones reach their speed, follow the
 # velocities of both kinds, and feel the repulsion of the book, the populations are ordered, the noise has the

@@ -1,6 +1,6 @@
 ## Why
 
-Artificial-life research has turned from running one system to searching the space of its parameters for behaviour
+Artificial-life research has turned from running one system to searching the space of its constants for behaviour
 that is diverse, novel, or open-ended. Curiosity-driven goal exploration finds moving, self-maintaining creatures in
 Lenia (2402.10236). Searches over Lenia, Boids, particle life, and Life-like automata, scored in the embedding of a
 pretrained model, find target behaviours, open-ended runs, and atlases of diverse runs (2412.17799). Hughes et al.
@@ -10,14 +10,14 @@ space of behaviours, and no measure of novelty or learnability of a run.
 
 ## What Changes
 
-- New experiment `diversity_search(system, parameters, *, descriptors, objective, method, method_params, ...)` in
-  `skcomplex.experiments`, a function that clones the system, sets the parameters of each row, prepares, and
-  simulates with `simulate(horizon)`, as `sweep` does. It searches the bounds of the parameters for runs whose
+- New experiment `diversity_search(system, params, *, descriptors, objective, method, method_params, ...)` in
+  `skcomplex.experiments`, a function that clones the system, sets the constants of each row, prepares, and
+  simulates with `simulate(horizon)`, as `sweep` does. It searches the bounds of the constants for runs whose
   descriptors, scorers of a trajectory as in the `scoring` of `sweep`, each with its range, cover a space of
   behaviours. The methods are `'map-elites'`, `'cma-me'`, and `'novelty'` on pyribs, and
   `'goal-exploration'`, the intrinsically motivated goal exploration of 2402.10236. The settings of
   each method, such as the cells of the grid or the novelty threshold, are in `method_params`. It returns a frozen
-  `DiversitySearchResult` with the archive of parameters, descriptors, and objectives, the coverage, the
+  `DiversitySearchResult` with the archive of constants, descriptors, and objectives, the coverage, the
   quality-diversity score, the nearest-neighbour diversity of ASAL, and the history over iterations.
 - New analysis `open_endedness(source, *, kind, kind_params, embedding, ...)` in `skcomplex.analysis`, which
   returns a frozen `OpenEndednessResult`. The kind `'historical-novelty'` gives the novelty of every frame against its
@@ -26,7 +26,7 @@ space of behaviours, and no measure of novelty or learnability of a run.
   novelty and learnability tests of 2406.04268, and the verdict.
 - The keyword `embedding` of `open_endedness` takes any function from a frame to a vector, so a pretrained vision model
   can be plugged in by the user.
-- The searched parameters may be the weights of a learned function or of a policy of `add-learning-foundation`, so
+- The searched constants may be the weights of a learned function or of a policy of `add-learning-foundation`, so
   diversity search over policies is neuroevolution with archives. The observer of `open_endedness` is any estimator with
   `fit` and `score_samples`, used inside the analysis.
 - New system `ParticleLifeSystem` in `computer_science/automata`, particles of several species that attract or repel
@@ -41,7 +41,7 @@ None.
 
 ### Modified Capabilities
 
-- `experiments`: a diversity search over the parameters of a system.
+- `experiments`: a diversity search over the constants of a system.
 - `complexity-measures`: the open-endedness of a run by historical novelty and by an observer.
 - `model-gallery`: the particle life system.
 

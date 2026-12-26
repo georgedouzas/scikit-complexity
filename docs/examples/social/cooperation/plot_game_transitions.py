@@ -408,7 +408,7 @@ class GameTransitionsSystem(BaseSystem):
         self.share = share
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         graph = nx.random_regular_graph(self.degree, self.n_players, seed=int(rng.integers(2**31)))
         players = DonorElement(

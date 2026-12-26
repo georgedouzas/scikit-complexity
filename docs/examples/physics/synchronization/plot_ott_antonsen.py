@@ -31,7 +31,7 @@ class OttAntonsenSystem(BaseSystem):
     The oscillators are infinitely many.
 
     For natural frequencies with a Lorentzian distribution of center `omega` and half width `Delta`, the complex order
-    parameter `z = x + i y` follows exactly `z' = (i omega - Delta) z + (K / 2)(1 - |z|²) z`, a Stuart-Landau oscillator
+    constant `z = x + i y` follows exactly `z' = (i omega - Delta) z + (K / 2)(1 - |z|²) z`, a Stuart-Landau oscillator
     with the growth rate `K / 2 - Delta` and the saturation `K / 2`. Its modulus settles at `sqrt(1 - 2 Delta / K)`
     above the critical coupling `K_c = 2 Delta`, and at 0 below it. The system has the real part `field.x` and the
     imaginary part `field.y` of the order parameter.

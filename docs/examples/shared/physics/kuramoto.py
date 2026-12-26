@@ -112,7 +112,7 @@ class KuramotoCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         get_sum = self._get_group_sum if self.neighborhood is None else self._get_neighbour_sum

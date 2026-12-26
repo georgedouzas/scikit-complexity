@@ -28,7 +28,7 @@ def exterior_derivative(expression: object) -> Expression:
 
     Args:
         expression:
-            An expression of the states and parameters of a group on the cells of a cell complex.
+            An expression of the states and constants of a group on the cells of a cell complex.
 
     Returns:
         derivative:
@@ -61,7 +61,7 @@ def codifferential(expression: object) -> Expression:
 
     Args:
         expression:
-            An expression of the states and parameters of a group on the edges or faces of a cell complex.
+            An expression of the states and constants of a group on the edges or faces of a cell complex.
 
     Returns:
         codifferential:
@@ -85,15 +85,15 @@ def hodge_star(expression: object) -> Expression:
 
     It multiplies the value of every cell by a factor of that cell, such as `hodge_star(flow)` for the currents that the
     voltages of the edges drive. On a lattice the factor is the size of the dual cell over the size of the cell, from
-    the spacings. On a network it is the parameter `weight` of the elements of the group on those cells, as the system
-    holds it when it compiles, or 1 for a group without that parameter. It gives the conductance of the wires of a
+    the spacings. On a network it is the constant `weight` of the elements of the group on those cells, as the system
+    holds it when it compiles, or 1 for a group without that constant. It gives the conductance of the wires of a
     circuit, the capacity of the pipes of a network, and the areas of the cells of a mesh.
 
     Read more in the user guide, under Laws.
 
     Args:
         expression:
-            An expression of the states and parameters of a group on the cells of a cell complex.
+            An expression of the states and constants of a group on the cells of a cell complex.
 
     Returns:
         star:

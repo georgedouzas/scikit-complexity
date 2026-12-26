@@ -49,7 +49,7 @@ STANDARDIZED_AGENTS_SOLVER = MesaSolver(
 class ComplexAgentView(AgentViewProtocol, Protocol):
     """View of an agent of the standardization system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     configuration: float
@@ -165,8 +165,8 @@ class StandardizationInteraction(ChoiceInteraction):
         spin, new = float(StandardizationInteraction._get_spins(np.array(agent.configuration))), float(
             StandardizationInteraction._get_spins(np.array(option)),
         )
-        standardizing = system.get_parameter('K') * abs(new) * (up + down - abs(spin))
-        ordering = system.get_parameter('J') * new * (up - down - spin)
+        standardizing = system.get_constant('K') * abs(new) * (up + down - abs(spin))
+        ordering = system.get_constant('J') * new * (up - down - spin)
         return (standardizing + ordering) / sum(counts.values())
 
     @staticmethod
@@ -311,7 +311,7 @@ class StandardizedAgentsSystem(BaseSystem):
         agent.spin = float(StandardizationInteraction._get_spins(np.array(agent.configuration)))
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         marked = rng.random(self.n_agents) < self.standardized
         configurations = np.where(
@@ -867,10 +867,10 @@ def test_choice_sequential_schedule_reads_the_choices_of_the_members_before() ->
 
 def _near_goal(agent: object, system: SystemView, option: float) -> float:
     """Return a utility that falls with the distance of the option from the goal of the choice."""
-    return -abs(option - system.get_parameter('goal'))
+    return -abs(option - system.get_constant('goal'))
 
 
-def test_choice_interaction_utility_reads_the_parameters_of_the_interaction() -> None:
+def test_choice_interaction_utility_reads_the_constants_of_the_interaction() -> None:
     """Test that agents under the best rule take the goal the choice holds, after `set_params` too."""
     choice = ChoiceInteraction(
         'choice',
@@ -880,7 +880,7 @@ def test_choice_interaction_utility_reads_the_parameters_of_the_interaction() ->
         utility=_near_goal,
         rule='best',
         schedule='synchronous',
-        params={'goal': 1.0},
+        constants={'goal': 1.0},
     )
     assert _run_choice(choice, np.zeros(5), 1).get_agents('members', 1).values['option'].tolist() == [1.0] * 5
     choice.set_params(goal=2.0)
@@ -905,4 +905,4 @@ test_check_rejects_invalid_arguments_of_choice()
 test_choice_best_rule_takes_the_first_of_tied_options_by_the_first_ties()
 test_choice_best_rule_draws_tied_options_uniformly_by_the_random_ties()
 test_choice_sequential_schedule_reads_the_choices_of_the_members_before()
-test_choice_interaction_utility_reads_the_parameters_of_the_interaction()
+test_choice_interaction_utility_reads_the_constants_of_the_interaction()

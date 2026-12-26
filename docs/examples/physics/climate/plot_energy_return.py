@@ -36,7 +36,7 @@ from skcomplex.types import Observable, Quantity
 
 
 def _get_gross_energy(sector: SimpleNamespace, params: SimpleNamespace) -> Expression:
-    """Return the gross energy extracted per year, from the stocks of the sector and the parameters of the flows."""
+    """Return the gross energy extracted per year, from the stocks of the sector and the constants of the flows."""
     return sector.capacity * sector.reserve / params.reserve_size
 
 
@@ -77,7 +77,7 @@ class EnergySectorElement(Element):
     extraction work, the gross energy divided by the energy return on investment
     `1 + (initial_eroi - 1) (reserve / reserve_size)^decline`, and the rest is the net energy society receives. A share
     `reinvestment` of the net energy builds capacity, which depreciates over `lifetime`, and the population grows at
-    the rate `birth_rate - death_rate`. The flows of `EnergyReturnSystem` hold these parameters.
+    the rate `birth_rate - death_rate`. The flows of `EnergyReturnSystem` hold these constants.
 
     Args:
         label:
@@ -125,7 +125,7 @@ class EnergyReturnSystem(BaseSystem):
     the energy it receives. Energy is conserved, every unit leaving the reserve is either cost or net energy, so the
     gross energy rises exponentially and peaks, the net energy peaks before it, and the net energy per person peaks
     earlier still. The structure follows Mobus (2022, Section 9.6) and its figures of peak net energy, with illustrative
-    parameters in energy units, persons, and years. The system has the reserve `energy.reserve`, the capacity
+    constants in energy units, persons, and years. The system has the reserve `energy.reserve`, the capacity
     `energy.capacity`, the population `energy.population`, and the flows `energy.energy_cost`, `energy.net_energy`,
     `energy.births`, and `energy.deaths` per year, over years. The observables of the system are `energy.eroi`,
     `energy.gross_energy`, `energy.extraction_cost`, and `energy.net_per_capita`.
@@ -248,7 +248,7 @@ class EnergyReturnSystem(BaseSystem):
         self.death_rate = death_rate
 
     def _check(self) -> None:
-        """Raise an error for a parameter outside its range.
+        """Raise an error for a constant outside its range.
 
         Raises:
             ValidationError:
@@ -278,7 +278,7 @@ class EnergyReturnSystem(BaseSystem):
 
         Args:
             s:
-                The namespace of the flows, with the energy sector `s.target` and the parameters of the flows.
+                The namespace of the flows, with the energy sector `s.target` and the constants of the flows.
 
         Returns:
             laws:
@@ -310,7 +310,7 @@ class EnergyReturnSystem(BaseSystem):
         flows = Interaction(
             'flows',
             roles={'target': 'energy'},
-            params=params,
+            constants=params,
             laws=EnergyReturnSystem._get_sector_laws,
         )
         return System(self.label, elements=[sector], interactions=[flows])
@@ -370,7 +370,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the net energy per person peaks before the net energy,
-# which peaks before the gross energy, and the rates are parameters of the flows.
+# which peaks before the gross energy, and the rates are constants of the flows.
 
 
 def _horizon(until, dt):

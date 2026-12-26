@@ -101,7 +101,7 @@ class NodeCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the nodes, the links, the time `t`, and the parameters.
+                The namespace of the nodes, the links, the time `t`, and the constants.
         """
         super()._prepare(context)
         nodes, links = context.nodes, context.links
@@ -163,7 +163,7 @@ class LinkCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the links, the nodes, the triangles, the time `t`, and the parameters.
+                The namespace of the links, the nodes, the triangles, the time `t`, and the constants.
         """
         super()._prepare(context)
         links, nodes = context.links, context.nodes
@@ -195,7 +195,7 @@ class TopologicalKuramotoSystem(BaseSystem):
     The Nodes-Links-Triangles system, `model='NLT'`, Eq. 8 of the review, scales the coupling of the link phases through
     the nodes by `R_nodes R_up` and through the triangles by `R_links`, where `R_up` is the order parameter of the
     projection of the link phases on the triangles. Every projection then couples to another, so all three order
-    parameters jump together at one explosive transition, while in the Nodes-Links system `R_up` moves on its own. The
+    constants jump together at one explosive transition, while in the Nodes-Links system `R_up` moves on its own. The
     system has a group `triangles` of unit weights on the faces for the Nodes-Links-Triangles system, which only gives
     the order parameter of the projection on the triangles. The rotations `node_rotation` and `link_rotation` hold
     the natural frequencies.
@@ -347,7 +347,7 @@ class TopologicalKuramotoSystem(BaseSystem):
         ]
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
@@ -471,11 +471,11 @@ assert _final_order(8.0) - _final_order(0.0) >= 0.3
 built = TopologicalKuramotoSystem(n_nodes=8, density=0.8, coupling=1.5).prepare().system_
 problem = built._problem
 state = problem.initial_state
-rates = problem.drift(0.0, state, problem.initial_parameters)
+rates = problem.drift(0.0, state, problem.initial_constants)
 edges, faces = built.elements[0].space.incidences_[:2]
 theta, phi = state[:8], state[8:]
-omega_nodes = problem.parameters.read(problem.initial_parameters, 'node_rotation.omega')
-omega_links = problem.parameters.read(problem.initial_parameters, 'link_rotation.omega')
+omega_nodes = problem.constants.read(problem.initial_constants, 'node_rotation.omega')
+omega_links = problem.constants.read(problem.initial_constants, 'link_rotation.omega')
 down_order = np.abs(np.exp(-1j * (edges.T @ phi)).mean())
 node_order = np.abs(np.exp(1j * theta).mean())
 expected_nodes = omega_nodes - 1.5 * down_order * (edges.T @ np.sin(edges @ theta))
@@ -485,10 +485,10 @@ assert np.allclose(rates[8:], np.ravel(expected_links))
 built = TopologicalKuramotoSystem(n_nodes=8, density=0.8, coupling=1.5, model='NLT').prepare().system_
 problem = built._problem
 state = problem.initial_state
-rates = problem.drift(0.0, state, problem.initial_parameters)
+rates = problem.drift(0.0, state, problem.initial_constants)
 edges, faces = built.elements[0].space.incidences_[:2]
 theta, phi = state[:8], state[8:]
-omega_links = problem.parameters.read(problem.initial_parameters, 'link_rotation.omega')
+omega_links = problem.constants.read(problem.initial_constants, 'link_rotation.omega')
 down_order = np.abs(np.exp(1j * (edges.T @ phi)).mean())
 up_order = np.abs(np.exp(1j * (faces @ phi)).mean())
 node_order = np.abs(np.exp(1j * theta).mean())

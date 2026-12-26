@@ -10,7 +10,7 @@ several policies as the agents of a PettingZoo environment. `PrisonersDilemmaTou
 symbolic update laws without a `schedule` and one rule of the whole system, `DynamicLaw(target=s, update=rule)`, with
 one. `PayoffLearningInteraction` of `shared/economics/learning` follows the same pattern.
 
-Every part follows the current API. Interactions own the parameters of the relation and set their laws in `laws_` from
+Every part follows the current API. Interactions own the constants of the relation and set their laws in `laws_` from
 `_prepare`. Laws are a `DynamicLaw` or a `StaticLaw`, and the engine keys only on the kinds of their fields. A system is
 prepared once and simulated many times, and experiments are functions.
 
@@ -99,7 +99,7 @@ whole system, `DynamicLaw(target=s, update=rule)`, that walks the agents in that
   the action, the gradient bandit of Sutton and Barto (2.8). The engine sees an update law and needs no support of its
   own for the policy.
 - A value that some law changes is a state, and states belong to elements. Online weights therefore cannot stay a
-  parameter of the interaction. The design proposes that an online policy keeps its weights, and the weights of its
+  constant of the interaction. The design proposes that an online policy keeps its weights, and the weights of its
   critic, as values of the element its role `target` binds, under names the policy gives, so the trajectory records
   them at every frame and the run is the learning. This placement needs the user's decision, see Open Questions.
 - A policy bound to a group updates its shared weights from the mean of the members' steps, the collective
@@ -154,7 +154,7 @@ whole system, `DynamicLaw(target=s, update=rule)`, that walks the agents in that
 ## Open Questions
 
 - Where do the weights of an online policy live? They change during a run, so by the current API they are states, and
-  states belong to elements, while the weights of an offline policy are parameters of the interaction. The design
+  states belong to elements, while the weights of an offline policy are constants of the interaction. The design
   proposes values of the element the policy's role binds. The alternative is a core rule that lets an interaction hold
   states, which the current API does not have.
 - Should LOLA be a method of `train_policy` in a later change? It needs gradients through the update of the opponent,

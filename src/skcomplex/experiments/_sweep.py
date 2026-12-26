@@ -1,4 +1,4 @@
-"""Run a system over values of its parameters and initial states."""
+"""Run a system over values of its params and initial states."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -20,7 +20,7 @@ from .types import Bounds, Scoring, SystemSource
 @carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def sweep(
     system: SystemSource,
-    parameters: Bounds | Sequence[Mapping[str, object]],
+    params: Bounds | Sequence[Mapping[str, object]],
     *,
     design: str = 'grid',
     n: int = 64,
@@ -45,10 +45,10 @@ def sweep(
 
     Args:
         system:
-            The system, whose clones take parameters through `set_params`, or a factory of systems, such as a
+            The system, whose clones take params through `set_params`, or a factory of systems, such as a
             system class, which takes them as keyword arguments.
 
-        parameters:
+        params:
             What the design reads by name, or the rows to run.
 
         design:
@@ -78,7 +78,7 @@ def sweep(
 
         random_state:
             The seed or the generator of the design and of the seeds of the replicates. Every row of a replicate runs
-            with its seed, which becomes the parameter `random_state` of a system that takes one, so the rows differ
+            with its seed, which becomes the param `random_state` of a system that takes one, so the rows differ
             only through their values.
 
         executor:
@@ -96,8 +96,8 @@ def sweep(
 
     Raises:
         ValidationError:
-            The design is unknown, the values do not fit it, a name is no parameter of the system and no state or
-            parameter of a component, or a setting is not valid.
+            The design is unknown, the values do not fit it, a name is no param of the system and no state or
+            constant of a component, or a setting is not valid.
 
         ExperimentError:
             The system is a name, or the worker processes stop before finishing.
@@ -112,7 +112,7 @@ def sweep(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> result = sweep(system, {'growth__r': [0.5, 1.0]}, horizon=5, scoring={'size': 'population.x'})
@@ -121,7 +121,7 @@ def sweep(
     """
     with set_verbosity(verbose):
         _check_experiment(sweep, system)
-        rows = _get_rows(parameters, design, n, random_state)
+        rows = _get_rows(params, design, n, random_state)
         return _run_experiment(
             system,
             rows,

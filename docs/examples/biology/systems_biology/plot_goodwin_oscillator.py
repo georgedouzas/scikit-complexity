@@ -193,7 +193,7 @@ class GoodwinOscillatorSystem(BaseSystem):
         synthesis = Interaction(
             'synthesis',
             roles={label: label for label in labels},
-            params={'k': self.k},
+            constants={'k': self.k},
             laws=lambda s: [
                 DynamicLaw(target=vars(s)[target].x, rate=s.k * vars(s)[source].x)
                 for source, target in itertools.pairwise(labels)
@@ -202,7 +202,7 @@ class GoodwinOscillatorSystem(BaseSystem):
         degradation = Interaction(
             'degradation',
             roles={label: label for label in labels},
-            params={'b': self.b},
+            constants={'b': self.b},
             laws=lambda s: [DynamicLaw(target=vars(s)[label].x, rate=-s.b * vars(s)[label].x) for label in labels],
         )
         return System(self.label, elements=stages, interactions=[repression, synthesis, degradation])

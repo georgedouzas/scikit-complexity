@@ -57,13 +57,13 @@ def test_iteration_applies_one_step_per_unit_time():
     system = System(
         elements=[Element('m', values={'price': 1.0})],
         interactions=[
-            Interaction('c', roles={'target': 'm'}, params={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
+            Interaction('c', roles={'target': 'm'}, constants={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
         ],
     )
     problem = system.prepare()._problem
     stepper = IterationSolver()
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    assert stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_.tolist() == [2.5]
+    assert stepper.apply(Step(0.0, problem.initial_state, problem.initial_constants, 2.0)).state_.tolist() == [2.5]
 
 
 def _runs(activity):
@@ -123,6 +123,6 @@ def test_iteration_settings_of_an_unknown_label_are_an_issue() -> None:
 
 
 def test_iteration_settings_must_be_keyed_by_label() -> None:
-    """Test that settings that are no dict keyed by label raise an error naming the parameter."""
+    """Test that settings that are no dict keyed by label raise an error naming the param."""
     with pytest.raises(ValidationError, match='schedules of IterationSolver'):
         _get_settings_system(_get_total, {'x': [1.0]}, IterationSolver(schedules=['total']), size=1).prepare()

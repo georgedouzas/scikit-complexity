@@ -1,8 +1,8 @@
 # Learning by gradient steps
 
-This page fits the parameters of a system to data by gradient descent, as a neural network is trained. A system that
+This page fits the constants of a system to data by gradient descent, as a neural network is trained. A system that
 learns is a dynamical system in two times. The inner time steps a system through its inputs. The outer time steps
-through training, in epochs, and its states are the trained parameters of the inner system. Its law is a gradient step
+through training, in epochs, and its states are the trained constants of the inner system. Its law is a gradient step
 on a loss of the runs of the inner system.
 
 ## Training a system
@@ -53,7 +53,7 @@ The trained rate is 0.8, the rate of the data, and the loss of the last epoch is
 The training is a setting of the outer system, its solver, and no component of its own.
 
 - The inner system is a nested system, such as `decay` above, which the solver names by its path in `system`.
-- The solver names the trained parameters by their paths in `trained`, such as `unit.a`, and no mark goes on the
+- The solver names the trained constants by their paths in `trained`, such as `unit.a`, and no mark goes on the
   value.
 - Each system keeps the time its laws imply. The inner map steps through its inputs, and the outer system steps once
   per epoch, so the horizon of `simulate` counts epochs.
@@ -62,7 +62,7 @@ Training differs from the [gradient interaction][gradientinteraction] of the gal
 
 - The gradient interaction moves the states of its target down the gradient of a potential, in the own time of the
   system, and compiles to rate laws.
-- `GradientDescentSolver` takes optimizer steps on the trained parameters of a nested system once per epoch. It
+- `GradientDescentSolver` takes optimizer steps on the trained constants of a nested system once per epoch. It
   follows the gradient of a loss over unrolled runs of that system, computed by automatic differentiation with JAX.
 
 ## The components of training
@@ -75,21 +75,21 @@ This section describes each component of a training run and the options it takes
   laws given as Python callables reports `learning-not-differentiable`.
 - **The data.** `prepare` of the outer system takes the training data, variables over the dimensions `sample` (or
   `episode`) and `step`, and `member` for a group. A variable named `<nested system>.<path>`, such as
-  `decay.unit.observed`, drives the parameter at that path of the inner system, its inputs and targets. At inner step
-  `k`, every parameter takes its value at step `k` before the laws of the step are evaluated, as drive data set a
-  parameter, and the loss reads the states that the step gives. Every sequence starts from the initial states of the
+  `decay.unit.observed`, drives the constant at that path of the inner system, its inputs and targets. At inner step
+  `k`, every constant takes its value at step `k` before the laws of the step are evaluated, as drive data set a
+  constant, and the loss reads the states that the step gives. Every sequence starts from the initial states of the
   system. A variable over `sample` and `step` named `solver/loss` weights the steps of the loss, and one named
   `solver/<metric label>` those of a metric, where a weight of 0 masks a step out. The coordinate `step` gives the
   inner times of an ODE system, `1, 2, ...` by default. A system class that trains can supply its own data when
   `prepare` gets none, as the Elman network of the gallery does.
 - **The loss and the metrics.** `loss` and `metrics` are `Observable`s over the symbols of the inner system. The
   loss of a batch is the weighted mean of the observable over its sequences and steps. The trajectory records the
-  trained parameters under their inner paths, such as `decay/unit.a`, the mean batch loss of every epoch as
+  trained constants under their inner paths, such as `decay/unit.a`, the mean batch loss of every epoch as
   `solver/loss`, and every metric over the whole dataset as `solver/<metric>`. The same observables given
   to `simulate` with the trained system record the loss in a forward run.
 - **The optimizer.** `optimizer` is one of `OptimizerKind`, `'sgd'`, `'momentum'`, `'rmsprop'`, and `'adam'`, run by
   Optax, with its settings in `optimizer_params`. Its hyperparameters, `learning_rate`, `momentum`, `beta1`, and
-  `beta2`, the decay of `'rmsprop'`, are parameters of the learning problem named after the solver, such as
+  `beta2`, the decay of `'rmsprop'`, are constants of the learning problem named after the solver, such as
   `solver.learning_rate`. So drive data of `simulate`, such as `{'solver.learning_rate': (epochs, rates)}`, change
   them at the next frame.
   `batch_size` sets the number of sequences of a batch, shuffled by the random stream of the run, so a seed repeats a
@@ -102,7 +102,7 @@ This section describes each component of a training run and the options it takes
   by default, and keeps the state of the optimizer between frames. The inner system always compiles with
   `JaxBackend`, so a backend passed to `simulate` is ignored.
 - **Flat functions.** `heaviside`, `sign`, `floor`, and `ceil` have a zero gradient almost everywhere. So a loss that
-  reads a parameter only through them does not train it, and no error says so.
+  reads a constant only through them does not train it, and no error says so.
 - **Local rules.** Local learning rules, such as those of Hebb and Oja, change a weight from its own activity. So they
   are update or rate laws on weight states, as in the [Hopfield network][hopfield], and need no training.
 
@@ -128,9 +128,9 @@ message
 The message says that the optimizer `'lbfgs'` is not supported and lists the four that are. The fix is one of them,
 such as `optimizer='adam'`, the default.
 
-## Shaped parameters
+## Shaped constants
 
-This section gives an interaction a weight matrix whose shape follows the groups it binds. A parameter of an
+This section gives an interaction a weight matrix whose shape follows the groups it binds. A constant of an
 interaction given as an array keeps its shape, here one row per target member and one column per source member. Three
 cells, the members of an [`Element`](../core_components/elements.md#element) with `n_members=3`, relax towards the
 weighted sum of two inputs through an [`Interaction`](../core_components/interactions.md#interaction) subclass with a
@@ -172,9 +172,9 @@ trajectory.get_values('cells.x')[200].round(3).tolist(), trajectory.get_values('
 ```
 
 At time 20 the cells sit at 1.0, 1.5, and 4.0, the products of `W` with the inputs 1 and 2. At time 40, after the
-doubling, they sit at 2.0, 3.0, and 8.0. A shaped parameter behaves like any parameter.
+doubling, they sit at 2.0, 3.0, and 8.0. A shaped constant behaves like any constant.
 
-- It holds a block of the parameter vector in row-major order.
+- It holds a block of the constant vector in row-major order.
 - Trajectories read it with its shape, and drive data, such as the doubling of `W` above, or an experiment set it
   with its shape.
 - A training trains it when its solver names it in `trained`.

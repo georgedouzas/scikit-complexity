@@ -76,7 +76,7 @@ class _Reduction:
             The condition that selects the members, or `None` for all members.
 
         weights:
-            The constant weight matrix, the symbol of a shaped parameter, or `None`.
+            The constant weight matrix, the symbol of a shaped constant, or `None`.
 
         over:
             A symbol of the group to reduce over, or `None` for the group the argument reads.
@@ -311,10 +311,10 @@ class _Block:
             The layout entry of every variable by name.
 
         references:
-            The component of a state or parameter every symbol stands for.
+            The component of a state or constant every symbol stands for.
 
         per:
-            The names of the parameters with one value per entry of a variadic role.
+            The names of the constants with one value per entry of a variadic role.
 
     See Also:
         _Declarations: Holds the block of every component.
@@ -343,7 +343,7 @@ class _Block:
 class _Declarations:
     """A record of every value the components of a system declare, laid out for a run.
 
-    While it compiles, the engine lists the states and parameters of every component in the order of the vectors of the
+    While it compiles, the engine lists the states and constants of every component in the order of the vectors of the
     run, with their initial values and the symbols that stand for them, such as the size of a population at index 0 of
     the states. Later passes of the compiler read the values from it. It lays out the values of an epidemic, a reactor,
     and a market.
@@ -357,14 +357,14 @@ class _Declarations:
         states:
             The entries of the states, in the order of the state vector.
 
-        parameters:
-            The entries of the parameters, in the order of the parameter vector.
+        constants:
+            The entries of the constants, in the order of the constant vector.
 
         initial_states:
             The flat initial value of every state entry.
 
-        initial_parameters:
-            The flat initial value of every parameter entry.
+        initial_constants:
+            The flat initial value of every constant entry.
 
         blocks:
             The block of every element, group, and interaction by path.
@@ -385,9 +385,9 @@ class _Declarations:
 
     time: Expression
     states: tuple[Entry, ...] = ()
-    parameters: tuple[Entry, ...] = ()
+    constants: tuple[Entry, ...] = ()
     initial_states: tuple[Array, ...] = ()
-    initial_parameters: tuple[Array, ...] = ()
+    initial_constants: tuple[Array, ...] = ()
     blocks: Mapping[str, _Block] = field(default_factory=dict)
     processes: Mapping[str, _Block] = field(default_factory=dict)
     handles: Mapping[Expression, tuple[str, int]] = field(default_factory=dict)
@@ -395,11 +395,11 @@ class _Declarations:
 
     @property
     def ends(self) -> dict[bool, int]:
-        """Sizes of the state vector and of the parameter vector.
+        """Sizes of the state vector and of the constant vector.
 
-        The size of the state vector is under `True`, and that of the parameter vector under `False`.
+        The size of the state vector is under `True`, and that of the constant vector under `False`.
         """
-        return {True: sum(entry.size for entry in self.states), False: sum(entry.size for entry in self.parameters)}
+        return {True: sum(entry.size for entry in self.states), False: sum(entry.size for entry in self.constants)}
 
     @property
     def wieners(self) -> dict[str, _WienerProcess]:
@@ -468,11 +468,11 @@ class _Declarations:
 class _DelayedState:
     """State a law reads with a delay.
 
-    The law reads it through the hidden parameter that solvers fill from its history.
+    The law reads it through the hidden constant that solvers fill from its history.
 
     Args:
         entry:
-            The entry of the hidden parameter.
+            The entry of the hidden constant.
 
         states:
             The indices of the delayed state in the state vector.
@@ -487,7 +487,7 @@ class _DelayedState:
             The kernel scope of the law that reads the delayed state.
 
         symbol:
-            The symbol of the hidden parameter in the law.
+            The symbol of the hidden constant in the law.
 
         state:
             The symbol of the delayed state.
@@ -868,7 +868,7 @@ class Compilation:
     The constructor stores the system and its settings, and the passes fill in every other field in turn, from `nodes`,
     the components of the system in a flat list, to `problem`, the finished problem. A field that no pass has set yet is
     `None`. For a population model the compilation holds the states of its elements in `layout`, their laws in
-    `collected`, and the equations in `functions`. A pass may also add hidden states and parameters to the layout, which
+    `collected`, and the equations in `functions`. A pass may also add hidden states and constants to the layout, which
     only grows.
 
     Read more in the user guide, under Extend the library.
@@ -890,7 +890,7 @@ class Compilation:
             The paths of the observables that roles bind to and laws read only at synchronisation points.
 
         trained:
-            The dotted paths of the parameters a training trains, such as `recurrence.A`, which the compilation makes
+            The dotted paths of the constants a training trains, such as `recurrence.A`, which the compilation makes
             adaptive states.
 
     Attributes:
@@ -904,7 +904,7 @@ class Compilation:
             The partitions of the system and the issues of the law mixes that no form or solver takes.
 
         layout:
-            The states and parameters of every component, with the blocks of their symbols.
+            The states and constants of every component, with the blocks of their symbols.
 
         scopes:
             The kernel scope of every component with its block.
@@ -925,7 +925,7 @@ class Compilation:
             The laws with derivatives and lags read through companion states and equations solved.
 
         delayed:
-            The laws with delayed states read through hidden parameters and events taken out.
+            The laws with delayed states read through hidden constants and events taken out.
 
         corrected:
             The laws with the drift correction of every noise law of a convention.
@@ -934,7 +934,7 @@ class Compilation:
             The laws with member offset reads lowered to neighbour reads.
 
         drawn:
-            The laws of the owners of the compilation, masked to the rows present, with draws read from parameters.
+            The laws of the owners of the compilation, masked to the rows present, with draws read from constants.
 
         drawn_apart:
             The laws set apart of the owners of the compilation.
@@ -970,7 +970,7 @@ class Compilation:
             The compiled problem.
 
         delays:
-            The delayed states with their hidden parameters.
+            The delayed states with their hidden constants.
 
         placeholders:
             The placeholder of every delayed state read.
@@ -992,7 +992,7 @@ class Compilation:
             The stable steps of explicit field operators.
 
         volume_limits:
-            The stable steps of finite volumes, as functions of the parameters.
+            The stable steps of finite volumes, as functions of the constants.
 
         linear:
             The linear terms with constant coefficients of the rates of field states.
@@ -1038,9 +1038,9 @@ class Compilation:
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
-        >>> growth = Interaction('growth', roles={'target': 'prey'}, params={'r': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> growth = Interaction('growth', roles={'target': 'prey'}, constants={'r': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x, rate=s.r * s.target.x)])
-        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, params={'a': 0.1,
+        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
         ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
         ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
         >>> system = System(elements=[prey, predators], interactions=[growth, predation])

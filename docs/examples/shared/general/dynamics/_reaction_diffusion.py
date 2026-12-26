@@ -22,7 +22,7 @@ from skcomplex.types import Observable
 class ReactionDiffusionSystem(DynamicalSystem):
     """A dynamical system of fields on a lattice, with local kinetics and diffusion.
 
-    The states are the values of an element with one member on every site of a `LatticeSpace`, and the parameters belong
+    The states are the values of an element with one member on every site of a `LatticeSpace`, and the constants belong
     to the one `EquationInteraction` of the equations, labelled `equations`, read as `s.<name>`. The equations are the
     local kinetics of every site, and every field `u` with a diffusivity `D` gains the rate `D laplacian(u)`, which a
     split solver finds as the linear part of the rate and treats apart. A diffusivity is a number or a function of the
@@ -55,7 +55,7 @@ class ReactionDiffusionSystem(DynamicalSystem):
         spacing: float = 1.0,
         boundary: str = 'periodic',
         discretization: str = 'finite-difference',
-        parameters: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         noises: Noises | None = None,
         convention: str = 'ito',
         element: str = 'medium',
@@ -96,8 +96,8 @@ class ReactionDiffusionSystem(DynamicalSystem):
             discretization:
                 The discretization of the fields, `'finite-difference'` or `'spectral'`.
 
-            parameters:
-                The value of every model parameter by name, or `None`. The interaction of the equations holds them, as
+            constants:
+                The value of every model constant by name, or `None`. The interaction of the equations holds them, as
                 `equations__<name>`, and its functions and diffusivities read them as `s.<name>`.
 
             noises:
@@ -148,7 +148,7 @@ class ReactionDiffusionSystem(DynamicalSystem):
         super().__init__(
             states=states,
             equations=equations,
-            parameters=parameters,
+            constants=constants,
             noises=noises,
             convention=convention,
             element=element,

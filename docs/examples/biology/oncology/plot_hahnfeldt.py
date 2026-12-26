@@ -44,7 +44,7 @@ class AngiogenicTumourElement(Element):
     infusion `u` is `dose` for `width` time units every `period`, from `start` on. A `width` equal to the `period`
     is a continuous infusion.
 
-    The element holds the states and has no laws of its own. The interactions of `HahnfeldtSystem` hold the parameters.
+    The element holds the states and has no laws of its own. The interactions of `HahnfeldtSystem` hold the constants.
 
     Args:
         label:
@@ -82,7 +82,7 @@ class HahnfeldtSystem(BaseSystem):
     The tumour follows `dA/dt = -lambda1 A log(A / Vb)` and the vasculature `dVb/dt = -lambda2 Vb + xi_s A - xi_i Vb
     A^(2/3) - a Vb U`. The inhibitor follows `dU/dt = -du U + u(t)`, the differential form of the book's convolution.
     Untreated, tumour and vasculature tend to the volume `(xi_s / xi_i)^(3/2)`, about 17347 mm³, which is the initial
-    state. The inhibitor parameters are those of endostatin in Lewis lung carcinoma, and the default schedule is the
+    state. The inhibitor constants are those of endostatin in Lewis lung carcinoma, and the default schedule is the
     continuous infusion of 20 mg/kg/day of Hahnfeldt et al., under which the vasculature and then the tumour regress.
     Volumes are in mm³, time in days, and the inhibitor in mg/kg. The system has the volumes `tumour.A` and `tumour.Vb`
     and the inhibitor `tumour.U`.
@@ -231,7 +231,7 @@ class HahnfeldtSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tumour'},
-                params={'lambda1': self.lambda1},
+                constants={'lambda1': self.lambda1},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.A, rate=-s.lambda1 * s.target.A * log(s.target.A / s.target.Vb)),
                 ],
@@ -240,7 +240,7 @@ class HahnfeldtSystem(BaseSystem):
             Interaction(
                 'stimulation',
                 roles={'target': 'tumour'},
-                params={'xi_s': self.xi_s},
+                constants={'xi_s': self.xi_s},
                 laws=lambda s: [DynamicLaw(target=s.target.Vb, rate=s.xi_s * s.target.A)],
             ),
             ReactionInteraction(
@@ -248,7 +248,7 @@ class HahnfeldtSystem(BaseSystem):
                 target='tumour',
                 reactants={'Vb': 1},
                 propensity=lambda s: s.xi_i * s.target.Vb * s.target.A ** (2 / 3),
-                params={'xi_i': self.xi_i},
+                constants={'xi_i': self.xi_i},
             ),
             ReactionInteraction('pruning', target='tumour', reactants={'Vb': 1}, modifiers={'U': 1}, k=self.a),
             DosingInteraction(

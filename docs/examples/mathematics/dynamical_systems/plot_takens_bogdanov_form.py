@@ -43,10 +43,10 @@ class TakensBogdanovFormInteraction(Interaction):
             The element whose states `x` and `y` the flow moves.
 
         beta1:
-            The first unfolding parameter.
+            The first unfolding constant.
 
         beta2:
-            The second unfolding parameter.
+            The second unfolding constant.
 
         sign:
             The sign `s` of the mixed term, `-1` or `1`.
@@ -98,10 +98,10 @@ class TakensBogdanovFormSystem(BaseSystem):
             The initial velocity.
 
         beta1:
-            The first unfolding parameter.
+            The first unfolding constant.
 
         beta2:
-            The second unfolding parameter.
+            The second unfolding constant.
 
         sign:
             The sign `s` of the mixed term, `-1` or `1`.
@@ -255,7 +255,7 @@ observer.recording_.flush()
 # From Hopf to homoclinic
 # -----------------------
 # Between the Hopf bifurcation at `beta1 = 0` and the homoclinic one, found here between -0.21 and -0.215 (the
-# small-parameter estimate `-6 beta2² / 25` gives -0.24), the amplitude of the cycle
+# small-constant estimate `-6 beta2² / 25` gives -0.24), the amplitude of the cycle
 # should grow from 0 and its period should grow from `2π / √(-beta2) = 2π` without bound, logarithmically, as the
 # cycle approaches the saddle and spends ever longer near it.
 

@@ -164,7 +164,7 @@ def test_compiler_draws_independently_for_members():
 
 
 def test_compiler_reads_arguments_before_the_step():
-    """Test that a draw's probability uses the state and parameter values before the step."""
+    """Test that a draw's probability uses the state and constant values before the step."""
     y = _run(_ramp(), 20).get_values('r.y')
     assert y[1] == 0
     assert np.all(y[3:] == 1)
@@ -348,7 +348,7 @@ def test_compiler_keeps_deterministic_maps_unchanged():
         _system('l', {'x': 0.3}, lambda e: [DynamicLaw(target=e.x, update=3.7 * e.x * (1 - e.x))]).prepare()._problem
     )
     assert not problem.stochastic
-    assert problem.update(0.0, problem.initial_state, problem.initial_parameters).tolist() == pytest.approx([0.777])
+    assert problem.update(0.0, problem.initial_state, problem.initial_constants).tolist() == pytest.approx([0.777])
 
 
 def test_compiler_writes_draws_into_equations():
@@ -360,11 +360,11 @@ def test_compiler_writes_draws_into_equations():
 def _elapsed(problem, rng):
     """Return the shortest of five times a compiled discrete loop takes for 1000 steps after a warm-up step."""
     arguments = (rng,) if problem.stochastic else ()
-    problem.accelerated.iterate(0.0, problem.initial_state, problem.initial_parameters, 1.0, *arguments)
+    problem.accelerated.iterate(0.0, problem.initial_state, problem.initial_constants, 1.0, *arguments)
     elapsed = []
     for _ in range(5):
         start = time.perf_counter()
-        problem.accelerated.iterate(0.0, problem.initial_state, problem.initial_parameters, 1000.0, *arguments)
+        problem.accelerated.iterate(0.0, problem.initial_state, problem.initial_constants, 1000.0, *arguments)
         elapsed.append(time.perf_counter() - start)
     return min(elapsed)
 

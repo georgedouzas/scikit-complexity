@@ -149,8 +149,8 @@ class KestenGrowthInteraction(Interaction):
         """Multiply the size of every firm by a random factor and add a random term."""
         firms = cast(list[KestenFirmView], system.get_agents('target'))
         sizes = []
-        lambda_low, lambda_high = system.get_parameter('lambda_low'), system.get_parameter('lambda_high')
-        b_low, b_high = system.get_parameter('b_low'), system.get_parameter('b_high')
+        lambda_low, lambda_high = system.get_constant('lambda_low'), system.get_constant('lambda_high')
+        b_low, b_high = system.get_constant('b_low'), system.get_constant('b_high')
         for firm in firms:
             factor = float(system.random_state.uniform(lambda_low, lambda_high))
             sizes.append(factor * firm.x + float(system.random_state.uniform(b_low, b_high)))
@@ -271,7 +271,7 @@ class KestenProcessSystem(BaseSystem):
         self.b_high = b_high
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         firms = KestenFirmElement('firms', x=self.x, n_members=self.n_firms)
         growth = KestenGrowthInteraction(
             'growth',

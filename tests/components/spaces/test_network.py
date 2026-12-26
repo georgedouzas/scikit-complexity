@@ -183,7 +183,7 @@ def test_reductions_read_the_edges_of_their_layer(backend):
         backend=backend,
     )
     problem = system.prepare()._problem
-    after = problem.update(0.0, problem.initial_state, problem.initial_parameters)
+    after = problem.update(0.0, problem.initial_state, problem.initial_constants)
     assert problem.states.read(after, 'g.contacts').tolist() == [10.0, 101.0, 1010.0, 100.0]
     assert problem.states.read(after, 'g.colleagues').tolist() == [1000.0, 100.0, 10.0, 1.0]
 

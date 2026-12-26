@@ -130,7 +130,7 @@ class BoltzmannSumInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the levels, the time `t`, and the parameters.
+                The namespace of the target, the levels, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -292,9 +292,9 @@ plt.show()
 # glass temperature and freezes below it.
 
 
-def _ensemble(**parameters):
-    """Return the components of a random energy system for its model parameters, as an experiment runs them."""
-    return RandomEnergySystem(**parameters).prepare().system_
+def _ensemble(**constants):
+    """Return the components of a random energy system for its model constants, as an experiment runs them."""
+    return RandomEnergySystem(**constants).prepare().system_
 
 
 check_system(RandomEnergySystem(n_spins=12, temperature=1.0))

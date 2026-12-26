@@ -1,4 +1,4 @@
-"""Define the element whose states and parameters its subclass declares."""
+"""Define the element whose states and constants its subclass declares."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -19,7 +19,7 @@ from sklearn.base import clone
 from ..._tags import Tags
 from ...errors import ValidationError
 from ...types import MatrixGroup, PowerSeries, Subshift
-from ..base import _Parameter, _State
+from ..base import _Constant, _State
 from ..spaces import BaseSpace, NetworkSpace
 from ._base import BaseElement
 
@@ -99,7 +99,7 @@ class Element(BaseElement):
         self.on: object = on
 
     def get_params(self, deep: bool = True) -> dict[str, Any]:
-        """Return the parameters of the element, with each entry of `values` when deep.
+        """Return the params of the element, with each entry of `values` when deep.
 
         An entry of `values` whose name is a Python identifier is listed under its own name, so a system lists it as
         `<element>__<name>` and `set_params(ball__x=2.0)`, grid searches, and sweeps reach it. A primed or past value,
@@ -108,11 +108,11 @@ class Element(BaseElement):
 
         Args:
             deep:
-                Whether to add the parameters of nested estimators and the entries of `values`.
+                Whether to add the params of nested estimators and the entries of `values`.
 
         Returns:
             params:
-                The parameters by name.
+                The params by name.
 
         Examples:
             >>> from skcomplex.components.elements import Element
@@ -127,7 +127,7 @@ class Element(BaseElement):
         return params
 
     def set_params(self, **params: object) -> Self:
-        """Set parameters of the element and entries of `values` by name.
+        """Set params of the element and entries of `values` by name.
 
         An entry of `values` takes its new value in a new mapping, so the mapping the user gave never changes, as
         `clone` of scikit-learn leaves the arguments of an estimator unchanged. A new `values` is set first, so the
@@ -135,7 +135,7 @@ class Element(BaseElement):
 
         Args:
             **params:
-                The new values, by the name of a parameter or of an entry of `values`, such as `x=2.0`.
+                The new values, by the name of a param or of an entry of `values`, such as `x=2.0`.
 
         Returns:
             self:
@@ -225,10 +225,10 @@ class Element(BaseElement):
     def _check_on(self, space: BaseSpace | None) -> None:
         """Raise an error for an `on` that names no part of a network space.
 
-        A value named `on` that the element declares as its own state or parameter names no place. The space is the
+        A value named `on` that the element declares as its own state or constant names no place. The space is the
         element's own, or else that of its system.
         """
-        if isinstance(type(self)._get_annotated_declarations().get('on'), _State | _Parameter):
+        if isinstance(type(self)._get_annotated_declarations().get('on'), _State | _Constant):
             return
         on = self.on
         if on is None or (isinstance(space, NetworkSpace) and (on in LINKS or on in clone(space).prepare().graphs_)):
@@ -306,7 +306,7 @@ class Element(BaseElement):
         """Return the class of the views of the element's agents.
 
         The result is `None` for the engine's plain view. An agent element names a subclass of the engine's `AgentView`
-        that annotates its states and parameters, such as `class WordView(AgentView): count: float`, so its rules read
+        that annotates its states and constants, such as `class WordView(AgentView): count: float`, so its rules read
         them with checked types.
         """
         return None

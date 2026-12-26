@@ -163,7 +163,7 @@ class VlasovEquationSystem(BaseSystem):
         return [coordinate('v'), -gradient(inverse_helmholtz(1 - density), 1)[0]]
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

@@ -70,19 +70,19 @@ def _elman_network(random_state: int) -> System:
             Interaction(
                 'input',
                 roles={'target': 'hidden', 'source': 'inputs'},
-                params={'D': rng.normal(0.0, 0.5, (N_HIDDEN, 1))},
+                constants={'D': rng.normal(0.0, 0.5, (N_HIDDEN, 1))},
                 laws=_drive_laws,
             ),
             Interaction(
                 'recurrence',
                 roles={'target': 'hidden'},
-                params={'A': rng.normal(0.0, 0.5, (N_HIDDEN, N_HIDDEN))},
+                constants={'A': rng.normal(0.0, 0.5, (N_HIDDEN, N_HIDDEN))},
                 laws=_recurrence_laws,
             ),
             Interaction(
                 'readout',
                 roles={'target': 'outputs', 'source': 'hidden'},
-                params={'W': rng.normal(0.0, 0.5, (1, N_HIDDEN))},
+                constants={'W': rng.normal(0.0, 0.5, (1, N_HIDDEN))},
                 laws=_readout_laws,
             ),
         ],
@@ -126,19 +126,19 @@ def _squared(member):
 def test_compile_a_system_that_trains_into_a_learning_problem():
     """Test that a system that trains compiles into a learning problem.
 
-    The problem holds its trained parameters and hyperparameters.
+    The problem holds its trained constants and hyperparameters.
     """
     system = _elman()
     problem = PassCompiler(solver=system.solver).prepare(system).apply().problem_
     assert isinstance(problem, LearningProblem)
     assert problem.states.get_entry('net/readout.W').shape == (1, 4)
-    assert problem.parameters.names == ['solver.learning_rate', 'solver.beta1', 'solver.beta2']
+    assert problem.constants.names == ['solver.learning_rate', 'solver.beta1', 'solver.beta2']
     assert problem.inner is not None
     assert problem.inner.backend == 'jax'
 
 
-def test_untrained_parameter_path():
-    """Test that a trained path that is no parameter of the nested system names the path and the parameters."""
+def test_untrained_constant_path():
+    """Test that a trained path that is no constant of the nested system names the path and the constants."""
     issues = _issues(_elman(trained=['readout.V']))
     assert [issue.code for issue in issues] == ['learning-trained-path']
     assert issues[0].path == 'solver'
@@ -146,13 +146,13 @@ def test_untrained_parameter_path():
     assert 'readout.W' in issues[0].message
 
 
-def test_the_named_parameters_are_trained_with_no_marker():
+def test_the_named_constants_are_trained_with_no_marker():
     """Test that the weights and biases the training names are adaptive states, though nothing declares them so."""
     system = _elman()
     compiler = PassCompiler(solver=system.solver).prepare(system)
     assert compiler.report_.ok
     assert set(TRAINED) <= set(compiler.learning_.inner_.states.names)
-    assert 'inputs.x' in compiler.learning_.inner_.parameters.names
+    assert 'inputs.x' in compiler.learning_.inner_.constants.names
 
 
 def test_unknown_loss():
@@ -190,11 +190,11 @@ def test_not_differentiable():
     assert 'discrete map or ordinary differential equations' in issues[0].message
 
 
-def test_optimizer_settings_are_parameters_of_the_problem():
-    """Test that the settings of the optimizer are parameters, with the given ones in place of the defaults."""
+def test_optimizer_settings_are_constants_of_the_problem():
+    """Test that the settings of the optimizer are constants, with the given ones in place of the defaults."""
     system = _elman(optimizer='momentum', optimizer_params={'momentum': 0.5})
     problem = PassCompiler(solver=system.solver).prepare(system).apply().problem_
-    values = dict(zip(problem.parameters.names, problem.initial_parameters.tolist(), strict=True))
+    values = dict(zip(problem.constants.names, problem.initial_constants.tolist(), strict=True))
     assert values == {'solver.learning_rate': 1e-3, 'solver.momentum': 0.5}
 
 

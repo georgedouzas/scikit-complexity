@@ -90,7 +90,7 @@ def gradient(expression: object, n_dim: int = 2) -> FreeModuleElement:
 
     Args:
         expression:
-            An expression of the states and parameters of a field.
+            An expression of the states and constants of a field.
 
         n_dim:
             The number of dimensions of the lattice.
@@ -155,7 +155,7 @@ def advection(expression: object, velocity: Sequence[object] | FreeModuleElement
 
     Args:
         expression:
-            An expression of the states and parameters of a field.
+            An expression of the states and constants of a field.
 
         velocity:
             One entry of the velocity per dimension, numbers or expressions.
@@ -189,10 +189,10 @@ def inverse_helmholtz(expression: object, screening: object = 0, boundary: objec
 
     Args:
         expression:
-            An expression of the states and parameters of a field.
+            An expression of the states and constants of a field.
 
         screening:
-            The screening, an expression of the parameters of 0 or more, or 0 for the Poisson equation.
+            The screening, an expression of the constants of 0 or more, or 0 for the Poisson equation.
 
         boundary:
             The boundary condition of the solution, `'periodic'`, `'zero-flux'`, or `('fixed', value)`, or `None` for
@@ -304,10 +304,10 @@ def convolve(expression: object, kernel: object, radius: object = None) -> Expre
 
     Args:
         expression:
-            An expression of the states and parameters of a field on a lattice.
+            An expression of the states and constants of a field on a lattice.
 
         kernel:
-            An expression of the symbols `displacement(axis)` and of parameters.
+            An expression of the symbols `displacement(axis)` and of constants.
 
         radius:
             The distance beyond which the kernel is zero, or `None` for a kernel over the whole lattice.
@@ -341,10 +341,10 @@ def shifted(expression: object, offset: Sequence[object], order: int = 1) -> Exp
 
     Args:
         expression:
-            An expression of the states and parameters of a field on a lattice.
+            An expression of the states and constants of a field on a lattice.
 
         offset:
-            The displacement along every axis, numbers or expressions of the states and parameters.
+            The displacement along every axis, numbers or expressions of the states and constants.
 
         order:
             The order of the spline that interpolates between sites, 1 for linear or 3 for cubic.

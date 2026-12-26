@@ -79,20 +79,20 @@ of the highest count. The system itself does not change in a run, so the same in
 ## The trajectory
 
 A [TrajectoryResult][skcomplex.engine.runtime.TrajectoryResult] holds the frames of a run. Every
-[state](glossary.md#state) and parameter has a [dotted name](glossary.md#dotted-name), the [label](glossary.md#label)
+[state](glossary.md#state) and constant has a [dotted name](glossary.md#dotted-name), the [label](glossary.md#label)
 of its component and the name of the value, such as `prey.x` or `predation.a`.
 
 ```python continuation
-trajectory.names, trajectory.times[:3].tolist(), trajectory.states.shape, trajectory.parameters.shape
+trajectory.names, trajectory.times[:3].tolist(), trajectory.states.shape, trajectory.constants.shape
 ```
 
-- `names` lists the states `prey.x` and `predators.x`, then the parameters `predation.r`, `predation.a`, `predation.b`,
+- `names` lists the states `prey.x` and `predators.x`, then the constants `predation.r`, `predation.a`, `predation.b`,
   and `predation.d` of the interaction.
 - `times` holds the time of every frame, 0, 1, 2, and so on.
 - `states` holds one row per frame and one column per state, here 21 frames of 2 states.
-- `parameters` holds one row per frame and one column per parameter, 21 by 4.
+- `constants` holds one row per frame and one column per constant, 21 by 4.
 
-`get_values(name)` returns the column of one name, a state or a parameter. A parameter is recorded at every frame,
+`get_values(name)` returns the column of one name, a state or a constant. A constant is recorded at every frame,
 because [drive data](glossary.md#role-of-data) may change it during the run, as the next section shows.
 `to_dataset()` returns the whole run as an `xarray.Dataset`, the structure that data take, so one run can be the data
 of another.
@@ -105,7 +105,7 @@ agents at that frame, the values that `get_agents(group, frame)` gives.
 
 A system splits what a run needs into three places, as an estimator of scikit-learn does.
 
-- The constructor holds the settings: the parameters of the model, `random_state`, `observables`, `invariants`,
+- The constructor holds the settings: the constants of the model, `random_state`, `observables`, `invariants`,
   `bindings`, `learning`, `solver`, and `backend`, which `set_params` changes.
 - `prepare(data)` takes the history, the data of the run up to now, as `fit` takes the training data.
 - `simulate(horizon, data)` takes the query, the frame times to compute and the drivers over them, as `predict` takes
@@ -139,11 +139,11 @@ variable by its dotted name and plays one of three roles.
 
 - **Start** sets a state before the run. A state given with no time or at one time starts.
 - **Drive** sets a variable to the data values as the run goes. The value at a frame is the one at the last data time
-  at or before it, so drive data act as steps. A parameter drives.
+  at or before it, so drive data act as steps. A constant drives.
 - **Compare** holds observations, which leave a plain run as it is. A state or an observable given over time compares,
   and calibration and the learning option read it.
 
-The parameter `bindings` maps a data variable to a system variable and a role when the names or the defaults do not
+The param `bindings` maps a data variable to a system variable and a role when the names or the defaults do not
 fit, such as `bindings={'temperature': ('forcing.F', 'drive')}`. After `prepare`, `bindings_` holds the system variable
 and the role of every data variable. Start and compare data go to `prepare`, and drive data go to either. Drive data of
 `simulate` take over from those of `prepare` from their first time on.
@@ -162,7 +162,7 @@ is driven to 0 from time 0. The second run starts at the 23.4 thousand hares whe
 the hares grow at the rate 0.55 a year and reach 5735.6 thousand in ten years, the exponential growth the lynx hold
 back. Preparing again with other data does not compile the system again.
 
-A forecast with forcing drives a parameter over the horizon. Here the birth rate of the hares rises by 0.01 a year.
+A forecast with forcing drives a constant over the horizon. Here the birth rate of the hares rises by 0.01 a year.
 
 ```python continuation
 rates = 0.55 + 0.01 * np.arange(21.0)
@@ -206,13 +206,13 @@ voters.get_agents('voters', 0).values['opinion'].tolist()
 The first frame holds the given opinions. The node of an agent on a network, such as `walkers.node`, and the
 coordinates of an agent on a lattice are states too, so the same data choose where the agents start.
 
-A [model parameter](glossary.md#model-parameter) belongs to the constructor of its component, so
+A [model constant](glossary.md#model-constant) belongs to the constructor of its component, so
 `set_params(predation__r=0.65)` changes the model, and the next `prepare` checks it again. Drive data change a value
 during a run and leave the model as it is, so they name the value by its path, such as `predation.r`.
 
 ### Learning from the history
 
-The parameter `learning` makes `prepare` run the system over the history and keep where it ends. `learning='run'`
+The param `learning` makes `prepare` run the system over the history and keep where it ends. `learning='run'`
 runs it with its drive data, and `learning='nudging'`, for ordinary and stochastic differential equations, also pulls
 every compared state toward its data at the rate `strength` of `learning_params`. Both leave the end state of the
 history in `initial_state_` and its time in `start_time_`, so the next `simulate` continues from there, as a weather
@@ -220,7 +220,7 @@ forecast starts from the observed present.
 
 Here a Lorenz system starts far from the truth and sees only the observed `x` of a true run over twenty time units. It
 is written as a [system class](glossary.md#system-class), a [BaseSystem](core_components/systems.md#basesystem) that
-builds its components from its own parameters, so that two starts share one model.
+builds its components from its own constants, so that two starts share one model.
 
 ```python continuation
 from skcomplex.systems import BaseSystem
@@ -244,8 +244,8 @@ class Lorenz(BaseSystem):
 
     def _build_system(self):
         start = {'x': self.x, 'y': self.y, 'z': self.z}
-        params = {'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3}
-        flow = Interaction('flow', roles={'target': 'lorenz'}, params=params, laws=get_flow)
+        constants = {'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3}
+        flow = Interaction('flow', roles={'target': 'lorenz'}, constants=constants, laws=get_flow)
         return System(self.label, elements=[Element('lorenz', values=start)], interactions=[flow])
 
 
@@ -265,7 +265,7 @@ forecasts from time 20.
 ### Training data
 
 A system that trains, whose solver is `GradientDescentSolver`, takes its training data in `prepare` too. They are
-arrays over the dimensions `sample` (or `episode`) and `step`, and `member` for a group, bound to the parameters of
+arrays over the dimensions `sample` (or `episode`) and `step`, and `member` for a group, bound to the constants of
 the nested system it trains by the name `<nested system>.<path>`. Here a nested system `decay` learns the rate of the
 map `x -> a x` from the series `0.8^k`.
 
@@ -425,7 +425,7 @@ def lag_one(series):
 relaxation = Interaction(
     'relaxation',
     roles={'target': 'particles'},
-    params={'k': 1.0, 'D': 0.25},
+    constants={'k': 1.0, 'D': 0.25},
     laws=lambda s: [
         DynamicLaw(target=s.target.x, rate=-s.k * s.target.x),
         DynamicLaw(target=s.target.x, noise=(2 * s.D) ** 0.5),
@@ -483,7 +483,7 @@ def get_reactions(s):
 reactions = Interaction(
     'reactions',
     roles={'hares': 'hares', 'lynx': 'lynx'},
-    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=get_reactions,
 )
 jumps = System(
@@ -537,13 +537,13 @@ The two paths are equal.
 
 ### Recording and replaying draws
 
-A recorded run keeps every random draw, so the same path can be scored under other parameters. This is the [likelihood](glossary.md#likelihood)
+A recorded run keeps every random draw, so the same path can be scored under other constants. This is the [likelihood](glossary.md#likelihood)
 of a path, which [calibration](glossary.md#calibration) uses as its event [loss](glossary.md#loss).
 
 `record_draws=True` stores in `trajectory.draws` every named draw by its owner and name, with the step it fell in and
 the arguments of its distribution, and every firing of a [jump](glossary.md#jump) law under Gillespie with its time and law.
 `replay=trajectory` runs a system with those draws forced to their recorded values. It computes the arguments of each
-distribution from its own parameters and states, and its trajectory holds the total log-probability of the forced
+distribution from its own constants and states, and its trajectory holds the total log-probability of the forced
 draws as `log_probability`.
 
 ```python continuation fixture:extra_learning
@@ -741,7 +741,7 @@ law it cannot run. The library translates a system to LAMMPS as follows.
 
 - Elements and groups with a vector position whose laws set its second derivative, such as `atoms`, become one atom
   type per element or group. The velocities of the atoms are the first derivatives of the positions. Their mass is
-  the parameter `mass` of the interaction that binds them, or 1 without one.
+  the constant `mass` of the interaction that binds them, or 1 without one.
 - Two or three dimensions become `dimension 2` with `fix enforce2d`, or `dimension 3`.
 - `ContinuousSpace(extent, boundary='reflecting')` becomes `fix wall/reflect` at `0` and the extent.
 - `ContinuousSpace(extent, boundary='periodic')` becomes periodic boundaries of the extent, shared by every group.
@@ -779,7 +779,7 @@ income = Interaction(
 harvest = Interaction(
     'harvest',
     roles={'stock': 'land/stock', 'farmers': 'village/farmers'},
-    params={'effort': 0.05},
+    constants={'effort': 0.05},
     laws=lambda s: [
         DynamicLaw(target=s.stock.n, rate=-s.effort * reduction(1, kind='count', over=s.farmers) * s.stock.n)
     ],

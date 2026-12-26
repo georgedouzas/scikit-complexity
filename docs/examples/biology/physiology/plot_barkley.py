@@ -161,8 +161,8 @@ class BarkleySystem(ReactionDiffusionSystem):
         w[: rows // 2, :] = 1.0
         return {'u': u, 'w': w}
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the parameters of the kinetics."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the constants of the kinetics."""
         return {'a': self.a, 'b': self.b, 'epsilon': self.epsilon, 'gamma': self.gamma}
 
     def _get_equations(self) -> Equations:

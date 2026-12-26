@@ -540,7 +540,7 @@ class LocalRuleLaw(BaseTerm):
     """A local rule law, which sets the next value of cells from their neighbours.
 
     A function rule receives one array per neighbour of every read state, in neighbourhood order, with one value per
-    site, and the keywords of every rule of an `UpdateTerm`: the parameters of the element, `time`, `space`, `degree`,
+    site, and the keywords of every rule of an `UpdateTerm`: the constants of the element, `time`, `space`, `degree`,
     the number of neighbours of every site, and `random`, a uniform number per site when the rule is stochastic and
     `None` otherwise. It returns the next values of the target, or one array per target, and a table, a totalistic, or a
     linear rule may stand in its place. Sites outside a lattice with fixed edges read the fill value of the space.
@@ -839,7 +839,7 @@ class _SampleLaw(BaseTerm):
 
         sampler:
             The acceptance of moves, with its intensity and schedule, or `None` for Metropolis acceptance at the
-            parameter `intensity` of the element.
+            constant `intensity` of the element.
 
         label:
             The name of the law, or the empty string for a law without one.
@@ -930,7 +930,7 @@ class _LinearProgramLaw(BaseTerm):
 
         constraints:
             Sage relations, `==`, `<=`, or `>=`, linear in the variables. A coefficient of a variable reads no state,
-            and the other terms may read states, parameters, and the time. A relation in one variable is a bound of
+            and the other terms may read states, constants, and the time. A relation in one variable is a bound of
             that variable.
 
         objectives:
@@ -1108,7 +1108,7 @@ class _BilinearLaw(BaseTerm):
             The symbol of the second density, or `None` for a linear redistribution of a conserved form.
 
         rate:
-            The signed rate, a number or a parameter expression, or an array `r[h, k]` of them.
+            The signed rate, a number or a constant expression, or an array `r[h, k]` of them.
 
         outcomes:
             The array `B[h, k, i]` of the probabilities of the class in the target, or `None` for the class of the first
@@ -1261,7 +1261,7 @@ class _ArrayUpdateLaw(BaseTerm):
     `def drop(values, *, random, **kwargs): ...`. At every step the function receives the state of every member as one
     array, shaped like the lattice or with one row per member of a group on the edges or hyperedges of a network. A
     state of several values per member has them on a last axis. The function also receives the keywords of every rule
-    of an `UpdateTerm`: the parameters of the element, `time`, `space`, `degree`, which is `None`, and `random`, the
+    of an `UpdateTerm`: the constants of the element, `time`, `space`, `degree`, which is `None`, and `random`, the
     generator when the law is stochastic and `None` otherwise. It topples a sandpile, flips the spins of a lattice, and
     moves the cells of a tissue.
 

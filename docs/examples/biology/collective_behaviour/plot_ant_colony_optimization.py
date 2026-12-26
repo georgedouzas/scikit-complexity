@@ -206,7 +206,7 @@ class ColonySearchInteraction(Interaction):
             is_open = self._disrupt(is_open, best)
             tau[~is_open] = 0.0
             system.storage['cut'] = True
-        weights = system.get_parameter('alpha'), system.get_parameter('beta')
+        weights = system.get_constant('alpha'), system.get_constant('beta')
         paths = [self._walk(tau, is_open, system.random_state, weights) for _ in range(self.ants)]
         found = [path for path in paths if path]
         lengths = np.asarray(self.lengths, dtype=float)
@@ -214,11 +214,11 @@ class ColonySearchInteraction(Interaction):
         shortest = np.inf
         for path in found:
             total = float(lengths[path].sum())
-            deposit[path] += system.get_parameter('Q') / total
+            deposit[path] += system.get_constant('Q') / total
             if total < shortest:
                 shortest = total
                 system.storage['best'] = path
-        tau = ((1 - system.get_parameter('rho')) * tau + deposit) * is_open
+        tau = ((1 - system.get_constant('rho')) * tau + deposit) * is_open
         for item, level, state in zip(segments, tau, is_open, strict=True):
             item.tau = float(level)
             item.passable = float(state)
@@ -442,7 +442,7 @@ class AntColonyOptimizationSystem(BaseSystem):
         self.cut = cut
 
     def _get_message(self, name: str, reason: str) -> str:
-        """Return the message of a validation error that names the system and the parameter."""
+        """Return the message of a validation error that names the system and the constant."""
         return f'The {name} of the system AntColonyOptimizationSystem {self.label!r} {reason}.'
 
     def _check_node(self, name: str, node: object) -> None:
@@ -752,7 +752,7 @@ def _bridges(weights=BRIDGES):
 
 
 def _invalid_graphs():
-    """Return the invalid arguments of a given graph with the parameter each error names."""
+    """Return the invalid arguments of a given graph with the constant each error names."""
     graph = nx.Graph()
     graph.add_weighted_edges_from(DIAMOND)
     unweighted = nx.path_graph(3)

@@ -53,7 +53,7 @@ class FunctionsPass(BasePass):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 0.1}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
@@ -283,7 +283,7 @@ class FunctionsPass(BasePass):
         if unknown:
             error_msg = (
                 f'The order of an update law of {scope.owner} reads {", ".join(map(str, unknown))}, which its members '
-                'do not hold. Order the members by their states, parameters, and draws.'
+                'do not hold. Order the members by their states, constants, and draws.'
             )
             raise ValidationError(error_msg)
         references = [scope.references[item] for item in arguments]

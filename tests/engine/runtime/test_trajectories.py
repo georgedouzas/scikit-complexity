@@ -50,8 +50,8 @@ def test_trajectory_reads_values_by_name():
         trajectory['prey.x']
 
 
-def test_member_keeps_the_parameters_of_interactions():
-    """Test that a member of a replicated system reads its own states and the shared parameters of interactions."""
+def test_member_keeps_the_constants_of_interactions():
+    """Test that a member of a replicated system reads its own states and the shared constants of interactions."""
     lotka = _lotka_volterra()
     plain = System(
         elements=[Element(element.label, values={'x': element.values['x']}) for element in lotka.elements],
@@ -128,8 +128,8 @@ def test_get_values_reads_a_state_of_a_fixed_group_as_rows():
     assert 'herd.age' in trajectory.names
 
 
-def test_to_dataset_holds_the_states_and_parameters_of_an_ode_run_over_time():
-    """The dataset of an ODE run holds every state and parameter over `time`, with the times of the frames."""
+def test_to_dataset_holds_the_states_and_constants_of_an_ode_run_over_time():
+    """The dataset of an ODE run holds every state and constant over `time`, with the times of the frames."""
     trajectory = _lotka_volterra().prepare().simulate(_horizon(1, 0.1))
     dataset = trajectory.to_dataset()
     assert dataset['time'].values.tolist() == trajectory.times.tolist()

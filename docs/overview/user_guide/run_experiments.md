@@ -51,14 +51,14 @@ system = System(
     elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
     interactions=[Predation('predation', prey='prey', predators='predators')],
 )
-system.prepare().parameters_
+system.prepare().constants_
 ```
 
 The system has the populations `prey` and `predators`, each with the [state](glossary.md#state) `x`, and the
 [interaction](glossary.md#interaction) `predation`, which holds the four rates. An experiment names a value in two ways.
 A name without a dot is a name that `set_params` takes, such as `predation__r`, the label of a component and the name of
-its parameter joined by two underscores. It is set on a clone, which is prepared again. A dotted path, such as
-`predation.r` or `prey.x`, is a parameter or an initial state of a component, which keeps its value for the whole run of
+its constant joined by two underscores. It is set on a clone, which is prepared again. A dotted path, such as
+`predation.r` or `prey.x`, is a constant or an initial state of a component, which keeps its value for the whole run of
 a clone prepared once.
 
 ## Sweeps
@@ -126,7 +126,7 @@ with a peak of 77.85 thousand. The designs are these:
 - `'sobol'` takes `n` points of a scrambled Sobol sequence, best with `n` a power of 2.
 
 The sweep prepared the model once for all eight rows. Runs that change only dotted paths or initial states simulate one
-prepared clone, while each new value of a [model parameter](glossary.md#model-parameter) such as `predation__r` clones
+prepared clone, while each new value of a [model constant](glossary.md#model-constant) such as `predation__r` clones
 and prepares the system again. A study of thousands of rows should therefore sweep dotted paths.
 
 A sequence of mappings is a design of given rows, which run as they are. The first argument may also be a factory of
@@ -148,8 +148,8 @@ Twice as many lynx in 1900 hold the highest count of the hares down from 81.2 to
 
 ### Systems of components
 
-A [`System`][skcomplex.systems.System] reaches the parameters of its components by nested names,
-`<label>__<parameter>`, as a scikit-learn `Pipeline` reaches the parameters of its steps. A
+A [`System`][skcomplex.systems.System] reaches the params of its components by nested names,
+`<label>__<param>`, as a scikit-learn `Pipeline` reaches the params of its steps. A
 [nested system](glossary.md#nested-system) adds its own label. Here the model is the component `pelts` of a larger
 system, so its growth rate is `pelts__predation__r` and its hares are `pelts/prey.x`.
 
@@ -167,7 +167,7 @@ nested = sweep(records, {'pelts__predation__r': [0.45, 0.65]}, scoring={'peak': 
 nested['score_peak'].round(1).tolist(), records.get_params() == before
 ```
 
-The peaks are those of the sweep of `predation__r` above, 69.8 and 85.8 thousand, and the system keeps its parameters,
+The peaks are those of the sweep of `predation__r` above, 69.8 and 85.8 thousand, and the system keeps its params,
 since every run sets `pelts__predation__r` on a clone.
 
 ### Analyses of every run
@@ -198,7 +198,7 @@ peaks of the same runs are 11.4 and 10.0 years, and a study of the period would 
 ## Ensembles
 
 An [ensemble](glossary.md#ensemble) repeats the runs of a stochastic system with independent seeds, to show the spread of its
-outcomes. Every run gets its own seed, which becomes the parameter `random_state` of a clone of the system. [`ensemble`][skcomplex.experiments.ensemble] refuses the [deterministic](glossary.md#deterministic) model, because its runs repeat one
+outcomes. Every run gets its own seed, which becomes the param `random_state` of a clone of the system. [`ensemble`][skcomplex.experiments.ensemble] refuses the [deterministic](glossary.md#deterministic) model, because its runs repeat one
 another.
 
 ```python continuation
@@ -239,7 +239,7 @@ def get_events(s):
 events = Interaction(
     'events',
     roles={'prey': 'prey', 'predators': 'predators'},
-    params={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
+    constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=get_events,
 )
 island = System(
@@ -266,7 +266,7 @@ After ten years the island holds 3.9 lynx on average, with 0.0 at the 5% quantil
 quantile. A study of the risk of extinction would run hundreds or thousands of replicates.
 
 Every replicate gets its own seed, spawned from `random_state` in a fixed order, and every row and scenario of a
-replicate shares it, so they differ only through their values. The seed becomes the parameter `random_state` of a
+replicate shares it, so they differ only through their values. The seed becomes the param `random_state` of a
 system that takes one, which seeds what it draws when it is built and its run. The results are therefore the same
 whether the runs go one after another, on threads, or on processes, which the argument `executor` chooses with
 `'serial'`, `'thread'`, or `'process'`, in the role of `n_jobs` of scikit-learn. A sweep with `replicates` greater than
@@ -282,7 +282,7 @@ finish.
 
 A scenario is a named variant of a system, such as an intervention, compared with the baseline under the same random
 draws. The settings of a scenario, a dict in the dict `scenarios` keyed by its name, change values before the
-run with `overrides`, drive parameters during the run with `data`, or replace the system with `system` for a change
+run with `overrides`, drive constants during the run with `data`, or replace the system with `system` for a change
 of structure. Here trappers raise the death rate of the lynx from 0.80 to 1.0 from year 10 on, and
 [`compare_scenarios`][skcomplex.experiments.compare_scenarios] runs both scenarios.
 
@@ -411,7 +411,7 @@ before any run. A classifier may return any hashable label, a string, a number, 
 
 ## Orbit diagrams
 
-An [orbit diagram](glossary.md#orbit-diagram) shows the values a state visits after a transient, for every value of a parameter. A single value
+An [orbit diagram](glossary.md#orbit-diagram) shows the values a state visits after a transient, for every value of a constant. A single value
 means the run settles at a [steady state](glossary.md#steady-state), a few values a periodic cycle, and many values a cycle that does not repeat
 at the sampled times. With a carrying capacity `K` the hares grow logistically, and the cycles of the model damp
 towards a steady state. The interaction `crowding` below adds the missing term of the logistic growth, `-r x^2 / K`.
@@ -424,7 +424,7 @@ from skcomplex.experiments import orbit_diagram
 crowding = Interaction(
     'crowding',
     roles={'target': 'prey'},
-    params={'r': 0.55, 'K': 200.0},
+    constants={'r': 0.55, 'K': 200.0},
     laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.r * s.target.x**2 / s.K)],
 )
 crowded = System(elements=system.elements, interactions=[*system.interactions, crowding])

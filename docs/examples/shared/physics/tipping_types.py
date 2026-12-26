@@ -110,7 +110,7 @@ class RampedFoldInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the element, the time `t`, and the parameters.
+                The namespace of the element, the time `t`, and the constants.
         """
         super()._prepare(context)
         x, t = context.target.x, context.t

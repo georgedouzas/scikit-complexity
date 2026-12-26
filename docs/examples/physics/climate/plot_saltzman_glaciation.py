@@ -6,7 +6,7 @@ Ice volume, carbon dioxide, and the deep ocean temperature drive each other arou
 """
 
 # %%
-# The example builds `SaltzmanGlaciationSystem` with the default parameters and no forcing, and runs for 50 time units
+# The example builds `SaltzmanGlaciationSystem` with the default constants and no forcing, and runs for 50 time units
 # of 10 kyr, half a million years. The default blueprint shows the three anomalies in one time series view.
 
 import math
@@ -120,7 +120,7 @@ class SaltzmanMaaschInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the climate, the time `t`, and the parameters.
+                The namespace of the climate, the time `t`, and the constants.
         """
         super()._prepare(context)
         x, y, z, t = context.target.x, context.target.y, context.target.z, context.t
@@ -140,7 +140,7 @@ class SaltzmanGlaciationSystem(BaseSystem):
     The anomalies of global ice volume `x`, atmospheric carbon dioxide `y`, and deep ocean temperature `z` follow `dx/dt
     = -x - y - u z - nu F(t)`, `dy/dt = -p z + r y - s y^2 - y^3`, and `dz/dt = -q (x + z)`. The time unit is 10 kyr,
     and `F(t) = cos(2π t / 2.21) - cos(2π t / 4.41)` is a quasiperiodic orbital forcing with the periods of precession
-    and obliquity. Without forcing the default parameters give a limit cycle of about 100 kyr. The system has the
+    and obliquity. Without forcing the default constants give a limit cycle of about 100 kyr. The system has the
     anomalies `climate.x`, `climate.y`, and `climate.z`.
 
     Args:

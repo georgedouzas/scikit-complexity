@@ -47,7 +47,7 @@ class DelayedVaccinatedTumourElement(Element):
     times.
 
     The element holds the states and has no laws of its own. The interactions of `DelayedDCVaccineSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -117,7 +117,7 @@ class DelayedDCVaccineSystem(BaseSystem):
     natural killer, CD8+, and helper cells. The book's growth term `m1 ED E` of mature CD8+ cells has no saturation and
     makes them diverge within a day, so it saturates in the dendritic cells as `m1 ED E / (g3 + ED)`, like every other
     term the dendritic cells drive. The book gives no schedule, and the vaccine is a one-day injection of `dose`
-    dendritic cells per day every week, 4 times. The parameters and initial state are the book's, and with them the
+    dendritic cells per day every week, 4 times. The constants and initial state are the book's, and with them the
     regulatory T cells hold the adaptive response down, so the tumour grows toward its capacity `b`. Cells are counts,
     IL-2 is in IU/L, and time in days. The system has the tumour `site.A`, the natural killer cells `site.ENK`, the
     naive and mature CD8+ cells `site.ENC` and `site.E`, the dendritic cells `site.ED`, the IL-2 `site.C`, the
@@ -458,7 +458,7 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                params={'r1': self.r1, 'b': self.b},
+                constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r1 * s.target.A * log(s.b / s.target.A))],
             ),
             ReactionInteraction(
@@ -466,7 +466,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 target='site',
                 reactants={'A': 1},
                 modifiers={'E': 1},
-                params={'a1': self.a1, 'g1': self.g1},
+                constants={'a1': self.a1, 'g1': self.g1},
                 propensity=lambda s: s.a1
                 * (log(s.target.E) / log(s.target.A)) ** 5
                 / ((log(s.target.E) / log(s.target.A)) ** 5 + s.g1)
@@ -477,7 +477,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 target='site',
                 reactants={'A': 1},
                 modifiers={'ENK': 1},
-                params={'a2': self.a2},
+                constants={'a2': self.a2},
                 propensity=lambda s: s.a2 * s.target.ENK * s.target.A,
             ),
             DosingInteraction('nk_influx', target='site', state='ENK', dose=self.s1),
@@ -490,7 +490,7 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'nk_proliferation',
                 roles={'target': 'site'},
-                params={'rho1': self.rho1, 'tau1': self.tau1, 'g2': self.g2},
+                constants={'rho1': self.rho1, 'tau1': self.tau1, 'g2': self.g2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.ENK,
@@ -506,7 +506,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 target='site',
                 reactants={'ENK': 1},
                 modifiers={'ER': 1},
-                params={'psi1': self.psi1},
+                constants={'psi1': self.psi1},
                 propensity=lambda s: s.psi1 * s.target.ENK * s.target.ER,
             ),
             DosingInteraction('naive_cytotoxic_influx', target='site', state='ENC', dose=self.s2),
@@ -534,7 +534,7 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'primed_expansion',
                 roles={'target': 'site'},
-                params={'rho3': self.rho3, 'tau2': self.tau2},
+                constants={'rho3': self.rho3, 'tau2': self.tau2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.E,
@@ -548,7 +548,7 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'dendritic_expansion',
                 roles={'target': 'site'},
-                params={'m1': self.m1},
+                constants={'m1': self.m1},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.E,
@@ -562,7 +562,7 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'il2_expansion',
                 roles={'target': 'site'},
-                params={'rho4': self.rho4, 'g4': self.g4},
+                constants={'rho4': self.rho4, 'g4': self.g4},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.E,
@@ -578,7 +578,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 target='site',
                 reactants={'E': 1},
                 modifiers={'ER': 1},
-                params={'psi2': self.psi2},
+                constants={'psi2': self.psi2},
                 propensity=lambda s: s.psi2 * s.target.E * s.target.ER,
             ),
             ReactionInteraction(
@@ -615,7 +615,7 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'cytotoxic_secretion',
                 roles={'target': 'site'},
-                params={'rho5': self.rho5, 'g6': self.g6},
+                constants={'rho5': self.rho5, 'g6': self.g6},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.C, rate=s.rho5 * s.target.E**2 * s.target.C / (s.g6 + s.target.E**2)),
                 ],
@@ -639,7 +639,7 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'antigen_expansion',
                 roles={'target': 'site'},
-                params={'rho7': self.rho7, 'tau3': self.tau3, 'g8': self.g8},
+                constants={'rho7': self.rho7, 'tau3': self.tau3, 'g8': self.g8},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.ER,
@@ -653,7 +653,7 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'il2_regulatory_expansion',
                 roles={'target': 'site'},
-                params={'rho8': self.rho8, 'g9': self.g9},
+                constants={'rho8': self.rho8, 'g9': self.g9},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.ER,
@@ -689,7 +689,7 @@ class DelayedDCVaccineSystem(BaseSystem):
             Interaction(
                 'primed_helper_expansion',
                 roles={'target': 'site'},
-                params={'m2': self.m2},
+                constants={'m2': self.m2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.E1H,
@@ -705,13 +705,13 @@ class DelayedDCVaccineSystem(BaseSystem):
                 target='site',
                 reactants={'E1H': 1},
                 modifiers={'ER': 1},
-                params={'psi3': self.psi3},
+                constants={'psi3': self.psi3},
                 propensity=lambda s: s.psi3 * s.target.ER * s.target.E1H,
             ),
             Interaction(
                 'helper_expansion',
                 roles={'target': 'site'},
-                params={'rho10': self.rho10},
+                constants={'rho10': self.rho10},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.E1H,

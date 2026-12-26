@@ -200,7 +200,7 @@ class SchoolingInteraction(ZoneCouplingInteraction):
 
         It lies along the shortest offset on the torus.
         """
-        side = system.get_parameter('side')
+        side = system.get_constant('side')
         offset = np.asarray(other.location, dtype=float) - np.asarray(agent.location, dtype=float)
         return self._get_unit((offset + side / 2) % side - side / 2)
 
@@ -235,9 +235,9 @@ class SchoolingInteraction(ZoneCouplingInteraction):
         if priority == 1:
             desired = self._get_unit(reduction)
         else:
-            preferred = system.get_parameter('preferred')
+            preferred = system.get_constant('preferred')
             goal = np.array([math.cos(preferred), math.sin(preferred)])
-            pull = system.get_parameter('informed', fish) * system.get_parameter('omega')
+            pull = system.get_constant('informed', fish) * system.get_constant('omega')
             desired = self._get_unit(self._get_unit(heading + reduction) + pull * goal)
         return desired if float(np.hypot(*desired)) > 0 else heading
 
@@ -299,9 +299,9 @@ class SwimmingInteraction(MovementInteraction):
         fish = cast(ShoalMemberView, agent)
         angle = math.atan2(fish.vy, fish.vx) + fish.deviation
         fish.vx, fish.vy = math.cos(angle), math.sin(angle)
-        step = system.get_parameter('speed') * np.array([fish.vx, fish.vy])
+        step = system.get_constant('speed') * np.array([fish.vx, fish.vy])
         position = np.asarray(fish.location, dtype=float) + step
-        return tuple(float(item) for item in np.mod(position, system.get_parameter('side')))
+        return tuple(float(item) for item in np.mod(position, system.get_constant('side')))
 
 
 class CouzinLeadershipSystem(BaseSystem):
@@ -445,7 +445,7 @@ class CouzinLeadershipSystem(BaseSystem):
 
         The noise has the standard deviation `noise` of the deviation.
         """
-        return float(system.random_state.normal(0.0, system.get_parameter('noise')))
+        return float(system.random_state.normal(0.0, system.get_constant('noise')))
 
     def _build_system(self) -> System:
         """Return the system of the Couzin shoal."""
@@ -494,7 +494,7 @@ class CouzinLeadershipSystem(BaseSystem):
                             label='turn',
                         ),
                     ],
-                    params={'noise': self.noise},
+                    constants={'noise': self.noise},
                 ),
                 SwimmingInteraction('swimming', target='shoal', speed=self.speed, side=self.side, phase='swim'),
             ],

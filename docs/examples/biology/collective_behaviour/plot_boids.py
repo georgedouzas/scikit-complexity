@@ -186,7 +186,7 @@ class FlightInteraction(MovementInteraction):
     @staticmethod
     def _fly(agent: AgentViewProtocol, system: SystemViewProtocol) -> tuple[float, ...]:
         """Return the position of a boid after one step along its velocity."""
-        size = np.array([system.get_parameter('width'), system.get_parameter('height')])
+        size = np.array([system.get_constant('width'), system.get_constant('height')])
         position = np.asarray(agent.location, dtype=float) + FlightInteraction._get_velocity(agent)
         return tuple(float(item) for item in np.mod(position, size))
 
@@ -282,23 +282,23 @@ class FlockingInteraction(ZoneCouplingInteraction):
     @staticmethod
     def _get_offset(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemView) -> Array:
         """Return the shortest offset from a boid to another on the torus."""
-        size = np.array([system.get_parameter('width'), system.get_parameter('height')])
+        size = np.array([system.get_constant('width'), system.get_constant('height')])
         offset = np.asarray(other.location, dtype=float) - np.asarray(agent.location, dtype=float)
         return (offset + size / 2) % size - size / 2
 
     def _get_cohesion(self, agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemView) -> Array:
         """Return the pull of a boid toward another."""
-        return system.get_parameter('cohesion') * self._get_offset(agent, other, system)
+        return system.get_constant('cohesion') * self._get_offset(agent, other, system)
 
     def _get_separation(self, agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemView) -> Array:
         """Return the push of a boid away from a close one."""
-        return -system.get_parameter('separation') * self._get_offset(agent, other, system)
+        return -system.get_constant('separation') * self._get_offset(agent, other, system)
 
     @staticmethod
     def _get_alignment(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemView) -> Array:
         """Return the turn of a boid toward the velocity of another."""
         velocities = FlightInteraction._get_velocity(other) - FlightInteraction._get_velocity(agent)
-        return system.get_parameter('alignment') * velocities
+        return system.get_constant('alignment') * velocities
 
 
 class HeadingInteraction(Interaction):
@@ -388,11 +388,11 @@ class HeadingInteraction(Interaction):
         """Return the change of the velocity of a boid from the boids it sees."""
         offsets = np.array([boid.get_displacement_to(other) for other in others])
         velocities = np.array([HeadingInteraction._get_velocity(other) for other in others])
-        close = np.linalg.norm(offsets, axis=1) < system.get_parameter('separation_radius')
+        close = np.linalg.norm(offsets, axis=1) < system.get_constant('separation_radius')
         return (
-            system.get_parameter('cohesion') * offsets.mean(axis=0)
-            - system.get_parameter('separation') * offsets[close].sum(axis=0)
-            + system.get_parameter('alignment') * (velocities.mean(axis=0) - HeadingInteraction._get_velocity(boid))
+            system.get_constant('cohesion') * offsets.mean(axis=0)
+            - system.get_constant('separation') * offsets[close].sum(axis=0)
+            + system.get_constant('alignment') * (velocities.mean(axis=0) - HeadingInteraction._get_velocity(boid))
         )
 
     def _steer(self, agent: AgentViewProtocol, system: SystemView) -> None:
@@ -407,12 +407,12 @@ class HeadingInteraction(Interaction):
         """
         if not agent.alive:
             return
-        others = list(agent.get_neighbors(system.get_parameter('radius')))
+        others = list(agent.get_neighbors(system.get_constant('radius')))
         velocity = self._get_velocity(agent)
         if others:
             velocity = velocity + self._get_steering(agent, others, system)
         speed = float(np.linalg.norm(velocity))
-        bounds = system.get_parameter('min_speed'), system.get_parameter('max_speed')
+        bounds = system.get_constant('min_speed'), system.get_constant('max_speed')
         velocity = velocity * np.clip(speed, *bounds) / speed if speed else velocity
         for name, item in zip(("x'", "y'", "z'"), velocity, strict=True):
             agent.set_value(name, float(item))
@@ -780,19 +780,19 @@ def _polarization_3d(run, frame):
 
 
 class BoldWalkInteraction(MovementInteraction):
-    """Walk whose move probability is the parameter `boldness`."""
+    """Walk whose move probability is the constant `boldness`."""
 
     def __init__(self, label: str, *, target: Role, boldness: float):
         super().__init__(label, target=target)
         self.boldness = boldness
 
-    def _get_parameter(self, name: str) -> str:
+    def _get_constant(self, name: str) -> str:
         """Return `boldness` for the move probability."""
         return {'probability': 'boldness'}.get(name, name)
 
 
 class SureWalkInteraction(MovementInteraction):
-    """Walk whose move probability is fixed to 1 without a parameter."""
+    """Walk whose move probability is fixed to 1 without a constant."""
 
     def __init__(self, label: str, *, target: Role):
         super().__init__(label, target=target, probability=1.0)
@@ -1043,15 +1043,15 @@ def test_move_subclass_resolves_its_own_role_name() -> None:
         assert [int(abs(cell - 4).sum()) for cell in trajectory.get_agents('walkers', 1).locations] == [1, 1, 1, 1]
 
 
-def test_get_parameter_reads_a_renamed_move_probability() -> None:
+def test_get_constant_reads_a_renamed_move_probability() -> None:
     """Test that a walk that names its move probability `boldness` moves as the plain walk with that probability."""
     plain = _lattice_walk(10, MovementInteraction('walk', target='walkers', probability=0.3), size=50)
     bold = _lattice_walk(10, BoldWalkInteraction('walk', target='walkers', boldness=0.3), size=50)
     np.testing.assert_array_equal(plain.get_agents('walkers', 10).locations, bold.get_agents('walkers', 10).locations)
 
 
-def test_get_parameter_value_reads_a_fixed_move_probability() -> None:
-    """Test that a walk that fixes its move probability to 1 without a parameter moves every walker every step."""
+def test_get_constant_value_reads_a_fixed_move_probability() -> None:
+    """Test that a walk that fixes its move probability to 1 without a constant moves every walker every step."""
     trajectory = _lattice_walk(1, SureWalkInteraction('walk', target='walkers'), size=50)
     locations = np.asarray(trajectory.get_agents('walkers', 1).locations)
     assert (np.abs(locations - 4).sum(axis=1) == 1).all()
@@ -1063,14 +1063,14 @@ def test_step_refuses_an_unknown_value_and_lists_what_it_takes() -> None:
         MovementInteraction('a', target='b', step=object()).prepare()
 
 
-def test_move_functions_read_the_parameters_of_the_interaction() -> None:
-    """Test that a cost reads a parameter of the movement, which `set_params` changes."""
+def test_move_functions_read_the_constants_of_the_interaction() -> None:
+    """Test that a cost reads a constant of the movement, which `set_params` changes."""
 
     def pay(walker, system):
         """Take the fare of the movement from the level of a walker."""
-        walker.level -= system.get_parameter('fare')
+        walker.level -= system.get_constant('fare')
 
-    walk = MovementInteraction('walk', target='walkers', cost=pay, params={'fare': 1.5})
+    walk = MovementInteraction('walk', target='walkers', cost=pay, constants={'fare': 1.5})
     walkers = _budget_walkers(LatticeSpace((9, 9), metric='manhattan'), [(4, 4)] * 2)
     system = System(elements=[walkers], interactions=[walk], random_state=0)
     assert system.prepare().simulate(2).get_agents('walkers', 2).values['level'].tolist() == [7.0, 7.0]
@@ -1199,7 +1199,7 @@ test_move_best_steps_with_vision_draw_tied_cells_uniformly_by_the_random_ties()
 test_move_member_schedule_charges_every_walker_in_its_activation()
 test_check_rejects_invalid_arguments_of_movement()
 test_move_subclass_resolves_its_own_role_name()
-test_get_parameter_reads_a_renamed_move_probability()
-test_get_parameter_value_reads_a_fixed_move_probability()
+test_get_constant_reads_a_renamed_move_probability()
+test_get_constant_value_reads_a_fixed_move_probability()
 test_step_refuses_an_unknown_value_and_lists_what_it_takes()
-test_move_functions_read_the_parameters_of_the_interaction()
+test_move_functions_read_the_constants_of_the_interaction()

@@ -8,7 +8,7 @@ the library](extend_the_library.md) explains where a new component goes, and thi
 ## The system class
 
 A system class is a subclass of [`BaseSystem`][skcomplex.systems.BaseSystem] whose name ends in `System`. It takes its
-model parameters as arguments, stores each under its own name, and builds its components in `_build_system`, which
+model constants as arguments, stores each under its own name, and builds its components in `_build_system`, which
 returns the [`System`][skcomplex.systems.System] of its components and which `prepare` prepares as `system_`. Its
 docstring ends with a References section, which lists the works the model comes from, each an author and a year. The
 class keeps no horizon: the caller passes one to `simulate`, as the call of `predict` passes the rows.

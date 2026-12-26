@@ -332,7 +332,7 @@ class AnnealingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         state = getattr(self._get_member(context, 'target'), self.state)
@@ -626,7 +626,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         )
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         if (self.algorithm not in ALGORITHMS and self.algorithm != ANNEALING) or self.landscape not in LANDSCAPES:
             names = ', '.join((*ALGORITHMS, ANNEALING))
             error_msg = (

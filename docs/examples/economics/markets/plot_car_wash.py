@@ -36,7 +36,7 @@ from skcomplex.types import Observable, Role
 WASH = 0
 VALET = 1
 CREW_SIZE = 2
-PARAMETERS = ('p_pass', 'p_enter', 'p_valet', 'wash_work', 'valet_work', 'wash_price', 'valet_price', 'balk')
+CONSTANTS = ('p_pass', 'p_enter', 'p_valet', 'wash_work', 'valet_work', 'wash_price', 'valet_price', 'balk')
 
 
 class CarView(AgentViewProtocol, Protocol):
@@ -324,7 +324,7 @@ class CarWashOperationInteraction(Interaction):
             system:
                 The system.
         """
-        values = {name: float(system.get_parameter(name)) for name in PARAMETERS}
+        values = {name: float(system.get_constant(name)) for name in CONSTANTS}
         till = cast(list[TillView], system.get_agents('till'))[0]
         for car in cast(list[CarView], system.get_agents('cars')):
             car.crew = 0
@@ -469,7 +469,7 @@ class CarWashSystem(BaseSystem):
         self.balk = balk
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         operation = CarWashOperationInteraction(
             'wash',
             cars='cars',

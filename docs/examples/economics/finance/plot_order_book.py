@@ -73,7 +73,7 @@ class StockTraderView(AgentViewProtocol, Protocol):
 class StockTraderElement(Element):
     """Trader who forecasts the price, quotes a limit order, and imitates.
 
-    It forecasts as a fundamentalist or a chartist, with the parameters of the forecast that the limit orders hold. A
+    It forecasts as a fundamentalist or a chartist, with the constants of the forecast that the limit orders hold. A
     fundamentalist expects the price `p` to revert to the fundamental value `F`, `p + reversion (F - p)`, and a chartist
     expects the last change to go on, `p + extrapolation (p - p')`, both with a relative noise. The trader bids its
     expectation for one share when it is above the price and it can pay, and asks its expectation for one share when it
@@ -243,17 +243,17 @@ class LimitOrderInteraction(Interaction):
             system:
                 The system.
         """
-        fundamental = system.get_parameter('fundamental')
+        fundamental = system.get_constant('fundamental')
         price, previous = self._get_prices(system, fundamental)
         if agent.strategy:
-            expected = heuristics.trend([previous, price], strength=system.get_parameter('extrapolation'))
+            expected = heuristics.trend([previous, price], strength=system.get_constant('extrapolation'))
         else:
             expected = heuristics.fundamental(
                 [price],
                 fundamental=fundamental,
-                reversion=1 - system.get_parameter('reversion'),
+                reversion=1 - system.get_constant('reversion'),
             )
-        noise = system.get_parameter('noise')
+        noise = system.get_constant('noise')
         expected = max(LOWEST_PRICE, expected * (1 + noise * system.random_state.normal()))
         buying = expected > price
         new_bid, new_ask = (expected, 0.0) if buying else (0.0, expected)
@@ -267,7 +267,7 @@ class AccountingInteraction(Interaction):
     """Accounts of the traders of the order book after every step of trade.
 
     Every trader values its money and shares at the last price, and its gain is the change of this wealth in the step.
-    Before the first trade the price is the fundamental value, the parameter `fundamental` of the limit orders labelled
+    Before the first trade the price is the fundamental value, the constant `fundamental` of the limit orders labelled
     `quotes`, which the accounts read as `quotes.fundamental`.
 
     Args:
@@ -349,7 +349,7 @@ class AccountingInteraction(Interaction):
             wealth:
                 The wealth of the trader.
         """
-        price, _ = LimitOrderInteraction._get_prices(system, system.get_parameter('quotes.fundamental'))
+        price, _ = LimitOrderInteraction._get_prices(system, system.get_constant('quotes.fundamental'))
         return agent.money + agent.shares * price
 
 
@@ -581,7 +581,7 @@ class OrderBookSystem(BaseSystem):
         self.imitation = imitation
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='manhattan')
@@ -691,7 +691,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must. Chartists raise the volatility while trades conserve money and shares, imitation
-# drives out chartists, the quotes hold the forecast parameters, and the system checks its totals.
+# drives out chartists, the quotes hold the forecast constants, and the system checks its totals.
 
 
 check_system(OrderBookSystem(chartists=0.5, random_state=0))

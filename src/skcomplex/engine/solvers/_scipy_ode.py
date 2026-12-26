@@ -98,7 +98,7 @@ class ScipyODESolver(Solver):
 
         jacobian_options_:
             The keyword arguments of the pattern or the half bandwidths that the integrator receives. The exact Jacobian
-            is passed as `jac` at every start of the integrator, with the parameters of the call.
+            is passed as `jac` at every start of the integrator, with the constants of the call.
 
     See Also:
         RungeKuttaSolver: Steps with a fixed step.
@@ -188,7 +188,7 @@ class ScipyODESolver(Solver):
         self._frame = math.inf
         self._until = math.inf
         self._state = np.zeros(0)
-        self._parameters = np.zeros(0)
+        self._constants = np.zeros(0)
 
     def _prepare_jacobian(self, problem: Problem) -> None:
         """Derive the Jacobian structure an implicit method receives."""
@@ -259,7 +259,7 @@ class ScipyODESolver(Solver):
             self._solver is not None
             and abs(t - self._time) <= RESTART * max(1.0, abs(t))
             and np.array_equal(x, self._state)
-            and np.array_equal(p, self._parameters)
+            and np.array_equal(p, self._constants)
         )
 
     def _get_next_discontinuity(self, time: float) -> float:
@@ -319,7 +319,7 @@ class ScipyODESolver(Solver):
             **self._get_jacobian_options(history, p),
         )
         self._segment = None
-        self._time, self._state, self._parameters = t, x.copy(), p.copy()
+        self._time, self._state, self._constants = t, x.copy(), p.copy()
 
     def _get_next_segment(self, p: Array) -> _Segment:
         """Return the step that covers the current time."""
@@ -444,7 +444,7 @@ class ScipyODESolver(Solver):
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
         """Integrate the drift from time `t` to time `until`.
 
-        The integrator of the previous call continues. The integrator restarts when the parameters change, when the
+        The integrator of the previous call continues. The integrator restarts when the constants change, when the
         state or time is not the one it returned, at breakpoints, at events, and when a boundary law changes the state.
 
         Args:
@@ -455,7 +455,7 @@ class ScipyODESolver(Solver):
                 The current state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.

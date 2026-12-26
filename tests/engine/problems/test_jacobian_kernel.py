@@ -85,7 +85,7 @@ def test_jacobian_against_finite_differences(laws):
     """Test that the exact Jacobian equals central finite differences and that its pattern covers every entry."""
     values = {'x': RNG.normal(size=20), 'y': RNG.normal(size=20)}
     problem = _problem(_system('group', lambda s: laws(s.target.x, s.target.y), values, size=20))
-    x, p = problem.initial_state, problem.initial_parameters
+    x, p = problem.initial_state, problem.initial_constants
     exact = problem.jacobian.prepare(problem).apply(RunState(0.0, x, p)).values_.toarray()
     estimate = _finite_differences(problem, x, p)
     np.testing.assert_allclose(exact, estimate, atol=1e-6)
@@ -119,7 +119,7 @@ def test_jacobian_of_pair_sums_is_not_derived():
     """Test that the exact Jacobian of pairs within a radius raises an error that suggests finite differences."""
     problem = _problem(_pair_ring(10))
     with pytest.raises(ValidationError, match=r'reduce over neighbourhoods.*finite differences'):
-        problem.jacobian.prepare(problem).apply(RunState(0.0, problem.initial_state, problem.initial_parameters))
+        problem.jacobian.prepare(problem).apply(RunState(0.0, problem.initial_state, problem.initial_constants))
 
 
 def test_pattern_is_omitted_above_the_limit():
@@ -235,7 +235,7 @@ def test_pattern_agrees_with_split_solver(build):
     """Test that the pattern holds every entry of the sparse linear part of linear lattice and mesh fields."""
     problem = _problem(build())
     solver = SplitSolver().prepare(problem)
-    solver._build_operator(problem.initial_parameters)
+    solver._build_operator(problem.initial_constants)
     operator = solver.sparse_
     pattern = problem.jacobian.get_pattern().toarray()
     assert pattern[operator.toarray() != 0].all()
@@ -258,7 +258,7 @@ def test_run_time_couplings_are_dense(system, block):
 def _relative_error(problem, rng):
     """Return the relative Frobenius error of the exact Jacobian against central finite differences."""
     x = problem.initial_state + 0.1 * rng.random(problem.initial_state.size)
-    p = problem.initial_parameters
+    p = problem.initial_constants
     exact = problem.jacobian.prepare(problem).apply(RunState(0.0, x, p)).values_.toarray()
     estimate = _finite_differences(problem, x, p)
     return np.linalg.norm(exact - estimate) / np.linalg.norm(estimate)
@@ -277,19 +277,17 @@ def test_exact_jacobian_of_mesh_with_reaction():
     problem = _problem(_reactive_mesh())
     assert _relative_error(problem, np.random.default_rng(0)) < 1e-6
     jacobian = (
-        problem.jacobian.prepare(problem)
-        .apply(RunState(0.0, problem.initial_state, problem.initial_parameters))
-        .values_
+        problem.jacobian.prepare(problem).apply(RunState(0.0, problem.initial_state, problem.initial_constants)).values_
     )
     assert not jacobian[problem.constrained].nnz
 
 
-def test_exact_jacobian_reads_the_parameters_it_receives():
-    """Test that the exact Jacobian is evaluated at the parameters of the call."""
+def test_exact_jacobian_reads_the_constants_it_receives():
+    """Test that the exact Jacobian is evaluated at the constants of the call."""
     problem = _problem(_fisher_line(20, 'zero-flux'))
-    x, p = problem.initial_state, problem.initial_parameters.copy()
+    x, p = problem.initial_state, problem.initial_constants.copy()
     first = problem.jacobian.prepare(problem).apply(RunState(0.0, x, p)).values_.toarray()
-    p[problem.parameters.get_entry('line.D').indices] *= 2
+    p[problem.constants.get_entry('line.D').indices] *= 2
     second = problem.jacobian.prepare(problem).apply(RunState(0.0, x, p)).values_.toarray()
     off = ~np.eye(20, dtype=bool)
     np.testing.assert_allclose(second[off], 2 * first[off])

@@ -29,11 +29,11 @@ class EulerLagrangeInteraction(Interaction):
     hand. Equations of one coordinate from several interactions add, so a spring between two
     pendulums is an interaction of its own whose Lagrangian holds only the coupling energy.
 
-    A Lagrangian, dissipation, or forcing function takes a namespace with the roles, the time `t`, and the parameters a
+    A Lagrangian, dissipation, or forcing function takes a namespace with the roles, the time `t`, and the constants a
     subclass declares, and writes the velocity of a coordinate `q` as `q.diff(t)`. The coordinates are the states of
     every role that binds one element or group, `target` by default, and every component of a vector state is a
     coordinate. Every other value of the roles, such as a mass or an inertia, is held fixed when the momenta change in
-    time, so it stays a parameter.
+    time, so it stays a constant.
 
     Unlike `HamiltonianInteraction`, which needs canonical momenta, it takes the energy in coordinates and velocities.
     Choose it when the energy is easier to write than the forces, as for linked bodies.
@@ -60,12 +60,12 @@ class EulerLagrangeInteraction(Interaction):
         forcing:
             A function of the namespace that returns the generalized forces, or `None` for none.
 
-        params:
-            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+        constants:
+            The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
             lists them as `<label>__<name>`.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
             `s.<name>`.
 
@@ -83,10 +83,10 @@ class EulerLagrangeInteraction(Interaction):
         lagrangian: Callable[[SimpleNamespace], object] | None = None,
         dissipation: Callable[[SimpleNamespace], object] | None = None,
         forcing: Callable[[SimpleNamespace], object] | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
         self.states = states
         self.lagrangian = lagrangian
@@ -131,7 +131,7 @@ class EulerLagrangeInteraction(Interaction):
     def _get_lagrangian(self, namespace: SimpleNamespace) -> object:
         """Return the Lagrangian.
 
-        This is the hook a subclass overrides to derive it from its parameters.
+        This is the hook a subclass overrides to derive it from its constants.
         """
         if self.lagrangian is None:
             error_msg = f'{type(self).__name__} {self.label!r} has no Lagrangian. Give a function of the namespace.'

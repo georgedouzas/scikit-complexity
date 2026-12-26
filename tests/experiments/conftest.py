@@ -46,7 +46,7 @@ def _henon(*, a: float = 1.4, b: float = 0.3, label: str = 'henon_map') -> Syste
     return System(
         label,
         elements=[Element('map', values={'x': 0.0, 'y': 0.0})],
-        interactions=[Interaction('henon', roles={'target': 'map'}, params={'a': a, 'b': b}, laws=_henon_laws)],
+        interactions=[Interaction('henon', roles={'target': 'map'}, constants={'a': a, 'b': b}, laws=_henon_laws)],
     )
 
 
@@ -80,7 +80,7 @@ def _qsp_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 
 class GrowthParamsSystem(BaseSystem):
-    """Logistic growth of the population `population` with its model parameters `n`, `r`, and `K` on the class."""
+    """Logistic growth of the population `population` with its model constants `n`, `r`, and `K` on the class."""
 
     def __init__(
         self,
@@ -102,7 +102,7 @@ class GrowthParamsSystem(BaseSystem):
 
 
 class HenonParamsSystem(BaseSystem):
-    """Hénon map of the element `map` with its model parameters `a` and `b` on the class."""
+    """Hénon map of the element `map` with its model constants `a` and `b` on the class."""
 
     def __init__(
         self,
@@ -176,6 +176,6 @@ class TumourSystem(BaseSystem):
         return System(
             self.label,
             elements=[Element(name, values={'x': float(amounts.get(name, 0.0))}) for name in names],
-            interactions=[Interaction('qsp', roles={name: name for name in names}, params=params, laws=_qsp_laws)],
+            interactions=[Interaction('qsp', roles={name: name for name in names}, constants=params, laws=_qsp_laws)],
             solver=QSP_SOLVER,
         )

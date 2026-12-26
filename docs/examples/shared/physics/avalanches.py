@@ -187,7 +187,7 @@ class TopplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         target = self._get_symbolic(self._get_member(context, 'target'), context.t)

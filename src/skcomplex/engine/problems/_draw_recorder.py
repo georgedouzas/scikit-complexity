@@ -99,7 +99,7 @@ class _DrawLog:
             The index of the jump law of every firing, in the order of the propensities of the problem.
 
         log_probability:
-            The total log-probability of the draws and the firings under the parameters of the run.
+            The total log-probability of the draws and the firings under the constants of the run.
     """
 
     draws: Mapping[str, _DrawRecord]
@@ -113,8 +113,8 @@ class DrawRecorder(BaseConfig[None, int]):
 
     A run that records keeps every value it draws by name and step, with the arguments of its distribution, and every
     firing of a jump law with its time. A run that replays a log takes every draw and firing from it instead and sums
-    the log probability of the forced values under its own parameters, which tells how likely the recorded run is under
-    new parameters. `prepare()` forgets earlier draws and `apply(step)` moves to the step the next draws fall in. It
+    the log probability of the forced values under its own constants, which tells how likely the recorded run is under
+    new constants. `prepare()` forgets earlier draws and `apply(step)` moves to the step the next draws fall in. It
     replays the moves of a random walker, the trades of a market, and the infections of an epidemic.
 
     Read more in the user guide, under Calibrate.

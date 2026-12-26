@@ -301,7 +301,7 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
         self.mutation = mutation
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         genomes = check_random_state(self.random_state).integers(0, 2, (self.n_agents, GENES)).astype(float)
         agents = StrategistElement('agents', genome=genomes, n_members=self.n_agents)
         return System(

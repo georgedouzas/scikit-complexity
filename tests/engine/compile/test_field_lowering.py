@@ -207,7 +207,7 @@ def test_laplacian_damps_the_checkerboard_mode(discretization):
 def _rate(law, space, values, backend=None):
     """Return the rate of the value `u` of a field at its initial values, at every site.
 
-    The field holds the values `u` and `v` and the parameters `k` and `w`, and `u` changes at the rate `law(s)`.
+    The field holds the values `u` and `v` and the constants `k` and `w`, and `u` changes at the rate `law(s)`.
     """
     values = {'u': 0.0, 'v': 0.0, 'k': 1.0, 'w': 1.0} | values
     field = _field(
@@ -218,7 +218,7 @@ def _rate(law, space, values, backend=None):
         **values,
     )
     problem = field.prepare()._problem
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     return np.ravel(problem.states.read(drift, 'm.u'))
 
 
@@ -354,7 +354,7 @@ def test_convolve_mirrors_at_zero_flux_edges():
     assert np.abs(rate - expected).max() < 1e-12
 
 
-def test_convolve_follows_the_kernel_parameters():
+def test_convolve_follows_the_kernel_constants():
     """Test that changing the kernel width between compilations changes the convolution to the wider kernel's."""
     positions = np.arange(200) * 0.1
     field = np.sin(positions) ** 2
@@ -533,15 +533,15 @@ def test_identical_operators_apply_once_per_evaluation(monkeypatch):
         u=np.sin(positions),
     )
     problem = field.prepare()._problem
-    state, parameters = problem.initial_state, problem.initial_parameters
+    state, constants = problem.initial_state, problem.initial_constants
     transforms.clear()
-    first = problem.drift(0.0, state, parameters)
+    first = problem.drift(0.0, state, constants)
     assert len(transforms) == 2
-    doubled = problem.drift(0.0, 2 * state, parameters)
+    doubled = problem.drift(0.0, 2 * state, constants)
     solution = -2 * np.sin(positions)
     expected = solution**2 + solution + 8 * np.cos(2 * positions)
     assert np.allclose(np.ravel(problem.states.read(doubled, 'm.u')), expected)
-    assert np.array_equal(problem.drift(0.0, state, parameters), first)
+    assert np.array_equal(problem.drift(0.0, state, constants), first)
     assert len(transforms) == 6
 
 
@@ -567,7 +567,7 @@ def test_collision_integral_of_maxwell_molecules_matches_the_fast_spectral_integ
     """Test that the kernel 1 / (2 pi) gives the fast spectral integral of the same constant within 1e-12."""
     system, start = _colliding_gas(lambda speed, cosine, nu: 1 / (2 * pi))
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
-    rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     kernel = CollisionKernel((1, 8, 8), (1.0, 1.0), lambda speed, cosine: 1 / (2 * np.pi)).prepare()
     expected = kernel.apply(RunState(0.0, start.ravel(), np.zeros(0))).values_
     np.testing.assert_allclose(rates, expected, rtol=1e-12, atol=1e-12)
@@ -577,13 +577,13 @@ def test_collision_integral_takes_a_kernel_of_the_speed():
     """Test that a kernel of the speed lowers and keeps the total density within 1e-12."""
     system, _ = _colliding_gas(lambda speed, cosine, nu: speed / (2 * pi))
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
-    rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     assert np.abs(rates).max() > 0
     assert abs(rates.sum()) < 1e-12
 
 
-def test_collision_integral_rejects_a_kernel_that_reads_a_parameter():
-    """Test that a kernel that reads a parameter raises an error that names the law and the parameter."""
+def test_collision_integral_rejects_a_kernel_that_reads_a_constant():
+    """Test that a kernel that reads a constant raises an error that names the law and the constant."""
     system, _ = _colliding_gas(lambda speed, cosine, nu: nu / (2 * pi))
     with pytest.raises(ValidationError, match=r'law of rule has a kernel that reads gas\.nu'):
         PassCompiler(backend=NumpyBackend()).prepare(system).apply()

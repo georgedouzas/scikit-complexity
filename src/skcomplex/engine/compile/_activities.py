@@ -123,7 +123,7 @@ class ActivitiesPass(BasePass):
             if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.SINGLE}:
                 error_msg = (
                     f'The activity of the update law {label!r} of {scope.owner} reads {item}, which is no value of the '
-                    'member the law runs for. Give an expression of its values and parameters.'
+                    'member the law runs for. Give an expression of its values and constants.'
                 )
                 raise ValidationError(error_msg)
             rows = reference.flat_indices

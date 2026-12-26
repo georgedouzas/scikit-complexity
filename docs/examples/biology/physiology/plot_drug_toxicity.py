@@ -42,7 +42,7 @@ class DrugToxicityElement(Element):
     `eta`.
 
     The element holds the states and has no laws of its own. The interactions of `DrugToxicitySystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:

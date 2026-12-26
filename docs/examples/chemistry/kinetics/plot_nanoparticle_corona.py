@@ -80,7 +80,7 @@ class NanoparticleCoronaSystem(BaseSystem):
     Each protein `i` binds a free nanoparticle at the rate `n_i alpha_i U P_i` and leaves it at the rate
     `delta_i B_i`, where `n_i = 4 (R + r_i)^2 / r_i^2` is the number of its sites on a nanoparticle of radius `R`.
     The book gives only the balance of the complexes, and the system takes the free nanoparticles and the free proteins
-    from mass action, so `U + sum B_i` and every `P_i + B_i` are conserved. The parameters and initial
+    from mass action, so `U + sum B_i` and every `P_i + B_i` are conserved. The constants and initial
     concentrations are the book's, without the binding to a target. Concentrations are in nM, association rates in
     1/(M s), and time is in seconds. Albumin, the most abundant, covers the nanoparticles first, and lipoprotein,
     which binds more tightly, replaces it within hours, which is the Vroman effect. The free nanoparticles are

@@ -38,7 +38,7 @@ class RateTerm(BaseTerm):
 
         value:
             A symbolic expression, a matrix of the shape of a tensor value, a `Call`, or a function
-            `f(t, values)`, where `values` maps the dotted name of every value and parameter to its current value.
+            `f(t, values)`, where `values` maps the dotted name of every value and constant to its current value.
 
         label:
             The name of a flow, which the trajectory records under the element of its stocks, such as

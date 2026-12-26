@@ -95,7 +95,7 @@ def renormalization(
 
     Every step merges nodes into supernodes, and two supernodes link when any of their nodes link, such as two dense
     groups joined by one link that become two linked supernodes. A trajectory gives the network of its last frame, with
-    the values of the states and parameters of the group on its nodes as node attributes. It coarse-grains the
+    the values of the states and constants of the group on its nodes as node attributes. It coarse-grains the
     internet, the brain, and transport networks to find their structure across scales.
 
     Read more in the user guide, under Analyse.
@@ -118,7 +118,7 @@ def renormalization(
             The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. `time` is the
             diffusion time of `'laplacian'`, or `None` for the peak of the specific heat. `block` is the number of
             nodes of every supernode of `'geometric'`, `angle` the node attribute that holds the angle, and `beta` the
-            parameter of the geometric system that the weights of the angles read, the inverse of its temperature.
+            constant of the geometric system that the weights of the angles read, the inverse of its temperature.
 
         n_steps:
             The number of times the network is coarse-grained.

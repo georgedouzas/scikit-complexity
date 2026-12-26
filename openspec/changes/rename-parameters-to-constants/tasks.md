@@ -1,6 +1,7 @@
 # Tasks
 
-Each group is one breaking commit with changelog trailers that map every renamed public name to its new one. Each
+Group 1 is one breaking commit, and groups 2 to 7 are one more, since their names cross packages. Each commit has
+changelog trailers that map every renamed public name to its new one. Each
 use of "parameter" is classed by its sense as the design says before it changes, and after each group a search for
 `parameter` in the packages it touched lists only the scikit-learn, signature, and other-library senses.
 
@@ -14,43 +15,43 @@ use of "parameter" is classed by its sense as the design says before it changes,
 
 ## 2. Components
 
-- [ ] 2.1 Rename the declaration kind `'parameter'` to `'constant'` and its private class, with every reader in
+- [x] 2.1 Rename the declaration kind `'parameter'` to `'constant'` and its private class, with every reader in
   `components`, and rename `SystemViewProtocol.parameters`, `get_parameter`, and `set_parameter` to `constants`,
   `get_constant`, and `set_constant`, and verify `pytest tests/components` passes
-- [ ] 2.2 Rename `Interaction(params=...)` to `Interaction(constants=...)`, so the deep `get_params` lists `constants`
+- [x] 2.2 Rename `Interaction(params=...)` to `Interaction(constants=...)`, so the deep `get_params` lists `constants`
   and each of its entries, rename the private helpers of `BaseInteraction` that read constants, and verify the
   scenarios "One-off interactions read their constants by name" and "Systems expose the params of their parts by
   nested names" through `pytest tests/components/interactions`
-- [ ] 2.3 Reword the docstrings and messages of `components` by sense, and verify the doctests of `components` and
+- [x] 2.3 Reword the docstrings and messages of `components` by sense, and verify the doctests of `components` and
   the conventions check on `src/skcomplex/components` pass
 
 ## 3. Engine
 
-- [ ] 3.1 Rename the problem names: `parameters` and `initial_parameters` to `constants` and `initial_constants`,
+- [x] 3.1 Rename the problem names: `parameters` and `initial_parameters` to `constants` and `initial_constants`,
   `adaptive_parameters`, `parameter_symbols`, and `get_member_parameters` to `adaptive_constants`,
   `constant_symbols`, and `get_member_constants`, and the `parameters` of `CompiledElement`, `Frame`, and
   `LearningProblem` to `constants`, keeping `hyperparameters`, and verify `pytest tests/engine/problems
   tests/engine/compile` passes
-- [ ] 3.2 Rename the `parameters_` of the simulations and solvers to `constants_`, `TrajectoryResult.parameters` to
+- [x] 3.2 Rename the `parameters_` of the simulations and solvers to `constants_`, `TrajectoryResult.parameters` to
   `constants`, `SystemView.parameters`, `get_parameter`, and `set_parameter` to `constants`, `get_constant`, and
   `set_constant`, and `RerunObserver(parameters=...)` to `RerunObserver(constants=...)`, and verify the scenarios of
   `rerun-visualization` and `pytest tests/engine` pass
-- [ ] 3.3 Reword the docstrings and messages of `engine` by sense, and verify the doctests of `engine` and the
+- [x] 3.3 Reword the docstrings and messages of `engine` by sense, and verify the doctests of `engine` and the
   conventions check on `src/skcomplex/engine` pass
 
 ## 4. Systems
 
-- [ ] 4.1 Rename `System.parameters_` and `BaseSystem.parameters_` to `constants_`, and the kind `'parameter'` of a
+- [x] 4.1 Rename `System.parameters_` and `BaseSystem.parameters_` to `constants_`, and the kind `'parameter'` of a
   data variable and of a binding to `'constant'`, reword the docstrings by sense, and verify the scenarios "States
   and constants follow from the laws" and "Free names reach interactions as constants do" through
   `pytest tests/systems` and the doctests of `systems`
 
 ## 5. Analysis and experiments
 
-- [ ] 5.1 Rename `FitLawResult.parameters` and `InvariantsResult.parameters` to `constants`, follow the declaration
-  kind in the automata analysis, reword the docstrings by sense, and verify `pytest tests/analysis` and the doctests
-  of `analysis` pass
-- [ ] 5.2 Rename `sweep(parameters=...)` to `sweep(params=...)` and `orbit_diagram(parameter=...)` to
+- [x] 5.1 Rename `InvariantsResult.parameters` to `constants`, keep `FitLawResult.parameters` of SciPy, follow the
+  declaration kind in the automata analysis, reword the docstrings by sense, and verify `pytest tests/analysis` and
+  the doctests of `analysis` pass
+- [x] 5.2 Rename `sweep(parameters=...)` to `sweep(params=...)` and `orbit_diagram(parameter=...)` to
   `orbit_diagram(param=...)`, follow the declaration kind in `replicate`, reword the docstrings by sense, and verify
   `pytest tests/experiments` and the doctests of `experiments` pass
 
@@ -66,7 +67,7 @@ use of "parameter" is classed by its sense as the design says before it changes,
 - [ ] 7.1 Reword the user guide by sense, with the vocabulary of the design on the pages of elements and interactions,
   update `docs/generate_components.py` for the renamed names, and verify `nox -s docs -- build` passes with no
   warning
-- [ ] 7.2 Rewrite the Overview of `README.md` with the vocabulary: a value is a property of an element or an
+- [x] 7.2 Rewrite the Overview of `README.md` with the vocabulary: a value is a property of an element or an
   interaction, a state is a value that a law changes, a constant is a value that no law changes, and `get_params`
   returns the params, then show `constants_` and `get_params` in its code, reword the rest of the README and
   `CONTRIBUTING.md` by sense, and verify `pytest README.md CONTRIBUTING.md` passes

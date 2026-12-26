@@ -690,7 +690,7 @@ def _drawn_vertices(fit: _Fit, rng: np.random.Generator) -> Array:
         if not isinstance(problem, Problem):
             error_msg = f'The network compiles to a {type(problem).__name__}, not a linear program.'
             raise AnalysisError(error_msg)
-        state = RunState(0.0, problem.initial_state, problem.initial_parameters)
+        state = RunState(0.0, problem.initial_state, problem.initial_constants)
         solved = problem.programs[0].apply(state).values_
         vertices.append(
             [
@@ -712,21 +712,21 @@ def _start(fit: _Fit, rng: np.random.Generator) -> Array:
     return np.concatenate([coordinates, rng.uniform(0.0, fit.exchange_limit / 2.0)])
 
 
-def _net_of(fit: _Fit, parameters: Array) -> Array:
-    """Return the net fluxes of parameters."""
-    return fit.particular + fit.basis @ parameters[: fit.basis.shape[1]]
+def _net_of(fit: _Fit, constants: Array) -> Array:
+    """Return the net fluxes of constants."""
+    return fit.particular + fit.basis @ constants[: fit.basis.shape[1]]
 
 
-def _flows_of(fit: _Fit, parameters: Array) -> Array:
-    """Return the directed fluxes of parameters.
+def _flows_of(fit: _Fit, constants: Array) -> Array:
+    """Return the directed fluxes of constants.
 
     The exchanges are added in both directions.
     """
-    net = _net_of(fit, parameters)
+    net = _net_of(fit, constants)
     reactions = fit.units.reactions
     count = len(reactions)
     flows = np.concatenate([np.maximum(net, 0.0), np.maximum(-net, 0.0)])
-    exchanges = parameters[fit.basis.shape[1] :]
+    exchanges = constants[fit.basis.shape[1] :]
     for name, exchange in zip(fit.exchanges, exchanges, strict=True):
         position = reactions.index(name)
         flows[position] += exchange
@@ -734,19 +734,19 @@ def _flows_of(fit: _Fit, parameters: Array) -> Array:
     return flows
 
 
-def _residuals(fit: _Fit, parameters: Array) -> Array:
+def _residuals(fit: _Fit, constants: Array) -> Array:
     """Return the weighted residuals of the fit.
 
     They are the residuals of the measurements and the measured fluxes, and the penalties of bounds.
     """
-    flows = _flows_of(fit, parameters)
+    flows = _flows_of(fit, constants)
     units = fit.units
     simulated = {experiment: _simulated(units, flows, tracers) for experiment, tracers in units.tracers.items()}
     terms = [
         (simulated[experiment][fragment] - np.asarray(values, dtype=float)) / deviation
         for experiment, fragment, values, deviation in fit.measurements
     ]
-    net = _net_of(fit, parameters)
+    net = _net_of(fit, constants)
     measured = [
         (net[units.reactions.index(name)] - value) / deviation
         for name, (value, deviation) in fit.measured_fluxes.items()
@@ -756,13 +756,13 @@ def _residuals(fit: _Fit, parameters: Array) -> Array:
     return np.concatenate([*terms, np.asarray(measured, dtype=float), penalties])
 
 
-def _estimate_of(fit: _Fit, parameters: Array) -> Array:
-    """Return the net fluxes and the exchanges of parameters."""
-    return np.concatenate([_net_of(fit, parameters), parameters[fit.basis.shape[1] :]])
+def _estimate_of(fit: _Fit, constants: Array) -> Array:
+    """Return the net fluxes and the exchanges of constants."""
+    return np.concatenate([_net_of(fit, constants), constants[fit.basis.shape[1] :]])
 
 
 def _fit(fit: _Fit, start: Array, extra: tuple[int, float] | None = None) -> tuple[Array, float]:
-    """Return the parameters that minimise the residuals from a start.
+    """Return the constants that minimise the residuals from a start.
 
     It also returns the sum of squares of the residuals.
     """
@@ -770,11 +770,11 @@ def _fit(fit: _Fit, start: Array, extra: tuple[int, float] | None = None) -> tup
     lower = np.concatenate([np.full(count, -np.inf), np.zeros(len(fit.exchanges))])
     upper = np.concatenate([np.full(count, np.inf), fit.exchange_limit])
 
-    def residuals(parameters: Array) -> Array:
-        found = _residuals(fit, parameters)
+    def residuals(constants: Array) -> Array:
+        found = _residuals(fit, constants)
         if extra is None:
             return found
-        target = _estimate_of(fit, parameters)[extra[0]]
+        target = _estimate_of(fit, constants)[extra[0]]
         return np.concatenate([found, [PROFILE_WEIGHT * (target - extra[1])]])
 
     tolerance = FIT_TOLERANCE if extra is None else PROFILE_TOLERANCE
@@ -801,22 +801,22 @@ def _bounds_of_estimate(fit: _Fit) -> tuple[Array, Array]:
     return np.concatenate([fit.lower, np.zeros(count)]), np.concatenate([fit.upper, fit.exchange_limit])
 
 
-def _linear_intervals(fit: _Fit, parameters: Array) -> tuple[Array, Array]:
+def _linear_intervals(fit: _Fit, constants: Array) -> tuple[Array, Array]:
     """Return the intervals of the linearised fit."""
-    steps = 1e-6 * np.maximum(1.0, np.abs(parameters))
-    center = _residuals(fit, parameters)
-    jacobian = np.zeros((center.size, parameters.size))
+    steps = 1e-6 * np.maximum(1.0, np.abs(constants))
+    center = _residuals(fit, constants)
+    jacobian = np.zeros((center.size, constants.size))
     for column, step in enumerate(steps):
-        shifted = parameters.copy()
+        shifted = constants.copy()
         shifted[column] += step
         jacobian[:, column] = (_residuals(fit, shifted) - center) / step
     covariance = np.linalg.pinv(jacobian.T @ jacobian)
-    mapping = np.zeros((len(_estimate_names(fit)), parameters.size))
+    mapping = np.zeros((len(_estimate_names(fit)), constants.size))
     count = fit.basis.shape[1]
     mapping[: fit.basis.shape[0], :count] = fit.basis
-    mapping[fit.basis.shape[0] :, count:] = np.eye(parameters.size - count)
+    mapping[fit.basis.shape[0] :, count:] = np.eye(constants.size - count)
     deviations = np.sqrt(np.maximum(np.diag(mapping @ covariance @ mapping.T), 0.0))
-    estimate = _estimate_of(fit, parameters)
+    estimate = _estimate_of(fit, constants)
     lower, upper = _bounds_of_estimate(fit)
     return (
         np.maximum(estimate - NORMAL_QUANTILE * deviations, lower),
@@ -824,15 +824,15 @@ def _linear_intervals(fit: _Fit, parameters: Array) -> tuple[Array, Array]:
     )
 
 
-def _profile_side(fit: _Fit, parameters: Array, position: int, best: float, limit: float) -> float:
+def _profile_side(fit: _Fit, constants: Array, position: int, best: float, limit: float) -> float:
     """Return where the sum of squares rises by the threshold.
 
     It searches on the way from the optimum to a bound.
     """
-    estimate = float(_estimate_of(fit, parameters)[position])
+    estimate = float(_estimate_of(fit, constants)[position])
     step = max(PROFILE_RELATIVE_STEP * abs(estimate), 1.0)
     direction = 1.0 if limit > estimate else -1.0
-    inner, inner_start = estimate, parameters
+    inner, inner_start = estimate, constants
     outer = estimate
     while True:
         outer = min(outer + step, limit) if direction > 0 else max(outer - step, limit)
@@ -855,7 +855,7 @@ def _profile_side(fit: _Fit, parameters: Array, position: int, best: float, limi
     return inner
 
 
-def _profile_intervals(fit: _Fit, parameters: Array, best: float) -> tuple[Array, Array]:
+def _profile_intervals(fit: _Fit, constants: Array, best: float) -> tuple[Array, Array]:
     """Return the intervals where the sum of squares stays near its optimum.
 
     It stays within the threshold of the optimum.
@@ -864,21 +864,21 @@ def _profile_intervals(fit: _Fit, parameters: Array, best: float) -> tuple[Array
     low = np.empty_like(lower)
     high = np.empty_like(upper)
     for position in range(low.size):
-        low[position] = _profile_side(fit, parameters, position, best, float(lower[position]))
-        high[position] = _profile_side(fit, parameters, position, best, float(upper[position]))
+        low[position] = _profile_side(fit, constants, position, best, float(lower[position]))
+        high[position] = _profile_side(fit, constants, position, best, float(upper[position]))
     return low, high
 
 
-def _estimates(fit: _Fit, parameters: Array, best: float, intervals: str) -> LabellingResult:
+def _estimates(fit: _Fit, constants: Array, best: float, intervals: str) -> LabellingResult:
     """Return the estimates, their intervals, and the test of the fit.
 
     It also returns the distributions at the optimum.
     """
     names = _estimate_names(fit)
     low, high = (
-        _profile_intervals(fit, parameters, best) if intervals == 'profile' else _linear_intervals(fit, parameters)
+        _profile_intervals(fit, constants, best) if intervals == 'profile' else _linear_intervals(fit, constants)
     )
-    estimate = _estimate_of(fit, parameters)
+    estimate = _estimate_of(fit, constants)
     lower, upper = _bounds_of_estimate(fit)
     identifiable = {
         name: bool(a > bottom + BOUND_TOLERANCE and b < top - BOUND_TOLERANCE) or bottom == top
@@ -886,9 +886,9 @@ def _estimates(fit: _Fit, parameters: Array, best: float, intervals: str) -> Lab
     }
     size = sum(np.asarray(values, dtype=float).size for _, _, values, _ in fit.measurements)
     size += sum(1 for _, deviation in fit.measured_fluxes.values() if deviation > 0)
-    freedom = max(size - parameters.size, 1)
+    freedom = max(size - constants.size, 1)
     accepted_range = (float(chi2.ppf(0.025, freedom)), float(chi2.ppf(0.975, freedom)))
-    flows = _flows_of(fit, parameters)
+    flows = _flows_of(fit, constants)
     units = fit.units
     return LabellingResult(
         units.network,
@@ -1015,8 +1015,8 @@ def labelling(
     fit = _parametrization(units, measurements, measured_fluxes or {})
     rng = check_random_state(random_state)
     fits = [_fit(fit, _start(fit, rng)) for _ in range(int(starts))]
-    parameters, best = min(fits, key=lambda item: item[1])
-    return _estimates(fit, parameters, best, intervals)
+    constants, best = min(fits, key=lambda item: item[1])
+    return _estimates(fit, constants, best, intervals)
 
 
 class Carbon13MFASystem(BaseSystem):

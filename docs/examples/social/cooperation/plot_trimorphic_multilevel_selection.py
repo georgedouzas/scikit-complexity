@@ -361,7 +361,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         NonlinearPairwiseGroupConflictSystem._check_victory(type(self).__name__, self.victory, TRIMORPHIC_VICTORIES)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         gain = self._get_trimorphic_victory_gain(self.victory, payoffs)
         axes = [('x', self.n_cells, 0.0, 1.0, False), ('y', self.n_cells, 0.0, 1.0, False)]
@@ -373,7 +373,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         between = Interaction(
             'between',
             roles={'target': 'groups'},
-            params={'group_strength': self.group_strength},
+            constants={'group_strength': self.group_strength},
             laws=lambda s: [
                 DynamicLaw(
                     target=s.target.x,

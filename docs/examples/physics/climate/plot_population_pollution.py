@@ -56,7 +56,7 @@ LIFE_FROM_POLLUTION = ((0.0, 10.0, 20.0, 30.0, 40.0, 50.0, 60.0), (1.05, 0.85, 0
 
 
 def _get_food_per_capita(s: SimpleNamespace) -> Expression:
-    """Return the food per capita, from the stocks of the region and the parameters of the equations."""
+    """Return the food per capita, from the stocks of the region and the constants of the equations."""
     return _get_food(s.region, s.equations, s.t)
 
 
@@ -97,7 +97,7 @@ class PopulationPollutionSystem(DynamicalSystem):
     Pollution lowers births, food, and the quality of life, and raises deaths, through table multipliers, while food per
     capita over the subsistence food raises births and lowers deaths. The cropping intensity rises from 1.75 to 2.5
     crops per year over 50 years. The model follows Section 4.11.9 of Bala et al. (2017), with its tables and
-    parameters, and time in years. The system has the stocks `region.population` and `region.pollution`, and the
+    constants, and time in years. The system has the stocks `region.population` and `region.pollution`, and the
     observables `region.food_per_capita` and `region.quality_of_life`.
 
     Args:
@@ -244,8 +244,8 @@ class PopulationPollutionSystem(DynamicalSystem):
             )
             raise ValidationError(error_msg)
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'pollution_normal': self.pollution_normal,
             'pollution_standard': self.pollution_standard,
@@ -357,7 +357,7 @@ def test_reaction_diffusion_front_moves_at_the_fisher_speed() -> None:
         shape=800,
         spacing=spacing,
         boundary='reflecting',
-        parameters={'r': r},
+        constants={'r': r},
     )
     trajectory = system.prepare().simulate(horizon=_horizon(80, 20))
     values = trajectory.get_values('medium.u')

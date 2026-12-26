@@ -56,7 +56,7 @@ class RateUnitElement(Element):
 class SaturatingGrowthInteraction(Interaction):
     """Self-limited growth of the activity of a neural unit, `tau x' = x (I - x)`.
 
-    The input `I` and the time constant `tau` are parameters of the interaction.
+    The input `I` and the time constant `tau` are constants of the interaction.
 
     Args:
         label:

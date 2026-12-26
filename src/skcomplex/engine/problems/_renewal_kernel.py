@@ -24,7 +24,7 @@ READ_SOURCES = frozenset({ReadKind.SINGLE, ReadKind.MEMBER})
 
 
 type MemberFunction = tuple[Callable[..., object], tuple[Reference | str, ...]]
-"""Function of the states and parameters of renewing members and of the values drawn for them, with its readers."""
+"""Function of the states and constants of renewing members and of the values drawn for them, with its readers."""
 
 type Sampler = tuple[_Draw, MemberFunction]
 """Draw of a renewal law with the function of its arguments."""
@@ -139,7 +139,7 @@ class RenewalKernel(BaseKernel):
             values by name.
 
         reads:
-            The states and parameters of the renewing members that a sampler receives, by name.
+            The states and constants of the renewing members that a sampler receives, by name.
 
     Attributes:
         values_:

@@ -143,7 +143,7 @@ class PIDInteraction(Interaction):
             The value the measure is kept at.
 
         control:
-            The name of the adaptive parameter of the plant that the controller sets.
+            The name of the adaptive constant of the plant that the controller sets.
 
         measure:
             The name of the measured state of the plant.
@@ -320,7 +320,7 @@ class PidInvertedPendulumSystem(BaseSystem):
         self.l = l
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         values = {'x': 0.0, 'theta': self.theta, 'force': 0.0}
         controller = PIDInteraction(
             'pid',

@@ -74,8 +74,8 @@ def _firm_leverage(s):
     return _leverage(s.firm)
 
 
-def test_element_parameters_list_settings_and_declared_names():
-    """Test that the parameters are the label, the settings, and every value."""
+def test_element_params_list_settings_and_declared_names():
+    """Test that the params are the label, the settings, and every value."""
     tally = TallyElement('size', source='farmers')
     assert tally.get_params() == {'label': 'size', 'source': 'farmers', 'value': 0.0}
     assert repr(tally) == "TallyElement(label='size', source='farmers')"
@@ -94,8 +94,8 @@ def test_element_clones_and_pickles_with_its_values():
     assert clone(DecayingElement('a', n=3.0)).n == 3.0
 
 
-def test_element_lists_each_identifier_value_as_a_parameter():
-    """Test that deep parameters list each value named by an identifier, not primed or past values."""
+def test_element_lists_each_identifier_value_as_a_constant():
+    """Test that deep params list each value named by an identifier, not primed or past values."""
     params = Element('ball', values={'x': 10.0, "x'": 3.0, 'y[-1]': 0.5}).get_params()
     assert params['x'] == 10.0
     assert "x'" not in params
@@ -124,8 +124,8 @@ def test_element_rejects_a_value_it_does_not_hold():
         Element('ball', values={'x': 10.0}).set_params(z=1.0)
 
 
-def test_element_takes_its_own_deep_parameters():
-    """Test that the deep parameters of an element set back give the same element, with `values` set first."""
+def test_element_takes_its_own_deep_params():
+    """Test that the deep params of an element set back give the same element, with `values` set first."""
     element = Element('ball', values={'x': 10.0, "x'": 3.0})
     params = element.get_params()
     params['x'] = 2.0
@@ -205,7 +205,7 @@ def test_numpy_scalar_values_match_floats():
 
 
 def test_jump_increment_symbol_is_rejected():
-    """Test that a jump whose increment is a parameter raises a named error naming the state and the increment."""
+    """Test that a jump whose increment is a constant raises a named error naming the state and the increment."""
     counter = Element('c', values={'n': 0.0, 'k': 2.0})
     with pytest.raises(ValidationError, match=r'jump of n_c has the increment k_c.*number'):
         _system(

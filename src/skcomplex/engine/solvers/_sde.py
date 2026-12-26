@@ -50,7 +50,7 @@ class SDESolver(Solver):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import SDESolver
         >>> from skcomplex.systems import System
-        >>> gbm = Interaction('gbm', roles={'target': 'asset'}, params={'mu': 0.05, 'sigma': 0.2}, laws=lambda s: [
+        >>> gbm = Interaction('gbm', roles={'target': 'asset'}, constants={'mu': 0.05, 'sigma': 0.2}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.price, rate=s.mu * s.target.price), DynamicLaw(target=s.target.price,
         ...     noise=s.sigma * s.target.price)])
         >>> asset = Element('asset', values={'price': 100.0})
@@ -174,9 +174,9 @@ class SDESolver(Solver):
         history = self.history_ = _History._open_history(problem, self.history_, t, x)
 
         def take(time: float, state: Array, step: float, ceiling: float) -> tuple[Array, Interpolant]:
-            parameters = _History._copy_with_delays(problem, history, time, state, p)
+            constants = _History._copy_with_delays(problem, history, time, state, p)
             noise = self._draw_increments(math.sqrt(step))
-            following = self._increment(time, state, parameters, step=step, noise=noise, end=min(time + step, ceiling))
+            following = self._increment(time, state, constants, step=step, noise=noise, end=min(time + step, ceiling))
             start, end = state.copy(), following.copy()
 
             def interpolant(s: float) -> Array:
@@ -210,7 +210,7 @@ class SDESolver(Solver):
                 The current state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.

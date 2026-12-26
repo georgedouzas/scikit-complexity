@@ -33,7 +33,7 @@ class DePillisRadunskayaSystem(BaseSystem):
 
     The cells are normalised so that the carrying capacity of normal cells is 1, and time is in days. Untreated, a
     tumour that starts at 0.25 escapes the immune cells and settles at the high equilibrium where it outnumbers the
-    normal cells. A constant infusion `u = 1` clears it, while the normal cells stay above 0.7. The parameters are those
+    normal cells. A constant infusion `u = 1` clears it, while the normal cells stay above 0.7. The constants are those
     of Table 3.3 of Padmanabhan et al. The book's initial tumour of `1e-5` lies in the basin of the tumour-free
     equilibrium, which is stable since `r1 < c2 s / d1 + c3`, so the defaults are the initial conditions of de Pillis
     and Radunskaya 2003, `E = 0.15`, `A = 0.25`, `N = 1`. The book prints no infusion schedule, so the infusion is a

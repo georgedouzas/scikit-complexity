@@ -113,7 +113,7 @@ class PredatorPreyEventsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the bound elements, the time `t`, and the parameters.
+                The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context

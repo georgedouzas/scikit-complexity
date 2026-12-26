@@ -73,7 +73,7 @@ class ReductionLowering(
             The layout of the compilation, which the hidden entries extend.
 
         drawn_:
-            The number of drawn values after the parameters.
+            The number of drawn values after the constants.
 
         found_:
             The compiled reductions by key.
@@ -109,7 +109,7 @@ class ReductionLowering(
         >>> from skcomplex.components.laws.utils import reduction
         >>> from skcomplex.systems import System
         >>> oscillators = Element('oscillators', values={'theta': [0.0, 1.0, 2.0, 3.0]}, n_members=4)
-        >>> coupling = Interaction('coupling', roles={'target': 'oscillators'}, params={'K': 1.0}, laws=lambda s: [
+        >>> coupling = Interaction('coupling', roles={'target': 'oscillators'}, constants={'K': 1.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.theta.diff(s.t), rate=s.K / reduction(1, kind='count') * (reduction(sin(
         ...     s.target.theta)) * cos(s.target.theta) - reduction(cos(s.target.theta)) * sin(s.target.theta)))])
         >>> system = System(elements=[oscillators], interactions=[coupling])
@@ -157,8 +157,8 @@ class ReductionLowering(
         self.lowered_ = [(scope, [self._lower_law(law, scope) for law in laws]) for scope, laws in inputs]
 
     @property
-    def parameters_(self) -> int:
-        """Size of the parameter vector and the drawn values.
+    def constants_(self) -> int:
+        """Size of the constant vector and the drawn values.
 
         It is where the hidden entries of the reductions start.
         """
@@ -166,8 +166,8 @@ class ReductionLowering(
 
     @property
     def extent_(self) -> int:
-        """Size of the extended parameter vector."""
-        return max((item.entry.start + item.entry.size for item in self.sequence_), default=self.parameters_)
+        """Size of the extended constant vector."""
+        return max((item.entry.start + item.entry.size for item in self.sequence_), default=self.constants_)
 
     def _lower_law(self, law: BaseTerm, scope: KernelScope) -> BaseTerm:
         """Return a law with every reduction replaced by its placeholder."""
@@ -290,7 +290,7 @@ class ReductionLowering(
         reference = self._get_reference_of(item, scope)
         if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.SINGLE, ReadKind.OTHER}:
             error_msg = (
-                f'A reduction of {scope.owner} reads {item}, which is not a state or parameter of an element, a group '
+                f'A reduction of {scope.owner} reads {item}, which is not a state or constant of an element, a group '
                 'member, or another reduction. Reductions read the values that the law reaches through `s`.'
             )
             raise ValidationError(error_msg)
@@ -318,7 +318,7 @@ class ReductionLowering(
         group: str | None,
         size: int,
     ) -> scipy.sparse.csr_array | _Read | None:
-        """Return the weights of a reduction as a CSR array or a shaped parameter read."""
+        """Return the weights of a reduction as a CSR array or a shaped constant read."""
         if reduction.weights is None:
             return None
         readers = len(next(iter(scope.sets.values())).references) if scope.sets else scope.rows
@@ -346,14 +346,14 @@ class ReductionLowering(
         weights: Expression,
         shape: tuple[int, int],
     ) -> _Read:
-        """Return the read of the shaped parameter a reduction takes as weights."""
+        """Return the read of the shaped constant a reduction takes as weights."""
         reference = self._get_reference_of(weights, scope)
         entry = reference.entry if reference is not None else None
         if entry is None or entry.shape != shape:
-            given = 'not a shaped parameter' if entry is None else f'of the shape {entry.shape}'
+            given = 'not a shaped constant' if entry is None else f'of the shape {entry.shape}'
             error_msg = (
                 f'The weights {weights} of the reduction {reduction.call} of {scope.owner} are {given}, but the '
-                f'reduction needs a shaped parameter of the shape {shape}, one row per reading member and one column '
+                f'reduction needs a shaped constant of the shape {shape}, one row per reading member and one column '
                 'per reduced member.'
             )
             raise ValidationError(error_msg)
@@ -385,7 +385,7 @@ class ReductionLowering(
         if reduction.weights is not None or others:
             error_msg = (
                 f'The reduction {reduction.call} of {owner} reduces the agents of {group}, which a co-simulation '
-                'computes at its synchronisation points from the scalar states and parameters of the agents alone, '
+                'computes at its synchronisation points from the scalar states and constants of the agents alone, '
                 f'without weights{", but it reads " + ", ".join(others) if others else ""}. Reduce an expression of '
                 'the agents.'
             )
@@ -489,7 +489,7 @@ class ReductionLowering(
         side = sides.get(reference.source) if reference is not None else None
         if reference is None or side is None or (side == 'reader' and owner != readers):
             error_msg = (
-                f'A reduction of {scope.owner} reads {item}, which is not a state or parameter of an element, of the '
+                f'A reduction of {scope.owner} reads {item}, which is not a state or constant of an element, of the '
                 f'reading member of {readers or "no group"}, or of the other member. Reductions read the values that '
                 'the law reaches through `s` and `s.other`.'
             )
@@ -515,7 +515,7 @@ class ReductionLowering(
         ):
             error_msg = (
                 f'The reduction {reduction.call} of {scope.owner} reads `other` with weights, which only a sum, or a '
-                'mean that selects no members, reads from a shaped parameter. Give the weights as a shaped parameter, '
+                'mean that selects no members, reads from a shaped constant. Give the weights as a shaped constant, '
                 'or write the term so that it factors into a part of the member and a part of the other member.'
             )
             raise ValidationError(error_msg)
@@ -527,7 +527,7 @@ class ReductionLowering(
         scope: KernelScope,
         group: str,
     ) -> dict[Expression, _PairRead]:
-        """Return the read of the shaped parameter that weights the pairs of a reduction."""
+        """Return the read of the shaped constant that weights the pairs of a reduction."""
         weights = reduction.weights
         if not isinstance(weights, Expression):
             return {}
@@ -716,10 +716,10 @@ class ReductionLowering(
         rows = block.rows if block is not None else None
         entry = reference.entry if reference is not None else None
         if entry is None or len(entry.shape) != len(factors) + 1 or entry.shape[0] != rows:
-            given = 'not a shaped parameter' if entry is None else f'of the shape {entry.shape}'
+            given = 'not a shaped constant' if entry is None else f'of the shape {entry.shape}'
             error_msg = (
                 f'The tensor {tensor} of the contraction {call} of {scope.owner} is {given}, but the contraction needs '
-                f'a shaped parameter of order {len(factors) + 1} whose first index runs over the {rows or "no"} '
+                f'a shaped constant of order {len(factors) + 1} whose first index runs over the {rows or "no"} '
                 'members of the reading group. Give it one row per member of the group its role binds.'
             )
             raise ValidationError(error_msg)
@@ -871,7 +871,7 @@ class ReductionLowering(
             return _PairRead(self._read(item, scope, None), 'shared')
         if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.SINGLE, ReadKind.OTHER}:
             error_msg = (
-                f'A neighbourhood reduction of {scope.owner} reads {item}, which is not a state or parameter of a '
+                f'A neighbourhood reduction of {scope.owner} reads {item}, which is not a state or constant of a '
                 'member, of its neighbour, or of an element. Neighbourhood reductions read the values that the law '
                 'reaches through `s` and `s.other`.'
             )
@@ -958,7 +958,7 @@ class ReductionLowering(
         reference = self._get_reference_of(item, scope)
         if reference is None or reference.source not in {ReadKind.MEMBER, ReadKind.SINGLE, ReadKind.OTHER}:
             error_msg = (
-                f'The exterior calculus of {scope.owner} reads {item}, which is not a state or parameter of a member '
+                f'The exterior calculus of {scope.owner} reads {item}, which is not a state or constant of a member '
                 'of a group on a cell complex or of an element.'
             )
             raise ValidationError(error_msg)

@@ -562,7 +562,7 @@ class TransferLowering(
     def _get_initial(self, item: Expression, scope: KernelScope, declarations: _Declarations) -> float:
         """Return the value of an expression of a scope's single symbols initially."""
         states = np.concatenate([np.zeros(0), *declarations.initial_states])
-        parameters = np.concatenate([np.zeros(0), *declarations.initial_parameters])
+        constants = np.concatenate([np.zeros(0), *declarations.initial_constants])
         values: dict[Expression, float] = {declarations.time: 0.0}
         for name in symbols_of([item]) - {declarations.time}:
             reference = self._get_reference_of(name, scope)
@@ -577,7 +577,7 @@ class TransferLowering(
                     'elements.'
                 )
                 raise ValidationError(error_msg)
-            vector = states if reference.is_state else parameters
+            vector = states if reference.is_state else constants
             values[name] = float(vector[reference.entry.start + reference.column])
         return float(SR(item).subs(values))
 

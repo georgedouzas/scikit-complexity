@@ -114,7 +114,7 @@ class GlauberMasterInteraction(Interaction):
         """Return the probabilities after one step of the master equation.
 
         The neighbourhood columns are the probabilities and then the potentials of the left state, the state, and the
-        right state. The parameters of the interaction arrive by keyword.
+        right state. The constants of the interaction arrive by keyword.
         """
         left, center, right, energy_left, energy, energy_right = around
         gain = (
@@ -131,7 +131,7 @@ class GlauberMasterInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context.target

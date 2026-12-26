@@ -81,7 +81,7 @@ class LogisticMapSystem(BaseSystem):
 
     The map reaches chaos through period doubling as `r` grows.
 
-    The system has the state `map.x` and the parameter `logistic.r`. An array of initial values gives an ensemble of
+    The system has the state `map.x` and the constant `logistic.r`. An array of initial values gives an ensemble of
     maps iterated together, with one entry of `map.x` per map.
 
     Args:
@@ -217,7 +217,7 @@ sample = np.linspace(2.8, 4.0, 41)
 exponents = [
     lyapunov(
         LogisticMapSystem(r=3.7),
-        kind_params={'until': 1000, 'parameters': {'logistic.r': r}},
+        kind_params={'until': 1000, 'constants': {'logistic.r': r}},
     ).exponents[0]
     for r in sample
 ]

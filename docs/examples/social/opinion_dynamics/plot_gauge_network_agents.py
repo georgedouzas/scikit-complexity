@@ -306,7 +306,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         space = self._get_complex()
         faces = space.incidences_[1]
         if self.connections is not None:

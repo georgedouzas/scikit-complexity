@@ -202,7 +202,7 @@ class KernerKonhauserSystem(BaseSystem):
         return V0 * (1 / (1 + np.exp((rho / rho_max - 0.25) / 0.06)) - KERNER_KONHAUSER_OFFSET)
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         density = self.density
         rho = get_density_bump(self.n_cells, density, self.bump)
         road = KernerKonhauserElement(
@@ -219,7 +219,7 @@ class KernerKonhauserSystem(BaseSystem):
         flow = Interaction(
             'flow',
             roles={'target': 'road'},
-            params={'c0': self.c0},
+            constants={'c0': self.c0},
             laws=lambda s: [
                 DynamicLaw(
                     target=s.target.q,
@@ -233,12 +233,12 @@ class KernerKonhauserSystem(BaseSystem):
             state='q',
             goal=lambda s: s.target.rho * self._get_kerner_konhauser_speed(s),
             time=self.tau,
-            params={'V0': self.V0, 'rho_max': self.rho_max},
+            constants={'V0': self.V0, 'rho_max': self.rho_max},
         )
         viscosity = Interaction(
             'viscosity',
             roles={'target': 'road'},
-            params={'mu': self.mu},
+            constants={'mu': self.mu},
             laws=lambda s: [DynamicLaw(target=s.target.q, rate=s.mu * laplacian(s.target.q / s.target.rho))],
         )
         return System(
@@ -285,7 +285,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, a small bump of density grows into a dense cluster while
-# the cars are conserved, and its speeds, times, and viscosity are parameters of its interactions.
+# the cars are conserved, and its speeds, times, and viscosity are constants of its interactions.
 
 
 def _horizon(until, dt=None):
@@ -304,6 +304,6 @@ density = trajectory.get_values('road.rho')
 assert density[-1].max() > 0.35
 assert math.isclose(density.sum(axis=1)[-1], density.sum(axis=1)[0], rel_tol=1e-6)
 
-# Check that the speeds, times, and viscosity are parameters of the interactions, set by nested name.
+# Check that the speeds, times, and viscosity are constants of the interactions, set by nested name.
 kerner = KernerKonhauserSystem(n_cells=20, c0=0.5).prepare().system_.get_params()
 assert (kerner['flow__c0'], kerner['relaxation__V0'], kerner['viscosity__mu']) == (0.5, 1.0, 0.2)

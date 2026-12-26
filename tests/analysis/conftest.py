@@ -135,14 +135,14 @@ def _kuramoto(
     rotation = Interaction(
         'rotation',
         roles={'target': 'oscillators'},
-        params={'omega': omegas},
+        constants={'omega': omegas},
         per_member={'omega': 'target'},
         laws=partial(_kuramoto_laws, 'rotation'),
     )
     coupling = Interaction(
         'coupling',
         roles={'target': 'oscillators'},
-        params={'K': K},
+        constants={'K': K},
         laws=partial(_kuramoto_laws, 'coupling'),
     )
     system_params.setdefault(
@@ -171,7 +171,7 @@ def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
     locking = Interaction(
         'locking',
         roles={'target': 'difference'},
-        params={'detuning': detuning, 'epsilon': epsilon},
+        constants={'detuning': detuning, 'epsilon': epsilon},
         laws=_adler_laws,
     )
     return System('system', elements=[Element('difference', values={'phi': 0.0})], interactions=[locking])
@@ -188,7 +188,7 @@ def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> Syst
     drive = Interaction(
         'drive',
         roles={'target': 'oscillator'},
-        params={'mu': mu, 'A': A, 'omega': omega},
+        constants={'mu': mu, 'A': A, 'omega': omega},
         laws=_van_der_pol_laws,
     )
     return System('system', elements=[Element('oscillator', values={'x': 2.0, "x'": 0.0})], interactions=[drive])
@@ -205,11 +205,11 @@ def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass
     inertia = Interaction(
         'inertia',
         roles={'target': 'mass'},
-        params={'mass': mass},
+        constants={'mass': mass},
         per_member={'mass': 'target'},
         laws=[],
     )
-    spring = Interaction('spring', roles={'target': 'mass'}, params={'k': k, 'center': 0.0}, laws=_spring_laws)
+    spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': k, 'center': 0.0}, laws=_spring_laws)
     return System('system', elements=[Element('mass', values={'x': x, "x'": v})], interactions=[inertia, spring])
 
 
@@ -228,14 +228,14 @@ def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.Ar
     growth = Interaction(
         'growth',
         roles={'target': 'species'},
-        params={'b': [float(value) for value in np.asarray(b)]},
+        constants={'b': [float(value) for value in np.asarray(b)]},
         per_member={'b': 'target'},
         laws=partial(_glv_laws, 'growth'),
     )
     coupling = Interaction(
         'glv',
         roles={'target': 'species'},
-        params={'a': np.asarray(a, dtype=float)},
+        constants={'a': np.asarray(a, dtype=float)},
         laws=partial(_glv_laws, 'glv'),
     )
     return System('system', elements=[species], interactions=[growth, coupling])
@@ -324,7 +324,7 @@ def _swarmalators(
     coupling = Interaction(
         'coupling',
         roles={'target': 'units'},
-        params={'A': A, 'B': B, 'J': J, 'K': K},
+        constants={'A': A, 'B': B, 'J': J, 'K': K},
         laws=partial(_swarmalator_laws, n_units),
     )
     system_params.setdefault('solver', SWARM_SOLVER)
@@ -360,7 +360,7 @@ def _foraging(*, shape: tuple[int, int] = (20, 10), n_ants: int = 10, random_sta
     level = np.zeros(shape)
     level[shape[0] // 2, shape[1] // 2] = 1.0
     pheromone = Element('pheromone', values={'level': level}, space=LatticeSpace(shape, boundary='fixed'))
-    diffusion = Interaction('diffusion', roles={'target': 'pheromone'}, params={'D': 0.05}, laws=_pheromone_laws)
+    diffusion = Interaction('diffusion', roles={'target': 'pheromone'}, constants={'D': 0.05}, laws=_pheromone_laws)
     return System(
         systems=[
             System('colony', elements=[Element('ants', n_members=n_ants, space=grid)], space=grid),

@@ -75,7 +75,7 @@ between steps. The public law is unchanged, so users write the well-mixed case a
 components in `[0, 255]`, and one interaction whose `_prepare` sets `DynamicLaw(target=s.target.tape, update=epoch,
 update_params={'arrays': True, 'stochastic': True})`, where `epoch(values, **kwargs)` permutes the rows with the
 generator it receives as `random`, runs the pairs in a Numba kernel, and mutates bytes with a binomial draw of
-positions. The step limit and the mutation rate are parameters of that interaction. The interpreter follows the
+positions. The step limit and the mutation rate are constants of that interaction. The interpreter follows the
 instruction table of the paper: heads start at 0, the instruction pointer at 0, brackets match with nesting, an
 unmatched bracket halts, and heads wrap within the concatenated tape.
 - The observable `high_order_entropy` is `Observable('high_order_entropy', group='soup', variable='tape',

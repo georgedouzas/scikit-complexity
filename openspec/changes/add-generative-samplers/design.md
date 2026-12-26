@@ -13,7 +13,7 @@ of several objective laws add up. `ExpressionPrinter` prints expressions for Num
 optax, and diffrax are runtime dependencies. flowjax is not yet.
 
 `add-learning-foundation` is a prerequisite. It adds Equinox as a runtime dependency and the private `_OptaxLoop` of
-`GradientDescentSolver`, the one training loop of the library, which takes a function from parameters and a batch to a
+`GradientDescentSolver`, the one training loop of the library, which takes a function from constants and a batch to a
 loss and its gradient, with validation and early stopping. Since `simplify-user-specs`, the library learns systems in
 `experiments`: `identify` replaced `sparse_identification`, `mode_decomposition`, and `reservoir` of
 `analysis`, fits a system to series, and returns it ready to `prepare` and `simulate`, beside `calibrate`. The
@@ -96,7 +96,7 @@ Yang-Mills lives in `physics/waves` and the spin systems in `physics/statistical
 It holds one `Element` with the real value `phi`, placed with `space=` on a periodic `LatticeSpace`, and one interaction
 of the module whose `_prepare` sets `StaticLaw(objective=local, over=[phi], objective_params={'total': site})` with the
 local objective `Σ_y (φ_y - φ_x)² / 2 + m² φ_x² / 2 + λ φ_x⁴ / 24` over the von Neumann neighbourhood and the site
-energy `Σ_y (φ_y - φ_x)² / 4 + m² φ_x² / 2 + λ φ_x⁴ / 24`, with `m2` and `lam` parameters of that interaction. Its tuned
+energy `Σ_y (φ_y - φ_x)² / 4 + m² φ_x² / 2 + λ φ_x⁴ / 24`, with `m2` and `lam` constants of that interaction. Its tuned
 solver is `MetropolisSolver(moves={'field.phi': 'gaussian'}, width=width)` at temperature 1.
 - **Dependencies.** `flowjax>=19.2.1` (19.2.1 released 2026-11-07) joins the runtime dependencies. Equinox comes with
   `add-learning-foundation`. flowjax needs equinox, jax, jaxtyping, lineax, optax, paramax, and tqdm, none of which

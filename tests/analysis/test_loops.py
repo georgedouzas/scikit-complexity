@@ -31,7 +31,7 @@ def _adoption_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _bass_diffusion(*, market: float = 1000.0, adopters: float = 0.0, p: float = 0.03, q: float = 0.38) -> System:
     """Return the Bass diffusion of a product through the market `market`, one adoption flow between two stocks."""
     stocks = Element('market', values={'P': market - adopters, 'A': adopters})
-    flows = Interaction('flows', roles={'target': 'market'}, params={'p': p, 'q': q}, laws=_adoption_laws)
+    flows = Interaction('flows', roles={'target': 'market'}, constants={'p': p, 'q': q}, laws=_adoption_laws)
     return System('system', elements=[stocks], interactions=[flows])
 
 
@@ -68,7 +68,7 @@ def _repressilator(
         Interaction(
             f'repression_{source}_{target}',
             roles={'target': f'gene_{target}', 'repressor': f'gene_{source}'},
-            params=repression,
+            constants=repression,
             laws=_repression_laws,
         )
         for source, target in REPRESSIONS
@@ -77,7 +77,7 @@ def _repressilator(
         Interaction(
             f'expression_{gene.label}',
             roles={'target': gene.label},
-            params={'b': b, 'beta': beta, 'delta': delta},
+            constants={'b': b, 'beta': beta, 'delta': delta},
             laws=_expression_laws,
         )
         for gene in genes

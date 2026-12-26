@@ -33,7 +33,7 @@ class EncounterInteraction(Interaction):
       at its own class without a kernel.
 
     The rate and the kernel are functions of the namespace, which holds `namespace.candidate`, `namespace.field`, and
-    the parameters. On a `PhaseSpace` encounters pair classes at the same position. Without a field the encounter is a
+    the constants. On a `PhaseSpace` encounters pair classes at the same position. Without a field the encounter is a
     linear redistribution between classes. With a `cross_section` the rate is the binary collision integral of kinetic
     theory, evaluated by a fast spectral method, which keeps the density exactly and the momentum and energy to spectral
     accuracy.
@@ -78,12 +78,12 @@ class EncounterInteraction(Interaction):
             A function of the namespace that returns a factor of the collision frequency, such as a function of the
             density moment, or `None` for none.
 
-        params:
-            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+        constants:
+            The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
             lists them as `<label>__<name>`.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
             `s.<name>`.
 
@@ -106,10 +106,10 @@ class EncounterInteraction(Interaction):
         state: str = 'x',
         cross_section: Callable[..., object] | None = None,
         factor: Callable[[SimpleNamespace], object] | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.candidate = candidate
         self.field = field
         self.rate = rate

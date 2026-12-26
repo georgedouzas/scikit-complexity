@@ -252,7 +252,7 @@ problem = trajectory.problem
 recording = Recording()
 visual = CayleyVisual(low=0, high=1, path=problem.elements[0].path, recording=recording).prepare(problem)
 for index in (0, len(trajectory.times) - 1):
-    frame = Frame(index, trajectory.times[index], trajectory.states[index], trajectory.parameters[-1], problem)
+    frame = Frame(index, trajectory.times[index], trajectory.states[index], trajectory.constants[-1], problem)
     visual.apply(frame)
 nodes = [archetype for static, archetype in recording.logged if not static]
 positions = np.asarray(nodes[0].positions.as_arrow_array().to_pylist())

@@ -9,7 +9,7 @@ draw them too. Members in central places of the network discover faster than mem
 
 # %%
 # Every urn starts with four balls of its own colours and draws with the reinforcement `rho = 6` and the triggering
-# `nu = 3`, the parameters of Iacopini et al. (2020). The urns are agents on the nodes, and the balls of every urn are
+# `nu = 3`, the constants of Iacopini et al. (2020). The urns are agents on the nodes, and the balls of every urn are
 # agents of a variable group on its node, one agent per colour with its multiplicity. The default blueprint colours the
 # urns by their novelties and the balls by whether their node has drawn their colour.
 
@@ -251,7 +251,7 @@ class TriggeringInteraction(Interaction):
         """
         if agent.color < 0:
             return
-        rho, nu = int(system.get_parameter('rho')), int(system.get_parameter('nu'))
+        rho, nu = int(system.get_constant('rho')), int(system.get_constant('nu'))
         own = [ball for ball in agent.get_agents_here(BALLS) if isinstance(ball, BallView)]
         ball = next((ball for ball in own if ball.color == agent.color), None)
         if ball is None:
@@ -381,7 +381,7 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         self.m0 = m0
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         graph = self.graph
         graph = nx.karate_club_graph() if graph is None else graph
         nodes = list(graph.nodes)

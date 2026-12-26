@@ -181,7 +181,7 @@ class BoltzmannWealthSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         give = self._give if self.update == ScheduleKind.RANDOM_SEQUENTIAL else self._give_pairs
         gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s, update=give)])
         return System(

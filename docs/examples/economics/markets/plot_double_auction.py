@@ -237,12 +237,12 @@ class QuotingInteraction(Interaction):
             system:
                 The system view of the quotes.
         """
-        ceiling, constrained = system.get_parameter('ceiling'), system.get_parameter('constrained')
+        ceiling, constrained = system.get_constant('ceiling'), system.get_constant('constrained')
         for buyer in cast(list[ZeroIntelligenceBuyerView], system.get_agents('buyers')):
-            top = system.get_parameter('value', buyer) if constrained else ceiling
+            top = system.get_constant('value', buyer) if constrained else ceiling
             buyer.bid = float(system.random_state.uniform(0.0, top))
         for seller in cast(list[ZeroIntelligenceSellerView], system.get_agents('sellers')):
-            bottom = system.get_parameter('cost', seller) if constrained else 0.0
+            bottom = system.get_constant('cost', seller) if constrained else 0.0
             seller.ask = float(system.random_state.uniform(bottom, max(bottom, ceiling)))
 
 
@@ -281,8 +281,8 @@ class AuctionLedgerInteraction(PolicyRuleInteraction[SystemView]):
         """
         buyers = cast(list[ZeroIntelligenceBuyerView], system.get_agents('buyers'))
         sellers = cast(list[ZeroIntelligenceSellerView], system.get_agents('sellers'))
-        values = np.array([system.get_parameter(f'{self.quotes}.value', buyer) for buyer in buyers])
-        costs = np.array([system.get_parameter(f'{self.quotes}.cost', seller) for seller in sellers])
+        values = np.array([system.get_constant(f'{self.quotes}.value', buyer) for buyer in buyers])
+        costs = np.array([system.get_constant(f'{self.quotes}.cost', seller) for seller in sellers])
         bought = np.array([buyer.demand <= 0 for buyer in buyers])
         sold = np.array([seller.supply <= 0 for seller in sellers])
         surplus = float(values[bought].sum() - costs[sold].sum())
@@ -437,11 +437,11 @@ class DoubleAuctionSystem(BaseSystem):
         buyer, seller = requester, provider
         if not isinstance(buyer, ZeroIntelligenceBuyerView) or not isinstance(seller, ZeroIntelligenceSellerView):
             return
-        buyer.profit += quantity * (system.get_parameter('quotes.value', buyer) - value)
-        seller.profit += quantity * (value - system.get_parameter('quotes.cost', seller))
+        buyer.profit += quantity * (system.get_constant('quotes.value', buyer) - value)
+        seller.profit += quantity * (value - system.get_constant('quotes.cost', seller))
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         values = rng.uniform(0.25 * self.ceiling, self.ceiling, self.n_buyers)
         costs = rng.uniform(0.0, 0.75 * self.ceiling, self.n_sellers)
@@ -1104,15 +1104,15 @@ def test_queue_in_a_fixed_order_draws_no_random_numbers() -> None:
 
 def _count_fees(requester, provider, quantity, value, system):
     """Add the fee of the matching to the unused cap of the requester of a match."""
-    requester.cap += system.get_parameter('fee')
+    requester.cap += system.get_constant('fee')
 
 
-def test_match_functions_read_the_parameters_of_the_interaction() -> None:
+def test_match_functions_read_the_constants_of_the_interaction() -> None:
     """Test that a function run after every match reads the fee of the matching, which `set_params` sets."""
     for fee in [1.0, 2.0]:
         _, _, system = _auction(20, np.random.default_rng(1))
         system.elements[0].set_params(cap=np.zeros(20))
-        system.interactions[-1].set_params(on_match=_count_fees, params={'fee': 0.0})
+        system.interactions[-1].set_params(on_match=_count_fees, constants={'fee': 0.0})
         trajectory = system.set_params(random_state=0, auction__fee=fee).prepare().simulate(horizon=5)
         caps = trajectory.get_agents('buyers', 5).values['cap']
         matches = np.nansum(trajectory.get_values('auction.volume'))
@@ -1160,5 +1160,5 @@ test_match_partners_rejects_a_provider_above_the_limit_of_the_requester()
 test_on_match_receives_every_match_as_keyword_arguments()
 test_check_rejects_invalid_rule_params()
 test_queue_in_a_fixed_order_draws_no_random_numbers()
-test_match_functions_read_the_parameters_of_the_interaction()
+test_match_functions_read_the_constants_of_the_interaction()
 test_match_is_a_tuple_of_both_sides_the_quantity_and_the_value()

@@ -54,7 +54,7 @@ def load_module(name: str, owner: str) -> ModuleType:
 def get_general_problem(system: CompositeSystem | BaseProblem, purpose: str) -> Problem:
     """Return the problem of the general compiler of a system, or the problem itself.
 
-    The analyses that read the states, the parameters, and the laws of a system, such as `stability` or `loops`, call
+    The analyses that read the states, the constants, and the laws of a system, such as `stability` or `loops`, call
     it to get the compiled problem, such as the problem of ordinary differential equations of a spring. It serves the
     analyses of an epidemic, a circuit, or an economy alike.
 
@@ -84,7 +84,7 @@ def get_general_problem(system: CompositeSystem | BaseProblem, purpose: str) -> 
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> trajectory = system.prepare().simulate(horizon=1.0)

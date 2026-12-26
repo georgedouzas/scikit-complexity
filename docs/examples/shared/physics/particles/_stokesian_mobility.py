@@ -206,7 +206,7 @@ class StokesianMobilityInteraction(Interaction):
     The sources are a stresslet `S_j`, a symmetric traceless tensor whose flow is `-3 (r.S.r) r / (8 pi eta r^5)`, and
     a potential dipole `D_j`, whose flow is `(3 r r / r^2 - I) D_j / r^3`. Together with the intrinsic velocity they
     carry the active slip of a swimmer. These are point singularities, accurate at separations of a few radii. The
-    forces of a pair `potential(namespace, r)` of the distance, a function of the distance and of the parameters of
+    forces of a pair `potential(namespace, r)` of the distance, a function of the distance and of the constants of
     the interaction, act on every pair closer than `cutoff`, and add to the forces `F_j`. With an `orientation`, a unit
     vector state, the orientation turns as `dp/dt = Omega x p`.
 
@@ -367,7 +367,7 @@ class StokesianMobilityInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = self._get_motion_laws(context)
@@ -446,7 +446,7 @@ class StokesianMobilityInteraction(Interaction):
             *self._get_vector(self.velocity, s, dimension),
             *self._get_stresslet(s, dimension),
             *self._get_vector(self.dipole, s, dimension),
-            *(self._get_parameter_symbol(name, s) for name in ("radius", "viscosity", "temperature", "dt")),
+            *(self._get_constant_symbol(name, s) for name in ("radius", "viscosity", "temperature", "dt")),
             SR(self._get_cutoff(s)),
             *symbols,
         )
@@ -483,7 +483,7 @@ class StokesianMobilityInteraction(Interaction):
     def _get_cutoff(self, namespace: SimpleNamespace) -> object:
         """Return the cutoff of the pair potential.
 
-        This is the hook a subclass overrides to derive it from its parameters.
+        This is the hook a subclass overrides to derive it from its constants.
 
         Args:
             namespace:
@@ -491,7 +491,7 @@ class StokesianMobilityInteraction(Interaction):
 
         Returns:
             cutoff:
-                The largest distance of a pair of the potential, a number or an expression of the parameters, or -1
+                The largest distance of a pair of the potential, a number or an expression of the constants, or -1
                 for every pair.
         """
         return -1.0 if self.cutoff is None else self.cutoff

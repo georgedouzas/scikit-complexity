@@ -256,7 +256,7 @@ class NetworkHerdingSystem(BaseSystem):
         return np.divide(herding * links, rows, out=np.zeros_like(links), where=rows > 0)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         weights = (
             self._get_random_links(self.n_agents, self.density, self.herding, rng)

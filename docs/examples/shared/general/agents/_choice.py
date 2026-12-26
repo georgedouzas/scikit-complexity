@@ -98,14 +98,14 @@ class ChoiceInteraction(Interaction):
             The option the rule `'best'` takes among options of equal largest utility, `'random'` for one drawn
             uniformly or `'first'` for the first in the order of the options.
 
-        params:
-            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+        constants:
+            The model constants its functions read with `system.get_constant(name)`, such as `{'upkeep': 1.0}`, or
             `None` for none.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
-            `system.get_parameter(name, agent)`.
+            `system.get_constant(name, agent)`.
 
     Raises:
         ValidationError:
@@ -136,10 +136,10 @@ class ChoiceInteraction(Interaction):
         phase: str = '',
         proposal: str = 'others',
         ties: str = 'random',
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
         self.state = state
         self.options = options
@@ -249,11 +249,11 @@ class ChoiceInteraction(Interaction):
         state = getattr(self._get_member(namespace, 'target'), self.state)
         utilities = [SR(self.utility(namespace, option)) for option in self.options]
         if self.rule == 'logit':
-            return self._draw_softmax(state, utilities, self._get_parameter_symbol('intensity', namespace))
+            return self._draw_softmax(state, utilities, self._get_constant_symbol('intensity', namespace))
         if self.rule == 'best':
             return self._draw_best(state, utilities)
         if self.rule in ('metropolis', 'fermi'):
-            return self._draw_proposal(state, utilities, self._get_parameter_symbol('intensity', namespace))
+            return self._draw_proposal(state, utilities, self._get_constant_symbol('intensity', namespace))
         raise self._get_variant_error(self.rule, 'rule', '_draw_symbolic')
 
     def _get_utilities(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> np.ndarray:
@@ -298,9 +298,9 @@ class ChoiceInteraction(Interaction):
 
         It returns `None` for the agent to keep its own.
         """
-        if not self._is_active(system, self._get_parameter_value('activity', system)):
+        if not self._is_active(system, self._get_constant_value('activity', system)):
             return None
-        return self._draw_agent(agent, system, self._get_parameter_value('intensity', system))
+        return self._draw_agent(agent, system, self._get_constant_value('intensity', system))
 
     def _set_choice(self, agent: AgentViewProtocol, option: float | None) -> None:
         """Set the state of an agent to the option it draws, if any."""
@@ -348,7 +348,7 @@ class ChoiceInteraction(Interaction):
             return [DynamicLaw(target=namespace, update=self._choose, label=self.phase)]
         state = getattr(self._get_member(namespace, 'target'), self.state)
         revised = where(
-            draw(self._get_draw_name(state, 'activity'), 'uniform') < self._get_parameter_symbol('activity', namespace),
+            draw(self._get_draw_name(state, 'activity'), 'uniform') < self._get_constant_symbol('activity', namespace),
             self._draw_symbolic(namespace),
             state,
         )

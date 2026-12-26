@@ -113,7 +113,7 @@ class EllipticUmbilicInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, p = context.target, context
@@ -132,7 +132,7 @@ class ThreeWayFateDecisionSystem(BaseSystem):
     Every cell descends the potential `x^4 + y^4 + x^3 - 2 x y^2 + a (x^2 + y^2) + theta1 x + theta2 y`. With `a < 0`
     and no signal the centre is a repellor and three attractors, the fates, lie around it, separated by three saddles,
     so cells that start near the centre split among the three fates. Signals that drift at the rates `v1` and `v2` move
-    the system across the fold curves of its parameter space, where a fate disappears and its cells switch to another.
+    the system across the fold curves of its constant space, where a fate disappears and its cells switch to another.
     The system has the states `cells.x` and `cells.y`.
 
     Args:

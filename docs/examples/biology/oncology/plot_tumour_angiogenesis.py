@@ -93,7 +93,7 @@ class SproutElement(Element):
     VEGF_here)`, so it senses the relative gradient, and it leaves a vessel segment where there was none. With
     probability `branching` the tip splits in two, the new tip standing where the tip was. Below the VEGF level
     `activation` the tip stays put. The system adds the vessel segment, the branching, and the step as member
-    interactions, which hold these parameters.
+    interactions, which hold these constants.
 
     Args:
         label:
@@ -138,7 +138,7 @@ class TumourCellElement(Element):
     Every step the cell takes up `consumption` oxygen at its site, or what is left. Above `proliferation` it divides
     with probability `division` into a free neighbouring cell. Below `hypoxia` it secretes `secretion` VEGF, and below
     `necrosis` it dies. The system adds the uptake, the hypoxia, the secretion, and the life cycle as member
-    interactions, which hold these parameters.
+    interactions, which hold these constants.
 
     Args:
         label:
@@ -403,14 +403,14 @@ class TumourAngiogenesisSystem(BaseSystem):
         """
         if not isinstance(cell, TumourCellView):
             return 0.0
-        return -min(system.get_parameter('consumption'), system.get_field(OXYGEN, site))
+        return -min(system.get_constant('consumption'), system.get_field(OXYGEN, site))
 
     @staticmethod
     def _get_hypoxic(cell: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return whether the oxygen at the site of a tumour cell is below `hypoxia`."""
         if not isinstance(cell, TumourCellView):
             return 0.0
-        return float(system.get_field(OXYGEN, cell.location) < system.get_parameter('hypoxia'))
+        return float(system.get_field(OXYGEN, cell.location) < system.get_constant('hypoxia'))
 
     @staticmethod
     def _check_hypoxia(cell: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -426,13 +426,13 @@ class TumourAngiogenesisSystem(BaseSystem):
         """
         if not isinstance(cell, TumourCellView):
             return False
-        return bool(cell.hypoxic) and system.get_field(OXYGEN, site) >= system.get_parameter('necrosis')
+        return bool(cell.hypoxic) and system.get_field(OXYGEN, site) >= system.get_constant('necrosis')
 
     @staticmethod
     def _get_secretion(cell: AgentViewProtocol, site: object, system: SystemViewProtocol) -> float:
         """Return the VEGF `secretion` of a hypoxic tumour cell."""
         del site
-        return system.get_parameter('secretion') if isinstance(cell, TumourCellView) else 0.0
+        return system.get_constant('secretion') if isinstance(cell, TumourCellView) else 0.0
 
     @staticmethod
     def _dies(cell: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -440,7 +440,7 @@ class TumourAngiogenesisSystem(BaseSystem):
 
         Below it the cell dies.
         """
-        necrotic = system.get_field(OXYGEN, cell.location) < system.get_parameter('necrosis')
+        necrotic = system.get_field(OXYGEN, cell.location) < system.get_constant('necrosis')
         return isinstance(cell, TumourCellView) and necrotic
 
     @staticmethod
@@ -451,14 +451,14 @@ class TumourAngiogenesisSystem(BaseSystem):
         """
         if not isinstance(cell, TumourCellView) or cell.hypoxic:
             return 0.0
-        supplied = system.get_field(OXYGEN, cell.location) > system.get_parameter('proliferation')
-        return system.get_parameter('division') if supplied else 0.0
+        supplied = system.get_field(OXYGEN, cell.location) > system.get_constant('proliferation')
+        return system.get_constant('division') if supplied else 0.0
 
     @staticmethod
     def _get_supply(vessel: AgentViewProtocol, site: object, system: SystemViewProtocol) -> float:
         """Return the oxygen `supply` of a vessel segment."""
         del vessel, site
-        return system.get_parameter('supply')
+        return system.get_constant('supply')
 
     @staticmethod
     def _is_active(tip: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -466,7 +466,7 @@ class TumourAngiogenesisSystem(BaseSystem):
 
         An activated tip moves.
         """
-        return system.get_field(VEGF, tip.location) >= system.get_parameter('laying.activation')
+        return system.get_field(VEGF, tip.location) >= system.get_constant('laying.activation')
 
     def _lays(self, tip: AgentViewProtocol, system: SystemViewProtocol) -> bool:
         """Return whether an active tip stands where there is no vessel segment.
@@ -477,7 +477,7 @@ class TumourAngiogenesisSystem(BaseSystem):
 
     def _get_branching(self, tip: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the probability `branching` that an active tip splits in two."""
-        return system.get_parameter('branching') if self._is_active(tip, system) else 0.0
+        return system.get_constant('branching') if self._is_active(tip, system) else 0.0
 
     @staticmethod
     def _get_chemotaxis(tip: AgentViewProtocol, system: SystemViewProtocol) -> object:
@@ -488,7 +488,7 @@ class TumourAngiogenesisSystem(BaseSystem):
         level = system.get_field(VEGF, tip.location)
         cells = cast('list[tuple[int, int]]', list(tip.get_neighbor_cells()))
         levels = np.array([system.get_field(VEGF, cell) for cell in cells])
-        weights = np.exp(system.get_parameter('chemotaxis') * (levels - levels.max()) / level)
+        weights = np.exp(system.get_constant('chemotaxis') * (levels - levels.max()) / level)
         return cells[int(system.random_state.choice(len(cells), p=weights / weights.sum()))]
 
     def _get_tissue(self) -> list[Interaction]:
@@ -500,13 +500,13 @@ class TumourAngiogenesisSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(target=s.target.oxygen, rate=self._get_oxygen_diffusion(s) * laplacian(s.target.oxygen)),
                 ],
-                params={'D_oxygen': self.D_oxygen},
+                constants={'D_oxygen': self.D_oxygen},
             ),
             Interaction(
                 'oxygen_decay',
                 roles={'target': 'tissue'},
                 laws=lambda s: [DynamicLaw(target=s.target.oxygen, rate=self._get_oxygen_decay(s))],
-                params={'decay_oxygen': self.decay_oxygen},
+                constants={'decay_oxygen': self.decay_oxygen},
             ),
             Interaction(
                 'vegf_diffusion',
@@ -514,13 +514,13 @@ class TumourAngiogenesisSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(target=s.target.vegf, rate=self._get_vegf_diffusion(s) * laplacian(s.target.vegf)),
                 ],
-                params={'D_vegf': self.D_vegf},
+                constants={'D_vegf': self.D_vegf},
             ),
             Interaction(
                 'vegf_decay',
                 roles={'target': 'tissue'},
                 laws=lambda s: [DynamicLaw(target=s.target.vegf, rate=self._get_vegf_decay(s))],
-                params={'decay_vegf': self.decay_vegf},
+                constants={'decay_vegf': self.decay_vegf},
             ),
         ]
 
@@ -554,7 +554,7 @@ class TumourAngiogenesisSystem(BaseSystem):
             label,
             roles={'target': group},
             laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
-            params=params,
+            constants=params,
         )
 
     def _get_cells(self) -> list[Interaction]:
@@ -575,7 +575,7 @@ class TumourAngiogenesisSystem(BaseSystem):
                 birth=self._get_division,
                 placement='neighbor',
                 schedule='member',
-                params={'necrosis': self.necrosis, 'proliferation': self.proliferation, 'division': self.division},
+                constants={'necrosis': self.necrosis, 'proliferation': self.proliferation, 'division': self.division},
             ),
             self._get_rule('supply', VESSELS, self._supply, {'supply': self.supply}),
             BirthDeathInteraction(
@@ -584,14 +584,14 @@ class TumourAngiogenesisSystem(BaseSystem):
                 group=VESSELS,
                 birth=self._lays,
                 schedule='member',
-                params={'activation': self.activation},
+                constants={'activation': self.activation},
             ),
             BirthDeathInteraction(
                 'branching',
                 target=SPROUTS,
                 birth=self._get_branching,
                 schedule='member',
-                params={'branching': self.branching},
+                constants={'branching': self.branching},
             ),
             MovementInteraction(
                 'chemotaxis',
@@ -599,7 +599,7 @@ class TumourAngiogenesisSystem(BaseSystem):
                 step=self._get_chemotaxis,
                 condition=self._is_active,
                 schedule='member',
-                params={'chemotaxis': self.chemotaxis},
+                constants={'chemotaxis': self.chemotaxis},
             ),
         ]
 

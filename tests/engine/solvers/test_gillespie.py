@@ -25,7 +25,7 @@ def test_gillespie_conserves_individuals():
             Interaction(
                 'rec',
                 roles={'infected': 'I', 'recovered': 'R'},
-                params={'gamma': 0.5},
+                constants={'gamma': 0.5},
                 laws=partial(_recovery_laws, 'jump'),
             ),
         ],
@@ -33,7 +33,7 @@ def test_gillespie_conserves_individuals():
     problem = system.prepare()._problem
     stepper = GillespieSolver()
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(1)))
-    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_constants, 1.0)).state_
     assert state.sum() == 50
     assert 0 < state[0] < 50
     assert np.all(state == np.round(state))
@@ -65,7 +65,7 @@ def _sir_firings():
     """Return a recorded Gillespie run of the stochastic SIR system and the law of infection."""
     trajectory = _sir(mode='jump', random_state=1).prepare().simulate(record_draws=True, horizon=60)
     problem = trajectory.problem
-    rates = problem.propensities(0.0, problem.initial_state, problem.initial_parameters)
+    rates = problem.propensities(0.0, problem.initial_state, problem.initial_constants)
     infection = int(np.argmax(np.isclose(rates, 0.0003 * 990 * 10)))
     return trajectory, infection
 

@@ -45,7 +45,7 @@ class ChemovirotherapyTumourElement(Element):
     is two days.
 
     The element holds the states and has no laws of its own. The interactions of `ChemovirotherapySystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -269,7 +269,7 @@ class ChemovirotherapySystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tumour'},
-                params={'r1': self.r1, 'b': self.b},
+                constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.AU, rate=s.r1 * s.target.AU * (1 - s.b * (s.target.AU + s.target.AV))),
                 ],
@@ -279,7 +279,7 @@ class ChemovirotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'AU': 1, 'V': 1},
                 products={'AV': 1},
-                params={'alpha': self.alpha},
+                constants={'alpha': self.alpha},
                 propensity=lambda s: s.alpha * s.target.AU * s.target.V,
             ),
             ReactionInteraction(
@@ -287,7 +287,7 @@ class ChemovirotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'AU': 1},
                 modifiers={'U': 1},
-                params={'a1': self.a1},
+                constants={'a1': self.a1},
                 propensity=lambda s: s.a1 * s.target.AU * s.target.U,
             ),
             ReactionInteraction(
@@ -301,13 +301,13 @@ class ChemovirotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'AV': 1},
                 modifiers={'U': 1},
-                params={'a3': self.a3},
+                constants={'a3': self.a3},
                 propensity=lambda s: s.a3 * s.target.AV * s.target.U,
             ),
             Interaction(
                 'burst',
                 roles={'target': 'tumour'},
-                params={'beta_v': self.beta_v},
+                constants={'beta_v': self.beta_v},
                 laws=lambda s: [DynamicLaw(target=s.target.V, rate=s.beta_v * s.lysis.k * s.target.AV)],
             ),
             ReactionInteraction(
@@ -325,7 +325,7 @@ class ChemovirotherapySystem(BaseSystem):
             Interaction(
                 'infusion',
                 roles={'target': 'tumour'},
-                params={'u1': self.u1},
+                constants={'u1': self.u1},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.U,

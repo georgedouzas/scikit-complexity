@@ -267,9 +267,9 @@ class RegrassingInteraction(Interaction):
             system:
                 The system.
         """
-        capacity = system.get_parameter('capacity', agent)
-        stand = max(agent.grass, system.get_parameter('seed') * capacity)
-        growth = system.get_parameter('regrowth') * stand * (1 - stand / capacity)
+        capacity = system.get_constant('capacity', agent)
+        stand = max(agent.grass, system.get_constant('seed') * capacity)
+        growth = system.get_constant('regrowth') * stand * (1 - stand / capacity)
         agent.grass = min(capacity, agent.grass + growth)
 
 
@@ -386,9 +386,9 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
         if not isinstance(cow, CowView) or not isinstance(pasture, PastureView):
             return
         cow.move_to(pasture.location)
-        eaten = min(pasture.grass, system.get_parameter('appetite'))
+        eaten = min(pasture.grass, system.get_constant('appetite'))
         transfer(pasture, cow, eaten, 'grass', 'energy')
-        self._get_herder(cow).income += system.get_parameter('milk') * eaten
+        self._get_herder(cow).income += system.get_constant('milk') * eaten
 
     def _match(self, system: SystemView) -> None:
         """Pair and feed the cows, then let every cow burn its metabolism.
@@ -401,7 +401,7 @@ class GrazingInteraction(MatchingInteraction[SystemView]):
         """
         super()._match(system)
         for cow in cast(list[CowView], system.get_agents('requesters')):
-            cow.energy -= system.get_parameter('metabolism')
+            cow.energy -= system.get_constant('metabolism')
             self._get_herder(cow).herd += 1
             if cow.energy < 0:
                 cow.remove()
@@ -431,7 +431,7 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
             The share of the capacity of the meadow above which the quota rises by one cow.
 
         capacity:
-            The parameter of another interaction that holds the capacity of every pasture, as `'<interaction>.<name>'`,
+            The constant of another interaction that holds the capacity of every pasture, as `'<interaction>.<name>'`,
             such as `'regrowth.capacity'`.
     """
 
@@ -458,15 +458,15 @@ class QuotaRegulatorInteraction(PolicyRuleInteraction[SystemView]):
             system:
                 The system view of the regulator.
         """
-        if not system.get_parameter('regulated'):
+        if not system.get_constant('regulated'):
             return
         pastures = cast(list[PastureView], system.get_agents('meadow'))
-        capacity = sum(system.get_parameter(self.capacity, pasture) for pasture in pastures)
+        capacity = sum(system.get_constant(self.capacity, pasture) for pasture in pastures)
         share = sum(pasture.grass for pasture in pastures) / capacity
         for herder in cast(list[HerderView], system.get_agents('herders')):
-            if share < system.get_parameter('low'):
+            if share < system.get_constant('low'):
                 herder.quota = max(1.0, float(np.floor(herder.quota / 2)))
-            elif share > system.get_parameter('high'):
+            elif share > system.get_constant('high'):
                 herder.quota += 1
 
 
@@ -481,7 +481,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
     herder, lowered when the grass runs short and raised when it recovers, keeps the meadow from collapse (Hamill and
     Gilbert 2016 sec. 10.2).
 
-    The system has the groups `meadow`, `cows`, and `herders`, whose adaptive parameter `quota` the regulator
+    The system has the groups `meadow`, `cows`, and `herders`, whose adaptive constant `quota` the regulator
     `regulator` changes, and the grazing `grazing`.
 
     Args:
@@ -560,7 +560,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         """
         if not isinstance(herder, HerderView):
             return False
-        upkeep = system.get_parameter('upkeep')
+        upkeep = system.get_constant('upkeep')
         earning = herder.income / herder.herd if herder.herd else upkeep + 1
         return earning > upkeep and herder.herd < herder.quota
 
@@ -586,7 +586,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         """Return the owner and the energy `newborn` of a new cow of a herder."""
         if not isinstance(herder, HerderView):
             return {}
-        return {'owner': float(herder.id), 'energy': system.get_parameter('newborn')}
+        return {'owner': float(herder.id), 'energy': system.get_constant('newborn')}
 
     @staticmethod
     def _get_cell(herder: AgentViewProtocol | None, system: SystemViewProtocol) -> tuple[int, ...]:
@@ -679,7 +679,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
                 kin=TragedyOfTheCommonsSystem._get_owns,
                 schedule='member',
                 phase='herding',
-                params={'upkeep': self.upkeep, 'newborn': self.newborn},
+                constants={'upkeep': self.upkeep, 'newborn': self.newborn},
             ),
             Interaction(
                 'clearing',
@@ -689,7 +689,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         space = LatticeSpace(tuple(self.shape), boundary='periodic', metric='chebyshev')

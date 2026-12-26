@@ -80,7 +80,7 @@ class EmployeeElement(Element):
     weighs the first, the mean, and the latest feeling. Every day an employee wanders to an adjacent cell and leaves
     with the daily probability of the yearly turnover, replaced by a new hire. In `InsiderSabotageSystem`, a movement, a
     map of every state, and a life cycle that renews the employees who leave run these steps in turn in the activation
-    of every employee, and they hold the parameters of the feelings, the stress, the skill, and the turnover.
+    of every employee, and they hold the constants of the feelings, the stress, the skill, and the turnover.
 
     Args:
         label:
@@ -194,7 +194,7 @@ class RiskInteraction(Interaction):
     def _set_risk(agent: EmployeeView, system: SystemViewProtocol) -> None:
         """Set the risk of an employee to the sum of its factors."""
         factors = agent.predisposed + agent.disgruntlement + agent.stress + agent.skill
-        agent.risk = float(factors + system.get_parameter('affect', agent))
+        agent.risk = float(factors + system.get_constant('affect', agent))
 
 
 class InsiderSabotageSystem(BaseSystem):
@@ -389,7 +389,7 @@ class InsiderSabotageSystem(BaseSystem):
         """
         if not agent.predisposed:
             return float(agent.feeling)
-        culture, change = system.get_parameter('culture'), system.get_parameter('change')
+        culture, change = system.get_constant('culture'), system.get_constant('change')
         return float(system.random_state.normal(culture, np.sqrt(change)))
 
     @staticmethod
@@ -408,7 +408,7 @@ class InsiderSabotageSystem(BaseSystem):
         """
         if not agent.predisposed or agent.days == 0:
             return float(agent.disgruntlement)
-        return float((agent.expectation - agent.feeling) * system.get_parameter('affect_weight'))
+        return float((agent.expectation - agent.feeling) * system.get_constant('affect_weight'))
 
     @staticmethod
     def _count_day(agent: EmployeeView, system: SystemViewProtocol) -> float:
@@ -431,8 +431,8 @@ class InsiderSabotageSystem(BaseSystem):
         """
         if not agent.predisposed:
             return float(agent.expectation)
-        primacy, consistency = system.get_parameter('primacy'), system.get_parameter('consistency')
-        recency = system.get_parameter('recency')
+        primacy, consistency = system.get_constant('primacy'), system.get_constant('consistency')
+        recency = system.get_constant('recency')
         weights = primacy + consistency + recency
         weighted = primacy * agent.first + consistency * agent.mean_feeling + recency * agent.feeling
         return float(weighted / weights)
@@ -445,13 +445,13 @@ class InsiderSabotageSystem(BaseSystem):
         """
         supervised = any(other.group != agent.group for other in [*agent.get_neighbors(), *agent.get_agents_here()])
         if supervised:
-            return float(system.get_parameter('alpha_seen') * (system.get_parameter('lambda_seen') - agent.stress))
-        return float(system.get_parameter('alpha_unseen') * (system.get_parameter('lambda_unseen') - agent.stress))
+            return float(system.get_constant('alpha_seen') * (system.get_constant('lambda_seen') - agent.stress))
+        return float(system.get_constant('alpha_unseen') * (system.get_constant('lambda_unseen') - agent.stress))
 
     @staticmethod
     def _get_skill_growth(agent: EmployeeView, system: SystemViewProtocol) -> float:
         """Return the growth of the skill of an employee in a day."""
-        growth, variance = system.get_parameter('skill_growth'), system.get_parameter('skill_variance')
+        growth, variance = system.get_constant('skill_growth'), system.get_constant('skill_variance')
         return float(system.random_state.normal(growth, np.sqrt(variance)))
 
     @staticmethod
@@ -478,7 +478,7 @@ class InsiderSabotageSystem(BaseSystem):
         agent.skill = agent.skill + float(self._get_skill_growth(agent, system))
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         predisposed = (rng.random(self.n_employees) < PREDISPOSED).astype(float)
         affect = rng.choice(AFFECTS, self.n_employees, p=AFFECT_SHARES)
@@ -495,7 +495,7 @@ class InsiderSabotageSystem(BaseSystem):
             Interaction(
                 'workday',
                 roles={'target': 'employees'},
-                params={
+                constants={
                     'culture': self.culture,
                     'change': self.change,
                     'primacy': self.primacy,

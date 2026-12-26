@@ -51,7 +51,7 @@ def _exponential_growth(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _population(r: float) -> System:
     """Return the population `a` of size 1 that grows exponentially at the rate `r` of the interaction `g`."""
-    growth = Interaction('g', roles={'target': 'a'}, params={'r': r}, laws=_exponential_growth)
+    growth = Interaction('g', roles={'target': 'a'}, constants={'r': r}, laws=_exponential_growth)
     return System(elements=[Element('a', values={'x': 1.0})], interactions=[growth])
 
 
@@ -74,7 +74,7 @@ def _corona(solver: BaseSolver | str = CORONA_SOLVER) -> System:
         k = 4 * (35.0 + protein_radius) ** 2 / protein_radius**2 * alpha * 1e-9
         roles = {'nanoparticle': 'nanoparticle', 'protein': name, 'complex': f'{name}_corona'}
         interactions.append(
-            Interaction(f'{name}_binding', roles=roles, params={'k': k, 'delta': delta}, laws=_mass_action),
+            Interaction(f'{name}_binding', roles=roles, constants={'k': k, 'delta': delta}, laws=_mass_action),
         )
     return System(elements=elements, interactions=interactions, solver=solver)
 
@@ -169,7 +169,7 @@ def test_scipy_ode_matches_exponential(method):
     problem = _growth_problem()
     stepper = ScipyODESolver(method=method, rtol=1e-9, atol=1e-12)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_constants, 2.0)).state_
     assert state[0] == pytest.approx(np.exp(2.0), rel=1e-6)
 
 
@@ -199,7 +199,7 @@ def test_scipy_ode_failure_raises_error():
     stepper = ScipyODESolver()
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.raises(SolverError, match='failed'):
-        stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0))
+        stepper.apply(Step(0.0, problem.initial_state, problem.initial_constants, 2.0))
 
 
 @pytest.mark.slow
@@ -232,7 +232,7 @@ def _stepped_solver(problem, until, dt):
     solver = ScipyODESolver().prepare(dataclasses.replace(problem, until=until))
     state, frames = solver.initial_state_, round(until / dt)
     for frame in range(frames):
-        step = Step(frame * dt, state, problem.initial_parameters, (frame + 1) * dt)
+        step = Step(frame * dt, state, problem.initial_constants, (frame + 1) * dt)
         state = solver.apply(step, final=frame + 1 == frames).state_
     return solver
 
@@ -316,7 +316,7 @@ def test_scipy_ode_keeps_integrator_across_frames():
         calls.append(t)
         return problem.drift(t, x, p)
 
-    p = problem.initial_parameters
+    p = problem.initial_constants
     solver = ScipyODESolver().prepare(dataclasses.replace(dataclasses.replace(problem, drift=counted), until=10.0))
     state = solver.initial_state_
     for frame in range(1000):
@@ -328,7 +328,7 @@ def test_scipy_ode_keeps_integrator_across_frames():
     assert float(problem.states.read(state, 'a.x')) == pytest.approx(np.exp(-10.0), rel=1e-4)
 
 
-def test_scipy_ode_restarts_on_parameter_change():
+def test_scipy_ode_restarts_on_constant_change():
     """Test that a decay rate set to zero at time 5 keeps the state constant from then on."""
     times = np.arange(1001) * 0.01
     data = {'g.r': (times, np.where(times < 5 - 1e-9, -1.0, 0.0))}
@@ -398,7 +398,7 @@ def _timed_scipy(problem, method, jacobian, until=10.0):
     stepper = ScipyODESolver(method=method, rtol=1e-6, jacobian=jacobian)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     start = time.perf_counter()
-    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, until)).state_
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_constants, until)).state_
     return time.perf_counter() - start, state, calls[0], stepper
 
 
@@ -470,8 +470,8 @@ def _advance(problem, until=1.0, p=None, **options):
     """Return the state of a problem after one call of ScipyODE with options, and the stepper."""
     stepper = ScipyODESolver(**options)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    parameters = problem.initial_parameters if p is None else p
-    return stepper.apply(Step(0.0, problem.initial_state, parameters, until)).state_, stepper
+    constants = problem.initial_constants if p is None else p
+    return stepper.apply(Step(0.0, problem.initial_state, constants, until)).state_, stepper
 
 
 def _relative(first, second):
@@ -530,7 +530,7 @@ def test_sparse_jacobians_speed_up_stiff_fields(record_property):
     exact, exact_state, exact_calls, exact_stepper = _timed_scipy(problem, 'BDF', 'exact')
     split = SplitSolver(method='crank-nicolson', dt=0.01).prepare(dataclasses.replace(problem, until=10.0))
     start = time.perf_counter()
-    split.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 10.0), final=True)
+    split.apply(Step(0.0, problem.initial_state, problem.initial_constants, 10.0), final=True)
     crank_nicolson = time.perf_counter() - start
     for name, value in [('pattern', pattern), ('radau', radau), ('exact', exact), ('crank_nicolson', crank_nicolson)]:
         record_property(f'dense_over_{name}', dense / value)
@@ -676,17 +676,17 @@ def test_exact_option_with_callable_law_raises_on_initialize():
         ScipyODESolver(method='BDF', jacobian='exact').prepare(dataclasses.replace(problem, random_state=0))
 
 
-def test_exact_jacobian_follows_parameter_changes():
-    """Test that a parameter change between calls reaches the exact Jacobian of the next call."""
+def test_exact_jacobian_follows_constant_changes():
+    """Test that a constant change between calls reaches the exact Jacobian of the next call."""
     problem = _stiff_fisher(100)
-    p = problem.initial_parameters.copy()
+    p = problem.initial_constants.copy()
     states = {}
     for option in ['exact', 'dense']:
         stepper = ScipyODESolver(method='BDF', rtol=1e-8, jacobian=option)
         stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
         x = stepper.apply(Step(0.0, problem.initial_state, p, 0.5)).state_
         changed = p.copy()
-        changed[problem.parameters.get_entry('line.D').indices] = 3.0
+        changed[problem.constants.get_entry('line.D').indices] = 3.0
         states[option] = stepper.apply(Step(0.5, x, changed, 1.0)).state_
         if option == 'exact':
             jacobian = stepper._solver.jac(0.5, x).toarray()
@@ -725,7 +725,7 @@ def test_adaptive_explicit_method_warns_once_on_stiff_field():
     stepper = ScipyODESolver(method='RK45')
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     with pytest.warns(UserWarning, match=r"method='BDF'.*method='Radau'"):
-        x = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 2.0)).state_
+        x = stepper.apply(Step(0.0, problem.initial_state, problem.initial_constants, 2.0)).state_
     with warnings.catch_warnings():
         warnings.simplefilter('error')
-        stepper.apply(Step(2.0, x, problem.initial_parameters, 4.0))
+        stepper.apply(Step(2.0, x, problem.initial_constants, 4.0))

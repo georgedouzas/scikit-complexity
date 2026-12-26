@@ -171,7 +171,7 @@ class OptimalHarvestingSystem(DynamicalSystem):
         return profit
 
     def _check(self) -> None:
-        """Raise an error for a parameter outside its allowed values.
+        """Raise an error for a constant outside its allowed values.
 
         Raises:
             ValidationError:
@@ -194,7 +194,7 @@ class OptimalHarvestingSystem(DynamicalSystem):
             'profit',
             roles={'target': self._get_element_label()},
             laws=lambda s: [StaticLaw(objective=integral(-self._get_profit(s)), over=[s.target.effort])],
-            params=self._get_parameters(),
+            constants=self._get_constants(),
         )
         return [*super()._get_interactions(), profit]
 
@@ -205,8 +205,8 @@ class OptimalHarvestingSystem(DynamicalSystem):
             'effort': 0.0,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {'r': self.r, 'K': self.K, 'q': self.q, 'p': self.p, 'c': self.c, 'delta': self.delta}
 
     def _get_allowed(self) -> dict[str, object]:

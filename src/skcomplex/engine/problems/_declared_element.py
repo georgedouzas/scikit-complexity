@@ -1,4 +1,4 @@
-"""Define the element whose states and parameters are given as data."""
+"""Define the element whose states and constants are given as data."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -13,7 +13,7 @@ from ...types import Declaration, Visual
 
 
 class DeclaredElement(Element):
-    """A declared element, whose states and parameters are given as data.
+    """A declared element, whose states and constants are given as data.
 
     The element takes a mapping from each name to its initial value and its declaration, so a system can build it
     without a class of its own, and `get_value` returns a value. A state of higher order or with lags also has companion
@@ -28,8 +28,8 @@ class DeclaredElement(Element):
             The name of the element, unique among the components of its system, such as `'infected'` or `'account'`.
 
         variables:
-            The initial value and the declaration of each state and parameter, by name, or `None` for none. A
-            declaration is a dict of its kind, `'state'` or `'parameter'`, and the fields it sets, as
+            The initial value and the declaration of each state and constant, by name, or `None` for none. A
+            declaration is a dict of its kind, `'state'` or `'constant'`, and the fields it sets, as
             `get_declarations` gives them. For example, `{'x': (100.0, {'kind': 'state'})}` declares a state `x` that
             starts at 100, in the units of the system, such as people or moles.
 
@@ -144,12 +144,12 @@ class DeclaredElement(Element):
             if fields['kind'] == 'role':
                 error_msg = (
                     f'Element {self.label!r} declares {name!r} as a role. An element declares a variable as a state or '
-                    'a parameter, and a role belongs to an interaction.'
+                    'a constant, and a role belongs to an interaction.'
                 )
                 raise ValidationError(error_msg)
 
     def get_value(self, name: str) -> object:
-        """Return the value of a declared state or parameter, or of a companion state.
+        """Return the value of a declared state or constant, or of a companion state.
 
         Args:
             name:

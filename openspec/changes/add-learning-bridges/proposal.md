@@ -17,7 +17,7 @@ experiments, not around the systems.
 ## What Changes
 
 - **Model selection inside the experiments.** `identify`, `calibrate`, and `train_policy` accept a scikit-learn
-  splitter or a number of folds as `cv`, with `groups` for group splitters such as `GroupKFold`, a parameter grid as
+  splitter or a number of folds as `cv`, with `groups` for group splitters such as `GroupKFold`, a param grid as
   `param_grid`, and `refit`, the metric of their existing `scoring` that ranks the settings. `identify` and
   `calibrate` split observed runs along `sample`, and `train_policy` splits the conditions its episodes start from,
   given by its new argument `conditions`. `validation` of `identify` keeps holding out the last times of every run
@@ -48,7 +48,7 @@ experiments, not around the systems.
 - New function `make_parallel_environment(system, ...)` beside it, which returns a PettingZoo parallel environment
   with one agent per policy or per member of a group.
 - New systems `GymnasiumSystem` and `PettingZooSystem`, which wrap an external environment as a system whose actions
-  are parameters of its stepping interaction, whose observations are states, and whose `PolicyInteraction` holds the
+  are constants of its stepping interaction, whose observations are states, and whose `PolicyInteraction` holds the
   learned model the user passes, so `train_policy` trains it.
 - `SIRVaccinationSystem` gains the constructor parameter `policy`, the learned model of a `PolicyInteraction` that sets
   its vaccination rate, `None` by default for its present behaviour. They are recipes of core parts in the new concept
@@ -63,10 +63,10 @@ experiments, not around the systems.
 
 ### Modified Capabilities
 
-- `experiments`: cross-validation over runs and over times, the ranking metric, and parameter grids in `identify` and
+- `experiments`: cross-validation over runs and over times, the ranking metric, and param grids in `identify` and
   `calibrate`, information criteria, predictive scores, residuals, and ensembles of fits.
 - `trajectory-analysis`: the whiteness and independence tests of residuals.
-- `reinforcement-learning`: cross-validation over conditions, metrics of returns, and parameter grids in
+- `reinforcement-learning`: cross-validation over conditions, metrics of returns, and param grids in
   `train_policy`.
 - `model-gallery`: the cart-pole system agrees step by step with Gymnasium's `CartPole-v1`.
 

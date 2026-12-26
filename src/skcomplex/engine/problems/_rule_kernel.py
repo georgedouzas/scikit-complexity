@@ -23,7 +23,7 @@ LOOKUP_KINDS = {'table': 0, 'totalistic': 1, 'outer': 2}
 
 @dataclass(frozen=True)
 class _Arguments:
-    """A record of the parameters and states a lattice law reads besides neighbours.
+    """A record of the constants and states a lattice law reads besides neighbours.
 
     They are given by name.
 
@@ -32,7 +32,7 @@ class _Arguments:
             The keyword or symbol names.
 
         vectors:
-            Whether every argument is read from the state vector rather than the parameter vector.
+            Whether every argument is read from the state vector rather than the constant vector.
 
         starts:
             The index of the first component of every argument.
@@ -54,7 +54,7 @@ class _Arguments:
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             sites:
                 The sites to keep, or `None` for all.
@@ -100,8 +100,8 @@ class _LatticeState:
         components:
             The number of components of the state of one member, such as the real components of a matrix.
 
-        parameter:
-            Whether the values lie in the parameter vector, as those of a parameter per member of an interaction, such
+        constant:
+            Whether the values lie in the constant vector, as those of a constant per member of an interaction, such
             as the potential of every state of a master equation.
     """
 
@@ -111,7 +111,7 @@ class _LatticeState:
     part: str = 'sites'
     rows: int | None = None
     components: int = 1
-    parameter: bool = False
+    constant: bool = False
 
     @functools.cached_property
     def shape(self) -> tuple[int, ...]:
@@ -206,7 +206,7 @@ class RuleKernel(BaseKernel):
             The lattice states the rule updates.
 
         reads:
-            The lattice states and parameters per member whose neighbourhoods the rule reads.
+            The lattice states and constants per member whose neighbourhoods the rule reads.
 
         table:
             The member index of every neighbour of every site, with the number of sites for the fill value.
@@ -224,7 +224,7 @@ class RuleKernel(BaseKernel):
             Whether a function rule draws numbers, so that it receives a uniform number per site as `random`.
 
         arguments:
-            The parameters a function rule receives by keyword.
+            The constants a function rule receives by keyword.
 
         fused:
             Whether a synchronous lookup rule runs as one compiled loop.
@@ -326,8 +326,8 @@ class RuleKernel(BaseKernel):
         return np.where(named[:, None], table, size)
 
     def _gather(self, x: Array, p: Array, state: _LatticeState, table: Indices) -> list[Array]:
-        """Return the values of a state or a parameter per member at every neighbour."""
-        values = (p if state.parameter else x)[state.sites].reshape(-1, state.components)
+        """Return the values of a state or a constant per member at every neighbour."""
+        values = (p if state.constant else x)[state.sites].reshape(-1, state.components)
         padded = np.vstack([values, np.full((1, state.components), self.space.fill)])[table]
         return [
             padded[:, column, 0] if state.components == 1 else padded[:, column] for column in range(table.shape[1])

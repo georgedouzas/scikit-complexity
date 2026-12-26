@@ -26,7 +26,7 @@ from sage.symbolic.operators import FDerivativeOperator
 from ..._tags import Tags
 from ...errors import ConstantShapeError, LabelError, RoleError, SpaceError, ValidationError
 from ...types import Declaration
-from ..base import BaseComponent, _Parameter, _RoleBinding, _State
+from ..base import BaseComponent, _Constant, _RoleBinding, _State
 from ..laws import DynamicLaw, StaticLaw
 from ..laws.terms import BaseTerm, JumpTerm, ObjectiveTerm, RateTerm, UpdateTerm
 from ..laws.utils import relax
@@ -47,7 +47,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     An interaction binds elements through roles, such as `'source'` and `'target'`, reads their values, and returns the
     laws that change them in `laws_` when it is prepared. It holds no values of its own, and a value on a link, such as
     the weight of an edge, lives in an element on the edges of a network. A subclass takes each role, typed `Role`, and
-    each parameter as a plain argument of its `__init__` and stores it under the same name, as a scikit-learn estimator
+    each param as a plain argument of its `__init__` and stores it under the same name, as a scikit-learn estimator
     does, and lists the laws it may return in `_law_classes`, so that `get_requirements` and `get_tags` name them before
     a run. Its subclasses spread an infection in an epidemic, run a chemical reaction, and pay wages from a firm to its
     workers.
@@ -94,7 +94,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             value:
                 The value of the argument, or `None` when the interaction has no such attribute.
         """
-        return self._get_law_params().get(self._get_parameter(name))
+        return self._get_law_params().get(self._get_constant(name))
 
     def _get_variant_tags(
         self,
@@ -166,15 +166,15 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return declared
 
     def _find_declared(self) -> Mapping[str, tuple[object, Declaration]]:
-        """Return the numeric arguments of an interaction as parameters, by name.
+        """Return the numeric arguments of an interaction as constants, by name.
 
         An argument annotated with a declaration keeps its declaration, and a role or a setting that is no number
-        declares nothing. An `int` is an integer, a `float` a real, and a `complex` a complex parameter, such as the `c`
-        of `z**2 + c`. A list or an array of numbers is a vector parameter of its length, such as the stiffness of a
-        trap along each axis, and a square matrix of numbers a matrix parameter. The allowed values of an argument come
+        declares nothing. An `int` is an integer, a `float` a real, and a `complex` a complex constant, such as the `c`
+        of `z**2 + c`. A list or an array of numbers is a vector constant of its length, such as the stiffness of a
+        trap along each axis, and a square matrix of numbers a matrix constant. The allowed values of an argument come
         from `Annotated`, as for the values of an element, such as `k: Annotated[float, RealSet.open(0, oo)] = 1.0` for
-        a positive rate. The parameters keep the order of the arguments. Only the arguments the constructor of the class
-        takes are parameters, so an argument of a base that a subclass does not take stays a number the laws read.
+        a positive rate. The constants keep the order of the arguments. Only the arguments the constructor of the class
+        takes are constants, so an argument of a base that a subclass does not take stays a number the laws read.
         """
         declarations = self._get_annotated_declarations()
         allowed = self._get_allowed()
@@ -186,7 +186,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             first = np.asarray(value).ravel()[0].item() if vector or tensor else value
             domain = allowed.get(name, self._get_domain_of(first))
             fields: Declaration = {
-                'kind': 'parameter',
+                'kind': 'constant',
                 'domain': domain,
                 'vector': vector,
                 'n_dim': n_dim,
@@ -564,7 +564,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_unshaped_error(self, name: str) -> ConstantShapeError:
         """Return the error of an array argument the laws read but no group shapes.
 
-        An array argument is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array with one axis
+        An array argument is a constant when it is a vector, a square matrix of 2 or 3 rows, or an array with one axis
         per role whose group has as many members, such as the interaction matrix of the species of a community.
         """
         shape = np.shape(np.asarray(self._get_law_params()[name], dtype=object))
@@ -644,7 +644,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """Check the interaction, and set its laws in `laws_` on a namespace.
 
         The engine prepares a copy of the interaction on the namespace of every binding of its roles. Only a namespace
-        reaches the hook `_prepare`, so a subclass reads its roles, the time, and its parameters there. On the space
+        reaches the hook `_prepare`, so a subclass reads its roles, the time, and its constants there. On the space
         of its system, or on nothing, the interaction checks its arguments and learns no laws.
 
         Args:
@@ -810,67 +810,67 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         member: SimpleNamespace = getattr(namespace, self._get_role(role))
         return member
 
-    def _get_parameter(self, name: str) -> str:
-        """Return the parameter a subclass reads in place of a general one.
+    def _get_constant(self, name: str) -> str:
+        """Return the constant a subclass reads in place of a general one.
 
-        It returns the name of the parameter that the subclass reads in place of a parameter of its general interaction.
+        It returns the name of the constant that the subclass reads in place of a constant of its general interaction.
 
         Args:
             name:
-                The name of the parameter in the general interaction, such as `'probability'`.
+                The name of the constant in the general interaction, such as `'probability'`.
 
         Returns:
-            parameter:
-                The name of the parameter of the subclass, the name itself by default.
+            constant:
+                The name of the constant of the subclass, the name itself by default.
         """
         return name
 
     def _declares(self, name: str) -> bool:
-        """Return whether the class declares a name as a parameter."""
-        return isinstance(type(self)._get_annotated_declarations().get(name), _Parameter)
+        """Return whether the class declares a name as a constant."""
+        return isinstance(type(self)._get_annotated_declarations().get(name), _Constant)
 
-    def _get_parameter_value(self, name: str, system: SystemViewProtocol) -> float:
-        """Return the value of a parameter in an agent form.
+    def _get_constant_value(self, name: str, system: SystemViewProtocol) -> float:
+        """Return the value of a constant in an agent form.
 
-        It is the plain attribute when the class does not declare the parameter.
+        It is the plain attribute when the class does not declare the constant.
 
         Args:
             name:
-                The name of the parameter in the general interaction.
+                The name of the constant in the general interaction.
 
             system:
                 The system view of the interaction.
 
         Returns:
             value:
-                The value of the parameter of the system, or of the attribute of the interaction.
+                The value of the constant of the system, or of the attribute of the interaction.
         """
-        parameter = self._get_parameter(name)
-        if self._declares(parameter):
-            return system.get_parameter(parameter)
-        return float(cast('float', self._get_law_param(parameter)))
+        constant = self._get_constant(name)
+        if self._declares(constant):
+            return system.get_constant(constant)
+        return float(cast('float', self._get_law_param(constant)))
 
-    def _get_parameter_symbol(self, name: str, namespace: SimpleNamespace) -> object:
-        """Return the symbol of a parameter in a symbolic form.
+    def _get_constant_symbol(self, name: str, namespace: SimpleNamespace) -> object:
+        """Return the symbol of a constant in a symbolic form.
 
-        It is the plain attribute when the class does not declare the parameter.
+        It is the plain attribute when the class does not declare the constant.
 
         Args:
             name:
-                The name of the parameter in the general interaction.
+                The name of the constant in the general interaction.
 
             namespace:
                 The namespace of the symbols the laws can use.
 
         Returns:
             symbol:
-                The symbol of the parameter in the namespace, read also when a component other than the interaction
+                The symbol of the constant in the namespace, read also when a component other than the interaction
                 declares it, or else the value of the attribute of the interaction.
         """
-        parameter = self._get_parameter(name)
-        if self._declares(parameter) or parameter in vars(namespace):
-            return vars(namespace)[parameter]
-        return self._get_law_param(parameter)
+        constant = self._get_constant(name)
+        if self._declares(constant) or constant in vars(namespace):
+            return vars(namespace)[constant]
+        return self._get_law_param(constant)
 
     def _check_variant(
         self,
@@ -981,8 +981,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 )
                 raise ValidationError(error_msg)
 
-    def _read_parameter(self, context: SimpleNamespace, path: str) -> object:
-        """Return the parameter of another interaction that a path names.
+    def _read_constant(self, context: SimpleNamespace, path: str) -> object:
+        """Return the constant of another interaction that a path names.
 
         The laws read it as `s.<label>.<name>`. A reusable interaction takes the path of a value another interaction of
         its system holds, such as `'suspension.m1'` for a mass that a spring damper holds, so the value lives in one
@@ -993,11 +993,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 The namespace of the laws of the interaction.
 
             path:
-                The label of the other interaction and the name of its parameter, such as `'suspension.m1'`.
+                The label of the other interaction and the name of its constant, such as `'suspension.m1'`.
 
         Returns:
             value:
-                The symbol of the parameter.
+                The symbol of the constant.
 
         Raises:
             LabelError:
@@ -1006,7 +1006,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         label, dot, name = path.partition('.')
         if not (dot and label and name) or '.' in name:
             error_msg = (
-                f'Interaction {self.label!r} reads the parameter {path!r} of another interaction. Name it as '
+                f'Interaction {self.label!r} reads the constant {path!r} of another interaction. Name it as '
                 "'<interaction>.<name>', such as 'suspension.m1'."
             )
             raise LabelError(error_msg)
@@ -1117,20 +1117,20 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 raise RoleError(error_msg)
 
     def _check_states(self) -> None:
-        """Raise an error for a type with states or adaptive parameters without a shape.
+        """Raise an error for a type with states or adaptive constants without a shape.
 
-        The type declares the states or the adaptive parameters.
+        The type declares the states or the adaptive constants.
         """
         declarations = self._get_annotated_declarations()
         states = [name for name, declaration in declarations.items() if isinstance(declaration, _State)]
         adaptive = [
             name
             for name, declaration in declarations.items()
-            if isinstance(declaration, _Parameter) and declaration.adaptive and declaration.shape is None
+            if isinstance(declaration, _Constant) and declaration.adaptive and declaration.shape is None
         ]
         if adaptive:
             error_msg = (
-                f'{type(self).__name__} declares {", ".join(adaptive)} as parameters that laws change, but an '
+                f'{type(self).__name__} declares {", ".join(adaptive)} as constants that laws change, but an '
                 'interaction holds no values that change. Declare them on the element that holds them.'
             )
             raise ValidationError(error_msg)
@@ -1287,7 +1287,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Start the laws of a binding.
 
-        A subclass sets its laws in `laws_`, reading the roles, the time `t`, and the parameters from the namespace.
+        A subclass sets its laws in `laws_`, reading the roles, the time `t`, and the constants from the namespace.
 
         Args:
             context:

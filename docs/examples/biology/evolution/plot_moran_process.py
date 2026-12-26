@@ -140,10 +140,10 @@ class MoranStepInteraction(EvolutionInteraction):
         """
         traits = np.ravel(strategies)
         if self.payoff is None:
-            return (1 + system.get_parameter('advantage')) ** traits
+            return (1 + system.get_constant('advantage')) ** traits
         mutant, resident = self._get_type_fitness(
             self.payoff,
-            system.get_parameter('w'),
+            system.get_constant('w'),
             len(traits),
             np.asarray(np.sum(traits == 1), dtype=float),
         )
@@ -595,7 +595,7 @@ class ScoringInteraction(Interaction):
 
 
 class AliasEvolutionInteraction(EvolutionInteraction):
-    """Evolution that reads one of its probabilities under the parameter `alias`."""
+    """Evolution that reads one of its probabilities under the constant `alias`."""
 
     def __init__(
         self,
@@ -612,7 +612,7 @@ class AliasEvolutionInteraction(EvolutionInteraction):
         self.renamed = renamed
         self.alias = alias
 
-    def _get_parameter(self, name: str) -> str:
+    def _get_constant(self, name: str) -> str:
         """Return `alias` for the renamed probability."""
         return 'alias' if name == self.renamed else name
 
@@ -828,7 +828,7 @@ def test_check_rejects_invalid_arguments_of_evolution() -> None:
 
 
 def test_value_reads_a_renamed_probability() -> None:
-    """Test that an evolution that reads a probability under the parameter `alias` evolves as the plain evolution."""
+    """Test that an evolution that reads a probability under the constant `alias` evolves as the plain evolution."""
     for replacement, name in [('generational', 'crossover'), ('death-birth', 'death'), ('truncation', 'fraction')]:
         initial = np.random.default_rng(1).integers(0, 2, size=(10, 8)).astype(float)
         arguments = {'phase': 'evolution', 'replacement': replacement, 'mutation': 0.05}
@@ -840,10 +840,10 @@ def test_value_reads_a_renamed_probability() -> None:
 
 def _weighted_ones(strategies, system):
     """Return the count of ones of every strategy times the weight of the evolution."""
-    return system.get_parameter('weight') * strategies.sum(axis=1)
+    return system.get_constant('weight') * strategies.sum(axis=1)
 
 
-def test_evolution_interaction_evaluate_reads_the_parameters_of_the_interaction() -> None:
+def test_evolution_interaction_evaluate_reads_the_constants_of_the_interaction() -> None:
     """Test that the evaluated fitness reads the weight of the evolution, after `set_params` too."""
     evolution = EvolutionInteraction(
         'evolution',
@@ -851,7 +851,7 @@ def test_evolution_interaction_evaluate_reads_the_parameters_of_the_interaction(
         replacement='best-mutant',
         evaluate=_weighted_ones,
         mutation=0.0,
-        params={'weight': 1.0},
+        constants={'weight': 1.0},
     )
     group = TypeElement('agents', strategy=np.ones((3, 4)), n_members=3)
     system = System(elements=[group], interactions=[evolution], random_state=0)
@@ -1006,6 +1006,6 @@ test_evolution_interaction_best_mutant_climbs_an_evaluated_landscape()
 test_evolution_interaction_one_gene_changes_and_parents_include_the_dead()
 test_check_rejects_invalid_arguments_of_evolution()
 test_value_reads_a_renamed_probability()
-test_evolution_interaction_evaluate_reads_the_parameters_of_the_interaction()
+test_evolution_interaction_evaluate_reads_the_constants_of_the_interaction()
 test_evolution_interaction_moran_offspring_evaluation_keeps_its_trajectory()
 test_evolution_interaction_moran_population_evaluation_follows_the_composition()

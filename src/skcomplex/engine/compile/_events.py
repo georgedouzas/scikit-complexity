@@ -1,4 +1,4 @@
-"""Read delayed states through hidden parameters and set the events aside."""
+"""Read delayed states through hidden constants and set the events aside."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -29,10 +29,10 @@ DELAYED_READS = frozenset({ReadKind.SINGLE, ReadKind.MEMBER, ReadKind.OTHER, Rea
 
 
 class DelaysPass(BasePass):
-    """A pass that reads states at a past time through hidden parameters.
+    """A pass that reads states at a past time through hidden constants.
 
     A law may read a state some time ago, such as the blood cells of Mackey and Glass a maturation delay back. The pass
-    replaces every such read by a hidden parameter that the solver fills from the history of the run at every step. It
+    replaces every such read by a hidden constant that the solver fills from the history of the run at every step. It
     also sets the events of the laws aside, for the solver to locate.
 
     Read more in the user guide, under Extend the library.
@@ -46,11 +46,11 @@ class DelaysPass(BasePass):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> production = Interaction('production', roles={'target': 'cells'}, params={'tau': 17.0}, laws=lambda s: [
+        >>> production = Interaction('production', roles={'target': 'cells'}, constants={'tau': 17.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.target.x(t=s.t - s.tau) - s.target.x)])
         >>> system = System(elements=[Element('cells', values={'x': 1.2})], interactions=[production])
         >>> compilation = PassCompiler().prepare(system).compilation_
-        >>> compilation.layout.parameters[-1].name
+        >>> compilation.layout.constants[-1].name
         '__delayed_0'
     """
 
@@ -88,7 +88,7 @@ class DelaysPass(BasePass):
         symbols = sorted(SR(tau).variables(), key=str)
         references = [scope.references.get(item) for item in symbols]
         if symbols and all(reference is not None and not reference.is_state for reference in references):
-            values = np.concatenate([np.zeros(0), *declarations.initial_parameters])
+            values = np.concatenate([np.zeros(0), *declarations.initial_constants])
             columns = [
                 reference.get_column_of(np.zeros(0), values) for reference in references if reference is not None
             ]
@@ -112,7 +112,7 @@ class DelaysPass(BasePass):
         compilation: Compilation,
         references: dict[Expression, Reference],
     ) -> object:
-        """Return a law value with every delayed state replaced by a hidden parameter."""
+        """Return a law value with every delayed state replaced by a hidden constant."""
         if isinstance(value, FreeModuleElement):
             return vector(DelaysPass._substitute_delays(item, scope, compilation, references) for item in value)
         if not isinstance(value, Expression):
@@ -183,7 +183,7 @@ class DelaysPass(BasePass):
         compilation: Compilation,
         references: dict[Expression, Reference],
     ) -> list[BaseTerm]:
-        """Return laws with delayed states read through hidden parameters."""
+        """Return laws with delayed states read through hidden constants."""
         events = compilation.events
         if events is None:
             error_msg = 'DelaysPass takes the events aside, which it has not started.'

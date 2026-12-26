@@ -159,8 +159,8 @@ class RegenerativeBrakingSystem(DynamicalSystem):
             'Vs': 0.0,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'm': self.m,
             'A': self.A,

@@ -159,7 +159,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
 
         Args:
             context:
-                The namespace of the pendulum, the time `t`, and the parameters.
+                The namespace of the pendulum, the time `t`, and the constants.
 
             positions:
                 The symbol of the angle.

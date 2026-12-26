@@ -18,7 +18,7 @@ def contraction(tensor: object, *expressions: object) -> Expression:
 
     It gives every member `i` the sum `Σ_jk T_ijk a_j b_k`, with one expression per index after the first, such as
     `contraction(T, x, x)` for the sum of `T_ijk x_j x_k` over all pairs of members `j` and `k`. The tensor is a
-    parameter of an interaction, an array with one axis per index, whose first index runs over the members that read the
+    constant of an interaction, an array with one axis per index, whose first index runs over the members that read the
     sum. Inside the sum the values of each expression are those of the member of its index. It couples triples of
     neurons in a network with higher order links, of species in a community, and of spins in a model with three body
     terms.
@@ -27,7 +27,7 @@ def contraction(tensor: object, *expressions: object) -> Expression:
 
     Args:
         tensor:
-            The symbol of the array parameter, with `k` axes.
+            The symbol of the array constant, with `k` axes.
 
         *expressions:
             The `k - 1` expressions of one member, one per index after the first.
@@ -52,7 +52,7 @@ def contraction(tensor: object, *expressions: object) -> Expression:
         contraction(T, x, x)
     """
     if not isinstance(tensor, Expression) or not tensor.is_symbol():
-        error_msg = f'The tensor of a contraction must be the symbol of an array parameter, but it is {tensor!r}.'
+        error_msg = f'The tensor of a contraction must be the symbol of an array constant, but it is {tensor!r}.'
         raise ValidationError(error_msg)
     if len(expressions) < MIN_FACTORS:
         error_msg = f'The contraction of {tensor} needs one expression per index after the first, but none is given.'

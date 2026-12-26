@@ -48,7 +48,7 @@ class OncolyticVirusDendriticElement(Element):
     the naive T cells, and the dendritic cells activate T cells.
 
     The element holds the states and has no laws of its own. The interactions of `OncolyticVirusDendriticSystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -275,7 +275,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                params={'r1': self.r1},
+                constants={'r1': self.r1},
                 laws=lambda s: [DynamicLaw(target=s.target.AU, rate=s.r1 * s.target.AU)],
             ),
             ReactionInteraction(
@@ -284,7 +284,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 reactants={'AU': 1},
                 products={'AV': 1},
                 modifiers={'V': 1},
-                params={'alpha': self.alpha},
+                constants={'alpha': self.alpha},
                 propensity=lambda s: s.alpha
                 * s.target.AU
                 * s.target.V
@@ -295,7 +295,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 target='site',
                 reactants={'AU': 1},
                 modifiers={'E': 1},
-                params={'a0': self.a0, 'a1': self.a1},
+                constants={'a0': self.a0, 'a1': self.a1},
                 propensity=lambda s: (s.a0 + s.a1 * s.target.AV)
                 * s.target.E
                 / (s.target.AU + s.target.AV + s.target.E + s.target.EN)
@@ -320,7 +320,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             Interaction(
                 'virus_release',
                 roles={'target': 'site'},
-                params={'r2': self.r2},
+                constants={'r2': self.r2},
                 laws=lambda s: [DynamicLaw(target=s.target.V, rate=s.r2 * s.lysis.k * s.target.AV)],
             ),
             DosingInteraction('virus_injection', target='site', state='V', dose=self.uv),
@@ -333,19 +333,19 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             Interaction(
                 'effector_recruitment',
                 roles={'target': 'site'},
-                params={'a3': self.a3},
+                constants={'a3': self.a3},
                 laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.a3 * s.target.AV)],
             ),
             Interaction(
                 'naive_activation',
                 roles={'target': 'site'},
-                params={'m': self.m},
+                constants={'m': self.m},
                 laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.m * s.target.EN)],
             ),
             Interaction(
                 'dendritic_activation',
                 roles={'target': 'site'},
-                params={'a4': self.a4},
+                constants={'a4': self.a4},
                 laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.a4 * s.target.D)],
             ),
             ReactionInteraction(
@@ -357,7 +357,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             Interaction(
                 'naive_recruitment',
                 roles={'target': 'site'},
-                params={'a5': self.a5},
+                constants={'a5': self.a5},
                 laws=lambda s: [DynamicLaw(target=s.target.EN, rate=s.a5 * s.target.AV)],
             ),
             ReactionInteraction(

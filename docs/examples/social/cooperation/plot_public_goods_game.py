@@ -194,7 +194,7 @@ class PublicGoodsGameSystem(BaseSystem):
         self.share = share
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         strategies = SpatialPrisonersDilemmaSystem._get_random_strategies(self.shape, self.share, self.random_state)
         players = ContributorElement(
             'players',

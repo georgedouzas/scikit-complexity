@@ -38,7 +38,7 @@ from ._utils import get_general_problem
 from .types import DataSource, Point
 
 KINDS: dict[str, dict[str, object]] = {
-    'fixed-points': {'parameters': None, 'points': None},
+    'fixed-points': {'constants': None, 'points': None},
     'dispersion': {'at': None},
 }
 OPERATOR_NAMES = ('laplacian', 'partial', 'upwind', 'inverse_helmholtz', 'convolve', 'shifted')
@@ -55,14 +55,14 @@ ROOT_TOLERANCE = 1e-6
 class _Dynamics:
     """First-order equations of a system.
 
-    They hold its state symbols, their right sides, and its parameter values.
+    They hold its state symbols, their right sides, and its constant values.
     """
 
     problem: Problem
     names: list[str]
     symbols: list[Expression]
     rates: list[Expression]
-    parameters: dict[Expression, float]
+    constants: dict[Expression, float]
     discrete: bool
 
     @property
@@ -94,7 +94,7 @@ class _Dynamics:
     @staticmethod
     def _expand_groups(
         problem: Problem,
-        parameter_values: npt.NDArray[np.float64],
+        constant_values: npt.NDArray[np.float64],
     ) -> tuple[list[str], list[Expression], list[Expression], dict[Expression, float]]:
         """Return the equations of a problem with group members and reductions expanded.
 
@@ -104,19 +104,19 @@ class _Dynamics:
             problem:
                 The compiled problem.
 
-            parameter_values:
-                The parameter vector whose values the member parameters take.
+            constant_values:
+                The constant vector whose values the member constants take.
 
         Returns:
             expansion:
-                The state component names, their symbols, their right sides, and the values of the member parameters.
+                The state component names, their symbols, their right sides, and the values of the member constants.
 
         Raises:
             AnalysisError:
                 A group has more members than the limit, or an element set reads a weighted reduction.
         """
         _Dynamics._check_groups(problem)
-        expansion = _Expansion(parameter_values).prepare(problem)
+        expansion = _Expansion(constant_values).prepare(problem)
         names: list[str] = []
         symbols: list[Expression] = []
         rates: list[Expression] = []
@@ -134,10 +134,10 @@ class _Dynamics:
             owner = entry_name.rpartition('.')[0]
             own = {
                 other.name
-                for layout in (problem.states, problem.parameters)
+                for layout in (problem.states, problem.constants)
                 for other in layout.entries
                 if other.name.rpartition('.')[0] == owner
-            } | set(problem.get_member_parameters(owner))
+            } | set(problem.get_member_constants(owner))
             for member in range(entry.rows):
                 mapping = expansion.apply((own, member)).expansion_
                 names.append(entry.component_names[member * entry.columns + column])
@@ -148,24 +148,24 @@ class _Dynamics:
     @staticmethod
     def _get_problem_of(
         system: CompositeSystem | BaseProblem,
-        parameters: Mapping[str, float] | None = None,
+        constants: Mapping[str, float] | None = None,
     ) -> tuple[Problem, npt.NDArray[np.float64]]:
-        """Return the compiled problem of an ODE system or a map, and its parameters.
+        """Return the compiled problem of an ODE system or a map, and its constants.
 
         Args:
             system:
                 The system, or the problem compiled from one.
 
-            parameters:
-                The values of parameters by name that replace their initial values, or `None` for none.
+            constants:
+                The values of constants by name that replace their initial values, or `None` for none.
 
         Returns:
             problem:
-                The compiled problem, and its parameter vector with the given values.
+                The compiled problem, and its constant vector with the given values.
 
         Raises:
             AnalysisError:
-                The system is not an ODE or a discrete map, reads delayed states, or a parameter is unknown.
+                The system is not an ODE or a discrete map, reads delayed states, or a constant is unknown.
         """
         problem = get_general_problem(system, 'Linear stability')
         if problem.form not in {FormKind.ODE, FormKind.DISCRETE}:
@@ -177,14 +177,12 @@ class _Dynamics:
                 'field of finitely many states. Analyse its trajectories instead.'
             )
             raise AnalysisError(error_msg)
-        values = problem.initial_parameters.copy()
-        for name, value in (parameters or {}).items():
-            if not problem.parameters.has(name):
-                error_msg = (
-                    f'{name} is not a parameter. Available parameters are: {", ".join(problem.parameters.names)}.'
-                )
+        values = problem.initial_constants.copy()
+        for name, value in (constants or {}).items():
+            if not problem.constants.has(name):
+                error_msg = f'{name} is not a constant. Available constants are: {", ".join(problem.constants.names)}.'
                 raise AnalysisError(error_msg)
-            values[problem.parameters.get_entry(name).indices] = value
+            values[problem.constants.get_entry(name).indices] = value
         return problem, values
 
     @staticmethod
@@ -218,7 +216,7 @@ class _Dynamics:
         """
         generic = {
             item: entry.name
-            for layout in (problem.states, problem.parameters)
+            for layout in (problem.states, problem.constants)
             for entry in layout.entries
             if entry.members is not None and entry.name in problem.symbols
             for item in components_of(problem.symbols[entry.name])
@@ -251,29 +249,29 @@ class _Dynamics:
     def _get_dynamics_of(
         cls,
         system: CompositeSystem | BaseProblem,
-        parameters: Mapping[str, float] | None = None,
+        constants: Mapping[str, float] | None = None,
     ) -> Self:
         """Return the first-order equations of a system.
 
-        The parameters are at their current values.
+        The constants are at their current values.
 
         Args:
             system:
                 The system, or the problem compiled from one.
 
-            parameters:
-                The values of parameters by name that replace their initial values, or `None` for none.
+            constants:
+                The values of constants by name that replace their initial values, or `None` for none.
 
         Returns:
             dynamics:
-                The names, symbols, and right sides of the first-order equations, with the values of the parameters.
+                The names, symbols, and right sides of the first-order equations, with the values of the constants.
 
         Raises:
             AnalysisError:
                 The system is not an ODE or a discrete map, has callable laws or sums over members into single elements,
                 or has a group of more than 64 members.
         """
-        problem, values = cls._get_problem_of(system, parameters)
+        problem, values = cls._get_problem_of(system, constants)
         if problem.has_callables or problem.has_group_sums:
             error_msg = (
                 'The system has callable laws or sums over group members into single elements, which have no symbolic '
@@ -281,7 +279,7 @@ class _Dynamics:
             )
             raise AnalysisError(error_msg)
         current = {}
-        for entry in problem.parameters.entries:
+        for entry in problem.constants.entries:
             if entry.members is not None:
                 continue
             for column, item in enumerate(components_of(problem.symbols[entry.name])):
@@ -293,7 +291,7 @@ class _Dynamics:
             names=names,
             symbols=symbols,
             rates=rates,
-            parameters={**current, **members},
+            constants={**current, **members},
             discrete=problem.form == FormKind.DISCRETE,
         )
 
@@ -362,7 +360,7 @@ class StabilityResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> stability(system, kind_params={'points': [{'population.x': 100.0}]}).classifications
@@ -395,7 +393,7 @@ def stability(
 
     A fixed point is a state that does not change, where every rate is 0 for a flow or every state equals its next
     value for a map, and it is stable when a small push dies out, such as the carrying capacity of logistic growth.
-    The stability of every point comes from the eigenvalues of the Jacobian there, evaluated at the parameter values.
+    The stability of every point comes from the eigenvalues of the Jacobian there, evaluated at the constant values.
     It decides whether a steady state of an epidemic, a chemical reactor, or a power grid returns after a small push.
 
     Read more in the user guide, under Analyse.
@@ -408,8 +406,8 @@ def stability(
         kind:
             What to return. `'fixed-points'` gives the fixed points of a flow or a map, their linear stability, and the
             Jacobian, nullclines, and divergence. Sage solves the equations symbolically, and when it finds no closed
-            form, roots are searched numerically from a grid of starting points with the parameters at their values.
-            The fixed points found are those real at the parameter values, so a root whose imaginary part there exceeds
+            form, roots are searched numerically from a grid of starting points with the constants at their values.
+            The fixed points found are those real at the constant values, so a root whose imaginary part there exceeds
             `1e-9` relative to its size is dropped, and the given `points` are analysed as given. The fixed points of a
             periodic state, one with a declared period or whose rates are unchanged by a shift of `2 pi`, cover one
             period, with points that differ by whole periods reported once.
@@ -423,8 +421,8 @@ def stability(
 
         kind_params:
             The settings of the kind, or `None` for their defaults, which `KINDS` lists for every kind. The fixed points
-            read `parameters`, values of parameters by dotted path that replace the system's values, substituted
-            before solving, without which the symbolic fixed points keep the parameters as symbols, and `points`, the
+            read `constants`, values of constants by dotted path that replace the system's values, substituted
+            before solving, without which the symbolic fixed points keep the constants as symbols, and `points`, the
             points whose stability to analyse, each a mapping from state component name to its value, symbolic or
             numeric, or from a group state name to one value per member, such as `{'elements.x': [1.2, -0.6]}`, or
             `None` for every fixed point found. Sums, means, and counts over the neighbours of a fixed network are
@@ -474,15 +472,15 @@ def stability(
             uniform=uniform,
             band=np.unique(np.round(magnitudes[growth_rates > 0], 12)),
         )
-    parameters, points = params['parameters'], params['points']
-    dynamics = _Dynamics._get_dynamics_of(_read_system(source), parameters)
+    constants, points = params['constants'], params['points']
+    dynamics = _Dynamics._get_dynamics_of(_read_system(source), constants)
     jacobian = matrix(SR, [[rate.diff(item) for item in dynamics.symbols] for rate in dynamics.rates])
     nullclines = {
         name: (rate - item if dynamics.discrete else rate) == 0
         for name, item, rate in zip(dynamics.names, dynamics.symbols, dynamics.rates, strict=True)
     }
     fixed_points = (
-        _sort_points(dynamics, _find_points(dynamics, substitute=bool(parameters)))
+        _sort_points(dynamics, _find_points(dynamics, substitute=bool(constants)))
         if points is None
         else [_split_point(dynamics, item) for item in points]
     )
@@ -571,7 +569,7 @@ def _is_root(dynamics: _Dynamics, sides: list[Expression], values: Sequence[Expr
         if value.simplify_full().is_trivial_zero():
             continue
         try:
-            number = complex(value.subs(dynamics.parameters))
+            number = complex(value.subs(dynamics.constants))
         except TypeError:
             return False
         if abs(number) > ZERO:
@@ -608,7 +606,7 @@ def _is_same(
     for index, name in enumerate(dynamics.names):
         difference = SR(point[name]) - SR(other[name])
         try:
-            number = float(difference.subs(dynamics.parameters))
+            number = float(difference.subs(dynamics.constants))
         except TypeError:
             if not difference.simplify_full().is_trivial_zero():
                 return False
@@ -623,8 +621,8 @@ def _is_same(
 
 def _find_points(dynamics: _Dynamics, *, substitute: bool) -> list[dict[str, Expression | float]]:
     """Return the real fixed points, over one period of periodic states."""
-    substitution = {item: value for item, value in dynamics.parameters.items() if substitute}
-    _declare_domains([*dynamics.symbols, *dynamics.parameters], dynamics.parameters)
+    substitution = {item: value for item, value in dynamics.constants.items() if substitute}
+    _declare_domains([*dynamics.symbols, *dynamics.constants], dynamics.constants)
     sides = [
         (rate - item if dynamics.discrete else rate).subs(substitution)
         for item, rate in zip(dynamics.symbols, dynamics.rates, strict=True)
@@ -638,7 +636,7 @@ def _find_points(dynamics: _Dynamics, *, substitute: bool) -> list[dict[str, Exp
     found = [
         {name: solution[item] for name, item in zip(dynamics.names, dynamics.symbols, strict=True)}
         for solution in solutions
-        if _is_point(solution, dynamics.symbols) and _is_real(solution.values(), dynamics.parameters)
+        if _is_point(solution, dynamics.symbols) and _is_real(solution.values(), dynamics.constants)
     ]
     periods = _get_periods(dynamics, sides)
     if not periods:
@@ -658,7 +656,7 @@ def _sort_points(
 ) -> list[dict[str, Expression | float]]:
     """Return fixed points sorted by their values, in the order of the state names.
 
-    The values are those at the parameter values.
+    The values are those at the constant values.
 
     The values are rounded to 10 decimals for the order only, and a value that stays symbolic sorts by its text after
     the numbers, so the order is the same in every process.
@@ -667,7 +665,7 @@ def _sort_points(
     def get_key(point: Mapping[str, Expression | float]) -> tuple[tuple[int, float, str], ...]:
         key = []
         for name in dynamics.names:
-            value = SR(point[name]).subs(dynamics.parameters)
+            value = SR(point[name]).subs(dynamics.constants)
             try:
                 key.append((0, round(float(value), 10), ''))
             except TypeError:
@@ -680,10 +678,10 @@ def _sort_points(
 def _eigenvalues_at(dynamics: _Dynamics, jacobian: Matrix, point: Point) -> npt.NDArray[np.complex128]:
     """Return the eigenvalues of the Jacobian at a point.
 
-    The parameters are at their values, a float as the exact decimal it is written as, so `2 - 3.2` is -1.2.
+    The constants are at their values, a float as the exact decimal it is written as, so `2 - 3.2` is -1.2.
     """
     location = {item: SR(point[name]) for name, item in zip(dynamics.names, dynamics.symbols, strict=True)}
-    exact = {item: _get_exact(value) for item, value in dynamics.parameters.items()}
+    exact = {item: _get_exact(value) for item, value in dynamics.constants.items()}
     numbers = {**location, **exact}
     values = jacobian.subs(location)
     numeric = np.array(
@@ -704,17 +702,17 @@ def _get_exact(value: object) -> object:
 def _is_point(solution: Mapping[Expression, Expression], symbols: list[Expression]) -> bool:
     """Check that a solution fixes every state.
 
-    The free parameters `r1`, `r2` of solution families do not count.
+    The free constants `r1`, `r2` of solution families do not count.
     """
     free = {str(item) for value in solution.values() for item in SR(value).variables()}
     return all(item in solution for item in symbols) and not any(re.fullmatch(r'r\d+', name) for name in free)
 
 
-def _is_real(values: Iterable[Expression], parameters: Mapping[Expression, float]) -> bool:
-    """Check that values are real within `ZERO` at the parameter values, or symbolic."""
+def _is_real(values: Iterable[Expression], constants: Mapping[Expression, float]) -> bool:
+    """Check that values are real within `ZERO` at the constant values, or symbolic."""
     for value in values:
         try:
-            number = complex(SR(value).subs(parameters))
+            number = complex(SR(value).subs(constants))
         except TypeError:
             continue
         if abs(number.imag) > ZERO * max(1.0, abs(number)):
@@ -741,7 +739,7 @@ def _get_bezout_bound(rates: list[Expression], symbols: list[Expression]) -> int
 def _numeric_points(dynamics: _Dynamics, periods: Mapping[int, Expression]) -> list[dict[str, Expression | float]]:
     """Return fixed points found numerically, periodic states within one period."""
     values = [
-        rate.subs(dynamics.parameters) - (item if dynamics.discrete else 0)
+        rate.subs(dynamics.constants) - (item if dynamics.discrete else 0)
         for item, rate in zip(dynamics.symbols, dynamics.rates, strict=True)
     ]
     functions = [value.function(*dynamics.symbols) for value in values]
@@ -885,18 +883,18 @@ def _linearised_rates(
     """Return the rate of each state, the state symbols, and the field values.
 
     The Laplacians of the rates become eigenvalues. The rates add the laws of the interactions bound to the field, which
-    read the parameters of the others as `s.<label>.<name>`, as in a run.
+    read the constants of the others as `s.<label>.<name>`, as in a run.
     """
     component = field.get_declaring_element()
     states = list(declarations_of(component, VariableKind.STATE))
     values = {name: default_of(component, name) for name in states} | dict(field.values or {})
-    parameters = {}
+    constants = {}
     for name in declarations_of(component, VariableKind.CONSTANT):
         value = np.asarray(values.get(name, default_of(component, name)))
         if value.ndim:
-            error_msg = f'The parameter {field.label}.{name} varies over the lattice, so there is no uniform state.'
+            error_msg = f'The constant {field.label}.{name} varies over the lattice, so there is no uniform state.'
             raise AnalysisError(error_msg)
-        parameters[name] = float(value)
+        constants[name] = float(value)
     names = {name: symbol(f'_{name}_') for name in states}
     rates: dict[str, Expression] = {}
     time = symbol('t')
@@ -907,7 +905,7 @@ def _linearised_rates(
     for interaction in interactions:
         own = held[interaction.label]
         roles = {
-            name: SimpleNamespace(**names, **parameters) for name in declarations_of(interaction, VariableKind.ROLE)
+            name: SimpleNamespace(**names, **constants) for name in declarations_of(interaction, VariableKind.ROLE)
         }
         others = {
             label: SimpleNamespace(**values)

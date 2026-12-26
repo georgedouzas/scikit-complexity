@@ -46,21 +46,21 @@ def _double_pendulum() -> System:
     params = {'l1': 1.0, 'l2': 1.0, 'g': 9.81}
     return System(
         elements=[pendulum],
-        interactions=[Interaction('swing', roles={'target': 'pendulum'}, params=params, laws=_swing_laws)],
+        interactions=[Interaction('swing', roles={'target': 'pendulum'}, constants=params, laws=_swing_laws)],
     )
 
 
 def _billiard() -> System:
     """Return the particle `particle` that moves in the plane inside a unit circle."""
     particle = Element('particle', values={'x': 0.2, 'y': 0.1})
-    drift = Interaction('drift', roles={'target': 'particle'}, params={'u': 0.6, 'w': 0.8}, laws=_drift_laws)
+    drift = Interaction('drift', roles={'target': 'particle'}, constants={'u': 0.6, 'w': 0.8}, laws=_drift_laws)
     return System(elements=[particle], interactions=[drift])
 
 
 def _charge() -> System:
     """Return the charge `charge` with the three coordinates `x`, `y`, and `z`."""
     charge = Element('charge', values={'x': 1.0, 'y': 0.0, 'z': 0.0})
-    gyration = Interaction('gyration', roles={'target': 'charge'}, params={'w': 0.1}, laws=_gyration_laws)
+    gyration = Interaction('gyration', roles={'target': 'charge'}, constants={'w': 0.1}, laws=_gyration_laws)
     return System(elements=[charge], interactions=[gyration])
 
 
@@ -183,12 +183,12 @@ def _bob(theta, l, **_):
     return np.array([[l * np.sin(theta), -l * np.cos(theta)]])
 
 
-def test_bodies_visual_reads_the_parameters_of_the_interactions_that_bind_its_element():
+def test_bodies_visual_reads_the_constants_of_the_interactions_that_bind_its_element():
     """Test that the positions read the length `l` of the swing that binds the bob, after `set_params` too."""
     swing = Interaction(
         'swing',
         roles={'target': 'bob'},
-        params={'l': 2.0},
+        constants={'l': 2.0},
         laws=lambda s: [DynamicLaw(target=s.target.theta, rate=0 * s.l)],
     )
     system = System(elements=[Element('bob', values={'theta': np.pi / 2})], interactions=[swing])

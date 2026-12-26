@@ -186,7 +186,7 @@ class VotingInteraction(Interaction):
         if not neighbors:
             return float(agent.opinion)
         choice = self._get_choice(agent, neighbors, system)
-        return 1 - choice if system.get_parameter('contrarian', agent) else choice
+        return 1 - choice if system.get_constant('contrarian', agent) else choice
 
 
 class VoterSystem(BaseSystem):
@@ -363,9 +363,9 @@ class VoterSystem(BaseSystem):
             ('rewiring', self.rewiring),
             ('activity', self.activity),
         )
-        for parameter, share in shares:
+        for constant, share in shares:
             if share is not None and not 0 <= share <= 1:
-                error_msg = f'The {parameter} of {name} must lie in [0, 1], not {share!r}.'
+                error_msg = f'The {constant} of {name} must lie in [0, 1], not {share!r}.'
                 raise ValidationError(error_msg)
         if self.threshold < 0:
             error_msg = f'The threshold of {name} must not be negative, not {self.threshold!r}.'
@@ -392,7 +392,7 @@ class VoterSystem(BaseSystem):
         return where(draw('u', 'uniform') < copying, 1 - voter.opinion, voter.opinion)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         graph = self.graph
         if graph is None:
@@ -405,7 +405,7 @@ class VoterSystem(BaseSystem):
             copying = Interaction(
                 'copying',
                 roles={'target': 'voters'},
-                params={'activity': activity, 'rewiring': rewiring},
+                constants={'activity': activity, 'rewiring': rewiring},
                 laws=lambda s: [DynamicLaw(target=s.target.opinion, update=self._copy_discordant(s))],
             )
             return get_coevolving(
@@ -666,7 +666,7 @@ trajectory = (
 sizes = {trajectory.get_network(frame).sources.size for frame in range(len(trajectory.times))}
 assert len(sizes) == 1
 
-# The coevolving network builds its components with its default parameters.
+# The coevolving network builds its components with its default constants.
 assert VoterSystem(network='coevolving').prepare().system_.elements
 
 # An unknown network, a share out of range, and a setting of the other network raise errors.
@@ -685,7 +685,7 @@ degrees = system.simulate(horizon=3).get_values('voters.degree')
 edges = system.system_.elements[0].space.graph.number_of_edges()
 assert float(np.sum(degrees[0])) == 2 * edges
 
-# The activity and the rewiring are parameters of the copying and of every separation.
+# The activity and the rewiring are constants of the copying and of every separation.
 built = VoterSystem(network='coevolving', n_voters=20, rewiring=0.4, random_state=0).prepare().system_
 params = built.get_params()
 assert (params['copying__activity'], params['copying__rewiring']) == (0.5, 0.4)

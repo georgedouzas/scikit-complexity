@@ -249,7 +249,7 @@ class WeightedSumInteraction(Interaction):
 
 
 class WeightedInputInteraction(Interaction):
-    """Rate of every member of a target group, the sum or mean of a source group weighted by a matrix parameter."""
+    """Rate of every member of a target group, the sum or mean of a source group weighted by a matrix constant."""
 
     def __init__(
         self,
@@ -281,7 +281,7 @@ def _weighted(
     source: str = 'inputs',
     reduce: str = 'sum',
 ) -> System:
-    """Return a hidden group whose rates read a source group through a matrix parameter."""
+    """Return a hidden group whose rates read a source group through a matrix constant."""
     matrix, values = np.asarray(weights, dtype=float), np.asarray(inputs, dtype=float)
     return System(
         'net',
@@ -479,7 +479,7 @@ def _lattice_pairs(shape: tuple[int, ...]) -> npt.NDArray[np.intp]:
 
 def _get_offset(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemViewProtocol) -> Array:
     """Return the offset of a boid to another on the periodic square."""
-    size = np.array([system.get_parameter('width'), system.get_parameter('height')])
+    size = np.array([system.get_constant('width'), system.get_constant('height')])
     offset = np.asarray(other.location, dtype=float) - np.asarray(agent.location, dtype=float)
     return (offset + size / 2) % size - size / 2
 
@@ -491,17 +491,17 @@ def _get_velocity(boid: AgentViewProtocol) -> Array:
 
 def _get_cohesion(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemViewProtocol) -> Array:
     """Return the pull of a boid towards another."""
-    return system.get_parameter('cohesion') * _get_offset(agent, other, system)
+    return system.get_constant('cohesion') * _get_offset(agent, other, system)
 
 
 def _get_separation(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemViewProtocol) -> Array:
     """Return the push of a boid away from another."""
-    return -system.get_parameter('separation') * _get_offset(agent, other, system)
+    return -system.get_constant('separation') * _get_offset(agent, other, system)
 
 
 def _get_alignment(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemViewProtocol) -> Array:
     """Return the turn of a boid towards the velocity of another."""
-    return system.get_parameter('alignment') * (_get_velocity(other) - _get_velocity(agent))
+    return system.get_constant('alignment') * (_get_velocity(other) - _get_velocity(agent))
 
 
 def _flock(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -513,7 +513,7 @@ def _flock(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
     terms = []
     zones = (('radius', _get_cohesion, 'mean'), ('separation_radius', _get_separation, 'sum'))
     for name, function, reduce in (*zones, ('radius', _get_alignment, 'mean')):
-        radius = float(system.get_parameter(name))
+        radius = float(system.get_constant(name))
         if radius not in found:
             found[radius] = [other for other in agent.get_neighbors(radius=radius) if other.group in groups]
         if others := found[radius]:
@@ -523,7 +523,7 @@ def _flock(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
     value = current if not terms else current + np.sum(terms, axis=0)
     norm = float(np.linalg.norm(value))
     if norm:
-        low, high = float(system.get_parameter('min_speed')), float(system.get_parameter('max_speed'))
+        low, high = float(system.get_constant('min_speed')), float(system.get_constant('max_speed'))
         value = value * min(max(norm, low), high) / norm
     for name, item in zip(("x'", "y'"), value, strict=True):
         agent.set_value(name, float(item))
@@ -532,7 +532,7 @@ def _flock(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
 def _fly(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
     """Move a boid by its velocity on the periodic square."""
     if agent.alive:
-        size = np.array([system.get_parameter('width'), system.get_parameter('height')])
+        size = np.array([system.get_constant('width'), system.get_constant('height')])
         position = np.asarray(agent.location, dtype=float) + _get_velocity(agent)
         agent.move_to(tuple(float(item) for item in np.mod(position, size)))
 
@@ -562,9 +562,9 @@ def _relocate(system: SystemViewProtocol) -> None:
         around = agent.get_neighbors()
         if not around:
             continue
-        kinds = [system.get_parameter('kind', neighbor) for neighbor in around]
-        similar = kinds.count(system.get_parameter('kind', agent)) / len(around)
-        if similar < system.get_parameter('threshold'):
+        kinds = [system.get_constant('kind', neighbor) for neighbor in around]
+        similar = kinds.count(system.get_constant('kind', agent)) / len(around)
+        if similar < system.get_constant('threshold'):
             agent.move_to(system.get_random_empty_cell())
 
 
@@ -678,7 +678,7 @@ def _logistic_growth(
             Interaction(
                 'growth',
                 roles={'target': 'population'},
-                params={'r': r, 'K': K, 'tau': 0.0},
+                constants={'r': r, 'K': K, 'tau': 0.0},
                 laws=_logistic_growth_laws,
             ),
         ],
@@ -700,12 +700,12 @@ def _lotka_volterra(
 ) -> System:
     """Return the populations `prey` and `predators`, which oscillate through predation."""
     growth = (
-        Interaction('growth', roles={'target': 'prey'}, params={'r': r}, laws=_exponential_growth_laws)
+        Interaction('growth', roles={'target': 'prey'}, constants={'r': r}, laws=_exponential_growth_laws)
         if K is None
         else Interaction(
             'growth',
             roles={'target': 'prey'},
-            params={'r': r, 'K': K, 'tau': 0.0},
+            constants={'r': r, 'K': K, 'tau': 0.0},
             laws=_logistic_growth_laws,
         )
     )
@@ -717,10 +717,10 @@ def _lotka_volterra(
             Interaction(
                 'predation',
                 roles={'predator': 'predators', 'prey': 'prey'},
-                params={'a': a, 'b': b},
+                constants={'a': a, 'b': b},
                 laws=_predation_laws,
             ),
-            Interaction('death', roles={'target': 'predators'}, params={'d': d}, laws=_mortality_laws),
+            Interaction('death', roles={'target': 'predators'}, constants={'d': d}, laws=_mortality_laws),
         ],
         **system_params,
     )
@@ -738,7 +738,7 @@ def _logistic_map(
     logistic = Interaction(
         'logistic',
         roles={'target': 'map'},
-        params={'r': r},
+        constants={'r': r},
         per_member={'r': 'target'},
         laws=_logistic_map_laws,
     )
@@ -766,13 +766,13 @@ def _sir(
     infection = Interaction(
         'infection',
         roles={'susceptible': 'S', 'infected': 'I'},
-        params={'beta': beta},
+        constants={'beta': beta},
         laws=partial(_infection_laws, mode),
     )
     recovery = Interaction(
         'recovery',
         roles={'infected': 'I', 'recovered': 'R'},
-        params={'gamma': gamma},
+        constants={'gamma': gamma},
         laws=partial(_recovery_laws, mode),
     )
     return System(
@@ -802,7 +802,7 @@ def _lorenz(
             Interaction(
                 'flow',
                 roles={'target': 'lorenz'},
-                params={'sigma': sigma, 'rho': rho, 'beta': beta},
+                constants={'sigma': sigma, 'rho': rho, 'beta': beta},
                 laws=_lorenz_laws,
             ),
         ],
@@ -821,7 +821,9 @@ def _poisson_process(
     return System(
         label,
         elements=[Element('counters', values={'count': 0}, n_members=n_processes)],
-        interactions=[Interaction('events', roles={'target': 'counters'}, params={'rate': rate}, laws=_poisson_laws)],
+        interactions=[
+            Interaction('events', roles={'target': 'counters'}, constants={'rate': rate}, laws=_poisson_laws),
+        ],
         **system_params,
     )
 
@@ -865,7 +867,7 @@ def _ising(
     sampling = Interaction(
         'sampling',
         roles={'target': 'spins'},
-        params={'J': J, 'h': h, 'temperature': temperature},
+        constants={'J': J, 'h': h, 'temperature': temperature},
         laws=_ising_laws,
     )
     return System(
@@ -896,7 +898,7 @@ def _ideal_gas(
     inertia = Interaction(
         'inertia',
         roles={'target': 'gas'},
-        params={'mass': mass},
+        constants={'mass': mass},
         per_member={'mass': 'target'},
         laws=[],
     )
@@ -939,13 +941,13 @@ def _boids(
     flocking = DrawingInteraction(
         'flocking',
         roles={'target': 'flock'},
-        params=steering,
+        constants=steering,
         laws=_flocking_laws,
     )
     flight = DrawingInteraction(
         'flight',
         roles={'target': 'flock'},
-        params={'width': float(size), 'height': float(size), 'probability': 1.0},
+        constants={'width': float(size), 'height': float(size), 'probability': 1.0},
         laws=_flight_laws,
     )
     return System(label, elements=[flock], interactions=[flocking, flight], space=space, **system_params)
@@ -968,7 +970,7 @@ def _schelling(
     relocation = DrawingInteraction(
         'relocation',
         roles={'target': 'residents'},
-        params={'probability': 1.0, 'threshold': threshold, 'kind': kinds},
+        constants={'probability': 1.0, 'threshold': threshold, 'kind': kinds},
         per_member={'kind': 'target'},
         laws=_relocation_laws,
     )
@@ -1022,11 +1024,11 @@ def _vicsek(
             Observable('nematic_order', _nematic_order),
         ),
     )
-    propulsion = Interaction('propulsion', roles={'target': 'flock'}, params={'speed': v0}, laws=_propulsion_laws)
+    propulsion = Interaction('propulsion', roles={'target': 'flock'}, constants={'speed': v0}, laws=_propulsion_laws)
     alignment = DrawingInteraction(
         'alignment',
         roles={'target': 'flock'},
-        params={'latency': 0, 'memory': 5, 'eta': eta},
+        constants={'latency': 0, 'memory': 5, 'eta': eta},
         per_member={'eta': 'target'},
         laws=partial(_alignment_laws, neighborhood),
     )
@@ -1056,10 +1058,10 @@ def _gray_scott(
         label,
         elements=[cells],
         interactions=[
-            Interaction('autocatalysis', roles=target, params={'k': 1.0}, laws=_autocatalysis_laws),
-            Interaction('flow', roles=target, params={'F': F}, laws=_flow_laws),
-            Interaction('decay', roles=target, params={'k': k}, laws=_decay_laws),
-            Interaction('equations', roles=target, params={'Du': Du, 'Dv': Dv}, laws=_diffusion_laws),
+            Interaction('autocatalysis', roles=target, constants={'k': 1.0}, laws=_autocatalysis_laws),
+            Interaction('flow', roles=target, constants={'F': F}, laws=_flow_laws),
+            Interaction('decay', roles=target, constants={'k': k}, laws=_decay_laws),
+            Interaction('equations', roles=target, constants={'Du': Du, 'Dv': Dv}, laws=_diffusion_laws),
         ],
         **system_params,
     )

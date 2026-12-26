@@ -11,15 +11,15 @@ scikit-learn estimator with `get_params`, and every run converts to an `xarray.D
 ## What Changes
 
 - New functions `save_system(system, path)` and `load_system(path)` in `skcomplex.systems`. A system is saved as a
-  JSON description: the import path of its class and its parameters, read with `get_params(deep=False)`, with every
+  JSON description: the import path of its class and its constants, read with `get_params(deep=False)`, with every
   nested estimator, such as a solver, an element, an interaction, a space, or a nested system, described the same way.
   The file records a format version and the version of the library. Loading imports the classes, checks every
-  parameter name against the class, builds the system, and checks its settings as `prepare` does first. The loaded
-  system is unprepared and has the parameters of the saved one.
+  constant name against the class, builds the system, and checks its settings as `prepare` does first. The loaded
+  system is unprepared and has the constants of the saved one.
 - A description holds numbers, strings, `None`, lists, tuples, dicts, NumPy arrays, estimators, frozen dataclasses such
   as `Observable`, enums, module-level functions and classes, and `functools.partial` objects of them. A value it
   cannot hold, such as a lambda, a local function, a NumPy `Generator` as `random_state`, or a Sage expression, raises
-  the new `SerializationError` at saving, which names the path of the parameter and tells the user what to pass
+  the new `SerializationError` at saving, which names the path of the constant and tells the user what to pass
   instead.
 - New functions `save_data(data, path, system=None)` and `load_data(path)` in `skcomplex.systems`. `save_data`
   writes any data that `as_dataset` takes, a `TrajectoryResult` included, to a NetCDF 3 file, with the description of

@@ -1,4 +1,4 @@
-"""Build orbit diagrams, the values an observable visits over a parameter range."""
+"""Build orbit diagrams, the values an observable visits over a range of a param."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -24,9 +24,9 @@ from .types import SystemSource
 
 @dataclass(frozen=True)
 class OrbitDiagramResult:
-    """A result of `orbit_diagram`, the values visited for every value of a parameter.
+    """A result of `orbit_diagram`, the values visited for every value of a param.
 
-    It holds the values a run keeps visiting after it settles, for every value of the parameter, and the period of
+    It holds the values a run keeps visiting after it settles, for every value of the param, and the period of
     each orbit, so a period of 2 means a cycle between two values and 0 an orbit that does not repeat within the kept
     values. It shows the period doubling of a population, the route to chaos of a forced pendulum, and the pulses of a
     laser.
@@ -35,10 +35,10 @@ class OrbitDiagramResult:
 
     Args:
         points:
-            The kept values of the observable for every value of the parameter.
+            The kept values of the observable for every value of the param.
 
         periods:
-            The period of the orbit for every value of the parameter, the smallest shift after which the rounded kept
+            The period of the orbit for every value of the param, the smallest shift after which the rounded kept
             values repeat at least once in full, or 0 when they never do, as for a chaotic orbit.
 
     See Also:
@@ -50,8 +50,8 @@ class OrbitDiagramResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', roles={'target': 'map'}, constants={'r': 3.0},
+        ...     laws=lambda s: [DynamicLaw(target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
         >>> orbit_diagram(system, 'logistic__r', [2.9, 3.2], 'map.x', transient=1000, keep=20).periods.tolist()
         [1, 2]
@@ -64,7 +64,7 @@ class OrbitDiagramResult:
 @carry_tags(Tags('experiment', experiment_tags=ExperimentTags()))
 def orbit_diagram(
     system: SystemSource,
-    parameter: str,
+    param: str,
     values: Sequence[float],
     observable: str,
     *,
@@ -78,9 +78,9 @@ def orbit_diagram(
     vectorized: bool = False,
     verbose: int = 0,
 ) -> OrbitDiagramResult:
-    """Return the values an observable visits after a transient, per parameter value.
+    """Return the values an observable visits after a transient, per value of a param.
 
-    It runs the system for every value of `parameter` through `horizon`, by default the `keep` frames 1 apart from
+    It runs the system for every value of `param` through `horizon`, by default the `keep` frames 1 apart from
     `transient` on, and keeps the values of `observable` from `transient` on, so a settled cycle shows as the few values
     it repeats. With `vectorized`, every value runs as one member of a single simulation. It shows the period doubling
     of the logistic map of a population, the route to chaos of a forced pendulum, and the pulses of a laser.
@@ -91,12 +91,12 @@ def orbit_diagram(
         system:
             The system, or a factory of systems, such as a system class.
 
-        parameter:
-            The parameter to sweep, a name `set_params` takes such as `r` or `growth__r`, or a dotted path such as
+        param:
+            The param to sweep, a name `set_params` takes such as `r` or `growth__r`, or a dotted path such as
             `logistic.r`, which runs one prepared clone.
 
         values:
-            The values of the parameter.
+            The values of the param.
 
         observable:
             The state or observable path whose values are kept.
@@ -124,7 +124,7 @@ def orbit_diagram(
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor of the separate runs.
 
         vectorized:
-            Whether to run every value as a member of one simulation of the replicated system, with `parameter` a
+            Whether to run every value as a member of one simulation of the replicated system, with `param` a
             dotted path such as `'logistic.r'`. It is much faster for many values, such as a scan of a map over 1200
             values in about a second.
 
@@ -134,7 +134,7 @@ def orbit_diagram(
 
     Returns:
         result:
-            The kept values and the period of the orbit of every value of the parameter.
+            The kept values and the period of the orbit of every value of the param.
 
     Raises:
         ValidationError:
@@ -145,7 +145,7 @@ def orbit_diagram(
 
     See Also:
         basin_stability: Gives the share of initial states per final behaviour.
-        sweep: Runs a system over values of its parameters.
+        sweep: Runs a system over values of its params.
 
     Examples:
         >>> from skcomplex.experiments import orbit_diagram
@@ -153,8 +153,8 @@ def orbit_diagram(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 3.0}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', roles={'target': 'map'}, constants={'r': 3.0},
+        ...     laws=lambda s: [DynamicLaw(target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
         >>> diagram = orbit_diagram(system, 'logistic__r', [2.9, 3.2], 'map.x', transient=1000, keep=20)
         >>> diagram.periods.tolist()
@@ -164,19 +164,19 @@ def orbit_diagram(
         _check_experiment(orbit_diagram, _check_source(system))
         check_executor(executor)
         if not len(values):
-            error_msg = 'An orbit diagram needs at least one value of the parameter.'
+            error_msg = 'An orbit diagram needs at least one value of the param.'
             raise ValidationError(error_msg)
         _check_count('keep', keep)
         times = transient + np.arange(keep, dtype=float) if horizon is None else horizon
         if vectorized:
-            trajectory, _ = _run_replicated(system, {parameter: list(values)}, times, random_state)
+            trajectory, _ = _run_replicated(system, {param: list(values)}, times, random_state)
             observed = np.asarray(trajectory.get_values(observable), dtype=np.float64)
             series = observed[np.asarray(trajectory.times) >= transient - 1e-9]
             points = [series[:, index] for index in range(len(values))]
         else:
             result = _run_experiment(
                 system,
-                [{parameter: value} for value in values],
+                [{param: value} for value in values],
                 [_Scenario()],
                 1,
                 scoring={'points': functools.partial(_get_points, observable=observable, transient=transient)},

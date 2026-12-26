@@ -103,7 +103,7 @@ class KineticCrowdInteraction(Interaction):
     `xi + alpha beta (1 - rho_theta) (alpha beta - xi)` with the probability `alpha beta (1 - rho_theta)`, and a faster
     one decelerates to `xi - rho_theta xi` with the probability `(1 - c alpha beta) rho_theta`. A walker at a distance
     `d < d_w` from a wall and heading to it then reduces the normal component of its velocity to `d / d_w` of it at
-    constant speed, and every walker moves along its velocity. From the time `panic_time` on, the stress parameter is
+    constant speed, and every walker moves along its velocity. From the time `panic_time` on, the stress constant is
     `panic_stress` in place of `stress`. The interaction reports the band index, the mean of
     `|rho_1 - rho_2| / (rho_1 + rho_2)` over the cells of the street where walkers are, of the densities smoothed by a
     Gaussian of width `band_width`, and the mean speed.
@@ -328,7 +328,7 @@ class KineticCrowdInteraction(Interaction):
         if not views:
             return
         walkers = {name: np.array([getattr(view, name) for view in views]) for name in ('x', 'y', 'speed', 'direction')}
-        walkers['side'] = np.array([system.get_parameter('side', view) for view in views])
+        walkers['side'] = np.array([system.get_constant('side', view) for view in views])
         stress = self.stress
         if self.panic_time is not None and system.time >= self.panic_time:
             stress = self.panic_stress
@@ -504,7 +504,7 @@ class KineticCrowdSystem(BaseSystem):
         self.panic_stress = panic_stress
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         side = (np.arange(self.n_walkers) % 2).astype(float)
         walkers = KineticWalkerElement(

@@ -219,7 +219,7 @@ class MakiThompsonSystem(BaseSystem):
         self.stifle = stifle
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         return System(
             self.label,
             elements=[

@@ -182,7 +182,7 @@ class RadicalizationInteraction(Interaction):
         if len(agents) < PAIR:
             return
         opinions = np.array([agent.opinion for agent in agents])
-        activities = np.array([system.get_parameter('activity', agent) for agent in agents])
+        activities = np.array([system.get_constant('activity', agent) for agent in agents])
         for _ in range(int(self.substeps)):
             inputs = self._get_inputs(opinions, activities, system.random_state)
             opinions = opinions + self.dt * (-opinions + self.strength * inputs)
@@ -319,7 +319,7 @@ class EchoChamberRadicalizationSystem(BaseSystem):
         self.least_activity = least_activity
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         low, power = self.least_activity ** (1 - self.exponent), 1 - self.exponent
         activities = (low + rng.random(self.n_agents) * (1 - low)) ** (1 / power)

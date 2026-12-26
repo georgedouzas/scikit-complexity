@@ -176,11 +176,11 @@ class InvestmentInteraction(Interaction):
             system:
                 The system view of the rule.
         """
-        agent.K = agent.K + system.get_parameter('gamma') * agent.Z
-        agent.Y = system.get_parameter('phi') * agent.K
+        agent.K = agent.K + system.get_constant('gamma') * agent.Z
+        agent.Y = system.get_constant('phi') * agent.K
         agent.B = max(agent.K - agent.A, 0.0)
-        agent.P = system.get_parameter('pbar') + 2.0 * float(system.random_state.random())
-        agent.Z = agent.P * agent.Y - system.get_parameter('r') * agent.K
+        agent.P = system.get_constant('pbar') + 2.0 * float(system.random_state.random())
+        agent.Z = agent.P * agent.Y - system.get_constant('r') * agent.K
         agent.A = agent.A + agent.Z
         if agent.A < 0:
             agent.Z = 0.0
@@ -294,7 +294,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
         self.pbar = pbar
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         profits = self.pbar + 2.0 * check_random_state(self.random_state).random(self.n_firms)
         firms = InvestingFirmElement(
             'firms',

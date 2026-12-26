@@ -81,7 +81,7 @@ class MotivationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -147,7 +147,7 @@ class SocialRepulsionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the pair, `s.first` and `s.second`, the time `t`, and the parameters.
+                The namespace of the pair, `s.first` and `s.second`, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -300,7 +300,7 @@ class SocialForceSystem(BaseSystem):
         self.speed = speed
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         cutoff = 2.0
         corridor = ContinuousSpace(extent=(self.length, self.length), boundary='periodic')

@@ -6,7 +6,7 @@ a steady state in which the mutation of normal progenitors feeds a small maligna
 """
 
 # %%
-# The example builds `StemCellDifferentiationSystem` with the parameters and initial cells of the book of Padmanabhan,
+# The example builds `StemCellDifferentiationSystem` with the constants and initial cells of the book of Padmanabhan,
 # Meskin, and Al Moustafa (2021), a mutation rate drawn once with the seed 0, and continuous therapy, and runs for 2000
 # time units. The observer saves every frame with the default blueprint, whose primary view is the time series of the
 # eight compartments.
@@ -50,7 +50,7 @@ class StemCellDifferentiationElement(Element):
     `1 + delta` times their renewal rate. A pulsed therapy multiplies them by 4 more for the time of its pulse.
 
     The element holds the states and has no laws of its own. The interactions of `StemCellDifferentiationSystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -112,7 +112,7 @@ class StemCellDifferentiationSystem(BaseSystem):
 
     Each lineage runs from quiescent stem cells through progenitors and basal cells to differentiated cells, and normal
     progenitors mutate into malignant ones. The mutation rate `m1 = m0 (1 + w)` carries the random factor `w`, which is
-    drawn once per run from the uniform distribution on `[0, 1)` with the seed. The parameters and the initial cells are
+    drawn once per run from the uniform distribution on `[0, 1)` with the seed. The constants and the initial cells are
     those of the book's table, with `beta0` at the top of its range. The book gives no value for `delta`, so it defaults
     to 1, and no times for the pulse of a pulsed therapy. The book prints the death rates off the pulse as the death
     rates times the dose, and the system keeps that. Time is in the units of the source. Under the continuous therapy
@@ -442,13 +442,13 @@ class StemCellDifferentiationSystem(BaseSystem):
                 target='tissue',
                 reactants={'NPr': 1},
                 products={'NSq': 1},
-                params={'k21': self.k21, 'NPinf': self.NPinf},
+                constants={'k21': self.k21, 'NPinf': self.NPinf},
                 propensity=lambda s: s.k21 * (1 - s.target.NPr / (s.target.NPr + s.NPinf)) * s.target.NPr,
             ),
             Interaction(
                 'normal_renewal',
                 roles={'target': 'tissue'},
-                params={'beta0': self.beta0, 'kappa0': self.kappa0, 'r1': self.r1, 'NPmax': self.NPmax},
+                constants={'beta0': self.beta0, 'kappa0': self.kappa0, 'r1': self.r1, 'NPmax': self.NPmax},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.NPr, rate=self._get_normal_renewal(s, s.target) * s.target.NPr),
                 ],
@@ -456,7 +456,7 @@ class StemCellDifferentiationSystem(BaseSystem):
             Interaction(
                 'normal_progenitor_death',
                 roles={'target': 'tissue'},
-                params={'uc': self.uc, 'up': self.up, 'd2': self.d2, 'delta': self.delta},
+                constants={'uc': self.uc, 'up': self.up, 'd2': self.d2, 'delta': self.delta},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.NPr, rate=-self._get_therapy_deaths(s, s)[0] * s.target.NPr),
                 ],
@@ -478,7 +478,7 @@ class StemCellDifferentiationSystem(BaseSystem):
             Interaction(
                 'normal_basal_death',
                 roles={'target': 'tissue'},
-                params={'d3': self.d3},
+                constants={'d3': self.d3},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.NBs,
@@ -496,7 +496,7 @@ class StemCellDifferentiationSystem(BaseSystem):
             Interaction(
                 'normal_basal_growth',
                 roles={'target': 'tissue'},
-                params={'r2': self.r2, 'Nbmax': self.Nbmax},
+                constants={'r2': self.r2, 'Nbmax': self.Nbmax},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.NBs, rate=s.r2 * (1 - s.target.NBs / s.Nbmax) * s.target.NBs),
                 ],
@@ -525,13 +525,13 @@ class StemCellDifferentiationSystem(BaseSystem):
                 target='tissue',
                 reactants={'APr': 1},
                 products={'ASq': 1},
-                params={'k65': self.k65, 'APinf': self.APinf},
+                constants={'k65': self.k65, 'APinf': self.APinf},
                 propensity=lambda s: s.k65 * (1 - s.target.APr / (s.target.APr + s.APinf)) * s.target.APr,
             ),
             Interaction(
                 'malignant_renewal',
                 roles={'target': 'tissue'},
-                params={'r3': self.r3, 'APmax': self.APmax},
+                constants={'r3': self.r3, 'APmax': self.APmax},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.APr, rate=s.r3 * (1 - s.target.APr / s.APmax) * s.target.APr),
                 ],
@@ -539,7 +539,7 @@ class StemCellDifferentiationSystem(BaseSystem):
             Interaction(
                 'malignant_progenitor_death',
                 roles={'target': 'tissue'},
-                params={'d6': self.d6},
+                constants={'d6': self.d6},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.APr,
@@ -557,7 +557,7 @@ class StemCellDifferentiationSystem(BaseSystem):
             Interaction(
                 'malignant_basal_death',
                 roles={'target': 'tissue'},
-                params={'d7': self.d7},
+                constants={'d7': self.d7},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.ABs,
@@ -575,7 +575,7 @@ class StemCellDifferentiationSystem(BaseSystem):
             Interaction(
                 'malignant_basal_growth',
                 roles={'target': 'tissue'},
-                params={'r4': self.r4, 'Abmax': self.Abmax},
+                constants={'r4': self.r4, 'Abmax': self.Abmax},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.ABs, rate=s.r4 * (1 - s.target.ABs / s.Abmax) * s.target.ABs),
                 ],

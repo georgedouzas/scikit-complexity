@@ -35,7 +35,7 @@ def _network_diffusion() -> System:
     initial = np.zeros(graph.number_of_nodes())
     initial[0] = 1.0
     nodes = Element('nodes', values={'u': initial}, space=NetworkSpace(graph))
-    diffusion = Interaction('diffusion', roles={'target': 'nodes'}, params={'D': 1.0}, laws=_diffusion_laws)
+    diffusion = Interaction('diffusion', roles={'target': 'nodes'}, constants={'D': 1.0}, laws=_diffusion_laws)
     return System(elements=[nodes], interactions=[diffusion])
 
 

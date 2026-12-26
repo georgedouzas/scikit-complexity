@@ -368,7 +368,7 @@ def _kepler_system():
         momenta=('px', 'py'),
         hamiltonian=lambda s: (s.target.px**2 + s.target.py**2) / 2
         - s.G * s.mass / sqrt(s.target.x**2 + s.target.y**2),
-        params={'G': 1.0, 'mass': 1000.0},
+        constants={'G': 1.0, 'mass': 1000.0},
     )
     return System(elements=[planet], interactions=[gravity]).prepare()
 

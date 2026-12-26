@@ -172,9 +172,9 @@ class ShoppingInteraction(Interaction):
             agent.missed, agent.wanted = wanted, 0
             return
         stall = unvisited[int(system.random_state.integers(len(unvisited)))]
-        bought = wanted & int(system.get_parameter('stock', stall))
+        bought = wanted & int(system.get_constant('stock', stall))
         agent.visited = visited | 1 << int(stall.member or 0)
-        markup = system.get_parameter('markup', stall)
+        markup = system.get_constant('markup', stall)
         agent.spent += (1 + markup) * sum(WHOLESALE_PRICES[item] for item in _items_of(bought))
         agent.wanted = wanted & ~bought
 
@@ -296,7 +296,7 @@ class ProduceMarketSystem(BaseSystem):
         return np.array(masks, dtype=float)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         stocks = self._get_random_masks(np.full(self.n_stalls, self.n_items_stocked), rng)
         markups = rng.integers(1, MAX_MARKUP + 1, self.n_stalls) / 100

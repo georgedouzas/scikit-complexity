@@ -39,7 +39,7 @@ class _NeighborRead:
             0 for periodic, 1 for zero-flux, and 2 for fixed edges.
 
         entry:
-            The parameter entry whose flat values at the table hold the member of every row, for members that change
+            The constant entry whose flat values at the table hold the member of every row, for members that change
             during a run, such as those of a growing hypergraph, or `None` when the table holds the members.
 
         order:
@@ -58,11 +58,11 @@ class _NeighborRead:
     def get_members(self, p: Array) -> Indices:
         """Return the member every row reads.
 
-        It reads it from the table or the parameter entry at the table, through the order.
+        It reads it from the table or the constant entry at the table, through the order.
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             members:
@@ -79,7 +79,7 @@ class _NeighborRead:
                 One value per member.
 
             p:
-                The parameter vector, which holds the members of a table that changes during a run.
+                The constant vector, which holds the members of a table that changes during a run.
 
         Returns:
             values:
@@ -94,7 +94,7 @@ class _NeighborRead:
 class Reference:
     """A reference to the value a symbol of a law stands for, and its reading.
 
-    Every symbol of a compiled law stands for one number of a state or parameter, such as the size of a population, and
+    Every symbol of a compiled law stands for one number of a state or constant, such as the size of a population, and
     it says where it sits, whether it is a state, which number of the value it is, and how it is read for every
     member: its own value, a shared value, a neighbour, or a partner in a pair. It locates the size of a population, the
     position of a particle, and the price of a stock.
@@ -106,7 +106,7 @@ class Reference:
             The layout entry of the variable.
 
         is_state:
-            Whether the variable is a state, as opposed to a parameter.
+            Whether the variable is a state, as opposed to a constant.
 
         column:
             The component of the variable of one member, or for a single read of one group member, the component counted
@@ -150,14 +150,14 @@ class Reference:
     def get_column_of(self, x: Array, p: Array) -> Array:
         """Return the component of every member.
 
-        It is a view into the state or parameter vector.
+        It is a view into the state or constant vector.
 
         Args:
             x:
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             column:

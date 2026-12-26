@@ -161,8 +161,8 @@ class RiccatiPricesSystem(DynamicalSystem):
             'P': self.price,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'k': self.k,
             'beta': self.beta,
@@ -173,7 +173,7 @@ class RiccatiPricesSystem(DynamicalSystem):
         }
 
     def _get_equations(self) -> Equations:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         return {
             'P': self._get_excess_demand,
         }

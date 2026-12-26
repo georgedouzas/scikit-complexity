@@ -233,7 +233,7 @@ class SupplyChainDiffusionSystem(BaseSystem):
         return graph
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         network = self._supply_network(self.n_buyers, self.n_factories, rng) if self.graph is None else self.graph
         if not isinstance(network, nx.DiGraph):

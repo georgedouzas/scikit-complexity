@@ -26,7 +26,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
     """An observer that gives the values of the observables that laws read.
 
     A law may read an observable of the system, such as the mean opinion of a crowd that pulls every person towards it.
-    The observer evaluates every such observable once, from the states and parameters of the system, and gives the law
+    The observer evaluates every such observable once, from the states and constants of the system, and gives the law
     the symbols of its value. It serves the mean field of a crowd, the total demand of a market, and the order of a
     flock.
 
@@ -57,7 +57,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 0.1}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> compilation = PassCompiler().prepare(system).compilation_
@@ -124,7 +124,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         items: dict[str, object] = {}
         references: dict[Expression, Reference] = {}
         for block in self.declarations.blocks.values():
-            per_member = self._get_member_parameters(block, group) if group is not None else ()
+            per_member = self._get_member_constants(block, group) if group is not None else ()
             for variable, entry in block.entries.items():
                 if (entry.members is None or variable in per_member) and entry.name.startswith(prefix):
                     items[entry.name[len(prefix) :]] = block.symbols[variable]
@@ -142,15 +142,15 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         return BaseProblem._get_tree(items, t=self.declarations.time), references
 
     @staticmethod
-    def _get_member_parameters(block: _Block, group: str) -> tuple[str, ...]:
-        """Return the parameters per member of an interaction whose role binds a group."""
+    def _get_member_constants(block: _Block, group: str) -> tuple[str, ...]:
+        """Return the constants per member of an interaction whose role binds a group."""
         component = block.node.component
         if not isinstance(component, BaseInteraction):
             return ()
         names = []
         for name, fields in component.get_declarations().items():
             shape = fields.get('shape') or ()
-            role = str(shape[0]) if fields['kind'] == 'parameter' and len(shape) == 1 else None
+            role = str(shape[0]) if fields['kind'] == 'constant' and len(shape) == 1 else None
             if (
                 role is not None
                 and name in block.entries

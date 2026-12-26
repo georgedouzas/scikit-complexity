@@ -11,7 +11,7 @@
 - [ ] 2.1 Add the numeric drift and Jacobian of the problem that `get_general_problem` returns, from its fields `drift`
   and `jacobian` or `scipy.differentiate.jacobian` for callable laws, and verify with a test that both Jacobians agree
   within 1e-6 on a symbolic system
-- [ ] 2.2 Add the kind `'census'` with the settings `parameters`, `starts`, `bounds`, `realizations`, and
+- [ ] 2.2 Add the kind `'census'` with the settings `constants`, `starts`, `bounds`, `realizations`, and
   `random_state`, the index of every point, and the counts by index, and verify the bistable flow, the saddle of a map,
   and the same-seed scenarios with tests
 - [ ] 2.3 Raise `AnalysisError` for forms other than ODE and map, and verify the SDE scenario with a test

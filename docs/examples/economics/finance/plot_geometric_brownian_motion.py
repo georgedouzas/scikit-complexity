@@ -119,7 +119,7 @@ class GeometricBrownianMotionSystem(BaseSystem):
         self.sigma = sigma
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         return System(
             self.label,
             elements=[AssetElement('asset', price=self.price)],

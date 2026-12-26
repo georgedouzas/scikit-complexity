@@ -207,7 +207,7 @@ class SystemViewProtocol(Protocol):
     """A protocol of a system as the agent rules of an interaction see it.
 
     An agent rule is a Python function `rule(agent, system)`, and the system it receives gives the agents of every
-    group, the random numbers of the run, a storage that lasts the whole run, the parameters, the time, and the fields
+    group, the random numbers of the run, a storage that lasts the whole run, the constants, the time, and the fields
     of a space, such as `system.get_agents('sheep')` or `system.random_state.random()`. It describes the market of the
     traders, the pasture of a flock, and the network of the voters.
 
@@ -264,21 +264,21 @@ class SystemViewProtocol(Protocol):
     def get_region(self, layer: str, index: int) -> Polygon:
         """Return the polygon of a region of a layer of the continuous space."""
 
-    def get_parameter(self, name: str, agent: AgentViewProtocol | None = None) -> float:
-        """Return the current value of a parameter of the owner or of another interaction.
+    def get_constant(self, name: str, agent: AgentViewProtocol | None = None) -> float:
+        """Return the current value of a constant of the owner or of another interaction.
 
-        Given an agent, a parameter per member gives the value of that agent, and one component of a vector per member
+        Given an agent, a constant per member gives the value of that agent, and one component of a vector per member
         is read as `name[j]`.
         """
 
     @property
-    def parameters(self) -> dict[str, float]:
-        """Current values of every parameter by dotted name."""
+    def constants(self) -> dict[str, float]:
+        """Current values of every constant by dotted name."""
 
-    def set_parameter(self, name: str, value: float, agent: AgentViewProtocol | None = None) -> None:
-        """Set a parameter of any group or interaction during the run.
+    def set_constant(self, name: str, value: float, agent: AgentViewProtocol | None = None) -> None:
+        """Set a constant of any group or interaction during the run.
 
-        The change is recorded in the trajectory. Given an agent, it sets the value of that agent of a parameter per
+        The change is recorded in the trajectory. Given an agent, it sets the value of that agent of a constant per
         member, and one component of a vector per member is set as `name[j]`.
         """
 

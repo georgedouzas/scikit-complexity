@@ -279,7 +279,7 @@ class LatticeYangMillsSystem(BaseSystem):
         ]
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

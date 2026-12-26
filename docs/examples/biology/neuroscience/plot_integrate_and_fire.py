@@ -96,7 +96,7 @@ class LeakyIntegrateAndFireInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the neuron, the time `t`, and the parameters.
+                The namespace of the neuron, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context

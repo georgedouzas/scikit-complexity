@@ -53,7 +53,7 @@ class OptimalImmunotherapyElement(Element):
     minimises `∫ (y + w1 u1^2 / 2 + w2 u2^2 / 2) dt + y(T)`.
 
     The element holds the states and the values `u1` and `u2` and has no laws of its own. The interactions of
-    `OptimalImmunotherapySystem` hold the parameters.
+    `OptimalImmunotherapySystem` hold the constants.
 
     Args:
         label:
@@ -280,7 +280,7 @@ class OptimalImmunotherapySystem(BaseSystem):
             Interaction(
                 'stimulation',
                 roles={'target': 'site'},
-                params={'alpha_a': self.alpha_a},
+                constants={'alpha_a': self.alpha_a},
                 laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.alpha_a * s.target.y)],
             ),
             ReactionInteraction(
@@ -293,7 +293,7 @@ class OptimalImmunotherapySystem(BaseSystem):
                 'adoptive_therapy',
                 target='site',
                 state='x',
-                params={'a1': self.a1},
+                constants={'a1': self.a1},
                 dose=lambda s: s.a1 * s.target.u1,
             ),
             MichaelisMentenInteraction(
@@ -308,7 +308,7 @@ class OptimalImmunotherapySystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                params={'r1': self.r1, 'b': self.b},
+                constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [DynamicLaw(target=s.target.y, rate=s.r1 * s.target.y * (1 - s.b * s.target.y))],
             ),
             MichaelisMentenInteraction(
@@ -324,7 +324,7 @@ class OptimalImmunotherapySystem(BaseSystem):
                 'il2_injection',
                 target='site',
                 state='z',
-                params={'a2': self.a2},
+                constants={'a2': self.a2},
                 dose=lambda s: s.a2 * s.target.u2,
             ),
             MichaelisMentenInteraction(
@@ -346,7 +346,7 @@ class OptimalImmunotherapySystem(BaseSystem):
         cost = Interaction(
             'cost',
             roles={'site': 'site'},
-            params={'w1': self.w1, 'w2': self.w2},
+            constants={'w1': self.w1, 'w2': self.w2},
             laws=lambda s: [
                 StaticLaw(
                     objective=integral(self._get_immunotherapy_cost(s)) + final(self._get_tumour_site(s)),

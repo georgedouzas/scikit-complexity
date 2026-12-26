@@ -42,7 +42,7 @@ def _get_disc_wall(radius: float, **_: float) -> list[np.ndarray]:
 class DiscBilliardElement(Element):
     """Particle moving freely in the plane inside a disc.
 
-    The particle has the position `(x, y)` and the velocity `(vx, vy)`, and the radius of the disc is a parameter of
+    The particle has the position `(x, y)` and the velocity `(vx, vy)`, and the radius of the disc is a constant of
     `DiscWallInteraction`.
 
     Args:

@@ -70,7 +70,7 @@ its update is a weighted mean over paths the library's SDE solvers already draw.
 - **Path-integral control.** For a run objective whose system holds noise, the method draws `paths` runs with the
   current controls through the system's SDE solver, computes the cost `J` of each, and moves the controls to the mean
   of the perturbed controls weighted by `exp(-J / temperature)`, for `iterations` rounds. `temperature`, `paths`, and
-  `iterations` are its parameters.
+  `iterations` are its constants.
 - **One equilibrium solver with four methods.** `EquilibriumSolver(method=..., method_params=...)`, as the Project
   Profile pairs an option with its params. The default method follows the players: `'finite'` when every value in
   every `over` has a finite domain, `'open-loop'` when the objectives are run objectives, and `'kkt'` otherwise. The

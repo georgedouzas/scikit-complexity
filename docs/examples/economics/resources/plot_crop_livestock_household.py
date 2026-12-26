@@ -57,27 +57,27 @@ def _get_purchase(household: SimpleNamespace, rates: SimpleNamespace) -> Express
 
 
 def _observe_crop_production(s: SimpleNamespace) -> Expression:
-    """Return the crop production of the household, with the parameters of its equations."""
+    """Return the crop production of the household, with the constants of its equations."""
     return _get_crop_production(s.household, s.equations)
 
 
 def _observe_income_from_crop(s: SimpleNamespace) -> Expression:
-    """Return the income from the crop of the household, with the parameters of its equations."""
+    """Return the income from the crop of the household, with the constants of its equations."""
     return _get_income_from_crop(s.household, s.equations)
 
 
 def _observe_income_from_livestock(s: SimpleNamespace) -> Expression:
-    """Return the income from the livestock of the household, with the parameters of its equations."""
+    """Return the income from the livestock of the household, with the constants of its equations."""
     return _get_income_from_livestock(s.household, s.equations)
 
 
 def _observe_sale(s: SimpleNamespace) -> Expression:
-    """Return the animals the household sells, with the parameters of its equations."""
+    """Return the animals the household sells, with the constants of its equations."""
     return _get_sale(s.household, s.equations)
 
 
 def _observe_purchase(s: SimpleNamespace) -> Expression:
-    """Return the animals the household buys, with the parameters of its equations."""
+    """Return the animals the household buys, with the constants of its equations."""
     return _get_purchase(s.household, s.equations)
 
 
@@ -250,8 +250,8 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
             'purchases': purchases,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'crop_area': self.crop_area,
             'yield_normal': self.yield_normal,

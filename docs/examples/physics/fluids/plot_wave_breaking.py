@@ -184,7 +184,7 @@ class WaveBreakingSystem(BaseSystem):
                 Interaction(
                     'action',
                     roles={'target': 'train'},
-                    params={'g': self.g},
+                    constants={'g': self.g},
                     laws=lambda s: [DynamicLaw(target=s.target.k, rate=-divergence([sqrt(s.g * s.target.k)]))],
                 ),
             ],
@@ -231,7 +231,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the wave number stays smooth before the breaking time,
-# steepens after it, and is conserved, and gravity is a parameter of the action.
+# steepens after it, and is conserved, and gravity is a constant of the action.
 
 check_system(WaveBreakingSystem())
 train = WaveBreakingSystem().prepare().simulate(horizon=12)

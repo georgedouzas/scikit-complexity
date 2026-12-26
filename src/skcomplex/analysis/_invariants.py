@@ -36,15 +36,15 @@ class InvariantsResult:
 
     Args:
         namespace:
-            The namespace of the symbols of the states and parameters of the system, where `s.<element>.<state>` is
+            The namespace of the symbols of the states and constants of the system, where `s.<element>.<state>` is
             the symbol of a state and `s.t` the time.
 
         derivatives:
             A mapping from the symbol of every state component to its first-order derivative, the right side of the
             equations of the system.
 
-        parameters:
-            A mapping from the symbol of every parameter to its value.
+        constants:
+            A mapping from the symbol of every constant to its value.
 
         rates:
             A mapping from every label to the rate of change of its expression.
@@ -65,7 +65,7 @@ class InvariantsResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> position = Observable('position', lambda s: s.mass.x)
@@ -75,7 +75,7 @@ class InvariantsResult:
 
     namespace: SimpleNamespace
     derivatives: dict[Expression, Expression]
-    parameters: dict[Expression, float]
+    constants: dict[Expression, float]
     rates: dict[str, Expression]
     conserved: dict[str, bool]
     methods: dict[str, str]
@@ -93,7 +93,7 @@ def invariants(
 
     The rate `df/dt` of an expression `f` is its derivative along the equations of the system, `diff(f, t) + sum df/dx
     x'`. An expression is conserved when its rate simplifies to zero, or, when simplification does not decide, when the
-    rate is zero within a tolerance at random states with the parameters at their values, such as the energy `x² + x'²`
+    rate is zero within a tolerance at random states with the constants at their values, such as the energy `x² + x'²`
     of a unit spring. The expressions are `Observable`s whose expression is a function of the namespace of the
     system, where `s.<element>.<state>` is the symbol of a state. It finds the conserved energy of a pendulum, the
     conserved total of an epidemic, and the conserved money of an exchange economy.
@@ -134,7 +134,7 @@ def invariants(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> energy = Observable('energy', lambda s: s.mass.x**2 + s.mass.x_d1**2)
@@ -163,7 +163,7 @@ def invariants(
         rates[expression.label] = rate
         conserved[expression.label], methods[expression.label] = is_conserved, method
     derivatives = dict(zip(dynamics.symbols, dynamics.rates, strict=True))
-    return InvariantsResult(namespace, derivatives, dict(dynamics.parameters), rates, conserved, methods)
+    return InvariantsResult(namespace, derivatives, dict(dynamics.constants), rates, conserved, methods)
 
 
 def _check_inputs(expressions: Sequence[Observable], n_samples: int) -> None:
@@ -186,7 +186,7 @@ def _vanishes(dynamics: _Dynamics, terms: list[Expression], rng: np.random.Gener
     for _ in range(samples):
         draws = rng.uniform(-1, 1, len(dynamics.symbols))
         point = {item: SR(float(value)) for item, value in zip(dynamics.symbols, draws, strict=True)}
-        point |= {**dynamics.parameters, SR(dynamics.problem.time): SR(float(rng.uniform()))}
+        point |= {**dynamics.constants, SR(dynamics.problem.time): SR(float(rng.uniform()))}
         values = np.array([complex(SR(term).subs(point)) for term in terms])
         if not np.isfinite(values).all():
             continue

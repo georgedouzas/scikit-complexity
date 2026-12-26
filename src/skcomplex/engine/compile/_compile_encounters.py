@@ -119,12 +119,12 @@ class CompileEncountersPass(BasePass):
         return reference.flat_indices.astype(np.intp)
 
     @staticmethod
-    def _get_parameter_indices(
+    def _get_constant_indices(
         table: npt.NDArray[np.generic],
         references: Mapping[Expression, Reference],
         owner: str,
     ) -> dict[Expression, int]:
-        """Return the flat parameter index of every symbol of a table."""
+        """Return the flat constant index of every symbol of a table."""
         if table.dtype != object:
             return {}
         indices = {}
@@ -133,7 +133,7 @@ class CompileEncountersPass(BasePass):
             if reference is None or reference.is_state:
                 error_msg = (
                     f'An encounter law of {owner} reads {item} in its rates or outcome probabilities, which is not a '
-                    'parameter. Write encounter rates and probabilities with numbers and parameters.'
+                    'constant. Write encounter rates and probabilities with numbers and constants.'
                 )
                 raise ValidationError(error_msg)
             indices[item] = reference.index
@@ -220,7 +220,7 @@ class CompileEncountersPass(BasePass):
         rate = _TableValues(
             rates,
             grid,
-            CompileEncountersPass._get_parameter_indices(rates, references, owner),
+            CompileEncountersPass._get_constant_indices(rates, references, owner),
             time,
         )
         nonzero = CompileEncountersPass._get_nonzero(table)
@@ -228,7 +228,7 @@ class CompileEncountersPass(BasePass):
         probabilities = _TableValues(
             table,
             nonzero,
-            CompileEncountersPass._get_parameter_indices(table, references, owner),
+            CompileEncountersPass._get_constant_indices(table, references, owner),
             time,
         )
         return EncounterKernel(

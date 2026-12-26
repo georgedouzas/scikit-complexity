@@ -100,7 +100,7 @@ class ForestGrowthInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the forest, the time `t`, and the parameters.
+                The namespace of the forest, the time `t`, and the constants.
         """
         super()._prepare(context)
         forest = context.target

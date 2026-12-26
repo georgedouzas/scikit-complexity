@@ -45,7 +45,7 @@ class VascularCorePeripherySystem(DynamicalSystem):
     and tumour volume as increments. They are read as rates, so the increment of the radius is `dAr/dt` and the others
     follow from it per unit time, which is how the bi-compartmental system of Csercsik et al. advances. The book does
     not give the density `Vx` of the surrounding vasculature, which is set to the reference vascular fraction `rv_ref`,
-    nor a schedule, which is a one-day infusion of 5 mg/kg/day every week. The other parameters and the initial state
+    nor a schedule, which is a one-day infusion of 5 mg/kg/day every week. The other constants and the initial state
     are the book's, the clearance `du` is `log(2) / 3.9` per day, lengths are in mm, volumes in mm³, time in days, and
     the inhibitor in mg/kg. The system has the radius `tumour.Ar`, the cells `tumour.Ac`, `tumour.Ap`, and `tumour.An`,
     the vascular volumes `tumour.Vbc` and `tumour.Vbp`, and the inhibitor `tumour.U`.
@@ -171,8 +171,8 @@ class VascularCorePeripherySystem(DynamicalSystem):
             'U': 0.0,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'r1': 1.2,
             'r2': 12.0,

@@ -6,7 +6,7 @@ other at irregular times: the double-scroll chaotic attractor.
 """
 
 # %%
-# The example builds `ChuaSystem` with the piecewise-linear diode and its default parameters, and runs
+# The example builds `ChuaSystem` with the piecewise-linear diode and its default constants, and runs
 # for 100 time units. The default blueprint shows the two capacitor voltages `x` and `y` and the inductor current `z` in
 # one time series view.
 
@@ -309,7 +309,7 @@ class ChuaSystem(BaseSystem):
         self.beta = beta
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         if self.nonlinearity not in CHUA_NONLINEARITIES:
             error_msg = f"Unknown nonlinearity {self.nonlinearity!r}. Use 'piecewise-linear' or 'sine'."
             raise ParamError(error_msg)

@@ -58,7 +58,7 @@ site, so every ODE [solver](../glossary.md#solver) and every backend runs it.
   graph Laplacian on a [`NetworkSpace`](../core_components/spaces.md#networkspace).
 - `gradient(u, n_dim)` and `divergence(vector)` use central differences, and `advection(u, velocity)` uses upwind
   differences.
-- An operator applies to any expression of the states and parameters of the field, and operators nest.
+- An operator applies to any expression of the states and constants of the field, and operators nest.
 
 The `boundary` of a lattice is either one edge for every state, `'periodic'`, `'fixed'`, or `'reflecting'`, or the
 edge of each state by name, such as `boundary={'T': ('fixed', 0.0), 'c': 'zero-flux'}`.
@@ -143,7 +143,7 @@ follows it.
   `du/dt + divergence(flux) = 0`, and its other terms as sources. They update with MUSCL reconstruction, minmod or van
   Leer limiters, and Rusanov or exact Godunov fluxes, which the lattice arguments `scheme` and `scheme_params` choose,
   such as `LatticeSpace(200, discretization='finite-volume', scheme='godunov')`. `RungeKuttaSolver(method='ssprk')`
-  steps them by the CFL condition and by the stability limit of their Laplacian rates at the current parameters, and it
+  steps them by the CFL condition and by the stability limit of their Laplacian rates at the current constants, and it
   conserves their totals. A [`PhaseSpace`](../core_components/spaces.md#phasespace) takes the discretization of its
   position lattice.
 - Finite-element fields live on a [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of the points
@@ -186,7 +186,7 @@ def invade(s):
 
 space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
 line = Element('line', values={'u': (np.arange(400) < 20).astype(float)}, space=space)
-invasion = Interaction('invasion', roles={'target': 'line'}, params={'D': 1.0, 'r': 1.0}, laws=invade)
+invasion = Interaction('invasion', roles={'target': 'line'}, constants={'D': 1.0, 'r': 1.0}, laws=invade)
 system = System(elements=[line], interactions=[invasion], solver=ScipyODESolver(method='BDF'))
 stiff = system.prepare().simulate(horizon=np.arange(6.0))
 pattern = ScipyODESolver(method='BDF').prepare(stiff.problem).jacobian_pattern_
@@ -281,7 +281,7 @@ reference writes them.
   of SciPy invert the stencil that `laplacian` uses. On networks and meshes it uses a sparse factorization. An operand
   that mixes states of different boundaries needs `boundary=`.
 - `convolve(expression, kernel, radius=None)` sums an expression over the sites of a lattice against a kernel written
-  in the symbols `displacement(axis)` and the parameters. The kernel is sampled when the problem compiles. It wraps
+  in the symbols `displacement(axis)` and the constants. The kernel is sampled when the problem compiles. It wraps
   around periodic edges and is cut at fixed and zero-flux edges, where the operand is padded with the fixed value or
   its mirror image.
 - `shifted(expression, offset, order=1)` reads an expression at a physical displacement, one component per axis, which

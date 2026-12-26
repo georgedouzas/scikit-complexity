@@ -84,7 +84,7 @@ a complex. The degree of their argument is the part of the complex its group liv
 - `codifferential` is `(-1)^k star^-1 d^T star` on a state of degree `k`. On an edge state it is the outflow minus the
   inflow at every site, and on a face state it is the curl on every edge. Applied twice it is 0 up to round-off.
 - `hodge_star` is a diagonal factor. On a lattice it is the ratio of dual to primal cell volumes, and on a network it
-  is the parameter `weight` of the group on that part of the complex.
+  is the constant `weight` of the group on that part of the complex.
 
 With this sign, `codifferential(exterior_derivative(x))` is the graph Laplacian of a site state, and the curl of the
 curl of an edge state. A rate reads another group on the complex through a role bound to it, and the value must have

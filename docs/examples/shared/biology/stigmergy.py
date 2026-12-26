@@ -20,7 +20,7 @@ from skcomplex.types import Role
 class EvaporationInteraction(Interaction):
     """Evaporation of a mark, `dm/dt = -e m`.
 
-    The rate `e` is a parameter of the interaction.
+    The rate `e` is a constant of the interaction.
 
     Animals leave marks such as pheromone or emotional traces in the cells of a field, and every mark evaporates at
     the same rate.

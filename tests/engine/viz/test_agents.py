@@ -138,8 +138,8 @@ def test_agents_visual_draws_regions_once_under_the_agents(log_agents):
     assert len(stream.drain_as_bytes()) > 0
 
 
-def test_agents_visual_colors_agents_by_a_parameter_per_member():
-    """Test that agents colored by a parameter per member take the value of their starting place, by either name."""
+def test_agents_visual_colors_agents_by_a_constant_per_member():
+    """Test that agents colored by a constant per member take the value of their starting place, by either name."""
     system = _schelling(shape=(6, 6), random_state=0)
     kinds = np.asarray(system.get_params()['relocation__kind'])
     problem, frames = _frames(system, steps=2, dt=1.0)
@@ -155,7 +155,7 @@ def test_agents_visual_colors_agents_by_a_parameter_per_member():
 
 
 def test_agents_visual_rejects_an_unknown_value_to_color_by():
-    """Test that a value to color by that is neither a state nor a parameter raises."""
+    """Test that a value to color by that is neither a state nor a constant raises."""
     problem = _schelling(shape=(6, 6), random_state=0).prepare()._problem
     with pytest.raises(ValidationError, match=r"colors by 'relocation\.size', which is neither a state"):
         AgentsVisual(color_by='relocation.size', path='residents').prepare(problem)

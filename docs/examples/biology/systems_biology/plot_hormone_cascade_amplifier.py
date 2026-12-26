@@ -47,7 +47,7 @@ class GProteinElement(Element):
     of height `hormone` from `start` for `width`. Once the hormone is gone, the signal ends after the time `1 / k_gtp`.
 
     The element holds the states and has no laws of its own. The interactions of `HormoneCascadeAmplifierSystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -228,7 +228,7 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
                 'g_protein_activation',
                 target='g_protein',
                 products={'g': 1},
-                params={'start': self.start, 'width': self.width, 'hormone': self.hormone, 'k_on': self.k_on},
+                constants={'start': self.start, 'width': self.width, 'hormone': self.hormone, 'k_on': self.k_on},
                 propensity=lambda s: s.k_on * pulse(s.t, s.start, s.width, s.hormone) * (1 - s.target.g),
             ),
             ReactionInteraction(

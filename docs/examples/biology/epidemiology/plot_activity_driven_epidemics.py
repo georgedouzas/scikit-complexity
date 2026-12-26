@@ -108,7 +108,7 @@ class ActivityFiringInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the nodes and the parameters.
+                The namespace of the nodes and the constants.
         """
         super()._prepare(context)
         fire = {'probability': context.a, 'change': {edge(context.i, context.j): self.m}}
@@ -273,9 +273,9 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
                     'infection',
                     roles={'target': 'hosts'},
                     laws=self._get_infection,
-                    params={'lam': self.lam},
+                    constants={'lam': self.lam},
                 ),
-                Interaction('recovery', roles={'target': 'hosts'}, laws=self._get_recovery, params={'mu': self.mu}),
+                Interaction('recovery', roles={'target': 'hosts'}, laws=self._get_recovery, constants={'mu': self.mu}),
             ],
         )
 

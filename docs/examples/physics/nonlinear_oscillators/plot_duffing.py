@@ -6,7 +6,7 @@ A forced, damped particle in a double-well potential never settles: it hops irre
 """
 
 # %%
-# The parameters are the classic chaotic ones, `delta = 0.3`, `alpha = -1`, `beta = 1`, `gamma = 0.5`,
+# The constants are the classic chaotic ones, `delta = 0.3`, `alpha = -1`, `beta = 1`, `gamma = 0.5`,
 # `omega = 1.2`. The default blueprint shows the position and the velocity as time series over the whole run of about
 # forty forcing periods.
 
@@ -150,8 +150,8 @@ class DuffingSystem(DynamicalSystem):
             "x'": self.v,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'delta': self.delta,
             'alpha': self.alpha,
@@ -161,7 +161,7 @@ class DuffingSystem(DynamicalSystem):
         }
 
     def _get_equations(self) -> Equations:
-        """Return the components of the system, built from its model parameters."""
+        """Return the components of the system, built from its model constants."""
         return {
             "x''": lambda s: (
                 -s.delta * s.target.x.diff(s.t)

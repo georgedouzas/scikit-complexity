@@ -62,7 +62,7 @@ class IrrigationSchemeElement(Element):
 class IrrigationSchemeInteraction(Interaction):
     """Flows of water between the reservoir, the soil, and the groundwater of an irrigation scheme.
 
-    The flows read the stocks of the element the role `target` binds and the parameters of the interaction.
+    The flows read the stocks of the element the role `target` binds and the constants of the interaction.
 
     Args:
         label:
@@ -161,7 +161,7 @@ class IrrigationSchemeInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = SimpleNamespace(**vars(context), **vars(context.target))
@@ -235,7 +235,7 @@ class IrrigationSystem(BaseSystem):
     capacity. The crops draw water from the root zone at the potential rate scaled by a water-stress table, and the root
     zone percolates to the aquifer, which drains as baseflow. Water is conserved, so in the dry season the reservoir
     falls, the pumping rises, and the aquifer is drawn down. The structure follows the irrigation example of Bala,
-    Arshad and Noh (2017, Section 4.11), with illustrative parameters in millions of cubic metres and days.
+    Arshad and Noh (2017, Section 4.11), with illustrative constants in millions of cubic metres and days.
 
     The system has the water stocks `scheme.reservoir`, `scheme.soil`, and `scheme.groundwater`, and the flows
     `scheme.inflow`, `scheme.reservoir_evaporation`, `scheme.spill`, `scheme.irrigation`, `scheme.seepage`,
@@ -352,7 +352,7 @@ class IrrigationSystem(BaseSystem):
         self.pump_capacity = pump_capacity
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         flows = IrrigationSchemeInteraction(
             'flows',
             target='scheme',

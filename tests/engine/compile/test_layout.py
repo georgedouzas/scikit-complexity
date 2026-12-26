@@ -88,11 +88,11 @@ def test_complex_value_of_real_state_names_its_imaginary_part():
 def test_real_state_accepts_complex_value_with_zero_imaginary_part():
     """Test that a complex value with a zero imaginary part is a real value."""
     problem = phase_system(omega=3 + 0j).prepare()._problem
-    assert problem.parameters.read(problem.initial_parameters, 'osc.omega') == 3.0
+    assert problem.constants.read(problem.initial_constants, 'osc.omega') == 3.0
 
 
-def test_complex_parameter_per_site_is_read_and_updated():
-    """Test that every site reads its own complex parameter, and that an update changes the next step."""
+def test_complex_constant_per_site_is_read_and_updated():
+    """Test that every site reads its own complex constant, and that an update changes the next step."""
     c = np.arange(16).reshape(4, 4) * (1 + 1j)
     system = quadratic_system(QuadraticElement('grid', c=c, space=LatticeSpace((4, 4))))
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
@@ -179,8 +179,8 @@ def _species(**arguments):
 
 
 @pytest.mark.parametrize(('resources', 'taken'), [(None, 0.0), ('resources', 0.5)])
-def test_parameter_per_member_gives_every_member_its_own_value(resources, taken):
-    """Test that each species grows at its own rate, read from one parameter of the growth, after `set_params` too."""
+def test_constant_per_member_gives_every_member_its_own_value(resources, taken):
+    """Test that each species grows at its own rate, read from one constant of the growth, after `set_params` too."""
     system = _species(resources=resources, r=[0.5, 1.0, 1.5])
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(
@@ -188,7 +188,7 @@ def test_parameter_per_member_gives_every_member_its_own_value(resources, taken)
         np.exp([0.5 - taken, 1 - taken, 1.5 - taken]),
         rtol=1e-4,
     )
-    assert 'growth.r[i]' in system.parameters_
+    assert 'growth.r[i]' in system.constants_
     trajectory = system.set_params(growth__r=2.0).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('species.x')[-1], np.exp(2.0 - taken), rtol=1e-4)
     np.testing.assert_allclose(trajectory.get_values('growth.r')[-1], [2.0] * 3)
@@ -198,7 +198,7 @@ def test_parameter_per_member_gives_every_member_its_own_value(resources, taken)
     ('r', 'message'),
     [([0.5, -1.0, 1.0], r'growth.r = .* is not in its domain'), ([1.0, 1.0], r'has shape \(2,\)')],
 )
-def test_parameter_per_member_rejects_values_outside_its_domain_or_shape(r, message):
+def test_constant_per_member_rejects_values_outside_its_domain_or_shape(r, message):
     """Test that a rate per member below zero, or one rate too few, is rejected."""
     with pytest.raises(ValidationError, match=message):
         _species(r=r).prepare().simulate(horizon=1.0)
@@ -225,8 +225,8 @@ def _drifting(v, n_members=3):
     return System(elements=[particles], interactions=[DriftInteraction('drift', target='particles', v=v)])
 
 
-def test_parameter_per_member_holds_a_vector_per_member():
-    """Test that every particle drifts by its own row of a parameter per member, also after `set_params`."""
+def test_constant_per_member_holds_a_vector_per_member():
+    """Test that every particle drifts by its own row of a constant per member, also after `set_params`."""
     system = _drifting(np.array([[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]))
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('particles.x')[-1], [1.0, 2.0, 3.0])
@@ -235,26 +235,26 @@ def test_parameter_per_member_holds_a_vector_per_member():
     np.testing.assert_allclose(trajectory.get_values('particles.x')[-1], [3.0, 3.0, 3.0])
 
 
-def test_parameter_per_member_holds_square_rows_as_vectors():
+def test_constant_per_member_holds_square_rows_as_vectors():
     """Test that a square array per member holds a row per particle, not a matrix that couples the particles."""
     trajectory = _drifting(np.eye(3)).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('particles.x')[-1], [1.0, 2.0, 0.0])
 
 
-def test_parameter_per_member_of_one_element_holds_its_vector():
-    """Test that a parameter per member whose role binds one element holds the one vector of that element."""
+def test_constant_per_member_of_one_element_holds_its_vector():
+    """Test that a constant per member whose role binds one element holds the one vector of that element."""
     trajectory = _drifting([1.0, 2.0], n_members=None).prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values('particles.x')[-1] == pytest.approx(5.0)
 
 
-def test_parameter_per_member_rejects_vectors_for_other_members():
+def test_constant_per_member_rejects_vectors_for_other_members():
     """Test that vectors for two particles of a group of three are rejected at `prepare`."""
     with pytest.raises(ValidationError, match=r'has shape \(2, 2\), but the variable has shape \(3, 2\)'):
         _drifting(np.ones((2, 2))).prepare()
 
 
 @pytest.mark.parametrize('size', [3, 4])
-def test_matrix_argument_shaped_by_the_members_of_a_group_is_a_matrix_parameter(size):
+def test_matrix_argument_shaped_by_the_members_of_a_group_is_a_matrix_constant(size):
     """Test that an array argument of one row and one column per member couples the members, also for three."""
     matrix = np.arange(size * size, dtype=float).reshape(size, size) / 10
     nodes = Element('nodes', values={'x': np.arange(1.0, size + 1)}, n_members=size)

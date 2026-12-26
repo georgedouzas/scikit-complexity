@@ -98,7 +98,7 @@ class DelayedCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the source, the target, the time `t`, and the parameters.
+                The namespace of the source, the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         theta, t = context.target.theta, context.t
@@ -153,7 +153,7 @@ class EdgeCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the ends `source` and `target`, the edge `edge`, the time `t`, and the parameters.
+                The namespace of the ends `source` and `target`, the edge `edge`, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -389,7 +389,7 @@ class KuramotoSystem(BaseSystem):
         return states.normal(self.omega, self.sigma, size)
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
@@ -621,13 +621,13 @@ def _random_drift(system):
     problem = system.prepare().system_._problem
     state = problem.initial_state.copy()
     state[:] = np.random.default_rng(3).uniform(0, 2 * math.pi, state.size)
-    return problem, state, problem.drift(0.0, state, problem.initial_parameters)
+    return problem, state, problem.drift(0.0, state, problem.initial_constants)
 
 
 def _rate(element, coupling):
     """Return the rate of the phases of an element at its initial state."""
     problem = System(elements=[element], interactions=[coupling]).prepare()._problem
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     return problem.states.read(drift, f'{element.label}.theta')
 
 
@@ -688,7 +688,7 @@ components = KuramotoSystem(n_oscillators=50).prepare().system_
 assert components.space is None
 assert all(interaction.along is None for interaction in components.interactions)
 problem, phases, rates = _random_drift(KuramotoSystem(n_oscillators=50))
-omega = problem.parameters.read(problem.initial_parameters, 'rotation.omega')
+omega = problem.constants.read(problem.initial_constants, 'rotation.omega')
 expected = omega + 4.0 / 50 * np.sin(phases[np.newaxis, :] - phases[:, np.newaxis]).sum(axis=1)
 np.testing.assert_allclose(rates, expected, atol=1e-12)
 critical = 2 * math.sqrt(2 / math.pi)

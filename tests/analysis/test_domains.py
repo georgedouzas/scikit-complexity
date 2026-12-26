@@ -37,7 +37,7 @@ def _swift_hohenberg(random_state: int) -> System:
     shape = (64, 64)
     u = 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=shape)
     space = LatticeSpace(shape, spacing=16 * math.pi / shape[0], discretization='spectral')
-    energy = Interaction('energy', roles={'target': 'cells'}, params={'r': 0.3}, laws=_swift_hohenberg_laws)
+    energy = Interaction('energy', roles={'target': 'cells'}, constants={'r': 0.3}, laws=_swift_hohenberg_laws)
     return System(
         elements=[Element('cells', values={'u': u.ravel()}, space=space)],
         interactions=[energy],
@@ -86,11 +86,11 @@ def _brusselator(b: float, random_state: int) -> System:
     return System(
         elements=[cells],
         interactions=[
-            Interaction('feed', roles=target, params={'k': 1.0}, laws=_feed_laws),
-            Interaction('conversion', roles=target, params={'k': b}, laws=_conversion_laws),
-            Interaction('autocatalysis', roles=target, params={'k': 1.0}, laws=_brusselator_autocatalysis_laws),
-            Interaction('decay', roles=target, params={'k': 1.0}, laws=_brusselator_decay_laws),
-            Interaction('diffusion', roles=target, params={'Du': 1.0, 'Dv': 8.0}, laws=_brusselator_diffusion_laws),
+            Interaction('feed', roles=target, constants={'k': 1.0}, laws=_feed_laws),
+            Interaction('conversion', roles=target, constants={'k': b}, laws=_conversion_laws),
+            Interaction('autocatalysis', roles=target, constants={'k': 1.0}, laws=_brusselator_autocatalysis_laws),
+            Interaction('decay', roles=target, constants={'k': 1.0}, laws=_brusselator_decay_laws),
+            Interaction('diffusion', roles=target, constants={'Du': 1.0, 'Dv': 8.0}, laws=_brusselator_diffusion_laws),
         ],
         random_state=random_state,
         solver=BRUSSELATOR_SOLVER,

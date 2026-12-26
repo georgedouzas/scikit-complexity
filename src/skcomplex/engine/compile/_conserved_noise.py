@@ -96,7 +96,7 @@ class ConservedNoisePass(BasePass):
         if reads:
             error_msg = (
                 f'The amplitude of the conserved noise law of {owner} reads the states {", ".join(map(str, reads))}. '
-                'Write it as a number or an expression of parameters.'
+                'Write it as a number or an expression of constants.'
             )
             raise ValidationError(error_msg)
         return amplitude

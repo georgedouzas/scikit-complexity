@@ -7,7 +7,7 @@ discrete-time normal form of a period-doubling, Neimark-Sacker, fold, transcriti
 to the bifurcation over the run, as in 2303.09669.
 
 #### Scenario: Period-doubling form
-- **WHEN** the period-doubling form runs with a small noise and its parameter ramped from -1.5 to 0
+- **WHEN** the period-doubling form runs with a small noise and its constant ramped from -1.5 to 0
 - **THEN** the lag-1 autocorrelation of the detrended series over the last fifth of the run is negative
 
 #### Scenario: Unknown kind

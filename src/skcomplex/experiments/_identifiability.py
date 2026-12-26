@@ -1,4 +1,4 @@
-"""Tell which model parameters of a system its data determine."""
+"""Tell which model constants of a system its data determine."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -43,11 +43,11 @@ FD_STEP = 1e-5
 
 @dataclass(frozen=True)
 class IdentifiabilityResult:
-    """A result of `identifiability`, the best fit and a verdict per parameter.
+    """A result of `identifiability`, the best fit and a verdict per constant.
 
-    It holds the best fit and whether the data pin down each parameter, such as `{'r': 'strong'}`. A profile also holds
-    the profile and the interval of every parameter, with the verdicts `'identifiable'` and `'not identifiable'`. Refits
-    hold the average error of every parameter per level of noise, with the verdicts `'strong'`, `'weak'`, and `'none'`.
+    It holds the best fit and whether the data pin down each constant, such as `{'r': 'strong'}`. A profile also holds
+    the profile and the interval of every constant, with the verdicts `'identifiable'` and `'not identifiable'`. Refits
+    hold the average error of every constant per level of noise, with the verdicts `'strong'`, `'weak'`, and `'none'`.
     It tells whether case counts fix the rates of an epidemic, counts fix the capacity of a population, and blood
     samples fix the clearance of a drug.
 
@@ -55,21 +55,21 @@ class IdentifiabilityResult:
 
     Args:
         estimates:
-            The best-fit value of every parameter.
+            The best-fit value of every constant.
 
         verdicts:
-            The verdict of every parameter.
+            The verdict of every constant.
 
         profiles:
-            The values of the profiled parameter and the likelihood ratio along its profile, by parameter, or `None`
+            The values of the profiled constant and the likelihood ratio along its profile, by constant, or `None`
             for refits.
 
         intervals:
-            The `(low, high)` likelihood-ratio interval of every parameter, with `nan` for a side that reaches its
+            The `(low, high)` likelihood-ratio interval of every constant, with `nan` for a side that reaches its
             bound, or `None` for refits.
 
         errors:
-            The average relative error of every parameter by noise level, or `None` for a profile.
+            The average relative error of every constant by noise level, or `None` for a profile.
 
     See Also:
         identifiability: Returns this result.
@@ -114,11 +114,11 @@ def _get_profiles(
     n_starts: int,
     random_state: int | np.random.Generator | None,
 ) -> IdentifiabilityResult:
-    """Return the profile likelihood of every parameter with pyPESTO.
+    """Return the profile likelihood of every constant with pyPESTO.
 
-    Every parameter also gets its interval and its verdict. The best fit is the best of `n_starts` local fits of the
+    Every constant also gets its interval and its verdict. The best fit is the best of `n_starts` local fits of the
     negative Gaussian log-likelihood with finite-difference gradients. pyPESTO works on the bounds scaled to the unit
-    box, so its steps and differences are shares of the range of every parameter. The start points are drawn from
+    box, so its steps and differences are shares of the range of every constant. The start points are drawn from
     `random_state` and given to pyPESTO as guesses, so it draws none from the global NumPy random state.
     """
     pypesto = load_extra('pypesto', 'inference', 'identifiability')
@@ -179,7 +179,7 @@ def _get_refits(
     """Return the average relative errors of refits to noisy copies of the best fit.
 
     It also returns the verdicts. Every copy adds Gaussian noise of a relative level to the values the best fit
-    simulates at the data times, and is refitted from the best fit. A parameter takes its worst verdict over the levels.
+    simulates at the data times, and is refitted from the best fit. A constant takes its worst verdict over the levels.
     """
     fit_seed, noise_seed = get_seeds(random_state, 2)
     best = calibrate(source, data, bounds, random_state=fit_seed, verbose=verbose)
@@ -241,12 +241,12 @@ def identifiability(
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> IdentifiabilityResult:
-    """Return which model parameters of a system the observed time series determine.
+    """Return which model constants of a system the observed time series determine.
 
     A calibration returns estimates even when the data cannot pin them down, and this function tells whether they do. A
-    profile fixes each parameter at values around the best fit and fits the others again, and the parameter is
+    profile fixes each constant at values around the best fit and fits the others again, and the constant is
     identifiable when the fit worsens enough on both sides within its bounds. Refits add noise to the best run, fit
-    again, and judge each parameter by how far its estimates stray. It tells whether counts fix the growth rate and
+    again, and judge each constant by how far its estimates stray. It tells whether counts fix the growth rate and
     capacity of a population, whether case counts fix the rates of an epidemic, and whether blood samples fix the
     clearance of a drug.
 
@@ -254,23 +254,23 @@ def identifiability(
 
     Args:
         system:
-            The system, whose clones take the parameters through `set_params`, or a factory of systems.
+            The system, whose clones take the params through `set_params`, or a factory of systems.
 
         data:
             The observations and forcing, any input `as_dataset` takes, such as a mapping from state or observable
             path to its observed `(times, values)`.
 
         bounds:
-            A mapping from model parameter to its `(low, high)` bounds or its SciPy prior, as `calibrate` takes them.
+            A mapping from model constant to its `(low, high)` bounds or its SciPy prior, as `calibrate` takes them.
             The profiles stop at the bounds.
 
         method:
             `'profile'` or `'refits'`. A profile, with pyPESTO, takes the best of `n_starts` local fits of the
-            Gaussian likelihood, then fixes each parameter on both sides of it and fits the others again until the
-            likelihood ratio falls below the threshold of `level` or the bound is reached. A parameter is
+            Gaussian likelihood, then fixes each constant on both sides of it and fits the others again until the
+            likelihood ratio falls below the threshold of `level` or the bound is reached. A constant is
             `'identifiable'` when both ends of its interval lie inside its bounds. Refits, after Liyanage et al.
             (2025), add noise at every level of `noise` to `n_copies` copies of the best run and fit each again. A
-            parameter is `'strong'` when its average relative error is at most the level, `'weak'` when it is at most
+            constant is `'strong'` when its average relative error is at most the level, `'weak'` when it is at most
             ten times the level, and `'none'` above, taking its worst verdict over the levels.
 
         method_params:
@@ -306,7 +306,7 @@ def identifiability(
             The system is a name.
 
     See Also:
-        calibrate: Fits the parameters of a system to data.
+        calibrate: Fits the constants of a system to data.
 
     Examples:
         >>> from skcomplex.experiments import identifiability
@@ -315,7 +315,7 @@ def identifiability(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> run = clone(system).set_params(growth__r=0.5).prepare().simulate(horizon=list(range(21)))

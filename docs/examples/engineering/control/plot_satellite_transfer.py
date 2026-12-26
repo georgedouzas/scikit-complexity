@@ -186,8 +186,8 @@ class SatelliteTransferSystem(DynamicalSystem):
             error_msg = f'The epsilon of the system {self.label!r} must not be negative, not {self.epsilon!r}.'
             raise ValidationError(error_msg)
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'Lz': self.Lz,
             'epsilon': self.epsilon,

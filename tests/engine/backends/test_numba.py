@@ -12,7 +12,7 @@ from ...conftest import _ideal_gas
 
 def _step_time(problem, repeats=20):
     """Return the mean time of one drift and boundary evaluation after a warm-up call."""
-    x, p = problem.initial_state, problem.initial_parameters
+    x, p = problem.initial_state, problem.initial_constants
     problem.drift(0.0, x, p)
     problem.boundary(0.0, x, p)
     start = time.perf_counter()

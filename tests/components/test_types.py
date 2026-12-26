@@ -73,7 +73,7 @@ def test_views_of_the_agent_stepper_offer_every_member_of_the_protocols() -> Non
                 system.count('walkers'),
                 walker.group_label,
                 walker.get_displacement_to(walker).tolist(),
-                dict(system.parameters),
+                dict(system.constants),
                 dict(system.inputs),
                 system.get_random_empty_cell() not in {(0, 0), (1, 1)},
             ),

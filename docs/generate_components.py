@@ -211,7 +211,7 @@ def _comparison(item: type) -> list[str]:
 def _sections(item: type) -> dict[str, list[tuple[str, str]]]:
     """Return the arguments and the errors of the docstring of a class, parsed with griffe."""
     docstring = griffe.Docstring(inspect.getdoc(item) or '', parser='google', parser_options={'warnings': False})
-    found: dict[str, list[tuple[str, str]]] = {'parameters': [], 'raises': []}
+    found: dict[str, list[tuple[str, str]]] = {'constants': [], 'raises': []}
     for section in docstring.parse():
         if section.kind.value in found:
             for entry in section.value:
@@ -268,8 +268,8 @@ def _fact_sheet(item: type[BaseComponent | DynamicLaw | StaticLaw], family: str)
         (inspect.getdoc(item) or '').splitlines()[0],
         '',
         *facts,
-        '- Arguments:' + ('' if sections['parameters'] else ' none of its own'),
-        *(f'    - `{name}`: {text}' for name, text in sections['parameters']),
+        '- Arguments:' + ('' if sections['constants'] else ' none of its own'),
+        *(f'    - `{name}`: {text}' for name, text in sections['constants']),
         '- Errors:' + ('' if sections['raises'] else ' none of its own'),
         *(f'    - `{name}`: {text}' for name, text in sections['raises']),
         f'- See also: [reference]({reference}), [API][{api}]',
@@ -937,9 +937,9 @@ def _experiments_page() -> str:
         for item in sorted(found, key=lambda item: item.__name__.lower())
     ]
     intro = """
-An experiment runs a system many times through `simulate`, over values of its parameters, over random streams, over
+An experiment runs a system many times through `simulate`, over values of its constants, over random streams, over
 scenarios, or over initial states. Experiments are functions of a system that return frozen results. `calibrate` fits
-the model parameters of a system to observed series and returns the fitted system in its result. An experiment that
+the model constants of a system to observed series and returns the fitted system in its result. An experiment that
 repeats a system needs randomness to repeat, and the analyses an experiment applies to its runs check their own tags,
 as the [analyses](analyses.md) page lists. The table lists what every experiment needs of a system.
 """
@@ -1011,7 +1011,7 @@ Run it once with `simulate`, or give it a component or a solver that draws.
 
 ## A compatible calibration
 
-`calibrate` fits the model parameters of a logistic growth, `growth__r` and `growth__K`, to a series computed from its
+`calibrate` fits the model constants of a logistic growth, `growth__r` and `growth__K`, to a series computed from its
 closed form with `r = 0.5` and `K = 100`.
 
 ```python
@@ -1038,8 +1038,8 @@ The fit recovers `r = 0.5` and `K = 100`.
 
 ## An incompatible calibration
 
-Calibration fits model parameters, which `set_params` takes. An initial state is a dotted path, not a model
-parameter, so `calibrate` raises a `ValidationError`.
+Calibration fits model constants, which `set_params` takes. An initial state is a dotted path, not a model
+constant, so `calibrate` raises a `ValidationError`.
 
 ```python
 import numpy as np
@@ -1065,7 +1065,7 @@ message
 assert 'population.x' in message
 ```
 
-The message says that calibration fits model parameters, which `set_params` takes, and not the dotted path
+The message says that calibration fits model constants, which `set_params` takes, and not the dotted path
 `population.x`.
 """
     return _page('Experiments', intro, ['Experiment', 'What it does', 'What it needs'], rows, examples)
@@ -1088,7 +1088,7 @@ def _systems_page() -> str:
     ]
     intro = """
 A system is a component that holds elements, interactions, nested systems, a space, and a time. `BaseSystem` is the base
-of every system. A subclass takes the parameters of its model in `__init__`, builds its components from them in
+of every system. A subclass takes the constants of its model in `__init__`, builds its components from them in
 `_build_system`, and derives its capability tags from its components, which `get_tags()` returns. `System` builds one
 from components passed to it directly, as the examples below do. The gallery examples build their models of every
 field the same way, from these classes. The table lists the system classes of the core.

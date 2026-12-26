@@ -9,11 +9,11 @@ data in a `CalibrationResult`.
 #### Scenario: Neural posterior of a stochastic SIR
 - **WHEN** a user calibrates `beta` and `gamma` of the stochastic SIR system with `method='npe'` and a budget of 2000
   runs on the infected counts of one run at `beta = 0.3` and `gamma = 0.1`
-- **THEN** the central 90% interval of the samples of each parameter holds its true value
+- **THEN** the central 90% interval of the samples of each constant holds its true value
 
 #### Scenario: Neural likelihood
 - **WHEN** a user calibrates the logistic growth system with `method='nle'` on data with 5% noise
-- **THEN** the posterior median of every parameter lies within 10% of its true value
+- **THEN** the posterior median of every constant lies within 10% of its true value
 
 #### Scenario: Unknown method lists the neural methods
 - **WHEN** a user calls `calibrate` with `method='flow'`
@@ -35,9 +35,9 @@ for every other method. `calibrate` with the keys `estimator`, the estimator of 
 - **THEN** the second call runs no simulation and returns samples whose median differs from the first
 
 #### Scenario: Estimator of another system
-- **WHEN** a user passes as `estimator` the estimator of a result fitted on parameters other than the bounds of the
+- **WHEN** a user passes as `estimator` the estimator of a result fitted on constants other than the bounds of the
   call
-- **THEN** `calibrate` raises `ValidationError`, whose message names the parameters of both
+- **THEN** `calibrate` raises `ValidationError`, whose message names the constants of both
 
 ### Requirement: Neural posteriors refine over sequential rounds
 `calibrate` with a neural method and the key `rounds` of `method_params` greater than one SHALL split `budget` over
@@ -45,9 +45,9 @@ the rounds, draw the runs of every round after the first from the current poster
 then hold an estimator tied to that observation, whose reuse as `estimator` SHALL be rejected for other data.
 
 #### Scenario: Sequential rounds narrow the posterior
-- **WHEN** a user calibrates the two belief parameters of the Brock-Hommes system with `method='npe'`, a budget of 2000,
+- **WHEN** a user calibrates the two belief constants of the Brock-Hommes system with `method='npe'`, a budget of 2000,
   and once with one round and once with four rounds, from seed 0
-- **THEN** the posterior standard deviation of every parameter after four rounds is at most that after one round
+- **THEN** the posterior standard deviation of every constant after four rounds is at most that after one round
 
 #### Scenario: A pretrained estimator is adapted
 - **WHEN** a user passes the estimator of an amortized result with `'budget': 200` and `'rounds': 2` on new data
@@ -71,15 +71,15 @@ the expected coverage curve of the TARP test to the coverage per level.
 #### Scenario: Amortized coverage
 - **WHEN** a user calls `posterior_coverage` on the logistic growth system with `method='npe'` and 100 truths
 - **THEN** the system runs only for the training budget and the 100 data sets, and the empirical coverage at the level
-  0.9 lies within 0.15 of 0.9 for every parameter
+  0.9 lies within 0.15 of 0.9 for every constant
 
 #### Scenario: Training losses
 - **WHEN** a user calibrates with `method='nre'`
 - **THEN** `diagnostics` holds the training and validation loss of every epoch
 
 ### Requirement: Physics-informed calibration of fields
-`calibrate(method='pinn')` SHALL fit parameters of a field system to observed runs, the data of systems, by training a
-physics-informed network whose residuals come from the declared laws, with the parameters as trainable variables within
+`calibrate(method='pinn')` SHALL fit constants of a field system to observed runs, the data of systems, by training a
+physics-informed network whose residuals come from the declared laws, with the constants as trainable variables within
 their bounds, the compared values as point constraints, and the network settings in `method_params`.
 
 #### Scenario: Diffusion coefficient from sparse samples

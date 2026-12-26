@@ -47,7 +47,7 @@ its reactions.
 Every species SHALL be a state that holds its amount, a formula SHALL read a species given in concentration as its
 amount divided by the size of its compartment, and the module SHALL record the concentration of every species given in
 concentration as the observable `<species>_concentration`. A species with a boundary condition SHALL change only by
-rules and events, and a constant species SHALL be a parameter.
+rules and events, and a constant species SHALL be a constant.
 
 #### Scenario: Transport between compartments
 - **WHEN** a reaction moves a species from a compartment of size 1 to a compartment of size 2 at the rate `k * A1`, with

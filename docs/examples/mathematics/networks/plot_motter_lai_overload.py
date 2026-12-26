@@ -42,7 +42,7 @@ ATTACKS = ('load', 'degree', 'random')
 class LoadedNodeElement(Element):
     """Nodes of a network, each with its load and the size of the largest component.
 
-    The capacity of every node is the parameter `capacity` of `OverloadInteraction`.
+    The capacity of every node is the constant `capacity` of `OverloadInteraction`.
 
     Args:
         label:

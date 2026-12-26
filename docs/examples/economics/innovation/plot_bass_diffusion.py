@@ -180,8 +180,8 @@ class BassDiffusionSystem(StockFlowSystem):
             'A': 'people',
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'p': self.p,
             'q': self.q,

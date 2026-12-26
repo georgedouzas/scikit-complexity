@@ -99,14 +99,14 @@ class ImitationInteraction(Interaction):
         ties:
             The neighbour the rule `'best'` copies among ties with a schedule, `'first'` or `'random'`.
 
-        params:
-            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+        constants:
+            The model constants its functions read with `system.get_constant(name)`, such as `{'upkeep': 1.0}`, or
             `None` for none.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
-            `system.get_parameter(name, agent)`.
+            `system.get_constant(name, agent)`.
 
     Raises:
         ValidationError:
@@ -132,10 +132,10 @@ class ImitationInteraction(Interaction):
         phase: str = '',
         schedule: str | None = None,
         ties: str = 'first',
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
         self.state = state
         self.payoff = payoff
@@ -271,9 +271,9 @@ class ImitationInteraction(Interaction):
 
         The other end is chosen among its neighbours.
         """
-        value, rate = getattr(member, self.state), self._get_parameter_symbol('rate', namespace) / member.degree
+        value, rate = getattr(member, self.state), self._get_constant_symbol('rate', namespace) / member.degree
         if self.rule == 'fermi':
-            rate = rate * self._get_fermi(member, other, self._get_parameter_symbol('intensity', namespace))
+            rate = rate * self._get_fermi(member, other, self._get_constant_symbol('intensity', namespace))
         return self._switches(value, rate, getattr(other, self.state))
 
     def _get_jumps(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
@@ -285,7 +285,7 @@ class ImitationInteraction(Interaction):
                 DynamicLaw(
                     jumps={
                         'jump': {
-                            'frequency': self._get_parameter_symbol('rate', namespace)
+                            'frequency': self._get_constant_symbol('rate', namespace)
                             * where(value == first, 1, 0)
                             * leads[second],
                             'change': {value: second - first},
@@ -296,7 +296,7 @@ class ImitationInteraction(Interaction):
             ]
         if self.rule == 'best':
             best, better = self._get_best(namespace)
-            return self._switches(value, self._get_parameter_symbol('rate', namespace) * better, best)
+            return self._switches(value, self._get_constant_symbol('rate', namespace) * better, best)
         if self.rule not in ('random', 'fermi'):
             raise self._get_variant_error(self.rule, 'rule', '_get_jumps')
         source, target = self._get_member(namespace, 'source'), self._get_member(namespace, 'target')
@@ -318,11 +318,11 @@ class ImitationInteraction(Interaction):
         """
         source, target = self._get_member(namespace, 'source'), self._get_member(namespace, 'target')
         value = getattr(target, self.state)
-        probability, over = self._get_parameter_symbol('probability', namespace), self._get_neighborhood()
+        probability, over = self._get_constant_symbol('probability', namespace), self._get_neighborhood()
         counts = self._get_counts(namespace)
         degree = sum(counts.values(), SR(0))
         if self.rule == 'fermi':
-            fermi = self._get_fermi(target, source, self._get_parameter_symbol('intensity', namespace))
+            fermi = self._get_fermi(target, source, self._get_constant_symbol('intensity', namespace))
             weights = [
                 probability * neighbors(where(getattr(source, self.state) == option, 1, 0) * fermi, neighborhood=over)
                 for option in self.options
@@ -357,7 +357,7 @@ class ImitationInteraction(Interaction):
                 target=value,
                 update=where(
                     draw(self._get_draw_name(value, 'imitation'), 'uniform')
-                    < self._get_parameter_symbol('probability', namespace),
+                    < self._get_constant_symbol('probability', namespace),
                     imitated,
                     value,
                 ),
@@ -414,7 +414,7 @@ class ImitationInteraction(Interaction):
             return float(getattr(other, self.state)) if difference > 0 else None
         if self.rule != 'fermi':
             raise self._get_variant_error(self.rule, 'rule', '_choose')
-        fermi = 1 / (1 + np.exp(-self._get_parameter_value('intensity', system) * difference))
+        fermi = 1 / (1 + np.exp(-self._get_constant_value('intensity', system) * difference))
         return float(getattr(other, self.state)) if rng.random() < fermi else None
 
     def _get_choice(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> float | None:
@@ -425,7 +425,7 @@ class ImitationInteraction(Interaction):
         groups = set(system.get_groups(self._get_role('target')))
         neighbours = [other for other in agent.get_neighbors(layer=self.layer) if other.group in groups]
         given = self._get_argument('probability') is not None
-        probability = self._get_parameter_value('probability', system) if given else 1.0
+        probability = self._get_constant_value('probability', system) if given else 1.0
         if not neighbours or system.random_state.random() >= probability:
             return None
         return self._choose(agent, neighbours, system)

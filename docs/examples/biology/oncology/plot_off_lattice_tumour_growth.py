@@ -213,15 +213,15 @@ class TumourGrowthInteraction(Interaction):
 
     def _divide(self, cell: SpringCellView, system: SystemViewProtocol) -> None:
         """Divide a cancer cell old enough with the probability of its distance to the edge of the tumour."""
-        switched = system.time >= system.get_parameter('tau') * HOURS_PER_DAY
-        if cell.age < system.get_parameter('g_age2' if switched else 'g_age1'):
+        switched = system.time >= system.get_constant('tau') * HOURS_PER_DAY
+        if cell.age < system.get_constant('g_age2' if switched else 'g_age1'):
             return
-        distance = self._get_edge_distance(cell, system) / system.get_parameter('dmax')
-        probability = max(0.0, system.get_parameter('p0') * (1.0 - distance))
+        distance = self._get_edge_distance(cell, system) / system.get_constant('dmax')
+        probability = max(0.0, system.get_constant('p0') * (1.0 - distance))
         if not system.draw('divide', 'bernoulli', p=probability):
             return
         angle = system.draw('direction', 'uniform', scale=2.0 * math.pi)
-        offset = DAUGHTER_DISTANCE / 2 * system.get_parameter('s') * np.array([math.cos(angle), math.sin(angle)])
+        offset = DAUGHTER_DISTANCE / 2 * system.get_constant('s') * np.array([math.cos(angle), math.sin(angle)])
         centre = np.asarray(cell.location, dtype=float)
         cell.age = 0.0
         cell.move_to(self._get_inside(centre - offset, system))
@@ -231,7 +231,7 @@ class TumourGrowthInteraction(Interaction):
     def _invade(cell: SpringCellView, neighbours: list[SpringCellView], system: SystemViewProtocol) -> None:
         """Turn a drawn healthy neighbour into a young cancer cell with the probability `p_psc`."""
         healthy = [item for item in neighbours if not item.cancer]
-        if not healthy or not system.draw('invade', 'bernoulli', p=system.get_parameter('p_psc')):
+        if not healthy or not system.draw('invade', 'bernoulli', p=system.get_constant('p_psc')):
             return
         chosen = healthy[min(int(system.draw('invaded', 'uniform', scale=len(healthy))), len(healthy) - 1)]
         chosen.cancer = 1
@@ -246,7 +246,7 @@ class TumourGrowthInteraction(Interaction):
         if not neighbours:
             return
         x, y = cast('tuple[float, float]', cell.location)
-        length = system.get_parameter('s')
+        length = system.get_constant('s')
         cutoff = SPRING_CUTOFF * length
         force_x = force_y = -0.0
         for item in neighbours:
@@ -256,7 +256,7 @@ class TumourGrowthInteraction(Interaction):
             pull = length - distance if distance < cutoff else 0.0
             force_x += difference_x / distance * pull
             force_y += difference_y / distance * pull
-        lam = system.get_parameter('lam')
+        lam = system.get_constant('lam')
         moved_x, moved_y = x + lam * force_x, y + lam * force_y
         width, height = cast('tuple[float, float]', system.dimensions)
         if moved_x < 0 or moved_y < 0 or moved_x > width or moved_y > height:
@@ -416,7 +416,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
             [(column + 0.5 * (index % 2), row) for index, row in enumerate(rows) for column in columns],
         )
         cancer = (np.linalg.norm(positions - side / 2, axis=1) <= self.initial_radius).astype(float)
-        parameters = {
+        constants = {
             'p0': self.p0,
             'dmax': self.dmax,
             'g_age1': self.g_age1,
@@ -436,7 +436,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         return System(
             self.label,
             elements=[cells],
-            interactions=[TumourGrowthInteraction('growth', target='cells', **parameters)],
+            interactions=[TumourGrowthInteraction('growth', target='cells', **constants)],
             space=space,
         )
 

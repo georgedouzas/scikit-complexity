@@ -29,11 +29,11 @@ class RelaxationInteraction(Interaction):
     The rate is `(goal(ns) - x) / time(ns)` of a state `x` of a target. With a constant goal and time and an additive
     noise of amplitude `sigma`, the state follows the Ornstein-Uhlenbeck process `dx = (goal - x) / time dt + sigma dW`,
     whose stationary variance is `sigma**2 time / 2`. A goal, a time, or a noise is a function of the namespace of the
-    interaction, which reads the target as `ns.target`, the time as `ns.t`, and the entries of `params` by name, or a
-    number, which the laws read as a parameter of the interaction, so `set_params` and sweeps reach it. A goal that is
+    interaction, which reads the target as `ns.target`, the time as `ns.t`, and the entries of `constants` by name, or a
+    number, which the laws read as a constant of the interaction, so `set_params` and sweeps reach it. A goal that is
     a number applies to every component of a vector state. A state named with primes, such as `"x'"`, relaxes the
     derivative of the state, such as the speed of a car. A subclass derives the goal, the time, or the noise from its
-    own parameters by overriding `_get_goal`, `_get_time`, or `_get_noise`. It is the leak of a membrane, the speed
+    own constants by overriding `_get_goal`, `_get_time`, or `_get_noise`. It is the leak of a membrane, the speed
     adaptation of a driver, the partial adjustment of an investment, Newton cooling, or the collision term of a gas.
 
     Args:
@@ -55,8 +55,8 @@ class RelaxationInteraction(Interaction):
         noise:
             A function of the namespace that returns the amplitude of the noise, a number, or `None` for no noise.
 
-        params:
-            The model parameters by name that the functions read as `ns.<name>`, or `None`.
+        constants:
+            The model constants by name that the functions read as `ns.<name>`, or `None`.
 
     Raises:
         ValidationError:
@@ -72,9 +72,9 @@ class RelaxationInteraction(Interaction):
         goal: Setting = 0.0,
         time: Setting = 1.0,
         noise: Setting | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.state = state
         self.goal = goal
@@ -102,7 +102,7 @@ class RelaxationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -117,15 +117,15 @@ class RelaxationInteraction(Interaction):
         self.laws_ = laws
 
     def _evaluate(self, name: str, value: object, context: SimpleNamespace) -> object:
-        """Return the value of a function, or the parameter symbol `name` of a number."""
+        """Return the value of a function, or the constant symbol `name` of a number."""
         return value(context) if callable(value) else getattr(context, name)
 
     def _get_goal(self, context: SimpleNamespace) -> object:
-        """Return the goal, which a subclass derives from its parameters."""
+        """Return the goal, which a subclass derives from its constants."""
         return self._evaluate('goal', self.goal, context)
 
     def _get_time(self, context: SimpleNamespace) -> object:
-        """Return the relaxation time, which a subclass derives from its parameters."""
+        """Return the relaxation time, which a subclass derives from its constants."""
         return self._evaluate('time', self.time, context)
 
     def _get_noise(self, context: SimpleNamespace) -> object:

@@ -56,7 +56,7 @@ class ReliefPipelineElement(Element):
 class ReliefPipelineInteraction(Interaction):
     """Shipments, arrivals, and distribution of the food of a relief supply line.
 
-    The flows read the stocks of the element the role `target` binds and the parameters of the interaction.
+    The flows read the stocks of the element the role `target` binds and the constants of the interaction.
 
     Args:
         label:
@@ -120,7 +120,7 @@ class ReliefPipelineInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = SimpleNamespace(**vars(context), **vars(context.target))
@@ -176,7 +176,7 @@ class FoodReliefSystem(BaseSystem):
     shipping delay. Shipped food enters the pipeline and arrives at the warehouse through a third-order material delay.
     The warehouse distributes the need while its stock lasts. Food is conserved, so almost nothing reaches the people in
     the first days after the disaster, and the gap closes as the pipeline fills. The structure follows the relief food
-    example of Bala, Arshad and Noh (2017, Section 4.11), with illustrative parameters in tonnes and days.
+    example of Bala, Arshad and Noh (2017, Section 4.11), with illustrative constants in tonnes and days.
 
     The system has the food stocks `relief.in_transit` and `relief.warehouse` in tonnes, and the flows
     `relief.shipping`, `relief.arrivals`, and `relief.distribution` in tonnes per day, over days. The observables of the
@@ -288,7 +288,7 @@ class FoodReliefSystem(BaseSystem):
         self.stock_time = stock_time
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         flows = ReliefPipelineInteraction(
             'flows',
             target='relief',

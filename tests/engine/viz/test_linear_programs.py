@@ -121,7 +121,7 @@ def _toy_culture() -> System:
     culture = Interaction(
         'exchange',
         roles={'cell': 'fba/cell', 'biomass': 'culture/biomass', 'substrate': 'culture/glucose'},
-        params=UPTAKE,
+        constants=UPTAKE,
         laws=lambda s: _culture_laws(s, 0.05),
     )
     return System(
@@ -147,7 +147,7 @@ def _toy_colony(shape: tuple[int, int]) -> System:
     culture = Interaction(
         'exchange',
         roles={'cell': 'cells', 'biomass': 'biomass', 'substrate': 'glucose'},
-        params=UPTAKE,
+        constants=UPTAKE,
         laws=lambda s: _culture_laws(s, 0.1),
     )
     spread = Interaction(
@@ -187,8 +187,8 @@ def _logged(monkeypatch, visual, problem):
         del self, options
 
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
-    solved = problem.algebraic(0.0, problem.initial_state, problem.initial_parameters)
-    visual.apply(Frame(0, 0.0, solved, problem.initial_parameters, problem))
+    solved = problem.algebraic(0.0, problem.initial_state, problem.initial_constants)
+    visual.apply(Frame(0, 0.0, solved, problem.initial_constants, problem))
     return logged
 
 

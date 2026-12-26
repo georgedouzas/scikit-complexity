@@ -34,7 +34,7 @@ def _is_declared_companion(element: Element, state: str | None) -> bool:
 
 
 def _value_names(element: Element) -> list[str]:
-    """Return the names of the states and parameters an element holds.
+    """Return the names of the states and constants an element holds.
 
     They include the derivatives of higher order states.
     """
@@ -63,9 +63,9 @@ def _member_settings(element: Element) -> dict[str, object]:
 
 
 def _declares(element: Element) -> bool:
-    """Return whether an element declares its states and parameters."""
+    """Return whether an element declares its states and constants."""
     kinds = [fields['kind'] for fields in element.get_declarations().values()]
-    return isinstance(element, DeclaredElement) or any(kind in ('state', 'parameter') for kind in kinds)
+    return isinstance(element, DeclaredElement) or any(kind in ('state', 'constant') for kind in kinds)
 
 
 def _get_value_names(element: Element) -> set[str]:
@@ -97,16 +97,16 @@ def _get_members(element: Element, size: int, values: Mapping[str, object]) -> B
     return members
 
 
-def _get_member_parameters(interaction: BaseInteraction) -> set[str]:
-    """Return the names of the parameters per member of an interaction.
+def _get_member_constants(interaction: BaseInteraction) -> set[str]:
+    """Return the names of the constants per member of an interaction.
 
-    They are the parameters shaped by one role, such as `r` of `PerMember('target')`, which hold the one value of a
+    They are the constants shaped by one role, such as `r` of `PerMember('target')`, which hold the one value of a
     single element and one value per member of a group.
     """
     return {
         name
         for name, fields in interaction.get_declarations().items()
-        if fields['kind'] == 'parameter' and len(fields.get('shape') or ()) == 1
+        if fields['kind'] == 'constant' and len(fields.get('shape') or ()) == 1
     }
 
 
@@ -127,7 +127,7 @@ def _check_member_shapes(problem: BaseProblem, values: Mapping[str, npt.ArrayLik
 
     Raises:
         ValidationError:
-            The values of a state or a parameter do not have the shape `(size, *shape)` of its path.
+            The values of a state or a constant do not have the shape `(size, *shape)` of its path.
     """
     for path, value in values.items():
         layout = _find_layout(problem, path)
@@ -146,7 +146,7 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
     """Return a system whose single elements become elements of many members.
 
     Every element of the `System` takes `size` members, which start from the values of the element, except the dotted
-    paths given in `values`, which take one value per member. A path may also name a parameter per member of an
+    paths given in `values`, which take one value per member. A path may also name a constant per member of an
     interaction, such as `logistic.r` of a map, which then holds one value per member of the group its role binds.
 
     Args:
@@ -158,7 +158,7 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
 
         values:
             A mapping from dotted path of a value of an element, of its starting derivative such as `"ball.x'"`, or of
-            a parameter per member of an interaction, to its per-member values, one row per member.
+            a constant per member of an interaction, to its per-member values, one row per member.
 
     Returns:
         system:
@@ -180,14 +180,14 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
         )
         raise ValidationError(error_msg)
     names = {element.label: _get_value_names(element) for element in system.elements}
-    names.update({interaction.label: _get_member_parameters(interaction) for interaction in system.interactions})
+    names.update({interaction.label: _get_member_constants(interaction) for interaction in system.interactions})
     by_label: dict[str, dict[str, object]] = {label: {} for label in names}
     for path, value in (values or {}).items():
         label, _, name = path.partition('.')
         if label not in names or name.rstrip("'") not in names[label]:
             available = ', '.join(f'{item}.{field}' for item, fields in names.items() for field in sorted(fields))
             error_msg = (
-                f'{path} is not a value of an element or a parameter per member of an interaction of the system. '
+                f'{path} is not a value of an element or a constant per member of an interaction of the system. '
                 f'Available paths are: {available}.'
             )
             raise ValidationError(error_msg)

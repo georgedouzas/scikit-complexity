@@ -48,7 +48,7 @@ def _growth_problem():
     """Return the compiled problem of exponential growth."""
     system = System(
         elements=[Element('a', values={'x': 1.0})],
-        interactions=[Interaction('g', roles={'target': 'a'}, params={'r': 1.0}, laws=_exponential_growth_laws)],
+        interactions=[Interaction('g', roles={'target': 'a'}, constants={'r': 1.0}, laws=_exponential_growth_laws)],
     )
     return system.prepare()._problem
 
@@ -94,7 +94,7 @@ def _system(kind, backend):
     return System(
         elements=[Element('m', values={'price': 1.0})],
         interactions=[
-            Interaction('c', roles={'target': 'm'}, params={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
+            Interaction('c', roles={'target': 'm'}, constants={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
         ],
         backend=backend,
     )
@@ -118,7 +118,7 @@ def test_fixed_step_steppers_agree_on_both_backends(stepper, kind):
         problem = _system(kind, backend).prepare()._problem
         rng = np.random.default_rng(0)
         stepper.prepare(dataclasses.replace(problem, random_state=rng))
-        states.append(stepper.apply(Step(0.1, problem.initial_state, problem.initial_parameters, 3.4)).state_)
+        states.append(stepper.apply(Step(0.1, problem.initial_state, problem.initial_constants, 3.4)).state_)
         generators.append(rng.bit_generator.state)
     np.testing.assert_allclose(states[0], states[1], rtol=1e-12)
     assert generators[0] == generators[1]
@@ -148,7 +148,7 @@ def test_objective_solvers_read_the_objective_and_its_gradient(solver):
     prepared.prepare(system._problem)
     value, gradient = prepared._get_objective_function(system._problem)(
         np.array([0.0]),
-        system._problem.initial_parameters,
+        system._problem.initial_constants,
     )
     assert (value, gradient.tolist()) == (pytest.approx(4.0), [pytest.approx(-4.0)])
 
@@ -288,7 +288,7 @@ def test_renewal_stepper_reproduces_runs_with_one_seed():
 def test_renewal_stepper_counts_exponential_renewals():
     """Test that exponential waits of mean 1 give 1000 renewals by time 1000 within 2 standard errors over 100 runs."""
     problem = _renewal_system('c').prepare()._problem
-    step = Step(0.0, problem.initial_state, problem.initial_parameters, 1000.0)
+    step = Step(0.0, problem.initial_state, problem.initial_constants, 1000.0)
     counts = [
         float(
             problem.states.read(

@@ -6,7 +6,7 @@ twelve thousand cells, far below the carrying capacity of a billion.
 """
 
 # %%
-# The example builds `TCRGeneTherapySystem` with the parameters of the book of Padmanabhan, Meskin, and Al Moustafa
+# The example builds `TCRGeneTherapySystem` with the constants of the book of Padmanabhan, Meskin, and Al Moustafa
 # (2021) and a thousand effector and tumour cells, and runs for 1500 days. The observer saves every second frame with
 # the default blueprint, whose primary view is the time series of the two populations.
 
@@ -43,7 +43,7 @@ class TcrGeneTherapyElement(Element):
     `dA/dt = r2 A (1 - b A) - a E A / (A + g2)`, a predator-prey system of the immune attack.
 
     The element holds the states and has no laws of its own. The interactions of `TCRGeneTherapySystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -222,7 +222,7 @@ class TCRGeneTherapySystem(BaseSystem):
             Interaction(
                 'stimulation',
                 roles={'target': 'site'},
-                params={'alpha': self.alpha},
+                constants={'alpha': self.alpha},
                 laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.alpha * s.target.A)],
             ),
             ReactionInteraction(
@@ -242,7 +242,7 @@ class TCRGeneTherapySystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                params={'r2': self.r2, 'b': self.b},
+                constants={'r2': self.r2, 'b': self.b},
                 laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r2 * s.target.A * (1 - s.b * s.target.A))],
             ),
             MichaelisMentenInteraction(
@@ -323,7 +323,7 @@ def _run_optional_solver(system, until, dt, solver=None):
 
 
 def _tcr_rates(y):
-    """Return the rates of the gene therapy system with the book's parameters."""
+    """Return the rates of the gene therapy system with the book's constants."""
     E, A = y
     return [1 + 0.05 * A - 0.03 * E + 0.1245 * E / (E + 1e-3), 0.18 * A * (1 - 1e-9 * A) - E * A / (A + 1e5)]
 

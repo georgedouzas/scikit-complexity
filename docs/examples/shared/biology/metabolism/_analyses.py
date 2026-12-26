@@ -488,15 +488,15 @@ def _compiled_network(
     return problem
 
 
-def _parameter_values(
+def _constant_values(
     problem: Problem,
     network: FluxBalanceInteraction,
     cell: Element,
     bounds: Mapping[str, tuple[float, float]],
 ) -> Array:
-    """Return the parameters with the bounds of some reactions replaced."""
-    values = problem.initial_parameters.copy()
-    names = problem.parameters.names
+    """Return the constants with the bounds of some reactions replaced."""
+    values = problem.initial_constants.copy()
+    names = problem.constants.names
     for reaction, (lower, upper) in bounds.items():
         identifier = network._get_identifier(reaction)
         values[names.index(f'{cell.label}.lower_{identifier}')] = lower
@@ -552,7 +552,7 @@ def _solved(
         costs[0, column] = sense * float(weight)
     kernel = clone(kernel).set_params(program=replace(program, costs=costs, signs=(sense, *program.signs[1:])))
     kernel.prepare()
-    state = RunState(0.0, problem.initial_state, _parameter_values(problem, network, cell, bounds or {}))
+    state = RunState(0.0, problem.initial_state, _constant_values(problem, network, cell, bounds or {}))
     solved = kernel.apply(state).values_
     fluxes = np.asarray([solved[item[0]] for item in program.variables], dtype=float)
     return float(solved[program.objectives[0][0]]), fluxes

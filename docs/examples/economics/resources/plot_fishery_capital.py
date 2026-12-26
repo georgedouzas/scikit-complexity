@@ -195,7 +195,7 @@ class FisheryCapitalSystem(BaseSystem):
         ) * harvest(holder, yields)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         fishery = FisheryElement('fishery', resource=self.resource, capital=self.capital)
         yields, regenerations, prices = tuple(float(value) for value in self.yield_table), REGENERATION, PRICE_BY_YIELD
 
@@ -214,7 +214,7 @@ class FisheryCapitalSystem(BaseSystem):
         investment = Interaction(
             'investment',
             roles={'target': 'fishery'},
-            params={'cost': self.cost, 'growth_goal': self.growth_goal},
+            constants={'cost': self.cost, 'growth_goal': self.growth_goal},
             laws=lambda s: [
                 DynamicLaw(
                     target={s.target.capital: +1},
@@ -226,7 +226,7 @@ class FisheryCapitalSystem(BaseSystem):
         depreciation = Interaction(
             'depreciation',
             roles={'target': 'fishery'},
-            params={'lifetime': self.lifetime},
+            constants={'lifetime': self.lifetime},
             laws=lambda s: [
                 DynamicLaw(target={s.target.capital: -1}, rate=s.target.capital / s.lifetime, label='depreciation'),
             ],
@@ -276,7 +276,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must, the default fleet settles while a fleet that keeps high yields depletes the
-# stock, the capital moves only through its flows, and the cost and the lifetime are parameters of those flows.
+# stock, the capital moves only through its flows, and the cost and the lifetime are constants of those flows.
 
 check_system(FisheryCapitalSystem())
 

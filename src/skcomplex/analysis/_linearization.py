@@ -73,7 +73,7 @@ class LinearizationResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> linearization(system).A.tolist()
@@ -105,7 +105,7 @@ def linearization(
     """Return the linear state-space system of a system near an operating point.
 
     The system is `x' = A x + B u`, `y = C x + D u`. The matrices are the Jacobians of the rates and of the outputs,
-    derived symbolically and evaluated at the operating point. The controls are parameters or adaptive parameters,
+    derived symbolically and evaluated at the operating point. The controls are constants or adaptive constants,
     named by their dotted names, such as the force `'cart.force'` that no law of the plant changes, and the outputs are
     states or controls. The system is controllable when the rank of `[B, AB, ..., A^(n-1) B]` equals the number of
     states, and observable when the rank of `[C; CA; ...; C A^(n-1)]` does. With weights of the states and the
@@ -120,8 +120,8 @@ def linearization(
             The system, its compiled problem, or a trajectory of it.
 
         controls:
-            The dotted names of the parameters or adaptive parameters that are inputs, or `None` for the bounded
-            adaptive parameters.
+            The dotted names of the constants or adaptive constants that are inputs, or `None` for the bounded
+            adaptive constants.
 
         outputs:
             The dotted names of the states and controls that are outputs, or `None` for every state.
@@ -158,7 +158,7 @@ def linearization(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> result = linearization(system, controls=['spring.k'])
@@ -176,13 +176,13 @@ def linearization(
     if problem.form != FormKind.ODE:
         error_msg = f'linearization takes systems under continuous time, but the system is a {problem.form}.'
         raise ValidationError(error_msg)
-    adaptive = problem.adaptive_parameters
+    adaptive = problem.adaptive_constants
     dynamics = _Dynamics._get_dynamics_of(problem)
     display = Layout.get_display_name
-    internal = {display(name): name for name in [*dynamics.names, *adaptive, *problem.parameters.names]}
+    internal = {display(name): name for name in [*dynamics.names, *adaptive, *problem.constants.names]}
     chosen = [name for name, item in adaptive.items() if item.bounds is not None] if controls is None else controls
-    known = [display(name) for name in [*adaptive, *problem.parameters.names]]
-    inputs = [internal[name] for name in _checked_names(chosen, known, 'parameters or adaptive parameters')]
+    known = [display(name) for name in [*adaptive, *problem.constants.names]]
+    inputs = [internal[name] for name in _checked_names(chosen, known, 'constants or adaptive constants')]
     states = [name for name in dynamics.names if name not in inputs]
     named = [display(name) for name in [*states, *inputs]]
     wanted = [display(name) for name in states] if outputs is None else outputs
@@ -192,7 +192,7 @@ def linearization(
     by_name = dict(zip(dynamics.names, dynamics.symbols, strict=True))
     by_name.update({name: problem.symbols[name] for name in inputs if name not in by_name})
     rates = dict(zip(dynamics.names, dynamics.rates, strict=True))
-    point = dict(dynamics.parameters)
+    point = dict(dynamics.constants)
     point.update({by_name[name]: float(value) for name, value in values.items() if name in by_name})
     point[dynamics.time] = 0.0
     state_matrix = _evaluated([[rates[row].diff(by_name[column]) for column in states] for row in states], point)

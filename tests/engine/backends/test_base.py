@@ -325,7 +325,7 @@ def test_backends_agree_on_gas_with_pair_interactions(numba_backend, boundary):
         _problem(system, NumpyBackend()),
         _problem(system, numba_backend),
     )
-    x, p = reference.initial_state, reference.initial_parameters
+    x, p = reference.initial_state, reference.initial_constants
     for name in ('drift', 'boundary'):
         expected, result = getattr(reference, name)(0.0, x, p), getattr(compiled, name)(0.0, x, p)
         assert np.allclose(result, expected, rtol=1e-12, atol=1e-12)
@@ -347,7 +347,7 @@ def test_backends_agree_on_two_groups(numba_backend):
         _problem(system, NumpyBackend()),
         _problem(system, numba_backend),
     )
-    x, p = reference.initial_state, reference.initial_parameters
+    x, p = reference.initial_state, reference.initial_constants
     assert np.allclose(compiled.drift(0.0, x, p), reference.drift(0.0, x, p), rtol=1e-12, atol=1e-12)
 
 
@@ -359,7 +359,7 @@ def test_backends_agree_on_discrete_update(numba_backend):
         _problem(system, NumpyBackend()),
         _problem(system, numba_backend),
     )
-    x, p = reference.initial_state, reference.initial_parameters
+    x, p = reference.initial_state, reference.initial_constants
     assert np.allclose(compiled.update(0.0, x, p), reference.update(0.0, x, p), rtol=1e-12)
 
 
@@ -374,7 +374,7 @@ def test_numba_pair_forces_conserve_momentum(numba_backend):
     )
     problem = _problem(system, numba_backend)
     accelerations = problem.states.read(
-        problem.drift(0.0, problem.initial_state, problem.initial_parameters),
+        problem.drift(0.0, problem.initial_state, problem.initial_constants),
         "gas.x'",
     )
     assert np.allclose(accelerations.sum(axis=0), 0.0, atol=1e-9)
@@ -388,7 +388,7 @@ def test_compiled_call_runs_inside_kernels(numba_backend):
         _problem(system, NumpyBackend()),
         _problem(system, numba_backend),
     )
-    x, p = reference.initial_state, reference.initial_parameters
+    x, p = reference.initial_state, reference.initial_constants
     assert np.allclose(compiled.drift(0.0, x, p), reference.drift(0.0, x, p), rtol=1e-12)
     assert compiled.accelerated is not None
 
@@ -428,7 +428,7 @@ def test_python_callable_runs_on_python_path(numba_backend):
     system = _herds(PythonGrowthInteraction('growth', target='herds'))
     compiled = _problem(system, numba_backend)
     expected = np.linspace(1.0, 50.0, 5) * (1 - np.linspace(1.0, 50.0, 5) / 100)
-    assert np.allclose(compiled.drift(0.0, compiled.initial_state, compiled.initial_parameters), expected)
+    assert np.allclose(compiled.drift(0.0, compiled.initial_state, compiled.initial_constants), expected)
     assert compiled.accelerated is None
 
 
@@ -470,7 +470,7 @@ def test_rk4_matches_exponential(backend, numba_backend):
     problem = _problem(system, numba_backend if backend == 'numba' else NumpyBackend())
     stepper = RungeKuttaSolver(dt=0.001)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
-    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0)).state_
+    state = stepper.apply(Step(0.0, problem.initial_state, problem.initial_constants, 1.0)).state_
     assert np.allclose(state, np.e, rtol=1e-10)
 
 

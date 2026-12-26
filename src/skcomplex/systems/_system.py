@@ -50,7 +50,7 @@ class System(BaseSystem):
         states_:
             The names of the values the laws change, with the derivatives and past values they need.
 
-        parameters_:
+        constants_:
             The names of the values no law changes.
 
         equations_:
@@ -66,14 +66,14 @@ class System(BaseSystem):
             The backend that evaluates the compiled functions.
 
     See Also:
-        BaseSystem: The base of system classes, which build a system from the parameters of their model.
+        BaseSystem: The base of system classes, which build a system from the constants of their model.
 
     Examples:
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> system = System(systems=[meadow]).set_params(meadow__growth__r=1.5)
@@ -309,16 +309,16 @@ class System(BaseSystem):
     def _set_learned(self, problem: BaseProblem) -> None:
         """Set the names, the readable equations, and the form of a compiled problem."""
         state_entries = list(problem.states.entries)
-        parameter_entries = list(problem.parameters.entries)
+        constant_entries = list(problem.constants.entries)
         display = Layout.get_display_name
         agents = [display(f'{group.path}.{name}') for group in problem.agents for name in group.states]
         names = [display(name) for entry in state_entries for name in entry.generic_names]
         self.states_ = tuple(dict.fromkeys([*names, *agents]))
-        self.parameters_ = tuple(display(name) for entry in parameter_entries for name in entry.generic_names)
+        self.constants_ = tuple(display(name) for entry in constant_entries for name in entry.generic_names)
         symbols: Mapping[str, object] = problem.symbols
         readable = {
             str(item): display(name)
-            for entry in [*state_entries, *parameter_entries]
+            for entry in [*state_entries, *constant_entries]
             if entry.name in symbols
             for item, name in zip(
                 Problem.get_real_components_of(symbols[entry.name]),
@@ -372,23 +372,23 @@ class System(BaseSystem):
         self._prepared_from = self._get_snapshot()
 
     def get_params(self, deep: bool = True) -> dict[str, object]:
-        """Return the parameters of the system and of its components by nested names.
+        """Return the params of the system and of its components by nested names.
 
         Args:
             deep:
-                Whether to add the parameters of the space, the solver, the backend, and every component, each under
-                `<name>__<parameter>`.
+                Whether to add the params of the space, the solver, the backend, and every component, each under
+                `<name>__<param>`.
 
         Returns:
             params:
-                The parameters by name.
+                The params by name.
 
         Examples:
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> System(systems=[meadow]).get_params()['meadow__population__x']
@@ -406,11 +406,11 @@ class System(BaseSystem):
         return params
 
     def set_params(self, **params: object) -> System:
-        """Set parameters of the system and of its components by nested names.
+        """Set params of the system and of its components by nested names.
 
         Args:
             **params:
-                The new values, by the name of a parameter of the system, or by `<name>__<parameter>` for a setting
+                The new values, by the name of a param of the system, or by `<name>__<param>` for a setting
                 or a component.
 
         Returns:
@@ -419,14 +419,14 @@ class System(BaseSystem):
 
         Raises:
             ValidationError:
-                A name matches no parameter, no setting, and no component, named in the message.
+                A name matches no param, no setting, and no component, named in the message.
 
         Examples:
             >>> from skcomplex.components.elements import Element
             >>> from skcomplex.components.interactions import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> system = System(systems=[meadow]).set_params(meadow__growth__K=50.0)
@@ -441,7 +441,7 @@ class System(BaseSystem):
                 nested.setdefault(head, {})[rest] = value
                 continue
             if key not in own:
-                error_msg = f'The system {self.label!r} has no parameter {key!r}. Its parameters are {", ".join(own)}.'
+                error_msg = f'The system {self.label!r} has no param {key!r}. Its params are {", ".join(own)}.'
                 raise ValidationError(error_msg)
             setattr(self, key, value)
         for head, values in nested.items():
@@ -451,8 +451,8 @@ class System(BaseSystem):
                 first = name.partition('__')[0]
                 if first not in accepted and name not in accepted:
                     error_msg = (
-                        f'The component {head!r} of the system {self.label!r} has no parameter {first!r}. '
-                        f'Its parameters are {", ".join(target.get_params(deep=False))}.'
+                        f'The component {head!r} of the system {self.label!r} has no param {first!r}. '
+                        f'Its params are {", ".join(target.get_params(deep=False))}.'
                     )
                     raise ValidationError(error_msg)
             target.set_params(**values)

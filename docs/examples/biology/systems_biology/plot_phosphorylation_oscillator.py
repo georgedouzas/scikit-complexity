@@ -42,7 +42,7 @@ class PhosphorylationLoopElement(Element):
     - `dC/dt = kp3 B (C_T - C) / (K3 + C_T - C) - kd3 C / (K3 + C)`.
 
     The element holds the states and has no laws of its own. The interactions of `PhosphorylationOscillatorSystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -78,7 +78,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
     The loop oscillates.
 
     C converts A, A converts B, and B converts C, each reaction with Michaelis-Menten kinetics and each total conserved,
-    so the loop is a negative feedback of three steps. The book prints the equations and no parameter values. The
+    so the loop is a negative feedback of three steps. The book prints the equations and no constant values. The
     defaults are a choice: totals of 1, Michaelis constants `K` far below the totals, which make every cycle an
     ultrasensitive switch, and rates that put every switch at half the total of its enzyme. The proteins then switch on
     and off in turn on a limit cycle of period about 4.2. With large `K` the switches become graded and the loop settles
@@ -237,7 +237,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 target='loop',
                 products={'A': 1},
                 substrate=lambda s: s.A_T - s.target.A,
-                params={'A_T': self.A_T},
+                constants={'A_T': self.A_T},
                 vmax=self.kp1,
                 km=self.K,
             ),
@@ -255,7 +255,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 target='loop',
                 products={'B': 1},
                 substrate=lambda s: s.B_T - s.target.B,
-                params={'B_T': self.B_T},
+                constants={'B_T': self.B_T},
                 vmax=self.kp2,
                 km=lambda s: s.a_restoration.km,
                 modifiers={'A': 1},
@@ -273,7 +273,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 target='loop',
                 products={'C': 1},
                 substrate=lambda s: s.C_T - s.target.C,
-                params={'C_T': self.C_T},
+                constants={'C_T': self.C_T},
                 vmax=self.kp3,
                 km=lambda s: s.a_restoration.km,
                 modifiers={'B': 1},

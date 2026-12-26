@@ -153,7 +153,7 @@ class JumpTerm(BaseTerm):
             if not self._is_function(increment) and not SR(increment).is_numeric():
                 error_msg = (
                     f'The jump of {state} has the increment {increment}, which holds a symbol. Give the increment as a '
-                    'number or as a function `f(t, values)` of time and the values of the states and parameters.'
+                    'number or as a function `f(t, values)` of time and the values of the states and constants.'
                 )
                 raise ValidationError(error_msg)
 

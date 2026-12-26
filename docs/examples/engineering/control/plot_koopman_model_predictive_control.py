@@ -538,7 +538,7 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         ).prepare()
 
     def _build_system(self) -> System:
-        """Return the controller and the plant built from the model parameters.
+        """Return the controller and the plant built from the model constants.
 
         Returns:
             system:

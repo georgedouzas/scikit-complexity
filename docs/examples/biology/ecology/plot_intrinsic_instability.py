@@ -2,11 +2,11 @@
 # Intrinsic instability
 
 The resident population fluctuates about 1 until a rare mutation seeds an invader. The invader grows exponentially and
-drives the resident population to collapse, although no parameter of the system changes.
+drives the resident population to collapse, although no constant of the system changes.
 """
 
 # %%
-# The populations start at `(1.1, 0)` with the parameters of Jensen's Figure 13.2, `eta = 0.1`,
+# The populations start at `(1.1, 0)` with the constants of Jensen's Figure 13.2, `eta = 0.1`,
 # `alpha = beta = nu = 0.01`, and a mutation probability of 0.001 per step, and evolve for 2000 steps. The blueprint
 # shows the resident population above the invader.
 
@@ -108,7 +108,7 @@ class ResidentMapInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the populations, the time `t`, and the parameters.
+                The namespace of the populations, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -166,7 +166,7 @@ class InvaderMapInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the populations, the time `t`, and the parameters.
+                The namespace of the populations, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -187,7 +187,7 @@ class IntrinsicInstabilitySystem(BaseSystem):
 
     The resident population fluctuates about its level `X = 1` until a rare mutation seeds the invader. The invader then
     grows by the factor `1 + beta` per step and suppresses the resident, so the trajectory leaves the fixed point `(X,
-    0)` along its unstable direction, with eigenvalue `beta`, and the resident declines although no parameter has
+    0)` along its unstable direction, with eigenvalue `beta`, and the resident declines although no constant has
     changed. The system has the populations `populations.x` and `populations.y`.
 
     Args:

@@ -73,7 +73,7 @@ class PolicyResistanceSystem(BaseSystem):
     stock settles at the mean of the goals weighted by the strengths, which none of the actors wants, while the efforts
     of the actors above and below it grow without bound. When one actor lets up, its strength set to zero, the others
     drag the stock toward their own goals. The book gives the structure only, as a narrative, so the corrective rules
-    and the parameters are a documented choice.
+    and the constants are a documented choice.
 
     The system has the stock `standoff.stock` and the efforts `standoff.effort_a`, `standoff.effort_b`, and
     `standoff.effort_c`, and the flows `standoff.push`, `standoff.intensify_a`, `standoff.intensify_b`, and
@@ -237,12 +237,12 @@ class PolicyResistanceSystem(BaseSystem):
         return PolicyResistanceSystem._pull(s.target.stock, s.goal_c, s.strength_c) / s.intensification_time
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         standoff = StandoffElement('standoff', stock=self.stock)
         actions = Interaction(
             'actions',
             roles={'target': 'standoff'},
-            params={
+            constants={
                 'intensification_time': self.intensification_time,
                 'goal_a': self.goals[0],
                 'goal_b': self.goals[1],
@@ -294,7 +294,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the stock settles at the weighted mean of the goals while
-# the efforts escalate, the goals and times are parameters of the actions, and a negative strength is rejected.
+# the efforts escalate, the goals and times are constants of the actions, and a negative strength is rejected.
 
 
 def _horizon(until, dt=None):

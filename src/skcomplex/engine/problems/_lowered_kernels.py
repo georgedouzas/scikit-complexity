@@ -105,8 +105,8 @@ class LoweredKernels:
             The reductions the kernels read, evaluated before them at every evaluation, or `None`.
 
         draws:
-            The random values a stochastic map draws at every step into the parameter vector extended after its
-            parameters, or `None` for a deterministic problem.
+            The random values a stochastic map draws at every step into the constant vector extended after its
+            constants, or `None` for a deterministic problem.
 
         stream:
             The random stream the functions of the laws receive, or `None`.

@@ -32,7 +32,7 @@ from skcomplex.types import Array, Observable
 class NamerView(AgentViewProtocol, Protocol):
     """View of an agent of the naming game.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     words: Array
@@ -205,7 +205,7 @@ class NamingGameSystem(BaseSystem):
         self.n_agents = n_agents
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         namers = NamerElement('namers', words=np.zeros((self.n_agents, self.n_agents)), n_members=self.n_agents)
         return System(
             self.label,

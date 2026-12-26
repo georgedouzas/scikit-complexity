@@ -85,7 +85,7 @@ class VoteInteraction(Interaction):
         """Return the option a member draws, as a symbolic expression of the namespace."""
         if self.rule != 'logit':
             raise self._get_variant_error(self.rule, 'rule', '_draw_symbolic')
-        intensity = self._get_parameter_symbol('intensity', namespace)
+        intensity = self._get_constant_symbol('intensity', namespace)
         weights = [exp(intensity * SR(self._get_utility(namespace, option))) for option in self.options]
         index = draw(f'{self.state}_option', 'categorical', weights=weights)
         return sum((where(index == position, option, 0) for position, option in enumerate(self.options)), SR(0))
@@ -99,10 +99,10 @@ class VoteInteraction(Interaction):
 
     def _get_vote(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> float | None:
         """Return the option an agent draws if it revises in this step, or `None` for it to keep its own."""
-        activity = self._get_parameter_value('activity', system)
+        activity = self._get_constant_value('activity', system)
         if activity < 1 and system.random_state.random() >= activity:
             return None
-        return self._draw_agent(agent, system, self._get_parameter_value('intensity', system))
+        return self._draw_agent(agent, system, self._get_constant_value('intensity', system))
 
     def _set_vote(self, agent: AgentViewProtocol, option: float | None) -> None:
         """Set the state of an agent to the option it draws, if any."""
@@ -121,7 +121,7 @@ class VoteInteraction(Interaction):
             return
         state = getattr(self._get_member(context, 'target'), self.state)
         revised = where(
-            draw(f'{self.state}_activity', 'uniform') < self._get_parameter_symbol('activity', context),
+            draw(f'{self.state}_activity', 'uniform') < self._get_constant_symbol('activity', context),
             self._draw_symbolic(context),
             state,
         )

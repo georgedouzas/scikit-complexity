@@ -1,9 +1,9 @@
 # Defining elements
 
 This page writes the element and interaction classes of a system of your own. An element class is a plain Python
-class whose arguments are its values. An interaction class names its [roles](../glossary.md#role) and parameters as
+class whose arguments are its values. An interaction class names its [roles](../glossary.md#role) and constants as
 arguments of its `__init__`, and its `_prepare` sets its [laws](../glossary.md#law) in `laws_`. A value that some law
-changes is a state, a value that no law changes is a parameter, and a role is a slot of an interaction that names the
+changes is a state, a value that no law changes is a constant, and a role is a slot of an interaction that names the
 element it acts on.
 
 Here a deer population is a subclass of [`Element`](../core_components/elements.md#element) with one nonnegative value
@@ -63,7 +63,7 @@ scikit-learn estimator. The classes follow these rules.
 - `get_params`, `set_params`, `clone`, and `repr` follow the scikit-learn estimator contract, so every component clones
   with its values.
 
-Inside `_prepare`, `s` is the namespace of symbols. `s.rate` is the symbol of the parameter, `s.target.n` is the
+Inside `_prepare`, `s` is the namespace of symbols. `s.rate` is the symbol of the constant, `s.target.n` is the
 symbol of the value of the element bound to the role `target`, and `s.t` is the time. A value is a function of time,
 so `n.diff(s.t)` is its derivative. Preparing a system with a value outside its allowed values raises an error that
 names it.
@@ -76,16 +76,16 @@ try:
     System(elements=[deer], interactions=[Birth('birth', target='deer', rate=-1.0)]).prepare()
 except ValidationError as error:
     message = str(error)
-herd.states_, herd.parameters_, message
+herd.states_, herd.constants_, message
 ```
 
-The count `deer.n` is the state, since the births change it, and the rate `birth.rate` is a parameter. A negative rate
-raises "birth.rate = -1.0 is not in its domain [0, +oo)." Parameters stay symbols, so drive data of `simulate` can
+The count `deer.n` is the state, since the births change it, and the rate `birth.rate` is a constant. A negative rate
+raises "birth.rate = -1.0 is not in its domain [0, +oo)." Constants stay symbols, so drive data of `simulate` can
 change them during a run without compiling again.
 
 ## Constructor settings
 
-This section adds a setting to a class, an argument that is neither a value, a parameter of a law, nor a role, such as a
+This section adds a setting to a class, an argument that is neither a value, a constant of a law, nor a role, such as a
 switch between two sets of laws, a radius, or a layer. Here a switch turns the births into random events, the jumps of a
 [`DynamicLaw`](../core_components/laws.md#dynamiclaw).
 
@@ -173,7 +173,7 @@ decay.equations_
 
 The equations read `'-decay.a*decay_rate.k'` for `decay.a` and `'-decay.b*decay_rate.k'` for `decay.b`. A law takes
 the values it changes and the expressions it reads as arguments, and an optional `label` by keyword. It has no
-parameters of its own and no methods to call, since it is the mathematics an interaction states.
+constants of its own and no methods to call, since it is the mathematics an interaction states.
 
 Each kind of law implies a kind of time. The rates of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) flow in
 continuous time, its updates step in discrete time, and the objectives and constraints of a
@@ -188,7 +188,7 @@ of value stay outside it.
 
 - A value that only names an expression is a Python expression in the laws, such as `leverage = s.debt / s.equity`. A
   function of the namespace shares it between laws.
-- What a run records or checks is a parameter of the system that runs. `System(observables=[...])` records named
+- What a run records or checks is a param of the system that runs. `System(observables=[...])` records named
   values, and `System(invariants={name: tolerance})` checks that the observables it names stay constant.
 
 A law can also be a Python function of time and the current values, which covers rules that have no closed form. The
@@ -288,7 +288,7 @@ takes.
 `Call(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Three options change that.
 
 - `relative=True` calls `f(t, values)` with the names of the interaction of the law, such as `rate` for its own
-  parameter and `target.level` for a value of the element bound to the role `target`. One interaction class then works
+  constant and `target.level` for a value of the element bound to the role `target`. One interaction class then works
   under any label and inside any system, as the tanks `a` and `plant/b` above show.
 - `random=True` passes the random stream of the run as the keyword `random_state`, so one seed repeats the run.
 - `vectorized=True` calls the function once per evaluation with one array per argument, instead of once per member.
@@ -577,10 +577,10 @@ class Gravity(Interaction):
 
 bob = Element('bob', values={'theta': 0.5, "theta'": 0.5, 'm': 1.0})
 pendulum = System(elements=[bob], interactions=[Gravity('gravity', target='bob')]).prepare()
-pendulum.states_, pendulum.parameters_
+pendulum.states_, pendulum.constants_
 ```
 
-The states are `bob.theta` and its angular velocity `bob.theta'`, and the parameters are `bob.m`, `gravity.g`, and
+The states are `bob.theta` and its angular velocity `bob.theta'`, and the constants are `bob.m`, `gravity.g`, and
 `gravity.l`. The pendulum starts with the angular velocity 0.5. Laws give the highest time derivative of a value, and
 the compiler reads the order of every state from them and reduces the equation to first order for the solvers.
 

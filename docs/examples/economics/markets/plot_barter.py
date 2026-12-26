@@ -251,7 +251,7 @@ class BarterSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         if self.n_barterers == EDGEWORTH_BARTERERS:
             holdings: dict[str, list[float] | npt.NDArray[np.float64]] = {

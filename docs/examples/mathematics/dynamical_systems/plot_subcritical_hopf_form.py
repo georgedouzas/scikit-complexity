@@ -1,7 +1,7 @@
 """
 # Subcritical Hopf form
 
-The parameter `alpha` returns to -0.1 three times, and the system answers with large oscillations, with none, and with
+The constant `alpha` returns to -0.1 three times, and the system answers with large oscillations, with none, and with
 large oscillations again. At this value the focus and the limit cycle are both stable, and the system stays on the
 attractor it had before, a hysteresis loop.
 """
@@ -105,7 +105,7 @@ class SubcriticalHopfFormSystem(BaseSystem):
     of radius `r² = (1 + √(1 + 4 alpha gamma)) / (2 gamma)` exists for `alpha > -1 / (4 gamma)`, and an unstable cycle
     separates the two attractors while `alpha < 0`. A slow sweep of `alpha` up and down therefore jumps to the cycle at
     `alpha = 0` and falls back to the focus at `alpha = -1 / (4 gamma)`, a hysteresis loop. The system has the states
-    `form.x` and `form.y`, and the parameters of the interaction `subcritical_hopf_form`.
+    `form.x` and `form.y`, and the constants of the interaction `subcritical_hopf_form`.
 
     Args:
         x:

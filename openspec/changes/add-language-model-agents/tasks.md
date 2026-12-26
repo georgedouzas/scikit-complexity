@@ -40,7 +40,7 @@
 - [ ] 4.1 Add `LlmNamingGameSystem` in `docs/examples/social/language/plot_llm_naming_game.py` with both players,
   committed agents, and the consensus observables, and verify the consensus, committed-minority, and prompt scenarios in
   the Checks cell of `docs/examples/social/language/plot_llm_naming_game.py`
-- [ ] 4.2 Once `add-learning-foundation` is applied, give every probe the state, parameter, and observable that the
+- [ ] 4.2 Once `add-learning-foundation` is applied, give every probe the state, constant, and observable that the
   keywords `observation`, `actions`, and `reward` of `PolicyInteraction` read, and add the learned player of the naming
   game, and verify the learned-players-reach-consensus scenario, marked slow
 - [ ] 4.3 Add `LlmNetworkGrowthSystem` in `docs/examples/mathematics/networks/plot_llm_network_growth.py`, and

@@ -81,10 +81,10 @@ def exchange_table(classes: int, cooperation: object, competition: object) -> np
             The number of wealth classes.
 
         cooperation:
-            The probability of the move that narrows the gap between the two classes, a number or a parameter.
+            The probability of the move that narrows the gap between the two classes, a number or a constant.
 
         competition:
-            The probability of the move that widens it, a number or a parameter.
+            The probability of the move that widens it, a number or a constant.
 
     Returns:
         table:
@@ -155,7 +155,7 @@ class WealthExchangeInteraction(EncounterInteraction):
     def _get_kernel(self, s: SimpleNamespace) -> npt.NDArray[np.object_]:
         """Return the transition table of the encounters.
 
-        It uses the cooperation and competition parameters.
+        It uses the cooperation and competition constants.
         """
         return exchange_table(int(self.classes), s.cooperation, s.competition)
 
@@ -445,7 +445,7 @@ class KineticWealthWelfareSystem(BaseSystem):
         self.tax = tax
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         initial = np.exp(-((wealth_classes(self.n_classes) - 0.5) ** 2) / 0.05)
         components = [
             WealthDensityElement(

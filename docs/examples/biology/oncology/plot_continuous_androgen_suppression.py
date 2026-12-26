@@ -41,7 +41,7 @@ class AndrogenSuppressionElement(Element):
     `du/dt = -du (U - U0) - U0 du a`, which the drug efficacy `a` lowers to `U0 (1 - a)`.
 
     The element holds the states and has no laws of its own. The interactions of `ContinuousAndrogenSuppressionSystem`
-    hold the parameters.
+    hold the constants.
 
     Args:
         label:
@@ -233,7 +233,7 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
             Interaction(
                 'dependent_growth',
                 roles={'target': 'tumour'},
-                params={'r1': self.r1, 'b': self.b, 'c1': self.c1},
+                constants={'r1': self.r1, 'b': self.b, 'c1': self.c1},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.AD,
@@ -245,7 +245,7 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 'deprivation_death',
                 target='tumour',
                 reactants={'AD': 1},
-                params={'d1': self.d1},
+                constants={'d1': self.d1},
                 propensity=lambda s: s.d1 * (1 - s.target.U / s.androgen_production.U0) * s.target.AD,
             ),
             ReactionInteraction(
@@ -253,13 +253,13 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 target='tumour',
                 reactants={'AD': 1},
                 products={'AI': 1},
-                params={'m1': self.m1},
+                constants={'m1': self.m1},
                 propensity=lambda s: s.m1 * (1 - s.target.U / s.androgen_production.U0) * s.target.AD,
             ),
             Interaction(
                 'independent_growth',
                 roles={'target': 'tumour'},
-                params={'r2': self.r2, 'c2': self.c2},
+                constants={'r2': self.r2, 'c2': self.c2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.AI,
@@ -270,13 +270,13 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
             Interaction(
                 'androgen_production',
                 roles={'target': 'tumour'},
-                params={'du': self.du, 'U0': self.U0},
+                constants={'du': self.du, 'U0': self.U0},
                 laws=lambda s: [DynamicLaw(target=s.target.U, rate=-s.du * (s.target.U - s.U0))],
             ),
             Interaction(
                 'suppression',
                 roles={'target': 'tumour'},
-                params={'a': self.a},
+                constants={'a': self.a},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.U, rate=-s.androgen_production.U0 * s.androgen_production.du * s.a),
                 ],

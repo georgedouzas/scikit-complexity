@@ -66,7 +66,7 @@ class RiceMillingSystem(BaseSystem):
     and paddy accumulates, and in the lean season the capacity idles. Grain is conserved, every change of the paddy,
     rice, husk, and bran stocks is a flow, and over a year the milled paddy and the rice sales match the mean harvest
     and its outturn. The structure follows the rice milling case of Bala, Arshad and Noh (2017), with illustrative
-    parameters in tonnes and months, since the case data are specific to their study.
+    constants in tonnes and months, since the case data are specific to their study.
 
     The system has the grain stocks `mill.paddy`, `mill.rice`, `mill.husk`, and `mill.bran` in tonnes, the capacity
     `mill.capacity`, and the flows `mill.paddy_purchases`, `mill.milled_rice`, `mill.husk_output`,
@@ -181,7 +181,7 @@ class RiceMillingSystem(BaseSystem):
         self.expansion_time = expansion_time
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         mill = RiceMillElement(
             'mill',
             paddy=self.harvest,

@@ -26,7 +26,7 @@ def express(namespace: SimpleNamespace, expression: Observable | str) -> Express
 
     Args:
         namespace:
-            The namespace of the symbols of the states and parameters of the system, where `s.<element>.<state>` is
+            The namespace of the symbols of the states and constants of the system, where `s.<element>.<state>` is
             the symbol of a state.
 
         expression:
@@ -50,7 +50,7 @@ def express(namespace: SimpleNamespace, expression: Observable | str) -> Express
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, params={'beta': 0.001}, laws=lambda s: [
+        >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, constants={'beta': 0.001}, laws=lambda s: [
         ...     DynamicLaw(target=s.S.x, rate=-s.beta * s.S.x * s.I.x), DynamicLaw(target=s.I.x,
         ...     rate=s.beta * s.S.x * s.I.x)])
         >>> elements = [Element('S', values={'x': 990.0}), Element('I', values={'x': 10.0})]

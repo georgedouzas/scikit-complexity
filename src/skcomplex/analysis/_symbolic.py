@@ -292,7 +292,7 @@ class SymbolicResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 0.1}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> result = symbolic(system, kind='solve', kind_params={'use_initial_state': True})
@@ -336,11 +336,11 @@ def symbolic(
             is solved with `desolve`, one of higher order with `desolve_laplace`, and several with `desolve_system`
             after reduction to first order, which solves linear systems with constant coefficients. A result that
             still holds unevaluated transforms, integrals, or the unknown functions is not a solution and raises the
-            error. Parameters give Maxima their sign from their domain, or from their value when their domain is real.
+            error. Constants give Maxima their sign from their domain, or from their value when their domain is real.
             One linear fractional relaxation `D^alpha x = c x` has the solution `x(0) E_alpha(c t^alpha)`, written with
             the symbolic function `mittag_leffler(alpha, beta, z)`. `'hamiltonian'` gives the Hamiltonian of an
             operator system, the sum of the operators of its generator laws, whose subsystems are the symbols of the
-            states of the elements, named `<state>_<path>`, and whose parameters are named `<parameter>_<path>`.
+            states of the elements, named `<state>_<path>`, and whose constants are named `<constant>_<path>`.
             `'conservation'` gives the net inflow from the environment of every quantity of a system with a transfer
             network, after checking that its internal flows cancel, so the total changes only through the boundary.
 
@@ -357,7 +357,7 @@ def symbolic(
     Raises:
         AnalysisError:
             The system has no form of the kind, such as a system that compiles to a form without equations, Maxima
-            cannot solve its equations, or needs the sign of a parameter.
+            cannot solve its equations, or needs the sign of a constant.
 
         ConservationError:
             The internal flows of a quantity do not cancel.
@@ -372,7 +372,7 @@ def symbolic(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 0.1}, laws=lambda s: [
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 0.1}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> symbolic(system).equations['population.x']
@@ -594,30 +594,30 @@ def _is_closed(expression: Expression, functions: list[Expression], time: Expres
     return True
 
 
-def _parameter_values(problem: Problem) -> dict[Expression, float]:
-    """Return the current value of every parameter component by symbol.
+def _constant_values(problem: Problem) -> dict[Expression, float]:
+    """Return the current value of every constant component by symbol.
 
-    The parameters are those of single elements and interactions.
+    The constants are those of single elements and interactions.
     """
     values = {}
-    for entry in problem.parameters.entries:
+    for entry in problem.constants.entries:
         if entry.members is not None or entry.name not in problem.symbols:
             continue
         for column, item in enumerate(components_of(problem.symbols[entry.name])):
-            values[item] = float(problem.initial_parameters[entry.start + column])
+            values[item] = float(problem.initial_constants[entry.start + column])
     return values
 
 
 def _sign_error(error: Exception) -> AnalysisError:
     """Return the error of a sign question that Maxima asks.
 
-    The error names the parameters it involves.
+    The error names the constants it involves.
     """
     match = re.search(r'Is (.+?) (positive|negative|zero)', str(error))
     expression = match.group(1) if match else 'an expression'
     names = sorted(set(re.findall(r'[A-Za-z_][A-Za-z0-9_]*', expression))) if match else []
     error_msg = (
-        f'Maxima needs the sign of {expression} to solve the equations, which the parameters '
+        f'Maxima needs the sign of {expression} to solve the equations, which the constants '
         f'{", ".join(names) or "involved"} do not give. Solve the equations numerically instead.'
     )
     return AnalysisError(error_msg)
@@ -676,8 +676,8 @@ def _solve(problem: Problem, *, use_initial_state: bool) -> dict[str, Expression
     initial = problem.initial_state
     try:
         _declare_domains(
-            [*problem.state_symbols, *problem.parameter_symbols, problem.time],
-            _parameter_values(problem),
+            [*problem.state_symbols, *problem.constant_symbols, problem.time],
+            _constant_values(problem),
         )
         if len(unknowns) == 1:
             unknown = unknowns[0]

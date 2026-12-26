@@ -13,14 +13,14 @@ as `LatticeSpace(64, boundary={'u': ('fixed', 0.0)})`, and the solver and the ba
   `validation_error`, and every function that makes a system from data is a method of `identify`.
 - TorchPhysics 1.1.2 (Apache-2.0, released 2026-06-12, active repository at Qewton-Labs/torchphysics) describes a
   problem by spaces, domains, samplers, and conditions, and trains with PyTorch Lightning. It provides the Deep Ritz
-  method and parameters as input variables of a network, beside PINNs and DeepONet.
+  method and constants as input variables of a network, beside PINNs and DeepONet.
 
 ## Goals / Non-Goals
 
 **Goals:**
 
 - Lower a prepared field system to a TorchPhysics problem: its space to a domain, its laws to conditions, the fixed
-  boundary values of its space to boundary conditions, and its named parameters to parameter variables.
+  boundary values of its space to boundary conditions, and its named constants to parameter variables.
 - One adapter module per method, holding only that lowering and the reading of the trained network back to values.
 
 **Non-Goals:**
@@ -39,7 +39,7 @@ as `LatticeSpace(64, boundary={'u': ('fixed', 0.0)})`, and the solver and the ba
 Libraries surveyed for the two methods:
 
 - deepxde: single solves are its strength and it already serves `PinnSolver`. It has no first-class energy
-  minimisation, and parameters as inputs would be written by hand on top of it, which this codebase would then own.
+  minimisation, and constants as inputs would be written by hand on top of it, which this codebase would then own.
 - NVIDIA PhysicsNeMo: covers parametric training, but is a large framework aimed at CUDA clusters with its own
   configuration system. Too heavy as a core dependency for two methods.
 - neuraloperator: learns from runs, not from equations, so it cannot train without solves.
@@ -52,7 +52,7 @@ Libraries surveyed for the two methods:
 one `StaticLaw` objective over a field on a space with fixed boundary values, and its support check, which `prepare`
 runs, checks this, so a wrong system fails at `prepare` with the names of the laws it cannot read.
 `parametric_surrogate` is an experiment of `skcomplex.experiments`, not a solver, because its product is a new system
-over a range of parameters, and it runs clones of the system at held-out parameter values to validate it, as experiments
+over a range of constants, and it runs clones of the system at held-out constant values to validate it, as experiments
 run clones. It is not a method of `identify`, which makes systems from data, since it trains on the laws of the system
 alone. Its frozen `ParametricSurrogateResult` holds `system`, `training_error`, and `validation_error`, with the names
 that `IdentificationResult` gives them. Decided on 2026-12-07; an analysis of `skcomplex.analysis` was rejected, since
@@ -67,8 +67,8 @@ share it.
 
 ### The surrogate system
 
-The `system` of a `parametric_surrogate` result is a private system whose model parameters keep the names and the
-trained ranges of the parameters of the original system, so `set_params(k=1.3)` works on both. Its `_prepare` sets
+The `system` of a `parametric_surrogate` result is a private system whose model constants keep the names and the
+trained ranges of the constants of the original system, so `set_params(k=1.3)` works on both. Its `_prepare` sets
 `system_` to one `Element` on the space of the original and one `Interaction` whose `DynamicLaw` update sets the field
 to the trained network evaluated at the time of every frame, through a vectorised `Call`, as the reservoir method of
 `identify` runs its readout. Elements hold values only, so the network sits in the callable of the law, not in the

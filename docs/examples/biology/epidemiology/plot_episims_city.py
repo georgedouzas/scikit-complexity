@@ -158,12 +158,12 @@ class ColocationInteraction(Interaction):
         people = cast(list[CommuterView], system.get_agents(self.people))
         at_work = round(system.time) % 2 == 1 and not self.closed
         place = 'work' if at_work else 'home'
-        places = np.array([int(system.get_parameter(place, person)) for person in people])
+        places = np.array([int(system.get_constant(place, person)) for person in people])
         health = np.array([person.health for person in people])
         infected = np.bincount(places[health == INFECTED], minlength=places.max() + 1)[places]
         draws = system.random_state.random(len(people))
-        infection = (health == SUSCEPTIBLE) & (draws < 1 - (1 - system.get_parameter('p')) ** infected)
-        recovery = (health == INFECTED) & (draws < system.get_parameter('gamma'))
+        infection = (health == SUSCEPTIBLE) & (draws < 1 - (1 - system.get_constant('p')) ** infected)
+        recovery = (health == INFECTED) & (draws < system.get_constant('gamma'))
         health = np.where(infection, INFECTED, np.where(recovery, RECOVERED, health))
         for person, place, state in zip(people, places, health, strict=True):
             person.node = int(place)

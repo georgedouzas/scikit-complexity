@@ -47,7 +47,7 @@ class CheckpointTumourElement(Element):
     `UPP = sigma UFP1 UFL1`.
 
     The element holds the states and has no laws of its own. The interactions of `AntiPD1CheckpointSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -85,7 +85,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
     The PD-1-PD-L1 complex inhibits the activation and proliferation of T cells, and the drug lowers the free PD-1 on T
     cells. The cytokines are at their steady states, as in the book. The book gives neither the naive T cells `ENC` nor
     the association ratio `sigma`, which are set so that the T cells settle below the level that controls the tumour.
-    The ranged parameters take the low ends of the book's ranges, and the drug is the book's continuous infusion of
+    The ranged constants take the low ends of the book's ranges, and the drug is the book's continuous infusion of
     `10^-10` per day. A larger infusion frees more T cells and lowers the tumour. The book's free PD-1 `(rho_r - du1
     UAP) E` turns negative once the drug exceeds `rho_r / du1`, and it is held at 0 there. With all PD-1 blocked nothing
     limits the T cells, which grow without bound and clear the tumour. Cells and the drug are in g/cm³ and time in days.
@@ -287,7 +287,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
         )
 
         def free_receptor(activation: SimpleNamespace, site: SimpleNamespace) -> Expression:
-            """Return the free PD-1 on the T cells, with the receptor parameters that the activation holds.
+            """Return the free PD-1 on the T cells, with the receptor constants that the activation holds.
 
             The drug lowers it.
             """
@@ -299,7 +299,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
             Interaction(
                 'activation',
                 roles={'target': 'site'},
-                params={
+                constants={
                     'r1': self.r1,
                     'ENC': self.ENC,
                     'C1_ss': self.C1_ss,
@@ -338,7 +338,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                params={'r3': self.r3, 'b': self.b},
+                constants={'r3': self.r3, 'b': self.b},
                 laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r3 * s.target.A * (1 - s.b * s.target.A))],
             ),
             ReactionInteraction(
@@ -346,7 +346,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 target='site',
                 reactants={'A': 1},
                 modifiers={'E': 1},
-                params={'a_rho': self.a_rho},
+                constants={'a_rho': self.a_rho},
                 propensity=lambda s: s.a_rho * s.target.A * s.target.E,
             ),
             DosingInteraction('infusion', target='site', state='UAP', dose=self.u_ap),
@@ -355,7 +355,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 target='site',
                 reactants={'UAP': 1},
                 modifiers={'E': 1},
-                params={'a_rl': self.a_rl},
+                constants={'a_rl': self.a_rl},
                 propensity=lambda s: s.a_rl * free_receptor(s.activation, s.target) * s.target.UAP,
             ),
             ReactionInteraction(

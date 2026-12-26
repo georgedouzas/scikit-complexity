@@ -150,7 +150,7 @@ class StochasticEnergyBalanceInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the planet, the time `t`, and the parameters.
+                The namespace of the planet, the time `t`, and the constants.
         """
         super()._prepare(context)
         T, mu, lam, t = context.target.T, context.target.mu, context.target.lam, context.t
@@ -170,7 +170,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
 
     The tipping is bifurcation-, noise-, or rate-induced.
 
-    The temperature follows `dT = c0 [-T^4 + c1 mu max(b2 T^2 - a2, ice_coalbedo)] dt + sqrt(nu) dW` with the parameters
+    The temperature follows `dT = c0 [-T^4 + c1 mu max(b2 T^2 - a2, ice_coalbedo)] dt + sqrt(nu) dW` with the constants
     of Table 1 of Fang et al. and starts at its warm stable equilibrium. In bifurcation-induced tipping, `mu` decreases
     at `4e-4` per year until the warm equilibrium meets the unstable one in a fold near `mu = 0.76`. In noise-induced
     tipping, the controls are fixed and noise of variance `nu = 1` carries the state over the unstable equilibrium. In
@@ -292,7 +292,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         return math.sqrt(root / 2)
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

@@ -119,8 +119,8 @@ class InventionInteraction(Interaction):
         The circuit wires technologies of the pool.
         """
         rng = system.random_state
-        n_inputs = int(rng.integers(1, int(system.get_parameter('max_inputs')) + 1))
-        n_parts = int(rng.integers(2, int(system.get_parameter('max_components')) + 1))
+        n_inputs = int(rng.integers(1, int(system.get_constant('max_inputs')) + 1))
+        n_parts = int(rng.integers(2, int(system.get_constant('max_components')) + 1))
         signals, cost = InventionInteraction._get_input_signals(n_inputs), 0
         for _ in range(n_parts):
             part = pool[int(rng.integers(len(pool)))]
@@ -308,7 +308,7 @@ class ArthurPolakSystem(BaseSystem):
         self.max_inputs = max_inputs
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         primitives = (NAND, FALSE, TRUE)
         technologies = TechnologyElement(
             'technologies',

@@ -198,7 +198,7 @@ class EisenbergNoeClearingSystem(BaseSystem):
         self.density = density
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         if self.liabilities is None or self.external is None:
             rng = check_random_state(self.random_state)
             links = rng.random((self.n_banks, self.n_banks)) < self.density

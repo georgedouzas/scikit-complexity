@@ -1,4 +1,4 @@
-"""Draw the agents of a group as points or nodes colored by a state or parameter."""
+"""Draw the agents of a group as points or nodes colored by a state or constant."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -29,9 +29,9 @@ class AgentsVisual(BaseVisual):
     """A visual that draws the agents of a group as coloured points, once per frame.
 
     It draws every agent at its cell, position, or network node, coloured by one of its states, such as
-    `AgentsVisual(color_by='opinion')`, or by a parameter of an interaction, such as
-    `AgentsVisual(color_by='relocation.kind')` for the kind of every resident that the relocation holds. A parameter per
-    member gives every agent the value of its place among the members its group starts with, and a parameter of one
+    `AgentsVisual(color_by='opinion')`, or by a constant of an interaction, such as
+    `AgentsVisual(color_by='relocation.kind')` for the kind of every resident that the relocation holds. A constant per
+    member gives every agent the value of its place among the members its group starts with, and a constant of one
     value colours every agent alike. As the displays of scikit-learn take their styling in the plotting call, the value
     to colour by is given here or in the `visuals` of `RerunObserver`, not by the class of the agents. Points in a plane
     are drawn with the vertical axis up, the regions of a map are drawn once beneath them, and every point keeps the id
@@ -43,8 +43,8 @@ class AgentsVisual(BaseVisual):
 
     Args:
         color_by:
-            The name of a numeric state, or the dotted name of a parameter of an interaction, such as
-            `'relocation.kind'`, that colors the agents, or `None` for one color. A parameter is also found by its
+            The name of a numeric state, or the dotted name of a constant of an interaction, such as
+            `'relocation.kind'`, that colors the agents, or `None` for one color. A constant is also found by its
             short name among the interactions that bind the group.
 
         color_range:
@@ -106,15 +106,15 @@ class AgentsVisual(BaseVisual):
         self._check_color_by(context)
 
     def _check_color_by(self, problem: BaseProblem | None) -> None:
-        """Raise an error for a value to color by that is no state nor parameter."""
+        """Raise an error for a value to color by that is no state nor constant."""
         if self.color_by is None or problem is None or not isinstance(self.element_, _CompiledAgents):
             return
         states = [Layout.get_display_name(state) for state in self.element_.states]
-        if self.color_by in states or problem.parameters.has(self.value_names_.get(self.color_by, self.color_by)):
+        if self.color_by in states or problem.constants.has(self.value_names_.get(self.color_by, self.color_by)):
             return
         error_msg = (
             f'AgentsVisual of {self.element_.path} colors by {self.color_by!r}, which is neither a state of the agents '
-            f'nor a parameter. Its states are: {", ".join(states) or "none"}. Name a parameter by its dotted name, '
+            f'nor a constant. Its states are: {", ".join(states) or "none"}. Name a constant by its dotted name, '
             "such as 'relocation.kind'."
         )
         raise ValidationError(error_msg)

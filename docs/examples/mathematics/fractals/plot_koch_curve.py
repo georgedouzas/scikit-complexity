@@ -497,7 +497,7 @@ def test_parametric_growth() -> None:
     assert trajectory.get_structure('plant', 1).get_modules()[1] == ('A', (0.5,))
 
 
-def test_parameter_change_between_generations() -> None:
+def test_constant_change_between_generations() -> None:
     """Test that a production parameter changed by a schedule applies from the next generation."""
     word = WordElement('plant', axiom=[('A', (1.0,))], alphabet={'A': 1, 'F': 1})
     system = System(elements=[word], interactions=[GrowthInteraction('growth', target='plant')])
@@ -521,7 +521,7 @@ def test_benchmark_of_a_large_word() -> None:
     compiled = problem.rewriting[0]
     word = WordStructure(tuple(compiled.names_), np.zeros(10**6, dtype=np.int64), np.zeros((10**6, 0)), 0)
     start = time.perf_counter()
-    rewritten = compiled._rewrite(word, problem.initial_parameters, np.random.default_rng(0))
+    rewritten = compiled._rewrite(word, problem.initial_constants, np.random.default_rng(0))
     assert time.perf_counter() - start < 1.0
     assert rewritten.parts == 8 * 10**6
 
@@ -808,7 +808,7 @@ test_context_with_ignored_symbols()
 test_bracketed_contexts()
 test_context_takes_precedence()
 test_parametric_growth()
-test_parameter_change_between_generations()
+test_constant_change_between_generations()
 test_exponential_growth_stopped()
 test_benchmark_of_a_large_word()
 test_malformed_systems()

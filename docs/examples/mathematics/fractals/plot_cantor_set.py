@@ -171,7 +171,7 @@ class CantorSetSystem(BaseSystem):
         self.ratio = ratio
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters.
+        """Return the components of the system built from its model constants.
 
         Returns:
             system:

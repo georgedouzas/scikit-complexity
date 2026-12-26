@@ -79,7 +79,7 @@ class _LatticeContext:
             The lattice state of every target symbol.
 
         arguments:
-            The parameters and states the component reads, by symbol, with their keyword names.
+            The constants and states the component reads, by symbol, with their keyword names.
 
         fused:
             Whether lookup rules run as compiled loops.
@@ -87,8 +87,8 @@ class _LatticeContext:
         others:
             The entry name of every symbol of a neighbour, the namespace `s.other` of the laws.
 
-        parameters:
-            The entry of every parameter per member the component reads, by symbol, which a local rule reads at the
+        constants:
+            The entry of every constant per member the component reads, by symbol, which a local rule reads at the
             neighbours of every site like a state.
     """
 
@@ -97,7 +97,7 @@ class _LatticeContext:
     arguments: Mapping[Expression, tuple[str, bool, int, int]]
     fused: bool = False
     others: Mapping[Expression, str] = field(default_factory=dict)
-    parameters: Mapping[Expression, Entry] = field(default_factory=dict)
+    constants: Mapping[Expression, Entry] = field(default_factory=dict)
 
 
 class LatticeProblemPass(BasePass):
@@ -121,8 +121,9 @@ class LatticeProblemPass(BasePass):
         >>> from skcomplex.engine.solvers import MetropolisSolver
         >>> from skcomplex.systems import System
         >>> spins = Element('spins', values={'spin': 1.0}, space=LatticeSpace((4, 4)))
-        >>> sampling = Interaction('sampling', roles={'target': 'spins'}, params={'T': 2.0}, laws=lambda s: [StaticLaw(
-        ...     objective=-s.target.spin * neighbors(s.target.other.spin) / s.T, over=s.target.spin)])
+        >>> sampling = Interaction('sampling', roles={'target': 'spins'}, constants={'T': 2.0},
+        ...     laws=lambda s: [StaticLaw(
+        ...         objective=-s.target.spin * neighbors(s.target.other.spin) / s.T, over=s.target.spin)])
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
         >>> system = System(elements=[spins], interactions=[sampling], solver=solver)
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
@@ -177,7 +178,7 @@ class LatticeProblemPass(BasePass):
 
     @staticmethod
     def _get_keywords(context: _LatticeContext) -> _Arguments:
-        """Return every parameter its component reads, which a rule receives by keyword."""
+        """Return every constant its component reads, which a rule receives by keyword."""
         names, starts, sizes = [], [], []
         for name, is_state, start, size in context.arguments.values():
             if not is_state:
@@ -189,7 +190,7 @@ class LatticeProblemPass(BasePass):
     @staticmethod
     def _get_lattice_context(scope: KernelScope, declarations: _Declarations, fused: bool) -> _LatticeContext:
         """Return the lattice states, arguments, and neighbour symbols of a component."""
-        states, arguments, others, parameters = {}, {}, {}, {}
+        states, arguments, others, constants = {}, {}, {}, {}
         for item, reference in scope.references.items():
             entry = reference.entry
             owner, _, variable = entry.name.rpartition('.')
@@ -205,8 +206,8 @@ class LatticeProblemPass(BasePass):
             if reference.source is ReadKind.OTHER:
                 others[item] = entry.name
             if not reference.is_state and entry.members is not None:
-                parameters[item] = entry
-        return _LatticeContext(scope.owner, states, arguments, fused, others, parameters)
+                constants[item] = entry
+        return _LatticeContext(scope.owner, states, arguments, fused, others, constants)
 
     @staticmethod
     def _get_monte_carlo_step(scope: KernelScope, law: _SampleLaw, context: _LatticeContext) -> LatticeStep:
@@ -214,7 +215,7 @@ class LatticeProblemPass(BasePass):
         sampler = law.sampler
         if sampler is None:
             if not hasattr(scope.namespace, 'intensity'):
-                error_msg = f'{scope.owner} declares a sample without a sampler and no parameter `intensity`.'
+                error_msg = f'{scope.owner} declares a sample without a sampler and no constant `intensity`.'
                 raise ValidationError(error_msg)
             sampler = _Sampler(intensity=scope.namespace.intensity)
         return LatticeProblemPass._compile_monte_carlo(law.objective, law.move, sampler, context)
@@ -550,9 +551,9 @@ class LatticeProblemPass(BasePass):
         if lookup is not None and (several or any(state.components > 1 for state in (*targets, *reads))):
             error_msg = f'{owner} uses a lookup rule, which updates and reads a single state of one component.'
             raise ValidationError(error_msg)
-        if any(state.parameter for state in reads) and (lookup is not None or translations is not None):
+        if any(state.constant for state in reads) and (lookup is not None or translations is not None):
             error_msg = (
-                f'{owner} reads a parameter per member, which only a function rule on a fixed neighbourhood reads.'
+                f'{owner} reads a constant per member, which only a function rule on a fixed neighbourhood reads.'
             )
             raise ValidationError(error_msg)
         function = None
@@ -592,17 +593,17 @@ class LatticeProblemPass(BasePass):
     @staticmethod
     def _get_read_of(context: _LatticeContext, item: object, target: _LatticeState) -> _LatticeState:
         """Return the lattice state of a symbol a local rule reads."""
-        entry = context.parameters.get(item) if isinstance(item, Expression) else None
+        entry = context.constants.get(item) if isinstance(item, Expression) else None
         if entry is None:
             return LatticeProblemPass._get_lattice_state(context, item, 'A local rule', components=True)
         if entry.rows != target.size:
             error_msg = (
                 f'A local rule of {context.owner} reads {entry.name}, which holds {entry.rows} values, but its target '
-                f'{target.name} has {target.size} members. A rule reads a parameter with one value per member of its '
+                f'{target.name} has {target.size} members. A rule reads a constant with one value per member of its '
                 'target.'
             )
             raise ValidationError(error_msg)
-        return replace(target, name=entry.name, start=entry.start, components=entry.columns, parameter=True)
+        return replace(target, name=entry.name, start=entry.start, components=entry.columns, constant=True)
 
     @staticmethod
     def _get_rule_name(law: LocalRuleLaw, owner: str) -> str:
@@ -816,7 +817,7 @@ class LatticeProblemPass(BasePass):
         )
         for item in extra:
             if item not in context.arguments:
-                error_msg = f'{owner} read {item}, which is not a parameter or state of the lattice group.'
+                error_msg = f'{owner} read {item}, which is not a constant or state of the lattice group.'
                 raise ValidationError(error_msg)
         found = [context.arguments[item] for item in extra]
         arguments = _Arguments(

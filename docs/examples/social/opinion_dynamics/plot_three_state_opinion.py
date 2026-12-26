@@ -36,7 +36,7 @@ from skcomplex.types import Observable, check_random_state
 class UndecidedView(AgentViewProtocol, Protocol):
     """View of a voter of the three-state opinion system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     opinion: float
@@ -183,7 +183,7 @@ class ThreeStateOpinionSystem(BaseSystem):
     def _redraw(voter: UndecidedView, system: SystemViewProtocol) -> float:
         """Return the opinion a voter draws from the sum of the opinions of its neighbours."""
         total = sum(neighbor.opinion for neighbor in voter.get_neighbors() if isinstance(neighbor, UndecidedView))
-        sensitivity = system.get_parameter('sensitivity')
+        sensitivity = system.get_constant('sensitivity')
         against = ThreeStateOpinionSystem._get_logistic_half(-sensitivity * total)
         support = ThreeStateOpinionSystem._get_logistic_half(sensitivity * total)
         draw = float(system.random_state.random())
@@ -201,7 +201,7 @@ class ThreeStateOpinionSystem(BaseSystem):
                 voter.opinion = ThreeStateOpinionSystem._redraw(voter, system)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         graph = nx.random_regular_graph(self.degree, self.n_agents, seed=int(rng.integers(2**31)))
         voters = UndecidedElement(
@@ -212,7 +212,7 @@ class ThreeStateOpinionSystem(BaseSystem):
         redraw = Interaction(
             'redraw',
             roles={'target': 'voters'},
-            params={'sensitivity': self.sensitivity},
+            constants={'sensitivity': self.sensitivity},
             laws=lambda s: [DynamicLaw(target=s, update=self._vote)],
         )
         return System(self.label, elements=[voters], interactions=[redraw], space=NetworkSpace(graph))
@@ -311,7 +311,7 @@ trajectory = _run(ThreeStateOpinionSystem(n_agents=400, sensitivity=1.0, random_
 undecided = np.mean([np.mean(_values(trajectory, 'voters', 'opinion', frame) == 0) for frame in range(5, 21)])
 assert abs(undecided - 0.5) <= 0.03
 
-# The sensitivity is a parameter of the redraw, which the voters read during the run.
+# The sensitivity is a constant of the redraw, which the voters read during the run.
 built = ThreeStateOpinionSystem(n_agents=20, sensitivity=3.0, random_state=0).prepare().system_
 assert built.get_params()['redraw__sensitivity'] == 3.0
 calm = built.set_params(redraw__sensitivity=0.0).prepare().simulate(horizon=20)

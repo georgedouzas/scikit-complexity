@@ -9,7 +9,7 @@ bind the same label share the processes.
 
 The values users write in signatures and settings live here too. The markers `Member`, `Period`, `Quantity` and `Tensor`
 annotate a value of an element, such as `Annotated[float, Period(2 * pi)]` for an angle, and `PerMember` annotates a
-parameter of an interaction with one value per member of a group. The state domains `MatrixGroup`, `PowerSeries` and
+constant of an interaction with one value per member of a group. The state domains `MatrixGroup`, `PowerSeries` and
 `Subshift` give the values a state takes besides a Sage set. A `Call` stands for a Python function in a law, and an
 `Observable` names a number a run records. A `Step` is what a solver moves, and a `StructureState` holds the structures
 a solver keeps outside the state vector.
@@ -109,7 +109,7 @@ class Call:
 
         arguments:
             The symbolic expressions whose values are passed to the function, or `None` to pass the mapping from the
-            dotted name of every value and parameter to its value.
+            dotted name of every value and constant to its value.
 
         relative:
             Whether to pass the mapping with the names of the component of the law, such as `x` for a value of the
@@ -420,12 +420,12 @@ class MatrixGroup:
 
 
 class Declaration(TypedDict, total=False):
-    """A declaration of a state, a parameter, or a role, as a dict of its fields.
+    """A declaration of a state, a constant, or a role, as a dict of its fields.
 
     A component gives it from `get_declarations`, and a component that declares variables from data writes it beside
     each value, such as `(100.0, {'kind': 'state', 'order': 2})` for a state of order 2. A state sets
     `domain`, `vector`, `order`, `lags`, `initial`, `period`, `quantity`, `history`, `reference`, `role`, `tensor`,
-    `algebraic`, `group`, and `n_dim`. A parameter sets `domain`, `vector`, `per`, `adaptive`, `bounds`, `shape`,
+    `algebraic`, `group`, and `n_dim`. A constant sets `domain`, `vector`, `per`, `adaptive`, `bounds`, `shape`,
     `n_dim`, and `tensor`. A role sets `variadic`, `noise`, `optional`, `elements`, `states`, and `domains`. It declares
     the number of infected people, the rate of a reaction, and the prey of a predator.
 
@@ -433,10 +433,10 @@ class Declaration(TypedDict, total=False):
 
     Args:
         kind:
-            `'state'`, `'parameter'`, or `'role'`.
+            `'state'`, `'constant'`, or `'role'`.
 
         domain_tag:
-            The domain tag of a state or a parameter, such as `'real'`, which a component gives and never reads.
+            The domain tag of a state or a constant, such as `'real'`, which a component gives and never reads.
 
         domain:
             The Sage set of the values, such as `RR`, or a `Subshift`, or `None` for a structure rewritten as a whole.
@@ -481,16 +481,16 @@ class Declaration(TypedDict, total=False):
             The number of components of a vector value, or `None` for the dimensions of its space.
 
         per:
-            The variadic role a parameter holds one value per entry of, or `None`.
+            The variadic role a constant holds one value per entry of, or `None`.
 
         adaptive:
-            Whether laws may change a parameter.
+            Whether laws may change a constant.
 
         bounds:
-            The lower and upper bound of an adaptive parameter, or `None`.
+            The lower and upper bound of an adaptive constant, or `None`.
 
         shape:
-            The roles whose group sizes give the shape of a parameter, or `None`.
+            The roles whose group sizes give the shape of a constant, or `None`.
 
         variadic:
             Whether a role binds a sequence of entries.
@@ -624,7 +624,7 @@ class Observable:
             The name of the member value to reduce, instead of an expression.
 
         function:
-            A function `f(t, values)` of time and the mapping from the dotted name of every state and parameter to its
+            A function `f(t, values)` of time and the mapping from the dotted name of every state and constant to its
             value, instead of an expression, for a system without agents. A module-level function, since observables are
             pickled.
 
@@ -667,15 +667,15 @@ class Observable:
 
 @dataclass(frozen=True)
 class PerMember:
-    """A parameter of an interaction with one value per member of a group.
+    """A constant of an interaction with one value per member of a group.
 
     The group is the one a role binds. It is written in `Annotated` beside the allowed values, such as
     `m: Annotated[npt.ArrayLike, PerMember('consumers'), RealSet.closed_open(0, oo)] = 1.0` for the maintenance of every
     consumer species. A law that runs over the members of that group reads `s.m` as the value of its own member, as it
     reads `s.consumers.N`, a reduction over that group reads the value of every member it reduces, and a number stands
     for the same value for every member. An observable of the group reads it as `s.<interaction>.m`. The system compiles
-    the parameter once, with one entry per member, so `set_params` and a calibration move it as one parameter. A role
-    that binds a single element makes it a plain parameter of one value, so `replicate` can give every replica its own
+    the constant once, with one entry per member, so `set_params` and a calibration move it as one constant. A role
+    that binds a single element makes it a plain constant of one value, so `replicate` can give every replica its own
     value. The allowed values may be complex, `CC`, such as the constant `c` of `z**2 + c` at every point of a plane.
     It holds the growth rate of every species, the mortality of every consumer, and the threshold of every neuron.
 
@@ -704,7 +704,7 @@ class PerMember:
                 The role is not a nonempty string.
         """
         if not isinstance(self.role, str) or not self.role:
-            error_msg = f"A parameter per member names a role, such as PerMember('target'), but it is {self.role!r}."
+            error_msg = f"A constant per member names a role, such as PerMember('target'), but it is {self.role!r}."
             raise ValidationError(error_msg)
 
 
@@ -956,7 +956,7 @@ class Quantity:
 class Step:
     """A step of a run, a state at a time and the time to move it to.
 
-    It holds the time `t`, the state `x`, and the parameters `p` at the start of a step, and the time `until` a solver
+    It holds the time `t`, the state `x`, and the constants `p` at the start of a step, and the time `until` a solver
     moves the state to, such as from 0 to 1. A solver reads it in `apply`. It carries a step of a population, a magnet,
     and a market alike.
 
@@ -970,7 +970,7 @@ class Step:
             The current state vector.
 
         p:
-            The parameter vector.
+            The constant vector.
 
         until:
             The time to advance to.

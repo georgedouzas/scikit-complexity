@@ -58,7 +58,7 @@ def test_prepare_checks_before_it_derives():
 
 
 def test_prepare_validates_a_setting_changed_after_preparing():
-    """Test that preparing again validates a parameter changed with `set_params`."""
+    """Test that preparing again validates a constant changed with `set_params`."""
     config = ScalingConfig(3).prepare()
     with pytest.raises(ValidationError, match='factor'):
         config.set_params(factor=0).prepare()

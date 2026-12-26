@@ -382,14 +382,14 @@ def _fitted_length(grids: Array, spacing: float) -> float:
         return scale - power * np.log(distance) - distance / length
 
     guess = (0.0, float(distances[positive].mean()), 0.0)
-    parameters, _ = optimize.curve_fit(
+    constants, _ = optimize.curve_fit(
         logarithm,
         distances[positive],
         np.log(values[positive]),
         p0=guess,
         bounds=([-5.0, 1e-6, -50.0], [5.0, 1e6, 50.0]),
     )
-    return float(parameters[1])
+    return float(constants[1])
 
 
 def _correlation_length(grids: Array, method: str, spacing: float) -> float:

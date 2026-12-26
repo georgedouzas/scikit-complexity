@@ -173,14 +173,14 @@ class AdoptionInteraction(Interaction):
 
         Without a circle, the adopters are those in society.
         """
-        circle = [item for item in agent.get_neighbors(system.get_parameter('reach')) if isinstance(item, AdopterView)]
+        circle = [item for item in agent.get_neighbors(system.get_constant('reach')) if isinstance(item, AdopterView)]
         adopters = sum(item.adopted for item in circle)
         if self.rule == 'infection':
             return adopters > 0
         if circle:
-            return 100 * adopters / len(circle) > system.get_parameter('threshold', agent)
+            return 100 * adopters / len(circle) > system.get_constant('threshold', agent)
         society = [item for item in system.get_agents('target') if isinstance(item, AdopterView)]
-        return 100 * sum(item.adopted for item in society) / len(society) > system.get_parameter('threshold', agent)
+        return 100 * sum(item.adopted for item in society) / len(society) > system.get_constant('threshold', agent)
 
 
 class ThresholdAdoptionSystem(BaseSystem):
@@ -317,7 +317,7 @@ class ThresholdAdoptionSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         drawn = (
             rng.uniform(1, 100, self.n_agents)

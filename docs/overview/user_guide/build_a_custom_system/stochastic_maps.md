@@ -57,7 +57,7 @@ walkers comes close to it.
 The draws follow these rules.
 
 - A draw takes a fresh value at every step, and every member of a group draws its own value.
-- The arguments of a draw can be expressions of states and parameters, and they take the values from before the step.
+- The arguments of a draw can be expressions of states and constants, and they take the values from before the step.
 - Every draw carries a name. Every use of the same name in one interaction reads the same value within a step, and
   draws with different names are independent.
 - Two uses of one name with different distributions or arguments fail to compile.
@@ -131,7 +131,7 @@ The two laws follow these rules.
 - The symbol is drawn from the row of the emission matrix that the new hidden value selects, so the two sequences
   align frame by frame.
 - Both are update laws, so they combine with other update laws.
-- Matrix entries are numbers or expressions of parameters, such as `s.stay`.
+- Matrix entries are numbers or expressions of constants, such as `s.stay`.
 
 ## Stochastic maps of the gallery
 

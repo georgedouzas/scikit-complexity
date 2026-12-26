@@ -74,7 +74,7 @@ class WinfreeMeanFieldInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         oscillator = context.target
@@ -263,7 +263,7 @@ def _random_drift(system):
     problem = system.prepare().system_._problem
     state = problem.initial_state.copy()
     state[:] = np.random.default_rng(3).uniform(0, 2 * math.pi, state.size)
-    return problem, state, problem.drift(0.0, state, problem.initial_parameters)
+    return problem, state, problem.drift(0.0, state, problem.initial_constants)
 
 
 check_system(WinfreeSystem(n_oscillators=50, K=0.5, spread=0.1, random_state=0))
@@ -271,7 +271,7 @@ built = WinfreeSystem(n_oscillators=50).prepare().system_
 assert len(built.interactions) == 1
 assert built.interactions[0].along is None
 problem, phases, rates = _random_drift(built)
-omega = problem.parameters.read(problem.initial_parameters, 'coupling.omega')
+omega = problem.constants.read(problem.initial_constants, 'coupling.omega')
 np.testing.assert_allclose(rates, omega - np.sin(phases) * 0.5 / 50 * (1 + np.cos(phases)).sum(), atol=1e-12)
 for K, dead in ((2.0, True), (0.1, False)):
     run = _run(WinfreeSystem(n_oscillators=20, K=K, random_state=0), 60.0, 1.0, solver=ScipyODESolver())

@@ -141,7 +141,7 @@ class EnzymeRegulationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the bound elements, the time `t`, and the parameters.
+                The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -218,7 +218,7 @@ class EnzymeStimulusInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the bound elements, the time `t`, and the parameters.
+                The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -247,7 +247,7 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
     `level` by `change` at the time `at`. Ma et al. enumerated the 16,038 topologies of three nodes whose input reaches
     C and found that adaptation, a sensitive transient followed by a precise return, needs a negative feedback loop with
     a buffer node or an incoherent feedforward loop with a proportioner node. The default is the negative feedback loop
-    A to C to B, B deactivating A, with a parameter set that adapts: the buffer B works in saturation, so its steady
+    A to C to B, B deactivating A, with a constant set that adapts: the buffer B works in saturation, so its steady
     state fixes the output. The system has the active fractions `A.X`, `B.X`, and `C.X`.
 
     Args:

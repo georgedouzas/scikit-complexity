@@ -67,12 +67,12 @@ def _get_desired_b(race: SimpleNamespace, rates: SimpleNamespace) -> Expression:
 
 
 def _observe_desired_a(s: SimpleNamespace) -> Expression:
-    """Return the stock the first party of the namespace of the system desires, with the parameters of the build."""
+    """Return the stock the first party of the namespace of the system desires, with the constants of the build."""
     return _get_desired_a(s.race, s.build)
 
 
 def _observe_desired_b(s: SimpleNamespace) -> Expression:
-    """Return the stock the second party of the namespace of the system desires, with the parameters of the build."""
+    """Return the stock the second party of the namespace of the system desires, with the constants of the build."""
     return _get_desired_b(s.race, s.build)
 
 
@@ -83,7 +83,7 @@ class EscalationSystem(BaseSystem):
     information smoothing over the perception delay, wants to hold `1 + margin` times that stock, and builds up the gap
     over the adjustment time. The loop through both stocks is reinforcing, so both stocks grow exponentially at the rate
     `r` that solves `r * adjustment_time = (1 + margin) / (1 + r * perception_delay) - 1`. The book gives the structure
-    only, so the parameters are a documented choice.
+    only, so the constants are a documented choice.
 
     The system has the stocks `race.a` and `race.b` in years, and the flows `race.build_a` and `race.build_b`. The
     observables of the system are `race.desired_a` and `race.desired_b`.
@@ -221,12 +221,12 @@ class EscalationSystem(BaseSystem):
         return where(desired > race.b, desired - race.b, 0) / s.adjustment_time
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         race = ArmsRaceElement('race', a=self.a, b=self.b)
         build = Interaction(
             'build',
             roles={'target': 'race'},
-            params={
+            constants={
                 'adjustment_time': self.adjustment_time,
                 'margin': self.margin,
                 'perception_delay': self.perception_delay,
@@ -293,7 +293,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, both stocks grow at the rate of the reinforcing loop, the
-# times, margin, and delay are parameters of the build-up that the observables follow, and a negative margin is
+# times, margin, and delay are constants of the build-up that the observables follow, and a negative margin is
 # rejected.
 
 

@@ -89,8 +89,8 @@ class SafeDistanceInteraction(Interaction):
 
     Every step a driver brakes by the braking when the car ahead is closer than the safe distance, and accelerates by
     the acceleration otherwise, within the speed limit. The lead car keeps its distance to the car behind it instead.
-    The interaction holds the parameters of the rule and sets no law of its own. The road law of
-    `CarelessBrakingInteraction` applies the rule to every car and reads the parameters as `adjust.<name>`, so the label
+    The interaction holds the constants of the rule and sets no law of its own. The road law of
+    `CarelessBrakingInteraction` applies the rule to every car and reads the constants as `adjust.<name>`, so the label
     of this interaction is `adjust`.
 
     Args:
@@ -219,9 +219,9 @@ class CarelessBrakingInteraction(Interaction):
     ) -> npt.NDArray[np.float64]:
         """Return the speeds after the speed rule of the interaction `adjust`, for cars sorted by rank."""
         distances = np.append(np.diff(positions), positions[-1] - positions[-2] if len(positions) > 1 else np.inf)
-        braking, acceleration = system.get_parameter('adjust.braking'), system.get_parameter('adjust.acceleration')
-        changes = np.where(distances < system.get_parameter('adjust.safe_distance'), -braking, acceleration)
-        return np.clip(speeds + changes, 0.0, system.get_parameter('adjust.speed_limit'))
+        braking, acceleration = system.get_constant('adjust.braking'), system.get_constant('adjust.acceleration')
+        changes = np.where(distances < system.get_constant('adjust.safe_distance'), -braking, acceleration)
+        return np.clip(speeds + changes, 0.0, system.get_constant('adjust.speed_limit'))
 
     def _get_careless(self, n_cars: int, system: SystemView) -> npt.NDArray[np.bool_]:
         """Return the mask of the drivers who brake at random in a step."""
@@ -357,7 +357,7 @@ class CharbonneauTrafficSystem(BaseSystem):
         self.speed_limit = speed_limit
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         rng = check_random_state(self.random_state)
         positions = np.cumsum(rng.uniform(3.0, 17.0, self.n_cars))
         cars = MotoristElement(

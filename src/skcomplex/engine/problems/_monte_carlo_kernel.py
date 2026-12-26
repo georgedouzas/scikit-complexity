@@ -70,7 +70,7 @@ class MonteCarloKernel(BaseKernel):
             The objective change `delta(value, *neighbours, proposal, **arguments)` over arrays of sites.
 
         arguments:
-            The parameters and states the objective and the intensity read.
+            The constants and states the objective and the intensity read.
 
         intensity:
             The intensity of the acceptance as a function of the arguments.

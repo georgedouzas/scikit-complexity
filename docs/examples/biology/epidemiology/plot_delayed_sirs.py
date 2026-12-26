@@ -39,7 +39,7 @@ MAX_RECOVERY = 12
 class EpidemicCenterElement(Element):
     """City in a discrete-time SIRS epidemic.
 
-    An infection lasts one step and immunity `recovery` steps, a parameter of the visits that update the city.
+    An infection lasts one step and immunity `recovery` steps, a constant of the visits that update the city.
 
     The state keeps the infected fractions of the last 12 steps, so the recovery time is at most 12.
 
@@ -210,13 +210,13 @@ class DelayedSIRSSystem(BaseSystem):
                     'visits_first',
                     roles={'target': 'first', 'other': 'second'},
                     laws=self._get_next_infected,
-                    params=params,
+                    constants=params,
                 ),
                 Interaction(
                     'visits_second',
                     roles={'target': 'second', 'other': 'first'},
                     laws=self._get_next_infected,
-                    params=params,
+                    constants=params,
                 ),
             ],
         )

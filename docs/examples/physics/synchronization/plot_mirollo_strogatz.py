@@ -89,7 +89,7 @@ class ChargingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         x = context.target.x
@@ -130,7 +130,7 @@ class PulseFiringInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         x, epsilon = context.target.x, context.epsilon

@@ -24,7 +24,7 @@ type Horizon = float | npt.ArrayLike
 class ProblemRecordProtocol(Protocol):
     """A protocol of a record of a run that holds the problem it ran.
 
-    A record such as a trajectory holds the compiled problem of its run, whose layouts name the states and parameters,
+    A record such as a trajectory holds the compiled problem of its run, whose layouts name the states and constants,
     such as the size of a population, the heading of a bird, or the price of a market.
 
     Read more in the user guide, under Simulate.
@@ -37,7 +37,7 @@ class ProblemRecordProtocol(Protocol):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> from skcomplex.engine.runtime.types import ProblemRecordProtocol
@@ -68,7 +68,7 @@ class DatasetSourceProtocol(Protocol):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> from skcomplex.engine.runtime.types import DatasetSourceProtocol
@@ -103,7 +103,7 @@ class SimulatorProtocol(Protocol):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> from skcomplex.engine.runtime.types import SimulatorProtocol
         >>> population = Element('population', values={'x': 10.0})

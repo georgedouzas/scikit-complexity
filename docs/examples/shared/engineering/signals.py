@@ -28,7 +28,7 @@ class PulseInteraction(Interaction):
     Engineering names them pulses or impulses, as the kicks of a sampled controller or of a pulsed circuit. The pulses
     fall at every time of `times` and, with a `period`, at `start + j * period` for `j` from 0, `count` times or without
     end. A pulse at the initial time of a run does not fire. The new values are functions of the namespace, which holds
-    `namespace.target`, the states and parameters of the target, and the time `namespace.t`. A name with primes sets a
+    `namespace.target`, the states and constants of the target, and the time `namespace.t`. A name with primes sets a
     derivative, so `{"x'": lambda s: s.target.x.diff(s.t) + 1.0}` kicks the rate of `x`. A pulse sets the states of
     every member of a group at once, and the trajectory records every pulse among its events, under the label of the
     interaction.

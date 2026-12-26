@@ -61,7 +61,7 @@ class ThermalSamplingInteraction(Interaction):
         self.temperature = temperature
 
     def _get_temperature(self, namespace: SimpleNamespace) -> object:
-        """Return the temperature the energy is divided by, the parameter `temperature`."""
+        """Return the temperature the energy is divided by, the constant `temperature`."""
         return namespace.temperature
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -69,7 +69,7 @@ class ThermalSamplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         state = getattr(self._get_member(context, 'target'), self.state)

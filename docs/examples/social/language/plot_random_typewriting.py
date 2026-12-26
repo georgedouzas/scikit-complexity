@@ -266,7 +266,7 @@ class RandomTypewritingSystem(BaseSystem):
         self.keystrokes = keystrokes
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         code, length = 0, 0
         while length == 0 or rng.random() >= self.space:

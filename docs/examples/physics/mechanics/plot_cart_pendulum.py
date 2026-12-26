@@ -40,7 +40,7 @@ class CartPendulumElement(Element):
     A pendulum of angle `theta` hangs from the cart.
 
     The position `y` and the angle `theta` are the coordinates of `CartPendulumInteraction`, their velocities are `y'`
-    and `theta'`, and the masses and the length are parameters of the interaction.
+    and `theta'`, and the masses and the length are constants of the interaction.
 
     Args:
         label:

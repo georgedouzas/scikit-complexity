@@ -46,7 +46,7 @@ class ErythropoiesisElement(Element):
     the mature cells and their volume keep their initial values.
 
     The element holds the states and has no laws of its own. The interactions of `ErythropoiesisMercaptopurineSystem`
-    hold the parameters.
+    hold the constants.
 
     Args:
         label:
@@ -88,7 +88,7 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
 
     The drug kills proliferating cells and lengthens their cycle, so fewer quiescent cells survive to mature, the mature
     red cells fall, and their mean volume rises to `MCV0 + g1 U`. The cells are in 10^12 per kg, the volume in fL, the
-    drug in pMol per 8 x 10^8 red cells, and time in days. The parameters are those of Table 3.10 of Padmanabhan et al.,
+    drug in pMol per 8 x 10^8 red cells, and time in days. The constants are those of Table 3.10 of Padmanabhan et al.,
     with its half saturation of 2.7 x 10^10 cells per kg written as `Q50 = 0.027`. The patient starts at the healthy
     steady state, `Q = Q50 (m0 / r1 - 1)^(1/n)`, `L = r1 Q / d1`, the book's ratio of proliferating to quiescent cells
     0.71 / 6.43, and `MCV = 85`. The book garbles equation 3.36 as `-r1 AQ (2 exp(a1 tau) - 1) m(AQ) AQ`. The system
@@ -258,7 +258,7 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 target='patient',
                 reactants={'Q': 1},
                 products={'Q': 2},
-                params={
+                constants={
                     'U': self.U,
                     'a0': self.a0,
                     'g1': self.g1,
@@ -306,7 +306,7 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
             Interaction(
                 'senescence',
                 roles={'target': 'patient'},
-                params={'d1': self.d1, 'lifespan': self.lifespan},
+                constants={'d1': self.d1, 'lifespan': self.lifespan},
                 laws=lambda s: [DynamicLaw(target=s.target.L, rate=-s.d1 * s.target.L(t=s.t - s.lifespan))],
             ),
             Interaction(

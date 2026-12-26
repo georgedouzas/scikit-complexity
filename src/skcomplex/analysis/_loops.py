@@ -86,7 +86,7 @@ class _Graph:
         return set(transfer_network.boundary.values()) | delays
 
     def _get_node_of(self, item: Expression, term: LoopTerm) -> str | None:
-        """Return the state a symbol stands for, or `None` for parameters and time."""
+        """Return the state a symbol stands for, or `None` for constants and time."""
         reference = term.references.get(item)
         if reference is None:
             return None
@@ -123,7 +123,7 @@ class _Graph:
         for name, item, rate in zip(dynamics.names, dynamics.symbols, dynamics.rates, strict=True):
             if name.partition('[')[0] in self.described | hidden:
                 continue
-            change = SR(rate - item if dynamics.discrete else rate).subs(dynamics.parameters)
+            change = SR(rate - item if dynamics.discrete else rate).subs(dynamics.constants)
             for other, node in nodes.items():
                 derivative = self._get_derivative(change, other)
                 if not derivative.is_trivial_zero():
@@ -133,22 +133,21 @@ class _Graph:
         self,
         expression: Expression,
         states: npt.NDArray[np.float64],
-        parameters: npt.NDArray[np.float64],
+        constants: npt.NDArray[np.float64],
         times: npt.NDArray[np.float64],
     ) -> npt.NDArray[np.float64]:
-        """Return the values of an expression over frames of states and parameters."""
+        """Return the values of an expression over frames of states and constants."""
         arguments = sorted(symbols_of([expression]) - {self.problem.time}, key=str)
         unknown = [item for item in arguments if item not in self.readers]
         if unknown:
-            error_msg = f'The loop gain {expression} reads {unknown[0]}, which is no state or parameter of the system.'
+            error_msg = f'The loop gain {expression} reads {unknown[0]}, which is no state or constant of the system.'
             raise AnalysisError(error_msg)
         function = ExpressionPrinter(time=self.problem.time, compiled=True).prepare(arguments).apply([expression]).code_
         if not callable(function):
             error_msg = f'The printer returned no function of the loop gain {expression}.'
             raise AnalysisError(error_msg)
         values = [
-            (states if self.readers[argument][0] else parameters)[:, self.readers[argument][1]]
-            for argument in arguments
+            (states if self.readers[argument][0] else constants)[:, self.readers[argument][1]] for argument in arguments
         ]
         gains = np.asarray(function(times, *values), dtype=np.float64)[0]
         return np.broadcast_to(gains, np.shape(times)).copy()
@@ -242,7 +241,7 @@ class LoopsResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> adoption = Interaction('adoption', roles={'target': 'market'}, params={'p': 0.03, 'q': 0.38},
+        >>> adoption = Interaction('adoption', roles={'target': 'market'}, constants={'p': 0.03, 'q': 0.38},
         ...     laws=lambda s: [DynamicLaw(target=s.target.A, rate=(s.p + s.q * s.target.A / (
         ...     s.target.P + s.target.A)) * s.target.P), DynamicLaw(target=s.target.P, rate=-(s.p + s.q * s.target.A / (
         ...     s.target.P + s.target.A)) * s.target.P)])
@@ -288,7 +287,7 @@ def loops(
             What to return. `'loops'` gives the signed graph and its loops, the elementary cycles found with the
             algorithm of Johnson, with the gain of every loop, the product of the partial derivatives along it, and its
             polarity, the sign of the gain. Rate laws of single elements give the edges into the states they change,
-            and the Jacobian, as `stability` derives it with the parameters at their values, gives the edges into
+            and the Jacobian, as `stability` derives it with the constants at their values, gives the edges into
             every other state, such as the members of a group or the velocity of a state of second order. A flow is a
             law whose target maps each stock to the sign of its change, such as `DynamicLaw(target={s.source.n: -1,
             s.sink.n: +1}, rate=f, label='births')`, or a transfer. When a system declares flows, the flows are nodes
@@ -326,7 +325,7 @@ def loops(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> adoption = Interaction('adoption', roles={'target': 'market'}, params={'p': 0.03, 'q': 0.38},
+        >>> adoption = Interaction('adoption', roles={'target': 'market'}, constants={'p': 0.03, 'q': 0.38},
         ...     laws=lambda s: [DynamicLaw(target=s.target.A, rate=(s.p + s.q * s.target.A / (
         ...     s.target.P + s.target.A)) * s.target.P), DynamicLaw(target=s.target.P, rate=-(s.p + s.q * s.target.A / (
         ...     s.target.P + s.target.A)) * s.target.P)])
@@ -353,9 +352,9 @@ def loops(
         graph = _Graph(problem)
         at = params['state']
         state = np.asarray(problem.initial_state if at is None else at, dtype=float)[np.newaxis]
-        parameters, times = problem.initial_parameters[np.newaxis], np.zeros(1)
+        constants, times = problem.initial_constants[np.newaxis], np.zeros(1)
         gains = {
-            edge: float(graph.evaluate(SR(value), state, parameters, times)[0]) for edge, value in graph.edges.items()
+            edge: float(graph.evaluate(SR(value), state, constants, times)[0]) for edge, value in graph.edges.items()
         }
         directed, found = _signed_loops(graph, gains)
         return LoopsResult(
@@ -378,9 +377,9 @@ def _dominance(problem: Problem, trajectory: TrajectoryResult) -> LoopsResult:
     The dominant loop at every frame is returned too.
     """
     graph = _Graph(problem)
-    states, parameters = np.atleast_2d(trajectory.states), np.atleast_2d(trajectory.parameters)
+    states, constants = np.atleast_2d(trajectory.states), np.atleast_2d(trajectory.constants)
     times = np.asarray(trajectory.times, dtype=float)
-    values = {edge: graph.evaluate(SR(value), states, parameters, times) for edge, value in graph.edges.items()}
+    values = {edge: graph.evaluate(SR(value), states, constants, times) for edge, value in graph.edges.items()}
     _, found = _signed_loops(graph, {edge: float(value[0]) for edge, value in values.items()})
     if not found:
         error_msg = 'The system has no feedback loop, so no loop dominates. Analyse a system with a loop.'

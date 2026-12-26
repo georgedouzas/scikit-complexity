@@ -122,14 +122,14 @@ class EvolutionInteraction(Interaction):
         phase:
             The phase of the step the generation runs in, or `''` for the default phase.
 
-        params:
-            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+        constants:
+            The model constants its functions read with `system.get_constant(name)`, such as `{'upkeep': 1.0}`, or
             `None` for none.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
-            `system.get_parameter(name, agent)`.
+            `system.get_constant(name, agent)`.
 
     Raises:
         ValidationError:
@@ -163,10 +163,10 @@ class EvolutionInteraction(Interaction):
         evaluation: str = 'offspring',
         reset: Mapping[str, float] | None = None,
         phase: str = '',
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
         self.strategy = strategy
         self.fitness = fitness
@@ -260,11 +260,11 @@ class EvolutionInteraction(Interaction):
     def _get_value(self, name: str, system: SystemViewProtocol) -> float:
         """Return a probability.
 
-        It is the parameter of the system when the class declares it as one.
+        It is the constant of the system when the class declares it as one.
         """
-        value = self._get_law_params()[self._get_parameter(name)]
-        if self._declares(self._get_parameter(name)) or isinstance(value, int | float):
-            return self._get_parameter_value(name, system)
+        value = self._get_law_params()[self._get_constant(name)]
+        if self._declares(self._get_constant(name)) or isinstance(value, int | float):
+            return self._get_constant_value(name, system)
         return 0.0
 
     def _evaluate(self, strategies: Array, system: SystemViewProtocol) -> Array | None:

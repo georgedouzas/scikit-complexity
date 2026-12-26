@@ -40,9 +40,9 @@ with array operations. A group follows these rules.
 - An interaction whose [role](../glossary.md#role) binds to a group applies to every member. A single element bound
   next to the group receives the sum over the members, unless its law reads the group only through reductions.
 - Group values are named by the group path, such as `gas.x` with shape `(1000, 2)`.
-- A group parameter takes one value for every member, or one value per member, in the drive data of `simulate`.
+- A group constant takes one value for every member, or one value per member, in the drive data of `simulate`.
 
-A function can build such a gas of non-interacting molecules in a reflecting box from its model parameters, here the
+A function can build such a gas of non-interacting molecules in a reflecting box from its model constants, here the
 number of molecules, the temperature `kT`, and the side `size` of the box. The velocities are normal with the variance
 `kT`.
 
@@ -140,8 +140,8 @@ these arguments.
 - `weights` gives the kinds `'sum'` and `'mean'` a constant matrix, a NumPy array or a SciPy sparse matrix, with one row
   per reading member and one column per reduced member. Member `i` then reads `sum_j W_ij a_j`, such as a payoff matrix.
   A vector with one weight per reduced member is a row that every reading member shares, such as the activities of a
-  moment. A parameter of a matrix shape, such as `weights=s.W`, gives weights that drive data, an experiment, or a
-  training change, as [Shaped parameters](learning_by_gradient_steps.md#shaped-parameters) and [Coupling
+  moment. A constant of a matrix shape, such as `weights=s.W`, gives weights that drive data, an experiment, or a
+  training change, as [Shaped constants](learning_by_gradient_steps.md#shaped-constants) and [Coupling
   tensors](learning_by_gradient_steps.md#coupling-tensors) show.
 - `over` names the group by its namespace, such as `over=s.neurons`, when the expression reads no symbol of it.
 
@@ -237,13 +237,13 @@ trajectory.get_values('out.x').tolist(), trajectory.get_values('sum.weights')[-1
 ```
 
 The node `out` reads 0.0, then `1 + 2 + 10 * 3 = 33.0`, then 3.0 once the third weight is 0. The weights end at
-`[1.0, 1.0, 0.0]`. The role and the parameter follow these rules.
+`[1.0, 1.0, 0.0]`. The role and the constant follow these rules.
 
 - A role typed `tuple[Role, ...]` binds a tuple of element paths and group member references `<group>[<i>]`. Laws
   read it as a tuple of namespaces in the given order.
-- A parameter given as a list, such as `weights=[1.0, 1.0, 10.0]`, holds one value per entry, and laws read it as a
-  tuple of symbols. Each value is the parameter component `<path>.<name>[<i>]`, which drive data of `simulate`
-  set like any parameter.
+- A constant given as a list, such as `weights=[1.0, 1.0, 10.0]`, holds one value per entry, and laws read it as a
+  tuple of symbols. Each value is the constant component `<path>.<name>[<i>]`, which drive data of `simulate`
+  set like any constant.
 
 An element set and a variadic role both bind a list. An element set applies the laws once per element, each element
 read like a single element. A variadic role gives one law the whole sequence. The gallery script of the
@@ -338,7 +338,7 @@ def relax(s):
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
 system = System(elements=[units], interactions=[Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
 problem = system.simulate(horizon=1).problem
-state = RunState(0.0, problem.initial_state, problem.initial_parameters)
+state = RunState(0.0, problem.initial_state, problem.initial_constants)
 jacobian = problem.jacobian.prepare(problem).apply(state).values_
 jacobian.shape, problem.jacobian.get_pattern().nnz
 ```

@@ -164,7 +164,7 @@ def test_law_reads_a_moment():
         backend=NumpyBackend(),
     )
     problem = system.prepare()._problem
-    rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     expected = float(PROFILE @ ACTIVITIES / PROFILE.sum())
     assert rates[problem.states.get_entry('recorder.y').start] == pytest.approx(expected)
 
@@ -196,7 +196,7 @@ def test_moment_inside_a_group_law_is_shared():
         backend=NumpyBackend(),
     )
     problem = system.prepare()._problem
-    rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     np.testing.assert_allclose(rates, np.full(CLASSES, PROFILE @ ACTIVITIES))
 
 

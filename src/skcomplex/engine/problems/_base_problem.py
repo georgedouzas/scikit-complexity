@@ -52,8 +52,8 @@ class _CompiledAgents:
         values:
             A mapping from state name to its initial per-agent array or shared value.
 
-        parameters:
-            A mapping from parameter name to dotted name in the parameter vector.
+        constants:
+            A mapping from constant name to dotted name in the constant vector.
 
         rules:
             The rules every agent runs each step, in declaration order.
@@ -70,7 +70,7 @@ class _CompiledAgents:
     n_members: int
     states: tuple[str, ...]
     values: Mapping[str, object]
-    parameters: Mapping[str, str]
+    constants: Mapping[str, str]
     rules: tuple[BaseTerm, ...]
     visual: Visual
     objects: tuple[str, ...] = ()
@@ -116,14 +116,14 @@ class BaseProblem:
         states:
             The layout of the state vector.
 
-        parameters:
-            The layout of the parameter vector.
+        constants:
+            The layout of the constant vector.
 
         initial_state:
             The initial state vector.
 
-        initial_parameters:
-            The initial parameter vector.
+        initial_constants:
+            The initial constant vector.
 
         time:
             The time symbol.
@@ -188,7 +188,7 @@ class BaseProblem:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> problem = system.prepare().simulate(horizon=0).problem
@@ -198,9 +198,9 @@ class BaseProblem:
 
     form: FormKind | str
     states: Layout
-    parameters: Layout
+    constants: Layout
     initial_state: Array
-    initial_parameters: Array
+    initial_constants: Array
     time: Expression
     _: KW_ONLY
     symbols: Mapping[str, Expression | FreeModuleElement] = field(default_factory=dict, repr=False)
@@ -235,19 +235,19 @@ class BaseProblem:
         return False
 
     @property
-    def adaptive_parameters(self) -> dict[str, _Variable]:
-        """Declarations of the adaptive parameters, by dotted state name.
+    def adaptive_constants(self) -> dict[str, _Variable]:
+        """Declarations of the adaptive constants, by dotted state name.
 
-        Adaptive parameters are states that a schedule may set.
+        Adaptive constants are states that a schedule may set.
         """
         return {}
 
     def get_namespace(self, scope: str = '', group: str | None = None) -> SimpleNamespace:
         """Return the namespace of the symbols that observables read.
 
-        The symbols are those of the states and parameters of its single elements and interactions. The namespace nests
+        The symbols are those of the states and constants of its single elements and interactions. The namespace nests
         them by their dotted names, so `s.plant.x` is the state `plant.x`, and `s.forest.foxes.n` the state
-        `forest/foxes.n`. It also holds the time `s.t`. For the observable of a group it also holds the parameters per
+        `forest/foxes.n`. It also holds the time `s.t`. For the observable of a group it also holds the constants per
         member of the interactions whose role binds the group, so `s.growth.r` of one member is its own rate.
 
         Args:
@@ -262,25 +262,25 @@ class BaseProblem:
                 The namespace.
         """
         prefix = f'{scope}/' if scope else ''
-        entries = {entry.name: entry for layout in (self.states, self.parameters) for entry in layout.entries}
+        entries = {entry.name: entry for layout in (self.states, self.constants) for entry in layout.entries}
         names = [name for name in self.symbols if name in entries and entries[name].members is None]
-        names.extend(self.get_member_parameters(group) if group is not None else ())
+        names.extend(self.get_member_constants(group) if group is not None else ())
         items: dict[str, object] = {
             name[len(prefix) :]: self.symbols[name] for name in names if name.startswith(prefix)
         }
         return self._get_tree(items, t=self.time)
 
-    def get_member_parameters(self, group: str) -> tuple[str, ...]:
-        """Return the dotted names of the parameters per member read by a group.
+    def get_member_constants(self, group: str) -> tuple[str, ...]:
+        """Return the dotted names of the constants per member read by a group.
 
-        They are the parameters shaped by one role, such as `growth.r` of `PerMember('target')`, of the interactions
+        They are the constants shaped by one role, such as `growth.r` of `PerMember('target')`, of the interactions
         whose role binds the group.
         """
         names = []
         for record in self.interactions:
             for name, fields in record.interaction.get_declarations().items():
                 shape = fields.get('shape')
-                if fields['kind'] == 'parameter' and shape and len(shape) == 1:
+                if fields['kind'] == 'constant' and shape and len(shape) == 1:
                     dotted = f'{record.path}.{name}'
                     if record.roles.get(str(shape[0])) == group and dotted in self.symbols:
                         names.append(dotted)

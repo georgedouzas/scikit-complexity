@@ -160,7 +160,7 @@ class OilEconomySystem(StockFlowSystem):
         return s.price if prices is None else series(get_efficiency(s.target, yields), YIELD_LEVELS, prices)
 
     def _check(self) -> None:
-        """Raise an error for a parameter outside its allowed values.
+        """Raise an error for a constant outside its allowed values.
 
         Raises:
             ValidationError:
@@ -198,8 +198,8 @@ class OilEconomySystem(StockFlowSystem):
             'capital': 'capital',
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'price': self.price,
             'cost': self.cost,
@@ -332,12 +332,12 @@ assert math.isclose(monitored.get_values('oil.depreciation')[0], 5.0 / 20.0, rel
 # ----------------------------------------------------------------------
 
 
-def _population(flows, params=None):
-    """Return a population whose flows and their parameters are given."""
+def _population(flows, constants=None):
+    """Return a population whose flows and their constants are given."""
     population = Element('population', values={'n': 10.0, 'm': 0.0})
     return System(
         elements=[population],
-        interactions=[FlowInteraction('flows', target='population', flows=flows, params=params)],
+        interactions=[FlowInteraction('flows', target='population', flows=flows, constants=constants)],
     )
 
 
@@ -350,11 +350,11 @@ def test_flow_takes_from_one_stock_what_it_gives_to_the_other() -> None:
     np.testing.assert_allclose(trajectory.get_values('population.deaths'), 0.05 * n)
 
 
-def test_flows_hold_a_parameter_they_share_once() -> None:
-    """Test that two flows that read one parameter compile it once, and `set_params` moves it."""
+def test_flows_hold_a_constant_they_share_once() -> None:
+    """Test that two flows that read one constant compile it once, and `set_params` moves it."""
     flows = {'births': (None, 'n', lambda s: s.r * s.target.n), 'deaths': ('n', None, lambda s: s.r * s.target.n)}
     system = _population(flows, {'r': 0.1})
-    assert [name for name in system.prepare().parameters_ if name.endswith('.r')] == ['flows.r']
+    assert [name for name in system.prepare().constants_ if name.endswith('.r')] == ['flows.r']
     trajectory = system.set_params(flows__r=0.2).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('population.births'), 0.2 * trajectory.get_values('population.n'))
 
@@ -398,7 +398,7 @@ class TankSystem(StockFlowSystem):
     def _get_stocks(self) -> dict[str, object]:
         return {'level': self.level}
 
-    def _get_parameters(self) -> dict[str, object]:
+    def _get_constants(self) -> dict[str, object]:
         return {'k': self.k}
 
     def _get_flows(self) -> FlowTable:
@@ -413,7 +413,7 @@ def tub(inflow: float, outflow: float) -> StockFlowSystem:
             'faucet': (None, 'water', lambda s: s.inflow),
             'drain': ('water', None, lambda s: s.outflow),
         },
-        parameters={'inflow': inflow, 'outflow': outflow},
+        constants={'inflow': inflow, 'outflow': outflow},
         element='tub',
     )
 
@@ -444,8 +444,8 @@ def test_stock_flow_between_stocks_keeps_the_total() -> None:
     assert np.allclose(trajectory.get_values('stocks.a')[-1], 2.5, rtol=1e-3, atol=0)
 
 
-def test_stock_flow_subclass_takes_its_own_parameters() -> None:
-    """Test that a subclass lists its own parameters and drains its tank exponentially."""
+def test_stock_flow_subclass_takes_its_own_constants() -> None:
+    """Test that a subclass lists its own constants and drains its tank exponentially."""
     system = TankSystem()
     assert sorted(system.get_params(deep=False)) == ['backend', 'k', 'label', 'level', 'solver']
     trajectory = system.prepare().simulate(horizon=np.arange(3.0))
@@ -503,13 +503,13 @@ def test_stock_flow_keeps_the_quantity_of_a_stock() -> None:
 
 
 test_flow_takes_from_one_stock_what_it_gives_to_the_other()
-test_flows_hold_a_parameter_they_share_once()
+test_flows_hold_a_constant_they_share_once()
 test_flows_with_the_environment_close_a_loop_through_their_stock()
 test_flow_of_no_stock_is_rejected()
 test_stock_flow_bathtub_stays_level_and_reports_its_flows()
 test_stock_flow_rejects_a_flow_of_an_unknown_stock()
 test_stock_flow_between_stocks_keeps_the_total()
-test_stock_flow_subclass_takes_its_own_parameters()
+test_stock_flow_subclass_takes_its_own_constants()
 test_stock_flow_flows_with_the_environment_have_one_stock()
 test_stock_flow_rejects_a_flow_of_no_stock()
 test_stock_flow_rejects_a_negative_stock_it_allows_only_nonnegative()

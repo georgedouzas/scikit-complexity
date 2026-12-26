@@ -1,6 +1,6 @@
 # Static systems
 
-This page solves a system of equations that has no time axis, such as a dose-response curve, and sweeps its parameters.
+This page solves a system of equations that has no time axis, such as a dose-response curve, and sweeps its constants.
 A system whose laws are only constraints of a [`StaticLaw`](../core_components/laws.md#staticlaw) is static: each
 equation names its `over`, the state it solves for, and a run solves them once and gives one frame.
 
@@ -9,7 +9,7 @@ equation names its `over`, the state it solves for, and a run solves them once a
 This section computes the surviving fraction of cells after a dose of radiation, by the linear-quadratic model
 `exp(-0.3 D - 0.03 D^2)`, and sweeps the dose. The [`Element`](../core_components/elements.md#element) holds the
 survival and the dose, and the interaction `radiation` sets the equation of the survival, so the survival is a state
-and the dose a parameter. A function builds the [`System`](../core_components/systems.md#system) from the dose, so the
+and the dose a constant. A function builds the [`System`](../core_components/systems.md#system) from the dose, so the
 experiment `sweep` can run it once per value.
 
 ```python
@@ -87,7 +87,7 @@ def average(s):
 sums = Interaction(
     'sums',
     roles={'target': 'ensemble', 'levels': 'levels'},
-    params={'temperature': 2.0, 'energy': energies},
+    constants={'temperature': 2.0, 'energy': energies},
     per_member={'energy': 'levels'},
     laws=average,
 )

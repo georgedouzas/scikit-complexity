@@ -267,7 +267,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                     roles={'created': 'species'},
                     laws=self._get_extinction,
                     along='pairs',
-                    params={'threshold': self.threshold},
+                    constants={'threshold': self.threshold},
                 ),
             ],
         )

@@ -256,7 +256,7 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
 
         It returns the closing price and the volume.
         """
-        rng, tau = system.random_state, int(system.get_parameter('tau'))
+        rng, tau = system.random_state, int(system.get_constant('tau'))
         reference, volume = price, 0.0
         bids: list[list[float]] = []
         asks: list[list[float]] = []
@@ -313,14 +313,14 @@ class GuruMarketInteraction(PolicyRuleInteraction[SystemView]):
         """
         traders = sorted(cast(list[GuruTraderView], system.get_agents('traders')), key=lambda trader: trader.id)
         rng, store = system.random_state, system.storage
-        price = self._get_stored(system, 'price', system.get_parameter('opening'))
+        price = self._get_stored(system, 'price', system.get_constant('opening'))
         beta = self._get_stored(system, 'beta', 1.0)
         cash = np.array([trader.cash for trader in traders])
         stocks = np.array([trader.stocks for trader in traders])
         follows = np.array([int(trader.follows) for trader in traders])
-        sigma = np.array([system.get_parameter('sigma', trader) for trader in traders])
+        sigma = np.array([system.get_constant('sigma', trader) for trader in traders])
         guru = int(np.argmax(np.bincount(follows, minlength=len(traders))))
-        beta = beta + system.get_parameter('beta_step') if guru == self._get_stored(system, 'guru', -1.0) else 1.0
+        beta = beta + system.get_constant('beta_step') if guru == self._get_stored(system, 'guru', -1.0) else 1.0
         wealth = cash + price * stocks
         follows = self._rewire(follows, wealth / wealth.max(), beta, rng)
         own = sigma * rng.normal(size=len(traders))
@@ -474,7 +474,7 @@ class GuruOrderBookSystem(BaseSystem):
         self.opening = opening
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         links = rng.integers(self.n_traders - 1, size=self.n_traders)
         links += links >= np.arange(self.n_traders)
@@ -533,7 +533,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must. Holdings are conserved, a guru gathers most followers, returns have fat tails,
-# and the volatilities are parameters of the market.
+# and the volatilities are constants of the market.
 
 
 check_system(GuruOrderBookSystem(random_state=0))

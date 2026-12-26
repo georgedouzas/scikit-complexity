@@ -26,7 +26,7 @@ class MetropolisSolver(Solver):
     one by one, such as the spins of a magnet flipped by `moves={'spins.spin': 'flip'}`, where the objective is the
     local energy of a member over the temperature. Each move, `'flip'`, `'random-value'`, `'rotate'`, `'gaussian'`,
     `'cluster'`, or a function `move(values, random)`, is kept by `rule`, `'metropolis'`, `'glauber'`, or `'heat-bath'`,
-    in the order of `schedule`. It samples a particle in a well, the spins of a magnet, and the parameters of a model
+    in the order of `schedule`. It samples a particle in a well, the spins of a magnet, and the constants of a model
     from a posterior.
 
     Read more in the user guide, under Solvers.
@@ -148,7 +148,7 @@ class MetropolisSolver(Solver):
                 The current state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.

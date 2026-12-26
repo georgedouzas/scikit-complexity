@@ -221,7 +221,7 @@ class ChemicalLangevinEquationSystem(BaseSystem):
                     products={X: 3},
                     k=self.c1,
                     propensity=self._get_autocatalysis,
-                    params={'A': self.A},
+                    constants={'A': self.A},
                     mode='langevin',
                 ),
                 ReactionInteraction(
@@ -237,7 +237,7 @@ class ChemicalLangevinEquationSystem(BaseSystem):
                     products={X: 1},
                     k=self.c3,
                     propensity=self._get_production,
-                    params={'B': self.B},
+                    constants={'B': self.B},
                     mode='langevin',
                 ),
                 ReactionInteraction('conversion', reactants={X: 1}, k=self.c4, mode='langevin'),
@@ -647,7 +647,7 @@ class ScaledElement(Element):
 
 
 def test_reaction_scales_changes_by_parametric_coefficients() -> None:
-    """Test that coefficients that are functions of parameters scale the change of every state by their values."""
+    """Test that coefficients that are functions of constants scale the change of every state by their values."""
     for epsilon, delta in [(0.5, 0.25), (0.25, 1.0)]:
         conversion = ReactionInteraction(
             'conversion',
@@ -664,14 +664,14 @@ def test_reaction_scales_changes_by_parametric_coefficients() -> None:
 
 
 def test_reaction_reads_its_params_in_coefficients_and_propensity() -> None:
-    """Test that the coefficients and the propensity read the entries of `params`, which the system sets by name."""
+    """Test that the coefficients and the propensity read the entries of `constants`, which the system sets by name."""
     conversion = ReactionInteraction(
         'conversion',
         target='box',
         reactants={'x': lambda s: 1 / s.epsilon},
         products={'y': 1},
         propensity=lambda s: s.c * s.target.x,
-        params={'epsilon': 0.5, 'c': 1.0},
+        constants={'epsilon': 0.5, 'c': 1.0},
     )
     system = System(elements=[ConcentrationElement('box', x=1.0, y=0.0)], interactions=[conversion])
     system.set_params(conversion__c=2.0)
@@ -682,14 +682,14 @@ def test_reaction_reads_its_params_in_coefficients_and_propensity() -> None:
 
 
 def test_reaction_schedule_reads_its_params_through_the_system() -> None:
-    """Test that a propensity of an agent reads an entry of `params` with `system.get_parameter`."""
+    """Test that a propensity of an agent reads an entry of `constants` with `system.get_constant`."""
     cells = NonnegativeElement('cells', x=np.full(3, 3.0), n_members=3)
     decay = ReactionInteraction(
         'decay',
         target='cells',
         reactants={'x': 1},
-        propensity=lambda agent, system: system.get_parameter('c') * agent.x,
-        params={'c': 0.1},
+        propensity=lambda agent, system: system.get_constant('c') * agent.x,
+        constants={'c': 0.1},
         schedule='synchronous',
     )
     trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(horizon=3)

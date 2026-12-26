@@ -846,7 +846,7 @@ def test_rule_values_outside_the_states_raise():
 
 
 def test_rules_that_are_no_map_of_configurations_raise():
-    """Test that a stochastic rule, an asynchronous rule, a rule naming a parameter, and two rules are rejected."""
+    """Test that a stochastic rule, an asynchronous rule, a rule naming a constant, and two rules are rejected."""
     rule = {1: 1}
     space = LatticeSpace(5)
     with pytest.raises(AnalysisError, match='synchronous'):

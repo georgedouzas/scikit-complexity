@@ -228,7 +228,7 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
         self.least_jump = least_jump
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         individuals = ExplorerElement('individuals', n_members=self.n_individuals)
         displacement = ExplorationInteraction(
             'displacement',

@@ -73,7 +73,7 @@ class SimplexCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         theta, others = context.target.theta, context.target.others
@@ -288,7 +288,7 @@ def _random_drift(system):
     problem = system.prepare().system_._problem
     state = problem.initial_state.copy()
     state[:] = np.random.default_rng(3).uniform(0, 2 * math.pi, state.size)
-    return problem, state, problem.drift(0.0, state, problem.initial_parameters)
+    return problem, state, problem.drift(0.0, state, problem.initial_constants)
 
 
 def _final_order(K2, phases):

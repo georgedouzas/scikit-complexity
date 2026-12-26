@@ -178,8 +178,8 @@ class FaradayDiskSystem(DynamicalSystem):
             'omega': self.omega,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'B': self.B,
             'r1': 0.025,

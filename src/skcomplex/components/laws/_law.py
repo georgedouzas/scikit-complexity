@@ -6,21 +6,21 @@
 from abc import ABC, abstractmethod
 from collections.abc import Collection, Mapping
 
-from ...base import _BaseParameters
+from ...base import _BaseParams
 from ...errors import ValidationError
 from ...types import Call
 from ._base import BaseTerm
 
 MOVED_SETTINGS = {
-    'schedule': 'the solver parameter `schedules`, keyed by the label of the law',
+    'schedule': 'the solver param `schedules`, keyed by the label of the law',
     'schedule_params': 'the key `order` of `update_params`',
-    'phase': 'the key `laws` of a phase of the solver parameter `phases`',
+    'phase': 'the key `laws` of a phase of the solver param `phases`',
     'infeasible': '`objective_params` of a `StaticLaw`',
     'duals': '`objective_params` of a `StaticLaw`',
 }
 
 
-class BaseLaw(_BaseParameters, ABC):
+class BaseLaw(_BaseParams, ABC):
     """An abstract law, a statement of how values change or which values hold.
 
     A law is written as a scikit-learn estimator. Its constructor takes every field by keyword and only stores it, so

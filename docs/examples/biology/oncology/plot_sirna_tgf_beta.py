@@ -6,7 +6,7 @@ billion cells within weeks.
 """
 
 # %%
-# The example builds `SirnaTGFBetaSystem` with the parameters of the book of Padmanabhan, Meskin, and Al Moustafa
+# The example builds `SirnaTGFBetaSystem` with the constants of the book of Padmanabhan, Meskin, and Al Moustafa
 # (2021), a thousand effector and tumour cells, and no siRNA, and runs for 200 days. The observer saves every frame with
 # the default blueprint, whose primary view is the time series of the cells, the cytokines, and the siRNA.
 
@@ -43,7 +43,7 @@ class SirnaTgfBetaElement(Element):
     `u`, divides the production of TGF-beta by `1 + psi G^gamma3`.
 
     The element holds the states and has no laws of its own. The interactions of `SirnaTGFBetaSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -91,7 +91,7 @@ class SirnaTGFBetaSystem(BaseSystem):
     TGF-beta lowers the recruitment of effector cells by `1 + gamma1 C2` and the production of IL-2, and raises the
     growth of the tumour. Without TGF-beta, `rho4 = 0`, the effector cells hold the tumour near `1e4` cells. With the
     book's production of TGF-beta the tumour escapes to its carrying capacity, and a large enough infusion of siRNA
-    clears it. Cells are counts, the cytokines are in pg/ml, and time is in days. The other parameters are those of the
+    clears it. Cells are counts, the cytokines are in pg/ml, and time is in days. The other constants are those of the
     book's table. Three decisions fill gaps in the book: the decay of IL-2 is `d2 C1`, where the book prints `d2 E`. The
     production of TGF-beta is `rho4 A^2 / (mu^2 + (1 + psi G^gamma3) A^2)`. The book gives no values for `psi`,
     `gamma3`, or `u`, so `psi = gamma3 = 1` and `G` is in units where the infusion `u` is the dose. The system has the
@@ -311,7 +311,7 @@ class SirnaTGFBetaSystem(BaseSystem):
             Interaction(
                 'stimulation',
                 roles={'target': 'site'},
-                params={'alpha': self.alpha, 'gamma1': self.gamma1},
+                constants={'alpha': self.alpha, 'gamma1': self.gamma1},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.E, rate=s.alpha * s.target.A / (1 + s.gamma1 * s.target.C2)),
                 ],
@@ -325,7 +325,7 @@ class SirnaTGFBetaSystem(BaseSystem):
             Interaction(
                 'effector_proliferation',
                 roles={'target': 'site'},
-                params={'g1': self.g1, 'rho1': self.rho1, 'rmax': self.rmax, 'g2': self.g2},
+                constants={'g1': self.g1, 'rho1': self.rho1, 'rmax': self.rmax, 'g2': self.g2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.E,
@@ -339,7 +339,7 @@ class SirnaTGFBetaSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                params={'r1': self.r1, 'b': self.b},
+                constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r1 * s.target.A * (1 - s.b * s.target.A))],
             ),
             MichaelisMentenInteraction(
@@ -363,7 +363,7 @@ class SirnaTGFBetaSystem(BaseSystem):
             Interaction(
                 'il2_production',
                 roles={'target': 'site'},
-                params={'rho3': self.rho3, 'g5': self.g5, 'gamma2': self.gamma2},
+                constants={'rho3': self.rho3, 'g5': self.g5, 'gamma2': self.gamma2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.C1,
@@ -380,7 +380,7 @@ class SirnaTGFBetaSystem(BaseSystem):
             Interaction(
                 'tgf_beta_production',
                 roles={'target': 'site'},
-                params={'rho4': self.rho4, 'mu': self.mu, 'psi': self.psi, 'gamma3': self.gamma3},
+                constants={'rho4': self.rho4, 'mu': self.mu, 'psi': self.psi, 'gamma3': self.gamma3},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.C2,

@@ -259,7 +259,7 @@ class VonThunenSystem(BaseSystem):
         self.rates = rates
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         shape = tuple(self.shape)
         rows, columns = np.indices(shape)
         distance = np.hypot(rows - (shape[0] - 1) / 2, columns - (shape[1] - 1) / 2)

@@ -3,7 +3,7 @@
 Most systems are seen only in part and through noise: a pendulum through the horizontal position of its bob, an
 outbreak through reported cases, a climate through sparse stations, a neuron through its spikes. Estimating the hidden
 state of such a system from its observations is filtering, smoothing, and data assimilation, a field of its own in the
-references (Särkkä 2013, Cheng et al. 2303.10462). The library can simulate these systems and fit their parameters, but
+references (Särkkä 2013, Cheng et al. 2303.10462). The library can simulate these systems and fit their constants, but
 it cannot track their states, forecast from the latest estimate, or give the likelihood of a stochastic system seen
 through noise, which particle methods give and which the inference of stochastic epidemic and ecological models needs.
 
@@ -19,11 +19,11 @@ so state estimation needs one experiment and no new concept or class.
   variables of the data with the `noise` option as the measurement model and the noise laws of the system as the process
   noise. Methods `'kalman'`, `'ekf'`, `'ukf'`, `'enkf'`, and `'particle'`, with the settings of a method, such as
   `particles` or `ensemble`, in `method_params`, `smoother=True` for the Rauch-Tung-Striebel smoothers of the Gaussian
-  filters and the backward simulation smoother of the particle filter. `augmented` names parameters appended to the
+  filters and the backward simulation smoother of the particle filter. `augmented` names constants appended to the
   state, for joint state and parameter estimation. Like every experiment it clones the system and prepares the clone
   once with the start and drive data of the run. It returns a frozen `AssimilationResult` with the filtered or smoothed
   trajectory, covariances or ensembles, innovations, the log-likelihood of the run, the estimates of augmented
-  parameters, and `system`, a prepared clone that starts from the last estimate, so that
+  constants, and `system`, a prepared clone that starts from the last estimate, so that
   `result.system.simulate(horizon=...)` forecasts from it.
 - `calibrate` gains `method='pmmh'`, a new value of its string option `method` listed in `CalibrationMethodKind`,
   particle marginal Metropolis-Hastings, with `particles`, `noise`, and `noise_params` in `method_params`, whose
@@ -31,7 +31,7 @@ so state estimation needs one experiment and no new concept or class.
   calibrated by their exact posterior.
 - `forecast_skill` gains probabilistic scores of ensemble forecasts: the continuous ranked probability score and the
   coverage of central intervals.
-- `PendulumSystem` gains the model parameter `noise`, the spectral density of a white noise on its angular
+- `PendulumSystem` gains the model constant `noise`, the spectral density of a white noise on its angular
 acceleration, which its swing interaction states as a `DynamicLaw` noise on `bob.theta'`. It is the noisy pendulum of
 Särkkä (Example 3.7) that every filter of the book tracks.
 - Dependencies: filterpy 2.0.0 and scoringrules 0.12.0 become runtime dependencies.

@@ -43,8 +43,8 @@ class PolyhomeostaticNeuronElement(Element):
     The membrane potential `x` integrates the input `I0 + A sin(omega t)` with rate `Gamma`, and the neuron fires at
     rate `y = 1 / (1 + exp(a (b - x)))`. Stochastic gradient descent on the Kullback-Leibler divergence between the
     distribution of `y` and an exponential of mean `mu` gives `a' = eps_a (1/a + (x - b) d)` and `b' = -eps_b a d`
-    with `d = 1 - (2 + 1/mu) y + y²/mu`. The element holds the states and parameters and has no laws of its own: the
-    relaxation and plasticity interactions of `PolyhomeostaticNeuronSystem` read its parameters.
+    with `d = 1 - (2 + 1/mu) y + y²/mu`. The element holds the states and constants and has no laws of its own: the
+    relaxation and plasticity interactions of `PolyhomeostaticNeuronSystem` read its constants.
 
     Args:
         label:
@@ -212,14 +212,14 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 'membrane',
                 target='neuron',
                 state='x',
-                params={'I0': self.I0, 'A': self.A, 'omega': self.omega, 'Gamma': self.Gamma},
+                constants={'I0': self.I0, 'A': self.A, 'omega': self.omega, 'Gamma': self.Gamma},
                 goal=lambda s: s.I0 + s.A * sin(s.omega * s.t),
                 time=lambda s: 1 / s.Gamma,
             ),
             Interaction(
                 'gain_plasticity',
                 roles={'target': 'neuron'},
-                params={'eps_a': self.eps_a, 'mu': self.mu},
+                constants={'eps_a': self.eps_a, 'mu': self.mu},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.a,
@@ -231,7 +231,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
             Interaction(
                 'threshold_plasticity',
                 roles={'target': 'neuron'},
-                params={'eps_b': self.eps_b},
+                constants={'eps_b': self.eps_b},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.b,

@@ -59,7 +59,7 @@ def integral_transform(expression: object, kernel: object, axes: Sequence[str]) 
 
     The value at the point `c` is the integral of `K(c, c') u(c')` over the points `c'` of the named axes, at the same
     position and the same coordinates of the other axes. The kernel `K` is written in `coordinate(name)` for `c`,
-    `integration_variable(name)` for `c'`, and the parameters, so it need not depend on `c - c'` alone, such as
+    `integration_variable(name)` for `c'`, and the constants, so it need not depend on `c - c'` alone, such as
     `tanh(coordinate('z') - integration_variable('z') ** 2)`. It gives the fragments that break off larger ones, the
     newborns of parents of every age, and the particles that scatter from one speed to another.
 
@@ -70,7 +70,7 @@ def integral_transform(expression: object, kernel: object, axes: Sequence[str]) 
             An expression of the states of a field on a phase space and the coordinates.
 
         kernel:
-            The kernel, an expression of the coordinates, the integration variables, and the parameters.
+            The kernel, an expression of the coordinates, the integration variables, and the constants.
 
         axes:
             The names of the axes to integrate over, each cell weighted by its width and its volume.

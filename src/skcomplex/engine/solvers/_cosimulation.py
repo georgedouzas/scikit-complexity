@@ -72,7 +72,7 @@ class CoSimulationSolver(Solver):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import CoSimulationSolver
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> population = Element('population', values={'x': 10.0})
         >>> a, b = (System(label, elements=[population], interactions=[growth]) for label in 'ab')
@@ -279,13 +279,13 @@ class CoSimulationSolver(Solver):
 
     def _advance_partition(self, partition: Partition, source: Array, p: Array, start: float, end: float) -> Array:
         """Advance one partition and return its new state vector."""
-        if partition.states is not None and partition.parameters is not None:
+        if partition.states is not None and partition.constants is not None:
             own = Partition(partition.name, partition.problem, partition.owned, partition.owners, partition.solver)
             state = source.copy()
             state[partition.states] = self._advance_partition(
                 own,
                 source[partition.states],
-                p[partition.parameters],
+                p[partition.constants],
                 start,
                 end,
             )
@@ -331,7 +331,7 @@ class CoSimulationSolver(Solver):
                 The current state vector of the whole system.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.
@@ -379,5 +379,5 @@ class CoSimulationSolver(Solver):
         """Release what the stepper of every partition acquired."""
         for partition in self.problem_.partitions:
             problem = partition.problem
-            step = Step(0.0, problem.initial_state, problem.initial_parameters, 0.0)
+            step = Step(0.0, problem.initial_state, problem.initial_constants, 0.0)
             self.steppers_[partition.name].apply(step, final=True)

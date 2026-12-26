@@ -26,7 +26,7 @@ class JaxBackend(BaseBackend):
     `System(..., backend=JaxBackend())`. The functions in `functions_` take and return NumPy arrays in double
     precision, and `traced_` is the pure JAX function. Rule, noise, and jump laws, sums over neighbourhoods, and laws
     given as Python functions have no JAX form. The rates of an epidemic are fitted by gradients, a neural
-    differential equation is trained, and the parameters of a circuit are tuned.
+    differential equation is trained, and the constants of a circuit are tuned.
 
     Read more in the user guide, under Backends.
 
@@ -48,7 +48,7 @@ class JaxBackend(BaseBackend):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> system.set_params(backend=JaxBackend()).prepare().simulate(horizon=1.0).problem.backend
@@ -93,7 +93,7 @@ class JaxBackend(BaseBackend):
                 The state.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             form:
                 The form of the function, a discrete map or ordinary differential equations.
@@ -117,13 +117,13 @@ class JaxBackend(BaseBackend):
         throw: bool = True,
         draws: DrawKernel | None = None,
     ) -> Callable[..., object]:
-        """Return the pure function that maps an initial state and parameters to states.
+        """Return the pure function that maps an initial state and constants to states.
 
         The states are those at the given times.
 
         A discrete map is unrolled over every whole step up to the last time with `jax.lax.scan`, and ordinary
         differential equations over the intervals between the times, each solved by `advance`. A map that draws takes
-        a JAX key, splits one key per step, and writes the uniform and normal values of the step after the parameters,
+        a JAX key, splits one key per step, and writes the uniform and normal values of the step after the constants,
         where the draw kernel writes them in NumPy runs, so the run is a pure function of the key.
 
         Args:

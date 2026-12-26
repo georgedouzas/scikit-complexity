@@ -31,7 +31,7 @@ class MemberLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
 
     A law of a group may read the member next to the one it changes, such as the car ahead on a road or the next site of
     a ring of oscillators. This lowering rewrites every such read as a read through a table that gives, for every
-    member, the position of the member at that offset. A parameter of a single element or interaction is the same for
+    member, the position of the member at that offset. A constant of a single element or interaction is the same for
     every member and stays as it is. It serves the cars of a road, the sites of a ring, and the neurons of a chain.
 
     Read more in the user guide, under Extend the library.
@@ -58,7 +58,7 @@ class MemberLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._members import MemberLowering
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> compilation = PassCompiler().prepare(system).compilation_
@@ -114,7 +114,7 @@ class MemberLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         self.lowered_ = result
 
     def _is_single(self, item: Expression) -> bool:
-        """Check whether a symbol is the time or a single element or interaction parameter."""
+        """Check whether a symbol is the time or a single element or interaction constant."""
         reference = self.scope.references.get(item)
         single = reference is not None and reference.source is ReadKind.SINGLE and not reference.is_state
         return item == self.time_ or single
@@ -139,7 +139,7 @@ class MemberLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
             name = reference.entry.name if reference is not None else str(item)
             error_msg = (
                 f'A law of {self.scope.owner} reads {name} at a member offset, but shift_member reads only states and '
-                'parameters of group members, bound through a role.'
+                'constants of group members, bound through a role.'
             )
             raise ValidationError(error_msg)
         return item, 0, None, 0.0

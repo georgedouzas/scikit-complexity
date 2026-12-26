@@ -11,7 +11,7 @@ The analyses read the compiled problem through `get_general_problem` of `analysi
 a `Problem` of `skcomplex.engine.problems`, and read it only through its fields. Its field `drift` is the numeric
 drift `drift(t, x, p)`, and its field `jacobian`, for symbolic laws, is a kernel whose `run` gives the exact Jacobian,
 which `ScipyODESolver._get_jacobian_options` uses. The census adds no public name for the problem, and users never build
-one. Disordered systems draw their quenched parameters in `_prepare` from the model parameter `random_state`,
+one. Disordered systems draw their quenched constants in `_prepare` from the param `random_state`,
 so a new realization is a clone of the system with another `random_state`.
 
 ## Goals / Non-Goals
@@ -30,7 +30,7 @@ so a new realization is a clone of the system with another `random_state`.
 
 - **A kind of `stability`, not a new analysis.** The census answers the question of `stability`, which fixed points
   exist and how stable each is, for systems that Sage cannot solve. A new function would split one concept. The kind
-  reads the settings `parameters`, `starts`, `bounds`, `realizations`, and `random_state`, checked with
+  reads the settings `constants`, `starts`, `bounds`, `realizations`, and `random_state`, checked with
   `_check_settings` like the other kinds. `starts` defaults to 100, and `bounds` to `(-10, 10)`, the box of the former
   fallback, or one pair of bounds per state component.
 - **Deflation of Farrell, Birkisson, and Funke (2015).** After roots `r_1 … r_m` are found, the search solves
@@ -39,7 +39,7 @@ so a new realization is a clone of the system with another `random_state`.
   the undeflated residual is below a tolerance and it is farther than `1e-6` from every known root. The power 2 and
   the shift 1 are the paper's defaults and stay module constants, not settings.
 - **Numeric drift and Jacobian.** A private `_census_function` reads the field `drift` of the problem, or the next value
-  minus the state for a map, at the parameter values. The Jacobian comes from the field `jacobian` of the problem when
+  minus the state for a map, at the constant values. The Jacobian comes from the field `jacobian` of the problem when
   it holds an exact kernel, from `jax.jacfwd` of the traced function of `JaxBackend` when the system holds learned
   functions of `add-learning-foundation` and validates as differentiable, and from `scipy.differentiate.jacobian`
   otherwise, for callable laws and scikit-learn regressors. Systems identified with `identify` are the cases that need
@@ -49,7 +49,7 @@ so a new realization is a clone of the system with another `random_state`.
   unchanged.
 - **Realizations by `random_state`.** The census clones the system, sets `set_params(random_state=seed)` for seeds
   drawn from `np.random.default_rng(random_state)`, prepares each clone, and searches its problem, as the experiments
-  clone, set parameters, and prepare. The system passed in is unchanged. A system without the parameter
+  clone, set constants, and prepare. The system passed in is unchanged. A system without the constant
   raises `AnalysisError` when `realizations > 1`.
 - **Result fields.** `StabilityResult` gains `points` (per realization, an array of points by state component),
   `indices` (per realization), `counts` (realizations by index from 0 to the number of components), `mean_count`,

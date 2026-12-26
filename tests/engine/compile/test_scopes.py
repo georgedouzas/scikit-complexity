@@ -22,7 +22,7 @@ def _tank(washout):
     feed = Interaction(
         'feed',
         roles={'target': 'tank'},
-        params={'F': 0.5},
+        constants={'F': 0.5},
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=s.F)],
     )
     drain = Interaction('washout', roles={'target': 'tank'}, laws=washout)
@@ -34,10 +34,10 @@ def _washout(s):
     return [DynamicLaw(target=s.target.u, rate=-s.feed.F * s.target.u)]
 
 
-def test_laws_read_a_parameter_of_another_interaction_of_their_system():
+def test_laws_read_a_constant_of_another_interaction_of_their_system():
     """Test that a law reads `s.feed.F` of another interaction, whose `set_params` changes both laws."""
     system = _tank(_washout)
-    assert system.prepare().parameters_ == ('feed.F',)
+    assert system.prepare().constants_ == ('feed.F',)
     assert np.ravel(system.simulate(np.arange(41.0)).get_values('tank.u'))[-1] == pytest.approx(1.0, rel=1e-3)
     changed = system.set_params(feed__F=0.25).prepare().simulate(np.arange(81.0))
     assert np.ravel(changed.get_values('tank.u'))[-1] == pytest.approx(1.0, rel=1e-3)
@@ -52,14 +52,14 @@ def _unknown_label(s):
     return [DynamicLaw(target=s.target.u, rate=-s.inflow.F * s.target.u)]
 
 
-def _unknown_parameter(s):
-    """Return a washout that reads a parameter the feed does not have."""
+def _unknown_constant(s):
+    """Return a washout that reads a constant the feed does not have."""
     return [DynamicLaw(target=s.target.u, rate=-s.feed.D * s.target.u)]
 
 
-def test_laws_that_read_an_unknown_interaction_or_parameter_raise_a_label_error():
-    """Test that reading `s.<label>` of no interaction, or a parameter the interaction lacks, names the problem."""
+def test_laws_that_read_an_unknown_interaction_or_constant_raise_a_label_error():
+    """Test that reading `s.<label>` of no interaction, or a constant the interaction lacks, names the problem."""
     with pytest.raises(LabelError, match=r'read s\.inflow, which is neither'):
         _tank(_unknown_label).prepare()
-    with pytest.raises(LabelError, match=r"the interaction 'feed' has no parameter 'D'. Its parameters are: F"):
-        _tank(_unknown_parameter).prepare()
+    with pytest.raises(LabelError, match=r"the interaction 'feed' has no constant 'D'. Its constants are: F"):
+        _tank(_unknown_constant).prepare()

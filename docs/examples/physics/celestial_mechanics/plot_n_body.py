@@ -106,7 +106,7 @@ class GravityInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the particles, the time `t`, and the parameters.
+                The namespace of the particles, the time `t`, and the constants.
         """
         super()._prepare(context)
         first, second = context.first, context.second
@@ -233,7 +233,7 @@ class NBodySystem(BaseSystem):
         self.G = G
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

@@ -142,7 +142,7 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
             system:
                 The system view of the auction.
         """
-        rng, step = system.random_state, system.get_parameter('step')
+        rng, step = system.random_state, system.get_constant('step')
         buyers = sorted(cast(list[AdaptiveTraderView], system.get_agents('buyers')), key=lambda trader: trader.id)
         sellers = sorted(cast(list[AdaptiveTraderView], system.get_agents('sellers')), key=lambda trader: trader.id)
         prices = []
@@ -159,8 +159,8 @@ class AdaptiveAuctionInteraction(PolicyRuleInteraction[SystemView]):
                 buyer.quote = max(buyer.quote - bid_step, 0.0)
                 seller.quote += ask_step
             else:
-                buyer.quote = min(buyer.quote + bid_step, system.get_parameter('value', buyer))
-                seller.quote = max(seller.quote - ask_step, system.get_parameter('cost', seller))
+                buyer.quote = min(buyer.quote + bid_step, system.get_constant('value', buyer))
+                seller.quote = max(seller.quote - ask_step, system.get_constant('cost', seller))
         last = system.get_history('price', 1)
         price = prices[-1] if prices else (float(last[-1]) if len(last) else float('nan'))
         system.report('price', price)
@@ -298,7 +298,7 @@ class GoodingDoubleAuctionSystem(BaseSystem):
         self.unlimited = unlimited
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         values = self.value * (1 + self.spread * rng.uniform(-1, 1, self.n_buyers))
         costs = self.cost * (1 + self.spread * rng.uniform(-1, 1, self.n_sellers))

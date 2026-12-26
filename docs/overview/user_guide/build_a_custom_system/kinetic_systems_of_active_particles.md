@@ -106,7 +106,7 @@ rules.
 - Without `conserved`, the form changes the target at the signed rate `r[h, k]`. A positive rate creates a particle
   without removing the first density, at its activity or at an activity drawn from `outcomes`. A negative rate with the
   first density as the target removes it.
-- Rates and probabilities are numbers or parameter expressions, scalars or arrays. Only the nonzero probabilities enter
+- Rates and probabilities are numbers or constant expressions, scalars or arrays. Only the nonzero probabilities enter
   the compiled code, as sparse contractions on NumPy and one fused loop on Numba.
 - Bilinear forms need rate laws, elements on a lattice, and real values. Validation reports a form whose system lacks
   them, with the fix.

@@ -53,7 +53,7 @@ class CellSiteElement(Element):
 
     A site is vacant or holds one cell in the phase G1 (red), early S (yellow), or S/G2/M (green) of the fluorescent
     cell cycle indicator, with `open_k`, which is 0 where its neighbour `k` lies outside the lattice. The rates of the
-    cell cycle and of moves are parameters of `CellCycleInvasionInteraction`.
+    cell cycle and of moves are constants of `CellCycleInvasionInteraction`.
 
     Args:
         label:

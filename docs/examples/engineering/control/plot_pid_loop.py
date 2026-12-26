@@ -187,8 +187,8 @@ class PidLoopSystem(DynamicalSystem):
                 error_msg = f'The {name} of the system {self.label!r} must not be negative, not {value!r}.'
                 raise ValidationError(error_msg)
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'tau': self.tau,
             'gain': self.gain,

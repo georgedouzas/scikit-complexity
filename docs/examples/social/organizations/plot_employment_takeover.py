@@ -229,7 +229,7 @@ class EmploymentTakeoverSystem(BaseSystem):
         self.shape = shape
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         rows, columns = np.indices(tuple(self.shape))
         employers = ((rows + columns) % 2 == 0).astype(float)

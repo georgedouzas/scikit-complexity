@@ -400,7 +400,7 @@ class OperatorCompiler(BaseCompiler):
             if states:
                 error_msg = (
                     f'Operator element {node.path} declares the states {", ".join(states)} besides its state in a '
-                    'Hilbert space, which is its only state, so declare parameters instead.'
+                    'Hilbert space, which is its only state, so declare constants instead.'
                 )
                 raise ValidationError(error_msg)
 
@@ -422,12 +422,12 @@ class OperatorCompiler(BaseCompiler):
         raise HilbertSpaceError(error_msg)
 
     @staticmethod
-    def _get_parameter_symbols(
+    def _get_constant_symbols(
         node: _Node,
         symbols: Mapping[str, Expression],
         member: int | None,
     ) -> dict[str, Expression]:
-        """Return the parameter symbols of a component, of one member for a group."""
+        """Return the constant symbols of a component, of one member for a group."""
         found = {}
         for variable in declarations_of(node.component_type, VariableKind.CONSTANT):
             value = symbols[f'{node.path}.{variable}']
@@ -506,7 +506,7 @@ class OperatorCompiler(BaseCompiler):
         dissipators: Dissipators,
     ) -> None:
         """Add the laws of an interaction of a node."""
-        parameters = {**OperatorCompiler._get_parameter_symbols(node, symbols, None), 't': symbol('t')}
+        constants = {**OperatorCompiler._get_constant_symbols(node, symbols, None), 't': symbol('t')}
         if interaction._runs_on_edges():
             role_names = list(declarations_of(interaction, VariableKind.ROLE))
             if len(role_names) != 1:
@@ -524,7 +524,7 @@ class OperatorCompiler(BaseCompiler):
                 error_msg = f'Neighbour interaction {node.path} binds {path}, which lives in no space.'
                 raise ValidationError(error_msg)
             for source, target in space.prepare()._get_neighbor_pairs(interaction._get_layer()):
-                namespace = SimpleNamespace(source=members[path][source], target=members[path][target], **parameters)
+                namespace = SimpleNamespace(source=members[path][source], target=members[path][target], **constants)
                 self._collect_laws(
                     generators,
                     dissipators,
@@ -540,7 +540,7 @@ class OperatorCompiler(BaseCompiler):
             generators,
             dissipators,
             node.path,
-            BasePass.get_laws_of(interaction, SimpleNamespace(**roles, **parameters)),
+            BasePass.get_laws_of(interaction, SimpleNamespace(**roles, **constants)),
         )
 
     @staticmethod
@@ -550,7 +550,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _check_hermitian(generators: Generators, lowering: OperatorLowering, p: Array) -> None:
-        """Raise an error when the generator is not Hermitian at sampled parameter values."""
+        """Raise an error when the generator is not Hermitian at sampled constant values."""
         size = math.prod(lowering.dimensions)
         rng = np.random.default_rng(0)
         sample = p * (1 + 0.1 * rng.random(p.size)) + 0.01 * rng.random(p.size)
@@ -664,7 +664,7 @@ class OperatorCompiler(BaseCompiler):
 
     @staticmethod
     def _get_arguments_of(entries: list[Entry], symbols: Mapping[str, Expression]) -> dict[Expression, int]:
-        """Return the index in the parameter vector of every parameter symbol."""
+        """Return the index in the constant vector of every constant symbol."""
         arguments = {}
         for entry in entries:
             components = symbols[entry.name]
@@ -685,7 +685,7 @@ class OperatorCompiler(BaseCompiler):
             for member, (key, element) in enumerate(OperatorCompiler._get_members_of(node)):
                 index = member if node.members is not None else None
                 state = {element.state: subsystems[key].symbol}
-                namespace = SimpleNamespace(**state, **OperatorCompiler._get_parameter_symbols(node, symbols, index))
+                namespace = SimpleNamespace(**state, **OperatorCompiler._get_constant_symbols(node, symbols, index))
                 namespaces.append(namespace)
             members[node.path] = tuple(namespaces)
         return members
@@ -719,10 +719,10 @@ class OperatorCompiler(BaseCompiler):
         """Return the compiled element of an operator element or group."""
         component = node.as_element
         visual = ProblemPass._get_visual_of(node)
-        parameters = {
+        constants = {
             name: f'{node.path}.{name}' for name in declarations_of(node.component_type, VariableKind.CONSTANT)
         }
-        return CompiledElement(node.path, component, {}, parameters, visual, node.members)
+        return CompiledElement(node.path, component, {}, constants, visual, node.members)
 
     @staticmethod
     def _get_compiled_interaction(node: _Node) -> _CompiledInteraction:
@@ -749,7 +749,7 @@ class OperatorCompiler(BaseCompiler):
         subsystems = OperatorCompiler._get_subsystems_of(operator_nodes)
         dimensions = tuple(item.element.dimension for item in subsystems.values())
         OperatorCompiler._check_dimension(nodes, list(dimensions), max_dimension)
-        entries, values, symbols = OperatorCompiler._get_parameters(nodes)
+        entries, values, symbols = OperatorCompiler._get_constants(nodes)
         p = np.concatenate(values) if values else np.zeros(0)
         arguments = OperatorCompiler._get_arguments_of(entries, symbols)
         lowering = OperatorLowering(time, subsystems, dimensions, arguments).prepare()
@@ -791,9 +791,9 @@ class OperatorCompiler(BaseCompiler):
         return OperatorProblem(
             form=FormKind.OPERATOR,
             states=Layout((state_entry,)),
-            parameters=Layout(tuple(entries)),
+            constants=Layout(tuple(entries)),
             initial_state=state_entry.encode(state),
-            initial_parameters=p,
+            initial_constants=p,
             time=time,
             symbols=symbols,
             elements=elements,
@@ -816,8 +816,8 @@ class OperatorCompiler(BaseCompiler):
         return '_'.join(part for part in re.split(r'\W+', path) if part)
 
     @staticmethod
-    def _get_parameters(nodes: list[_Node]) -> tuple[list[Entry], list[Array], dict[str, Expression]]:
-        """Return the parameter entries, initial values, and symbols of every component."""
+    def _get_constants(nodes: list[_Node]) -> tuple[list[Entry], list[Array], dict[str, Expression]]:
+        """Return the constant entries, initial values, and symbols of every component."""
         entries: list[Entry] = []
         values: list[Array] = []
         symbols: dict[str, Expression] = {}
@@ -826,7 +826,7 @@ class OperatorCompiler(BaseCompiler):
                 name = f'{node.path}.{variable}'
                 if declaration.vector:
                     error_msg = (
-                        f'{name} is a vector parameter, which operator systems do not hold. Use scalar parameters.'
+                        f'{name} is a vector constant, which operator systems do not hold. Use scalar constants.'
                     )
                     raise ValidationError(error_msg)
                 members = node.members

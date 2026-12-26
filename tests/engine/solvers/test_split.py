@@ -65,7 +65,7 @@ def _decaying_turbulence(random_state: int, shape: tuple[int, int] = (64, 64), m
     values = np.fft.irfftn(spectrum, s=shape, axes=range(2))
     vorticity = 5 * values / np.abs(values).max()
     space = LatticeSpace(shape, spacing=(2 * math.pi / shape[0], 2 * math.pi / shape[1]), discretization='spectral')
-    flow = Interaction('advection', roles={'target': 'flow'}, params={'nu': 1e-3}, laws=_turbulence_laws)
+    flow = Interaction('advection', roles={'target': 'flow'}, constants={'nu': 1e-3}, laws=_turbulence_laws)
     return System(
         elements=[Element('flow', values={'omega': vorticity.ravel()}, space=space)],
         interactions=[flow],
@@ -103,7 +103,7 @@ def _rayleigh_benard(Ra: float, shape: tuple[int, int]) -> System:
     convection = Interaction(
         'convection',
         roles={'target': 'flow'},
-        params={'Ra': Ra, 'Pr': 1.0},
+        constants={'Ra': Ra, 'Pr': 1.0},
         laws=_convection_laws,
     )
     return System(elements=[flow], interactions=[convection], solver=SplitSolver(method='etdrk4', dt=0.005))
@@ -164,7 +164,7 @@ def _dam_break() -> System:
         discretization='finite-volume',
     )
     channel = Element('channel', values={'h': depth, 'q': np.zeros(400)}, space=space)
-    water = Interaction('water', roles={'target': 'channel'}, params={'g': 9.81}, laws=_shallow_water_laws)
+    water = Interaction('water', roles={'target': 'channel'}, constants={'g': 9.81}, laws=_shallow_water_laws)
     return System(elements=[channel], interactions=[water], solver=FINITE_VOLUME_SOLVER)
 
 
@@ -178,7 +178,7 @@ def _swift_hohenberg(random_state: int) -> System:
     """Return the Swift-Hohenberg equation at `r = 0.3` on a spectral square of side 16 pi from small noise."""
     u = 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=(64, 64))
     space = LatticeSpace((64, 64), spacing=16 * math.pi / 64, discretization='spectral')
-    energy = Interaction('energy', roles={'target': 'cells'}, params={'r': 0.3}, laws=_swift_hohenberg_laws)
+    energy = Interaction('energy', roles={'target': 'cells'}, constants={'r': 0.3}, laws=_swift_hohenberg_laws)
     return System(elements=[Element('cells', values={'u': u.ravel()}, space=space)], interactions=[energy])
 
 
@@ -231,10 +231,10 @@ def test_split_solver_linear_part_matches_linear_rates():
     """Test that the linear part of the rates equals the rates of a small perturbation of the coupled convection."""
     problem = PassCompiler().prepare(_rayleigh_benard(1000.0, (16, 16))).apply().problem_
     solver = SplitSolver().prepare(problem)
-    solver._build_operator(problem.initial_parameters)
+    solver._build_operator(problem.initial_constants)
     noise = np.random.default_rng(0).standard_normal((2, 16, 16))
     state = 1e-7 * (noise - np.roll(np.flip(noise, axis=2), 1, axis=2)).ravel()
-    rates = problem.drift(0.0, state, problem.initial_parameters)
+    rates = problem.drift(0.0, state, problem.initial_constants)
     assert np.abs(rates - solver._get_linear(state)).max() < 1e-9 * np.abs(rates).max() + 1e-12
 
 
@@ -242,9 +242,9 @@ def test_split_solver_keeps_the_rates_of_a_linear_program_in_the_remainder():
     """Test that a solver prepares on linear programs and that only diffusion enters the linear part of their rates."""
     problem = PassCompiler().prepare(_colony((3, 3))).apply().problem_
     solver = SplitSolver().prepare(problem)
-    solver._build_operator(problem.initial_parameters)
+    solver._build_operator(problem.initial_constants)
     assert abs(solver._get_linear(problem.initial_state).sum()) < 1e-9
-    assert np.abs(solver._get_remainder(0.0, problem.initial_state, problem.initial_parameters)).max() > 0.0
+    assert np.abs(solver._get_remainder(0.0, problem.initial_state, problem.initial_constants)).max() > 0.0
 
 
 @pytest.mark.extra('finite-elements')
@@ -269,7 +269,7 @@ def test_l_shaped_steady_state_converges_at_second_order():
 def test_imex2_second_call_restarts_history():
     """Test that IMEX2 gives the same state from the same start twice in a row, as a fresh stepper does."""
     problem = PassCompiler().prepare(_kuramoto_sivashinsky()).apply().problem_
-    x, p = problem.initial_state, problem.initial_parameters
+    x, p = problem.initial_state, problem.initial_constants
     stepper, fresh = SplitSolver(method='imex2', dt=0.01), SplitSolver(method='imex2', dt=0.01)
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     fresh.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
@@ -403,7 +403,7 @@ def test_mesh_fields_stream_as_meshes(tmp_path):
     trajectory = _l_shaped_plate(1).prepare().simulate(horizon=_horizon(0.1, 0.1))
     problem, recording = trajectory.problem, Meshes()
     visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
-    visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
+    visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], problem))
     assert recording.logged == [('plate/u', 'Mesh3D')]
     observer = RerunObserver('mesh', save_path=tmp_path / 'mesh.rrd')
     _l_shaped_plate(1).prepare().simulate(observers=[observer], horizon=_horizon(0.2, 0.1))

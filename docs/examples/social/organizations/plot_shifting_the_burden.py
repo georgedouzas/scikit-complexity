@@ -71,7 +71,7 @@ class ShiftingTheBurdenSystem(BaseSystem):
     quickly with the symptom. The capability grows slowly with the symptom, perceived over the solution delay, and the
     intervention erodes it as a side effect. With a quick fix the intervention takes over and the capability withers
     away, an addiction. Without one, `fix_rate = 0`, the capability grows to the desired state. The book gives the
-    structure only, so the parameters are a documented choice.
+    structure only, so the constants are a documented choice.
 
     The system has the capability `burden.capability` and the intervention `burden.intervention` in years, the flows
     `burden.fixing`, `burden.building`, and `burden.erosion`. The observable of the system is `burden.symptom`.
@@ -218,12 +218,12 @@ class ShiftingTheBurdenSystem(BaseSystem):
         return s.erosion * s.target.intervention * s.target.capability
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         burden = BurdenElement('burden', capability=self.capability, intervention=self.intervention)
         flows = Interaction(
             'flows',
             roles={'target': 'burden'},
-            params={
+            constants={
                 'desired': self.desired,
                 'fix_rate': self.fix_rate,
                 'build_time': self.build_time,
@@ -283,7 +283,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the quick fix replaces the capability, which builds up to
-# the goal without it, the erosion is a parameter of the flows, and a build time out of its bounds is rejected.
+# the goal without it, the erosion is a constant of the flows, and a build time out of its bounds is rejected.
 
 
 def _horizon(until, dt=None):

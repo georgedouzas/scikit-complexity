@@ -37,7 +37,7 @@ class WheelLoadInteraction(Interaction):
     """Load of the two wheels of passing bogies on a rail.
 
     Every bogie presses the rail with two rectangular pulses of force `F` and duration `width`, `spacing` apart, once
-    per period `T`, and the load accelerates the rail divided by its mass, a parameter of the pad between the rail and
+    per period `T`, and the load accelerates the rail divided by its mass, a constant of the pad between the rail and
     its sleeper, which holds the masses of both.
 
     Args:
@@ -51,7 +51,7 @@ class WheelLoadInteraction(Interaction):
             The name of the deflection of the rail.
 
         mass:
-            The parameter of another interaction that holds the mass of the rail, as `'<interaction>.<name>'`,
+            The constant of another interaction that holds the mass of the rail, as `'<interaction>.<name>'`,
             such as `'pad.m1'`.
 
         F:
@@ -99,7 +99,7 @@ class WheelLoadInteraction(Interaction):
         s, z = context, getattr(context.target, self.state)
         load = pulse_train(s.t, s.T, s.width, s.F) + pulse_train(s.t, s.T, s.width, s.F, start=s.spacing)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=z.diff(s.t, 2), rate=load / self._read_parameter(s, self.mass)),
+            DynamicLaw(target=z.diff(s.t, 2), rate=load / self._read_constant(s, self.mass)),
         ]
 
 
@@ -107,7 +107,7 @@ class BallastInteraction(Interaction):
     """Ballast under a sleeper, a damped spring with an optional nonlinear term.
 
     The ballast pushes the sleeper with `-bs zs' - ks zs - k2 (alpha zs^2 + beta zs^3)`, which accelerates it divided
-    by its mass, a parameter of the pad between the rail and the sleeper, which holds the masses of both. The nonlinear
+    by its mass, a constant of the pad between the rail and the sleeper, which holds the masses of both. The nonlinear
     term is off for `k2 = 0`.
 
     Args:
@@ -121,7 +121,7 @@ class BallastInteraction(Interaction):
             The name of the deflection of the sleeper.
 
         mass:
-            The parameter of another interaction that holds the mass of the sleeper, as `'<interaction>.<name>'`,
+            The constant of another interaction that holds the mass of the sleeper, as `'<interaction>.<name>'`,
             such as `'pad.m2'`.
 
         ks:
@@ -174,7 +174,7 @@ class BallastInteraction(Interaction):
         s, zs = context, getattr(context.target, self.state)
         force = -s.bs * zs.diff(s.t) - s.ks * zs - s.k2 * (s.alpha * zs**2 + s.beta * zs**3)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=zs.diff(s.t, 2), rate=force / self._read_parameter(s, self.mass)),
+            DynamicLaw(target=zs.diff(s.t, 2), rate=force / self._read_constant(s, self.mass)),
         ]
 
 
@@ -361,7 +361,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the rail settles on a response with the period of the passing
-# bogies, and its forces check the parameter of their mass.
+# bogies, and its forces check the constant of their mass.
 
 check_system(WheelRailContactSystem())
 
@@ -370,7 +370,7 @@ assert abs(rail[-1] - rail[-201]) <= 1e-4
 assert rail.max() > 0.1
 
 for force in ['wheels', 'ballast']:
-    for mass, message in [('pad.m9', "no parameter 'm9'"), ('pads.m1', 's.pads'), ('m1', "'<interaction>.<name>'")]:
+    for mass, message in [('pad.m9', "no constant 'm9'"), ('pads.m1', 's.pads'), ('m1', "'<interaction>.<name>'")]:
         composite = WheelRailContactSystem().prepare().system_
         with expect_error(LabelError, message):
             composite.set_params(**{f'{force}__mass': mass}).prepare()

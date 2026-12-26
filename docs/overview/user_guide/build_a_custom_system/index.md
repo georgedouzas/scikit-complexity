@@ -1,7 +1,7 @@
 # Build a custom system
 
 This tutorial builds one model three ways: from the components of the core, from a table of reactions, and as a
-system class with model parameters. The model is the predator and prey cycle of the snowshoe hare and the Canada lynx,
+system class with model constants. The model is the predator and prey cycle of the snowshoe hare and the Canada lynx,
 and every later tutorial of the guide starts from it.
 
 ## The data
@@ -48,7 +48,7 @@ hares and 4.0 thousand lynx.
 ## From the components of the core
 
 Each population is an `Element` with one value `x`, such as `Element('hares', values={'x': 30.0})`. Each term of the
-equations is a one-off `Interaction` whose roles name the elements it reads and changes, whose `params` hold its rate,
+equations is a one-off `Interaction` whose roles name the elements it reads and changes, whose `constants` hold its rate,
 and whose `laws` give the rate of change as a function of the namespace `s`, which reads the rate as `s.alpha`. A
 value that a law changes is a state, so `x` is a state of both populations.
 [How the components fit](../core_components/index.md) explains each component in turn.
@@ -78,10 +78,10 @@ def die(s):
 
 hare_population = Element('hares', values={'x': 30.0})
 lynx_population = Element('lynx', values={'x': 4.0})
-births = Interaction('births', roles={'target': 'hares'}, params={'alpha': 0.55}, laws=grow)
-hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, params={'beta': 0.028}, laws=hunt)
-feeding = Interaction('feeding', roles={'prey': 'hares', 'predator': 'lynx'}, params={'delta': 0.024}, laws=feed)
-deaths = Interaction('deaths', roles={'target': 'lynx'}, params={'gamma': 0.80}, laws=die)
+births = Interaction('births', roles={'target': 'hares'}, constants={'alpha': 0.55}, laws=grow)
+hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, constants={'beta': 0.028}, laws=hunt)
+feeding = Interaction('feeding', roles={'prey': 'hares', 'predator': 'lynx'}, constants={'delta': 0.024}, laws=feed)
+deaths = Interaction('deaths', roles={'target': 'lynx'}, constants={'gamma': 0.80}, laws=die)
 pelts = System(
     elements=[hare_population, lynx_population], interactions=[births, hunting, feeding, deaths])
 trajectory = pelts.prepare().simulate(horizon=np.arange(21.0))
@@ -133,7 +133,7 @@ def build_reactions(species, reactions, mode='rate'):
     for label, (reactants, products, k) in reactions.items():
         roles = {name: name for name in {**reactants, **products}}
         laws = get_reaction_laws(reactants, products, mode)
-        interactions.append(Interaction(label, roles=roles, params={'k': k}, laws=laws))
+        interactions.append(Interaction(label, roles=roles, constants={'k': k}, laws=laws))
     elements = [Element(name, values={'x': amount}) for name, amount in species.items()]
     return System(elements=elements, interactions=interactions)
 
@@ -159,9 +159,9 @@ sorted(jumps.get_tags().system_tags.laws), jumps.get_tags().system_tags.randomne
 The laws are `['jump']` and the randomness is `'stochastic'`. The scripts of the gallery share a class for such
 tables, the [reaction network][reactionnetworksystem] of its general realizations.
 
-## As a system class with model parameters
+## As a system class with model constants
 
-A `BaseSystem` subclass returns its components from `_build_system`, built from its model parameters, and `prepare`
+A `BaseSystem` subclass returns its components from `_build_system`, built from its model constants, and `prepare`
 keeps them as `system_`, so `set_params`, `clone`, and the experiments of the library change them by name. The class
 keeps no horizon, so the caller passes the frame times to `simulate`, here one frame a year for twenty years.
 
@@ -214,10 +214,10 @@ class PeltSystem(BaseSystem):
     def _build_system(self):
         predators = {'prey': 'hares', 'predator': 'lynx'}
         interactions = [
-            Interaction('births', roles={'target': 'hares'}, params={'alpha': self.alpha}, laws=grow),
-            Interaction('hunting', roles=predators, params={'beta': self.beta}, laws=hunt),
-            Interaction('feeding', roles=predators, params={'delta': self.delta}, laws=feed),
-            Interaction('deaths', roles={'target': 'lynx'}, params={'gamma': self.gamma}, laws=die),
+            Interaction('births', roles={'target': 'hares'}, constants={'alpha': self.alpha}, laws=grow),
+            Interaction('hunting', roles=predators, constants={'beta': self.beta}, laws=hunt),
+            Interaction('feeding', roles=predators, constants={'delta': self.delta}, laws=feed),
+            Interaction('deaths', roles={'target': 'lynx'}, constants={'gamma': self.gamma}, laws=die),
         ]
         elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
         return System(self.label, elements=elements, interactions=interactions)

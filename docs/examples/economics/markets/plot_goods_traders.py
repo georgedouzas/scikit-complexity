@@ -234,7 +234,7 @@ class GoodsTradersSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         locations = [cells[index] for index in rng.integers(len(cells), size=self.n_traders)]

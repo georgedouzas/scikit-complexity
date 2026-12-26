@@ -73,13 +73,13 @@ class RosslerFlowInteraction(Interaction):
             The natural frequency.
 
         a:
-            The first Rössler parameter.
+            The first Rössler constant.
 
         b:
-            The second Rössler parameter.
+            The second Rössler constant.
 
         c:
-            The third Rössler parameter.
+            The third Rössler constant.
 
         p:
             The time scale, which divides every rate.
@@ -109,7 +109,7 @@ class RosslerFlowInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -164,7 +164,7 @@ class LorenzFlowInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -221,7 +221,7 @@ class DriveInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the source, the target, the time `t`, and the parameters.
+                The namespace of the source, the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         x = getattr(context.target, self.write)

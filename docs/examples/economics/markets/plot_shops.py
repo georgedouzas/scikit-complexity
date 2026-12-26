@@ -55,7 +55,7 @@ class PriceAdjustmentInteraction(Interaction):
     than by the size of the signal. The next value is then limited to `[lower, upper]`.
 
     Without a `schedule` it sets an update law, and the signal, the step, and the bounds are numbers or functions of the
-    namespace, where `namespace.target` holds the states and parameters of the target. With a `schedule` it sets one
+    namespace, where `namespace.target` holds the states and constants of the target. With a `schedule` it sets one
     rule that walks the agents of the target in that order, and they are numbers or functions `f(agent, system)` that
     return numbers. Under the schedule `'synchronous'` every agent steps from the values at the start of the rule,
     under `'sequential'` or `'random-sequential'` one after the other, in their order or in a new random order, and
@@ -594,12 +594,12 @@ class ShopsSystem(BaseSystem):
         shoppers = cast(list[ResidentView], system.get_agents('shoppers'))
         for shopper in shoppers:
             shopper.demand = 1.0
-        online, distance_cost = system.get_parameter('online'), system.get_parameter('distance_cost')
+        online, distance_cost = system.get_constant('online'), system.get_constant('distance_cost')
         for shopper in shoppers:
             shopper.travel = 0.0 if system.random_state.random() < online else distance_cost
         shops = cast(list[StoreView], system.get_agents('shops'))
         for shop in shops:
-            shop.supply = system.get_parameter('capacity')
+            shop.supply = system.get_constant('capacity')
         for shop in shops:
             shop.ask = float(shop.price)
         for shop in shops:
@@ -609,7 +609,7 @@ class ShopsSystem(BaseSystem):
     def _get_unit_cost(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the unit cost of the settlement, the lowest price of a shop."""
         del agent
-        return system.get_parameter('settlement.unit_cost')
+        return system.get_constant('settlement.unit_cost')
 
     @staticmethod
     def _settle(system: SystemView) -> None:
@@ -619,7 +619,7 @@ class ShopsSystem(BaseSystem):
         steps the price by the sign of the direction.
         """
         shops = cast(list[StoreView], system.get_agents('shops'))
-        unit_cost, fixed_cost = system.get_parameter('unit_cost'), system.get_parameter('fixed_cost')
+        unit_cost, fixed_cost = system.get_constant('unit_cost'), system.get_constant('fixed_cost')
         profits = [shop.sales * (shop.ask - unit_cost) - fixed_cost for shop in shops]
         for shop, profit in zip(shops, profits, strict=True):
             shop.direction = float(-shop.direction if profit < shop.profit else shop.direction)
@@ -629,7 +629,7 @@ class ShopsSystem(BaseSystem):
             shop.money = float(shop.money - shop.sales * unit_cost - fixed_cost)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         cells = [(x, y) for x in range(self.shape[0]) for y in range(self.shape[1])]
         places = rng.choice(len(cells), size=min(self.n_shops, len(cells)), replace=False)
@@ -653,7 +653,7 @@ class ShopsSystem(BaseSystem):
             Interaction(
                 'opening',
                 roles={'shoppers': 'shoppers', 'shops': 'shops'},
-                params={'online': self.online, 'distance_cost': self.distance_cost, 'capacity': self.capacity},
+                constants={'online': self.online, 'distance_cost': self.distance_cost, 'capacity': self.capacity},
                 laws=lambda s: [DynamicLaw(target=s, update=ShopsSystem._open, label='market')],
             ),
         ]
@@ -661,7 +661,7 @@ class ShopsSystem(BaseSystem):
             Interaction(
                 'settlement',
                 roles={'shops': 'shops'},
-                params={'unit_cost': self.unit_cost, 'fixed_cost': self.fixed_cost},
+                constants={'unit_cost': self.unit_cost, 'fixed_cost': self.fixed_cost},
                 laws=lambda s: [DynamicLaw(target=s, update=ShopsSystem._settle, label='accounts')],
             ),
             PriceAdjustmentInteraction(
@@ -795,7 +795,7 @@ class _InflationInteraction(Interaction):
 
     def inflate(self, agent, system):
         """Raise the price."""
-        agent.price *= 1 + agent.drift + system.random_state.normal(0, 0.02) - system.parameters['bank.rate']
+        agent.price *= 1 + agent.drift + system.random_state.normal(0, 0.02) - system.constants['bank.rate']
 
 
 class _CentralBankInteraction(PolicyRuleInteraction):
@@ -814,8 +814,8 @@ class _CentralBankInteraction(PolicyRuleInteraction):
         inflation = level / system.storage.get('level', 1.0) - 1
         system.storage['level'] = level
         system.report('inflation', inflation)
-        if inflation > system.get_parameter('target'):
-            system.set_parameter('rate', system.get_parameter('rate') + 0.005)
+        if inflation > system.get_constant('target'):
+            system.set_constant('rate', system.get_constant('rate') + 0.005)
 
 
 class _QuoteElement(Element):

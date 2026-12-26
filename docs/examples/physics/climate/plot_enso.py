@@ -59,7 +59,7 @@ class DelayedOscillatorInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the anomaly, the time `t`, and the parameters.
+                The namespace of the anomaly, the time `t`, and the constants.
         """
         super()._prepare(context)
         T, t = context.target.T, context.t

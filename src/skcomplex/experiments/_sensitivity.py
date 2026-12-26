@@ -83,7 +83,7 @@ class SensitivityResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}
@@ -131,11 +131,11 @@ def sensitivity(
 
     Args:
         system:
-            The system, whose clones take parameters through `set_params`, or a factory of systems, such as a
+            The system, whose clones take params through `set_params`, or a factory of systems, such as a
             system class, which takes them as keyword arguments.
 
         bounds:
-            A pair `(low, high)` per input, a name `set_params` takes or a dotted path of a state or a parameter of a
+            A pair `(low, high)` per input, a name `set_params` takes or a dotted path of a state or a constant of a
             component.
 
         scoring:
@@ -178,10 +178,10 @@ def sensitivity(
 
         ValidationError:
             The method or a setting of it is unknown, the scorer is neither a path nor a function of numbers, a bound
-            is not a pair, or an input is no parameter of the system and no state or parameter of a component.
+            is not a pair, or an input is no param of the system and no state or constant of a component.
 
     See Also:
-        sweep: Runs a system over values of its parameters.
+        sweep: Runs a system over values of its params.
 
     Examples:
         >>> from skcomplex.experiments import sensitivity
@@ -189,7 +189,7 @@ def sensitivity(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}

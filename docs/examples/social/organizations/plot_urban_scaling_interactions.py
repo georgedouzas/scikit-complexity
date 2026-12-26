@@ -251,7 +251,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         seed_nodes = self.edges + 1
         fading = 1 / (self.exponent - 1)
         arrivals = seed_nodes + 1
@@ -286,14 +286,14 @@ class UrbanScalingInteractionsSystem(BaseSystem):
             'growth',
             roles={'created': 'residents'},
             along='pairs',
-            params={'population': self.population},
+            constants={'population': self.population},
             laws=lambda s: [DynamicLaw(jumps={'arrive': arrive(s)})],
         )
         bridging = Interaction(
             'bridging',
             among='residents',
             along='pairs',
-            params={'internal': self.internal},
+            constants={'internal': self.internal},
             laws=lambda s: [DynamicLaw(jumps={'bridge': bridge(s)})],
         )
         ageing = Interaction(
@@ -309,7 +309,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         meetings = Interaction(
             'meetings',
             roles={'target': 'residents'},
-            params={'meeting': self.meeting},
+            constants={'meeting': self.meeting},
             laws=lambda s: [
                 DynamicLaw(target=s.target.meetings, update=draw('meet', 'binom', n=s.target.degree, p=s.meeting)),
             ],

@@ -169,7 +169,7 @@ class AdaptiveSISSystem(BaseSystem):
             jump = {'frequency': s.w * (1 - kept.i) * left.i, 'change': change, 'weight': 1 - s.j.i}
             return [DynamicLaw(jumps={'rewire': jump})]
 
-        return Interaction(f'rewiring_{keep}', among='hosts', laws=rewire, along='edges', params={'w': self.w})
+        return Interaction(f'rewiring_{keep}', among='hosts', laws=rewire, along='edges', constants={'w': self.w})
 
     def _build_system(self) -> System:
         """Return the system of the SIS epidemic on a network."""

@@ -359,7 +359,7 @@ assert np.asarray(nodes.degree).tolist() == [graph.degree(node) for node in rang
 clustering = nx.clustering(graph)
 assert np.asarray(nodes.clustering).tolist() == [clustering[node] for node in range(40)]
 
-# Check that a size below 2 or above the number of nodes and a negative count raise naming the parameter.
+# Check that a size below 2 or above the number of nodes and a negative count raise naming the constant.
 for params, name in [
     ({'size': 1}, 'size'),
     ({'n_nodes': 5, 'size': 6}, 'size'),

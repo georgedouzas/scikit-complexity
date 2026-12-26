@@ -98,7 +98,7 @@ An oracle is not a learned policy. Its answers are queried, cached, recorded, an
 `PolicyInteraction` of `add-learning-foundation` are draws of a learned function. Both choose among the same actions.
 `add-learning-foundation` adds no environment class: a system is an environment through the keywords `observation`,
 `actions`, `reward`, `terminal`, and `interval` of its `PolicyInteraction`. Every probe therefore declares its game as
-plain values that a policy reads: the memory of the agent is a state, the choice among the options is a parameter of
+plain values that a policy reads: the memory of the agent is a state, the choice among the options is a constant of
 the agents with a list of allowed values, and the payoff of the round is an observable. The learned player passes
 their paths to those keywords. The three players are therefore interchangeable on one game, and a run of the oracle
 player is compared with a policy trained by `train_policy` on the rewards of the game. Recorded queries and recorded

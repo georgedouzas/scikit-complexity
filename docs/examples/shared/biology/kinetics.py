@@ -60,7 +60,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
     of its own, such as the phosphorylated form `A_T - A` of a protein whose total is conserved. The modifiers are the
     enzymes that catalyse the reaction, which scale the propensity but do not change, so `vmax` is a catalytic rate when
     the reaction has modifiers and a maximal rate when it has none. The maximal rate and the Michaelis constant are
-    functions of the namespace, which reads the values of the target and `params`, or numbers.
+    functions of the namespace, which reads the values of the target and `constants`, or numbers.
 
     Args:
         label:
@@ -88,8 +88,8 @@ class MichaelisMentenInteraction(ReactionInteraction):
         modifiers:
             The coefficients of the modifiers, the enzymes that scale the propensity, or `None`.
 
-        params:
-            The model parameters by name that the functions of the namespace read as `s.<name>`, or `None`.
+        constants:
+            The model constants by name that the functions of the namespace read as `s.<name>`, or `None`.
 
         mode:
             The form of the laws, `'rate'`, `'jump'`, or `'langevin'`.
@@ -111,7 +111,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
         vmax: Callable[[SimpleNamespace], object] | float = 1.0,
         km: Callable[[SimpleNamespace], object] | float = 1.0,
         modifiers: Stoichiometry | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         mode: str = 'rate',
     ) -> None:
         super().__init__(
@@ -120,7 +120,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
             reactants=reactants,
             products=products,
             modifiers=modifiers,
-            params=params,
+            constants=constants,
             mode=mode,
         )
         self.substrate = substrate
@@ -153,7 +153,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
         value: Callable[[SimpleNamespace], object] | float,
         namespace: SimpleNamespace,
     ) -> object:
-        """Return the value of a function, or the parameter symbol `name` of a number."""
+        """Return the value of a function, or the constant symbol `name` of a number."""
         return value(namespace) if callable(value) else getattr(namespace, name)
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:

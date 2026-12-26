@@ -44,7 +44,7 @@ class GroundElement(Element):
 
     The structure relaxes back to bare ground as `G' = -G / T`, and walkers add footprints. The trail potential
     follows `V' = D ΔV + (G - V) / tau`, so it settles to the structure smoothed over a length `sqrt(D tau)`, the
-    distance from which walkers notice a trail. The element holds the states and their parameters, and the system adds
+    distance from which walkers notice a trail. The element holds the states and their constants, and the system adds
     the fading, the diffusion, and the relaxation as interactions.
 
     Args:
@@ -76,7 +76,7 @@ class GroundElement(Element):
 
 @runtime_checkable
 class WalkerView(AgentViewProtocol, Protocol):
-    """View of a walker, with its states and parameters as attributes.
+    """View of a walker, with its states and constants as attributes.
 
     The rules of `WalkerElement` read them with checked types.
     """
@@ -354,9 +354,9 @@ class ActiveWalkersSystem(BaseSystem):
         lengths = np.hypot(steps[:, 0], steps[:, 1])
         rises = np.array([system.get_field(TRAIL, cell) for cell in cells]) - system.get_field(TRAIL, (x, y))
         slope = 2 * (steps / lengths[:, None] ** 2).T @ rises / len(cells)
-        heading = goal / max(float(np.hypot(*goal)), 1e-12) + system.get_parameter('attraction') * slope
+        heading = goal / max(float(np.hypot(*goal)), 1e-12) + system.get_constant('attraction') * slope
         alignment = steps @ heading / (lengths * max(float(np.hypot(*heading)), 1e-12))
-        weights = np.exp(system.get_parameter('directedness') * (alignment - alignment.max()))
+        weights = np.exp(system.get_constant('directedness') * (alignment - alignment.max()))
         return cells[int(system.random_state.choice(len(cells), p=weights / weights.sum()))]
 
     @staticmethod
@@ -372,12 +372,12 @@ class ActiveWalkersSystem(BaseSystem):
     def _get_footprint(walker: AgentViewProtocol, cell: object, system: SystemViewProtocol) -> float:
         """Return the footprint a walker leaves on the ground of its cell.
 
-        The footprint is `intensity (1 - G / G_max)`, with the parameters of the footprints.
+        The footprint is `intensity (1 - G / G_max)`, with the constants of the footprints.
         """
         if not isinstance(walker, WalkerView):
             return 0.0
-        structure = system.get_field('ground.G', cell) / system.get_parameter('G_max')
-        return system.get_parameter('intensity') * (1 - structure)
+        structure = system.get_field('ground.G', cell) / system.get_constant('G_max')
+        return system.get_constant('intensity') * (1 - structure)
 
     def _deposit_footprint(self, walker: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Leave the footprint of a walker that stepped on the ground of its cell."""
@@ -413,13 +413,13 @@ class ActiveWalkersSystem(BaseSystem):
                         Interaction(
                             'fading',
                             roles={'target': 'ground'},
-                            params={'T': self.T},
+                            constants={'T': self.T},
                             laws=lambda s: [DynamicLaw(target=s.target.G, rate=-s.target.G / self._get_durability(s))],
                         ),
                         Interaction(
                             'spreading',
                             roles={'target': 'ground'},
-                            params={'D': self.D},
+                            constants={'D': self.D},
                             laws=lambda s: [
                                 DynamicLaw(target=s.target.V, rate=self._get_diffusion(s) * laplacian(s.target.V)),
                             ],
@@ -427,7 +427,7 @@ class ActiveWalkersSystem(BaseSystem):
                         Interaction(
                             'smoothing',
                             roles={'target': 'ground'},
-                            params={'tau': self.tau},
+                            constants={'tau': self.tau},
                             laws=lambda s: [
                                 DynamicLaw(
                                     target=s.target.V,
@@ -445,13 +445,13 @@ class ActiveWalkersSystem(BaseSystem):
                     step=self._get_step,
                     condition=self._walks,
                     schedule='member',
-                    params={'attraction': self.attraction, 'directedness': self.directedness},
+                    constants={'attraction': self.attraction, 'directedness': self.directedness},
                 ),
                 Interaction(
                     'footprints',
                     roles={'target': 'people/walkers', 'ground': 'land/ground'},
                     laws=lambda s: [DynamicLaw(target=s.target, update=self._deposit_footprint)],
-                    params={'intensity': self.intensity, 'G_max': self.G_max},
+                    constants={'intensity': self.intensity, 'G_max': self.G_max},
                 ),
                 BirthDeathInteraction(
                     'renewal',

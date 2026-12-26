@@ -42,8 +42,8 @@ class KirschnerPanettaTumourElement(Element):
 
     The effector cells follow `dE/dt = alpha_a A - d1 E + a1 u1 + rho1 E C / (alpha1 + C)`, the tumour
     `dA/dt = r1 A (1 - b A) - c1 E A / (alpha2 + A)`, and the IL-2 `dC/dt = a2 u2 + rho2 E A / (alpha3 + A) - du C`,
-    with constant inputs `u1` and `u2`. The element holds the states and parameters and has no laws of its own: the
-    rate and reaction interactions of `KirschnerPanettaSystem` read its parameters.
+    with constant inputs `u1` and `u2`. The element holds the states and constants and has no laws of its own: the
+    rate and reaction interactions of `KirschnerPanettaSystem` read its constants.
 
     Args:
         label:
@@ -260,7 +260,7 @@ class KirschnerPanettaSystem(BaseSystem):
             Interaction(
                 'stimulation',
                 roles={'target': 'site'},
-                params={'alpha_a': self.alpha_a},
+                constants={'alpha_a': self.alpha_a},
                 laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.alpha_a * s.target.A)],
             ),
             ReactionInteraction(
@@ -273,7 +273,7 @@ class KirschnerPanettaSystem(BaseSystem):
                 'adoptive_therapy',
                 target='site',
                 state='E',
-                params={'u1': self.u1, 'a1': self.a1},
+                constants={'u1': self.u1, 'a1': self.a1},
                 dose=lambda s: s.a1 * s.u1,
             ),
             MichaelisMentenInteraction(
@@ -288,7 +288,7 @@ class KirschnerPanettaSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                params={'r1': self.r1, 'b': self.b},
+                constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r1 * s.target.A * (1 - s.b * s.target.A))],
             ),
             MichaelisMentenInteraction(
@@ -304,7 +304,7 @@ class KirschnerPanettaSystem(BaseSystem):
                 'il2_injection',
                 target='site',
                 state='C',
-                params={'u2': self.u2, 'a2': self.a2},
+                constants={'u2': self.u2, 'a2': self.a2},
                 dose=lambda s: s.a2 * s.u2,
             ),
             MichaelisMentenInteraction(

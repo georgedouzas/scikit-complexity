@@ -109,7 +109,7 @@ class BangBangPlantInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the plant, the time `t`, and the parameters.
+                The namespace of the plant, the time `t`, and the constants.
         """
         super()._prepare(context)
         plant, t = context.target, context.t
@@ -285,7 +285,7 @@ class MinimumTimeControlSystem(BaseSystem):
         self.interval = interval
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         if self.plant not in PLANTS:
             error_msg = f'Unknown plant {self.plant!r}. Use one of {", ".join(PLANTS)}.'
             raise ParamError(error_msg)

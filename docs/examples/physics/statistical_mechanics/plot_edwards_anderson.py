@@ -29,7 +29,7 @@ simulation = system.prepare().simulate(observers=[observer], horizon=np.arange(2
 # -------------------------------------------------------
 # At high temperature the energy per spin of `+J` and `-J` bonds is `-2 J tanh(J / T)`, and at low temperature it
 # approaches the ground-state energy, about `-1.40 J`. The magnetization stays near zero at every temperature, while
-# the Edwards-Anderson parameter `q = mean_i <s_i>^2`, from time averages over the last 50 frames, grows as the spins
+# the Edwards-Anderson constant `q = mean_i <s_i>^2`, from time averages over the last 50 frames, grows as the spins
 # freeze. The simulated energies on the same 32 x 32 sample should follow the high-temperature curve above
 # `T = 2 J` and level off near `-1.40 J` below `T = 0.5 J`.
 

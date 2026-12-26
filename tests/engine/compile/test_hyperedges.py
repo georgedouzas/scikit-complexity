@@ -65,7 +65,7 @@ def test_reductions_over_the_members_are_written_out_per_hyperedge(reduce):
     """Test that every reduction over the members of a hyperedge equals the reduction of its member values."""
     values = np.array([0.1, 0.9, 0.4, 0.7, 0.6])
     problem = _system(reduce, values).prepare()._problem
-    drift = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'nodes.x')
+    drift = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'nodes.x')
     expected = np.zeros(5)
     for hyperedge in HYPEREDGES:
         expected[list(hyperedge)] += REDUCTIONS[reduce][1](values[list(hyperedge)])

@@ -2,7 +2,7 @@
 # Langford attractor
 
 The orbit circles the `z` axis on a torus whose surface wrinkles and tears, so the motion is no longer quasiperiodic:
-Langford's flow at the reference parameters of Dilão is chaotic on a doughnut-shaped strange attractor.
+Langford's flow at the reference constants of Dilão is chaotic on a doughnut-shaped strange attractor.
 """
 
 # %%
@@ -107,7 +107,7 @@ class LangfordSystem(BaseSystem):
     The torus breaks for the defaults of Dilão.
 
     The flow is `x' = (z - b) x - d y`, `y' = d x + (z - b) y`, and
-    `z' = c + a z - z³ / 3 - (x² + y²)(1 + e z) + f z x³`, with the reference parameters of Dilão (2023, Exercise
+    `z' = c + a z - z³ / 3 - (x² + y²)(1 + e z) + f z x³`, with the reference constants of Dilão (2023, Exercise
     3.22). Without `f` the flow is symmetric under rotations about the `z` axis.
 
     The system has the states `langford.x`, `langford.y`, and `langford.z`.
@@ -300,7 +300,7 @@ plt.show()
 
 check_system(LangfordSystem())
 
-# Check that the Langford flow has a positive and a zero exponent at Dilão's parameters.
+# Check that the Langford flow has a positive and a zero exponent at Dilão's constants.
 exponents = lyapunov(LangfordSystem(), kind_params={'until': 1000}).exponents
 assert exponents[0] > 0.01
 assert abs(exponents[1]) < 0.01

@@ -22,15 +22,15 @@ FLOWS = 'flows'
 class StockFlowSystem(BaseSystem):
     """A system of stocks that change only through named flows between them.
 
-    The stocks are the values of one element, and the parameters belong to the one `FlowInteraction` of the flows,
-    labelled `flows`, as scikit-learn keeps the data apart from the parameters of an estimator. Every flow leaves a
+    The stocks are the values of one element, and the constants belong to the one `FlowInteraction` of the flows,
+    labelled `flows`, as scikit-learn keeps the data apart from the params of an estimator. Every flow leaves a
     stock, or comes from outside the system, and enters a stock, or leaves the system, at a rate that is a function of
-    a namespace whose `target` holds the stocks, whose `t` holds the time, and which holds every parameter by name. A
+    a namespace whose `target` holds the stocks, whose `t` holds the time, and which holds every constant by name. A
     flow is the law `DynamicLaw(target={leaves: -1, enters: +1}, rate=f, label=flow)`, so the trajectory reports it as
     `<element>.<flow>`, and a flow between two stocks keeps their total.
 
-    A subclass returns the stocks, flows, and parameters from the hooks `_get_stocks`, `_get_flows`, and
-    `_get_parameters`, the allowed values and quantities of its stocks from `_get_allowed` and `_get_quantities`, and
+    A subclass returns the stocks, flows, and constants from the hooks `_get_stocks`, `_get_flows`, and
+    `_get_constants`, the allowed values and quantities of its stocks from `_get_allowed` and `_get_quantities`, and
     the label of the element from `_get_element_label`.
 
     Unlike `DynamicalSystem`, which writes a rate per state, it writes flows between stocks with a
@@ -42,7 +42,7 @@ class StockFlowSystem(BaseSystem):
 
     Attributes:
         system_:
-            The `System` of the element and its flows built from the parameters at the last `prepare`.
+            The `System` of the element and its flows built from the constants at the last `prepare`.
     """
 
     def __init__(
@@ -50,7 +50,7 @@ class StockFlowSystem(BaseSystem):
         *,
         stocks: Mapping[str, float] | None = None,
         flows: FlowTable | None = None,
-        parameters: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         allowed: Mapping[str, object] | None = None,
         quantities: Mapping[str, str] | None = None,
         element: str = 'stocks',
@@ -66,7 +66,7 @@ class StockFlowSystem(BaseSystem):
         backend: BaseBackend | str = 'auto',
         backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        """Store the stocks, the flows, the parameters, and the labels.
+        """Store the stocks, the flows, the constants, and the labels.
 
         Args:
             stocks:
@@ -76,8 +76,8 @@ class StockFlowSystem(BaseSystem):
                 The stock it leaves, or `None` for a flow from outside the system, the stock it enters, or `None` for a
                 flow out of the system, and the rate of every flow, by name, or `None` for no flows.
 
-            parameters:
-                The value of every model parameter by name, or `None`. The interaction of the flows holds them, as
+            constants:
+                The value of every model constant by name, or `None`. The interaction of the flows holds them, as
                 `flows__<name>`, and the rates read them as `s.<name>`.
 
             allowed:
@@ -142,7 +142,7 @@ class StockFlowSystem(BaseSystem):
         )
         self.stocks = stocks
         self.flows = flows
-        self.parameters = parameters
+        self.constants = constants
         self.allowed = allowed
         self.quantities = quantities
         self.element = element
@@ -150,7 +150,7 @@ class StockFlowSystem(BaseSystem):
     def _get_stocks(self) -> Mapping[str, object]:
         """Return the initial value of every stock by name.
 
-        A subclass with parameters of its own returns it.
+        A subclass with constants of its own returns it.
         """
         return self.stocks or {}
 
@@ -161,12 +161,12 @@ class StockFlowSystem(BaseSystem):
         """
         return self.flows or {}
 
-    def _get_parameters(self) -> Mapping[str, object]:
-        """Return the value of every parameter by name.
+    def _get_constants(self) -> Mapping[str, object]:
+        """Return the value of every constant by name.
 
-        A subclass with parameters of its own returns them.
+        A subclass with constants of its own returns them.
         """
-        return self.parameters or {}
+        return self.constants or {}
 
     def _get_allowed(self) -> Mapping[str, object]:
         """Return the allowed values of the stocks that have them, by name.
@@ -217,15 +217,15 @@ class StockFlowSystem(BaseSystem):
                 raise ValidationError(error_msg)
 
     def _get_flow_interaction(self) -> FlowInteraction:
-        """Return the interaction of the flows, which holds the model parameters they read.
+        """Return the interaction of the flows, which holds the model constants they read.
 
-        It is labelled `flows`, so a model parameter is listed as `flows__<name>` and compiled as `flows.<name>`, once.
+        It is labelled `flows`, so a model constant is listed as `flows__<name>` and compiled as `flows.<name>`, once.
         """
         return FlowInteraction(
             FLOWS,
             target=self._get_element_label(),
             flows=dict(self._get_flows()),
-            params=dict(self._get_parameters()) or None,
+            constants=dict(self._get_constants()) or None,
         )
 
     def _build_system(self) -> System:

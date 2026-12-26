@@ -45,7 +45,7 @@ class MetastasisChemotherapyElement(Element):
     initial value.
 
     The element holds the states and has no laws of its own. The interactions of `DelayedMetastasisSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -96,7 +96,7 @@ class DelayedMetastasisSystem(BaseSystem):
     The migration of tumour cells is delayed.
 
     Untreated, the faster tumour cells outcompete the normal cells at the primary site, and the cells that migrate seed
-    a tumour that does the same at the secondary site. The parameters are those of Table 3.7 of Padmanabhan et al., with
+    a tumour that does the same at the secondary site. The constants are those of Table 3.7 of Padmanabhan et al., with
     time in days, and the initial cells are at the upper ends of the book's ranges with the secondary site free of
     tumour. The book prints the kill at the secondary site with the infusion `us` in place of the concentration `Us`, so
     the system uses `Us` as at the primary site. The infusions are constant rates, untreated by default, within the
@@ -351,7 +351,7 @@ class DelayedMetastasisSystem(BaseSystem):
                 Interaction(
                     f'growth_{cells}',
                     roles={'target': 'patient'},
-                    params={'r': r, 'b': b},
+                    constants={'r': r, 'b': b},
                     laws=lambda s: [
                         DynamicLaw(
                             target=vars(s.target)[cells],
@@ -422,7 +422,7 @@ class DelayedMetastasisSystem(BaseSystem):
             Interaction(
                 'arrival',
                 roles={'target': 'patient'},
-                params={'epsilon': self.epsilon, 'tau': self.tau},
+                constants={'epsilon': self.epsilon, 'tau': self.tau},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.As, rate=s.epsilon * s.emigration.k * s.target.Ap(t=s.t - s.tau)),
                 ],

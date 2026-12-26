@@ -92,7 +92,7 @@ class ReplicatorInteraction(Interaction):
     def _get_fitness(self, namespace: SimpleNamespace) -> Expression:
         """Return the fitness of a member.
 
-        It is the hook a subclass overrides to derive it from its parameters.
+        It is the hook a subclass overrides to derive it from its constants.
         """
         fitness = self.fitness
         if fitness is None:

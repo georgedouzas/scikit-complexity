@@ -42,7 +42,7 @@ GROWN_SHARE = 0.5
 
 @runtime_checkable
 class GrassView(AgentViewProtocol, Protocol):
-    """View of a patch of grass, with its states and parameters as attributes.
+    """View of a patch of grass, with its states and constants as attributes.
 
     The rules of `GrassElement` read them with checked types.
     """
@@ -144,12 +144,12 @@ class GrassRegrowthInteraction(Interaction):
         agent.countdown -= 1
         if agent.countdown <= 0:
             agent.grown = 1.0
-            agent.countdown = system.get_parameter('regrowth')
+            agent.countdown = system.get_constant('regrowth')
 
 
 @runtime_checkable
 class SheepView(AgentViewProtocol, Protocol):
-    """View of a sheep, with its states and parameters as attributes.
+    """View of a sheep, with its states and constants as attributes.
 
     The rules of `SheepElement` read them with checked types.
     """
@@ -198,7 +198,7 @@ class SheepElement(Element):
 
 @runtime_checkable
 class WolfView(AgentViewProtocol, Protocol):
-    """View of a wolf, with its states and parameters as attributes.
+    """View of a wolf, with its states and constants as attributes.
 
     The rules of `WolfElement` read them with checked types.
     """
@@ -365,7 +365,7 @@ class WolfSheepSystem(BaseSystem):
     @staticmethod
     def _get_gain(food: AgentViewProtocol, animal: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the energy `gain` of the eating of an animal, which it draws from its food."""
-        return system.get_parameter('gain') if isinstance(animal, SheepView | WolfView) else 0.0
+        return system.get_constant('gain') if isinstance(animal, SheepView | WolfView) else 0.0
 
     @staticmethod
     def _is_grown(patch: AgentViewProtocol, sheep: AgentViewProtocol, system: SystemViewProtocol) -> bool:
@@ -386,7 +386,7 @@ class WolfSheepSystem(BaseSystem):
     @staticmethod
     def _get_reproduction(animal: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the probability `reproduction` of the life of an animal, that it gives birth in a step."""
-        return system.get_parameter('reproduction') if isinstance(animal, SheepView | WolfView) else 0.0
+        return system.get_constant('reproduction') if isinstance(animal, SheepView | WolfView) else 0.0
 
     @staticmethod
     def _pay_cost(animal: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -432,7 +432,7 @@ class WolfSheepSystem(BaseSystem):
             f'{group}_eating',
             roles={'target': group},
             laws=lambda s: [DynamicLaw(target=s.target, update=eat)],
-            params={'gain': gain},
+            constants={'gain': gain},
         )
         return [
             MovementInteraction(f'{group}_walk', target=group, cost=self._pay_cost, schedule='member'),
@@ -444,7 +444,7 @@ class WolfSheepSystem(BaseSystem):
                 birth=self._get_reproduction,
                 split=('energy',),
                 schedule='member',
-                params={'reproduction': reproduction},
+                constants={'reproduction': reproduction},
             ),
         ]
 
@@ -942,13 +942,13 @@ def test_variant_refuses_an_unknown_value_and_lists_what_it_takes() -> None:
             BirthDeathInteraction('a', target='b', **arguments).prepare()
 
 
-def test_live_functions_read_the_parameters_of_the_interaction() -> None:
-    """Test that a death function reads a parameter of the interaction, which `set_params` changes."""
+def test_live_functions_read_the_constants_of_the_interaction() -> None:
+    """Test that a death function reads a constant of the interaction, which `set_params` changes."""
     life = BirthDeathInteraction(
         'life',
         target='foragers',
-        death=lambda forager, system: forager.reserve < system.get_parameter('floor'),
-        params={'floor': 0.5},
+        death=lambda forager, system: forager.reserve < system.get_constant('floor'),
+        constants={'floor': 0.5},
     )
     space = LatticeSpace((1, 1))
     foragers = _members('foragers', 2, space=space, places=(0, 0), reserve=1.0)
@@ -976,4 +976,4 @@ test_live_brings_arrivals_at_placed_locations()
 test_check_rejects_invalid_arguments_of_birth_death()
 test_live_culls_a_random_member_of_its_group_after_a_replacement()
 test_variant_refuses_an_unknown_value_and_lists_what_it_takes()
-test_live_functions_read_the_parameters_of_the_interaction()
+test_live_functions_read_the_constants_of_the_interaction()

@@ -193,7 +193,7 @@ class CubicAutocatalysisSystem(BaseSystem):
                     state='a',
                     goal=1.0,
                     time=self._get_residence,
-                    params={'F': self.F},
+                    constants={'F': self.F},
                 ),
                 MassExchangeInteraction(
                     'outflow',

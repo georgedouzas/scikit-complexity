@@ -9,7 +9,7 @@ against the traffic.
 
 # %%
 # The example builds `GktTrafficSystem` on a ring of 10 kilometres in 200 cells, at 35 vehicles per kilometre
-# with a perturbation of 2, with the calibrated parameters of Treiber, Hennecke, and Helbing. Lengths are in kilometres
+# with a perturbation of 2, with the calibrated constants of Treiber, Hennecke, and Helbing. Lengths are in kilometres
 # and times in hours, and SSPRK integrates it for one hour. The default blueprint puts the history of the density first,
 # where the jams are the bright bands that lean against the traffic.
 
@@ -179,7 +179,7 @@ class GktTrafficSystem(BaseSystem):
 
     @staticmethod
     def _get_variance_prefactor(s: SimpleNamespace, rho: object) -> Expression:
-        """Return the variance prefactor at the density `rho`, with the parameters of the namespace of the flow.
+        """Return the variance prefactor at the density `rho`, with the constants of the namespace of the flow.
 
         It is `A0 + dA (tanh((rho - rho_c) / d_rho) + 1)`.
         """
@@ -307,7 +307,7 @@ class GktTrafficSystem(BaseSystem):
         return np.asarray(squared / (2 * self.V0) * (np.sqrt(1 + 4 * self.V0**2 / squared) - 1))
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         centers = (np.arange(self.n_cells) + 0.5) * self.length / self.n_cells
         start, width, wake = 0.3 * self.length, 0.20125, 0.805
         rho = self.density + self.amplitude * (
@@ -327,7 +327,7 @@ class GktTrafficSystem(BaseSystem):
         momentum = Interaction(
             'flow',
             roles={'target': 'road'},
-            params={
+            constants={
                 'V0': self.V0,
                 'T': self.T,
                 'tau': self.tau,
@@ -392,7 +392,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, a perturbation decays in light traffic and grows into
-# clusters with upstream-moving fronts at unstable densities, and its parameters lie on its flow interaction.
+# clusters with upstream-moving fronts at unstable densities, and its constants lie on its flow interaction.
 
 check_system(GktTrafficSystem())
 
@@ -417,6 +417,6 @@ for earlier, later in zip(density[30:-lag], density[30 + lag :], strict=True):
 velocity = np.mean(shifts) / (lag / 60)
 assert -25.0 <= velocity <= -10.0
 
-# Check that the relaxation rate is a parameter of the flow interaction, set by nested name.
+# Check that the relaxation rate is a constant of the flow interaction, set by nested name.
 gkt = GktTrafficSystem(n_cells=20, gamma=1.0).prepare().system_
 assert gkt.get_params()['flow__gamma'] == 1.0

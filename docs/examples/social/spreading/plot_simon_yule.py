@@ -123,7 +123,7 @@ class WritingInteraction(Interaction):
         words = cast(list[GrowingWordView], system.get_agents('target'))
         if not words:
             return
-        innovation = system.get_parameter('innovation')
+        innovation = system.get_constant('innovation')
         counts = [int(word.count) for word in words]
         tokens = np.repeat(np.arange(len(counts)), counts).tolist()
         for _ in range(self.words_per_step):
@@ -235,7 +235,7 @@ class SimonYuleSystem(BaseSystem):
         self.words_per_step = words_per_step
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         words = GrowingWordElement('words', count=1.0, n_members=1)
         return System(
             self.label,

@@ -4,7 +4,7 @@
   `concurrent.futures.Executor`, builds one `_Task` per run with its `SeedSequence`, and calls
   `pool.map(functools.partial(_run_task, problems=problems), tasks)`. The dictionary of compiled problems is shared in
   serial and thread runs, and every process pickles an empty copy, so process workers compile once per task.
-- Since `redesign-core-api`, an experiment clones the system, sets parameters with `set_params`, prepares the clone,
+- Since `redesign-core-api`, an experiment clones the system, sets constants with `set_params`, prepares the clone,
   which compiles it, and calls `system.simulate`. It prepares once per structure when only initial states or random
   streams change. A task is a run of a prepared system, never a call of a free `simulate`.
 - `BrokenProcessPool` becomes `ExperimentError` with the advice of the main guard. No other failure is named.

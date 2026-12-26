@@ -395,7 +395,7 @@ def test_identify_dmd_system_with_an_input_follows_drive_data():
 
 
 def test_identify_dmd_bounds_inputs_by_the_samples():
-    """Test that an input is a parameter whose allowed values are its range in the samples, scored on held samples."""
+    """Test that an input is a constant whose allowed values are its range in the samples, scored on held samples."""
     result = identify(
         _driven_runs(),
         method='dmd',
@@ -404,7 +404,7 @@ def test_identify_dmd_bounds_inputs_by_the_samples():
     )
     joined = np.concatenate([run.get_values('driven.u') for run in _driven_runs()])
     lower, upper = joined.min(), joined.max()
-    assert result['system'].prepare().parameters_ == ('surrogate.u',)
+    assert result['system'].prepare().constants_ == ('surrogate.u',)
     assert result['score_rmse'] < 1e-6
     outside = result['system'].set_params(surrogate__values={'x': 0.0, 'y': 0.0, 'u': 2 * upper - lower})
     with pytest.raises(ValidationError, match=r'surrogate\.u .* is not in its domain'):
@@ -421,7 +421,7 @@ def test_identify_dmd_input_with_dictionary_excludes_the_input():
     )
     assert result['states'] == ['x', 'y', 'x_2', 'x_y', 'y_2']
     assert result['input_matrix'].shape == (5, 1)
-    assert result['system'].prepare().parameters_ == ('surrogate.u',)
+    assert result['system'].prepare().constants_ == ('surrogate.u',)
 
 
 def test_identify_dmd_input_rank_truncates_modes():

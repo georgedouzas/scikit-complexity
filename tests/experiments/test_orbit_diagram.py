@@ -39,11 +39,11 @@ def test_vectorised_orbit_diagram_matches_the_serial_sweep():
         np.testing.assert_allclose(np.ravel(first), np.ravel(second), atol=1e-12)
 
 
-def test_orbit_diagram_of_a_model_parameter():
-    """Test that a model parameter sweeps like the dotted path of the parameter it sets."""
-    by_parameter = orbit_diagram(HenonParamsSystem(), 'a', [0.2, 0.9], 'map.x', transient=500, keep=8)
+def test_orbit_diagram_of_a_model_constant():
+    """Test that a model sweeps like the dotted path of the constant it sets."""
+    by_constant = orbit_diagram(HenonParamsSystem(), 'a', [0.2, 0.9], 'map.x', transient=500, keep=8)
     by_path = orbit_diagram(HenonParamsSystem(), 'henon.a', [0.2, 0.9], 'map.x', transient=500, keep=8)
-    assert by_parameter.periods.tolist() == by_path.periods.tolist() == [1, 2]
+    assert by_constant.periods.tolist() == by_path.periods.tolist() == [1, 2]
 
 
 def test_orbit_diagram_needs_kept_frames_and_values():
@@ -55,7 +55,7 @@ def test_orbit_diagram_needs_kept_frames_and_values():
 
 
 def test_orbit_diagram_of_a_system_by_nested_name_and_path():
-    """Test that a `System` sweeps the parameter of an interaction by its nested name as by its dotted path."""
+    """Test that a `System` sweeps the constant of an interaction by its nested name as by its dotted path."""
     system = _henon()
     by_name = orbit_diagram(system, 'henon__a', [0.2, 0.9], 'map.x', transient=500, keep=8)
     by_path = orbit_diagram(system, 'henon.a', [0.2, 0.9], 'map.x', transient=500, keep=8)

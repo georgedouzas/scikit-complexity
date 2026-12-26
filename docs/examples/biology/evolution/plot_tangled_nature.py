@@ -154,7 +154,7 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
         size = sum(composition.values())
         row = self._get_couplings(self.seed, self.length)[int(agent.trait)]
         coupling = sum(row[int(np.asarray(genome))] * count for genome, count in composition.items())
-        return float(expit(system.get_parameter('k') / size * coupling - system.get_parameter('mu') * size))
+        return float(expit(system.get_constant('k') / size * coupling - system.get_constant('mu') * size))
 
     def _compute_kill(self, agent: IndividualView, system: SystemView) -> float:
         """Return the probability `p_kill` that a visit kills a random organism.
@@ -170,7 +170,7 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
             probability:
                 The probability of a death.
         """
-        return system.get_parameter('p_kill')
+        return system.get_constant('p_kill')
 
     def _mutate_genome(self, values: dict[str, object], system: SystemViewProtocol) -> dict[str, object]:
         """Return the values of an offspring with mutated genome bits.
@@ -189,7 +189,7 @@ class TangledNatureLifeCycleInteraction(BirthDeathInteraction):
                 The values with the mutated genome.
         """
         genome = int(np.asarray(values['trait'], dtype=float))
-        flips = np.flatnonzero(system.random_state.random(self.length) < system.get_parameter('p_mut'))
+        flips = np.flatnonzero(system.random_state.random(self.length) < system.get_constant('p_mut'))
         return {**values, 'trait': float(genome ^ sum(1 << int(locus) for locus in flips))}
 
 

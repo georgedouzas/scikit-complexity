@@ -63,7 +63,7 @@ class Simulation(BaseConfig[None, float]):
 
     `prepare()` checks the system, compiles it, and chooses the solver, and `apply(times)` runs from the start time
     through the frame times of a horizon, such as the frames of times 0, 1, and 2 of a run with `times=[1.0, 2.0]`. Each
-    frame is handed to every observer, and parameters change between frames only through drive data. `extend` goes on
+    frame is handed to every observer, and constants change between frames only through drive data. `extend` goes on
     from the last frame. `System.simulate` builds one for every run, so it runs the growth of a population, the spread
     of a fire, and the trades of a market alike.
 
@@ -72,7 +72,7 @@ class Simulation(BaseConfig[None, float]):
     Args:
         system:
             The system to simulate, or a problem already compiled from one, which skips compiling for repeated runs
-            that change only parameters or initial values.
+            that change only constants or initial values.
 
         compiler:
             The compiler of the system, whose backend, solver, and observables the simulation sets, or `None` for the
@@ -111,12 +111,12 @@ class Simulation(BaseConfig[None, float]):
             and raise an error naming the state when it does not.
 
         drive:
-            A mapping from dotted parameter name to a pair of increasing data times and the values at those times,
-            such as a forcing that steps at time 10. At every frame the parameter takes the value of the last data time
+            A mapping from dotted constant name to a pair of increasing data times and the values at those times,
+            such as a forcing that steps at time 10. At every frame the constant takes the value of the last data time
             at or before the frame's time and keeps it until the next frame, and before the first data time it keeps
-            the value the system holds. A value outside the domain of its parameter, or one that would break a
-            transition or emission matrix, raises an error that names the parameter and the time. An adaptive
-            parameter, such as a bounded control input, can be driven too, and the trajectory records its driven
+            the value the system holds. A value outside the domain of its constant, or one that would break a
+            transition or emission matrix, raises an error that names the constant and the time. An adaptive
+            constant, such as a bounded control input, can be driven too, and the trajectory records its driven
             values.
 
         observables:
@@ -165,8 +165,8 @@ class Simulation(BaseConfig[None, float]):
         state_:
             The state vector of the last frame.
 
-        parameters_:
-            The current parameter vector.
+        constants_:
+            The current constant vector.
 
         draw_recorder_:
             The recorder of the draws of a run that records or replays them, or `None`.
@@ -179,7 +179,7 @@ class Simulation(BaseConfig[None, float]):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> from skcomplex.engine.runtime._simulations import Simulation
@@ -295,7 +295,7 @@ class Simulation(BaseConfig[None, float]):
         if named is not None and not isinstance(named, BaseSolver):
             error_msg = f'A compiler names a solver, not a {type(named).__name__}.'
             raise TypeError(error_msg)
-        self._adaptive = self.problem_.adaptive_parameters
+        self._adaptive = self.problem_.adaptive_constants
         if self.solver is not None:
             self.stepper_ = clone(self.solver)
         else:
@@ -305,7 +305,7 @@ class Simulation(BaseConfig[None, float]):
         self.recorder_ = RecorderObserver() if self.record else None
         monitors = [InvariantObserver(self.invariants)] if self.invariants else []
         self.observers_ = [*monitors, *self.observers, *([self.recorder_] if self.recorder_ is not None else [])]
-        self.parameters_ = self.problem_.initial_parameters.copy()
+        self.constants_ = self.problem_.initial_constants.copy()
 
     def _start(self, until: float) -> None:
         """Prepare the solver and the observers for a run from the start time until a time."""
@@ -317,7 +317,7 @@ class Simulation(BaseConfig[None, float]):
         self.state_ = self.stepper_.initial_state_.copy()
         self._step = 0
         self._grown: set[str] = set()
-        self._frame_parameters: npt.NDArray[np.float64] | None = None
+        self._frame_constants: npt.NDArray[np.float64] | None = None
         for observer in self.observers_:
             observer.prepare(self.problem_)
 
@@ -337,18 +337,18 @@ class Simulation(BaseConfig[None, float]):
         structures = external.structures if isinstance(external, StructureState) else {}
         reporters = external.reporters if isinstance(external, StructureState) else reporters
         algebraic = self.problem_.algebraic if isinstance(self.problem_, Problem) else None
-        state = self.state_ if algebraic is None else algebraic(self.time_, self.state_, self.parameters_)
-        if self._frame_parameters is None or not np.array_equal(self._frame_parameters, self.parameters_):
-            self._frame_parameters = self.parameters_.copy()
+        state = self.state_ if algebraic is None else algebraic(self.time_, self.state_, self.constants_)
+        if self._frame_constants is None or not np.array_equal(self._frame_constants, self.constants_):
+            self._frame_constants = self.constants_.copy()
         observables = cast(
             dict[str, npt.ArrayLike],
-            self.observables_.evaluate(self.time_, state, self.parameters_, self.stepper_.agents_.get),
+            self.observables_.evaluate(self.time_, state, self.constants_, self.stepper_.agents_.get),
         )
         frame = Frame(
             step,
             self.time_,
             state.copy(),
-            self._frame_parameters,
+            self._frame_constants,
             self.problem_,
             agents,
             reporters,
@@ -371,7 +371,7 @@ class Simulation(BaseConfig[None, float]):
             for index, frame_time in enumerate(times.tolist()):
                 self._step += 1
                 released = index == len(times) - 1
-                step = Step(self.time_, self.state_, self.parameters_, frame_time)
+                step = Step(self.time_, self.state_, self.constants_, frame_time)
                 if self.draw_recorder_ is not None:
                     self.draw_recorder_.apply(self._step)
                 self.state_ = self._run_stepper(step, released)
@@ -386,7 +386,7 @@ class Simulation(BaseConfig[None, float]):
                 self.clock_.apply(self.time_ - origin)
         finally:
             if not released:
-                self.stepper_.apply(Step(self.time_, self.state_, self.parameters_, self.time_), final=True)
+                self.stepper_.apply(Step(self.time_, self.state_, self.constants_, self.time_), final=True)
             for observer in self.observers_:
                 observer.apply(final=True)
 
@@ -394,13 +394,13 @@ class Simulation(BaseConfig[None, float]):
         """Run the stepper for one frame and return the state it reaches."""
         if self.problem_.topology is None:
             return self.stepper_.apply(step, final=final).state_
-        parameters, stream = self.parameters_.copy(), self.stepper_.random_state_.bit_generator.state
+        constants, stream = self.constants_.copy(), self.stepper_.random_state_.bit_generator.state
         try:
             return self.stepper_.apply(step, final=final).state_
         except CapacityError as error:
-            self.parameters_ = parameters
+            self.constants_ = constants
             self._grow(error, stream)
-        return self._run_stepper(Step(self.time_, self.state_, self.parameters_, step.until), final)
+        return self._run_stepper(Step(self.time_, self.state_, self.constants_, step.until), final)
 
     def _grow(self, error: CapacityError, stream: Mapping[str, object]) -> None:
         """Compile the system with twice the rows of a full group and carry the run on."""
@@ -418,14 +418,14 @@ class Simulation(BaseConfig[None, float]):
             until=self.problem_.until,
         )
         self.state_ = problem.states.get_relaid(self.state_, self.problem_.states, problem.initial_state)
-        self.parameters_ = problem.parameters.get_relaid(
-            self.parameters_,
-            self.problem_.parameters,
-            problem.initial_parameters,
+        self.constants_ = problem.constants.get_relaid(
+            self.constants_,
+            self.problem_.constants,
+            problem.initial_constants,
         )
         self.problem_ = problem
-        self._adaptive = problem.adaptive_parameters
-        self._frame_parameters = None
+        self._adaptive = problem.adaptive_constants
+        self._frame_constants = None
         self.observables_ = ObservableEvaluator(problem).prepare()
         self.stepper_.prepare(problem)
         self.stepper_.random_state_.bit_generator.state = stream
@@ -454,7 +454,7 @@ class Simulation(BaseConfig[None, float]):
         return None
 
     def _apply_drive(self) -> None:
-        """Set every driven parameter to its value at the last data time up to now."""
+        """Set every driven constant to its value at the last data time up to now."""
         changes = []
         for name, (times, values) in (self.drive or {}).items():
             index = int(np.searchsorted(np.asarray(times, dtype=float), self.time_ + TIME_TOLERANCE, side='right')) - 1
@@ -465,18 +465,18 @@ class Simulation(BaseConfig[None, float]):
                 entry, indices = self.problem_.states.locate(name)
                 self.state_[indices] = self._check_value(name, entry, value)
                 continue
-            layout = self.problem_.parameters
+            layout = self.problem_.constants
             if not layout.has(name) and self.stepper_._set_agent_values(name, value):
                 continue
             try:
                 entry, indices = layout.locate(name)
             except KeyError as error:
                 names = ', '.join([*layout.names, *self._adaptive])
-                error_msg = f'No parameter named {name!r} to drive. Available names are: {names}.'
+                error_msg = f'No constant named {name!r} to drive. Available names are: {names}.'
                 raise ParamError(error_msg) from error
             changes.append((name, indices, self._check_value(name, entry, value)))
         for _, indices, value in changes:
-            self.parameters_[indices] = value
+            self.constants_[indices] = value
 
     def _check_domains(self) -> None:
         """Raise an error when a state has left its domain."""
@@ -665,7 +665,7 @@ class Simulation(BaseConfig[None, float]):
     def _apply(self, inputs: Horizon | None) -> None:
         """Run the prepared simulation through the frame times of a horizon.
 
-        The run starts from the initial state and the initial parameter values.
+        The run starts from the initial state and the initial constant values.
 
         Args:
             inputs:
@@ -687,7 +687,7 @@ class Simulation(BaseConfig[None, float]):
     def extend(self, horizon: Horizon) -> Self:
         """Continue a finished run through the frame times of a horizon.
 
-        The run keeps its state, parameters, stepper, clock, observers, and drive data, and appends its frames to the
+        The run keeps its state, constants, stepper, clock, observers, and drive data, and appends its frames to the
         trajectory. A solver that closes an external process at the end of a run, such as `LammpsSolver`, cannot
         continue it.
 
@@ -732,7 +732,7 @@ class Simulation(BaseConfig[None, float]):
             trajectory.problem,
             trajectory.times,
             trajectory.states,
-            trajectory.parameters,
+            trajectory.constants,
             agents=trajectory.agents,
             reporters=trajectory.reporters,
             observables=trajectory.observables,

@@ -45,11 +45,11 @@ class Interaction(BaseInteraction):
     they run once for every edge of a network and read `s.source` and `s.target`, the members at its two ends, or once
     for every hyperedge, random small group, or neighbourhood and read `s.member`, `s.others`, and `s.members`. With
     `within`, they run once for every pair of members closer than a radius and read `s.first` and `s.second`. A subclass
-    takes its roles, typed `Role`, and its parameters as arguments of its `__init__` and sets `laws_` in its `_prepare`.
-    A rule written without a class takes its model parameters in `params`, as scikit-learn's `FunctionTransformer` takes
-    `kw_args`, and its laws read them as `s.<name>`, such as the growth rate `r` of fish in `Interaction('growth',
-    roles={'target': 'fish'}, params={'r': 0.5}, laws=...)`. It states predation between two populations, a reaction
-    between two chemicals, and an infection along the contacts of a network.
+    takes its roles, typed `Role`, and its constants as arguments of its `__init__` and sets `laws_` in its `_prepare`.
+    A rule written without a class takes its model constants in `constants`, as scikit-learn's `FunctionTransformer`
+    takes `kw_args`, and its laws read them as `s.<name>`, such as the growth rate `r` of fish in
+    `Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5}, laws=...)`. It states predation between two
+    populations, a reaction between two chemicals, and an infection along the contacts of a network.
 
     Read more in the user guide, under Interactions.
 
@@ -66,18 +66,18 @@ class Interaction(BaseInteraction):
             [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n)]`, the laws themselves when they read no element,
             or `None`.
 
-        params:
-            The model parameters of a rule written without a class, by name, such as `{'r': 0.5}`, or `None`. A
-            parameter is a number, or a list or an array of numbers. The laws read it as `s.<name>`, the functions of
+        constants:
+            The model constants of a rule written without a class, by name, such as `{'r': 0.5}`, or `None`. A
+            constant is a number, or a list or an array of numbers. The laws read it as `s.<name>`, the functions of
             whole arrays of an `UpdateTerm` receive it by keyword, and a system lists it as `<label>__<name>`, so
             `set_params(growth__r=1.0)`, grid searches, and sweeps reach it.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'e': 'target'}` for the ethical concern of every consumer, or `None` for entries of one value. Such an
-            entry is a parameter per member, as an argument annotated with `PerMember('target')` is: a law reads the
+            entry is a constant per member, as an argument annotated with `PerMember('target')` is: a law reads the
             value of its own member as `s.e`, an array of one row per member gives every member a vector, and a rule
-            reads the value of one agent with `system.get_parameter('e', agent)`.
+            reads the value of one agent with `system.get_constant('e', agent)`.
 
         among:
             The group whose members sit at the ends of the edges, such as `'people'`, or `None` to bind elements by
@@ -109,7 +109,7 @@ class Interaction(BaseInteraction):
 
     Examples:
         >>> from skcomplex.components.interactions import Interaction
-        >>> growth = Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5})
+        >>> growth = Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5})
         >>> growth.roles, growth.get_params()['r']
         ({'target': 'fish'}, 0.5)
     """
@@ -120,7 +120,7 @@ class Interaction(BaseInteraction):
         *,
         roles: Mapping[str, object] | None = None,
         laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
         among: str | None = None,
         along: str | None = None,
@@ -130,7 +130,7 @@ class Interaction(BaseInteraction):
         super().__init__(label)
         self.roles = roles
         self.laws = laws
-        self.params = params
+        self.constants = constants
         self.per_member = per_member
         self.among = among
         self.along = along
@@ -138,38 +138,38 @@ class Interaction(BaseInteraction):
         self.within = within
 
     def get_params(self, deep: bool = True) -> dict[str, Any]:
-        """Return the parameters of the interaction, with each entry of `params` when deep.
+        """Return the params of the interaction, with each entry of `constants` when deep.
 
-        An entry of `params` is listed under its own name, so a system lists it as `<label>__<name>` and
+        An entry of `constants` is listed under its own name, so a system lists it as `<label>__<name>` and
         `set_params(growth__r=1.0)`, grid searches, and sweeps reach it.
 
         Args:
             deep:
-                Whether to add the parameters of nested estimators and the entries of `params`.
+                Whether to add the params of nested estimators and the entries of `constants`.
 
         Returns:
             params:
-                The parameters by name.
+                The params by name.
 
         Examples:
             >>> from skcomplex.components.interactions import Interaction
-            >>> Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}).get_params()['r']
+            >>> Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5}).get_params()['r']
             0.5
         """
         params = super().get_params(deep=deep)
         if deep:
-            params.update({name: value for name, value in self._get_params_entries().items() if name not in params})
+            params.update({name: value for name, value in self._get_constant_entries().items() if name not in params})
         return params
 
     def set_params(self, **params: object) -> Self:
-        """Set parameters of the interaction and entries of `params` by name.
+        """Set params of the interaction and entries of `constants` by name.
 
-        An entry of `params` takes its new value in a new mapping, so the mapping the user gave never changes. A new
-        `params` is set first, so the output of `get_params` is accepted as it is.
+        An entry of `constants` takes its new value in a new mapping, so the mapping the user gave never changes. A new
+        `constants` is set first, so the output of `get_params` is accepted as it is.
 
         Args:
             **params:
-                The new values, by the name of an argument or of an entry of `params`, such as `r=1.0`.
+                The new values, by the name of an argument or of an entry of `constants`, such as `r=1.0`.
 
         Returns:
             self:
@@ -178,42 +178,42 @@ class Interaction(BaseInteraction):
         Examples:
             >>> from skcomplex.components.interactions import Interaction
             >>> rates = {'r': 0.5}
-            >>> Interaction('growth', params=rates).set_params(r=1.0).params, rates
+            >>> Interaction('growth', constants=rates).set_params(r=1.0).constants, rates
             ({'r': 1.0}, {'r': 0.5})
         """
         arguments = super().get_params(deep=True)
-        if 'params' in params:
-            super().set_params(params=params['params'])
-        entries = self._get_params_entries()
+        if 'constants' in params:
+            super().set_params(constants=params['constants'])
+        entries = self._get_constant_entries()
         changed = {name: value for name, value in params.items() if name in entries and name not in arguments}
-        rest = {name: value for name, value in params.items() if name not in changed and name != 'params'}
+        rest = {name: value for name, value in params.items() if name not in changed and name != 'constants'}
         super().set_params(**rest)
         if changed:
-            self.params = {**entries, **changed}
+            self.constants = {**entries, **changed}
         return self
 
-    def _get_params_entries(self) -> dict[str, object]:
-        """Return the entries of `params`, or none when it is no mapping."""
-        return dict(self.params) if isinstance(self.params, Mapping) else {}
+    def _get_constant_entries(self) -> dict[str, object]:
+        """Return the entries of `constants`, or none when it is no mapping."""
+        return dict(self.constants) if isinstance(self.constants, Mapping) else {}
 
     def _get_law_params(self) -> dict[str, object]:
-        """Return the arguments of the constructor, then the entries of `params`."""
-        return {**super()._get_law_params(), **self._get_params_entries()}
+        """Return the arguments of the constructor, then the entries of `constants`."""
+        return {**super()._get_law_params(), **self._get_constant_entries()}
 
     def _get_law_param(self, name: str) -> object:
-        """Return an entry of `params`, or else the argument of the constructor of a name."""
-        params = self.params
-        return params[name] if isinstance(params, Mapping) and name in params else super()._get_law_param(name)
+        """Return an entry of `constants`, or else the constructor argument of a name."""
+        constants = self.constants
+        return constants[name] if isinstance(constants, Mapping) and name in constants else super()._get_law_param(name)
 
     def _find_declared(self) -> Mapping[str, tuple[object, Declaration]]:
-        """Return the numeric arguments and `params` as parameters, and the roles.
+        """Return the numeric arguments and `constants` as constants, and the roles.
 
         The roles are those of `roles` and `among`. With `within`, `among` binds both members of a pair, `first` and
-        `second`. An entry of `params` that `per_member` names is a parameter per member of its role, as a constructor
+        `second`. An entry of `constants` that `per_member` names is a constant per member of its role, as a constructor
         argument annotated with `PerMember` is.
         """
         declared = dict(super()._find_declared())
-        entries = self._get_params_entries()
+        entries = self._get_constant_entries()
         per_member = self.per_member if isinstance(self.per_member, Mapping) else {}
         for name, role in per_member.items():
             if name in entries:
@@ -231,12 +231,12 @@ class Interaction(BaseInteraction):
         return declared
 
     def _get_per_member_fields(self, value: object, role: str) -> Declaration:
-        """Return the declaration of an entry of `params` held per member of a role.
+        """Return the declaration of an entry of `constants` held per member of a role.
 
         Its values are integers or reals, as the first number of the value is.
         """
         first = np.asarray(value).ravel()[0].item() if isinstance(value, list | np.ndarray) else value
-        return {'kind': 'parameter', 'domain': self._get_domain_of(first), 'shape': (role,)}
+        return {'kind': 'constant', 'domain': self._get_domain_of(first), 'shape': (role,)}
 
     @classmethod
     def _get_state_arguments(cls, role: _RoleBinding) -> tuple[str, ...]:
@@ -274,7 +274,7 @@ class Interaction(BaseInteraction):
                 `along` or a key of `along_params` is unknown, a size is no whole number of at least two, or groups
                 come without `among`.
         """
-        arguments = {'label', 'roles', 'laws', 'params', 'per_member', 'among', 'along', 'along_params'}
+        arguments = {'label', 'roles', 'laws', 'constants', 'per_member', 'among', 'along', 'along_params'}
         clashes = sorted(set(self.roles or {}) & arguments)
         if clashes:
             error_msg = f'The role {clashes[0]!r} of {self.label!r} takes the name of an argument. Rename the role.'
@@ -286,38 +286,38 @@ class Interaction(BaseInteraction):
                 '`laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n)]`.'
             )
             raise ValidationError(error_msg)
-        self._check_params()
+        self._check_constants()
         self._check_per_member()
         self._check_along()
         super()._check()
 
-    def _check_params(self) -> None:
-        """Raise an error for `params` that is no mapping, or a bad name or value."""
-        if self.params is None:
+    def _check_constants(self) -> None:
+        """Raise an error for `constants` that is no mapping, or a bad name or value."""
+        if self.constants is None:
             return
-        if not isinstance(self.params, Mapping):
+        if not isinstance(self.constants, Mapping):
             error_msg = (
-                f'Interaction {self.label!r} has params = {self.params!r}. Give a dict of its model parameters by '
-                "name, such as params={'r': 0.5}."
+                f'Interaction {self.label!r} has constants = {self.constants!r}. Give a dict of its model constants by '
+                "name, such as constants={'r': 0.5}."
             )
             raise ValidationError(error_msg)
         taken = {*inspect.signature(type(self)).parameters, *(self.roles or {}), TIME}
-        for name, value in self.params.items():
+        for name, value in self.constants.items():
             if not isinstance(name, str) or not name.isidentifier():
                 error_msg = (
-                    f'Interaction {self.label!r} has the parameter {name!r} in params. Name it by a Python '
+                    f'Interaction {self.label!r} has the constant {name!r} in constants. Name it by a Python '
                     "identifier, such as 'r'."
                 )
                 raise ValidationError(error_msg)
             if name in taken:
                 error_msg = (
-                    f'Interaction {self.label!r} has the parameter {name!r} in params, which is the name of an '
-                    'argument, a role, or the time. Rename the parameter.'
+                    f'Interaction {self.label!r} has the constant {name!r} in constants, which is the name of an '
+                    'argument, a role, or the time. Rename the constant.'
                 )
                 raise ValidationError(error_msg)
-            if not self._is_parameter_value(value):
+            if not self._is_constant_value(value):
                 error_msg = (
-                    f'Interaction {self.label!r} has the parameter {name!r} = {value!r} in params. Give a number, '
+                    f'Interaction {self.label!r} has the constant {name!r} = {value!r} in constants. Give a number, '
                     'or a list or an array of numbers.'
                 )
                 raise ValidationError(error_msg)
@@ -329,16 +329,16 @@ class Interaction(BaseInteraction):
         if not isinstance(self.per_member, Mapping):
             error_msg = (
                 f'Interaction {self.label!r} has per_member = {self.per_member!r}. Give a dict from the name of an '
-                "entry of params to the role whose members it has a value for, such as per_member={'e': 'target'}."
+                "entry of constants to the role whose members it has a value for, such as per_member={'e': 'target'}."
             )
             raise ValidationError(error_msg)
-        entries = self._get_params_entries()
+        entries = self._get_constant_entries()
         roles = [name for name, fields in self.get_declarations().items() if fields['kind'] == 'role']
         for name, role in self.per_member.items():
             if name not in entries:
                 error_msg = (
-                    f'Interaction {self.label!r} has the entry {name!r} in per_member, which is not in params. Its '
-                    f'params are: {", ".join(entries) or "none"}.'
+                    f'Interaction {self.label!r} has the entry {name!r} in per_member, which is not in constants. Its '
+                    f'constants are: {", ".join(entries) or "none"}.'
                 )
                 raise ValidationError(error_msg)
             if role not in roles:
@@ -349,7 +349,7 @@ class Interaction(BaseInteraction):
                 raise ValidationError(error_msg)
 
     @staticmethod
-    def _is_parameter_value(value: object) -> bool:
+    def _is_constant_value(value: object) -> bool:
         """Return whether a value is a number or an array of numbers."""
         if BaseInteraction._is_numeric(value):
             return True

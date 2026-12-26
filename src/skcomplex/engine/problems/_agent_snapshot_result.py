@@ -33,7 +33,7 @@ class AgentSnapshotResult:
             A mapping from the name of a state with a role to its role, `'position'`, `'direction'`, or `'velocity'`.
 
         members:
-            The place of every agent among the members its group starts with, the entry it reads of a parameter per
+            The place of every agent among the members its group starts with, the entry it reads of a constant per
             member, -1 for an agent created during the run, or `None` when unknown.
 
     See Also:

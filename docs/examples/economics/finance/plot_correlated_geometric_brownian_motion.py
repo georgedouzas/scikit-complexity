@@ -130,7 +130,7 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
         self.rho = rho
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         labels = ('first', 'second')
         market = ('market', 2, [[1.0, self.rho], [self.rho, 1.0]])
         return System(

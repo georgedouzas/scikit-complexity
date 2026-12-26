@@ -58,7 +58,7 @@ def test_surface_holds_functions_and_results():
 
 
 def test_system_and_factory_give_the_same_run():
-    """Test that a model parameter set on a copy of a system, passed to a factory, or set by path gives one run."""
+    """Test that a model constant set on a copy of a system, passed to a factory, or set by path gives one run."""
     scoring = {'population': population}
     results = [
         sweep(_logistic_growth(), {'growth__r': [0.7]}, scoring=scoring, horizon=np.arange(101) * 0.1),
@@ -75,14 +75,14 @@ def test_system_and_factory_give_the_same_run():
 
 
 def test_a_sweep_leaves_the_system_unchanged():
-    """Test that a sweep sets model parameters on copies, never on the system it is given."""
+    """Test that a sweep sets model constants on copies, never on the system it is given."""
     system = _logistic_growth(r=0.3)
     sweep(system, {'growth__r': [0.7, 0.9]}, horizon=1)
     assert system.get_params()['growth__r'] == 0.3
 
 
-def test_paths_of_states_and_parameters_change_one_run():
-    """Test that a dotted state path changes the initial value and a parameter path the value for the whole run."""
+def test_paths_of_states_and_constants_change_one_run():
+    """Test that a dotted state path changes the initial value and a constant path the value for the whole run."""
     system = logistic_map()
     result = sweep(
         system,
@@ -178,13 +178,13 @@ def test_system_name_raises_a_named_error(experiment):
 
 
 def test_unknown_names_are_rejected():
-    """Test that unknown parameter names and paths name what is available.
+    """Test that unknown constant names and paths name what is available.
 
-    A name that is no model parameter, and a path that is no state or parameter, are rejected.
+    A name that is no model constant, and a path that is no state or constant, are rejected.
     """
-    with pytest.raises(ValidationError, match=r'rate is not a parameter of System\. Its parameters'):
+    with pytest.raises(ValidationError, match=r'rate is not a param of System\. Its params'):
         sweep(_logistic_growth(), {'rate': [1.0]}, horizon=1)
-    with pytest.raises(ValidationError, match=r'growth\.rate is neither a state nor a parameter'):
+    with pytest.raises(ValidationError, match=r'growth\.rate is neither a state nor a constant'):
         sweep(_logistic_growth(), {'growth.rate': [1.0]}, horizon=1)
 
 
@@ -205,7 +205,7 @@ def test_a_system_of_the_library_runs_as_an_instance_or_its_class():
 
 @pytest.mark.slow
 def test_runs_of_one_structure_compile_once_per_call(monkeypatch):
-    """Test that runs differing by dotted paths share one preparation per seed, and model parameters prepare each."""
+    """Test that runs differing by dotted paths share one preparation per seed, and model constants prepare each."""
     calls = []
     prepare = System.prepare
 

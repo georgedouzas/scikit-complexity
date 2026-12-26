@@ -3,7 +3,7 @@
 ## Purpose
 
 Lets a user estimate the hidden states of any system from noisy and partial observations, smooth them over a run,
-estimate parameters jointly with the states, and forecast from the latest estimate, with the observation model of the
+estimate constants jointly with the states, and forecast from the latest estimate, with the observation model of the
 data as the measurement model and the noise laws of the system as the process noise.
 
 ## ADDED Requirements
@@ -52,8 +52,8 @@ the Rauch-Tung-Striebel smoother after `'kalman'`, `'ekf'`, and `'ukf'` and by t
 - **WHEN** `smoother=True` is given with `'enkf'`
 - **THEN** it raises `ValidationError` that names the methods with a smoother
 
-### Requirement: Assimilation estimates parameters with the states
-`assimilate` SHALL append the parameters named by `augmented` to the state with a random walk of the given variance,
+### Requirement: Assimilation estimates constants with the states
+`assimilate` SHALL append the constants named by `augmented` to the state with a random walk of the given variance,
 and SHALL report their final means and variances as `estimates`.
 
 #### Scenario: Gravity of the pendulum
@@ -62,7 +62,7 @@ and SHALL report their final means and variances as `estimates`.
 
 ### Requirement: Assimilated systems forecast
 The `system` of an `AssimilationResult` SHALL be a prepared clone of the system that starts from the last estimate of
-the states and holds the estimates of augmented parameters, so that `result.system.simulate(horizon=...)` forecasts from
+the states and holds the estimates of augmented constants, so that `result.system.simulate(horizon=...)` forecasts from
 them. The system passed to `assimilate` SHALL stay unchanged.
 
 #### Scenario: Forecast from the last estimate

@@ -196,7 +196,7 @@ class ShallowWaterSystem(BaseSystem):
         momentum = Interaction(
             'momentum',
             roles={'target': 'channel'},
-            params={'g': self.g},
+            constants={'g': self.g},
             laws=lambda s: [
                 DynamicLaw(target=s.target.q, rate=-divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
             ],
@@ -255,7 +255,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must, and gravity is a parameter of the momentum, so water
+# The system works as every system of the library must, and gravity is a constant of the momentum, so water
 # without it stays still.
 
 

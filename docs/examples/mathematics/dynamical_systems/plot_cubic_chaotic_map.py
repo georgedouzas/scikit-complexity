@@ -122,7 +122,7 @@ class CubicChaoticMapSystem(BaseSystem):
             The number of walkers of the ensemble.
 
         lam:
-            The parameter `λ` of the map, between 0 and 16.
+            The constant `λ` of the map, between 0 and 16.
 
         label:
             The label of the system, which names it when it is nested in another one.

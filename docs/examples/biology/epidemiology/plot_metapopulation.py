@@ -178,7 +178,7 @@ class MetapopulationSystem(NetworkDynamicalSystem):
         sick[0] = self.infected
         return {'S': np.full(size, self.population) - sick, 'I': sick, 'R': np.zeros(size)}
 
-    def _get_parameters(self) -> dict[str, object]:
+    def _get_constants(self) -> dict[str, object]:
         """Return the rates."""
         return {'beta': self.beta, 'gamma': self.gamma, 'D': self.D}
 

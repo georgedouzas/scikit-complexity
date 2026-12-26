@@ -81,7 +81,7 @@ class DiffusiveCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the source, the target, the time `t`, and the parameters.
+                The namespace of the source, the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         x = getattr(context.target, self.state)
@@ -91,7 +91,7 @@ class DiffusiveCouplingInteraction(Interaction):
 class RosslerSystem(BaseSystem):
     """The Rössler system, one chaotic flow or copies of it coupled on a ring.
 
-    It is a chaotic flow with one folded band for its standard parameters. One flow, `n_oscillators=1`, has the states
+    It is a chaotic flow with one folded band for its standard constants. One flow, `n_oscillators=1`, has the states
     `rossler.x`, `rossler.y`, and `rossler.z`.
 
     Copies of the flow on a ring, `n_oscillators` above 1, are diffusively coupled through their second coordinate.

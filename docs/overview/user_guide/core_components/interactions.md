@@ -8,8 +8,8 @@ page](../../../components/interactions.md) compares every interaction class and 
 
 ## Interaction
 
-An `Interaction` is the base of an interaction class of your own. The class takes each role and parameter as an
-argument of its `__init__`, a role typed `Role` and a parameter typed by its number, and sets its laws in `_prepare`
+An `Interaction` is the base of an interaction class of your own. The class takes each role and constant as an
+argument of its `__init__`, a role typed `Role` and a constant typed by its number, and sets its laws in `_prepare`
 when the system binds it. Here susceptible people become infected at a rate proportional to the product of the two
 compartments, the mass action of epidemiology.
 
@@ -62,10 +62,10 @@ reactor.simulate(horizon=np.arange(3) * 2.0).get_values('B.x').round(3).tolist()
 The concentration of `B` rises from 0.1 to 1.615 and then to 2.091, close to the total of 2.1 that the reaction
 conserves.
 
-**How the engine runs it.** `prepare` reads the type hints to find the roles and parameters. When the system prepares,
+**How the engine runs it.** `prepare` reads the type hints to find the roles and constants. When the system prepares,
 it binds a copy of the interaction and calls `_prepare` with a namespace whose attribute `target` holds the states of
-the element that role binds as functions of the time `t`, and whose attribute `a` is the symbol of the parameter, so
-the parameter stays symbolic. Rate laws on one state add up, and the system of ordinary differential equations goes to
+the element that role binds as functions of the time `t`, and whose attribute `a` is the symbol of the constant, so
+the constant stays symbolic. Rate laws on one state add up, and the system of ordinary differential equations goes to
 `ScipyODESolver`.
 
 ```python continuation
@@ -122,17 +122,17 @@ class PredationInteraction(Interaction):
 PredationInteraction('hunting', prey='rabbits', predator='foxes').get_params()
 ```
 
-Its parameters are the two roles, the label, and the rates `a` and `b`.
+Its params are the two roles, the label, and the rates `a` and `b`.
 
-**A rule without a class.** A rule used once needs no class. `roles` binds each role to an element, `params` holds
-its model parameters, and `laws` is a function of the namespace that returns the laws. Here a ball falls under the
+**A rule without a class.** A rule used once needs no class. `roles` binds each role to an element, `constants` holds
+its model constants, and `laws` is a function of the namespace that returns the laws. Here a ball falls under the
 gravity `g`.
 
 ```python continuation
 gravity = Interaction(
     'gravity',
     roles={'target': 'ball'},
-    params={'g': 9.81},
+    constants={'g': 9.81},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)],
 )
 fall = System(elements=[Element('ball', values={'x': 10.0})], interactions=[gravity]).prepare()
@@ -141,10 +141,10 @@ round(float(fall.simulate(horizon=np.arange(2.0)).get_values('ball.x')[-1]), 3)
 
 The ball falls from 10 to 5.095 in one second, as `x = 10 - g t^2 / 2` says. The namespace `s` holds every state as
 a function of the time `s.t`, so `s.target.x.diff(s.t, 2)` is the acceleration of the ball, and every entry of
-`params` as a parameter, so `s.g` is the gravity. The system names it `gravity__g`, as it names the arguments of a
+`constants` as a constant, so `s.g` is the gravity. The system names it `gravity__g`, as it names the arguments of a
 subclass, so `set_params(gravity__g=1.62)` drops the ball on the Moon.
 
-**Parameters per member.** A model may give every member of a group its own value of a parameter, such as one growth
+**Constants per member.** A model may give every member of a group its own value of a constant, such as one growth
 rate per species. The interaction holds it as one array, and `PerMember` of `skcomplex.types`, written in
 `Annotated` beside the allowed values, names the role whose group it follows. A law that runs over the members of that
 group reads `s.r` as the rate of its own member, and a number gives every member the same rate.
@@ -176,39 +176,39 @@ class SpeciesGrowthInteraction(Interaction):
 species = Element('species', values={'x': np.ones(3)}, n_members=3)
 growth = SpeciesGrowthInteraction('growth', target='species', r=[0.0, 0.5, 1.0])
 community = System(elements=[species], interactions=[growth]).prepare()
-community.simulate(horizon=np.arange(2.0)).get_values('species.x')[-1].round(2).tolist(), community.parameters_
+community.simulate(horizon=np.arange(2.0)).get_values('species.x')[-1].round(2).tolist(), community.constants_
 ```
 
 After one unit of time the three species have grown to 1.0, 1.65 and 2.72, the exponentials of their rates. The
 system compiles the rates once, as `growth.r[i]`, so `set_params(growth__r=...)`, a sweep, or a calibration moves
 them together, and a rate below zero raises a `ValidationError`, as the allowed values say.
 
-A rule of agents reads the value of one agent with `system.get_parameter('r', agent)`, and an observable of the group
+A rule of agents reads the value of one agent with `system.get_constant('r', agent)`, and an observable of the group
 reads it as `s.growth.r`. The value of an agent is the entry at its place among the members its group starts with, so
 an agent that a rule creates during the run has none, and reading one for it raises a `SimulationError`.
 
 A member may hold a vector, such as the weights of the inputs of a neuron or the centre of a trap. An array of one row
 per member gives every member its row, which a law reads as `s.v`, a vector like a vector state, and a rule of agents
 as an array. `prepare` checks that the array has one row per member of the group. A rule without a class marks an
-entry of `params` as a value per member with `per_member`, which maps the name of the entry to the role whose members
+entry of `constants` as a value per member with `per_member`, which maps the name of the entry to the role whose members
 it follows, and the entry then compiles as a `PerMember` argument does.
 
 ```python continuation
 drift = Interaction(
     'drift',
     roles={'target': 'particles'},
-    params={'v': [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]},
+    constants={'v': [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]]},
     per_member={'v': 'target'},
     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.v[0] + 2 * s.v[1])],
 )
 particles = Element('particles', values={'x': np.zeros(3)}, n_members=3)
 moving = System(elements=[particles], interactions=[drift]).prepare()
-moving.simulate(horizon=np.arange(2.0)).get_values('particles.x')[-1].round(2).tolist(), moving.parameters_
+moving.simulate(horizon=np.arange(2.0)).get_values('particles.x')[-1].round(2).tolist(), moving.constants_
 ```
 
 Each particle moves by `v_0 + 2 v_1` of its own row, to 1, 2 and 3, and the system compiles the rows once, as
-`drift.v[i, 0]` and `drift.v[i, 1]`. `get_params` still lists the entry in `drift__params`, and
-`set_params(drift__v=...)` moves every row. The general interactions that take `params`, such as `ChoiceInteraction`,
+`drift.v[i, 0]` and `drift.v[i, 1]`. `get_params` still lists the entry in `drift__constants`, and
+`set_params(drift__v=...)` moves every row. The general interactions that take `constants`, such as `ChoiceInteraction`,
 take `per_member` too.
 
 **Random groups and neighbourhoods.** `along='partition'` with `along_params={'size': k}` binds random groups of `k`

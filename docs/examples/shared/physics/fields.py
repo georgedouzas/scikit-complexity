@@ -37,7 +37,7 @@ class AdvectionInteraction(Interaction):
     The drift field is `a(ns)`. The flux of the conservation law is the drift times the state, written in conservative
     form, so the total of the state on a periodic field stays constant and, on a spectral field, the dealiasing of
     products applies to it. The drift is one expression for a field of one dimension, or one per dimension, of the
-    states and parameters of the field, and may read other states than the one it carries, such as the flow of a fluid
+    states and constants of the field, and may read other states than the one it carries, such as the flow of a fluid
     derived from a streamfunction, or the drift of a probability density in a Fokker-Planck equation.
 
     Args:
@@ -56,8 +56,8 @@ class AdvectionInteraction(Interaction):
         source:
             A function of the namespace that returns the source, or `None` for none.
 
-        params:
-            The model parameters the drift and the source read as `s.<name>`, such as `{'beta': 1.0}`, or `None` for
+        constants:
+            The model constants the drift and the source read as `s.<name>`, such as `{'beta': 1.0}`, or `None` for
             none.
 
     Raises:
@@ -73,9 +73,9 @@ class AdvectionInteraction(Interaction):
         state: str = 'u',
         drift: Callable[[SimpleNamespace], object] | None = None,
         source: Callable[[SimpleNamespace], object] | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.state = state
         self.drift = drift
@@ -104,7 +104,7 @@ class AdvectionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the field, the time `t`, and the parameters.
+                The namespace of the field, the time `t`, and the constants.
         """
         super()._prepare(context)
         u = getattr(context.target, self.state)
@@ -120,7 +120,7 @@ class DiffusivityInteraction(Interaction):
 
     Physics names the coefficient a diffusivity, as the thermal diffusivity of heat conduction or the kinematic
     viscosity of the vorticity of a fluid. The diffusivity is uniform in space, a number or a function of the namespace
-    that returns an expression of parameters and time. The rate is the Laplacian of the field, which its discretization
+    that returns an expression of constants and time. The rate is the Laplacian of the field, which its discretization
     evaluates, so the total of the state on a periodic field stays constant and a point mass spreads as the heat kernel.
 
     Args:
@@ -170,11 +170,11 @@ class DiffusivityInteraction(Interaction):
             raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
-        """Set the rate `D laplacian(u)` of the state, with a number `D` read as the parameter `coefficient`.
+        """Set the rate `D laplacian(u)` of the state, with a number `D` read as the constant `coefficient`.
 
         Args:
             context:
-                The namespace of the field, the time `t`, and the parameters.
+                The namespace of the field, the time `t`, and the constants.
         """
         super()._prepare(context)
         u = getattr(context.target, self.state)
@@ -220,7 +220,7 @@ MATRIX_AXES = 2
 class _HolonomyScore:
     """The objective of a matrix group state on the edges of a cell complex, a sum over the holonomies of faces.
 
-    The function `function(holonomies, **parameters)` of an array of holonomies returns one number per holonomy, a class
+    The function `function(holonomies, **constants)` of an array of holonomies returns one number per holonomy, a class
     function such as the real part of the trace, `group` is the matrix group of the state, and `hits` is the number of
     moves proposed per edge and sweep.
     """
@@ -314,13 +314,13 @@ class WilsonSamplingInteraction(Interaction):
         return -beta / degree * np.trace(holonomies, axis1=-2, axis2=-1).real
 
     @staticmethod
-    def _get_keywords(function: Callable[..., object], parameters: Mapping[str, object]) -> dict[str, object]:
-        """Return the parameters that a function names."""
+    def _get_keywords(function: Callable[..., object], constants: Mapping[str, object]) -> dict[str, object]:
+        """Return the constants that a function names."""
         try:
             names = inspect.signature(function).parameters
         except (TypeError, ValueError):
             return {}
-        return {name: value for name, value in parameters.items() if name in names}
+        return {name: value for name, value in constants.items() if name in names}
 
     def _check(self) -> None:
         """Raise an error for options matrix links do not take.
@@ -340,7 +340,7 @@ class WilsonSamplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the links, the time `t`, and the parameters.
+                The namespace of the links, the time `t`, and the constants.
         """
         super()._prepare(context)
         links = getattr(self._get_member(context, 'target'), self.state)
@@ -482,7 +482,7 @@ class WilsonSamplingInteraction(Interaction):
         random: np.random.Generator,
         time: float,
         space: BaseSpace,
-        **parameters: object,
+        **constants: object,
     ) -> Array:
         """Return a matrix group state on the edges of a cell complex after one sweep.
 
@@ -503,7 +503,7 @@ class WilsonSamplingInteraction(Interaction):
         group = score.group
         matrices = group.get_matrices_of(values)
         classes, edges, signs, orientations, real = self._get_staples(space)
-        keywords = self._get_keywords(score.function, parameters)
+        keywords = self._get_keywords(score.function, constants)
         order = classes if self.schedule == 'colored' else tuple(random.permutation(values.shape[0])[:, None])
         for links in order:
             local = {

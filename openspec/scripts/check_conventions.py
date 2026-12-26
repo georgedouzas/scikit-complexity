@@ -172,7 +172,7 @@ HOOK = 'hook'
 SOLVER_ROOTS = ('BaseSolver', 'AgentView', 'SystemView')
 COMPONENTS_ROOT = Path('components')
 COMPONENTS_TYPES = 'types.py'
-DECLARATION_RECORDS = ('_State', '_Parameter', '_RoleBinding')
+DECLARATION_RECORDS = ('_State', '_Constant', '_RoleBinding')
 COMPONENT_HOOKS = ('apply', '_get_laws')
 GENERATED_CLASSES_ALLOWED = {'engine/solvers/_mesa.py': 2}
 MOVED_CLASSES = re.compile(
@@ -1223,10 +1223,10 @@ def _computed_reads(path: Path) -> list[tuple[int, str]]:
     return found
 
 
-def check_no_component_parameter_is_read_by_a_computed_name(root: Path) -> list[str]:
+def check_no_component_param_is_read_by_a_computed_name(root: Path) -> list[str]:
     """Return every read of a component of the core by a computed attribute name.
 
-    The library reads the parameters of a component through `get_params` or `_get_law_params`, as scikit-learn reads
+    The library reads the params of a component through `get_params` or `_get_law_params`, as scikit-learn reads
     an estimator, never through `getattr` by a name it computes.
     """
     return [
@@ -2080,10 +2080,10 @@ def check_enums_and_protocols_live_in_their_modules(root: Path) -> list[str]:
 def check_every_base_derives_from_the_root(root: Path) -> list[str]:
     """Return every class named `Base*` of the library that derives from neither root of the core.
 
-    The roots are `_BaseParameters`, the root of `BaseConfig`, `BaseComponent`, and `BaseLaw`, and the frozen
+    The roots are `_BaseParams`, the root of `BaseConfig`, `BaseComponent`, and `BaseLaw`, and the frozen
     dataclasses, such as `BaseTerm` and `BaseProblem`, which derive from no base.
     """
-    estimator = importlib.import_module('skcomplex.base')._BaseParameters
+    estimator = importlib.import_module('skcomplex.base')._BaseParams
     return [
         f'{_locate(value, root)}: {module.__name__}.{name}'
         for module in _importable_modules(PACKAGE, lambda _: False)
@@ -3313,7 +3313,7 @@ CHECKS = (
     check_no_package_imports_a_private_name_of_another,
     check_no_package_reads_a_private_attribute_of_another,
     check_no_class_gives_a_learned_attribute_a_default,
-    check_no_component_parameter_is_read_by_a_computed_name,
+    check_no_component_param_is_read_by_a_computed_name,
     check_core_components_obey_the_placement_rule,
     check_concept_packages_hold_only_their_concept,
     check_module_constants_lead_their_module,

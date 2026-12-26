@@ -30,7 +30,7 @@ INFEASIBLE_STATUSES = (highspy.HighsModelStatus.kInfeasible, highspy.HighsModelS
 class _LinearProgramSide:
     """A record of a bound of a linear program that a value computed during a run sets.
 
-    A bound of a variable or a constraint may depend on the states or parameters, such as the uptake limit of a nutrient
+    A bound of a variable or a constraint may depend on the states or constants, such as the uptake limit of a nutrient
     that falls as the medium runs out, so it is computed again before every solve. The record says which bound the value
     sets, where, and what it is divided by. It sets the uptake limits of a cell, the capacity of a pipe, and the budget
     of a firm.

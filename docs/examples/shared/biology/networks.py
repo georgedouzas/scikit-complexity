@@ -120,7 +120,7 @@ class DegreeClassInfectionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the classes and the parameters.
+                The namespace of the classes and the constants.
         """
         super()._prepare(context)
         member = context.target

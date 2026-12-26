@@ -15,13 +15,13 @@
 - [ ] 2.2 Add `ensemble` and `drop_terms` with `pysindy.EnsembleOptimizer`, seeded by the `random_state` of
   `identify`, set `inclusion` of `fitted` and the median coefficients, and verify the inclusion, reproducibility, and
   invalid-size scenarios
-- [ ] 2.3 Add `parameters`, read from the conditions of observed runs, and `parameter_degree` with
-  `pysindy.ParameterizedLibrary`, hold the parameters as values of the surrogate element, set `parameters` of `fitted`,
+- [ ] 2.3 Add `constants`, read from the conditions of observed runs, and `parameter_degree` with
+  `pysindy.ParameterizedLibrary`, hold the constants as values of the surrogate element, set `constants` of `fitted`,
   and verify the Lorenz over `rho` and run-without-the-condition scenarios
 - [ ] 2.4 Share the input declarations of `_identify_modes` with `_identify_sparse` as a private helper of
   `_identify.py`, add `inputs` to `METHOD_PARAMS['sindy']` and read the drive variables of observed runs, set the value
   `inputs`, and verify the forced oscillator and input-driven-by-data scenarios, with the DMD tests still passing
-- [ ] 2.5 Verify the swept-parameter-as-a-condition scenario on runs that `observe` builds from the trajectories of
+- [ ] 2.5 Verify the swept-constant-as-a-condition scenario on runs that `observe` builds from the trajectories of
   prepared clones, and raise `ValidationError` naming `observe` when a dict of scores of `sweep` or `ensemble` is given
   as data, verified by the scores-are-not-runs scenario
 - [ ] 2.6 Update the docstring of `identify` with the new settings and values of `fitted`, the Equations learned from

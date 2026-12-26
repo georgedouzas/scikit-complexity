@@ -38,7 +38,7 @@ which holds only the bases of interactions.
   potential plus a prior to mapped forces.
 - **Physics-informed solver.** New solver `PinnSolver` (deepxde), the `solver` setting of a field system, solves it from
   the rate laws its interactions state by a physics-informed network, with Fourier features and periodic or fixed
-  boundaries (2308.08468). Its inverse mode is `calibrate(method='pinn')`, which fits parameters of a field system to
+  boundaries (2308.08468). Its inverse mode is `calibrate(method='pinn')`, which fits constants of a field system to
   sparse observed runs with the same network, its settings in `method_params`, the main use of physics-informed networks
   in the review of Cuomo et al. (2201.05624).
 - **Systems.** New `MaceWaterSystem` (`mace_water_md`, physics/statistical_mechanics) after 2401.00096, and

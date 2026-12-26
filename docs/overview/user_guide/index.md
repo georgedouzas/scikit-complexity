@@ -43,7 +43,7 @@ copy it.
 2. Copy the class into a module of your own. Its imports from `skcomplex` need no change.
 3. Copy the classes it imports from `shared` too. The page of the example links the source of each module under Shared
    code. They are part of the repository and not of the installed package.
-4. Change its parameters or its components as [Change it](change_it.md) shows, since the copy is yours.
+4. Change its constants or its components as [Change it](change_it.md) shows, since the copy is yours.
 
 ## If you know scikit-learn
 
@@ -53,7 +53,7 @@ to it is a function.
 | scikit-learn | scikit-complexity |
 | --- | --- |
 | an estimator, such as `Ridge`, with `get_params`, `set_params`, and `clone` | a component of a system, an element, an interaction, a space, or a system |
-| `Pipeline` | `System`, the composite of elements, interactions, and nested systems, with nested parameters such as `gravity__g` |
+| `Pipeline` | `System`, the composite of elements, interactions, and nested systems, with nested params such as `gravity__g` |
 | `fit` | `prepare`, which checks and compiles a system once |
 | `predict` | `simulate`, which returns a `TrajectoryResult` |
 | estimator tags | capability tags, from `get_tags()` |
@@ -63,9 +63,9 @@ to it is a function.
 | `validation_curve` and repeated cross-validation | the experiment functions, such as `sweep` and `ensemble` |
 | `GridSearchCV` | `calibrate`, which returns the fitted system in its result |
 
-A [system](glossary.md#system) is a class whose constructor takes the parameters of its model and stores them.
+A [system](glossary.md#system) is a class whose constructor takes the constants of its model and stores them.
 `set_params` changes them, and `clone` copies them. `prepare` compiles the system once, and `simulate`, the analyses,
-and the experiments read it and return frozen results. They never change its parameters.
+and the experiments read it and return frozen results. They never change its constants.
 
 ## The running examples
 
@@ -73,7 +73,7 @@ Four small systems come back on many pages, each built on one kind of law. The R
 below take them further.
 
 - **A falling ball.** `Element('ball', values={'x': 10.0, 'm': 1.0})` and a gravity whose `DynamicLaw` sets the second
-  derivative `x.diff(t, 2)` to `-g`. It shows states, parameters, equations, and one prepared system run many times.
+  derivative `x.diff(t, 2)` to `-g`. It shows states, constants, equations, and one prepared system run many times.
 - **A reaction network.** The reaction `A + B -> C` as a jump of a `DynamicLaw` that removes one `A` and one `B` and
   adds one `C`. It runs as random jumps with `GillespieSolver` and as rate equations with `ScipyODESolver`, by changing
   only `solver=`.
@@ -81,7 +81,7 @@ below take them further.
   `DynamicLaw(target=u.diff(t), rate=D * laplacian(u))`. It shows elements with one member per site and the operators of
   a space.
 - **The Ising model.** One spin per site of a square lattice, with its energy over the temperature as the `objective` of
-  a `StaticLaw`, sampled by `MetropolisSolver`. It shows objectives, sampling solvers, and sweeps over a parameter.
+  a `StaticLaw`, sampled by `MetropolisSolver`. It shows objectives, sampling solvers, and sweeps over a constant.
 
 The four look like this in one block. The README explains each line.
 
@@ -160,7 +160,7 @@ Every system of the gallery is written with the same classes as a custom one, so
 Read the pages in order. Each line says what you can do after reading the page.
 
 1. [Install](install.md). Install the library with the extras your system needs.
-2. [Change it](change_it.md). Give a system your own parameters and run settings, replace its components, and nest it in
+2. [Change it](change_it.md). Give a system your own constants and run settings, replace its components, and nest it in
    a larger system.
 3. [Learn the core components](core_components/index.md). Know how elements, interactions, laws, spaces, and systems
    fit together. The reference pages on [elements](core_components/elements.md),
@@ -174,9 +174,9 @@ Read the pages in order. Each line says what you can do after reading the page.
 6. [Simulate](simulate.md). Choose the run settings, the solver, and the backend, and read the trajectory a run
    returns.
 7. [Analyse](analyse.md). Find the analyses that apply to a system and read their results.
-8. [Evaluate](evaluate.md). Compare a model with data and judge the fit and the identifiability of its parameters.
-9. [Calibrate](calibrate.md). Fit the parameters of a system to data with each method of `calibrate`.
-10. [Run experiments](run_experiments.md). Sweep parameters, run ensembles, measure sensitivity, and compare scenarios
+8. [Evaluate](evaluate.md). Compare a model with data and judge the fit and the identifiability of its constants.
+9. [Calibrate](calibrate.md). Fit the constants of a system to data with each method of `calibrate`.
+10. [Run experiments](run_experiments.md). Sweep constants, run ensembles, measure sensitivity, and compare scenarios
     over many runs.
 11. [Visualise](observe.md). Stream a run to the Rerun viewer and plot trajectories and results.
 12. [Share](share.md). Turn a model into a script of the gallery with its checks.

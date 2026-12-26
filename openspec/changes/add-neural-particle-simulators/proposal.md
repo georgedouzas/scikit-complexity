@@ -52,6 +52,6 @@ or compare two particle sets as distributions, which is how the learned rollouts
   methods of `identify`, and a gallery example.
 - Depends on `add-learning-foundation`: the networks train on its shared Optax loop with validation runs held out by
 `split_runs`, learned pair energies are `learned_function` calls in the `StaticLaw` objective of an interaction bound
-with `within=`, whose weights are an array parameter of that interaction, and rollout errors are scored by
+with `within=`, whose weights are an array constant of that interaction, and rollout errors are scored by
 `forecast_skill`, and `identify` returns `IdentificationResult`. Independent of the other drafts that build on it.
 `add-torch-surrogates` later adds torch-based force fields as the kind `'equivariant'` of the method `'force_matching'`.

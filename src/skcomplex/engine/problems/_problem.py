@@ -88,12 +88,12 @@ class _Breakpoints:
 
 @dataclass(frozen=True)
 class _Delay:
-    """Delayed state read by laws through a hidden parameter.
+    """Delayed state read by laws through a hidden constant.
 
-    Solvers fill the parameter from the run's history.
+    Solvers fill the constant from the run's history.
     """
 
-    parameters: npt.NDArray[np.intp]
+    constants: npt.NDArray[np.intp]
     states: npt.NDArray[np.intp]
     tau: Callable[[float, Array, Array], float]
     minimum: float
@@ -116,7 +116,7 @@ class _FractionalRows:
             The positions of the law's rows among the noise rows of the problem.
 
         hurst:
-            The function `H(p)` that returns the Hurst index of every row from the parameter vector.
+            The function `H(p)` that returns the Hurst index of every row from the constant vector.
     """
 
     law: str
@@ -164,7 +164,7 @@ class _Accelerated:
 class Problem(BaseProblem):
     """A system compiled by the general compiler, with flat value vectors.
 
-    It holds the states and parameters of a system in two flat vectors, such as the one state `'population.x'` of a
+    It holds the states and constants of a system in two flat vectors, such as the one state `'population.x'` of a
     logistic growth, and the functions of its form. `drift`, `diffusion`, and `noise_rows` belong to differential
     equations with or without noise, `propensities` and `jumps` to jump processes, `update` to discrete maps, and
     `boundary` to any form with boundary laws. It is the problem of a population, a reaction network, and a flock.
@@ -178,14 +178,14 @@ class Problem(BaseProblem):
         states:
             The layout of the state vector.
 
-        parameters:
-            The layout of the parameter vector.
+        constants:
+            The layout of the constant vector.
 
         initial_state:
             The initial state vector.
 
-        initial_parameters:
-            The initial parameter vector.
+        initial_constants:
+            The initial constant vector.
 
         time:
             The time symbol.
@@ -298,7 +298,7 @@ class Problem(BaseProblem):
             `h^2 / (degree * D)`, or `None` when the system has no diffusion with numeric coefficients.
 
         diffusive_limits:
-            The stability limits of the diffusion of finite-volume fields, which depend on the parameters.
+            The stability limits of the diffusion of finite-volume fields, which depend on the constants.
 
         drift:
             The function `f(t, x, p)` that returns the time derivative or the drift.
@@ -348,7 +348,7 @@ class Problem(BaseProblem):
             The random values the update draws at every step, or `None` for a deterministic map.
 
         matrices:
-            The transition and emission matrices of the Markov laws, checked when their parameters change.
+            The transition and emission matrices of the Markov laws, checked when their constants change.
 
         renewals:
             The renewal laws, whose members renew on their own clocks.
@@ -388,7 +388,7 @@ class Problem(BaseProblem):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> problem = system.prepare().simulate(horizon=0).problem
@@ -457,8 +457,8 @@ class Problem(BaseProblem):
         return tuple(partition.problem for partition in self.partitions)
 
     @property
-    def adaptive_parameters(self) -> dict[str, _Variable]:
-        """Declarations of the adaptive parameters of the elements and groups.
+    def adaptive_constants(self) -> dict[str, _Variable]:
+        """Declarations of the adaptive constants of the elements and groups.
 
         They are keyed by dotted state name.
         """
@@ -486,12 +486,12 @@ class Problem(BaseProblem):
         return self._flatten_symbols(self.states)
 
     @property
-    def parameter_symbols(self) -> list[Expression]:
-        """Symbols of the parameter components of interactions, elements, and groups.
+    def constant_symbols(self) -> list[Expression]:
+        """Symbols of the constant components of interactions, elements, and groups.
 
         Elements contribute when single, and groups the symbols of one member each.
         """
-        return self._flatten_symbols(self.parameters)
+        return self._flatten_symbols(self.constants)
 
     def get_lattice_shape(self, name: str) -> tuple[int, ...] | None:
         """Return the lattice shape of a state that lattice laws read or change.

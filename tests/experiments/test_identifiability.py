@@ -60,8 +60,8 @@ def test_get_verdict_follows_the_thresholds_of_the_level():
 
 @pytest.mark.extra('inference')
 @pytest.mark.slow
-def test_profile_of_saturating_data_identifies_both_parameters():
-    """Test that profiles of data through saturation find both parameters, with 95% intervals that hold the truth."""
+def test_profile_of_saturating_data_identifies_both_constants():
+    """Test that profiles of data through saturation find both constants, with 95% intervals that hold the truth."""
     result = identifiability(_logistic_growth(), _get_saturating_data(), BOUNDS, random_state=0)
     assert isinstance(result, IdentifiabilityResult)
     assert result.verdicts == {'growth__r': 'identifiable', 'growth__K': 'identifiable'}
@@ -84,8 +84,8 @@ def test_profile_of_early_data_leaves_the_capacity_open():
 
 
 @pytest.mark.slow
-def test_refits_of_saturating_data_find_both_parameters():
-    """Test that 100 refits at the noise level 0.01 call both parameters strongly or weakly identifiable."""
+def test_refits_of_saturating_data_find_both_constants():
+    """Test that 100 refits at the noise level 0.01 call both constants strongly or weakly identifiable."""
     result = identifiability(
         _logistic_growth(),
         _get_saturating_data(),

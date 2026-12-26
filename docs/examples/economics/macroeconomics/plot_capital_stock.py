@@ -141,8 +141,8 @@ class CapitalStockSystem(DynamicalSystem):
             'K': self.capital,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'investment_fraction': self.investment_fraction,
             'output_per_capital': self.output_per_capital,
@@ -150,7 +150,7 @@ class CapitalStockSystem(DynamicalSystem):
         }
 
     def _get_equations(self) -> Equations:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         return {
             'K': self._get_net_investment,
         }

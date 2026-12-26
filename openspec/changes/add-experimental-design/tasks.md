@@ -32,7 +32,7 @@
 - [ ] 3.2 Add `OptimizationResult` and `optimize` in `src/skcomplex/experiments/_optimization.py` with
   `'bayesian'` on Optuna's `TPESampler`, `method_params`, `direction`, `replicates`, `constraints`, `horizon`, `data`,
   and the executor, every evaluation
-  cloning, setting parameters, preparing, and simulating, export them from `skcomplex.experiments`, and
+  cloning, setting constants, preparing, and simulating, export them from `skcomplex.experiments`, and
   verify the Bayesian part of the switch-time scenario and the same-seed scenario
 - [ ] 3.3 Add `'cma'` on pymoo's `CMAES`, and verify the CMA-ES part of the switch-time scenario
 - [ ] 3.4 Add `'nsga2'` on pymoo's `NSGA2` with the front and the point closest to the ideal point, and verify the

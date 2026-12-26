@@ -81,7 +81,7 @@ class RerunObserver(BaseObserver):
     It draws every element of a system with the visual its class names, in the Rerun viewer or in a `.rrd` file, such as
     `system.simulate(observers=[RerunObserver(save_path='run.rrd')])`. `prepare(problem)` builds the visuals and lays
     out their views, `apply(frame)` draws one frame, and `apply(final=True)` writes out what is left. Each frame also
-    draws the renewals of renewal laws, and the parameters whose values changed since they were last drawn, on timelines
+    draws the renewals of renewal laws, and the constants whose values changed since they were last drawn, on timelines
     of the simulated time and the step. The default layout puts the pictures of space first, side by side, and the lines
     over time below them. A subclass draws more with `_log_extra`. It replays a predator and prey cycle, the spread of
     an epidemic on a network, and the patterns of a chemical reaction.
@@ -113,8 +113,8 @@ class RerunObserver(BaseObserver):
             The name or the origin of the view to put first in the default blueprint, with its row, or `None` for the
             first spatial view, or the first time series view without one.
 
-        parameters:
-            Whether the default blueprint has a time series view of the parameters.
+        constants:
+            Whether the default blueprint has a time series view of the constants.
 
         visuals:
             How to draw elements by path, such as `{'oscillators': ('phase_ring', {'phase': 'theta'})}`, in
@@ -167,7 +167,7 @@ class RerunObserver(BaseObserver):
         interval: int = 1,
         blueprint: Literal['default'] | rrb.Blueprint | None = None,
         primary: str | None = None,
-        parameters: bool = False,
+        constants: bool = False,
         visuals: Mapping[str, Visual] | None = None,
     ) -> None:
         self.application_id = application_id
@@ -177,7 +177,7 @@ class RerunObserver(BaseObserver):
         self.interval = interval
         self.blueprint = blueprint
         self.primary = primary
-        self.parameters = parameters
+        self.constants = constants
         self.visuals = visuals
 
     def _check_settings(self) -> None:
@@ -185,8 +185,8 @@ class RerunObserver(BaseObserver):
         if not (self.blueprint is None or self.blueprint == 'default' or isinstance(self.blueprint, rrb.Blueprint)):
             error_msg = f'blueprint = {self.blueprint!r} is not supported. Use None, \'default\', or a Rerun blueprint.'
             raise ValidationError(error_msg)
-        if self.blueprint != 'default' and (self.primary is not None or self.parameters):
-            error_msg = 'primary and parameters lay out the default blueprint. Pass them with blueprint=\'default\'.'
+        if self.blueprint != 'default' and (self.primary is not None or self.constants):
+            error_msg = 'primary and constants lay out the default blueprint. Pass them with blueprint=\'default\'.'
             raise ValidationError(error_msg)
         if isinstance(self.interval, bool) or not isinstance(self.interval, int) or self.interval < 1:
             error_msg = f'interval = {self.interval!r} must be a positive integer.'
@@ -246,7 +246,7 @@ class RerunObserver(BaseObserver):
             for group in agents:
                 self.recording_.log(group.path, rr.GraphEdges(edges, graph_type='undirected'), static=True)
         self.logged_frames_ = 0
-        self._logged_parameters: dict[str, np.ndarray] = {}
+        self._logged_constants: dict[str, np.ndarray] = {}
 
     @staticmethod
     def _display_is_missing() -> bool:
@@ -274,8 +274,8 @@ class RerunObserver(BaseObserver):
         element: CompiledElement | _CompiledAgents,
         problem: BaseProblem,
     ) -> object:
-        """Return an option, with an expression of parameters replaced by its value."""
-        names = BaseVisual._get_parameter_names(element, problem)
+        """Return an option, with an expression of constants replaced by its value."""
+        names = BaseVisual._get_constant_names(element, problem)
         if not isinstance(value, str) or not names:
             return value
         try:
@@ -286,7 +286,7 @@ class RerunObserver(BaseObserver):
         if not symbols or not all(symbol in names for symbol in symbols):
             return value
         values = {
-            SR.var(symbol): float(np.ravel(problem.parameters.read(problem.initial_parameters, names[symbol]))[0])
+            SR.var(symbol): float(np.ravel(problem.constants.read(problem.initial_constants, names[symbol]))[0])
             for symbol in symbols
         }
         return float(expression.subs(values))
@@ -360,8 +360,8 @@ class RerunObserver(BaseObserver):
             )
         if problem.agents:
             views.append(self._get_series_view([rrb.TimeSeriesView(origin='/reporters')], 'reporters'))
-        if self.parameters and problem.parameters.names:
-            views.append(self._get_series_view([rrb.TimeSeriesView(origin='/parameters')], 'parameters'))
+        if self.constants and problem.constants.names:
+            views.append(self._get_series_view([rrb.TimeSeriesView(origin='/constants')], 'constants'))
         return views
 
     def _get_matrix_visuals(self, problem: BaseProblem) -> list[BaseVisual]:
@@ -419,12 +419,12 @@ class RerunObserver(BaseObserver):
         for name, observed in frame.observables.items():
             values = np.atleast_1d(np.abs(observed) if np.iscomplexobj(observed) else observed)
             self.recording_.log(self._get_entity_path(name, owners), rr.Scalars(values))
-        for name in frame.problem.parameters.names:
-            parameter = np.asarray(frame.get_value(name))
-            last = self._logged_parameters.get(name)
-            if parameter.ndim <= MATRIX_RANK and (last is None or not np.array_equal(last, parameter)):
-                BaseVisual._log_scalars(self.recording_, f'parameters/{name}', parameter)
-                self._logged_parameters[name] = parameter.copy()
+        for name in frame.problem.constants.names:
+            constant = np.asarray(frame.get_value(name))
+            last = self._logged_constants.get(name)
+            if constant.ndim <= MATRIX_RANK and (last is None or not np.array_equal(last, constant)):
+                BaseVisual._log_scalars(self.recording_, f'constants/{name}', constant)
+                self._logged_constants[name] = constant.copy()
         for record in frame.events:
             if isinstance(record, _RenewalRecord):
                 self.recording_.log(f'renewals/{record.label}', rr.TextLog(self._get_renewal_text(record)))

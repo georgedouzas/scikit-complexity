@@ -110,8 +110,8 @@ class MassExchangeInteraction(RelaxationInteraction):
         noise:
             A function of the namespace that returns the amplitude of the noise, a number, or `None` for no noise.
 
-        params:
-            The model parameters the functions read, by name, such as `{'F': 0.04}`, or `None`. A function reads them
+        constants:
+            The model constants the functions read, by name, such as `{'F': 0.04}`, or `None`. A function reads them
             as `s.<name>`, and a system lists them as `<label>__<name>`.
 
     Raises:
@@ -293,7 +293,7 @@ def get_small_noise(shape: tuple[int, ...], scale: float, random_state: int | np
 
 
 def get_u_diffusivity(s: SimpleNamespace) -> Expression:
-    """Return the diffusivity `Du` of the field `u`, a parameter of the system.
+    """Return the diffusivity `Du` of the field `u`, a constant of the system.
 
     Args:
         s:
@@ -303,7 +303,7 @@ def get_u_diffusivity(s: SimpleNamespace) -> Expression:
 
 
 def get_v_diffusivity(s: SimpleNamespace) -> Expression:
-    """Return the diffusivity `Dv` of the field `v`, a parameter of the system.
+    """Return the diffusivity `Dv` of the field `v`, a constant of the system.
 
     Args:
         s:

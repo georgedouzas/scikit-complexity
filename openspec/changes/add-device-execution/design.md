@@ -76,7 +76,7 @@ package imports only `jax`.
   `'gpu'` takes CUDA or ROCm, and a `jax.Device` is kept. A name JAX does not know, or a platform with no device,
   raises `BackendError` that lists `jax.devices()` and the install command of the plugin.
 - Every traced function and loop runs under `jax.default_device(device_)` and `jax.enable_x64(precision == 'float64')`.
-  Parameters and states are put on the device once per run with `jax.device_put`.
+  Constants and states are put on the device once per run with `jax.device_put`.
 - `float32` is opt-in. Consumer GPUs run double precision at a small fraction of single precision speed, but runs in
   single precision drift from NumPy runs after a few hundred steps of a chaotic system, so the default keeps the
   agreement of 1e-12 that the backends promise. The docstring states both facts.

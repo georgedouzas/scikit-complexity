@@ -101,15 +101,15 @@ class ReactionInteraction(Interaction):
             The coefficients of the modifiers, whose states the propensity reads but the reaction does not change, or
             `None`.
 
-        params:
-            The model parameters the functions of the reaction read, by name, such as `{'epsilon': 0.5}`, or `None`.
+        constants:
+            The model constants the functions of the reaction read, by name, such as `{'epsilon': 0.5}`, or `None`.
             The propensity and the coefficients read them as `s.<name>`, a function of an agent as
-            `system.get_parameter(name)`, and a system lists them as `<label>__<name>`.
+            `system.get_constant(name)`, and a system lists them as `<label>__<name>`.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'k': 'target'}`, or `None` for entries of one value. The propensity reads the value of its own member as
-            `s.<name>`, a function of an agent as `system.get_parameter(name, agent)`.
+            `s.<name>`, a function of an agent as `system.get_constant(name, agent)`.
 
         mode:
             The form of the laws, `'rate'`, `'jump'`, or `'langevin'`.
@@ -140,13 +140,13 @@ class ReactionInteraction(Interaction):
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         propensity: Callable[..., object] | None = None,
         modifiers: Stoichiometry | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
         mode: str = 'rate',
         phase: str = '',
         schedule: str | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
         self.reactants = reactants
         self.products = products
@@ -266,7 +266,7 @@ class ReactionInteraction(Interaction):
         """
         if self.propensity is not None:
             return SR(self.propensity(namespace))
-        return self._get_product_propensity(namespace, self._get_parameter_symbol('k', namespace))
+        return self._get_product_propensity(namespace, self._get_constant_symbol('k', namespace))
 
     def _get_langevin_laws(self, propensity: Expression, changes: dict[Expression, float]) -> list[DynamicLaw]:
         """Return the drift of the reaction and the noise of its Wiener process.
@@ -399,7 +399,7 @@ class ReactionInteraction(Interaction):
         """
         if self.propensity is not None:
             return self._get_number(self.propensity, agent, system)
-        propensity = self._get_parameter_value('k', system)
+        propensity = self._get_constant_value('k', system)
         for entries in (self._get_reactants(), self._get_modifiers()):
             for entry, coefficient in (entries or {}).items():
                 value = float(getattr(agent, self._get_state(entry)))
@@ -499,7 +499,7 @@ class ReactionNetworkSystem(BaseSystem):
 
     In the mode `'rate'` the reactions are rate equations, in the mode `'jump'` the random events of a Markov chain in
     continuous time, run by the algorithm of Gillespie, and in the mode `'langevin'` the chemical Langevin equations. A
-    subclass takes the parameters of its model under its own names and gives its species, reactions, and mode from the
+    subclass takes the constants of its model under its own names and gives its species, reactions, and mode from the
     hooks `_get_species`, `_get_reactions`, and `_get_mode`, or its reactions as interactions from `_get_interactions`.
 
     Unlike `System`, which takes any components, it builds `NonnegativeElement` and `ReactionInteraction`
@@ -510,7 +510,7 @@ class ReactionNetworkSystem(BaseSystem):
 
     Attributes:
         system_:
-            The `System` of the species and the reactions built from the parameters at the last `prepare`.
+            The `System` of the species and the reactions built from the constants at the last `prepare`.
     """
 
     def __init__(
@@ -600,7 +600,7 @@ class ReactionNetworkSystem(BaseSystem):
     def _get_species(self) -> Mapping[str, float]:
         """Return the initial amount of every species by name.
 
-        A subclass with parameters of its own returns it.
+        A subclass with constants of its own returns it.
         """
         return self.species or {}
 
@@ -614,7 +614,7 @@ class ReactionNetworkSystem(BaseSystem):
     def _get_mode(self) -> str:
         """Return the form of the laws of the reactions.
 
-        A subclass that sets it by another parameter returns it.
+        A subclass that sets it by another constant returns it.
         """
         return self.mode
 

@@ -183,7 +183,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
         values['cdt'] = values['cdt'] - noise
         return dict(values)
 
-    def _get_parameters(self) -> dict[str, object]:
+    def _get_constants(self) -> dict[str, object]:
         """Return the diffusivities."""
         return {'Dm': RATES['Dm'], 'Dc': RATES['Dc']}
 
@@ -196,7 +196,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
                 reactants={'cdt': 1},
                 products={'md': 1},
                 propensity=lambda s: (s.k_d + s.k_dd * s.target.md) * s.target.cdt,
-                params={'k_d': RATES['k_d'], 'k_dd': RATES['k_dd']},
+                constants={'k_d': RATES['k_d'], 'k_dd': RATES['k_dd']},
             ),
             ReactionInteraction(
                 'recruitment',
@@ -204,7 +204,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
                 reactants={'md': 1, 'ce': 1},
                 products={'mde': 1},
                 propensity=lambda s: s.k_de * s.target.md * s.target.ce,
-                params={'k_de': RATES['k_de']},
+                constants={'k_de': RATES['k_de']},
             ),
             ReactionInteraction(
                 'release',
@@ -212,7 +212,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
                 reactants={'mde': 1},
                 products={'cdd': 1, 'ce': 1},
                 propensity=lambda s: s.k_off * s.target.mde,
-                params={'k_off': RATES['k_off']},
+                constants={'k_off': RATES['k_off']},
             ),
             ReactionInteraction(
                 'exchange',
@@ -220,7 +220,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
                 reactants={'cdd': 1},
                 products={'cdt': 1},
                 propensity=lambda s: s.lam * s.target.cdd,
-                params={'lam': RATES['lam']},
+                constants={'lam': RATES['lam']},
             ),
         ]
 

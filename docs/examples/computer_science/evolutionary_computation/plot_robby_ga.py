@@ -504,7 +504,7 @@ class RobbyGASystem(BaseSystem):
         self.switch = switch
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         if self.regime not in REGIMES:
             error_msg = f'Unknown regime {self.regime!r}. Use one of {", ".join(REGIMES)}.'
             raise ParamError(error_msg)
@@ -661,6 +661,6 @@ for starvation in (0.3, 0.0):
 assert means[0.3] > -50
 assert means[0.0] < -150
 
-# An unknown regime raises a parameter error.
+# An unknown regime raises a constant error.
 with expect_error(ParamError, 'Unknown regime'):
     RobbyGASystem(regime='lamarckian', random_state=0).prepare()

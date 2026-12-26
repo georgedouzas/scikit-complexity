@@ -185,7 +185,7 @@ def _expected(kind, values, weights):
 def _outputs(system, backend):
     """Return the values of `out` after one update of the first group of a system."""
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
-    after = problem.update(0.0, problem.initial_state, problem.initial_parameters)
+    after = problem.update(0.0, problem.initial_state, problem.initial_constants)
     return problem.states.read(after, f'{system.elements[0].label}.out')
 
 
@@ -389,7 +389,7 @@ def test_interaction_reduces_over_the_neighbours_of_its_group():
     group = Element('g', values={'y': [0.0, 1.0, 4.0]}, space=NetworkSpace(nx.path_graph(3)))
     system = System(elements=[group], interactions=[BondExchangeInteraction('d', target='g')])
     problem = PassCompiler().prepare(system).apply().problem_
-    assert problem.drift(0.0, problem.initial_state, problem.initial_parameters).tolist() == [1.0, 2.0, -3.0]
+    assert problem.drift(0.0, problem.initial_state, problem.initial_constants).tolist() == [1.0, 2.0, -3.0]
 
 
 def test_neighbour_symbols_outside_a_reduction_are_rejected():
@@ -601,7 +601,7 @@ def _pairwise_drift(values, reduction, backend):
         interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)],
     )
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
-    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.x')
+    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'g.x')
 
 
 @pytest.mark.parametrize('backend', BACKENDS, ids=['numpy', 'numba'])
@@ -630,7 +630,7 @@ def test_reduction_of_the_other_member_alone_is_the_group_reduction():
 
 def test_reduction_of_the_other_member_rejects_constant_weights_of_pairs():
     """Test that a term of both members that does not factor, with a constant weight matrix, raises an error."""
-    with pytest.raises(ValidationError, match='shaped parameter'):
+    with pytest.raises(ValidationError, match='shaped constant'):
         _pairwise_drift([0.0, 1.0], lambda g: reduction(sin(g.other.x - g.x), weights=np.eye(2)), NumpyBackend())
 
 
@@ -681,7 +681,7 @@ def _keyed_drift(values, keys, reduction, backend):
     group = Element('g', values={'x': np.asarray(values), 'k': np.asarray(keys)}, n_members=len(values))
     system = System(elements=[group], interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)])
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
-    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.x')
+    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'g.x')
 
 
 @pytest.mark.parametrize('backend', BACKENDS, ids=['numpy', 'numba'])
@@ -787,7 +787,7 @@ def _around_drift(term, values, backend):
     """Return the drift of the members of the network of the hyperedges under a reduction over hyperedges."""
     space = NetworkSpace(nx.complete_graph(6), hyperedges=HYPEREDGES)
     problem = PassCompiler(backend=backend).prepare(_around('nodes', space, term, values)).apply().problem_
-    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'nodes.x')
+    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'nodes.x')
 
 
 def _around_expected(term, values):
@@ -925,7 +925,7 @@ def _neighbour_set_drift(positions, term, side, backend, radius=1.5):
     space = ContinuousSpace(extent=(side, side), boundary='periodic')
     system = _neighbour_sets(positions, term, space, radius)
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
-    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.w')
+    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'g.w')
 
 
 @pytest.mark.parametrize('backend', BACKENDS, ids=['numpy', 'numba'])

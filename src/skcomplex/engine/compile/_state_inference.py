@@ -1,4 +1,4 @@
-"""Infer the states and parameters of plain elements from the laws of their system."""
+"""Infer the states and constants of plain elements from the laws of their system."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -64,10 +64,10 @@ type _Declared = tuple[object, Declaration]
 
 
 class _StateInference:
-    """Inference of the states and parameters of elements that declare neither.
+    """Inference of the states and constants of elements that declare neither.
 
     A value of such an element that some law changes is a state, of the order of the highest derivative its laws give,
-    and any other value is a parameter. The kind of a value comes from its Python type hint or its value, and a
+    and any other value is a constant. The kind of a value comes from its Python type hint or its value, and a
     constraint from the allowed values in `Annotated`. A value named after an axis of a continuous space, such as `x`,
     is the position of its member, and a value of a group whose members the laws add or remove is a state, even when no
     law changes it. An element with `n_members` or `space` is a group of members, and a value given as an array holds
@@ -279,7 +279,7 @@ class _StateInference:
         if valueless and not isinstance(component.space, NetworkSpace):
             return False
         declarations = component.get_declarations()
-        return not any(fields['kind'] in ('state', 'parameter') for fields in declarations.values())
+        return not any(fields['kind'] in ('state', 'constant') for fields in declarations.values())
 
     @staticmethod
     def _get_quantity(annotation: object) -> str | None:
@@ -341,7 +341,7 @@ class _StateInference:
         objects: bool = False,
         probing: bool = False,
     ) -> _Declared:
-        """Return the value and the declaration of a value as a state or a parameter."""
+        """Return the value and the declaration of a value as a state or a constant."""
         annotation = element._get_hints().get(name, inspect.Parameter.empty)
         domain = Element._get_domain_of(annotation, value)
         if probing and isinstance(domain, RealSet) and not Entry._contains(domain, value):
@@ -371,10 +371,10 @@ class _StateInference:
             )
             raise ValidationError(error_msg)
         if order is None:
-            return value, {'kind': 'parameter', 'domain': domain, 'vector': vector, 'n_dim': n_dim, 'tensor': tensor}
+            return value, {'kind': 'constant', 'domain': domain, 'vector': vector, 'n_dim': n_dim, 'tensor': tensor}
         if control:
             bounds = (float(domain.inf()), float(domain.sup())) if isinstance(domain, RealSet) else None
-            return value, {'kind': 'parameter', 'domain': domain, 'adaptive': True, 'bounds': bounds}
+            return value, {'kind': 'constant', 'domain': domain, 'adaptive': True, 'bounds': bounds}
         if order == 0:
             fields: Declaration = {
                 'kind': 'state',

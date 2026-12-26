@@ -121,7 +121,7 @@ class _Output:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> kernel = system.prepare().simulate(horizon=0).problem.jacobian.kernels[0]
@@ -222,8 +222,8 @@ class LawKernel(BaseKernel):
         layout_states:
             The layout of the state vector, used to build the values passed to callables.
 
-        layout_parameters:
-            The layout of the parameter vector, used to build the values passed to callables.
+        layout_constants:
+            The layout of the constant vector, used to build the values passed to callables.
 
         pairs:
             The neighbour search of a pair interaction, or the edges of an interaction over neighbours, or `None` for
@@ -252,7 +252,7 @@ class LawKernel(BaseKernel):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> kernel = system.prepare().simulate(horizon=0).problem.jacobian.kernels[0]
@@ -270,7 +270,7 @@ class LawKernel(BaseKernel):
         rows: int,
         layout_states: Layout,
         *,
-        layout_parameters: Layout,
+        layout_constants: Layout,
         pairs: NeighborSearch | None = None,
         outputs: Sequence[_Output] = (),
         names: Mapping[str, str] | None = None,
@@ -281,7 +281,7 @@ class LawKernel(BaseKernel):
         self.references = references
         self.rows = rows
         self.layout_states = layout_states
-        self.layout_parameters = layout_parameters
+        self.layout_constants = layout_constants
         self.pairs = pairs
         self.outputs = outputs
         self.names = names
@@ -356,7 +356,7 @@ class LawKernel(BaseKernel):
             names = ', '.join(sorted(map(str, unknown)))
             error_msg = (
                 f'A law of {self.owner} uses the symbols {names}, which are not declared. Declare them with `state` '
-                'or `parameter` and use them through the namespace `s` that `laws` receives.'
+                'or `constant` and use them through the namespace `s` that `laws` receives.'
             )
             raise ValidationError(error_msg)
         others = sorted(str(item) for item in used if self.references[item].source is ReadKind.OTHER)
@@ -389,7 +389,7 @@ class LawKernel(BaseKernel):
                 The state vector.
 
             p:
-                The parameter vector, extended with the reductions when the kernel reads them.
+                The constant vector, extended with the reductions when the kernel reads them.
 
         Returns:
             values:
@@ -414,7 +414,7 @@ class LawKernel(BaseKernel):
                 The state vector.
 
             p:
-                The parameter vector, extended with the reductions when the kernel reads them.
+                The constant vector, extended with the reductions when the kernel reads them.
 
         Returns:
             values:
@@ -573,8 +573,8 @@ class LawKernel(BaseKernel):
         self.values_ = size, pairs, values
 
     def _get_named_values(self, x: Array, p: Array, *, relative: bool) -> dict[str, object]:
-        """Return the value of every state and parameter."""
-        values: dict[str, object] = {**self.layout_states.get_values(x), **self.layout_parameters.get_values(p)}
+        """Return the value of every state and constant."""
+        values: dict[str, object] = {**self.layout_states.get_values(x), **self.layout_constants.get_values(p)}
         if not relative:
             return values
         return {name: values[path] for name, path in (self.names or {}).items() if path in values}

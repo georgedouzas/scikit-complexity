@@ -17,7 +17,7 @@ takes the `constraint` of a `StaticLaw`, such as `0 = g(x)`, or a linear program
 
 ## Approximate Bayesian computation
 
-Approximate Bayesian computation estimates a posterior without a likelihood. It draws parameters from the prior, runs
+Approximate Bayesian computation estimates a posterior without a likelihood. It draws constants from the prior, runs
 the system, and keeps the draws whose summaries lie close to the data. See
 [Calibrate](calibrate.md#approximate-bayesian-computation).
 
@@ -45,7 +45,7 @@ name, with the role its kind and its times imply. See [Simulate](simulate.md#dat
 
 ## Calibration
 
-Calibration estimates the parameters of a system from data. A point fit returns one value per parameter, and a
+Calibration estimates the constants of a system from data. A point fit returns one value per constant, and a
 posterior method returns samples of the posterior. See [Calibrate](calibrate.md).
 
 ## Chaos
@@ -69,14 +69,14 @@ ordinary differential equations. A solver then advances that problem. See
 ## Component
 
 A component is a building block of a system: an element, an interaction, a space, a neighbourhood, or a nested
-system. Every component derives from `BaseComponent`, has a label, parameters, and capability tags, and has the method
+system. Every component derives from `BaseComponent`, has a label, params, and capability tags, and has the method
 `prepare`. The laws are what interactions set, see [Law](#law).
 A component of a vector or a connected component of a network keeps its usual meaning. See
 [How the components fit](core_components/index.md#the-components).
 
 ## Credible interval
 
-A credible interval of level 90% holds the parameter with probability 0.9 under the posterior. A calibrated method
+A credible interval of level 90% holds the constant with probability 0.9 under the posterior. A calibrated method
 covers the true value at about that rate over many studies. See [Evaluate](evaluate.md#posterior-coverage).
 
 ## Data
@@ -100,13 +100,13 @@ zero up. A role names the domains it accepts, and a state of another domain does
 ## Dotted name
 
 A dotted name joins the label of a component and the name of one of its values, such as `prey.x` or `predation.a`. A
-trajectory, data, and an experiment name states and parameters this way. See
+trajectory, data, and an experiment name states and constants this way. See
 [Simulate](simulate.md#the-trajectory).
 
 ## Element
 
 An element holds states, the numbers that change as a system runs, such as the size of a population or the balance
-of an account. It may also hold parameters and laws of its own. See [Elements](core_components/elements.md).
+of an account. It may also hold constants and laws of its own. See [Elements](core_components/elements.md).
 
 ## Ensemble
 
@@ -126,7 +126,7 @@ nearby states move toward it, away from it, or around it. See [Analyse](analyse.
 
 ## Frame
 
-A frame is one recorded instant of a run, with the time, the states, and the parameters. The horizon of the run gives
+A frame is one recorded instant of a run, with the time, the states, and the constants. The horizon of the run gives
 the frame times, while the solver may take smaller steps between them. See [Simulate](simulate.md#the-trajectory).
 
 ## Gillespie algorithm
@@ -148,7 +148,7 @@ times, such as `np.arange(21.0)`. `simulate` takes it, and every system that is 
 
 ## Identifiability
 
-A parameter is identifiable when the data fix its value. Practical identifiability asks this of the data at hand, by
+A constant is identifiable when the data fix its value. Practical identifiability asks this of the data at hand, by
 refitting noisy copies or by profiling the likelihood. See [Evaluate](evaluate.md#practical-identifiability).
 
 ## Interaction
@@ -203,12 +203,12 @@ system decide its mathematical form and its default solver. See [Check a system]
 
 ## Likelihood
 
-The likelihood of parameters is the probability of the observed data under them. Calibration maximises it or samples
+The likelihood of constants is the probability of the observed data under them. Calibration maximises it or samples
 the posterior it implies. See [Calibrate](calibrate.md#the-losses).
 
 ## Loss
 
-A loss scores how far a candidate set of parameters lies from the data, such as the sum of squared residuals. A
+A loss scores how far a candidate set of constants lies from the data, such as the sum of squared residuals. A
 calibration method minimises it or reads it as a likelihood. See [Calibrate](calibrate.md#the-losses).
 
 ## Lyapunov exponent
@@ -240,11 +240,11 @@ Epidemiology calls the same assumption homogeneous mixing. See
 A member is one instance of the element class of a group, such as one cell of a lattice or one agent of a flock. Each
 member holds its own copy of the values of the class. See [Element](core_components/elements.md#element).
 
-## Model parameter
+## Model constant
 
-A model parameter is an argument of a system class, such as the growth rate `r`, set with `set_params`. Changing it
+A model constant is an argument of a system class, such as the growth rate `r`, set with `set_params`. Changing it
 builds new components, while a dotted name changes a value of the built components. See
-[Change it](change_it.md#model-parameters).
+[Change it](change_it.md#model-constants).
 
 ## Neighbourhood
 
@@ -274,7 +274,7 @@ system of rate laws in continuous time compiles to one. See [Simulate](simulate.
 
 ## Orbit diagram
 
-An orbit diagram shows the values a state visits after a transient, for every value of a parameter. One value means
+An orbit diagram shows the values a state visits after a transient, for every value of a constant. One value means
 a steady state, a few a periodic cycle, and many a cycle that does not repeat. See
 [Run experiments](run_experiments.md#orbit-diagrams).
 
@@ -291,7 +291,7 @@ on it describes a population, such as the molecules of a gas, by how much of it 
 
 ## Posterior
 
-The posterior is the distribution of the parameters given the data and the prior. A posterior method of calibration
+The posterior is the distribution of the constants given the data and the prior. A posterior method of calibration
 returns samples of it. See [Calibrate](calibrate.md#approximate-bayesian-computation).
 
 ## Posterior predictive check
@@ -302,7 +302,7 @@ The share of observed points inside the simulated band measures it. See
 
 ## Prior
 
-The prior is the distribution of the parameters before the data are seen. A bound `(low, high)` reads as a uniform
+The prior is the distribution of the constants before the data are seen. A bound `(low, high)` reads as a uniform
 prior. See [Calibrate](calibrate.md#approximate-bayesian-computation).
 
 ## Propensity
@@ -336,12 +336,12 @@ kinds of element and the states it reads. See [Check a system](check.md#what-an-
 
 The role of a data variable says what it does to a run. Start data set a state before the run, drive data set a
 variable as the run goes, and compare data hold observations that calibration scores and the learning option pulls the
-run toward. A parameter drives by default, a state given at one time starts, and a state or an observable given over
+run toward. A constant drives by default, a state given at one time starts, and a state or an observable given over
 time compares. See [Simulate](simulate.md#data-and-its-roles).
 
 ## Run settings
 
-The run settings are the parameters of a system that set how it runs, such as `random_state`, `observables`,
+The run settings are the params of a system that set how it runs, such as `random_state`, `observables`,
 `bindings`, `learning`, and `solver`. The history goes to `prepare` and the horizon to `simulate`, not to the
 constructor. See [Simulate](simulate.md#run-settings).
 
@@ -375,7 +375,7 @@ See [Spaces and neighbourhoods](core_components/spaces.md).
 ## State
 
 A state is a value that some law changes as a system runs, such as the height of a falling ball. A value that no law
-changes is a parameter. The starting value of a state is the value its element holds, such as `10.0` in
+changes is a constant. The starting value of a state is the value its element holds, such as `10.0` in
 `Element('ball', values={'x': 10.0})`. See [How the components fit](core_components/index.md#the-components).
 
 ## Steady state
@@ -406,17 +406,17 @@ A surrogate is a system learned from data that runs, forecasts, and is analysed 
 
 ## Sweep
 
-A sweep runs a system once per row of a design of parameter values and collects the outputs in one table. See
+A sweep runs a system once per row of a design of constant values and collects the outputs in one table. See
 [Run experiments](run_experiments.md#sweeps).
 
 ## System
 
 A system composes elements, interactions, nested systems, and a space into one model, which `prepare` compiles and
-`simulate` runs. A system class builds its components from model parameters. See [Systems](core_components/systems.md).
+`simulate` runs. A system class builds its components from model constants. See [Systems](core_components/systems.md).
 
 ## System class
 
-A system class is a subclass of `BaseSystem` that builds its components from model parameters and tunes its run
+A system class is a subclass of `BaseSystem` that builds its components from model constants and tunes its run
 settings. The call to `simulate` gives the horizon. Every script of the gallery defines one. See
 [BaseSystem](core_components/systems.md#basesystem).
 
@@ -434,7 +434,7 @@ It follows from the kinds of the laws: rates flow, updates step, and objectives 
 
 ## Trajectory
 
-A trajectory holds the frames of a run, with the times, the states, and the parameters of every frame. `simulate`
+A trajectory holds the frames of a run, with the times, the states, and the constants of every frame. `simulate`
 returns it. See [Simulate](simulate.md#the-trajectory).
 
 ## Variational inference
@@ -444,5 +444,5 @@ it. It is fast but can miss a skewed posterior. See [Calibrate](calibrate.md#var
 
 ## Virtual population
 
-A virtual population is a set of parameter rows whose runs look like real observations, drawn from priors and kept
+A virtual population is a set of constant rows whose runs look like real observations, drawn from priors and kept
 when their outputs lie in plausible ranges. See [Calibrate](calibrate.md#virtual-populations).

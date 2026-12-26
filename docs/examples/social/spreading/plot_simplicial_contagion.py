@@ -318,7 +318,7 @@ class SimplicialContagionSystem(BaseSystem):
         return graph, [*graph.edges, *(edge for edge in members if len(edge) == TRIANGLE)]
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         pairs = math.comb(self.n_nodes - 1, PAIR - 1)
         triples = math.comb(self.n_nodes - 1, TRIANGLE - 1)
         triangles = min(self.mean_triangles / triples, 1.0)

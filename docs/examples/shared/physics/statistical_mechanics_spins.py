@@ -56,7 +56,7 @@ class IsingSpinElement(Element):
 class IsingSamplingInteraction(ThermalSamplingInteraction):
     """Boltzmann weight of Ising spins `s = ±1`, whose local energy is `-J s sum_j s_j - h s`.
 
-    The coupling `J`, the field `h`, and the temperature are parameters of the interaction, and the `MetropolisSolver`
+    The coupling `J`, the field `h`, and the temperature are constants of the interaction, and the `MetropolisSolver`
     of the system flips the spins, `MetropolisSolver(moves={'spins.spin': 'flip'})`.
 
     Args:
@@ -297,7 +297,7 @@ class IsingSystem(systems.BaseSystem):
             raise ValidationError(error_msg)
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

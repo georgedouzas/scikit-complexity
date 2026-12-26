@@ -251,25 +251,25 @@ class Wave(Interaction):
         self.laws_ = [DynamicLaw(target=u.diff(t, 2), rate=context.c**2 * laplacian(u))]
 
 
-def test_get_declared_makes_untouched_values_parameters():
-    """A particle no law acts on has no states, and its values are parameters."""
+def test_get_declared_makes_untouched_values_constants():
+    """A particle no law acts on has no states, and its values are constants."""
     system = System(elements=[Particle('ball', x=2.0)]).prepare()
     assert system.states_ == ()
-    assert system.parameters_ == ('ball.x', 'ball.m')
+    assert system.constants_ == ('ball.x', 'ball.m')
 
 
 def test_get_declared_keeps_the_order_of_the_values():
     """The values keep the order of the class arguments and then of `values`, not the alphabetical one."""
     stock = Element('stock', values={'z': 1.0, 'a': 2.0})
     system = System(elements=[Particle('ball', x=2.0), stock]).prepare()
-    assert system.parameters_ == ('ball.x', 'ball.m', 'stock.z', 'stock.a')
+    assert system.constants_ == ('ball.x', 'ball.m', 'stock.z', 'stock.a')
 
 
 def test_get_declared_reads_the_order_from_the_laws():
     """A second derivative in a law makes the position a state of order two, named with primes."""
     system = System(elements=[Particle('ball', x=10.0)], interactions=[Gravity('gravity')]).prepare()
     assert system.states_ == ('ball.x', "ball.x'")
-    assert system.parameters_ == ('ball.m', 'gravity.g')
+    assert system.constants_ == ('ball.m', 'gravity.g')
     assert system.equations_ == {'ball.x': "ball.x'", "ball.x'": '-gravity.g'}
     trajectory = system.simulate(horizon=_horizon(1.4, 0.01))
     exact = 10.0 - 9.81 * trajectory.times**2 / 2
@@ -420,7 +420,7 @@ def test_get_declared_reads_values_of_an_element_without_a_subclass():
     ball = Element('ball', values={'x': 10.0, 'm': 1.0})
     system = System(elements=[ball], interactions=[Gravity('gravity')]).prepare()
     assert system.states_ == ('ball.x', "ball.x'")
-    assert system.parameters_ == ('ball.m', 'gravity.g')
+    assert system.constants_ == ('ball.m', 'gravity.g')
     assert system.simulate(horizon=_horizon(1, 0.01)).get_values('ball.x')[-1] == pytest.approx(10.0 - 9.81 / 2)
 
 
@@ -666,7 +666,7 @@ def test_get_declared_places_one_walker_in_a_space_without_sites():
     walker = Element('walker', values={'x': 1.0, 'y': 2.0, 'm': 1.0}, space=ContinuousSpace(n_dim=2))
     system = System(elements=[walker]).prepare()
     assert system.states_ == ('walker.x[i]', 'walker.y[i]')
-    assert system.parameters_ == ('walker.m[i]',)
+    assert system.constants_ == ('walker.m[i]',)
 
 
 @pytest.mark.parametrize(
@@ -754,7 +754,7 @@ class OutlinedCellElement(Element):
 def test_get_declared_reads_a_frozen_argument_as_a_setting():
     """Test that an argument holding a frozen value, such as the outline of a cell, is no value of the element."""
     system = System(elements=[OutlinedCellElement('cell', outline=Outline())]).prepare()
-    assert system.parameters_ == ('cell.size_',)
+    assert system.constants_ == ('cell.size_',)
 
 
 class Count(Interaction):
@@ -794,10 +794,10 @@ class Julia(Interaction):
 
 
 def test_get_declared_maps_a_complex_value():
-    """Test that a complex point of a Julia set follows `z -> z**2 + c` with a complex parameter `c`."""
+    """Test that a complex point of a Julia set follows `z -> z**2 + c` with a complex constant `c`."""
     point = Element('point', values={'z': 0.1 + 0.1j})
     system = System(elements=[point], interactions=[Julia('julia', c=-0.4 + 0.6j)]).prepare()
-    assert system.parameters_ == ('julia.c.real', 'julia.c.imag')
+    assert system.constants_ == ('julia.c.real', 'julia.c.imag')
     expected = [0.1 + 0.1j]
     for _ in range(3):
         expected.append(expected[-1] ** 2 - 0.4 + 0.6j)
@@ -943,7 +943,7 @@ def test_get_declared_puts_one_member_on_every_edge():
     nodes = Element('nodes', values={'x': np.array([1.0, 0.0, 0.0])}, space=space)
     links = Element('links', values={'w': np.array([2.0, 0.5])}, space=space, on='edges')
     system = System(elements=[nodes, links], interactions=[WeightedExchange('exchange')]).prepare()
-    assert 'links.w[i]' in system.parameters_
+    assert 'links.w[i]' in system.constants_
     last = system.simulate(horizon=_horizon(0.5, 0.01)).get_values('nodes.x')[-1]
     nx.set_edge_attributes(graph, {(0, 1): 2.0, (1, 2): 0.5}, 'w')
     laplacian = nx.laplacian_matrix(graph, weight='w').toarray()
@@ -1341,7 +1341,7 @@ class Charges(Element):
 def test_get_declared_accepts_an_array_for_a_hint_of_several_types():
     """Test that a value hinted as `float | Sequence[float]` takes an array of real values, one per member."""
     system = System(elements=[Charges('charges', q=np.array([1.0, -2.0, 0.5]), n_members=3)]).prepare()
-    assert system.parameters_ == ('charges.q[i]',)
+    assert system.constants_ == ('charges.q[i]',)
     assert system.simulate(horizon=0).get_values('charges.q')[0] == pytest.approx([1.0, -2.0, 0.5])
 
 
@@ -1696,7 +1696,7 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.edge.w * s.source.x)],
     )
     system = System(elements=[cells, links], interactions=[flow], solver=RungeKuttaSolver(dt=0.001)).prepare()
-    assert 'links.w[i]' in system.parameters_
+    assert 'links.w[i]' in system.constants_
     last = system.simulate(horizon=0.1).get_values('cells.x')[-1]
     exact = expm(np.array([[0.0, 0.0, 3.0], [0.0, 0.0, 0.0], [2.0, 0.0, 0.0]]) * 0.1) @ [1.0, 0.0, 0.0]
     np.testing.assert_allclose(last, exact, rtol=1e-6)
@@ -1731,7 +1731,7 @@ def _mark(agent, system):
 
 
 def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change():
-    """Test that a field that a rule deposits into keeps the values no law changes as parameters."""
+    """Test that a field that a rule deposits into keeps the values no law changes as constants."""
     grid = LatticeSpace((3, 3))
     ants = Element('ants', values={'x': [0, 2], 'y': [1, 1]}, n_members=2, space=grid)
     ground = Element('ground', values={'level': 0.0, 'rate': 0.5}, space=LatticeSpace((3, 3)))
@@ -1755,7 +1755,7 @@ def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change(
     )
     trajectory = system.prepare().simulate(horizon=2)
     assert [name for name in trajectory.problem.states.names if name.startswith('field/')] == ['field/ground.level']
-    assert 'field/ground.rate' in trajectory.problem.parameters.names
+    assert 'field/ground.rate' in trajectory.problem.constants.names
     assert float(np.sum(trajectory.get_values('field/ground.level')[-1])) > 0
 
 

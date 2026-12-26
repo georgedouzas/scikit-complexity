@@ -86,7 +86,7 @@ class KickInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the oscillator, the time `t`, and the parameters.
+                The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
         velocity = getattr(context.target, self.state).diff(context.t)
@@ -176,7 +176,7 @@ class ImpulsiveSpringInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the oscillator, the time `t`, and the parameters.
+                The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
         x = context.target.x
@@ -314,7 +314,7 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         self.omega0 = omega0
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ParamError:

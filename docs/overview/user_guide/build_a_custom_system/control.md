@@ -9,7 +9,7 @@ changes but that drive data, a solver, or a controller set during a run. Its bou
 
 This section declares a control input and drives it by data. A heater warms a room at the rate `power - T`, and
 its power is a control input between 0 and 1. The interaction `warming` sets a
-[`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose rate reads the power like any parameter. `prepare` raises a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose rate reads the power like any constant. `prepare` raises a
 `ValidationError` for an initial value outside the bounds.
 
 ```python
@@ -54,7 +54,7 @@ heated = room.simulate(np.arange(7) * 0.5, data={'heater.power': ([1.0], [1.0])}
 heated.get_values('heater.power').tolist()
 ```
 
-The recorded power is 0.0 at the times 0 and 0.5 and 1.0 from time 1 on. Laws read a control input like a parameter,
+The recorded power is 0.0 at the times 0 and 0.5 and 1.0 from time 1 on. Laws read a control input like a constant,
 and trajectories record it like a state. Drive data, an optimal control solver, or a feedback controller supply its
 value. Without one it keeps its initial value.
 
@@ -203,8 +203,8 @@ This section linearises a system near an operating point, checks that it can be 
 linear-quadratic regulator. A system is controllable when its inputs can steer every state, and observable when its
 outputs reveal every state. The analysis `linearization(system, controls=..., outputs=..., at=...)` finds the
 state-space matrices `A`, `B`, `C`, and `D` of a system under continuous time near an operating point, from its
-symbolic Jacobians. The controls are named by their dotted names. They are parameters that no law of the plant changes,
-such as the force `cart.force` below, or adaptive parameters. A cart on a rail, pushed by a force, serves as the system,
+symbolic Jacobians. The controls are named by their dotted names. They are constants that no law of the plant changes,
+such as the force `cart.force` below, or adaptive constants. A cart on a rail, pushed by a force, serves as the system,
 and its position is the output.
 
 ```python

@@ -255,7 +255,7 @@ class HypergraphExposureSisSystem(BaseSystem):
         self.share = share
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         hypergraph = xgi.Hypergraph()
         hypergraph.add_nodes_from(range(self.n_nodes))
@@ -289,7 +289,7 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=200)
 # Two stable prevalences
 # ----------------------
 # In mean field the prevalence `I` is endemic where `k rate I (1 - I) = recovery`, for `k` environments per participant.
-# With these parameters the equation has two roots: the higher is stable and the lower separates the runs that die out
+# With these constants the equation has two roots: the higher is stable and the lower separates the runs that die out
 # from those that persist.
 
 

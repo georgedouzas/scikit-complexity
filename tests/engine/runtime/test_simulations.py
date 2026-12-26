@@ -177,7 +177,7 @@ def _economy() -> System:
             SectorElement('bank', deposits=10.0),
         ],
         interactions=[
-            Interaction('circuit', roles=sectors, params=shares, laws=_get_circuit_laws),
+            Interaction('circuit', roles=sectors, constants=shares, laws=_get_circuit_laws),
             Interaction('ledger', roles={'firms': 'firms', 'households': 'households'}, laws=_get_ledger_laws),
         ],
         solver=EULER,
@@ -191,7 +191,7 @@ def _market() -> System:
 
 def _asset(**system_params: object) -> System:
     """Return an asset whose price follows geometric Brownian motion from 100."""
-    gbm = Interaction('gbm', roles={'target': 'asset'}, params={'mu': 0.05, 'sigma': 0.2}, laws=_get_brownian_laws)
+    gbm = Interaction('gbm', roles={'target': 'asset'}, constants={'mu': 0.05, 'sigma': 0.2}, laws=_get_brownian_laws)
     return System(elements=[Element('asset', values={'price': 100.0})], interactions=[gbm], **system_params)
 
 
@@ -220,13 +220,18 @@ def _pushed_gas(n=500):
     push = Interaction(
         'push',
         roles={'target': 'gas'},
-        params={'F': [1.0, 0.0]},
+        constants={'F': [1.0, 0.0]},
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=s.F / s.inertia.mass)],
     )
     return System(
         elements=[gas],
         interactions=[
-            Interaction('inertia', roles={'target': 'gas'}, params={'mass': np.ones(n)}, per_member={'mass': 'target'}),
+            Interaction(
+                'inertia',
+                roles={'target': 'gas'},
+                constants={'mass': np.ones(n)},
+                per_member={'mass': 'target'},
+            ),
             push,
         ],
         space=ContinuousSpace(n_dim=2),
@@ -260,7 +265,7 @@ def _growth(r=1.0):
     """Return a system of exponential growth."""
     return System(
         elements=[Element('a', values={'x': 1.0})],
-        interactions=[Interaction('g', roles={'target': 'a'}, params={'r': r}, laws=_get_growth_laws)],
+        interactions=[Interaction('g', roles={'target': 'a'}, constants={'r': r}, laws=_get_growth_laws)],
     )
 
 
@@ -271,7 +276,12 @@ def _epidemic():
 
 def _logistic():
     """Return a logistic population."""
-    growth = Interaction('growth', roles={'target': 'rabbits'}, params={'r': 1.0, 'K': 100.0}, laws=_get_logistic_laws)
+    growth = Interaction(
+        'growth',
+        roles={'target': 'rabbits'},
+        constants={'r': 1.0, 'K': 100.0},
+        laws=_get_logistic_laws,
+    )
     return System(elements=[Element('rabbits', values={'x': 10.0})], interactions=[growth])
 
 
@@ -318,7 +328,7 @@ def _chain():
 
 
 def test_simulation_updates_one_per_entry_weight_live():
-    """Test that a live update of one component of a per-entry parameter changes that entry only."""
+    """Test that a live update of one component of a per-entry constant changes that entry only."""
     data = {'sum.weights[1]': ([0.0, 1.0], [1.0, 10.0])}
     system = _summed(['a', 'b', 'c'], weights=[1.0, 1.0, 1.0])
     trajectory = system.prepare().simulate(np.arange(3.0), data)
@@ -347,7 +357,7 @@ def test_trajectory_returns_group_arrays():
     assert trajectory.get_values('inertia.mass').shape == (100, 500)
 
 
-def test_group_parameter_changes_by_drive_data():
+def test_group_constant_changes_by_drive_data():
     """Test that a driven mass of every member applies to the frames after the change."""
     data = {'inertia.mass': ([0.0, 0.2], [1.0, 2.0])}
     trajectory = _pushed_gas().prepare().simulate(_horizon(0.4, 0.01), data)
@@ -358,15 +368,15 @@ def test_group_parameter_changes_by_drive_data():
     assert np.allclose(accelerations[: changed - 1], 1.0)
 
 
-def test_group_parameter_takes_per_member_values():
-    """Test that a driven group parameter accepts one value per member."""
+def test_group_constant_takes_per_member_values():
+    """Test that a driven group constant accepts one value per member."""
     data = {'inertia.mass': ([0.0], [[1.0, 2.0, 4.0]])}
     trajectory = _pushed_gas(3).prepare().simulate(_horizon(0.1, 0.1), data)
     assert trajectory.get_values('inertia.mass')[-1].tolist() == [1.0, 2.0, 4.0]
 
 
-def test_group_parameter_with_wrong_shape_raises_error():
-    """Test that a driven group parameter rejects values that do not broadcast to the group."""
+def test_group_constant_with_wrong_shape_raises_error():
+    """Test that a driven group constant rejects values that do not broadcast to the group."""
     with pytest.raises(ValidationError, match=r'At t = 0\.0, the data drives inertia\.mass .* broadcasts'):
         _pushed_gas(3).prepare().simulate(_horizon(0.1, 0.1), {'inertia.mass': ([0.0], [[1.0, 2.0]])})
 
@@ -441,14 +451,14 @@ def test_simulation_real_time_paces_frames(wall_clock):
     assert clock.max_lag_ == 0.0
 
 
-def test_simulation_drive_unknown_parameter_raises_error():
-    """Test that only parameters of the problem can be driven."""
+def test_simulation_drive_unknown_constant_raises_error():
+    """Test that only constants of the problem can be driven."""
     with pytest.raises(ParamError, match=r"'g\.k'"):
         Simulation(_compiled(_growth()), drive={'g.k': ([0.0], [1.0])}).prepare().apply(0.1)
 
 
 def test_simulate_drive_value_outside_domain_raises_error():
-    """Test that driven values are checked against their domain, with the parameter and the time named."""
+    """Test that driven values are checked against their domain, with the constant and the time named."""
     system = _market()
     data = {'c.b': ([0.0, 3.0], [1.0, -1.0])}
     message = r'At t = 3\.0, the data drives c\.b = -1\.0, which is not a value .* in the domain \(0, \+oo\)'
@@ -463,8 +473,8 @@ def test_simulate_drive_holds_the_last_data_value():
     assert trajectory.get_values('g.r').tolist() == [1.0, 1.0, 0.5, 0.5, 3.0, 3.0, 3.0]
 
 
-def test_parameter_error_is_a_validation_error():
-    """Test that one except clause of `ValidationError` catches an unknown driven parameter too."""
+def test_param_error_is_a_validation_error():
+    """Test that one except clause of `ValidationError` catches an unknown driven constant too."""
     with pytest.raises(ValidationError):
         Simulation(_compiled(_growth()), drive={'g.k': ([0.0], [1.0])}).prepare().apply(0.1)
 
@@ -496,8 +506,8 @@ def test_simulation_same_random_state_is_reproducible():
     assert np.array_equal(first.states, second.states)
 
 
-def test_simulation_agent_parameters_follow_drive_data():
-    """Test that a driven agent group parameter is read by the rules of the run."""
+def test_simulation_agent_constants_follow_drive_data():
+    """Test that a driven agent group constant is read by the rules of the run."""
     saving = Interaction(
         'saving',
         roles={'target': 'savers'},
@@ -512,7 +522,7 @@ def test_simulation_agent_parameters_follow_drive_data():
 
 
 def test_simulation_extend_runs_in_two_parts():
-    """Test that an extended run appends frames that follow a driven parameter change."""
+    """Test that an extended run appends frames that follow a driven constant change."""
     drive = {'growth.r': ([0.0, 5.0], [1.0, 0.0])}
     simulation = Simulation(_compiled(_logistic()), drive=drive).prepare().apply(np.arange(6.0))
     trajectory = simulation.extend(np.arange(6.0, 11.0)).trajectory_
@@ -546,7 +556,7 @@ def test_simulation_horizon_number_takes_default_frames(horizon, frames, spacing
 
 
 def test_trajectory_lists_its_names():
-    """Test that a trajectory lists the names of its states, parameters, reporters, and observables."""
+    """Test that a trajectory lists the names of its states, constants, reporters, and observables."""
     trajectory = _ising(shape=8, random_state=0).prepare().simulate(np.arange(3.0))
     names = trajectory.names
     assert 'energy' in names
@@ -563,7 +573,7 @@ def test_trajectory_gives_agent_locations_over_frames():
 
 def test_start_data_replace_the_values_of_components():
     """Test that a run starts from start data by state name, and a simulation rejects unknown initial names."""
-    growth = Interaction('growth', roles={'target': 'rabbits'}, params={'r': 0.0}, laws=_get_growth_laws)
+    growth = Interaction('growth', roles={'target': 'rabbits'}, constants={'r': 0.0}, laws=_get_growth_laws)
     system = System(elements=[Element('rabbits', values={'x': 10.0})], interactions=[growth])
     trajectory = system.prepare({'rabbits.x': 20.0}).simulate(np.arange(2.0))
     assert trajectory.get_values('rabbits.x')[0] == pytest.approx(20.0)
@@ -648,15 +658,15 @@ def test_simulation_run_takes_the_horizon():
     assert simulation.time_ == 2.0
 
 
-def test_drive_shaped_parameter_of_wrong_shape_raises_error():
-    """Test that a matrix parameter driven with the transposed shape names the parameter and both shapes."""
+def test_drive_shaped_constant_of_wrong_shape_raises_error():
+    """Test that a matrix constant driven with the transposed shape names the constant and both shapes."""
     data = {'input.W': ([0.0], [np.ones((2, 4))])}
     with pytest.raises(ValidationError, match=r'(?s)input\.W = .* of shape \(4, 2\).* has shape \(2, 4\)'):
         _weighted(np.ones((4, 2)), [1.0, 2.0]).prepare().simulate(_horizon(0.1, 0.1), data)
 
 
-def test_trajectory_values_shaped_parameter_has_its_shape():
-    """Test that a matrix parameter is read from a trajectory with its shape after a change as a whole."""
+def test_trajectory_values_shaped_constant_has_its_shape():
+    """Test that a matrix constant is read from a trajectory with its shape after a change as a whole."""
     weights = np.arange(8.0).reshape(4, 2)
     data = {'input.W': ([0.0, 0.2], [weights, 2 * weights])}
     values = _weighted(weights, [1.0, 2.0]).prepare().simulate(_horizon(0.3, 0.1), data).get_values('input.W')
@@ -665,8 +675,8 @@ def test_trajectory_values_shaped_parameter_has_its_shape():
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
-def test_trajectory_values_adaptive_shaped_parameter_of_an_interaction(backend):
-    """Test that an adaptive matrix parameter of an interaction is recorded with its shape at every frame."""
+def test_trajectory_values_adaptive_shaped_constant_of_an_interaction(backend):
+    """Test that an adaptive matrix constant of an interaction is recorded with its shape at every frame."""
     weights = np.arange(8.0).reshape(4, 2)
     system = _weighted(weights, [1.0, 2.0]).set_params(backend=backend())
     trajectory = system.prepare().simulate(_horizon(1, 0.1))

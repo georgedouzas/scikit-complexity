@@ -93,7 +93,7 @@ class HyperchaoticRosslerSystem(BaseSystem):
     The flow is hyperchaotic with two positive Lyapunov exponents for its defaults.
 
     The flow `x' = -(y + z)`, `y' = x + a y + w`, `z' = b + x z`, `w' = c w - d z` stretches the attractor in two
-    directions at once, with the exponents near 0.11 and 0.02 for the parameters of Dilão (2023, Exercise 4.18). The
+    directions at once, with the exponents near 0.11 and 0.02 for the constants of Dilão (2023, Exercise 4.18). The
     system has the states `rossler.x`, `rossler.y`, `rossler.z`, and `rossler.w`.
 
     Args:

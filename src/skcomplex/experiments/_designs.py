@@ -20,7 +20,7 @@ BOUND_LENGTH = 2
 
 
 def _get_rows(
-    parameters: Bounds | Sequence[Mapping[str, object]],
+    params: Bounds | Sequence[Mapping[str, object]],
     design: str,
     n: int,
     random_state: int | np.random.Generator | None,
@@ -31,7 +31,7 @@ def _get_rows(
     They are the rows given, every combination of values, or samples within bounds.
 
     Args:
-        parameters:
+        params:
             A sequence of values per name for `'grid'`, a pair `(low, high)` or a SciPy distribution per name for the
             sampled designs, or a sequence of rows, each a mapping from name to value, run as they are.
 
@@ -59,21 +59,21 @@ def _get_rows(
     if design not in DESIGNS:
         error_msg = f'Unknown design {design!r}. Use one of {", ".join(DESIGNS)}.'
         raise ValidationError(error_msg)
-    if not isinstance(parameters, Mapping):
+    if not isinstance(params, Mapping):
         if design != 'grid':
             error_msg = f'A sweep runs given rows as they are, so it takes no {design} design.'
             raise ValidationError(error_msg)
-        for row in parameters:
+        for row in params:
             if not isinstance(row, Mapping):
                 error_msg = f'Every row of a sweep must be a mapping from name to value, not {row!r}.'
                 raise ValidationError(error_msg)
-        return [dict(row) for row in parameters]
+        return [dict(row) for row in params]
     if design == 'grid':
-        return _get_grid_rows(parameters)
+        return _get_grid_rows(params)
     if isinstance(n, bool) or not isinstance(n, int | np.integer) or n < 0:
         error_msg = f'n = {n!r} must be a nonnegative integer.'
         raise ValidationError(error_msg)
-    bounds = _check_bounds(parameters)
+    bounds = _check_bounds(params)
     if design == 'random':
         uniform = check_random_state(random_state).random((n, len(bounds)))
     elif design == 'latin_hypercube':

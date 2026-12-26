@@ -40,8 +40,8 @@ class _MemberReductions(BaseConfig[None, object]):
         time:
             The time symbol.
 
-        parameters:
-            The size of the parameter vector.
+        constants:
+            The size of the constant vector.
 
     Attributes:
         reads_:
@@ -66,14 +66,14 @@ class _MemberReductions(BaseConfig[None, object]):
         size: int,
         reads: Mapping[Expression, _Read],
         time: Expression,
-        parameters: int,
+        constants: int,
     ) -> None:
         self.path = path
         self.group = group
         self.size = size
         self.reads = reads
         self.time = time
-        self.parameters = parameters
+        self.constants = constants
 
     def _prepare(self, context: None) -> None:
         """Start with the reads given and no reduction found."""
@@ -100,8 +100,8 @@ class _MemberReductions(BaseConfig[None, object]):
 
     @property
     def extent(self) -> int:
-        """Size of the parameter vector extended by the values of the reductions."""
-        return max((item.entry.start + item.entry.size for item in self.found_.values()), default=self.parameters)
+        """Size of the constant vector extended by the values of the reductions."""
+        return max((item.entry.start + item.entry.size for item in self.found_.values()), default=self.constants)
 
     def _check_over(self, reduction: _Reduction) -> None:
         """Raise an error for a reduction over another group than the observable's."""

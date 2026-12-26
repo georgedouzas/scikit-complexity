@@ -175,8 +175,8 @@ class AdaptrodeSystem(DynamicalSystem):
             'w2': 0.0,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'w_max': 1.0,
             'alpha0': self.alpha0,

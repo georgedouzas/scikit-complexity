@@ -34,7 +34,7 @@ class PayoffLearningInteraction(Interaction):
     (P_k - s_k)`, so a score is an exponentially weighted mean of past payoffs, and the last payoff at the rate 1, by
     the rule `'average'`. By the rule `'cumulative'` the score adds the payoff, `s_k <- s_k + P_k`, so it is the sum of
     past payoffs, such as a virtual score. Without a `schedule` it sets update laws, and `payoff(namespace, k)` returns
-    the payoff of option `k` as a symbolic expression, where `namespace.target` holds the states and parameters of the
+    the payoff of option `k` as a symbolic expression, where `namespace.target` holds the states and constants of the
     group. With a `schedule` it sets one rule that walks the agents of the group in that order, and `payoff(agent,
     system, k)` returns the payoff as a number, so it can read the agent and the history and storage of the system view.
     Its scores may then be the components of one vector state, one per option, and a group of one member holds scores

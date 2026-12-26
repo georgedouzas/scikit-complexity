@@ -15,7 +15,7 @@ from ...types import Array
 class RunState:
     """A state of a run at one time, which kernels and searches act at.
 
-    It holds the time `t`, the state `x`, the parameters `p`, the random generator, and the source of outside data, such
+    It holds the time `t`, the state `x`, the constants `p`, the random generator, and the source of outside data, such
     as the size 10 of a population at time 0. Kernels and searches read it in `apply`. It carries the state of a
     population, a magnet, and a market alike.
 
@@ -29,7 +29,7 @@ class RunState:
             The state vector.
 
         p:
-            The parameter vector, extended with the reductions or the draws when a kernel reads them.
+            The constant vector, extended with the reductions or the draws when a kernel reads them.
 
         random_state:
             The random number generator of the run, or `None` for a kernel that draws nothing.

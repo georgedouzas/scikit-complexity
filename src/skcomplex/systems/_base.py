@@ -100,15 +100,15 @@ NUDGING = 'nudging'
 class BaseSystem(BaseComponent[None]):
     """An abstract system, which is prepared once and simulated many times.
 
-    A system takes each value in one place, as an estimator takes its parameters, `fit(X, y)`, and `predict(X)`. The
-    constructor holds the model and how it is computed: the parameters of the model, the seed, the observables, the
+    A system takes each value in one place, as an estimator takes its params, `fit(X, y)`, and `predict(X)`. The
+    constructor holds the model and how it is computed: the constants of the model, the seed, the observables, the
     invariants, the bindings of data, the learning option, the solver, and the backend, so `set_params` and `clone` see
     them. `prepare(data)` checks the components, turns them into a problem once, and takes the history: start values,
     drivers, observations, and training data. `simulate(horizon, data)` then solves the problem from the prepared start
     through the frame times of the horizon, with drivers over them, and returns the trajectory, so one prepared system
     runs many times, such as `LotkaVolterraSystem().prepare().simulate(horizon=5.0)`. The call states the horizon, as
-    `predict(X)` states `X`, and only a static system runs without one. Its `_check` checks the model parameters first,
-    with an error that names the system and the parameter, and then its `_build_system` returns the `System` of its
+    `predict(X)` states `X`, and only a static system runs without one. Its `_check` checks the model constants first,
+    with an error that names the system and the constant, and then its `_build_system` returns the `System` of its
     components, which `prepare` prepares as `system_`. A solver or a backend is a name, such as `solver='runge_kutta'`
     with `solver_params={'dt': 0.01}`, or an object, as `LogisticRegression` takes `solver`. It is the base of the
     systems of the gallery, such as predators and prey, reactions in a cell, and prices in a market.
@@ -117,15 +117,15 @@ class BaseSystem(BaseComponent[None]):
 
     Attributes:
         system_:
-            The prepared `System` of the components built from the parameters of the model.
+            The prepared `System` of the components built from the constants of the model.
 
         observables_:
-            The observables compiled with the problem, the parameter `observables` followed by those the built `System`
-            takes from the parameters of the model, such as the lowest energy found by an annealing.
+            The observables compiled with the problem, the param `observables` followed by those the built `System`
+            takes from the constants of the model, such as the lowest energy found by an annealing.
 
         initial_state_:
             The starting values of a run, by dotted state name, `None` for the values of the elements. They are the
-            start data of `prepare`, the values a system class tunes from the parameters of its model, such as the
+            start data of `prepare`, the values a system class tunes from the constants of its model, such as the
             ground state of a chain of spins, or the end state of the history that the learning option ran.
 
         start_time_:
@@ -143,7 +143,7 @@ class BaseSystem(BaseComponent[None]):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import BaseSystem, System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> system = system.prepare({'population.x': 20.0})
@@ -157,7 +157,7 @@ class BaseSystem(BaseComponent[None]):
     start_time_: float
     bindings_: dict[str, tuple[str, str]]
     states_: tuple[str, ...]
-    parameters_: tuple[str, ...]
+    constants_: tuple[str, ...]
     equations_: dict[str, str]
     form_: str
     solver_: BaseSolver
@@ -211,7 +211,7 @@ class BaseSystem(BaseComponent[None]):
                 `{'temperature': ('forcing.F', 'drive')}`, or `None` to bind every data variable to the system variable
                 of its name. A role is `'start'`, which sets a state before the run, `'drive'`, which sets a variable
                 to the data values as the run goes, or `'compare'`, which scores the run against the data or pulls it
-                toward them. A data variable bound without a role, or by its name, drives a parameter, starts a state
+                toward them. A data variable bound without a role, or by its name, drives a constant, starts a state
                 given at one time, and compares a state or an observable given over time.
 
             learning:
@@ -418,7 +418,7 @@ class BaseSystem(BaseComponent[None]):
         A prepared system gives the tags its compile learned, with the kinds and forms of the laws, the noise, and the
         form of the problem. A system not prepared gives the tags its components declare, so the kinds of laws that
         interactions learn only when they are prepared, such as those of `Interaction('flip', laws=...)`, are unknown
-        until `prepare`, which compiles the system once anyway. A system whose parameters changed since `prepare` gives
+        until `prepare`, which compiles the system once anyway. A system whose params changed since `prepare` gives
         the tags its components declare, since the learned tags may no longer hold. Its extras are those its class
         declares in `_extras` and those of the solver and the backend it is given.
         """
@@ -431,13 +431,13 @@ class BaseSystem(BaseComponent[None]):
         return dataclasses.replace(tags, extras=tags.extras | extras)
 
     def _get_values(self) -> dict[str, object]:
-        """Return the parameters of the system and of its components by name."""
+        """Return the params of the system and of its components by name."""
         return self.get_params(deep=True)
 
     def _get_snapshot(self) -> dict[str, object]:
-        """Return the parameters of the system by name, with copies of their arrays.
+        """Return the params of the system by name, with copies of their arrays.
 
-        `prepare` keeps them to tell later which parameters changed, so an array changed in place, such as one that
+        `prepare` keeps them to tell later which params changed, so an array changed in place, such as one that
         `np.asarray(system.get_params()[name])` returns, still counts as changed.
         """
         return {
@@ -445,7 +445,7 @@ class BaseSystem(BaseComponent[None]):
         }
 
     def _get_changed(self) -> list[str]:
-        """Return the names of the parameters that changed since the system was prepared."""
+        """Return the names of the params that changed since the system was prepared."""
         prepared = self._prepared_from
         return [name for name, value in self._get_values().items() if not self._is_equal(prepared.get(name), value)]
 
@@ -454,7 +454,7 @@ class BaseSystem(BaseComponent[None]):
 
         Raises:
             NotPreparedError:
-                The system was never prepared, or a parameter changed after `prepare`, named in the message.
+                The system was never prepared, or a param changed after `prepare`, named in the message.
         """
         if not self._prepared:
             error_msg = f'The system {self.label!r} must be prepared before it simulates. Call `prepare()` first.'
@@ -462,25 +462,25 @@ class BaseSystem(BaseComponent[None]):
         changed = self._get_changed()
         if changed:
             error_msg = (
-                f'The parameters {", ".join(changed)} of the system {self.label!r} changed since it was prepared. '
+                f'The params {", ".join(changed)} of the system {self.label!r} changed since it was prepared. '
                 'Call `prepare()` again.'
             )
             raise NotPreparedError(error_msg)
 
     @abstractmethod
     def _build_system(self) -> BaseSystem:
-        """Return the `System` of the components, built from the parameters of the model.
+        """Return the `System` of the components, built from the constants of the model.
 
-        `_check` has checked the label and the model parameters before. A system whose observables depend on its model
-        parameters, such as the energy of a lattice of spins, gives them to the `System` it returns, and they follow the
-        observables of the parameter `observables`.
+        `_check` has checked the label and the model constants before. A system whose observables depend on its model
+        constants, such as the energy of a lattice of spins, gives them to the `System` it returns, and they follow the
+        observables of the param `observables`.
         """
 
     def _prepare(self, context: None = None) -> None:
         """Build the `System` of the components, apply the settings, and prepare it.
 
         The observables, and the solver and the backend unless they are `'auto'`, replace those of the built `System`.
-        A subclass whose starting values depend on its model parameters sets `initial_state_` after
+        A subclass whose starting values depend on its model constants sets `initial_state_` after
         `super()._prepare(context)`.
 
         Args:
@@ -496,9 +496,9 @@ class BaseSystem(BaseComponent[None]):
         if self.backend != AUTO:
             settings.update(backend=self.backend, backend_params=self.backend_params)
         self.system_ = system.set_params(**settings).prepare()
-        self.states_, self.parameters_, self.equations_ = (
+        self.states_, self.constants_, self.equations_ = (
             self.system_.states_,
-            self.system_.parameters_,
+            self.system_.constants_,
             self.system_.equations_,
         )
         self.form_, self.solver_, self.backend_ = self.system_.form_, self.system_.solver_, self.system_.backend_
@@ -515,13 +515,13 @@ class BaseSystem(BaseComponent[None]):
     def _get_variables(self) -> dict[str, str]:
         """Return the kind of every variable that data can bind, by dotted name.
 
-        The kinds are `state`, `parameter`, and `observable`, which also covers the reports of agent-based rules, and
-        for a system that trains, `training` for a parameter of its nested system and `weights` for its loss and
+        The kinds are `state`, `constant`, and `observable`, which also covers the reports of agent-based rules, and
+        for a system that trains, `training` for a constant of its nested system and `weights` for its loss and
         metrics.
         """
         problem = self.system_._problem
-        variables = dict.fromkeys(self.parameters_, 'parameter')
-        variables |= dict.fromkeys((Layout.get_display_name(name) for name in problem.parameters.names), 'parameter')
+        variables = dict.fromkeys(self.constants_, 'constant')
+        variables |= dict.fromkeys((Layout.get_display_name(name) for name in problem.constants.names), 'constant')
         variables |= dict.fromkeys([*self.states_, f'{self.system_.label}.state'], 'state')
         variables |= dict.fromkeys(
             (Layout.get_display_name(name) for name in problem.states.names),
@@ -534,7 +534,7 @@ class BaseSystem(BaseComponent[None]):
         variables |= dict.fromkeys(self._get_reports(problem), 'observable')
         if isinstance(problem, LearningProblem) and problem.inner is not None:
             path = getattr(self.system_.solver_, 'system', None)
-            variables |= {f'{path}.{name}': 'training' for name in problem.inner.parameters.names}
+            variables |= {f'{path}.{name}': 'training' for name in problem.inner.constants.names}
             variables |= {f'solver/{label}': 'weights' for label in problem.measures}
         return variables
 
@@ -589,7 +589,7 @@ class BaseSystem(BaseComponent[None]):
         if bound is not None:
             return target, str(bound[1])
         over_time = TIME in variable.dims and variable.sizes[TIME] > 1
-        if kind in {'parameter', 'training'}:
+        if kind in {'constant', 'training'}:
             return target, 'drive'
         if kind == 'state' and not over_time:
             return target, 'start'
@@ -740,7 +740,7 @@ class BaseSystem(BaseComponent[None]):
                 Interaction(
                     label,
                     roles={'target': element},
-                    params={'strength': strength, 'd': values[0]},
+                    constants={'strength': strength, 'd': values[0]},
                     laws=self._get_nudging_laws(state),
                 ),
             )
@@ -844,7 +844,7 @@ class BaseSystem(BaseComponent[None]):
         """Return whether an unbound data variable names a value of agents.
 
         The values of a group of agents, such as the saving rate of savers, are held by the agents rather than by the
-        state vector, so data of `simulate` set them as they set a parameter.
+        state vector, so data of `simulate` set them as they set a constant.
         """
         unbound = name not in (self.bindings or {})
         problem = self.system_._problem
@@ -900,7 +900,7 @@ class BaseSystem(BaseComponent[None]):
         """Check and compile the system once, and take its history.
 
         The history is the data of the run up to now: start values, drivers, observations, and training data, which
-        `bindings` binds to system variables and roles. Preparing again with other data and unchanged parameters does
+        `bindings` binds to system variables and roles. Preparing again with other data and unchanged params does
         not compile again. With the option `learning`, the system then runs over the history and keeps its end state.
 
         Args:
@@ -925,7 +925,7 @@ class BaseSystem(BaseComponent[None]):
             >>> from skcomplex.components.interactions import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> system = system.prepare({'population.x': 50.0})
@@ -983,7 +983,7 @@ class BaseSystem(BaseComponent[None]):
 
         A run starts from the prepared state, the start values of `prepare` at `start_time_`, and reuses the problem
         compiled by `prepare`, so a prepared system simulates many times with different horizons and drivers. The
-        random numbers of a run come from the parameter `random_state`, so a seed gives the same run every time and
+        random numbers of a run come from the param `random_state`, so a seed gives the same run every time and
         `None` a fresh one.
 
         Args:
@@ -1017,7 +1017,7 @@ class BaseSystem(BaseComponent[None]):
 
         Raises:
             NotPreparedError:
-                The system was not prepared, or a parameter changed since it was prepared.
+                The system was not prepared, or a param changed since it was prepared.
 
             ValidationError:
                 No horizon is given to a system that is not static, a frame time does not fit the form, or the data
@@ -1028,7 +1028,7 @@ class BaseSystem(BaseComponent[None]):
             >>> from skcomplex.components.interactions import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> system = System(systems=[meadow]).prepare()

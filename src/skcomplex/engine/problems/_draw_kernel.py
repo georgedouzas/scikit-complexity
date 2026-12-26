@@ -30,14 +30,14 @@ class _NamedDraw:
             The draw, with its kind and distribution.
 
         start:
-            The index of its first value in the extended parameter vector.
+            The index of its first value in the extended constant vector.
 
         rows:
             The number of values, one per member.
 
         arguments:
             The function `arguments(t, x, q)` that returns the values of the arguments of the distribution, given
-            the extended parameter vector `q`, or `None` when they read more than the states and parameters of the
+            the extended constant vector `q`, or `None` when they read more than the states and constants of the
             member, so runs cannot record the draw.
     """
 
@@ -52,7 +52,7 @@ class DrawKernel(BaseKernel):
     """A kernel of the random numbers that update laws draw at each step.
 
     Before every step it draws every uniform or normal number, every value of a `scipy.stats` distribution, and every
-    random order of members the laws need, such as a random turn for every bird, and stores them after the parameters,
+    random order of members the laws need, such as a random turn for every bird, and stores them after the constants,
     so the compiled laws read them like any other value. Runs record and replay these draws by name. It draws the turns
     of a flock, the shocks of a market, and the mutations of a population.
 
@@ -60,7 +60,7 @@ class DrawKernel(BaseKernel):
 
     Args:
         offset:
-            The index of the first draw in the extended vector, the size of the parameter vector.
+            The index of the first draw in the extended vector, the size of the constant vector.
 
         normal:
             One flag per uniform or normal draw, true for a standard normal value and false for a uniform value in
@@ -68,7 +68,7 @@ class DrawKernel(BaseKernel):
 
         sampled:
             The draws from `scipy.stats` distributions, stored after the uniform and normal values and taken after them,
-            each as the index of its first value in the extended parameter vector, its number of values, one per
+            each as the index of its first value in the extended constant vector, its number of values, one per
             member, and the function `sample(t, x, q, rng)` that returns them.
 
         orders:
@@ -118,22 +118,22 @@ class DrawKernel(BaseKernel):
         return int(self.normal.size) + sum(rows for _, rows, _ in self.sampled)
 
     def extend(self, p: Array) -> Array:
-        """Return a parameter vector extended with room for the draws.
+        """Return a constant vector extended with room for the draws.
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             extended:
-                A new vector with the parameters first and zeros for the draws.
+                A new vector with the constants first and zeros for the draws.
         """
         extended = np.zeros(self.offset + self.size)
         extended[: self.offset] = p[: self.offset]
         return extended
 
     def _apply(self, inputs: RunState | None) -> None:
-        """Draw fresh values into the extended parameter vector of the state.
+        """Draw fresh values into the extended constant vector of the state.
 
         Uniform and normal runs are drawn as they come. The arguments of draws from `scipy.stats` distributions read the
         time and the state vector of the state. The orders are drawn last, in place.
@@ -154,7 +154,7 @@ class DrawKernel(BaseKernel):
             order[:] = rng.permutation(order.size)
 
     def record(self, state: RunState, recorder: DrawRecorder) -> None:
-        """Draw values into the extended parameter vector through a recorder.
+        """Draw values into the extended constant vector through a recorder.
 
         Every named draw samples from the distribution its arguments give at the state, and the recorder keeps the
         values, or forces the recorded ones of a replay. The vector then holds the uniform or normal value that the
@@ -162,20 +162,20 @@ class DrawKernel(BaseKernel):
 
         Args:
             state:
-                The state, with the extended parameter vector and the generator.
+                The state, with the extended constant vector and the generator.
 
             recorder:
                 The recorder.
 
         Raises:
             ValidationError:
-                A draw reads more than the states and parameters of its member, so it cannot be recorded.
+                A draw reads more than the states and constants of its member, so it cannot be recorded.
         """
         q, rng, t, x = state.p, self._get_generator_of(state), state.t, state.x
         for item in self.named:
             if item.arguments is None:
                 error_msg = (
-                    f'The draw {item.label!r} has arguments that read more than the states and parameters of its '
+                    f'The draw {item.label!r} has arguments that read more than the states and constants of its '
                     'member, so runs cannot record or replay it.'
                 )
                 raise ValidationError(error_msg)

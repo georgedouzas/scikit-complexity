@@ -18,7 +18,7 @@ order 2 (velocity Verlet) and of order 4 (Yoshida) integrates positions with sec
 `DynamicLaw` update with a `Call`. jax and optax are runtime dependencies.
 
 `add-learning-foundation` is a prerequisite. It adds Equinox as a runtime dependency, `learned_function`, whose learned
-pair energies lower to NumPy and JAX and differentiate, with weights as an array parameter of the interaction, the
+pair energies lower to NumPy and JAX and differentiate, with weights as an array constant of the interaction, the
 private `_OptaxLoop`, the one training loop of the library with validation and early stopping, `split_runs`, and
 `forecast_skill`. `physics/fluids` holds the fluid systems. There is no `physics/fluid_dynamics` subfield and none is
 created.
@@ -80,7 +80,7 @@ positions and velocities of the data, differentiated through the step, on the sh
 `radii`, and `potential`. The `system` is a particle group with an interaction bound with `among` and
 `within=Neighborhood('radius', {'radius': cutoff})` whose pair energy is `StaticLaw(objective=learned_function(network,
 r, weights=s.weights))`, the learned pair energy of `add-learning-foundation`, with the trained weights as an array
-parameter of the interaction. The engine turns the energy into rate laws on the second derivatives of the positions, so
+constant of the interaction. The engine turns the energy into rate laws on the second derivatives of the positions, so
 `SymplecticSolver` of order 2 and of order 4 splits it, and the system runs on the NumPy and JAX backends and
 differentiates in the weights. The vectorised `Call` that an earlier version of this design planned is not needed.
 - **Force matching.** `identify(data, method='force_matching', method_params=...)` with the keys `forces` and
@@ -112,7 +112,7 @@ as the Hamiltonian network does. `forces` is an array of frames by particles by 
   `within=Neighborhood('radius', {'radius': 2 h})` states rate laws on the density and on the second derivative of the
   position of both members of every pair, with the Wendland C2 kernel, the Tait pressure, and Monaghan's artificial
   viscosity, each multiplied by `1 - wall` of the member it changes, and a gravity interaction with one role adds `-g`
-  to the vertical second derivative of every fluid particle. Gravity and the kernel width are parameters of the
+  to the vertical second derivative of every fluid particle. Gravity and the kernel width are constants of the
   interactions. The generalized wall conditions of Adami are replaced by fixed dummy particles, which the docstring
   states.
 - **Placement.** The three learners are methods of the experiment `identify`, step 2, in `skcomplex.experiments`,

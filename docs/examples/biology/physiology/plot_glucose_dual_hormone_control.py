@@ -47,7 +47,7 @@ class GlucoseControlElement(Element):
     state.
 
     The element holds the states and has no laws of its own. The interactions of `GlucoseDualHormoneControlSystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -244,7 +244,7 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 'release',
                 target='organism',
                 products={'G': 1},
-                params={'R': (0.5 + 0.5 * insulin) - k_n * glucagon_level},
+                constants={'R': (0.5 + 0.5 * insulin) - k_n * glucagon_level},
                 propensity=lambda s: s.R,
             ),
             ReactionInteraction(
@@ -258,7 +258,7 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 target='organism',
                 reactants={'G': 1},
                 modifiers={'I': 1},
-                params={'k_i': self.k_i},
+                constants={'k_i': self.k_i},
                 propensity=lambda s: s.k_i * s.target.I * s.target.G,
             ),
             ReactionInteraction(
@@ -271,13 +271,13 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
             Interaction(
                 'meal',
                 roles={'target': 'organism'},
-                params={'meal': self.meal, 'meal_time': self.meal_time, 'duration': self.duration},
+                constants={'meal': self.meal, 'meal_time': self.meal_time, 'duration': self.duration},
                 laws=lambda s: [DynamicLaw(target=s.target.G, rate=s.meal * pulse(s.t, s.meal_time, s.duration))],
             ),
             Interaction(
                 'exercise',
                 roles={'target': 'organism'},
-                params={'exercise': self.exercise, 'exercise_time': self.exercise_time},
+                constants={'exercise': self.exercise, 'exercise_time': self.exercise_time},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.G, rate=-s.exercise * pulse(s.t, s.exercise_time, s.meal.duration)),
                 ],
@@ -286,7 +286,7 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 'insulin_secretion',
                 target='organism',
                 products={'I': 1},
-                params={'s_i': self.s_i, 'K': self.K, 'n': self.n},
+                constants={'s_i': self.s_i, 'K': self.K, 'n': self.n},
                 propensity=lambda s: s.s_i * hill(s.target.G, s.K, s.n),
             ),
             ReactionInteraction(
@@ -299,7 +299,7 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 'glucagon_secretion',
                 target='organism',
                 products={'N': 1},
-                params={'s_n': self.s_n},
+                constants={'s_n': self.s_n},
                 propensity=lambda s: s.s_n * (1 - hill(s.target.G, s.insulin_secretion.K, s.insulin_secretion.n)),
             ),
             ReactionInteraction(

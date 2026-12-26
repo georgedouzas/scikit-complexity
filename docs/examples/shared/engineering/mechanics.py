@@ -56,8 +56,8 @@ class SpringDamperInteraction(Interaction):
         b:
             The damping of the damper.
 
-        params:
-            Further parameters of the model by name, such as the constants of a transducer in the spring that an
+        constants:
+            Further constants of the model by name, such as the constants of a transducer in the spring that an
             observable reads as `s.<label>.<name>`, or `None`.
 
     Raises:
@@ -75,9 +75,9 @@ class SpringDamperInteraction(Interaction):
         m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         b: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.states = states
         self.m1 = m1

@@ -681,7 +681,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         index: int,
         count: str,
     ) -> list[str]:
-        """Return the lines of a reduction weighted by a shaped parameter."""
+        """Return the lines of a reduction weighted by a shaped constant."""
         entry = weights.entry if weights.entry is not None else reduction.entry
         readers, size = entry.shape
         vector = 'x' if weights.is_state else 'p'
@@ -717,7 +717,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         ]
 
     def _get_reduction_lines(self, reduction: ReductionKernel, index: int) -> list[str]:
-        """Return the lines that compute one reduction into the extended parameter vector."""
+        """Return the lines that compute one reduction into the extended constant vector."""
         start = f'_L{2 * self._get_slot(reduction.entry)}_'
         acc, cnt = f'_acc{index}_', f'_cnt{index}_'
         members = reduction.members
@@ -1026,7 +1026,7 @@ class NumbaPrinter(BasePrinter[_ReductionSchedule, Sequence[tuple[str, str, list
         return lines
 
     def _reduce_function(self, reductions: _ReductionSchedule, parallel: bool) -> None:
-        """Add the function that returns the parameter vector extended with reductions."""
+        """Add the function that returns the constant vector extended with reductions."""
         extents = [
             f'_L{2 * self._get_slot(item.entry)}_ + _L{2 * self._get_slot(item.entry) + 1}_ * {item.entry.columns}'
             for item in reductions.steps

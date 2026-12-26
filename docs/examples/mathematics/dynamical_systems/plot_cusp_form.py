@@ -9,7 +9,7 @@ fold: a hysteresis loop, the catastrophe of the cusp.
 # %%
 # With `beta2 = 1` the system is bistable for `|beta1| < 2 / (3√3) ≈ 0.385`. The schedule moves `beta1` linearly from
 # -0.6 to 0.6 and back over 600 time units, slowly compared with the relaxation time of order 1. The default blueprint
-# with the parameters shows `x` and `beta1` as time series.
+# with the constants shows `x` and `beta1` as time series.
 
 import math
 from collections.abc import Mapping, Sequence
@@ -43,7 +43,7 @@ class CuspFormInteraction(Interaction):
             The asymmetry.
 
         beta2:
-            The splitting parameter.
+            The splitting constant.
     """
 
     def __init__(
@@ -89,7 +89,7 @@ class CuspFormSystem(BaseSystem):
             The asymmetry.
 
         beta2:
-            The splitting parameter.
+            The splitting constant.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -193,7 +193,7 @@ observer = RerunObserver(
     SYSTEM,
     save_path=f'{SYSTEM}.rrd',
     blueprint='default',
-    parameters=True,
+    constants=True,
     interval=3,
 )
 frames = np.arange(PERIOD + 1)

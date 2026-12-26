@@ -150,7 +150,7 @@ class LatitudeEnergyBalanceInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the bands, the time `t`, and the parameters.
+                The namespace of the bands, the time `t`, and the constants.
         """
         super()._prepare(context)
         T, x = context.target.T, context.x

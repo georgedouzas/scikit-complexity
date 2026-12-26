@@ -25,7 +25,7 @@ class PopulationElement(Element):
         self.r = r
 
 
-def test_element_stores_its_states_and_parameters():
+def test_element_stores_its_states_and_constants():
     """Test that an element stores its arguments, and its drawing is not one of them."""
     assert PopulationElement('rabbits', n=40).get_params() == {'label': 'rabbits', 'n': 40, 'r': 0.5}
 

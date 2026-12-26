@@ -132,7 +132,7 @@ class WillingMajorityInteraction(Interaction):
         if size <= group_size:
             return
         opinions = np.array([voter.opinion for voter in voters])
-        willingness = np.array([system.get_parameter('willingness', voter) for voter in voters])
+        willingness = np.array([system.get_constant('willingness', voter) for voter in voters])
         rng = system.random_state
         for chosen in rng.integers(size, size=size).tolist():
             others = rng.choice(size - 1, group_size, replace=False)
@@ -251,7 +251,7 @@ class WillingMajoritySystem(BaseSystem):
         self.willingness = willingness
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         opinions = rng.integers(2, size=self.n_agents).astype(float)
         stubborn = rng.random(self.n_agents) < self.zealots

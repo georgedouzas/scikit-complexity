@@ -178,7 +178,7 @@ def test_interaction_requires_its_roles():
 
 
 def test_interaction_clones_and_pickles_with_its_values():
-    """Test that an interaction clones and pickles with its roles and parameters."""
+    """Test that an interaction clones and pickles with its roles and constants."""
     growth = GrowthInteraction('g', target='a', r=0.7)
     assert clone(growth).get_params() == {'label': 'g', 'r': 0.7, 'target': 'a'}
     data = ForkingPickler.dumps(System(elements=[StockElement('a', n=3.0)], interactions=[growth]))
@@ -194,7 +194,7 @@ def test_role_binds_to_group_and_applies_to_every_member():
         interactions=[GrowthInteraction('growth', target='herds', r=2.0)],
     )
     problem = system.prepare()._problem
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     assert drift.tolist() == [2.0, 4.0, 6.0]
 
 
@@ -219,7 +219,7 @@ def test_single_element_bound_with_group_receives_sum():
         interactions=[PredationInteraction('hunt', predator='fox', prey='rabbits')],
     )
     problem = system.prepare()._problem
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     assert drift.tolist() == [-2.0, -4.0, -6.0, 12.0]
     assert problem.has_group_sums
 
@@ -235,7 +235,7 @@ def test_interaction_reads_two_groups_member_by_member(backend):
         interactions=[InflowInteraction('flow', source='source', sink='sink')],
     )
     problem = system.set_params(backend=backend).prepare()._problem
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     assert problem.states.read(drift, 'sink.n').tolist() == [0.0, 1.0, 2.0, 3.0, 4.0]
 
 
@@ -305,7 +305,7 @@ def test_edge_states_weigh_neighbourhood_reductions(backend):
         interactions=[WeightedInteraction('weighted', nodes='nodes', links='links')],
     )
     problem = system.set_params(backend=backend).prepare()._problem
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     expected = [10.0 * 2, 10.0 * 1 + 100.0 * 3, 100.0 * 2 + 1000.0 * 4, 1000.0 * 3]
     assert np.allclose(problem.states.read(drift, 'nodes.n'), expected, atol=1e-9)
 
@@ -387,7 +387,7 @@ def test_an_interaction_without_a_class_runs_along_edges():
 
 
 def test_interaction_along_edges_clones_with_its_binding():
-    """Test that the binding of an interaction is one of its parameters, kept by a clone."""
+    """Test that the binding of an interaction is one of its params, kept by a clone."""
     copy = clone(_ExchangeInteraction('exchange', among='cells', along='edges', along_params={'layer': 'roads'}))
     assert (copy.among, copy.along, copy._get_layer(), copy._runs_on_edges()) == ('cells', 'edges', 'roads', True)
     assert not Interaction('growth')._runs_on_edges()
@@ -591,15 +591,15 @@ def _grow(s):
     return [DynamicLaw(target=s.target.n.diff(s.t), rate=s.r * s.target.n)]
 
 
-def test_an_interaction_without_a_class_reads_its_params_as_parameters():
-    """Test that the laws read an entry of `params` as a parameter, which the system lists and sets by nested name."""
-    growth = Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5}, laws=_grow)
+def test_an_interaction_without_a_class_declares_its_constants():
+    """Test that the laws read an entry of `constants` as a constant, which the system lists and sets by nested name."""
+    growth = Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5}, laws=_grow)
     system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth])
     assert system.prepare().equations_ == {'fish.n': 'fish.n*growth.r'}
     assert system.get_params()['growth__r'] == 0.5
     assert system.simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(np.exp(0.5), rel=1e-3)
     system.set_params(growth__r=1.0)
-    assert growth.params == {'r': 1.0}
+    assert growth.constants == {'r': 1.0}
     assert system.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(
         np.exp(1.0),
         rel=1e-3,
@@ -612,20 +612,20 @@ def test_an_interaction_without_a_class_sets_its_params_in_a_new_mapping():
     A clone keeps the entries.
     """
     rates = {'r': 0.5}
-    growth = Interaction('growth', params=rates).set_params(r=2.0)
-    assert (rates, growth.params, clone(growth).get_params()['r']) == ({'r': 0.5}, {'r': 2.0}, 2.0)
+    growth = Interaction('growth', constants=rates).set_params(r=2.0)
+    assert (rates, growth.constants, clone(growth).get_params()['r']) == ({'r': 0.5}, {'r': 2.0}, 2.0)
     assert 'r' not in growth.get_params(deep=False)
 
 
 def test_an_interaction_without_a_class_reads_its_declarations_again_once_an_attribute_changes():
     """Test that the declarations, read once per set of attributes, follow `set_params` and a new attribute value."""
-    pull = Interaction('pull', roles={'target': 'ball'}, params={'k': 1.0})
+    pull = Interaction('pull', roles={'target': 'ball'}, constants={'k': 1.0})
     assert pull.get_declarations() is not pull.get_declarations()
     assert (list(pull.get_declarations()), pull._get_declared() is pull._get_declared()) == (['k', 'target'], True)
-    pull.set_params(params={'k': 2, 'c': 0.5})
+    pull.set_params(constants={'k': 2, 'c': 0.5})
     assert [(name, fields['kind']) for name, fields in pull.get_declarations().items()] == [
-        ('k', 'parameter'),
-        ('c', 'parameter'),
+        ('k', 'constant'),
+        ('c', 'constant'),
         ('target', 'role'),
     ]
     assert pull._get_declared()['k'][0] == 2
@@ -643,7 +643,7 @@ def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
     halving = Interaction(
         'halving',
         roles={'target': 'cells'},
-        params={'p': 0.5},
+        constants={'p': 0.5},
         laws=lambda s: [DynamicLaw(target=s.target.x, update=scale, update_params={'arrays': True})],
     )
     trajectory = System(elements=[cells], interactions=[halving]).prepare().simulate(horizon=np.arange(3.0))
@@ -651,11 +651,11 @@ def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
 
 
 def test_an_interaction_without_a_class_reads_a_vector_in_params():
-    """Test that a list in `params` is a vector parameter whose components the laws read."""
+    """Test that a list in `params` is a vector constant whose components the laws read."""
     growth = Interaction(
         'growth',
         roles={'target': 'fish'},
-        params={'r': [0.5, 1.0]},
+        constants={'r': [0.5, 1.0]},
         laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.r[1] * s.target.n)],
     )
     system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth])
@@ -666,20 +666,20 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
 
 
 @pytest.mark.parametrize(
-    ('params', 'match'),
+    ('constants', 'match'),
     [
-        ([0.5], "Interaction 'growth' has params"),
-        ({'2r': 0.5}, "parameter '2r' in params. Name it"),
-        ({'laws': 0.5}, "parameter 'laws' in params, which is the name of an argument"),
-        ({'target': 0.5}, "parameter 'target' in params, which is the name of an argument, a role"),
-        ({'t': 0.5}, "parameter 't' in params, which is the name of an argument, a role, or the time"),
-        ({'r': 'fast'}, "parameter 'r' = 'fast' in params. Give a number"),
-        ({'r': True}, "parameter 'r' = True in params. Give a number"),
+        ([0.5], "Interaction 'growth' has constants"),
+        ({'2r': 0.5}, "constant '2r' in constants. Name it"),
+        ({'laws': 0.5}, "constant 'laws' in constants, which is the name of an argument"),
+        ({'target': 0.5}, "constant 'target' in constants, which is the name of an argument, a role"),
+        ({'t': 0.5}, "constant 't' in constants, which is the name of an argument, a role, or the time"),
+        ({'r': 'fast'}, "constant 'r' = 'fast' in constants. Give a number"),
+        ({'r': True}, "constant 'r' = True in constants. Give a number"),
     ],
 )
-def test_an_interaction_without_a_class_rejects_wrong_params(params, match):
-    """Test that `params` that is no mapping, a bad name, or a value that is no number raises an error naming both."""
-    growth = Interaction('growth', roles={'target': 'fish'}, params=params, laws=_grow)
+def test_an_interaction_without_a_class_rejects_wrong_constants(constants, match):
+    """Test that `constants` that are no mapping, or have a bad name or a value that is no number, raise an error."""
+    growth = Interaction('growth', roles={'target': 'fish'}, constants=constants, laws=_grow)
     with pytest.raises(ValidationError, match=match):
         System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth]).prepare()
 
@@ -693,11 +693,11 @@ def _schools(**arguments):
 
 def test_an_interaction_without_a_class_reads_an_entry_of_params_per_member():
     """Test that an entry of `params` marked per member gives every school its own rate, also after `set_params`."""
-    system = _schools(params={'r': [0.5, 1.0, 1.5]}, per_member={'r': 'target'})
+    system = _schools(constants={'r': [0.5, 1.0, 1.5]}, per_member={'r': 'target'})
     trajectory = system.prepare().simulate(_horizon(1, 0.5))
     np.testing.assert_allclose(trajectory.get_values('fish.n')[-1], np.exp([0.5, 1.0, 1.5]), rtol=1e-3)
-    assert 'growth.r[i]' in system.parameters_
-    assert system.get_params()['growth__params'] == {'r': [0.5, 1.0, 1.5]}
+    assert 'growth.r[i]' in system.constants_
+    assert system.get_params()['growth__constants'] == {'r': [0.5, 1.0, 1.5]}
     trajectory = system.set_params(growth__r=[1.0, 1.0, 0.0]).prepare().simulate(_horizon(1, 0.5))
     np.testing.assert_allclose(trajectory.get_values('fish.n')[-1], np.exp([1.0, 1.0, 0.0]), rtol=1e-3)
 
@@ -706,14 +706,14 @@ def test_an_interaction_without_a_class_reads_an_entry_of_params_per_member():
     ('per_member', 'match'),
     [
         (['r'], 'has per_member'),
-        ({'k': 'target'}, "entry 'k' in per_member, which is not in params"),
+        ({'k': 'target'}, "entry 'k' in per_member, which is not in constants"),
         ({'r': 'prey'}, "one value per member of the role 'prey', which it does not have"),
     ],
 )
 def test_an_interaction_without_a_class_rejects_wrong_per_member(per_member, match):
     """Test that `per_member` that is no mapping, or names an unknown entry or role, raises an error naming it."""
     with pytest.raises(ValidationError, match=match):
-        _schools(params={'r': [0.5, 1.0, 1.5]}, per_member=per_member).prepare()
+        _schools(constants={'r': [0.5, 1.0, 1.5]}, per_member=per_member).prepare()
 
 
 def test_an_interaction_without_a_class_binds_among_as_a_role():

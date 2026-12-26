@@ -85,7 +85,7 @@ class SelectionDriftInteraction(Interaction):
     The drift field is `a(ns)`. The flux of the conservation law is the drift times the state, written in conservative
     form, so the total of the state on a periodic field stays constant and, on a spectral field, the dealiasing of
     products applies to it. The drift is one expression for a field of one dimension, or one per dimension, of the
-    states and parameters of the field, and may read other states than the one it carries, such as the flow of a fluid
+    states and constants of the field, and may read other states than the one it carries, such as the flow of a fluid
     derived from a streamfunction, or the drift of a probability density in a Fokker-Planck equation. Its laws are
     `DynamicLaw(target=u, rate=-divergence(flux))` and, with a source, `DynamicLaw(target=u, rate=source)`.
 
@@ -370,7 +370,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         NonlinearPairwiseGroupConflictSystem._check_victory(type(self).__name__, self.victory, PAIRWISE_VICTORIES)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         z, u = coordinate('z'), integration_variable('z')
         win = self._get_pairwise_victory(
@@ -405,7 +405,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         between = Interaction(
             'between',
             roles={'target': 'groups'},
-            params={'group_strength': self.group_strength},
+            constants={'group_strength': self.group_strength},
             laws=lambda s: [
                 DynamicLaw(
                     target=s.target.x.diff(s.t),
@@ -725,7 +725,7 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
         self.share = share
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         players = PrisonerElement(
             'players',
             strategy=SpatialPrisonersDilemmaSystem._get_random_strategies(

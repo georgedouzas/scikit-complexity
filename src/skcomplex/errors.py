@@ -90,7 +90,7 @@ class ValidationError(SkcomplexError, ValueError):
     `prepare` and the compiler raise it when an argument breaks a rule of its class, or when a system does not fit its
     solver and backend, such as a lattice of an unknown shape. The message names the component and the fix. It catches
     a negative rate of growth, an unknown boundary of a grid, and a solver that cannot run a market. It derives from
-    `ValueError`, as the errors scikit-learn raises for an invalid parameter do.
+    `ValueError`, as the errors scikit-learn raises for an invalid param do.
 
     Read more in the user guide, under Troubleshooting.
 

@@ -557,7 +557,7 @@ def _read_particle_snapshots(trajectory: TrajectoryResult, group: str) -> _Snaps
 def _read_series(source: DataSource, names: Sequence[str] | None = None) -> _Series:
     """Return named series of a trajectory, or the columns of an array.
 
-    An array gives one series per column. A trajectory gives its states, parameters, reporters, or observables, and a
+    An array gives one series per column. A trajectory gives its states, constants, reporters, or observables, and a
     vector or group variable gives one column per component, labelled `name[i]`. Without names, a trajectory gives its
     scalar observables and reporters, or else the scalar states of its elements and of its groups, one column per
     member, leaving out the states of lattices, of particle groups, of variable groups, and of groups of jump paths. A

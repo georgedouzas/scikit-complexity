@@ -223,7 +223,7 @@ class GravityUrbanScalingSystem(BaseSystem):
         self.gamma = gamma
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         radius = np.sqrt(self.population**self.alpha / np.pi)
         rng = check_random_state(self.random_state)
         distances = radius * np.sqrt(rng.uniform(size=self.population))

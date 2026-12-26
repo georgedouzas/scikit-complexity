@@ -41,7 +41,7 @@ def test_replicate_rejects_systems_with_groups():
 
 def test_replicate_checks_paths_and_rows():
     """Test that an unknown path and values without one row per member raise named errors."""
-    with pytest.raises(ValidationError, match=r'map\.z is not a value of an element or a parameter per member'):
+    with pytest.raises(ValidationError, match=r'map\.z is not a value of an element or a constant per member'):
         _replicate_prepared(_logistic_map().prepare().system_, 3, {'map.z': [1, 2, 3]})
     with pytest.raises(ValidationError, match='one row per member'):
         _replicate_prepared(_logistic_map().prepare().system_, 3, {'logistic.r': [3.5, 3.6]})
@@ -54,7 +54,7 @@ def test_replicate_prepared_rejects_elements_of_many_members():
         _replicate_prepared(system, 3)
 
 
-def test_replicate_prepared_gives_every_member_its_own_parameter():
+def test_replicate_prepared_gives_every_member_its_own_constant():
     """Test that member i of replicated logistic maps runs with the i-th growth rate."""
     rates = np.asarray([2.9, 3.2, 3.7])
     replicated = _replicate_prepared(_logistic_map().prepare().system_, 3, {'logistic.r': rates})
@@ -86,10 +86,10 @@ def test_replicate_prepared_takes_one_starting_derivative_per_member():
     assert final == pytest.approx(np.array([1.0, -2.0]), rel=1e-6)
 
 
-def test_replicate_prepared_sets_a_parameter_per_member_of_an_interaction():
+def test_replicate_prepared_sets_a_constant_per_member_of_an_interaction():
     """Test that replicated maps read their own rate of the interaction, which `set_params` then changes."""
     system = _logistic_map().prepare().system_
-    assert system.parameters_ == ('logistic.r',)
+    assert system.constants_ == ('logistic.r',)
     replicated = _replicate_prepared(system, 2, {'logistic.r': [2.9, 3.7]})
     values = np.asarray(replicated.prepare().simulate(np.arange(6.0)).get_values('map.x'))
     single = _logistic_map(r=3.7).prepare().simulate(np.arange(6.0))

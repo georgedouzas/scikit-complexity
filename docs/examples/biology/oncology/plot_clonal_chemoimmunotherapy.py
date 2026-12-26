@@ -41,7 +41,7 @@ class ClonalTumourElement(Element):
     immune cells grow logistically to `theta` and are recruited by both clones. Cells are counted, and time is in days.
 
     The element holds the states and has no laws of its own. The interactions of `ClonalChemoimmunotherapySystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -258,7 +258,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'first_growth',
                 roles={'target': 'tumour'},
-                params={'r1': self.r1, 'b1': self.b1},
+                constants={'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [DynamicLaw(target=s.target.A1, rate=s.r1 * s.target.A1 * (1 - s.b1 * s.target.A1))],
             ),
             ReactionInteraction(
@@ -266,7 +266,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A1': 1},
                 modifiers={'A2': 1},
-                params={'c1': self.c1},
+                constants={'c1': self.c1},
                 propensity=lambda s: s.c1 * s.target.A2 * s.first_growth.b1 * s.target.A1,
             ),
             ReactionInteraction(
@@ -274,7 +274,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A1': 1},
                 modifiers={'E': 1},
-                params={'c2': self.c2},
+                constants={'c2': self.c2},
                 propensity=lambda s: s.c2 * s.target.E * s.first_growth.b1 * s.target.A1,
             ),
             ReactionInteraction(
@@ -288,13 +288,13 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A1': 1},
                 modifiers={'E': 1},
-                params={'u_vaccine': self.u_vaccine},
+                constants={'u_vaccine': self.u_vaccine},
                 propensity=lambda s: s.first_growth.b1 * s.u_vaccine * s.target.A1 * s.target.E,
             ),
             Interaction(
                 'second_growth',
                 roles={'target': 'tumour'},
-                params={'r2': self.r2, 'b2': self.b2},
+                constants={'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [DynamicLaw(target=s.target.A2, rate=s.r2 * s.target.A2 * (1 - s.b2 * s.target.A2))],
             ),
             ReactionInteraction(
@@ -302,7 +302,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A2': 1},
                 modifiers={'A1': 1},
-                params={'c3': self.c3},
+                constants={'c3': self.c3},
                 propensity=lambda s: s.c3 * s.target.A1 * s.second_growth.b2 * s.target.A2,
             ),
             ReactionInteraction(
@@ -310,7 +310,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A2': 1},
                 modifiers={'E': 1},
-                params={'c4': self.c4},
+                constants={'c4': self.c4},
                 propensity=lambda s: s.c4 * s.target.E * s.second_growth.b2 * s.target.A2,
             ),
             ReactionInteraction(
@@ -329,13 +329,13 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'immune_growth',
                 roles={'target': 'tumour'},
-                params={'r3': self.r3, 'theta': self.theta},
+                constants={'r3': self.r3, 'theta': self.theta},
                 laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.r3 * s.target.E * (1 - s.target.E / s.theta))],
             ),
             Interaction(
                 'immune_stimulation',
                 roles={'target': 'tumour'},
-                params={'s1': self.s1, 's2': self.s2},
+                constants={'s1': self.s1, 's2': self.s2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.E,

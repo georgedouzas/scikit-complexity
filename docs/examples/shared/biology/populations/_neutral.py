@@ -52,7 +52,7 @@ class NeutralBirthInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the species, the time `t`, and the parameters.
+                The namespace of the species, the time `t`, and the constants.
         """
         super()._prepare(context)
         x = context.target.x
@@ -97,7 +97,7 @@ class NeutralDeathInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the species, the time `t`, and the parameters.
+                The namespace of the species, the time `t`, and the constants.
         """
         super()._prepare(context)
         x = context.target.x

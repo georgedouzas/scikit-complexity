@@ -42,7 +42,7 @@ class LeukaemiaStemCellsElement(Element):
     the rate `r e^-psi1 e^-psi2` and symmetric differentiation feed the progenitors and the leukaemic cells.
 
     The element holds the states and has no laws of its own. The interactions of `LeukaemiaStemCellsSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -268,7 +268,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             Interaction(
                 'normal_renewal',
                 roles={'target': 'niche'},
-                params={'r1': self.r1, 'beta1': self.beta1},
+                constants={'r1': self.r1, 'beta1': self.beta1},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.NS,
@@ -281,7 +281,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 target='niche',
                 reactants={'NS': 1},
                 products={'NPr': 2},
-                params={'m1': self.m1, 'beta3': self.beta3},
+                constants={'m1': self.m1, 'beta3': self.beta3},
                 propensity=lambda s: s.m1
                 * exp(-s.beta3 * (s.target.NPr + s.target.ND + s.target.AD))
                 * s.target.NS
@@ -296,7 +296,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             Interaction(
                 'normal_division',
                 roles={'target': 'niche'},
-                params={'r2': self.r2, 'beta2': self.beta2},
+                constants={'r2': self.r2, 'beta2': self.beta2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.NPr,
@@ -310,19 +310,19 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             Interaction(
                 'progenitor_growth',
                 roles={'target': 'niche'},
-                params={'r3': self.r3},
+                constants={'r3': self.r3},
                 laws=lambda s: [DynamicLaw(target=s.target.NPr, rate=s.r3 * s.target.NPr)],
             ),
             Interaction(
                 'progenitor_loss',
                 roles={'target': 'niche'},
-                params={'d2': self.d2},
+                constants={'d2': self.d2},
                 laws=lambda s: [DynamicLaw(target=s.target.NPr, rate=-s.d2 * s.target.NPr)],
             ),
             Interaction(
                 'maturation',
                 roles={'target': 'niche'},
-                params={'m2': self.m2},
+                constants={'m2': self.m2},
                 laws=lambda s: [DynamicLaw(target=s.target.ND, rate=s.m2 * s.progenitor_loss.d2 * s.target.NPr)],
             ),
             ReactionInteraction(
@@ -334,7 +334,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             Interaction(
                 'leukaemic_renewal',
                 roles={'target': 'niche'},
-                params={'r4': self.r4},
+                constants={'r4': self.r4},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.AS,
@@ -347,7 +347,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 target='niche',
                 reactants={'AS': 1},
                 products={'AD': 2},
-                params={'m3': self.m3},
+                constants={'m3': self.m3},
                 propensity=lambda s: s.m3
                 * exp(-s.normal_differentiation.beta3 * (s.target.NPr + s.target.ND + s.target.AD))
                 * s.target.AS
@@ -362,7 +362,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             Interaction(
                 'leukaemic_division',
                 roles={'target': 'niche'},
-                params={'r5': self.r5},
+                constants={'r5': self.r5},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.AD,

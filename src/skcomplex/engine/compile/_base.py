@@ -527,7 +527,7 @@ class BaseLowering[LoweredT, InputT](BaseConfig[Compilation, InputT]):
     """An abstract lowering, a helper that rewrites one family of laws.
 
     To lower a law is to rewrite it in simpler terms that the numeric functions can evaluate, such as a random draw read
-    as a number stored after the parameters, or a Laplacian read as the values of the neighbouring sites. One pass
+    as a number stored after the constants, or a Laplacian read as the values of the neighbouring sites. One pass
     creates the lowering, later passes may finish it, and the compilation keeps it. The constructor stores what the
     lowering reads, `prepare(compilation)` gathers what it needs from the compilation, and `apply(laws)` sets
     `lowered_`, the rewritten laws. A subclass fills in the hooks `_prepare` and `_apply`. A lowering that adds new

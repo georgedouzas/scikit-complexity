@@ -42,7 +42,7 @@ class CellCycleElement(Element):
     through S by the fraction `u2`.
 
     The element holds the states and has no laws of its own. The interactions of `CellCycleChemotherapySystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -83,7 +83,7 @@ class DormantCellCycleElement(Element):
     fraction `u` of the cells that divide, and the recruiting agent speeds the exit from G0 by the factor `1 + v`.
 
     The element holds the states and has no laws of its own. The interactions of `CellCycleChemotherapySystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -122,7 +122,7 @@ class CellCycleChemotherapySystem(BaseSystem):
     the dividing cells, and a blocking agent slows the transit through S by `u2`. With a dormant phase the cells rest in
     G0, cycle through G1 and S and through G2 and M, the killing agent kills `u1` of the dividing cells, and a
     recruiting agent speeds the exit from G0 by the factor `1 + v`. Each division gives `2 (1 - u1)` cells, so the
-    tumour grows for `u1 < 1/2` and shrinks for `u1 > 1/2`, whatever the blocking and the recruitment. The parameters
+    tumour grows for `u1 < 1/2` and shrinks for `u1 > 1/2`, whatever the blocking and the recruitment. The constants
     and initial cells are those of Tables 3.8 and 3.9 of Padmanabhan et al., in cell counts and per unit time. The book
     prints the agents as additive terms `2 l3 u1` and garbles the indices of the dormant system, so the system takes the
     form of Świerniak et al., where the agents act on the cells of the compartment they leave. Constant agents are
@@ -275,7 +275,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                     target='tumour',
                     reactants={'A0': 1},
                     products={'A1': 1},
-                    params={'l0': self.l0, 'v': self.v},
+                    constants={'l0': self.l0, 'v': self.v},
                     propensity=lambda s: s.l0 * (1 + s.v) * s.target.A0,
                 ),
                 ReactionInteraction(
@@ -294,7 +294,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                 Interaction(
                     'dormant_daughters',
                     roles={'target': 'tumour'},
-                    params={'b0': self.b0, 'u': self.u1},
+                    constants={'b0': self.b0, 'u': self.u1},
                     laws=lambda s: [
                         DynamicLaw(target=s.target.A0, rate=s.b0 * 2 * (1 - s.u) * s.mitosis.k * s.target.A2),
                     ],
@@ -302,7 +302,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                 Interaction(
                     'cycling_daughters',
                     roles={'target': 'tumour'},
-                    params={'b1': self.b1},
+                    constants={'b1': self.b1},
                     laws=lambda s: [
                         DynamicLaw(
                             target=s.target.A1,
@@ -329,7 +329,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A2': 1},
                 products={'A3': 1},
-                params={'u2': self.u2, 'l2': self.l2},
+                constants={'u2': self.u2, 'l2': self.l2},
                 propensity=lambda s: (1 - s.u2) * s.l2 * s.target.A2,
             ),
             ReactionInteraction(
@@ -337,7 +337,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A3': 1},
                 products={'A1': 2},
-                params={'u1': self.u1, 'l3': self.l3},
+                constants={'u1': self.u1, 'l3': self.l3},
                 propensity=lambda s: (1 - s.u1) * s.l3 * s.target.A3,
             ),
             ReactionInteraction(

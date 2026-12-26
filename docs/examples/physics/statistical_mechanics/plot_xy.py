@@ -67,7 +67,7 @@ class XYSpinElement(Element):
 class XYSamplingInteraction(ThermalSamplingInteraction):
     """Boltzmann weight of planar spins at angles `theta`, whose local energy is `-J sum_j cos(theta - theta_j)`.
 
-    The coupling `J` and the temperature are parameters of the interaction, and the `MetropolisSolver` of the system
+    The coupling `J` and the temperature are constants of the interaction, and the `MetropolisSolver` of the system
     rotates the angles by a uniform number in `[-width, width]`, `MetropolisSolver(moves={'spins.theta': 'rotate'},
     width=1.0)`.
 
@@ -220,7 +220,7 @@ class XYSystem(systems.BaseSystem):
         return float(-J * np.cos(angles[first] - angles[second]).sum())
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

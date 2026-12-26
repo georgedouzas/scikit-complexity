@@ -118,7 +118,7 @@ An [`Interaction`](../core_components/interactions.md#interaction) with `among`,
 `along='hyperedges', along_params={'size': 3}` runs its laws once per hyperedge of three members, and
 `along='hyperedges'` once per hyperedge of every size. Here five phase oscillators on a complete graph pull on each
 other through the three-body term `K sin(theta_j + theta_k - 2 theta_i)` over all triangles. The `problem` of a
-trajectory is the compiled system. Its `drift` gives the rates of every state at a time, a state, and parameters, and
+trajectory is the compiled system. Its `drift` gives the rates of every state at a time, a state, and constants, and
 `problem.states.read` picks the rates of one state.
 
 ```python
@@ -153,7 +153,7 @@ space = NetworkSpace(nx.complete_graph(5), hyperedges=triangles)
 phases = Element('phases', values={'theta': np.linspace(0, 1, 5)}, space=space)
 system = System(elements=[phases], interactions=[Triads('triads')]).prepare()
 problem = system.simulate(horizon=0.0).problem
-drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 len(space.prepare().hyperedges_), np.round(problem.states.read(drift, 'phases.theta'), 3).tolist()
 ```
 
@@ -282,7 +282,7 @@ space = NetworkSpace(nx.complete_graph(5), hyperedges=triangles)
 oscillators = Element('oscillators', values={'theta': np.linspace(0, 1, 5)}, space=space)
 coupling = Interaction('triads', roles={'target': 'oscillators'}, laws=triads)
 problem = System(elements=[oscillators], interactions=[coupling]).prepare().simulate(horizon=0.0).problem
-drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 np.round(problem.states.read(drift, 'oscillators.theta'), 3).tolist()
 ```
 
@@ -369,7 +369,7 @@ gliders = Element('gliders', values={'x': x, 'u': u}, n_members=4, space=plane)
 system = System(
     elements=[gliders], interactions=[Interaction('glide', roles={'target': 'gliders'}, laws=glide)])
 problem = system.prepare().simulate(horizon=0.0).problem
-drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 problem.states.read(drift, 'gliders.u').round(3).tolist()
 ```
 
@@ -476,7 +476,7 @@ nodes = Element('nodes', values={'u': [0.0, 1.0, 4.0]}, space=space)
 links = Element('links', values={'w': [1.0, 10.0]}, space=space, on='edges')
 system = System(elements=[nodes, links], interactions=[BondExchange('diffusion')])
 problem = system.prepare().simulate(horizon=0.0).problem
-drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 problem.states.read(drift, 'nodes.u').tolist()
 ```
 
@@ -530,7 +530,7 @@ sites = Element('sites', values={'occupied': occupied}, space=NetworkSpace(nx.pa
 system = System(
     elements=[sites], interactions=[Interaction('clusters', roles={'target': 'sites'}, laws=clusters)])
 problem = system.prepare().simulate(horizon=0.0).problem
-drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 problem.states.read(drift, 'sites.occupied').tolist()
 ```
 
@@ -755,8 +755,8 @@ After 50 steps the network holds 50 edges, and every one of them joins two nodes
 - The `weight` reads the candidate as `s.j` and the node a new edge starts from as `s.i`, or as `s.created` for a new
   node with the values its `reset` drew. With `s.j.other`, inside `neighbors`, it reads the neighbours of the
   candidate, such as `neighbors(s.j.other.age)`.
-- A weight reads the parameters of its interaction as `s.<name>`, such as `'weight': s.j.degree + s.offset` with
-  `params={'offset': 1.0}`, so `set_params(growth__offset=2.0)` moves the weight.
+- A weight reads the constants of its interaction as `s.<name>`, such as `'weight': s.j.degree + s.offset` with
+  `constants={'offset': 1.0}`, so `set_params(growth__offset=2.0)` moves the weight.
 - An interaction that binds only the role `created` fires its jumps once per step, an interaction along pairs once
   for every node `s.i`, and an interaction with a role once for every member it binds, with the probability its jump
   gives that member.

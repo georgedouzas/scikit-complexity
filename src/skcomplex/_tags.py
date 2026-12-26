@@ -112,7 +112,7 @@ def carry_tags[FunctionT: Callable[..., object]](tags: Tags) -> Callable[[Functi
     """Return a decorator that gives a function the tags `get_tags` reads.
 
     Analyses and experiments are functions, so they carry their tags this way, as scikit-learn functions carry their
-    parameter constraints.
+    constant constraints.
 
     Read more in the user guide, under Analyse.
 
@@ -260,7 +260,7 @@ class SystemTags:
 
     @property
     def differentiable(self) -> bool:
-        """Whether runs can be differentiated in the parameters.
+        """Whether runs can be differentiated in the constants.
 
         It holds for rate, update, and constraint laws, which the JAX backend lowers to pure functions, when they are
         deterministic or their draws are reparameterized.
@@ -414,7 +414,7 @@ class BackendTags:
             The orders of the derivatives it runs, or empty for any.
 
         differentiable:
-            Whether its runs have gradients in the parameters.
+            Whether its runs have gradients in the constants.
 
         neighbor_sets:
             Whether it searches the hyperedges of current neighbours.

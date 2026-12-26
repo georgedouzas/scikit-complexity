@@ -55,7 +55,7 @@ class FieldFunctionsPass(BasePass):
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> plate = Element('plate', values={'u': 0.0}, space=LatticeSpace((8, 8)))
-        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, params={'D': 1.0}, laws=lambda s: [
+        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, constants={'D': 1.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))])
         >>> system = System(elements=[plate], interactions=[conduction])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
@@ -291,13 +291,13 @@ class FieldFunctionsPass(BasePass):
         laws: Sequence[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]],
         owner: str,
     ) -> tuple[list[list[Expression]], list[Expression], list[Reference]]:
-        """Return the flux components in shared symbols, the state symbols, and parameters."""
+        """Return the flux components in shared symbols, the state symbols, and constants."""
         names = [reference.entry.name for _, reference, _ in laws]
         if len(set(names)) != len(names):
             error_msg = f'Two conservation laws transport the same state of {owner}. Give one flux per state.'
             raise ValidationError(error_msg)
         states = [SR.var(f'_volume_state_{index}') for index in range(len(names))]
-        parameters: dict[tuple[str, int, object, int], tuple[Expression, Reference]] = {}
+        constants: dict[tuple[str, int, object, int], tuple[Expression, Reference]] = {}
         expressions = []
         for law, _, references in laws:
             components = list(law.flux) if isinstance(law.flux, FreeModuleElement | list | tuple) else [law.flux]
@@ -305,17 +305,17 @@ class FieldFunctionsPass(BasePass):
             for item in {variable for value in components for variable in SR(value).variables()}:
                 reference = references.get(item)
                 if reference is None:
-                    error_msg = f'The fluxes of {owner} read {item}, which is not a state or parameter.'
+                    error_msg = f'The fluxes of {owner} read {item}, which is not a state or constant.'
                     raise ValidationError(error_msg)
                 if reference.is_state and reference.entry.name in names and reference.source is ReadKind.MEMBER:
                     replacements[item] = states[names.index(reference.entry.name)]
                     continue
                 key = (reference.entry.name, reference.column, reference.source, id(reference.neighbor))
-                if key not in parameters:
-                    parameters[key] = (SR.var(f'_volume_parameter_{len(parameters)}'), reference)
-                replacements[item] = parameters[key][0]
+                if key not in constants:
+                    constants[key] = (SR.var(f'_volume_constant_{len(constants)}'), reference)
+                replacements[item] = constants[key][0]
             expressions.append([SR(value).subs(replacements) for value in components])
-        return expressions, states, [reference for _, reference in parameters.values()]
+        return expressions, states, [reference for _, reference in constants.values()]
 
     @staticmethod
     def _get_function_of(printed: object, owner: str) -> Callable[..., object]:
@@ -347,7 +347,7 @@ class FieldFunctionsPass(BasePass):
     @staticmethod
     def _get_function_speeds(
         laws: Sequence[tuple[_FluxLaw, Reference, Mapping[Expression, Reference]]],
-        parameters: Sequence[Reference],
+        constants: Sequence[Reference],
         n_dim: int,
         owner: str,
     ) -> tuple[Callable[..., object], ...]:
@@ -365,7 +365,7 @@ class FieldFunctionsPass(BasePass):
             raise ValidationError(error_msg)
         names = [
             reference.entry.name.rpartition('.')[2]
-            for reference in (*(reference for _, reference, _ in laws), *parameters)
+            for reference in (*(reference for _, reference, _ in laws), *constants)
         ]
 
         def speed_of(function: Callable[..., object]) -> Callable[..., object]:
@@ -398,7 +398,7 @@ class FieldFunctionsPass(BasePass):
     def _reads_along_axis(
         drift: Expression,
         symbols: Sequence[Expression],
-        parameters: Sequence[Reference],
+        constants: Sequence[Reference],
         space: LatticeSpace,
         axis: int,
     ) -> bool:
@@ -411,7 +411,7 @@ class FieldFunctionsPass(BasePass):
             ),
             None,
         )
-        found = [reference for item, reference in zip(symbols, parameters, strict=True) if item in drift.variables()]
+        found = [reference for item, reference in zip(symbols, constants, strict=True) if item in drift.variables()]
         return any(
             reference.entry.name.endswith(f'.{COORDINATE_PREFIX}{own}')
             or (
@@ -428,7 +428,7 @@ class FieldFunctionsPass(BasePass):
         states: Sequence[Expression],
         symbols: Sequence[Expression],
         *,
-        parameters: Sequence[Reference],
+        constants: Sequence[Reference],
         printer: ExpressionPrinter,
         owner: str,
         space: LatticeSpace,
@@ -440,7 +440,7 @@ class FieldFunctionsPass(BasePass):
             linear = all(
                 not (set(states) & set(drift.variables()))
                 and (SR(flux) - drift * state).is_zero()
-                and not FieldFunctionsPass._reads_along_axis(drift, symbols, parameters, space, axis)
+                and not FieldFunctionsPass._reads_along_axis(drift, symbols, constants, space, axis)
                 for flux, state, drift in zip(column, states, drifts, strict=True)
             )
             if not linear:
@@ -458,8 +458,8 @@ class FieldFunctionsPass(BasePass):
         )
 
     @staticmethod
-    def _get_parameter_reads(
-        parameters: Sequence[Reference],
+    def _get_constant_reads(
+        constants: Sequence[Reference],
         references: Mapping[Expression, Reference],
         declarations: _Declarations,
         owner: str,
@@ -471,7 +471,7 @@ class FieldFunctionsPass(BasePass):
             references,
             0,
             Layout(tuple(declarations.states)),
-            layout_parameters=Layout(tuple(declarations.parameters)),
+            layout_constants=Layout(tuple(declarations.constants)),
             outputs=[],
         )
         symbols = {id(reference): item for item, reference in references.items()}
@@ -481,7 +481,7 @@ class FieldFunctionsPass(BasePass):
 
         return tuple(
             read_of(symbols[id(reference)]) if reference.source in {ReadKind.DERIVED, ReadKind.NEIGHBOR} else None
-            for reference in parameters
+            for reference in constants
         )
 
     @staticmethod
@@ -496,7 +496,7 @@ class FieldFunctionsPass(BasePass):
         if place.discretization != 'finite-volume' or not isinstance(space, LatticeSpace):
             error_msg = f'{owner} declares fluxes, which need a finite-volume field on a lattice.'
             raise ValidationError(error_msg)
-        expressions, states, parameters = FieldFunctionsPass._get_canonical(laws, owner)
+        expressions, states, constants = FieldFunctionsPass._get_canonical(laws, owner)
         n_dim = space.n_dim_
         if any(len(row) != n_dim for row in expressions):
             error_msg = f'A flux of {owner} has not one component per dimension of its {n_dim}D lattice.'
@@ -505,7 +505,7 @@ class FieldFunctionsPass(BasePass):
         if any((law.limiter, law.riemann) != (first.limiter, first.riemann) for law, _, _ in laws):
             error_msg = f'The fluxes of {owner} ask for different limiters or numerical fluxes. Give one scheme.'
             raise ValidationError(error_msg)
-        symbols = [SR.var(f'_volume_parameter_{index}') for index in range(len(parameters))]
+        symbols = [SR.var(f'_volume_constant_{index}') for index in range(len(constants))]
         columns = list(zip(*expressions, strict=True))
         printer = ExpressionPrinter(time=TIME, compiled=True).prepare([*states, *symbols])
         fluxes = tuple(
@@ -545,13 +545,13 @@ class FieldFunctionsPass(BasePass):
             boundaries,
             fluxes=fluxes,
             jacobians=jacobians,
-            parameters=tuple(parameters),
-            reads=FieldFunctionsPass._get_parameter_reads(parameters, references, declarations, owner),
+            constants=tuple(constants),
+            reads=FieldFunctionsPass._get_constant_reads(constants, references, declarations, owner),
             drifts=FieldFunctionsPass._get_linear_drifts(
                 columns,
                 states,
                 symbols,
-                parameters=parameters,
+                constants=constants,
                 printer=printer,
                 owner=owner,
                 space=space,
@@ -561,7 +561,7 @@ class FieldFunctionsPass(BasePass):
             riemann=first.riemann,
             critical=critical,
             speeds=(
-                FieldFunctionsPass._get_function_speeds(laws, parameters, n_dim, owner)
+                FieldFunctionsPass._get_function_speeds(laws, constants, n_dim, owner)
                 or FieldFunctionsPass._compile_speeds(columns, states, printer, owner)
             ),
             volumes=space._get_volumes(),

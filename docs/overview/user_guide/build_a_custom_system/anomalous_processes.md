@@ -52,7 +52,7 @@ int(steps.max()), round(float(np.median(steps)), 1)
 
 The largest of the 2000 steps has a length of 91, and the median length is 1.0. A SciPy draw follows these rules.
 
-- The keywords can be expressions of states and parameters.
+- The keywords can be expressions of states and constants.
 - A SciPy draw follows the rules of the other named draws, and it samples with the distribution's `rvs` and the
   random generator of the run.
 - Compiling rejects a name `scipy.stats` does not provide, listing the closest names, and keywords the distribution does
@@ -250,7 +250,7 @@ expansion for large ones.
 `symbolic(system)` writes a Caputo derivative as `caputo(x(t), t, alpha)`.
 
 The [`fractional`](../core_components/laws.md#fractional) section of the laws page shows the operator in full. These
-scripts of the gallery write their systems this way and take the order as a model parameter: the [fractional
+scripts of the gallery write their systems this way and take the order as a model constant: the [fractional
 relaxation][fractional-relaxation], the [fractional oscillator][fractional-oscillator], the [fractional Lorenz
 system][fractional-lorenz], and the [van der Pol oscillator][van-der-pol] with an `order` below 1.
 

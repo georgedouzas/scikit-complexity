@@ -34,7 +34,7 @@
 ## 4. Phase indicator
 
 - [ ] 4.1 Add `phase_indicator` and `PhaseIndicatorResult` with the three kinds and their Fisher bounds, reading
-  observed runs whose parameter is a variable without `time` and arrays, verified by
+  observed runs whose constant is a variable without `time` and arrays, verified by
   `tests/analysis/test_phase_indicator.py` on a Gaussian family with a known Fisher information and by the doctest
 - [ ] 4.2 Add the Ising probe tests of the critical value and of the bound below `Var(E) / T^4`
 

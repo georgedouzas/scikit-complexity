@@ -88,7 +88,7 @@ class LeakySystem(BaseSystem):
         leak = Interaction(
             'leak',
             roles={'target': 'tank'},
-            params={'k': 1.0},
+            constants={'k': 1.0},
             laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.k * s.target.x)],
         )
         return System(self.label, elements=[Element('tank', values={'x': 1.0})], interactions=[leak])
@@ -239,7 +239,7 @@ def test_simulate_without_recording_holds_no_draws():
 
 
 def test_replay_forces_the_recorded_draws_and_scores_them():
-    """Test that a replay keeps the recorded states and scores the draws under its own parameters."""
+    """Test that a replay keeps the recorded states and scores the draws under its own constants."""
     recorded = _kicked(0.5).set_params(random_state=0).prepare().simulate(50, record_draws=True)
     same = _kicked(0.5).set_params(random_state=0).prepare().simulate(50, replay=recorded)
     other = _kicked(1.0).set_params(random_state=7).prepare().simulate(50, replay=recorded)

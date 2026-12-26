@@ -140,7 +140,7 @@ def test_reaction_network_jumps_move_whole_units() -> None:
     np.testing.assert_allclose(states @ np.array([1.0, 2.0]), 100.0)
 
 
-def test_reaction_network_rebuilds_its_reactions_from_changed_parameters() -> None:
+def test_reaction_network_rebuilds_its_reactions_from_changed_constants() -> None:
     """Test that `set_params` changes the reactions of the next `prepare`."""
     system = ReactionNetworkSystem(species={'A': 1.0}, reactions={'decay': ({'A': 1}, {}, 1.0)}).prepare()
     system.set_params(reactions={'decay': ({'A': 1}, {}, 3.0)}).prepare()
@@ -148,7 +148,7 @@ def test_reaction_network_rebuilds_its_reactions_from_changed_parameters() -> No
 
 
 class ReactionNetworkDecaySystem(ReactionNetworkSystem):
-    """A decay `X -> 0` that gives its species, reactions, and mode from parameters of its own names."""
+    """A decay `X -> 0` that gives its species, reactions, and mode from constants of its own names."""
 
     def __init__(self, amount=5.0, *, rate=0.5, stochastic=False, label='system'):
         super().__init__(label=label)
@@ -167,7 +167,7 @@ class ReactionNetworkDecaySystem(ReactionNetworkSystem):
 
 
 def test_reaction_network_subclass_gives_its_components_from_hooks() -> None:
-    """Test that a subclass with parameters of its own names builds its components from the hooks."""
+    """Test that a subclass with constants of its own names builds its components from the hooks."""
     system = ReactionNetworkDecaySystem(rate=0.25, stochastic=True)
     assert system.get_params() == {'amount': 5.0, 'label': 'system', 'rate': 0.25, 'stochastic': True}
     reaction = system.prepare().system_.interactions[0]
@@ -178,5 +178,5 @@ test_reaction_network_builds_an_element_per_species_and_a_reaction_per_row()
 test_reaction_network_rate_equations_reach_the_equilibrium_of_product_propensities()
 test_reaction_network_takes_sources_and_sinks_as_empty_sides()
 test_reaction_network_jumps_move_whole_units()
-test_reaction_network_rebuilds_its_reactions_from_changed_parameters()
+test_reaction_network_rebuilds_its_reactions_from_changed_constants()
 test_reaction_network_subclass_gives_its_components_from_hooks()

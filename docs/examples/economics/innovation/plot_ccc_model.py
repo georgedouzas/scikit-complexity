@@ -143,7 +143,7 @@ class CombinatorialUpdateInteraction(PolicyRuleInteraction[SystemView]):
         before = states.copy()
         plus, minus = self._get_sets(self.production, size), self._get_sets(self.destruction, size)
         fitness = np.array([entity.fitness for entity in entities])
-        flips = rng.random(size) < system.get_parameter('p')
+        flips = rng.random(size) < system.get_constant('p')
         for entity in rng.permutation(size):
             gain = states[plus[entity][:, 0]] @ states[plus[entity][:, 1]]
             loss = states[minus[entity][:, 0]] @ states[minus[entity][:, 1]]
@@ -330,7 +330,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must, and its changes are punctuated, filling the system for production and
-# emptying it for destruction. The policy rule it builds on changes a parameter only above its target, and rejects an
+# emptying it for destruction. The policy rule it builds on changes a constant only above its target, and rejects an
 # undeclared report and a missing rule.
 
 check_system(CccModelSystem(random_state=0))
@@ -409,7 +409,7 @@ class ControllerInteraction(PolicyRuleInteraction):
         total = system.get_observable('total')
         system.report('total', total)
         if total > self.target:
-            system.set_parameter('rate', system.get_parameter('rate') + 1.0)
+            system.set_constant('rate', system.get_constant('rate') + 1.0)
 
 
 def _report_total(system):

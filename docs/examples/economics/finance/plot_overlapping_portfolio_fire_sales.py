@@ -177,7 +177,7 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
         equity = values - np.asarray(self.liabilities, dtype=float)
         failed = equity <= 0
         if self.selling == 'leverage':
-            excess = values - system.get_parameter('leverage') * equity
+            excess = values - system.get_constant('leverage') * equity
             excess = np.where(excess > 1e-9 * values, excess, 0.0)
             risky = holdings @ prices
             share = np.divide(excess, risky, out=np.zeros_like(excess), where=risky > 0)
@@ -192,7 +192,7 @@ class FireSaleInteraction(PolicyRuleInteraction[SystemView]):
             1.0,
             liquidated + np.divide(sold.sum(axis=0), totals, out=np.zeros_like(totals), where=totals > 0),
         )
-        prices = base * np.exp(-system.get_parameter('alpha') * liquidated)
+        prices = base * np.exp(-system.get_constant('alpha') * liquidated)
         status = np.where(failed, DEFAULTED, status)
         equity = holdings @ prices + cash - np.asarray(self.liabilities, dtype=float)
         system.storage.update(holdings=holdings, base=base)
@@ -349,7 +349,7 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         holdings = np.zeros((self.n_banks, self.n_assets))
         for bank in range(self.n_banks):

@@ -88,7 +88,7 @@ class _AgentSystem(mesa.Model):
 class SystemView:
     """A view of the system as agent rules see it: its values, time, agents, and space.
 
-    Every rule receives the view of the interaction or group that owns it, so it reads the owner's parameters by name
+    Every rule receives the view of the interaction or group that owns it, so it reads the owner's constants by name
     and the groups of the owner's roles, such as `system.get_agents('traders')` for the traders of a market, also when
     the system is nested in another. It shows the traders of a market, the birds of a flock, and the residents of a city
     to their rules.
@@ -145,28 +145,28 @@ class SystemView:
             error_msg = f'No role or agent group named {name!r} for {owner}. Its roles are: {roles}. {error}'
             raise SimulationError(error_msg) from error
 
-    def get_parameter(self, name: str, agent: AgentViewProtocol | None = None) -> float:
-        """Return the current value of a parameter of the owner or of another interaction.
+    def get_constant(self, name: str, agent: AgentViewProtocol | None = None) -> float:
+        """Return the current value of a constant of the owner or of another interaction.
 
         One component is read as `name[i]`, also of a sequence of numbers that the system does not compile, such as
-        the tuple of weights of a rule, read from the arguments of the owner. A parameter of another interaction of the
+        the tuple of weights of a rule, read from the arguments of the owner. A constant of another interaction of the
         same system is read as `<label>.<name>`, as a law reads `s.<label>.<name>`, so a value that several
         interactions read lives on one of them, such as `'quotes.fundamental'` for the fundamental value that the
-        limit orders of a market hold. Given an agent, a parameter per member, `PerMember('<role>')`, gives the value
-        of that agent, such as `system.get_parameter('threshold', agent)` for the threshold of one adopter. Its entry
+        limit orders of a market hold. Given an agent, a constant per member, `PerMember('<role>')`, gives the value
+        of that agent, such as `system.get_constant('threshold', agent)` for the threshold of one adopter. Its entry
         is the place of the agent among the members its group starts with. An agent created during the run has no
         such place, so reading a value per member for it raises an error, and an agent removed during the run keeps
-        its entry. A parameter of one value is the value of every agent. A vector per member, given as an array of one
+        its entry. A constant of one value is the value of every agent. A vector per member, given as an array of one
         row per member, gives one component of the row of the agent as `name[j]`, such as `weights[3]` for the weight
         of the input from the fourth node into one neuron.
 
         Args:
             name:
-                The name of a scalar parameter, such as `threshold`, of one component, such as `weights[1]`, or of a
-                parameter of another interaction, such as `quotes.fundamental`.
+                The name of a scalar constant, such as `threshold`, of one component, such as `weights[1]`, or of a
+                constant of another interaction, such as `quotes.fundamental`.
 
             agent:
-                The agent whose value of a parameter per member to read, or `None` for a parameter of one value.
+                The agent whose value of a constant per member to read, or `None` for a constant of one value.
 
         Returns:
             value:
@@ -174,25 +174,25 @@ class SystemView:
 
         Raises:
             SimulationError:
-                The owner has no such parameter, the parameter has several components and no index or agent, the
-                agent is no starting member of the group the role of the parameter binds, or a vector per member is read
+                The owner has no such constant, the constant has several components and no index or agent, the
+                agent is no starting member of the group the role of the constant binds, or a vector per member is read
                 with no index.
 
             LabelError:
-                No interaction of the system of the owner has the label, or that interaction has no such parameter.
+                No interaction of the system of the owner has the label, or that interaction has no such constant.
         """
-        label, dot, parameter = name.partition('.')
+        label, dot, constant = name.partition('.')
         if agent is not None:
-            return self._get_member_value(label if dot else '', parameter if dot else name, agent)
+            return self._get_member_value(label if dot else '', constant if dot else name, agent)
         if dot:
-            return self._get_parameter_of(label, parameter)
+            return self._get_constant_of(label, constant)
         stepper = self._stepper
         key = (self._owner, name)
-        place = stepper._parameter_places.get(key)
+        place = stepper._constant_places.get(key)
         if place is None:
-            layout = stepper.problem_.parameters
+            layout = stepper.problem_.constants
             try:
-                place = stepper._parameter_places[key] = layout.locate(f'{self._owner}.{name}')
+                place = stepper._constant_places[key] = layout.locate(f'{self._owner}.{name}')
             except KeyError as error:
                 value = self._get_sequence_item(name)
                 if value is not None:
@@ -200,7 +200,7 @@ class SystemView:
                 prefix = f'{self._owner}.'
                 names = [item.name[len(prefix) :] for item in layout.entries if item.name.startswith(prefix)]
                 error_msg = (
-                    f'{self._owner or "The system"} has no parameter {name!r}. Its parameters are: '
+                    f'{self._owner or "The system"} has no constant {name!r}. Its constants are: '
                     f'{", ".join(names) or "none"}.'
                 )
                 raise SimulationError(error_msg) from error
@@ -208,27 +208,27 @@ class SystemView:
         if entry.size != 1:
             error_msg = f'{entry.name} has {entry.size} components. Read one of them as {name}[i].'
             raise SimulationError(error_msg)
-        return float(stepper.parameters_[indices][0])
+        return float(stepper.constants_[indices][0])
 
-    def _get_parameter_of(self, label: str, name: str) -> float:
-        """Return the current value of a parameter of another interaction of the system."""
+    def _get_constant_of(self, label: str, name: str) -> float:
+        """Return the current value of a constant of another interaction of the system."""
         entry, indices = self._locate_of(label, name)
         if entry.size != 1:
             error_msg = f'{entry.name} has {entry.size} components. Read one of them as {label}.{name}[i].'
             raise SimulationError(error_msg)
-        return float(self._stepper.parameters_[indices][0])
+        return float(self._stepper.constants_[indices][0])
 
     def _locate_of(self, label: str, name: str) -> tuple[Entry, slice]:
-        """Return the entry and the slice of a parameter of another interaction."""
+        """Return the entry and the slice of a constant of another interaction."""
         path = self._get_interaction_path(label, name)
-        layout = self._stepper.problem_.parameters
+        layout = self._stepper.problem_.constants
         try:
             return layout.locate(f'{path}.{name}')
         except KeyError as error:
             names = [item.name[len(path) + 1 :] for item in layout.entries if item.name.startswith(f'{path}.')]
             error_msg = (
                 f'The rules of {self._owner or "the system"} read {label}.{name}, but the interaction {label!r} has no '
-                f'parameter {name!r}. Its parameters are: {", ".join(names) or "none"}.'
+                f'constant {name!r}. Its constants are: {", ".join(names) or "none"}.'
             )
             raise LabelError(error_msg) from error
 
@@ -247,15 +247,15 @@ class SystemView:
         return path
 
     def _find_member_place(self, label: str, name: str, *, action: str) -> tuple[Entry, slice, str | None]:
-        """Return the entry and slice of a parameter per member, and the group of its rows."""
+        """Return the entry and slice of a constant per member, and the group of its rows."""
         problem = self._stepper.problem_
         path = self._get_interaction_path(label, name) if label else self._owner
         if label:
             entry, indices = self._locate_of(label, name)
-        elif problem.parameters.has(f'{path}.{name}'):
-            entry, indices = problem.parameters.locate(f'{path}.{name}')
+        elif problem.constants.has(f'{path}.{name}'):
+            entry, indices = problem.constants.locate(f'{path}.{name}')
         else:
-            error_msg = f'{path or "The system"} has no parameter {name!r} to {action} for an agent.'
+            error_msg = f'{path or "The system"} has no constant {name!r} to {action} for an agent.'
             raise SimulationError(error_msg)
         if entry.size == 1:
             return entry, indices, None
@@ -265,7 +265,7 @@ class SystemView:
         return entry, indices, group if isinstance(group, str) else None
 
     def _get_member_place(self, label: str, name: str, *, action: str) -> tuple[Entry, slice, str | None]:
-        """Return the place `_find_member_place` finds for a parameter per member."""
+        """Return the place `_find_member_place` finds for a constant per member."""
         key = (self._owner, label, name)
         place = self._stepper._member_places.get(key)
         if place is None:
@@ -280,7 +280,7 @@ class SystemView:
         *,
         action: str = 'read',
     ) -> tuple[Entry, slice, int | None]:
-        """Return the entry, slice, and agent place of a parameter per member."""
+        """Return the entry, slice, and agent place of a constant per member."""
         entry, indices, group = self._get_member_place(label, name, action=action)
         if entry.size == 1:
             return entry, indices, None
@@ -308,27 +308,27 @@ class SystemView:
         return int(index[:-1])
 
     def _get_member_read(self, label: str, name: str) -> tuple[Array, Array | None, int, str | None]:
-        """Return how to read a parameter per member for any agent."""
-        parameters = self._stepper.parameters_
+        """Return how to read a constant per member for any agent."""
+        constants = self._stepper.constants_
         base, bracket, index = name.partition('[')
         entry, indices, group = self._get_member_place(label, base, action='read')
         if entry.size == 1:
-            return parameters, parameters[indices].reshape(1, 1), 0, None
+            return constants, constants[indices].reshape(1, 1), 0, None
         if group is None:
-            return parameters, None, 0, None
-        rows = parameters[indices].reshape(entry.rows, -1)
+            return constants, None, 0, None
+        rows = constants[indices].reshape(entry.rows, -1)
         if not entry.member_shape:
-            return parameters, rows, 0, group
+            return constants, rows, 0, group
         if not bracket or not index.endswith(']') or not index[:-1].isdigit() or int(index[:-1]) >= rows.shape[1]:
-            return parameters, None, 0, None
-        return parameters, rows, int(index[:-1]), group
+            return constants, None, 0, None
+        return constants, rows, int(index[:-1]), group
 
     def _get_member_value(self, label: str, name: str, agent: AgentViewProtocol) -> float:
-        """Return the value of a parameter per member for one agent."""
+        """Return the value of a constant per member for one agent."""
         stepper = self._stepper
         key = (self._owner, label, name)
         read = stepper._member_reads.get(key)
-        if read is None or read[0] is not stepper.parameters_:
+        if read is None or read[0] is not stepper.constants_:
             read = stepper._member_reads[key] = self._get_member_read(label, name)
         _, rows, column, group = read
         if rows is not None:
@@ -339,7 +339,7 @@ class SystemView:
                 return float(rows[member, column])
         name, bracket, index = name.partition('[')
         entry, indices, member = self._locate_member(label, name, agent)
-        values = stepper.parameters_[indices]
+        values = stepper.constants_[indices]
         if member is None:
             return float(values[0])
         row = values.reshape(entry.rows, -1)[member]
@@ -349,19 +349,19 @@ class SystemView:
         return float(row[self._get_member_index(shown, bracket, index, len(row), action='read')])
 
     def _set_member_value(self, label: str, name: str, value: float, agent: AgentViewProtocol) -> None:
-        """Set the value of a parameter per member for one agent."""
+        """Set the value of a constant per member for one agent."""
         name, bracket, index = name.partition('[')
         shown = f'{label}.{name}' if label else name
         entry, indices, member = self._locate_member(label, name, agent, action='set')
         if member is None:
             error_msg = (
-                f'{shown} holds one value for every agent. Set it without an agent, as set_parameter({shown!r}, value).'
+                f'{shown} holds one value for every agent. Set it without an agent, as set_constant({shown!r}, value).'
             )
             raise SimulationError(error_msg)
         width = entry.size // entry.rows
         component = self._get_member_index(shown, bracket, index, width, action='set') if entry.member_shape else 0
         position = int(indices.start or 0) + member * width + component
-        self._stepper._set_parameter_values(slice(position, position + 1), value)
+        self._stepper._set_constant_values(slice(position, position + 1), value)
 
     def _get_sequence_item(self, name: str) -> float | None:
         """Return one number of a sequence argument of the owner, or `None`."""
@@ -379,12 +379,12 @@ class SystemView:
         return float(value) if isinstance(value, numbers.Real) and not isinstance(value, bool) else None
 
     @property
-    def parameters(self) -> dict[str, float]:
-        """Current values of every parameter by dotted name."""
+    def constants(self) -> dict[str, float]:
+        """Current values of every constant by dotted name."""
         stepper = self._stepper
         return {
             name: float(np.ravel(value)[0])
-            for name, value in stepper.problem_.parameters.get_values(stepper.parameters_).items()
+            for name, value in stepper.problem_.constants.get_values(stepper.constants_).items()
         }
 
     @property
@@ -658,7 +658,7 @@ class SystemView:
         if not problem.states.has(name):
             names = [entry.name for entry in problem.states.entries if entry.members is not None]
             error_msg = (
-                f'No field state named {name!r}. A value of a field that no law changes is a parameter, so a rule that '
+                f'No field state named {name!r}. A value of a field that no law changes is a constant, so a rule that '
                 'deposits into it needs a law that changes it too, such as its decay. Available group states are: '
                 f'{", ".join(names)}.'
             )
@@ -845,7 +845,7 @@ class SystemView:
 
         Returns:
             value:
-                Its value for the current agents and parameters.
+                Its value for the current agents and constants.
 
         Raises:
             SimulationError:
@@ -853,50 +853,50 @@ class SystemView:
         """
         return self._stepper._get_observable(name)
 
-    def set_parameter(self, name: str, value: float, agent: AgentViewProtocol | None = None) -> None:
-        """Set a parameter of any group or interaction during the run.
+    def set_constant(self, name: str, value: float, agent: AgentViewProtocol | None = None) -> None:
+        """Set a constant of any group or interaction during the run.
 
-        The trajectory records it like any parameter. Given an agent, it sets the value of that agent of a parameter
-        per member, as `get_parameter` reads it, such as `system.set_parameter('foraging.vision', 4, agent)` for the
-        vision of a renewed forager, and the other agents keep theirs. The name is then that of a parameter of the
+        The trajectory records it like any constant. Given an agent, it sets the value of that agent of a constant
+        per member, as `get_constant` reads it, such as `system.set_constant('foraging.vision', 4, agent)` for the
+        vision of a renewed forager, and the other agents keep theirs. The name is then that of a constant of the
         owner, or `<label>.<name>` of another interaction of the same system, and a vector per member is set one
         component at a time as `name[j]`.
 
         Args:
             name:
-                The dotted name of the parameter, such as `bank.rate`, or the name of a parameter of the owner.
+                The dotted name of the constant, such as `bank.rate`, or the name of a constant of the owner.
 
             value:
                 The new value.
 
             agent:
-                The agent whose value of a parameter per member to set, or `None` to set the whole parameter.
+                The agent whose value of a constant per member to set, or `None` to set the whole constant.
 
         Raises:
             SimulationError:
-                No parameter has that name, or, given an agent, the parameter holds one value for every agent, the
+                No constant has that name, or, given an agent, the constant holds one value for every agent, the
                 agent has no entry among the starting members of its group, such as an agent created during the run,
                 or a vector per member is set with no index.
         """
         if agent is not None:
-            label, dot, parameter = name.partition('.')
-            self._set_member_value(label if dot else '', parameter if dot else name, value, agent)
+            label, dot, constant = name.partition('.')
+            self._set_member_value(label if dot else '', constant if dot else name, value, agent)
             return
-        layout = self._stepper.problem_.parameters
+        layout = self._stepper.problem_.constants
         full = name if layout.has(name) else f'{self._owner}.{name}'
         if not layout.has(full):
-            error_msg = f'No parameter named {name!r} to set. Available names are: {", ".join(layout.names)}.'
+            error_msg = f'No constant named {name!r} to set. Available names are: {", ".join(layout.names)}.'
             raise SimulationError(error_msg)
         _, indices = layout.locate(full)
-        self._stepper._set_parameter_values(indices, value)
+        self._stepper._set_constant_values(indices, value)
 
 
 class AgentView:
     """A view of one agent as agent rules see it.
 
-    It shows the values of the agent as attributes, such as `agent.wealth` of a trader, and its group's parameters, its
+    It shows the values of the agent as attributes, such as `agent.wealth` of a trader, and its group's constants, its
     neighbours, and its place. Reading a value reads the agent, and setting it sets the agent, at the end of the phase
-    when all agents move at once. Parameters can only be read, and an unknown name raises `AttributeError`. A primed
+    when all agents move at once. Constants can only be read, and an unknown name raises `AttributeError`. A primed
     value, such as the velocity `x'` of a bird, is no attribute, so `get_value` and `set_value` read and set it. It
     shows a trader its money, a bird its heading, and a resident its neighbours.
 
@@ -940,7 +940,7 @@ class AgentView:
 
         Args:
             name:
-                The name of a state or a parameter, primed for a derivative, such as `x` or `x'`.
+                The name of a state or a constant, primed for a derivative, such as `x` or `x'`.
 
         Returns:
             value:
@@ -992,7 +992,7 @@ class AgentView:
     def member(self) -> int | None:
         """Place of the agent among the starting members of its group, or `None`.
 
-        It is `None` for an agent created during the run. It is the entry of the agent in a parameter per member, such
+        It is `None` for an agent created during the run. It is the entry of the agent in a constant per member, such
         as the threshold of one adopter.
         """
         member = vars(self._agent).get('member_')
@@ -1472,7 +1472,7 @@ class MesaSolver(ExternalSolver):
             SolverError:
                 The problem is not agent-based.
         """
-        self.parameters_ = problem.initial_parameters.copy()
+        self.constants_ = problem.initial_constants.copy()
         self.inputs_: Mapping[str, object] = {}
         self.deposits_ = np.zeros(problem.states.size)
         self.reports_: dict[str, object] = {}
@@ -1553,10 +1553,10 @@ class MesaSolver(ExternalSolver):
         self._collect()
 
     def _reset_places(self) -> None:
-        """Forget the places of the parameters and the references the rules have read."""
+        """Forget the places of the constants and the references the rules have read."""
         self._member_places: dict[tuple[str, str, str], tuple[Entry, slice, str | None]] = {}
         self._member_reads: dict[tuple[str, str, str], tuple[Array, Array | None, int, str | None]] = {}
-        self._parameter_places: dict[tuple[str, str], tuple[Entry, slice]] = {}
+        self._constant_places: dict[tuple[str, str], tuple[Entry, slice]] = {}
         self._references: dict[tuple[str, str], str | None] = {}
 
     def _check(self) -> None:
@@ -1930,7 +1930,7 @@ class MesaSolver(ExternalSolver):
             return
         if self._evaluator is None:
             self._evaluator = ObservableEvaluator(self.problem_).prepare()
-        values = self._evaluator.evaluate(float(self.system_.time), self._state, self.parameters_, self._get_agents_of)
+        values = self._evaluator.evaluate(float(self.system_.time), self._state, self.constants_, self._get_agents_of)
         for name, value in values.items():
             array = value if isinstance(value, np.ndarray) else None
             history = self.observed_.setdefault(name, deque(maxlen=HISTORY_LENGTH))
@@ -2027,9 +2027,9 @@ class MesaSolver(ExternalSolver):
                     setattr(agent, f'{name}_lag{index}', getattr(agent, f'{name}_lag{index - 1}'))
                 setattr(agent, f'{name}_lag1', getattr(agent, name))
 
-    def _set_parameter_values(self, indices: slice, value: float) -> None:
-        """Set a slice of the parameters during a step."""
-        self.parameters_[indices] = value
+    def _set_constant_values(self, indices: slice, value: float) -> None:
+        """Set a slice of the constants during a step."""
+        self.constants_[indices] = value
         if self._live is not None:
             self._live[indices] = value
 
@@ -2047,7 +2047,7 @@ class MesaSolver(ExternalSolver):
         """Return the current value of an observable of the problem."""
         if self._evaluator is None:
             self._evaluator = ObservableEvaluator(self.problem_).prepare()
-        values = self._evaluator.evaluate(float(self.system_.time), self._state, self.parameters_, self._get_agents_of)
+        values = self._evaluator.evaluate(float(self.system_.time), self._state, self.constants_, self._get_agents_of)
         if name not in values:
             error_msg = f'No observable named {name!r}. Available observables are: {", ".join(values) or "none"}.'
             raise SimulationError(error_msg)
@@ -2064,7 +2064,7 @@ class MesaSolver(ExternalSolver):
                 The current state vector, empty for agent-based problems.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.
@@ -2073,8 +2073,8 @@ class MesaSolver(ExternalSolver):
             state:
                 The unchanged state vector.
         """
-        if not np.array_equal(p, self.parameters_):
-            self.parameters_ = p.copy()
+        if not np.array_equal(p, self.constants_):
+            self.constants_ = p.copy()
         self._live, self._state = p, x
         for step in range(math.floor(t + 1e-9), math.floor(until + 1e-9)):
             del step
@@ -2219,21 +2219,21 @@ class MesaSolver(ExternalSolver):
         return property(read, write, doc=f'State {name} of the agent.')
 
     @staticmethod
-    def _get_parameter_property(name: str, entry: str) -> property:
-        """Return the read-only property of a parameter of the group of agents."""
+    def _get_constant_property(name: str, entry: str) -> property:
+        """Return the read-only property of a constant of the group of agents."""
 
         def read(view: AgentView) -> float:
             stepper = view._stepper
-            return float(np.ravel(stepper.problem_.parameters.read(stepper.parameters_, entry))[0])
+            return float(np.ravel(stepper.problem_.constants.read(stepper.constants_, entry))[0])
 
-        return property(read, doc=f'Parameter {name} of the group of the agent.')
+        return property(read, doc=f'Constant {name} of the group of the agent.')
 
     @staticmethod
     def _get_view_class(compiled: _CompiledAgents) -> type[AgentView]:
         """Return the class of the views of a group's agents."""
         names: dict[str, object] = {
-            name: MesaSolver._get_parameter_property(name, entry)
-            for name, entry in compiled.parameters.items()
+            name: MesaSolver._get_constant_property(name, entry)
+            for name, entry in compiled.constants.items()
             if name not in compiled.states
         }
         states = {Layout.get_display_name(name): name for name in compiled.states}

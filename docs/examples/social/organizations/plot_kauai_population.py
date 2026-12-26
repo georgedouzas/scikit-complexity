@@ -206,9 +206,9 @@ class CommuteInteraction(MovementInteraction):
             resident.home = np.asarray(resident.location, dtype=float)
         stop = int(system.time) % STOPS
         if stop == AT_WORK:
-            return system.get_region('facilities', int(system.get_parameter('work', resident)))
+            return system.get_region('facilities', int(system.get_constant('work', resident)))
         if stop == AT_PLACE:
-            return system.get_region('places', int(system.get_parameter('favourite', resident)))
+            return system.get_region('places', int(system.get_constant('favourite', resident)))
         return resident.home
 
 
@@ -225,7 +225,7 @@ class PlaceVisitsInteraction(Interaction):
             The path of the group of residents.
 
         favourite:
-            The parameter of another interaction that holds the favourite place of every resident, as
+            The constant of another interaction that holds the favourite place of every resident, as
             `'<interaction>.<name>'`, such as `'commute.favourite'`.
     """
 
@@ -247,7 +247,7 @@ class PlaceVisitsInteraction(Interaction):
     def _count(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Add 1 to the visits of a resident that stands in its favourite place."""
         resident = cast(ResidentView, agent)
-        favourite = int(system.get_parameter(self.favourite, resident))
+        favourite = int(system.get_constant(self.favourite, resident))
         resident.visits = float(resident.visits) + float(favourite in resident.get_regions_here('places'))
 
 
@@ -256,12 +256,12 @@ class SentimentInteraction(Interaction):
 
     It responds to events and to the partner the resident chooses at each step. The rules are those of Zanbaka et al. in
     Carmichael et al. (2019 ch. 3 §4.3). An event is one or more entries `(time, topic, weight)`, and it changes the
-    sentiment `S` to `S + sum(mu A_T (E_T - S))` over its topics, with `mu` the parameter `event_rate`, `A_T` the
+    sentiment `S` to `S + sum(mu A_T (E_T - S))` over its topics, with `mu` the constant `event_rate`, `A_T` the
     weight of the topic of the resident, and `E_T` the weight of the event (Eq. 5). The partner is the most likely of at
     most `partners` residents drawn from the grid cell of side `cell_size` of the resident, by `P = DSS / 2 + STI / 2`,
     with `DSS` the mean of five similarities and `STI` the share of topics both weigh (Eqs. 1 and 2). The two sentiments
     then change at once to `a1 + mu1 (a2 - a1)` and `a2 + mu2 (a1 - a2)`, with `mu = 1 - |a| CR` of each and `CR` the
-    parameter `convergence` (Eq. 4). The chapter prints no definition of the terms of `DSS`, so here race, gender, and
+    constant `convergence` (Eq. 4). The chapter prints no definition of the terms of `DSS`, so here race, gender, and
     occupation count 1 when equal and 0 otherwise, and age and sentiment count one minus their distance over their
     range. A sentiment stays between -1 and 1.
 
@@ -276,7 +276,7 @@ class SentimentInteraction(Interaction):
             The entries of the events as `(time, topic, weight)`.
 
         convergence:
-            The convergence parameter `CR` of the interactions between residents.
+            The convergence constant `CR` of the interactions between residents.
 
         event_rate:
             The convergence rate `mu` of the response to an event.
@@ -349,9 +349,9 @@ class SentimentInteraction(Interaction):
 
         5.
         """
-        sentiment, time, rate = resident.sentiment, int(system.time), system.get_parameter('event_rate')
+        sentiment, time, rate = resident.sentiment, int(system.time), system.get_constant('event_rate')
         changes = [
-            rate * system.get_parameter(f'weights[{topic}]', resident) * (weight - sentiment)
+            rate * system.get_constant(f'weights[{topic}]', resident) * (weight - sentiment)
             for when, topic, weight in self.events
             if when == time
         ]
@@ -363,7 +363,7 @@ class SentimentInteraction(Interaction):
         1 and 2.
         """
         ones, others = (
-            [system.get_parameter(name, resident) for name in ('race', 'gender', 'occupation', 'age')]
+            [system.get_constant(name, resident) for name in ('race', 'gender', 'occupation', 'age')]
             for resident in (first, second)
         )
         similarities = (
@@ -374,8 +374,8 @@ class SentimentInteraction(Interaction):
         topics = range(np.shape(np.atleast_2d(self.weights))[-1])
         shared = np.mean(
             [
-                system.get_parameter(f'weights[{topic}]', first) > 0
-                and system.get_parameter(f'weights[{topic}]', second) > 0
+                system.get_constant(f'weights[{topic}]', first) > 0
+                and system.get_constant(f'weights[{topic}]', second) > 0
                 for topic in topics
             ],
         )
@@ -391,11 +391,11 @@ class SentimentInteraction(Interaction):
 
         It is `None` without any.
         """
-        cell_size = system.get_parameter('cell_size')
+        cell_size = system.get_constant('cell_size')
         cell = self._read_grid_cell(resident, cell_size)
         around = [cast(ResidentView, other) for other in resident.get_neighbors(cell_size * np.sqrt(2.0))]
         here = [other for other in around if self._read_grid_cell(other, cell_size) == cell]
-        count = min(int(system.get_parameter('partners')), len(here))
+        count = min(int(system.get_constant('partners')), len(here))
         if count == 0:
             return None
         drawn = [here[int(index)] for index in system.random_state.choice(len(here), size=count, replace=False)]
@@ -409,7 +409,7 @@ class SentimentInteraction(Interaction):
         if partner is None:
             resident.sentiment = own
             return
-        other, convergence = partner.sentiment, system.get_parameter('convergence')
+        other, convergence = partner.sentiment, system.get_constant('convergence')
         partner.sentiment = other + (1 - abs(other) * convergence) * (own - other)
         resident.sentiment = float(own + (1 - abs(own) * convergence) * (other - own))
 
@@ -485,7 +485,7 @@ class KauaiPopulationSystem(BaseSystem):
             form one event.
 
         convergence:
-            The convergence parameter `CR` of every resident, in `mu = 1 - |a| CR`.
+            The convergence constant `CR` of every resident, in `mu = 1 - |a| CR`.
 
         event_rate:
             The convergence rate `mu` of the response to an event.
@@ -628,7 +628,7 @@ class KauaiPopulationSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         regions, counts = self._get_regions()
         rng = check_random_state(self.random_state)
         census = np.repeat(np.arange(len(counts)), counts)
@@ -736,7 +736,7 @@ def _run(system, until, *, dt=None):
     return _configured(system, random_state=0).prepare().simulate(_horizon(until, dt))
 
 
-def _pair(first, second, **parameters):
+def _pair(first, second, **constants):
     """Return a system of two residents at one point who meet, with a sentiment each and no topic in common."""
     space = ContinuousSpace(extent=(1000.0, 1000.0))
     weights = np.array([[1.0, 0.0], [0.0, 1.0]])
@@ -750,7 +750,7 @@ def _pair(first, second, **parameters):
     )
     return System(
         elements=[residents],
-        interactions=[SentimentInteraction('sentiment', target='residents', weights=weights, **parameters)],
+        interactions=[SentimentInteraction('sentiment', target='residents', weights=weights, **constants)],
     )
 
 

@@ -53,7 +53,7 @@ class AdaptiveResponderElement(Element):
     upkeep `upkeep (c - c0 + a)` of the extra capacity and of the anticipation.
 
     The element holds the states and has no laws of its own. The interactions of `AdaptiveResponseCostsSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -283,7 +283,7 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             Interaction(
                 'stimulus',
                 roles={'target': 'organism'},
-                params={
+                constants={
                     'period': self.period,
                     'width': self.width,
                     'height': self.height,
@@ -313,25 +313,25 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             Interaction(
                 'capacity_growth',
                 roles={'target': 'organism'},
-                params={'eta': eta},
+                constants={'eta': eta},
                 laws=lambda s: [DynamicLaw(target=s.target.c, rate=s.eta * s.target.e**2)],
             ),
             Interaction(
                 'capacity_relaxation',
                 roles={'target': 'organism'},
-                params={'c0': self.c0, 'tau': self.tau},
+                constants={'c0': self.c0, 'tau': self.tau},
                 laws=lambda s: [DynamicLaw(target=s.target.c, rate=(s.c0 - s.target.c) / s.tau)],
             ),
             Interaction(
                 'restoration',
                 roles={'target': 'organism'},
-                params={'kappa': self.kappa},
+                constants={'kappa': self.kappa},
                 laws=lambda s: [DynamicLaw(target=s.target.S, rate=s.kappa * (1 - s.target.S))],
             ),
             Interaction(
                 'restoration_cost',
                 roles={'target': 'organism'},
-                params={'price': self.price},
+                constants={'price': self.price},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.restore_cost, rate=s.price * s.restoration.kappa * (1 - s.target.S)),
                 ],
@@ -339,7 +339,7 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             Interaction(
                 'repair_cost',
                 roles={'target': 'organism'},
-                params={'repair': self.repair, 'theta': self.theta},
+                constants={'repair': self.repair, 'theta': self.theta},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.repair_cost,
@@ -350,7 +350,7 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             Interaction(
                 'preparation_cost',
                 roles={'target': 'organism'},
-                params={'upkeep': self.upkeep, 'anticipation': anticipation},
+                constants={'upkeep': self.upkeep, 'anticipation': anticipation},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.prepare_cost,

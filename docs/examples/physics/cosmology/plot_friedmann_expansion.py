@@ -77,10 +77,10 @@ class FriedmannAccelerationInteraction(Interaction):
             The Hubble constant.
 
         omega_matter:
-            The density parameter of matter.
+            The density constant of matter.
 
         omega_lambda:
-            The density parameter of dark energy.
+            The density constant of dark energy.
     """
 
     def __init__(
@@ -103,7 +103,7 @@ class FriedmannAccelerationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the universe, the time `t`, and the parameters.
+                The namespace of the universe, the time `t`, and the constants.
         """
         super()._prepare(context)
         a = context.target.a
@@ -116,7 +116,7 @@ class FriedmannExpansionSystem(BaseSystem):
 
     The system follows Friedmann and Lemaître.
 
-    The acceleration equation `a² a'' = -4 pi G M / 3 + Lambda a³ / 3` is written with the density parameters of matter
+    The acceleration equation `a² a'' = -4 pi G M / 3 + Lambda a³ / 3` is written with the density constants of matter
     `Ω_m = 8 pi G M / (3 H0²)` and of the cosmological constant `Ω_Λ = Lambda / (3 H0²)` in units of the Hubble constant
     `H0` at `a = 1`, so `a² a'' = -Ω_m H0² / 2 + Ω_Λ H0² a³`. The initial expansion rate follows from the Friedmann
     equation `a'² = H0² (Ω_m / a + Ω_Λ a² + 1 - Ω_m - Ω_Λ)`, which stays a first integral of the motion. Matter
@@ -131,10 +131,10 @@ class FriedmannExpansionSystem(BaseSystem):
             The Hubble constant, the expansion rate at `a = 1`.
 
         omega_matter:
-            The density parameter of matter.
+            The density constant of matter.
 
         omega_lambda:
-            The density parameter of the cosmological constant.
+            The density constant of the cosmological constant.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -228,11 +228,11 @@ class FriedmannExpansionSystem(BaseSystem):
         )
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
-                The scale factor and the density parameters give a negative squared expansion rate, named in the
+                The scale factor and the density constants give a negative squared expansion rate, named in the
                 message.
         """
         super()._check()

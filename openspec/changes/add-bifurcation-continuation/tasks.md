@@ -2,7 +2,7 @@
 
 - [ ] 1.1 Add to `src/skcomplex/analysis/_stability.py` the private record of the numeric residual, the drift of a
   flow or the `period`-th iterate of a map minus the state, with its state Jacobian, from the exact kernel of
-  `problem.jacobian` when `has_callables` is false and `scipy.differentiate.jacobian` otherwise, and its parameter
+  `problem.jacobian` when `has_callables` is false and `scipy.differentiate.jacobian` otherwise, and its constant
   derivative by `scipy.differentiate.derivative`, or reuse it unchanged where `add-equilibrium-census` has added it,
   and verify with a test that both Jacobians agree within 1e-6 on `LorenzSystem` and on a map
 - [ ] 1.2 Generalize `get_method_params` of `src/skcomplex/experiments/_utils.py` to take the name of the option it
@@ -11,9 +11,9 @@
 ## 2. Fixed-point branches
 
 - [ ] 2.1 Add `continuation` and `ContinuationResult` to `src/skcomplex/experiments/_continuation.py`, with one
-  clone prepared through `build_system` and `prepare_system`, the dotted or indexed parameter path, the problem check
+  clone prepared through `build_system` and `prepare_system`, the dotted or indexed constant path, the problem check
   of `_Dynamics._get_problem_of`, and the errors for a name without a dot and for rates that read time, and verify the
-  scenarios of a model parameter name, a stochastic system, a forced system, compiled once, and an unknown branch with
+  scenarios of a model constant name, a stochastic system, a forced system, compiled once, and an unknown branch with
   tests in `tests/experiments/test_continuation.py`
 - [ ] 2.2 Add Keller's pseudo-arclength predictor-corrector with step control, both directions from the start, and the
   stops at a bound, at the start, at `max_points`, and below `min_step`, and verify the branch through the fold of

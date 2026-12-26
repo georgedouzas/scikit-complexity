@@ -48,7 +48,12 @@ class CurieWeissSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the spins and their Glauber flips."""
         initial = check_random_state(self.random_state).choice([-1.0, 1.0], size=self.n_spins)
-        flips = Interaction('flips', roles={'target': 'spins'}, params={'temperature': self.temperature}, laws=_glauber)
+        flips = Interaction(
+            'flips',
+            roles={'target': 'spins'},
+            constants={'temperature': self.temperature},
+            laws=_glauber,
+        )
         spins = Element('spins', values={'spin': initial}, space=LatticeSpace(self.n_spins))
         return System(self.label, elements=[spins], interactions=[flips])
 

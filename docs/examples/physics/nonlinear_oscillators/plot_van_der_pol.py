@@ -259,7 +259,7 @@ class ForcedVanDerPolInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the oscillator, the time `t`, and the parameters.
+                The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
         x, t = context.target.x, context.t
@@ -312,7 +312,7 @@ class FractionalVanDerPolInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the oscillator, the time `t`, and the parameters.
+                The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
         x, y, t = context.target.x, context.target.y, context.t

@@ -92,7 +92,7 @@ def _get_dumbbell_rates(d: SimpleNamespace) -> SimpleNamespace:
 
 
 def _get_dumbbell(s: SimpleNamespace) -> SimpleNamespace:
-    """Return the coordinates of the dumbbell of a system, the time, and the parameters of its motion."""
+    """Return the coordinates of the dumbbell of a system, the time, and the constants of its motion."""
     return SimpleNamespace(
         **vars(s.dumbbell),
         t=s.t,
@@ -193,7 +193,7 @@ class DumbbellMotionInteraction(LagrangianInteraction):
 
         Args:
             context:
-                The namespace of the dumbbell, the time `t`, and the parameters.
+                The namespace of the dumbbell, the time `t`, and the constants.
 
             positions:
                 The symbols of the coordinates.

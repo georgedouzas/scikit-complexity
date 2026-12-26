@@ -135,7 +135,7 @@ def _get_profitability(s: SimpleNamespace) -> Expression:
 
 
 def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
-    """Return a function of the land of the plantation and of the parameters of its land use."""
+    """Return a function of the land of the plantation and of the constants of its land use."""
     return function(SimpleNamespace(**vars(s.land_use), **vars(s.cocoa)))
 
 
@@ -324,7 +324,7 @@ class CocoaSystem(BaseSystem):
 
     @staticmethod
     def _get_land(s: SimpleNamespace) -> SimpleNamespace:
-        """Return the land of the plantation the land use binds, with the parameters of the land use."""
+        """Return the land of the plantation the land use binds, with the constants of the land use."""
         return SimpleNamespace(**{**vars(s), **vars(s.target)})
 
     @staticmethod
@@ -352,7 +352,7 @@ class CocoaSystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         plantation = PlantationElement('cocoa', area=self.area)
         return System(
             self.label,
@@ -361,13 +361,13 @@ class CocoaSystem(BaseSystem):
                 Interaction(
                     'farming',
                     roles={'target': 'cocoa'},
-                    params={'insect_growth': self.insect_growth, 'subsidy': self.subsidy, **FARMING},
+                    constants={'insect_growth': self.insect_growth, 'subsidy': self.subsidy, **FARMING},
                     laws=self._get_cocoa_laws,
                 ),
                 Interaction(
                     'land_use',
                     roles={'target': 'cocoa'},
-                    params={'price': self.price, 'cost': self.cost, **LAND_USE},
+                    constants={'price': self.price, 'cost': self.cost, **LAND_USE},
                     laws=self._get_land_use,
                 ),
             ],
@@ -424,7 +424,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must, the area booms and busts under the insects unless a full subsidy keeps the
-# shade, and the farming and the land use hold their parameters.
+# shade, and the farming and the land use hold their constants.
 
 check_system(CocoaSystem())
 

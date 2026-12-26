@@ -49,7 +49,7 @@ class _RenewalClock:
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
         """
         if self.following:
             return
@@ -93,7 +93,7 @@ class _RenewalClock:
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             state:
@@ -129,7 +129,7 @@ class _RenewalClock:
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             step:
                 The step `step(t, x, p, h)` with one step length per state component.
@@ -170,7 +170,7 @@ class _RenewalClock:
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             step:
                 The step `step(t, x, p, h)` with one step length per state component.
@@ -195,7 +195,7 @@ class Solver(BaseSolver[Problem]):
 
     It runs what every problem of the general compiler may hold besides its laws: events, renewals, delays, and boundary
     laws, such as a ball that bounces when its height reaches 0, and it reads the objective of a static system. Every
-    call of `apply` reads the current parameters, so a change of a parameter applies from the next call, and the
+    call of `apply` reads the current constants, so a change of a constant applies from the next call, and the
     boundary laws apply after every inner step. It is the base of the solvers of epidemics, chemical reactions, and
     circuits.
 
@@ -249,7 +249,7 @@ class Solver(BaseSolver[Problem]):
         arguments = sorted(symbols_of(expressions) - {problem.time}, key=str)
         unknown = [item for item in arguments if item not in sources]
         if unknown:
-            error_msg = f'The objective reads {unknown}, which are no states or parameters of single elements.'
+            error_msg = f'The objective reads {unknown}, which are no states or constants of single elements.'
             raise SolverError(error_msg)
         printed = ExpressionPrinter(time=problem.time, compiled=True).prepare(arguments).apply(expressions).code_
         if not callable(printed):
@@ -336,7 +336,7 @@ class Solver(BaseSolver[Problem]):
 
     def _warm(self, problem: Problem) -> None:
         """Call every numeric function of the problem once."""
-        x, p = self.initial_state_.copy(), problem.initial_parameters.copy()
+        x, p = self.initial_state_.copy(), problem.initial_constants.copy()
         drawn = (np.random.default_rng(0),) if problem.stochastic else ()
         for function in (problem.drift, problem.diffusion, problem.propensities, problem.boundary):
             if function is not None:

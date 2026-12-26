@@ -377,5 +377,5 @@ coins = System(
 int(coins.simulate(horizon=10).get_agents('coins', 10).values['heads'].sum())
 ```
 
-The ten coins show 54 heads in 100 flips. The bias is a parameter of the system, `flip__bias`, so
-`coins.set_params(flip__bias=0.9)` changes it like any parameter before the system is prepared again.
+The ten coins show 54 heads in 100 flips. The bias is a constant of the system, `flip__bias`, so
+`coins.set_params(flip__bias=0.9)` changes it like any constant before the system is prepared again.

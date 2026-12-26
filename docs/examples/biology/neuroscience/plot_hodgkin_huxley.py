@@ -42,7 +42,7 @@ class HodgkinHuxleyElement(Element):
     `n`, `m`, and `h` relaxes as `x' = alpha_x(v) (1 - x) - beta_x(v) x`, in the modern convention with rest near -65
     mV. Upward crossings of 0 mV are recorded as `spike` events. Units are mV, ms, mS/cm², and µA/cm². The element holds
     the states and has no laws of its own. The current, gating, and crossing interactions of `HodgkinHuxleySystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -256,13 +256,13 @@ class HodgkinHuxleySystem(BaseSystem):
                 Interaction(
                     'applied_current',
                     roles={'target': 'neuron'},
-                    params={'I': self.I, 'C': self.C},
+                    constants={'I': self.I, 'C': self.C},
                     laws=lambda s: [DynamicLaw(target=s.target.v, rate=s.I / s.C)],
                 ),
                 Interaction(
                     'sodium_current',
                     roles={'target': 'neuron'},
-                    params={'g_na': self.g_na, 'e_na': self.e_na, 'C': self.C},
+                    constants={'g_na': self.g_na, 'e_na': self.e_na, 'C': self.C},
                     laws=lambda s: [
                         DynamicLaw(
                             target=s.target.v,
@@ -273,7 +273,7 @@ class HodgkinHuxleySystem(BaseSystem):
                 Interaction(
                     'potassium_current',
                     roles={'target': 'neuron'},
-                    params={'g_k': self.g_k, 'e_k': self.e_k, 'C': self.C},
+                    constants={'g_k': self.g_k, 'e_k': self.e_k, 'C': self.C},
                     laws=lambda s: [
                         DynamicLaw(target=s.target.v, rate=-s.g_k * s.target.n**4 * (s.target.v - s.e_k) / s.C),
                     ],
@@ -281,7 +281,7 @@ class HodgkinHuxleySystem(BaseSystem):
                 Interaction(
                     'leak_current',
                     roles={'target': 'neuron'},
-                    params={'g_l': self.g_l, 'e_l': self.e_l, 'C': self.C},
+                    constants={'g_l': self.g_l, 'e_l': self.e_l, 'C': self.C},
                     laws=lambda s: [DynamicLaw(target=s.target.v, rate=-s.g_l * (s.target.v - s.e_l) / s.C)],
                 ),
                 *[

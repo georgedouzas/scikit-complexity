@@ -59,7 +59,7 @@ QUARTERLY = 'quarter'
 class PremisesView(AgentViewProtocol, Protocol):
     """View of a premises of the trafficking system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     bills: float
@@ -118,7 +118,7 @@ class PremisesElement(Element):
 class TravellerView(AgentViewProtocol, Protocol):
     """View of a woman of the trafficking system.
 
-    Its states and parameters are attributes.
+    Its states and constants are attributes.
     """
 
     trips: float
@@ -256,7 +256,7 @@ class DailyMovementsInteraction(Interaction):
                 The system.
         """
         women = cast(list[TravellerView], system.get_agents('women'))
-        free = [woman for woman in women if not system.get_parameter('victim', woman)]
+        free = [woman for woman in women if not system.get_constant('victim', woman)]
         if not free:
             return
         width, height = self._get_shape(system)
@@ -276,14 +276,14 @@ class DailyMovementsInteraction(Interaction):
         brothels = [
             DailyMovementsInteraction._get_cell(place.location)
             for place in system.get_agents('premises')
-            if system.get_parameter('brothel', place)
+            if system.get_constant('brothel', place)
         ]
         width = self._get_shape(system)[0]
         for brothel in brothels:
             victims = [
                 woman
                 for woman in women
-                if system.get_parameter('victim', woman)
+                if system.get_constant('victim', woman)
                 and DailyMovementsInteraction._get_cell(woman.location) == brothel
             ]
             moved = system.random_state.permutation(len(victims))[: int(system.random_state.integers(len(victims) + 1))]
@@ -413,7 +413,7 @@ class TraffickingSystem(BaseSystem):
             place.day = place.day + 1.0
         occupancy = system.get_occupancy('women')
         heat = [
-            float(1 / (1 + np.exp(system.get_parameter('efficiency', place) - occupancy.get(place.location_key, 0))))
+            float(1 / (1 + np.exp(system.get_constant('efficiency', place) - occupancy.get(place.location_key, 0))))
             for place in places
         ]
         for place, growth in zip(places, heat, strict=True):
@@ -429,7 +429,7 @@ class TraffickingSystem(BaseSystem):
             place.bills = 0.0
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         n_places = self.n_houses + self.n_brothels
         cells = rng.permutation(self.shape[0] * self.shape[1])[:n_places]
@@ -468,7 +468,7 @@ class TraffickingSystem(BaseSystem):
             Interaction(
                 'bills',
                 roles={'premises': 'premises', 'women': 'women'},
-                params={'efficiency': efficiency},
+                constants={'efficiency': efficiency},
                 per_member={'efficiency': 'premises'},
                 laws=lambda s: [
                     DynamicLaw(target=s, update=self._add_bills, label=BILLING),

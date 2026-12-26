@@ -153,11 +153,11 @@ class FairFoodMarketInteraction(PolicyRuleInteraction[SystemView]):
         rng = system.random_state
         shops = sorted(cast(list[ProgramMemberView], system.get_agents('shops')), key=lambda shop: shop.id)
         farms = sorted(cast(list[ProgramMemberView], system.get_agents('farms')), key=lambda farm: farm.id)
-        need = np.array([system.get_parameter('need', shop) for shop in shops])
+        need = np.array([system.get_constant('need', shop) for shop in shops])
         shop_level = np.array([shop.level for shop in shops])
-        acres = np.array([system.get_parameter('acres', farm) for farm in farms])
+        acres = np.array([system.get_constant('acres', farm) for farm in farms])
         farm_level = np.array([farm.level for farm in farms])
-        joining = (shop_level == OUTSIDE) & (rng.random(len(shops)) < system.get_parameter('pressure'))
+        joining = (shop_level == OUTSIDE) & (rng.random(len(shops)) < system.get_constant('pressure'))
         shop_level = np.where(joining, float(COMMITTED), shop_level)
         for shop in rng.permutation(len(shops)):
             member_acres = acres[farm_level == 1].sum()
@@ -306,7 +306,7 @@ class FairFoodProgramSystem(BaseSystem):
         return weights, weights / weights.sum() * acres
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         _, needs = self._get_sizes(self.n_shops, self.acres, rng)
         _, grown = self._get_sizes(self.n_farms, self.acres, rng)

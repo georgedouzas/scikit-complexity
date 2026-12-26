@@ -67,7 +67,7 @@ class ConfidenceCouplingInteraction(Interaction):
     """Hegselmann-Krause coupling of the opinions of agents.
 
     Every step every agent takes at once the mean opinion of its neighbours, itself included, whose opinions differ from
-    its own by less than the parameter `confidence`. It is the map form of coupling with the normalized mean over the
+    its own by less than the constant `confidence`. It is the map form of coupling with the normalized mean over the
     neighbours of the network weighted by the indicator of the confidence.
 
     Args:
@@ -214,7 +214,7 @@ class HegselmannKrauseSystem(BaseSystem):
         self.graph = graph
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         space = NetworkSpace(self.graph if self.graph is not None else nx.complete_graph(self.n_agents)).prepare()
         opinions = check_random_state(self.random_state).random(space.size_)
         people = ConfidentElement('people', opinion=opinions, space=space)
@@ -284,7 +284,7 @@ values = system.prepare().simulate(horizon=1).get_values('people.opinion')[-1]
 close = np.abs(opinions[None, :] - opinions[:, None]) < 0.2
 np.testing.assert_allclose(values, (close * opinions).sum(1) / close.sum(1), atol=1e-12)
 
-# The system builds its components with its default parameters.
+# The system builds its components with its default constants.
 assert HegselmannKrauseSystem().prepare().system_.elements
 
 # The coupling holds the confidence, and a tiny confidence freezes the opinions.

@@ -22,7 +22,7 @@ class FlowInteraction(Interaction):
     `DynamicLaw(target={leaves: -1, enters: +1}, rate=f, label=name)`, so the total of the stocks is kept and the
     trajectory records `f` as `<element>.<name>`. A flow from outside the system enters a stock and leaves none, and a
     flow out of the system leaves a stock and enters none. An amount is a function of the namespace whose `target`
-    holds the values of the element, whose `t` holds the time, and which holds every entry of `params` by name.
+    holds the values of the element, whose `t` holds the time, and which holds every entry of `constants` by name.
 
     Unlike `EquationInteraction`, which gives every state its rate, it changes two stocks by one amount, so what leaves
     one enters the other. Choose it when amounts move between stocks, as in system dynamics.
@@ -42,12 +42,12 @@ class FlowInteraction(Interaction):
             for a flow out of the system, and its amount per unit of time as a function of the namespace or a number,
             by the name of the flow, such as `{'births': (None, 'n', lambda s: s.b * s.target.n)}`, or `None`.
 
-        params:
-            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+        constants:
+            The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
             lists them as `<label>__<name>`.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
             `s.<name>`.
     """
@@ -58,10 +58,10 @@ class FlowInteraction(Interaction):
         *,
         target: Role,
         flows: FlowTable | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
         self.flows = flows
 

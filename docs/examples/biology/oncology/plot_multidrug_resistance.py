@@ -60,7 +60,7 @@ class MultidrugResistanceElement(Element):
     follow `dU_i/dt = u_i - k_i U_i` and their toxicities `dTX_i/dt = U_i - eta_i TX_i`.
 
     The element holds the states and has no laws of its own. The interactions of `MultidrugResistanceSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -152,7 +152,7 @@ class MultidrugResistanceSystem(BaseSystem):
 
     Each drug kills the populations sensitive to it once its concentration exceeds a threshold, so the drugs clear the
     sensitive cells while the cells resistant to all three keep growing. Time is in days, the cells are counted, and the
-    drugs are in dosage units D. The parameters are those of Table 3.4 of Padmanabhan et al. The book prints the
+    drugs are in dosage units D. The constants are those of Table 3.4 of Padmanabhan et al. The book prints the
     triple-resistant population without its own growth, `dR123/dt = r (m1 R23 + m2 R13 + m3 R12)`, against its
     assumption that all populations grow at the same rate, so the system adds the growth `r R123`. The book prints no
     infusion schedule, so the drugs are constant infusions whose concentrations settle within the book's range of 0 to
@@ -360,7 +360,7 @@ class MultidrugResistanceSystem(BaseSystem):
             return Interaction(
                 f'mutation_{drug}',
                 roles={'target': 'tumour'},
-                params={'m': mutation_rate[drug]},
+                constants={'m': mutation_rate[drug]},
                 laws=get_laws,
             )
 
@@ -379,7 +379,7 @@ class MultidrugResistanceSystem(BaseSystem):
                 ]
 
             params = {'a': kill_rate[drug], 'Uth': self.Uth} if drug == DRUGS[0] else {'a': kill_rate[drug]}
-            return Interaction(f'kill_{drug}', roles={'target': 'tumour'}, params=params, laws=get_laws)
+            return Interaction(f'kill_{drug}', roles={'target': 'tumour'}, constants=params, laws=get_laws)
 
         def pharmacokinetics(drug: int) -> list[BaseInteraction]:
             """Return the infusion and clearance of a drug, and its toxicity.
@@ -412,7 +412,7 @@ class MultidrugResistanceSystem(BaseSystem):
                 ),
             ]
 
-        growth = Interaction('growth', roles={'target': 'tumour'}, params={'r': self.r}, laws=get_growths)
+        growth = Interaction('growth', roles={'target': 'tumour'}, constants={'r': self.r}, laws=get_growths)
         mutations = [mutation(drug) for drug in DRUGS]
         kills = [kill(drug) for drug in DRUGS]
         drugs = [interaction for drug in DRUGS for interaction in pharmacokinetics(drug)]

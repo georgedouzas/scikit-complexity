@@ -5,16 +5,16 @@ load them back later, on another machine or with another version of the library,
 
 ## ADDED Requirements
 
-### Requirement: Systems are saved as descriptions of their parameters
+### Requirement: Systems are saved as descriptions of their constants
 `save_system(system, path)` SHALL write a JSON file that holds a format name, a format version, the version of the
-library, and the description of the system: the import path of its class and its parameters as `get_params(deep=False)`
+library, and the description of the system: the import path of its class and its constants as `get_params(deep=False)`
 returns them, with every nested estimator described in the same way.
 
 #### Scenario: System of a module
 - **WHEN** a user copies `LotkaVolterraSystem` from its gallery script to a module `ecology`, saves
   `LotkaVolterraSystem(prey=10.0, random_state=0, solver='scipy_ode', solver_params={'method': 'LSODA'})` and loads the
   file
-- **THEN** the loaded system is a `LotkaVolterraSystem`, it is not prepared, and its parameters equal those of the saved
+- **THEN** the loaded system is a `LotkaVolterraSystem`, it is not prepared, and its constants equal those of the saved
   system
 
 #### Scenario: Readable file
@@ -23,22 +23,22 @@ returns them, with every nested estimator described in the same way.
   `ecology:LotkaVolterraSystem`
 
 ### Requirement: Loaded systems are unprepared copies of the saved ones
-`load_system(path)` SHALL return an unprepared system of the saved class whose parameters, and those of every nested
+`load_system(path)` SHALL return an unprepared system of the saved class whose constants, and those of every nested
 estimator, equal the saved ones. Saving a prepared system SHALL write its settings and nothing it derived.
 
 #### Scenario: Prepared system
 - **WHEN** a user prepares `LotkaVolterraSystem(random_state=0)`, saves it, and loads the file
-- **THEN** the loaded system is not prepared, and its parameters equal those of the saved system
+- **THEN** the loaded system is not prepared, and its constants equal those of the saved system
 
 #### Scenario: Nested system of components
 - **WHEN** a user saves a `System` that holds a `LotkaVolterraSystem` and a `System` of an `Element` and an
   `Interaction` whose laws are a module-level function, and loads the file
-- **THEN** the loaded system holds the same nested systems, element, and interaction, each with the parameters of the
+- **THEN** the loaded system holds the same nested systems, element, and interaction, each with the constants of the
   saved one
 
 #### Scenario: Every system of the gallery
 - **WHEN** a gallery script calls `check_system` of `shared.checks` on its system
-- **THEN** the system is saved and loaded, and its loaded parameters equal the saved ones
+- **THEN** the system is saved and loaded, and its loaded constants equal the saved ones
 
 #### Scenario: Class of a script
 - **WHEN** a user saves a system whose class a script or a notebook defines, and loads the file in a process that does
@@ -48,7 +48,7 @@ estimator, equal the saved ones. Saving a prepared system SHALL write its settin
 ### Requirement: A description holds data and named code only
 A description SHALL hold `None`, booleans, numbers, complex numbers, strings, lists, tuples, dicts, NumPy arrays and
 scalars, estimators, frozen dataclasses, enums, module-level functions and classes, and `functools.partial` objects of
-them. Saving SHALL raise `SerializationError` for any other value, naming the path of the parameter in the system and
+them. Saving SHALL raise `SerializationError` for any other value, naming the path of the constant in the system and
 the type of the value, and telling the user what to pass instead, before it writes anything.
 
 #### Scenario: Lambda law
@@ -65,17 +65,17 @@ the type of the value, and telling the user what to pass instead, before it writ
   functions, and loads the file
 - **THEN** the loaded observables equal the saved ones
 
-### Requirement: Loading rejects unknown formats, paths, and parameters
+### Requirement: Loading rejects unknown formats, paths, and constants
 `load_system` SHALL raise `SerializationError` before it builds the system for a file of another format, a format
-version above the one it reads, a path that does not import, a path to an object of the wrong kind, and a parameter
-name that the class does not take, with a message that names the version, the path, or the class and the parameter.
+version above the one it reads, a path that does not import, a path to an object of the wrong kind, and a constant
+name that the class does not take, with a message that names the version, the path, or the class and the constant.
 
 #### Scenario: Unknown class
 - **WHEN** a user loads a file whose system class is `ecology:MissingSystem`
 - **THEN** `SerializationError` names `ecology:MissingSystem`
 
-#### Scenario: Unknown parameter
-- **WHEN** a user loads a file of `LotkaVolterraSystem` whose parameters hold `rate`
+#### Scenario: Unknown constant
+- **WHEN** a user loads a file of `LotkaVolterraSystem` whose constants hold `rate`
 - **THEN** `SerializationError` names `LotkaVolterraSystem` and `rate`
 
 #### Scenario: Newer format
@@ -89,16 +89,16 @@ name that the class does not take, with a message that names the version, the pa
 ### Requirement: Loaded settings are checked as prepare checks them
 `load_system` SHALL check the settings of the loaded system as `prepare` checks them first, and SHALL raise the
 `ValidationError` of `prepare` for a setting the system cannot take. It SHALL load a file of another library version
-whose classes and parameters still exist.
+whose classes and constants still exist.
 
 #### Scenario: Invalid setting
 - **WHEN** a user loads a file of `LotkaVolterraSystem` whose `solver` is `'unknown'`
 - **THEN** the `ValidationError` that `prepare` raises for that solver is raised
 
 #### Scenario: File of an older library version
-- **WHEN** a user loads a file whose library version differs from the installed one and whose class and parameters
+- **WHEN** a user loads a file whose library version differs from the installed one and whose class and constants
   still exist
-- **THEN** the system loads with the saved parameters
+- **THEN** the system loads with the saved constants
 
 ### Requirement: A loaded system reruns the saved run
 A system loaded from a file SHALL, once prepared and simulated with the same horizon, return the trajectory of the saved
@@ -168,7 +168,7 @@ returns to a NetCDF file along the dimension `run`, with the description of the 
 
 #### Scenario: Rerun of an experiment
 - **WHEN** a user saves the result of a sweep with its system and loads the system from the file
-- **THEN** the loaded system has the parameters of the saved one
+- **THEN** the loaded system has the constants of the saved one
 
 ### Requirement: Entries that cannot be stored raise
 `save_experiment` SHALL raise `SerializationError` naming the entry for an entry whose values differ in shape or hold

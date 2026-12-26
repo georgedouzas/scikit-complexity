@@ -262,7 +262,7 @@ def basin_stability(
             The system is a name, or the runs are on processes and the classifier cannot be pickled.
 
     See Also:
-        orbit_diagram: Shows the values a run visits over a range of a parameter.
+        orbit_diagram: Shows the values a run visits over a range of a constant.
         ensemble: Runs a system many times with independent random streams.
 
     Examples:

@@ -237,8 +237,8 @@ class TherapySwitchInteraction(Interaction):
         direction:
             The direction of the crossing, 1 for a rising and -1 for a falling signal.
 
-        params:
-            The parameters the signal reads as `s.<name>`, by name, or `None` for none.
+        constants:
+            The constants the signal reads as `s.<name>`, by name, or `None` for none.
 
     Raises:
         ValidationError:
@@ -255,9 +255,9 @@ class TherapySwitchInteraction(Interaction):
         value: float = 1.0,
         state: str = 'u',
         direction: int = 1,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.signal = signal
         self.threshold = threshold
@@ -316,7 +316,7 @@ def get_therapy_switches(
             threshold=threshold,
             value=value,
             direction=direction,
-            params=dict(weights),
+            constants=dict(weights),
         )
         for label, threshold, value, direction in (('on', h1, 1.0, 1), ('off', h0, 0.0, -1))
     ]

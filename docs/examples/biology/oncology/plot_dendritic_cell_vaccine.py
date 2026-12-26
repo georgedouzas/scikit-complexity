@@ -44,7 +44,7 @@ class VaccinatedTumourElement(Element):
     `dose` for `width` time units every `period` from `start`, `doses` times.
 
     The element holds the states and has no laws of its own. The interactions of `DendriticCellVaccineSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -296,7 +296,7 @@ class DendriticCellVaccineSystem(BaseSystem):
             Interaction(
                 'helper_proliferation',
                 roles={'target': 'site'},
-                params={'rho1': self.rho1, 'r1': self.r1, 'b1': self.b1},
+                constants={'rho1': self.rho1, 'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.EH,
@@ -314,7 +314,7 @@ class DendriticCellVaccineSystem(BaseSystem):
             Interaction(
                 'cytotoxic_proliferation',
                 roles={'target': 'site'},
-                params={'rho2': self.rho2, 'r2': self.r2, 'b2': self.b2},
+                constants={'rho2': self.rho2, 'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.E,
@@ -336,7 +336,7 @@ class DendriticCellVaccineSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                params={'r3': self.r3, 'b3': self.b3},
+                constants={'r3': self.r3, 'b3': self.b3},
                 laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r3 * s.target.A * (1 - s.b3 * s.target.A))],
             ),
             ReactionInteraction(
@@ -344,7 +344,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 target='site',
                 reactants={'A': 1},
                 modifiers={'E': 1},
-                params={'c1': self.c1},
+                constants={'c1': self.c1},
                 propensity=lambda s: s.c1 * s.target.A * s.target.E,
             ),
             DosingInteraction(
@@ -362,13 +362,13 @@ class DendriticCellVaccineSystem(BaseSystem):
                 target='site',
                 reactants={'ED': 1},
                 modifiers={'E': 1},
-                params={'c2': self.c2},
+                constants={'c2': self.c2},
                 propensity=lambda s: s.c2 * s.target.E * s.target.ED,
             ),
             Interaction(
                 'il2_production',
                 roles={'target': 'site'},
-                params={'r4': self.r4},
+                constants={'r4': self.r4},
                 laws=lambda s: [DynamicLaw(target=s.target.C, rate=s.r4 * s.target.EH * s.target.ED)],
             ),
             ReactionInteraction(
@@ -376,7 +376,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 target='site',
                 reactants={'C': 1},
                 modifiers={'E': 1},
-                params={'c3': self.c3},
+                constants={'c3': self.c3},
                 propensity=lambda s: s.c3 * s.target.E * s.target.C,
             ),
             ReactionInteraction(

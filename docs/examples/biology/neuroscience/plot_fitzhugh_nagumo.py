@@ -339,7 +339,7 @@ class FitzhughNagumoSystem(BaseSystem):
             'v_diffusion',
             target='medium',
             equations={'v': self._get_diffusion},
-            params={'D': self.D},
+            constants={'D': self.D},
         )
         return System(
             self.label,
@@ -465,7 +465,7 @@ assert potential[-1].max() > 1
 assert np.sum((probe[1:] > 0) & (probe[:-1] <= 0)) >= 3
 
 small = FitzhughNagumoSystem(shape=(8, 8), D=1.0).prepare()
-assert 'v_diffusion.D' in small.parameters_
+assert 'v_diffusion.D' in small.constants_
 spread = small.simulate(horizon=np.arange(6.0)).get_lattice('medium.v')[-1]
 still = small.set_params(D=0.0).prepare().simulate(horizon=np.arange(6.0)).get_lattice('medium.v')[-1]
 assert not np.allclose(spread, still)

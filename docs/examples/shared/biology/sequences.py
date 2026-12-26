@@ -36,7 +36,7 @@ POSITIVE_VALUES = ConditionSet(RR, _is_positive)
 class SequenceSamplingInteraction(Interaction):
     """Monte Carlo sampling of whole rows of a state on a `LatticeSpace`, scored row by row.
 
-    The objective `objective(row, **parameters)` scores whole rows along the last axis. Every unit of time proposes
+    The objective `objective(row, **constants)` scores whole rows along the last axis. Every unit of time proposes
     its `proposals` moves per row, each accepted from the change of the score of the row, and a run records the score of
     every row as `<label>.score`. A named move changes one random site of the row, a function move receives the row,
     and the heat-bath rule draws the value of one random site among `values` by the weights `exp(-intensity * score)`.
@@ -55,7 +55,7 @@ class SequenceSamplingInteraction(Interaction):
             The name of the state the moves change.
 
         objective:
-            The score of a row, a function `objective(row, **parameters)` of the values of a row and the parameters of
+            The score of a row, a function `objective(row, **constants)` of the values of a row and the constants of
             the system that it names, which returns one number.
 
         proposals:
@@ -82,8 +82,8 @@ class SequenceSamplingInteraction(Interaction):
         cooling:
             The function of the time that multiplies one over the intensity, or `None` for a constant intensity.
 
-        params:
-            The model parameters by name, such as the number of values a visual of the target reads, or `None` for
+        constants:
+            The model constants by name, such as the number of values a visual of the target reads, or `None` for
             none.
 
     Raises:
@@ -106,9 +106,9 @@ class SequenceSamplingInteraction(Interaction):
         values: Sequence[float] = (),
         width: float = 1.0,
         cooling: Callable[[Expression | float], object] | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.state = state
         self.objective = objective
@@ -161,7 +161,7 @@ class SequenceSamplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target and the parameters.
+                The namespace of the target and the constants.
         """
         super()._prepare(context)
         target = getattr(self._get_member(context, 'target'), self.state)
@@ -174,8 +174,8 @@ class SequenceSamplingInteraction(Interaction):
             ),
         ]
 
-    def _get_row_keywords(self, index: int, parameters: Mapping[str, object]) -> dict[str, object]:
-        """Return the parameters that the objective names.
+    def _get_row_keywords(self, index: int, constants: Mapping[str, object]) -> dict[str, object]:
+        """Return the constants that the objective names.
 
         They are those of one value per site read at the row.
         """
@@ -185,15 +185,15 @@ class SequenceSamplingInteraction(Interaction):
             return {}
         return {
             name: value[index] if isinstance(value, np.ndarray) and value.ndim > 1 else value
-            for name, value in parameters.items()
+            for name, value in constants.items()
             if name in names
         }
 
-    def _score_rows(self, values: Array, **parameters: object) -> npt.NDArray[np.float64]:
+    def _score_rows(self, values: Array, **constants: object) -> npt.NDArray[np.float64]:
         """Return the score of every row of a state."""
         rows = values.reshape(-1, values.shape[-1])
         return np.array(
-            [float(self.objective(row, **self._get_row_keywords(index, parameters))) for index, row in enumerate(rows)],
+            [float(self.objective(row, **self._get_row_keywords(index, constants))) for index, row in enumerate(rows)],
         )
 
     def _draw_row_value(
@@ -246,17 +246,17 @@ class SequenceSamplingInteraction(Interaction):
         with np.errstate(over='ignore'):
             return bool(rng.random() < 1.0 / (1.0 + np.exp(exponent)))
 
-    def _accept_rows(self, values: Array, *, random: np.random.Generator, time: float, **parameters: object) -> Array:
+    def _accept_rows(self, values: Array, *, random: np.random.Generator, time: float, **constants: object) -> Array:
         """Return a state after the proposed moves of every row.
 
         Each move is accepted from the change of the row's score.
         """
-        intensity = float(SR(self._get_parameter_symbol('intensity', SimpleNamespace(**parameters))))
+        intensity = float(SR(self._get_constant_symbol('intensity', SimpleNamespace(**constants))))
         if self.cooling is not None:
             intensity /= float(SR(self.cooling(time)))
         rows = values.reshape(-1, values.shape[-1]).copy()
         for index in range(len(rows)):
-            keywords = self._get_row_keywords(index, parameters)
+            keywords = self._get_row_keywords(index, constants)
             if self.rule == 'heat-bath':
                 for _ in range(self.proposals):
                     rows[index] = self._draw_row_value(rows[index], keywords, intensity, random)

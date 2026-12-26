@@ -62,7 +62,7 @@ class ReservoirInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the sites, the time `t`, and the parameters.
+                The namespace of the sites, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = []
@@ -121,7 +121,7 @@ class ZeroRangeHopInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the two sites, the time `t`, and the parameters.
+                The namespace of the two sites, the time `t`, and the constants.
         """
         super()._prepare(context)
         first, second = context.link

@@ -25,7 +25,7 @@ class DosingInteraction(Interaction):
 
     Without a period the drug enters at the constant rate `dose`. With a period it enters at the rate `dose` for `width`
     time units every `period` from `start`, `n_pulses` times or without end. The dose is a function of the namespace,
-    which reads the values of the target and `params`, or a number.
+    which reads the values of the target and `constants`, or a number.
 
     Args:
         label:
@@ -52,8 +52,8 @@ class DosingInteraction(Interaction):
         n_pulses:
             The number of infusions, or `None` for a schedule that never ends.
 
-        params:
-            The model parameters by name that the dose reads as `s.<name>`, or `None`.
+        constants:
+            The model constants by name that the dose reads as `s.<name>`, or `None`.
 
     Raises:
         ValidationError:
@@ -71,9 +71,9 @@ class DosingInteraction(Interaction):
         width: float = 1.0,
         start: float = 0.0,
         n_pulses: int | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.state = state
         self.dose = dose

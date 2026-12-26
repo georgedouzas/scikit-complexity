@@ -42,7 +42,7 @@ def _rate(field, function=None, *, reduce='sum', backend=NumpyBackend, D=0.0, si
     element = Element('m', values={'u': field, 'D': D}, n_members=size, space=space)
     rule = Interaction('c', roles={'target': 'm'}, laws=laws)
     problem = System(elements=[element], interactions=[rule], backend=backend()).prepare()._problem
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     return np.ravel(problem.states.read(drift, 'm.u'))
 
 
@@ -141,7 +141,7 @@ def test_linear_objective_with_its_constraints_is_solved_as_a_linear_program():
     trajectory = system.simulate(horizon=0.0)
     assert [float(trajectory.get_values(name)[0]) for name in ('plant.v', 'plant.w')] == [3.0, 2.0]
     assert float(trajectory.get_values('plant.objective_0')[0]) == -8.0
-    assert system.parameters_ == ('plant.cap',)
+    assert system.constants_ == ('plant.cap',)
 
 
 def test_linear_program_records_the_duals_of_its_constraints():

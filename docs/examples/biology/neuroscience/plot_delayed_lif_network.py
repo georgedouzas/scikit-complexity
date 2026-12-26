@@ -49,8 +49,8 @@ class SpikingNeuronElement(Element):
 
     The potential follows `tau v' = -v + mu` plus synaptic input, and the trace decays as `s' = -s / tau_s`. A spike
     reset sets the potential back and raises the trace by `1 / tau_s`, so every spike carries a unit area of trace.
-    Units are mV and ms. The element holds the states and parameters and has no laws of its own: the leak and trace
-    interactions of `DelayedLIFNetworkSystem` read its parameters.
+    Units are mV and ms. The element holds the states and constants and has no laws of its own: the leak and trace
+    interactions of `DelayedLIFNetworkSystem` read its constants.
 
     Args:
         label:
@@ -266,7 +266,7 @@ class DelayedLIFNetworkSystem(BaseSystem):
             Interaction(
                 f'trace_decay_{index}',
                 roles={'target': neuron.label},
-                params={'tau_s': TRACE_TIME},
+                constants={'tau_s': TRACE_TIME},
                 laws=lambda s: [DynamicLaw(target=s.target.s, rate=-s.target.s / s.tau_s)],
             )
             for index, neuron in enumerate(neurons)

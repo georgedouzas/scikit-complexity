@@ -30,7 +30,7 @@ from skcomplex.types import Observable
 
 
 def _get_daisyworld_temperature(s: SimpleNamespace) -> Expression:
-    """Return the effective temperature of Daisyworld, from the areas and the parameters of the equations."""
+    """Return the effective temperature of Daisyworld, from the areas and the constants of the equations."""
     return _daisyworld_emission(s.planet, s.equations) ** (1 / 4)
 
 
@@ -151,14 +151,14 @@ class DaisyworldSystem(DynamicalSystem):
         }
 
     def _get_allowed(self) -> dict[str, object]:
-        """Return the allowed values of the states and parameters that have them, by name."""
+        """Return the allowed values of the states and constants that have them, by name."""
         return {
             'white': RealSet.closed_open(0, oo),
             'black': RealSet.closed_open(0, oo),
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'L': self.L,
             'S': 917.0,
@@ -186,7 +186,7 @@ class DaisyworldSystem(DynamicalSystem):
 
     @staticmethod
     def _get_bare(planet: SimpleNamespace, params: SimpleNamespace) -> Expression:
-        """Return the area fraction of bare fertile ground, from the areas of the planet and the parameters."""
+        """Return the area fraction of bare fertile ground, from the areas of the planet and the constants."""
         return params.p - planet.white - planet.black
 
     @staticmethod

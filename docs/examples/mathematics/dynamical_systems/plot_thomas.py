@@ -215,7 +215,7 @@ dampings = np.linspace(0.12, 0.32, 11)
 largest = [
     lyapunov(
         ThomasSystem(),
-        kind_params={'until': 1000, 'parameters': {'flow.a': a}},
+        kind_params={'until': 1000, 'constants': {'flow.a': a}},
     ).exponents[0]
     for a in dampings
 ]
@@ -241,7 +241,7 @@ plt.show()
 
 check_system(ThomasSystem())
 
-# Check that the Thomas flow has a positive and a zero exponent at Dilão's parameters.
+# Check that the Thomas flow has a positive and a zero exponent at Dilão's constants.
 exponents = lyapunov(ThomasSystem(), kind_params={'until': 1000}).exponents
 assert exponents[0] > 0.01
 assert abs(exponents[1]) < 0.01

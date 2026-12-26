@@ -4,7 +4,7 @@
 
 ### Requirement: Identification fits a given system to data
 `identify(data, system=..., method='gradient', method_params={'trained': ...})` SHALL clone the system and fit the
-parameters that `trained` names as `get_params` names them, learned weights included, to observed runs given as the
+constants that `trained` names as `get_params` names them, learned weights included, to observed runs given as the
 data of systems, and SHALL return a frozen `IdentificationResult` whose `system` is the clone with the fitted values
 set through `set_params`, with the estimates, the losses of every epoch, the errors, and the training trajectory.
 
@@ -26,10 +26,10 @@ set through `set_params`, with the estimates, the losses of every epoch, the err
 - **WHEN** the `system` of the result is prepared with the NumPy backend and simulated
 - **THEN** its run equals the run of the training system's inner system with the fitted parameters within 1e-10
 
-### Requirement: Identification checks its parameters and system
+### Requirement: Identification checks its constants and system
 `identify` SHALL raise `ValidationError` before any fit when `'gradient'` or `'derivatives'` has no `system`, when a
-surrogate method has one, when a trained name is not a parameter of the system, or when the method is `'gradient'` and
-the system holds random laws other than noise laws, naming the keyword, the parameter, or the law kind.
+surrogate method has one, when a trained name is not a constant of the system, or when the method is `'gradient'` and
+the system holds random laws other than noise laws, naming the keyword, the constant, or the law kind.
 
 #### Scenario: Missing system
 - **WHEN** `identify(data, method='gradient', method_params={'trained': ['growth__r']})` is called without `system`
@@ -39,9 +39,9 @@ the system holds random laws other than noise laws, naming the keyword, the para
 - **WHEN** `identify(data, system=system, method='sindy')` is called
 - **THEN** it raises `ValidationError` that names `identify`, `system`, and says the surrogate methods build their own
 
-#### Scenario: Unknown parameter
-- **WHEN** `method_params['trained']` names `predation__wieghts` and the system has no such parameter
-- **THEN** it raises `ValidationError` that names `predation__wieghts` and lists the parameters of the system
+#### Scenario: Unknown constant
+- **WHEN** `method_params['trained']` names `predation__wieghts` and the system has no such constant
+- **THEN** it raises `ValidationError` that names `predation__wieghts` and lists the constants of the system
 
 #### Scenario: Jump laws
 - **WHEN** the system holds jump laws and the method is `'gradient'`

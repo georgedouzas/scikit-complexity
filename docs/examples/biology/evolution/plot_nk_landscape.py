@@ -54,7 +54,7 @@ class ClimberElement(Element):
     It flips one random bit of its genome when that raises its fitness, by `ClimbingInteraction`.
 
     The fitness of a genome of `n` bits is the mean of the contributions of its bits, each a random function of the bit
-    and the next `k` bits, fixed by `seed`, the parameters of the climbing.
+    and the next `k` bits, fixed by `seed`, the constants of the climbing.
 
     Args:
         label:
@@ -175,7 +175,7 @@ class ClimbingInteraction(Interaction):
             system:
                 The system.
         """
-        n, k, seed = (int(system.get_parameter(name)) for name in ('n', 'k', 'seed'))
+        n, k, seed = (int(system.get_constant(name)) for name in ('n', 'k', 'seed'))
         mutant = int(agent.genome) ^ (1 << int(system.random_state.integers(n)))
         fitness = ClimbingInteraction._get_nk_fitness(mutant, n, k, seed)
         if fitness > agent.fitness:

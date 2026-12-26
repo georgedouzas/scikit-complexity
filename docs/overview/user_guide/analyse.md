@@ -106,7 +106,7 @@ symbolic(system).equations
 The result holds one equation per [state](glossary.md#state), as Sage relations. The prey change at
 `r_predation*x_prey - a_predation*x_predators*x_prey`, and the predators at
 `b_predation*x_predators*x_prey - d_predation*x_predators`. These are the equations of Lotka and Volterra, with each
-parameter named after the component that holds it.
+constant named after the component that holds it.
 
 The kind `'solve'` solves the equations exactly where a closed form exists. The Lotka and Volterra equations have none,
 so a harmonic oscillator shows it, a particle on a spring whose acceleration is `-4 x`.
@@ -165,7 +165,7 @@ The model has two fixed points.
 The imaginary part 0.663 is an angular frequency. Small cycles around the centre last `2 pi / 0.663`, about 9.5 years.
 The result also holds the Jacobian, the nullclines, where one rate is zero, and the divergence of the vector field.
 The fixed points come sorted by their values, so the order is the same in every run. Only real fixed points are
-returned: a root of the equations whose value has an imaginary part at the parameter values is dropped, while a real
+returned: a root of the equations whose value has an imaginary part at the constant values is dropped, while a real
 root that Sage writes with complex numbers, such as the three real roots of a cubic by Cardano's formula, is kept.
 Points given through `points` are analysed as given.
 
@@ -178,7 +178,7 @@ from skcomplex.analysis import stability
 bifurcation = Interaction(
     'bifurcation',
     roles={'target': 'state'},
-    params={'a': 1.0, 'b': 1.0},
+    constants={'a': 1.0, 'b': 1.0},
     laws=lambda s: [DynamicLaw(target=s.target.m, rate=s.a * s.target.m - s.b * s.target.m**3)],
 )
 pitchfork = System(elements=[Element('state', values={'m': 0.1})], interactions=[bifurcation])
@@ -204,7 +204,7 @@ from skcomplex.analysis import stability
 locking = Interaction(
     'locking',
     roles={'target': 'difference'},
-    params={'detuning': 0.5, 'epsilon': 1.0},
+    constants={'detuning': 0.5, 'epsilon': 1.0},
     laws=lambda s: [DynamicLaw(target=s.target.phi, rate=s.detuning + s.epsilon * sin(s.target.phi))],
 )
 locked = stability(System(elements=[Element('difference', values={'phi': 0.0})], interactions=[locking]))
@@ -237,7 +237,7 @@ def get_folds(s):
 tipping = Interaction(
     'tipping',
     roles={'target': 'elements'},
-    params={'c': [1.2, 0.0, 0.0, 0.0], 'd': 0.17},
+    constants={'c': [1.2, 0.0, 0.0, 0.0], 'd': 0.17},
     per_member={'c': 'target'},
     laws=get_folds,
 )
@@ -287,7 +287,7 @@ exponents = lyapunov(lorenz, kind_params={'until': 200}).exponents.round(2).toli
 growth = Interaction(
     'logistic',
     roles={'target': 'map'},
-    params={'r': 3.7},
+    constants={'r': 3.7},
     laws=lambda s: [DynamicLaw(target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))],
 )
 logistic_map = System(elements=[Element('map', values={'x': 0.3})], interactions=[growth])
@@ -298,7 +298,7 @@ exponents, periods.tolist()
 The Lorenz system has the exponents 0.91, -0.01, and -14.57. The positive one makes it chaotic, and the second is zero
 up to the error of a finite run. The logistic map
 `x -> r x (1 - x)` settles on a cycle of period 1, 2, and 4 at `r` of 2.9, 3.2, and 3.5, the start of its cascade of
-period doublings. The experiments `orbit_diagram` and `basin_stability` run a system over parameters or initial
+period doublings. The experiments `orbit_diagram` and `basin_stability` run a system over constants or initial
 conditions, as the tutorial [Run experiments](run_experiments.md) shows.
 
 ### Rotation numbers
@@ -319,7 +319,7 @@ def turn(s):
     return [DynamicLaw(target=theta, update=mod(theta + s.Omega - s.K / (2 * pi) * sin(2 * pi * theta), 1))]
 
 
-rotation = Interaction('rotation', roles={'target': 'map'}, params={'Omega': 0.25, 'K': 0.9}, laws=turn)
+rotation = Interaction('rotation', roles={'target': 'map'}, constants={'Omega': 0.25, 'K': 0.9}, laws=turn)
 circle_map = System(elements=[Element('map', values={'theta': 0.1})], interactions=[rotation])
 windings = []
 for Omega in (0.1, 0.3, 0.5):
@@ -408,7 +408,7 @@ def get_spring(s):
 constants = {'delta': 0.3, 'alpha': -1.0, 'beta': 1.0, 'gamma': 0.5, 'omega': 1.2}
 duffing = System(
     elements=[Element('duffing', values={'x': 1.0, "x'": 0.0})],
-    interactions=[Interaction('spring', roles={'target': 'duffing'}, params=constants, laws=get_spring)],
+    interactions=[Interaction('spring', roles={'target': 'duffing'}, constants=constants, laws=get_spring)],
 )
 points = section(duffing, kind='stroboscopic', kind_params={'period': 2 * math.pi / 1.2, 'n_points': 200})
 len(np.unique(np.round(points.states, 4), axis=0))
@@ -587,7 +587,7 @@ The three methods differ in what they fit and add:
   variables to [observables](glossary.md#observable) first, which is extended DMD. With the setting `inputs`, the names
   of the variables that are control inputs, it fits dynamic mode decomposition with control,
   `g(t + dt) = A g(t) + B u(t)`, with the `DMDc` of PyDMD. It then adds `operator` and `input_matrix`, and its system
-  takes every input as a parameter whose allowed values are its range in the samples, which drive data of
+  takes every input as a constant whose allowed values are its range in the samples, which drive data of
   `simulate` set. The gallery script of
   [Koopman model predictive control](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/engineering/control/plot_koopman_model_predictive_control.py)
   uses these matrices to predict.
@@ -1266,7 +1266,7 @@ def get_reactions(s):
 
 brusselator = System(
     elements=[Element('cells', values={'u': 1.0, 'v': 1.9}, space=LatticeSpace((128,)))],
-    interactions=[Interaction('reactions', roles={'target': 'cells'}, params={'b': 1.9}, laws=get_reactions)],
+    interactions=[Interaction('reactions', roles={'target': 'cells'}, constants={'b': 1.9}, laws=get_reactions)],
 )
 relation = stability(brusselator, kind='dispersion')
 stripes = np.cos(2 * np.pi * np.arange(64) / 8)[:, None] * np.ones(64)
@@ -1294,7 +1294,7 @@ in a disordered phase.
   components of graphs.
 - `distribution(x, kind='moment-ratio')`, with `data_collapse` of the kinds `'crossings'` and `'scaling'`, locates
   transitions by finite-size scaling. The variance from `distribution(x, kind='moments', kind_params={'absolute': True})` of an order
-  parameter, scaled by the system size, is the susceptibility. Its peak over a temperature [sweep](glossary.md#sweep) of a spin system
+  constant, scaled by the system size, is the susceptibility. Its peak over a temperature [sweep](glossary.md#sweep) of a spin system
   locates the transition too.
 
 `stability(x, kind='dispersion')` predicts patterns from the laws of a field system before running it. It linearises

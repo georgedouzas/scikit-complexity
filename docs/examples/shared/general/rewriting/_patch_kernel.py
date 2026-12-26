@@ -16,7 +16,7 @@ from shared.general.rewriting._base_structure import BaseStructure
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._patch_structure import PatchStructure
 from shared.general.rewriting._substitution import Substitution
-from shared.general.rewriting._word_kernel import IDENTIFIER, _Parameters
+from shared.general.rewriting._word_kernel import IDENTIFIER, _Constants
 from shared.general.rewriting.types import Placement
 from skcomplex.engine.problems import BaseKernel, RunState
 
@@ -63,12 +63,12 @@ class PatchKernel(BaseKernel):
         path: str,
         patch: _patch.PatchElement,
         substitutions: Sequence[Substitution],
-        parameters: _Parameters,
+        constants: _Constants,
     ) -> None:
         self.path = path
         self.patch = patch
         self.substitutions = substitutions
-        self.parameters = parameters
+        self.constants = constants
 
     def _compile(self) -> None:
         """Compile the prototiles, the tiles, and the substitutions.
@@ -110,7 +110,7 @@ class PatchKernel(BaseKernel):
 
     def _get_values(self, values: npt.NDArray[np.float64]) -> dict[Expression, float]:
         """Return the parameter values by symbol."""
-        return dict(zip(self.parameters.symbols, values.tolist(), strict=True))
+        return dict(zip(self.constants.symbols, values.tolist(), strict=True))
 
     def _prepare(self, context: object) -> None:
         """Compile and check the structure, and start it at generation 0 as `values_`.

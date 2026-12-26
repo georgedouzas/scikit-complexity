@@ -211,7 +211,7 @@ class HarvestInteraction(Interaction):
         """
         rng = system.random_state
         areas = {
-            area: [farmer for farmer in farmers if system.get_parameter('area', farmer) == area] for area in (0.0, 1.0)
+            area: [farmer for farmer in farmers if system.get_constant('area', farmer) == area] for area in (0.0, 1.0)
         }
         asked: dict[int, list[FarmerView]] = {}
         desperate: dict[int, bool] = {}
@@ -228,7 +228,7 @@ class HarvestInteraction(Interaction):
                 if harvester.working or not left:
                     continue
                 farmer = left.pop(int(rng.integers(len(left))))
-                if farmer.employed >= system.get_parameter('workforce', farmer):
+                if farmer.employed >= system.get_constant('workforce', farmer):
                     continue
                 if farmer.wage >= 1 or desperate[harvester.id] or not left:
                     harvester.working, harvester.pay = 1.0, farmer.wage
@@ -250,7 +250,7 @@ class HarvestInteraction(Interaction):
         for harvester in harvesters:
             harvester.total_pay += harvester.pay
         for farmer in farmers:
-            filled = farmer.employed >= system.get_parameter('workforce', farmer)
+            filled = farmer.employed >= system.get_constant('workforce', farmer)
             step = -self.adjustment if filled else self.adjustment
             farmer.wage = float(np.clip(farmer.wage + step, 0.1, 2.0))
         chat = min(int(self.chat), len(farmers))
@@ -375,7 +375,7 @@ class AjanisChoiceSystem(BaseSystem):
         self.adjustment = adjustment
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         wage = 1.0 + rng.random(self.n_employers)
         workforce = rng.integers(50, 100, size=self.n_employers).astype(float)

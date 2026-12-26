@@ -40,7 +40,7 @@ class OncolyticVirusElement(Element):
     `dAU/dt = AU (1 - AU - AV) - alpha AU AV` and the infected cells `dAV/dt = r AV (1 - AU - AV) + alpha AU AV - d AV`.
 
     The element holds the states and has no laws of its own. The interactions of `OncolyticVirusSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -189,7 +189,7 @@ class OncolyticVirusSystem(BaseSystem):
             Interaction(
                 'infected_growth',
                 roles={'target': 'tumour'},
-                params={'r': self.r},
+                constants={'r': self.r},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.AV, rate=s.r * s.target.AV * (1 - s.target.AU - s.target.AV)),
                 ],
@@ -200,7 +200,7 @@ class OncolyticVirusSystem(BaseSystem):
                 reactants={'AU': 1},
                 products={'AV': 1},
                 modifiers={'AV': 1},
-                params={'alpha': self.alpha},
+                constants={'alpha': self.alpha},
                 propensity=lambda s: s.alpha * s.target.AU * s.target.AV,
             ),
             ReactionInteraction(

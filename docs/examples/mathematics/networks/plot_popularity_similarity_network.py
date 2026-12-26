@@ -253,7 +253,7 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
             'growth',
             roles={'created': 'nodes'},
             along='pairs',
-            params={'exponent': self.exponent, 'temperature': self.temperature},
+            constants={'exponent': self.exponent, 'temperature': self.temperature},
             laws=lambda s: [DynamicLaw(jumps={'arrive': self._get_arrival(s, seed_nodes + 1)})],
         )
         return BarabasiAlbertSystem._get_grown(nodes, growth, label=self.label)

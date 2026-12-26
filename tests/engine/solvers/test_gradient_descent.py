@@ -101,19 +101,19 @@ def _elman(
             Interaction(
                 'input',
                 roles={'target': 'hidden', 'source': 'inputs'},
-                params={'D': rng.normal(0.0, WEIGHT_SCALE, (n_hidden, 1))},
+                constants={'D': rng.normal(0.0, WEIGHT_SCALE, (n_hidden, 1))},
                 laws=_input_laws,
             ),
             Interaction(
                 'recurrence',
                 roles={'target': 'hidden'},
-                params={'A': rng.normal(0.0, WEIGHT_SCALE, (n_hidden, n_hidden))},
+                constants={'A': rng.normal(0.0, WEIGHT_SCALE, (n_hidden, n_hidden))},
                 laws=_recurrence_laws,
             ),
             Interaction(
                 'readout',
                 roles={'target': 'outputs', 'source': 'hidden'},
-                params={'W': rng.normal(0.0, WEIGHT_SCALE, (1, n_hidden))},
+                constants={'W': rng.normal(0.0, WEIGHT_SCALE, (1, n_hidden))},
                 laws=_readout_laws,
             ),
         ],
@@ -139,7 +139,7 @@ def _solver(**arguments):
 
 
 def _training(label, values, times=None):
-    """Return the training data of the parameters of a nested system, arrays over sequences and steps."""
+    """Return the training data of the constants of a nested system, arrays over sequences and steps."""
     coordinates = {} if times is None else {'step': np.asarray(times, dtype=float)}
     variables = {}
     for path, value in values.items():
@@ -326,13 +326,13 @@ def test_check_counts_that_are_not_positive_integers(name, value):
     ],
 )
 def test_check_system_trained_and_metrics(arguments, match):
-    """Test that no nested system, no trained parameter, or a metric labelled `loss` raise an error."""
+    """Test that no nested system, no trained constant, or a metric labelled `loss` raise an error."""
     with pytest.raises(ValidationError, match=match):
         _solver(**arguments).prepare()
 
 
 def test_check_training_data_of_the_wrong_shape():
-    """Test that training data without the shape of their parameter after sequences and steps raise an error."""
+    """Test that training data without the shape of their constant after sequences and steps raise an error."""
     system, data = _elman(n_bits=60)
     inputs = data['net.inputs.x'].isel(member=0, drop=True)
     with pytest.raises(ValidationError, match=r'inputs\.x the shape'):
@@ -360,7 +360,7 @@ def test_learning_solver_runs_on_jax():
 def test_epochs_as_frames():
     """Test that every frame is one epoch and frame 0 holds the initial weights of the inner system."""
     system, data = _elman(n_bits=60)
-    weights = system.systems[0].interactions[2].params['W']
+    weights = system.systems[0].interactions[2].constants['W']
     trajectory = _trajectory(system, data, 5)
     assert trajectory.times.tolist() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
     assert trajectory.get_values('net/readout.W').shape == (6, 1, 4)
@@ -417,18 +417,18 @@ def test_updates_per_epoch():
     system, data = _elman()
     problem = system.prepare(data).simulate(horizon=0).problem
     stepper = clone(system.solver).prepare(dataclasses.replace(problem, random_state=0, until=1))
-    stepper.apply(Step(0.0, problem.initial_state, problem.initial_parameters, 1.0))
+    stepper.apply(Step(0.0, problem.initial_state, problem.initial_constants, 1.0))
     assert int(stepper.optimizer_state_.inner_state[0].count) == 63
 
 
 def test_zero_learning_rate():
-    """Test that a learning rate of 0 keeps every trained parameter at its initial value."""
+    """Test that a learning rate of 0 keeps every trained constant at its initial value."""
     states = _trajectory(*_elman(n_bits=60, learning_rate=0.0), 5).states
     np.testing.assert_array_equal(states[-1], states[0])
 
 
 def test_learning_rate_schedule():
-    """Test that a schedule that halves the learning rate every 50 epochs halves the recorded parameter."""
+    """Test that a schedule that halves the learning rate every 50 epochs halves the recorded constant."""
     times = np.arange(151.0)
     rates = {'solver.learning_rate': (times, 0.05 * 0.5 ** (times // 50))}
     values = _trajectory(*_elman(n_bits=30), times, data=rates).get_values('solver.learning_rate')

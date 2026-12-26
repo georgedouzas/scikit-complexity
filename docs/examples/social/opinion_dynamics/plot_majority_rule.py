@@ -209,7 +209,7 @@ class MajorityRuleSystem(BaseSystem):
         return (check_random_state(random_state).random(tuple(shape)) < density).astype(float)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         values = self._get_random_cells(self.shape, self.density, self.random_state)
         return System(
             self.label,

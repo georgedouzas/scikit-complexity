@@ -35,12 +35,12 @@ __all__: list[str] = [
 ]
 
 
-type _Declaration = _State | _Parameter | _RoleBinding
+type _Declaration = _State | _Constant | _RoleBinding
 
 
 @dataclass(frozen=True)
-class _Parameter:
-    """A parameter of an element or an interaction."""
+class _Constant:
+    """A constant of an element or an interaction."""
 
     domain: object = RR
     vector: bool = False
@@ -104,7 +104,7 @@ class _RoleBinding:
 
 
 ROLE_ANNOTATIONS = {Role: Annotated[str, _RoleBinding()], WienerProcess: Annotated[tuple, _RoleBinding(noise=True)]}
-DECLARATION_CLASSES = {'state': _State, 'parameter': _Parameter, 'role': _RoleBinding}
+DECLARATION_CLASSES = {'state': _State, 'constant': _Constant, 'role': _RoleBinding}
 
 
 class BaseComponent[ContextT](_BaseEstimator[ContextT]):
@@ -115,7 +115,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     own names, so `get_params`, `set_params`, and `clone` work on it. Its method `prepare(context)` checks the arguments
     and sets the attributes that end in `_`, such as `laws_` of an interaction. An element is prepared against the space
     of its system and an interaction against the elements its roles bind. Which values are states and which are
-    parameters follows from the laws. `get_tags` returns what a component can do, read from its arguments alone, so the
+    constants follows from the laws. `get_tags` returns what a component can do, read from its arguments alone, so the
     tags are known before `prepare`. A component whose rules draw random numbers that its laws do not show sets the
     private class attribute `_draws`. It is the base of the populations and contacts of an epidemic and of the accounts
     and payments of an economy.
@@ -251,11 +251,11 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             for name, argument in inspect.signature(init, eval_str=True).parameters.items():
                 metadata = getattr(cls._get_annotated(argument.annotation), '__metadata__', ())
                 for item in metadata:
-                    if isinstance(item, _State | _Parameter | _RoleBinding):
+                    if isinstance(item, _State | _Constant | _RoleBinding):
                         declarations[name] = item
                     elif isinstance(item, PerMember):
                         item._check()
-                        declarations[name] = _Parameter(domain=cls._get_domain_in(metadata), shape=(item.role,))
+                        declarations[name] = _Constant(domain=cls._get_domain_in(metadata), shape=(item.role,))
                 hinted = None if metadata else cls._get_role_of(argument.annotation)
                 if hinted is not None:
                     declarations[name] = hinted
@@ -316,9 +316,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @staticmethod
     def _is_equal(old: object, new: object) -> bool:
-        """Return whether two values of a model parameter are equal by value.
+        """Return whether two values of a model constant are equal by value.
 
-        Estimators are equal when they have the same class and equal parameters, sequences and mappings when their
+        Estimators are equal when they have the same class and equal params, sequences and mappings when their
         items are equal, and arrays when they have the same shape and entries, NaN equal to NaN. A value that cannot be
         compared is taken as changed.
 
@@ -405,9 +405,9 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return replace(tags, system_tags=held)
 
     def _get_law_params(self) -> dict[str, object]:
-        """Return the arguments the laws may read as parameters, by name.
+        """Return the arguments the laws may read as constants, by name.
 
-        This is the one route through which the library reads the parameters of a component. They are the arguments of
+        This is the one route through which the library reads the constants of a component. They are the arguments of
         the constructor, in their order, then the arguments of the constructors of its bases that a subclass passes on
         through keywords, as `get_params` reads the constructor of the class alone.
         """
@@ -448,7 +448,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         return value
 
     def _get_compiled_params(self) -> dict[str, object]:
-        """Return the parameters the laws read that the compiler may declare, by name.
+        """Return the constants the laws read that the compiler may declare, by name.
 
         They are those of `_get_law_params` without the arguments of the bases that the constructor of the class does
         not take, such as the carrying capacity of a growth whose exponential subclass fixes the form and takes the rate
@@ -482,7 +482,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the variables the component declares from data, none by default.
 
-        Each name maps to its value and its declaration, a dict of its kind, `'state'`, `'parameter'`, or `'role'`, and
+        Each name maps to its value and its declaration, a dict of its kind, `'state'`, `'constant'`, or `'role'`, and
         the fields it sets, such as `(100.0, {'kind': 'state', 'order': 2})`.
         """
         return {}
@@ -517,7 +517,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def _get_fields_of(declaration: _Declaration) -> Declaration:
         """Return a declaration as a dict of its kind and fields.
 
-        A state and a parameter also give their domain tag.
+        A state and a constant also give their domain tag.
         """
         kind = next(
             name
@@ -540,15 +540,15 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def get_declarations(self) -> dict[str, Declaration]:
         """Return the declaration of every variable the component declares.
 
-        The variables are the arguments of the constructor annotated as states, parameters, or roles, then those the
+        The variables are the arguments of the constructor annotated as states, constants, or roles, then those the
         component declares from data: an element the values it takes as data, and an interaction its numeric arguments
-        as parameters and its `roles` as roles. Their values are those `get_params` gives.
+        as constants and its `roles` as roles. Their values are those `get_params` gives.
 
-        A declaration is a dict of its kind, `'state'`, `'parameter'`, or `'role'`, and its fields. A state gives its
+        A declaration is a dict of its kind, `'state'`, `'constant'`, or `'role'`, and its fields. A state gives its
         `domain`, `vector`, `order`, `lags`, `initial`, `period`, `quantity`, `history`, `reference`, `role`,
-        `tensor`, `algebraic`, `group`, and `n_dim`, a parameter its `domain`, `vector`, `per`, `adaptive`, `bounds`,
+        `tensor`, `algebraic`, `group`, and `n_dim`, a constant its `domain`, `vector`, `per`, `adaptive`, `bounds`,
         `shape`, `n_dim`, and `tensor`, and a role its `variadic`, `noise`, `optional`, `elements`, `states`, and
-        `domains`. A state and a parameter also give their `domain_tag`, such as `'real'`. It lists the target of a
+        `domains`. A state and a constant also give their `domain_tag`, such as `'real'`. It lists the target of a
         force, the prey of a predator, and the reactants of a reaction.
 
         Read more in the user guide, under Extend the library.
@@ -584,7 +584,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         """Raise an error for a label or a declaration that is invalid.
 
         A child starts its own `_check` with `super()._check()`, so these checks come first, and then checks its own
-        arguments, naming itself and the parameter.
+        arguments, naming itself and the constant.
 
         Raises:
             ValidationError:
@@ -607,8 +607,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
         Raises:
             ValidationError:
-                The label is invalid, a variable declared from data is no state, parameter, or role, or the declaration
-                of a state, a parameter, or a role is invalid.
+                The label is invalid, a variable declared from data is no state, constant, or role, or the declaration
+                of a state, a constant, or a role is invalid.
         """
         self._check_label()
         declared = {}
@@ -628,14 +628,14 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @staticmethod
     def _check_declared(declaration: _Declaration) -> None:
-        """Raise an error for an invalid declaration of a state, a parameter, or a role.
+        """Raise an error for an invalid declaration of a state, a constant, or a role.
 
         A role is invalid when it is both variadic and a noise role.
         """
         if isinstance(declaration, _State):
             BaseComponent._check_declared_state(declaration)
-        elif isinstance(declaration, _Parameter):
-            BaseComponent._check_declared_parameter(declaration)
+        elif isinstance(declaration, _Constant):
+            BaseComponent._check_declared_constant(declaration)
         elif declaration.variadic and declaration.noise:
             error_msg = 'A role takes either variadic=True or noise=True, not both.'
             raise ValidationError(error_msg)
@@ -715,29 +715,29 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _check_declared_parameter(declaration: _Parameter) -> None:
-        """Raise an error for an invalid parameter per role, bad bounds, or a bad shape.
+    def _check_declared_constant(declaration: _Constant) -> None:
+        """Raise an error for an invalid constant per role, bad bounds, or a bad shape.
 
-        A parameter per role must not be a vector or adaptive.
+        A constant per role must not be a vector or adaptive.
 
         Args:
             declaration:
-                The parameter to check.
+                The constant to check.
 
         Raises:
             ValidationError:
-                The parameter is per entry of a role and a vector or adaptive, has bounds without being adaptive or
+                The constant is per entry of a role and a vector or adaptive, has bounds without being adaptive or
                 with a lower bound above the upper one, or has a shape that is empty, not role names, or combined with
                 `vector` or `per`.
         """
         if declaration.per is not None and (declaration.vector or declaration.adaptive):
-            error_msg = f'A parameter per entry of the role {declaration.per!r} is neither a vector nor adaptive.'
+            error_msg = f'A constant per entry of the role {declaration.per!r} is neither a vector nor adaptive.'
             raise ValidationError(error_msg)
         if declaration.bounds is not None and not (
             declaration.adaptive and float(declaration.bounds[0]) <= float(declaration.bounds[1])
         ):
             error_msg = (
-                f'The bounds {declaration.bounds!r} need an adaptive parameter and a lower bound at most the upper one.'
+                f'The bounds {declaration.bounds!r} need an adaptive constant and a lower bound at most the upper one.'
             )
             raise ValidationError(error_msg)
         if declaration.shape is not None and (
@@ -747,8 +747,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             or declaration.per
         ):
             error_msg = (
-                f'The shape {declaration.shape!r} of a parameter is a nonempty tuple of role names, and a shaped '
-                'parameter is neither a vector nor per entry of a role.'
+                f'The shape {declaration.shape!r} of a constant is a nonempty tuple of role names, and a shaped '
+                'constant is neither a vector nor per entry of a role.'
             )
             raise ValidationError(error_msg)
 

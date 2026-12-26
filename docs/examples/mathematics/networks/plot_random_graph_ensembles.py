@@ -288,7 +288,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         self._check_ensemble()
         if self.ensemble == 'erdos_renyi':
             space = NetworkSpace(nx.empty_graph(self.n_nodes, create_using=nx.DiGraph if self.directed else nx.Graph))
@@ -298,7 +298,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
                 'linking',
                 among='nodes',
                 along='pairs',
-                params={'rate': rate},
+                constants={'rate': rate},
                 laws=lambda s: [DynamicLaw(jumps={'link': {'probability': s.rate, 'change': {edge(s.i, s.j): 1}}})],
             )
             return System(
@@ -627,7 +627,7 @@ with expect_error(ValidationError, r"'watts_strogatz'.*`directed`"):
 with expect_error(ValidationError, 'watts_strogatz'):
     RandomGraphEnsemblesSystem(ensemble='lattice').prepare()
 
-# Check that the probability of a new edge per step is a parameter of the linking, set by nested name.
+# Check that the probability of a new edge per step is a constant of the linking, set by nested name.
 built = RandomGraphEnsemblesSystem(n_nodes=20, mean_degree=4.0, steps=10, random_state=0).prepare().system_
 np.testing.assert_allclose(built.get_params()['linking__rate'], 0.2, rtol=1e-06, atol=1e-12)
 assert 'nodes__rate' not in built.get_params()

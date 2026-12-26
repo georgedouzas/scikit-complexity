@@ -5,7 +5,7 @@
 ### Requirement: Mixed effects
 `identify(method='gradient')` SHALL take the key `individual` of `method_params`, a dict from per-member values of a
 group element, named as `get_params` names them, to the standard deviation of their Gaussian prior, fit one value per
-member with the penalty of that prior beside the shared parameters named by `trained`, and record the effects of every
+member with the penalty of that prior beside the shared constants named by `trained`, and record the effects of every
 member in the field `effects` of its result.
 
 #### Scenario: Population clearance
@@ -16,8 +16,8 @@ member in the field `effects` of its result.
   correlate with the drawn ones with a coefficient of at least 0.8
 
 #### Scenario: Prior not positive
-- **WHEN** an individual parameter is given a standard deviation of 0
-- **THEN** it raises `ValidationError` that names `identify`, `individual`, and the parameter, and says the deviation is
+- **WHEN** an individual constant is given a standard deviation of 0
+- **THEN** it raises `ValidationError` that names `identify`, `individual`, and the constant, and says the deviation is
   positive
 
 #### Scenario: Later samples held out
@@ -34,11 +34,11 @@ only the effects of its members, the maximum a posteriori estimate from their sa
   dose
 - **THEN** the median relative error of the area under the concentration curve over the dosing interval is below 10%
 
-### Requirement: Parameters mapped from covariates
-A parameter of a law SHALL be given by a learned function of covariates, per-member values of a group set by data over
+### Requirement: Constants mapped from covariates
+A constant of a law SHALL be given by a learned function of covariates, per-member values of a group set by data over
 `member` without `time`, so
-one `identify` call learns the map from covariates to the parameter across members, and a new member with its
-covariates set through `set_params` gets its parameter from the map.
+one `identify` call learns the map from covariates to the constant across members, and a new member with its
+covariates set through `set_params` gets its constant from the map.
 
 #### Scenario: Bioavailability of new compounds
 - **WHEN** the learned form of `oral_iv_pk_hybrid` is identified on the oral and intravenous series of 200 compounds of

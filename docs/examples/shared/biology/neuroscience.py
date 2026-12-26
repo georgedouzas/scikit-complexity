@@ -15,8 +15,8 @@ class LeakyIntegrationInteraction(RelaxationInteraction):
     goal and time and an additive noise of amplitude `sigma`, the state follows the Ornstein-Uhlenbeck process `dx =
     (goal - x) / time dt + sigma dW`, whose stationary variance is `sigma**2 time / 2`. A goal or a time function takes
     the namespace of the interaction, which reads the target as `ns.target`, the time as `ns.t`, and the entries of
-    `params` by name, and a number stands for a constant. A goal that is a number applies to every component of a vector
-    state.
+    `constants` by name, and a number stands for a constant. A goal that is a number applies to every component of a
+    vector state.
 
     Args:
         label:
@@ -37,8 +37,8 @@ class LeakyIntegrationInteraction(RelaxationInteraction):
         noise:
             A function of the namespace that returns the amplitude of the noise, a number, or `None` for no noise.
 
-        params:
-            The model parameters by name that the functions read as `ns.<name>`, or `None`.
+        constants:
+            The model constants by name that the functions read as `ns.<name>`, or `None`.
 
     Raises:
         ValidationError:

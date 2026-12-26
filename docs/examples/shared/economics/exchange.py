@@ -264,7 +264,7 @@ class ExchangeInteraction(Interaction):
 
     def _get_weights(self, trader: AgentViewProtocol, system: SystemViewProtocol) -> tuple[float, ...]:
         """Return the weights of the goods of one trader, in the order of the goods."""
-        return tuple(system.get_parameter(name, trader) for name in WEIGHTS[: len(self.goods)])
+        return tuple(system.get_constant(name, trader) for name in WEIGHTS[: len(self.goods)])
 
     def _trade(self, system: SystemViewProtocol) -> None:
         """Pair the traders and let every pair barter, in random order.

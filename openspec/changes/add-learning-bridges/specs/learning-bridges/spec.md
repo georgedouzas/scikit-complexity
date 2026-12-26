@@ -41,7 +41,7 @@ keywords of its policy and its own reward.
 
 ### Requirement: External environments are systems
 `GymnasiumSystem` and `PettingZooSystem` of `shared.general.environments` SHALL wrap an external environment
-as a system whose actions are parameters of its stepping interaction, whose observations, rewards, and
+as a system whose actions are constants of its stepping interaction, whose observations, rewards, and
 flags are states changed by an update law, and whose `PolicyInteraction` holds the learned model given as `model`, so
 `train_policy` trains it.
 

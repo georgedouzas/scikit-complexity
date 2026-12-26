@@ -144,7 +144,7 @@ The functions of the block follow these rules.
 
 - `integral_transform(expression, kernel, axes)` is the integral over the named class axes of `K(c, c') u(c')`, at the
   same position and the same coordinates of the other class axes. The kernel reads `coordinate(name)` for the point
-  `c` that a law updates, `integration_variable(name)` for the point `c'` integrated over, and the parameters, so it
+  `c` that a law updates, `integration_variable(name)` for the point `c'` integrated over, and the constants, so it
   need not be a function of `c - c'`. The compiler samples it at the cell centres, and the integral is a product with
   the dense matrix of the kernel.
 - `cumulative_integral(expression, axis, reverse=False)` integrates along one axis of a lattice, from the start of the
@@ -266,7 +266,7 @@ collisions in full.
 - The cross-section is the kernel `B(speed, cosine)` of the relative speed and of the cosine of the deflection angle.
   It returns an expression of the two and numbers, written with Sage functions.
 - The rate is the `rate` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) of `f` and
-  `collision_integral(f, kernel)`, and the call carries its kernel. A kernel that reads a state or a parameter raises a
+  `collision_integral(f, kernel)`, and the call carries its kernel. A kernel that reads a state or a constant raises a
   `ValidationError`.
 - The integral enters the fast spectral method of Mouhot and Pareschi through a singular value decomposition, with a
   single term for Maxwell molecules.

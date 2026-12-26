@@ -463,7 +463,7 @@ problem = trajectory.problem
 logs = Logs()
 visual = CayleyVisual(path=problem.elements[0].path, recording=logs).prepare(problem)
 for _ in range(2):
-    visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem))
+    visual.apply(Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], problem))
 nodes = [archetype for path, archetype, static in logs.logs if not static]
 edges = [archetype for path, archetype, static in logs.logs if static]
 assert len(nodes) == 2

@@ -90,7 +90,7 @@ def distribute_operators(expression: object) -> Expression:
 
     Args:
         expression:
-            An expression of the states and parameters of a field.
+            An expression of the states and constants of a field.
 
     Returns:
         expression:

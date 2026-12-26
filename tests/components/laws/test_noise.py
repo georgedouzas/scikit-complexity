@@ -43,7 +43,7 @@ def test_noise_rejects_invalid_processes_and_conventions(arguments, message):
 
 @pytest.mark.parametrize('hurst', [0.3, 0.7, var('H')])
 def test_noise_takes_a_hurst_index(hurst):
-    """Test that a noise law takes a Hurst index in (0, 1) or a parameter."""
+    """Test that a noise law takes a Hurst index in (0, 1) or a constant."""
     law = NoiseTerm(var('n'), 1.0, hurst=hurst)
     assert law.hurst is hurst
 

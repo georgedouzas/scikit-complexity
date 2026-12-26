@@ -36,7 +36,7 @@ from skcomplex.types import Array, Observable, check_random_state
 
 @runtime_checkable
 class PredatorView(AgentViewProtocol, Protocol):
-    """View of a predator, with its state and parameters as attributes.
+    """View of a predator, with its state and constants as attributes.
 
     The rules of `PredatorElement` read them with checked types.
     """
@@ -237,7 +237,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         """
         if prey.get_agents_here(prey.group):
             return 0.0
-        return system.get_parameter('probability')
+        return system.get_constant('probability')
 
     @staticmethod
     def _get_conversion(predator: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -246,12 +246,12 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         It is the probability of breeding after a meal, and zero without one.
         """
         has_eaten = isinstance(predator, PredatorView) and predator.meals > 0
-        return system.get_parameter('conversion') if has_eaten else 0.0
+        return system.get_constant('conversion') if has_eaten else 0.0
 
     @staticmethod
     def _get_death(predator: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the `probability` of its death that a predator dies in a step."""
-        return system.get_parameter('probability') if isinstance(predator, PredatorView) else 0.0
+        return system.get_constant('probability') if isinstance(predator, PredatorView) else 0.0
 
     @staticmethod
     def _clear_meals(predator: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -285,7 +285,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
                 target=group,
                 birth=self._get_birth,
                 schedule='member',
-                params={'probability': self.birth},
+                constants={'probability': self.birth},
             ),
         ]
 
@@ -311,14 +311,14 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
                 target=group,
                 birth=self._get_conversion,
                 schedule='member',
-                params={'conversion': self.conversion},
+                constants={'conversion': self.conversion},
             ),
             BirthDeathInteraction(
                 f'{group}_death',
                 target=group,
                 death=self._get_death,
                 schedule='member',
-                params={'probability': self.death},
+                constants={'probability': self.death},
             ),
             Interaction(
                 f'{group}_digestion',

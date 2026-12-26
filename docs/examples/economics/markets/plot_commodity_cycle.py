@@ -47,7 +47,7 @@ class CommodityMarketElement(Element):
     elasticity, consumption the demand times the relative price to minus the demand elasticity. Capacity is ordered at
     the rate of retirements times a rising table function of the smoothed price, completed through a third-order delay,
     and retired over its lifetime. The market holds the stocks, and labelled flows of the system move the commodity and
-    the capacity and hold the parameters of the market, which the observables read from the flows of the capacity.
+    the capacity and hold the constants of the market, which the observables read from the flows of the capacity.
 
     Args:
         label:
@@ -93,7 +93,7 @@ def _get_capacity_orders(s: SimpleNamespace) -> Expression:
 
 
 def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
-    """Return a function of the stocks of the market and of the parameters of both flows."""
+    """Return a function of the stocks of the market and of the constants of both flows."""
     return function(SimpleNamespace(**vars(s.commodity), **vars(s.capacity_flows), **vars(s.market), t=s.t))
 
 
@@ -119,7 +119,7 @@ class CommodityCycleSystem(BaseSystem):
     constant elasticities. Producers form an expected price by smoothing the price, and order new capacity at the rate
     of retirements multiplied by a rising table function of the expected price. Orders become capacity through a
     third-order delay. After a step in demand the market overshoots, so the price and the capacity oscillate, the
-    commodity cycle of Bala et al. Section 4.11.4. The book was not at hand, so the tables and the parameters are a
+    commodity cycle of Bala et al. Section 4.11.4. The book was not at hand, so the tables and the constants are a
     documented reconstruction of that structure, in years and in units of the reference demand and price. The market
     starts in equilibrium.
 
@@ -210,7 +210,7 @@ class CommodityCycleSystem(BaseSystem):
     def _get_market(s: SimpleNamespace, pricing: SimpleNamespace) -> SimpleNamespace:
         """Return the stocks of the market whose commodity or capacity a flow moves.
 
-        They come with the parameters of the flow and those of the pricing, which the commodity flows hold.
+        They come with the constants of the flow and those of the pricing, which the commodity flows hold.
         """
         return SimpleNamespace(**{**vars(s), **vars(pricing), **vars(s.target)})
 
@@ -334,9 +334,9 @@ class CommodityCycleSystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters.
+        """Return the system of the components built from the model constants.
 
-        Both flows read the demand and the price, whose parameters the commodity flows hold and the flows of the
+        Both flows read the demand and the price, whose constants the commodity flows hold and the flows of the
         capacity read as `s.commodity.<name>`. The flows of the capacity hold the expectation time and the lifetime that
         the orders read.
         """
@@ -351,7 +351,7 @@ class CommodityCycleSystem(BaseSystem):
         commodity = Interaction(
             'commodity',
             roles={'target': 'market'},
-            params={
+            constants={
                 'supply_elasticity': self.supply_elasticity,
                 'demand_elasticity': self.demand_elasticity,
                 **pricing,
@@ -361,7 +361,7 @@ class CommodityCycleSystem(BaseSystem):
         capacity_flows = Interaction(
             'capacity_flows',
             roles={'target': 'market'},
-            params={
+            constants={
                 'construction_delay': self.construction_delay,
                 'expectation_time': self.expectation_time,
                 'lifetime': self.lifetime,
@@ -420,7 +420,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must, the capacity and the price cycle after the demand step, the elasticities, the
-# delay, and the reference price are parameters of the flows, and a lifetime that is not positive is rejected.
+# delay, and the reference price are constants of the flows, and a lifetime that is not positive is rejected.
 
 
 def _horizon(until, dt=None):

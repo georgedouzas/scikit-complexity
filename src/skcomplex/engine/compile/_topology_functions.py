@@ -98,7 +98,7 @@ class TopologyFunctionsPass(BasePass):
     @staticmethod
     def _request_kernel(scope: KernelScope, value: object, declarations: _Declarations) -> LawKernel:
         """Return the kernel of the probability or the weight of a request."""
-        states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
+        states, constants = Layout(tuple(declarations.states)), Layout(tuple(declarations.constants))
         expression = SR(value)
         return LawKernel(
             scope.owner,
@@ -106,7 +106,7 @@ class TopologyFunctionsPass(BasePass):
             scope.references,
             scope.rows,
             states,
-            layout_parameters=parameters,
+            layout_constants=constants,
             pairs=scope.pairs,
             outputs=[_Output(None, expression)],
         ).prepare()

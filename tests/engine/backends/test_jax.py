@@ -44,12 +44,12 @@ def test_jax_agrees_with_numpy(factory, until):
 
 
 @pytest.mark.parametrize('reduce', ['sum', 'mean'])
-def test_jax_weights_of_a_shaped_parameter(reduce):
-    """Test that a reduction weighted by a matrix parameter gives every reading member its row times the members."""
+def test_jax_weights_of_a_shaped_constant(reduce):
+    """Test that a reduction weighted by a matrix constant gives every reading member its row times the members."""
     weights = np.random.default_rng(0).normal(size=(4, 2))
     inputs = np.array([1.5, -0.5])
     problem = _weighted(weights, inputs, reduce=reduce).set_params(backend=JaxBackend()).prepare()._problem
-    rate = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    rate = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     expected = weights @ inputs / (len(inputs) if reduce == 'mean' else 1)
     np.testing.assert_allclose(problem.states.read(rate, 'hidden.x'), expected, atol=1e-12)
 

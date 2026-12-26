@@ -184,8 +184,8 @@ class KirmanExchangeRateSystem(DynamicalSystem):
             'k': self.k,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'n_traders': self.n_traders,
             'r': self.r,

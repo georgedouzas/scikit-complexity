@@ -88,7 +88,7 @@ class ToppleInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         neighborhood = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
@@ -119,7 +119,7 @@ class FixedEnergySandpileSystem(BaseSystem):
     lattice is periodic, so the density of grains `density` is conserved, and it controls an absorbing phase transition.
     Below the critical density, about 2.125 on the square lattice, the topplings stop in an absorbing configuration, and
     above it the pile stays active forever. The density of active sites, the observable `activity`, is the order
-    parameter. The grains start scattered uniformly at random over the sites. The system has the heights `pile.height`
+    constant. The grains start scattered uniformly at random over the sites. The system has the heights `pile.height`
     and the observable `activity`, the density of active sites.
 
     Args:
@@ -207,7 +207,7 @@ class FixedEnergySandpileSystem(BaseSystem):
         self.density = density
 
     def _build_system(self) -> System:
-        """Return the system of the pile, built from its model parameters."""
+        """Return the system of the pile, built from its model constants."""
         size = int(np.prod(self.shape))
         rng = check_random_state(self.random_state)
         grains = rng.integers(size, size=round(self.density * size))

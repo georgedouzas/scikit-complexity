@@ -194,7 +194,7 @@ class FHPLatticeGasSystem(BaseSystem):
         self.radius = radius
 
     def _build_system(self) -> System:
-        """Return the system of the gas, built from its model parameters."""
+        """Return the system of the gas, built from its model constants."""
         space = LatticeSpace(tuple(self.shape), geometry='triangular').prepare()
         positions = space.positions_
         centre = positions.mean(axis=0)

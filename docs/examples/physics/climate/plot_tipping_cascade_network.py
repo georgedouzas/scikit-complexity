@@ -108,7 +108,7 @@ class TippingCascadeInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements, the time `t`, and the parameters.
+                The namespace of the elements, the time `t`, and the constants.
         """
         super()._prepare(context)
         x, c = context.target.x, context.c
@@ -287,7 +287,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, an uncoupled element tips only beyond the critical
-# control, a tipped element tips coupled neighbours, and the controls are one parameter of the coupling.
+# control, a tipped element tips coupled neighbours, and the controls are one constant of the coupling.
 
 
 def _horizon(until, dt):

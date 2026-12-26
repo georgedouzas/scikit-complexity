@@ -116,7 +116,7 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   `calibrate`, each accepting only `loss='squares'` there, read as the summaries being compared. They
   map to `sbi.inference.NPE`, `NLE`, and `NRE`. Alternative: a separate `neural_calibrate`, rejected because the result,
   the priors, and the objective are shared.
-- **Simulator.** `_CalibrationObjective` gains a method that maps a batch of parameter vectors to summaries. It clones
+- **Simulator.** `_CalibrationObjective` gains a method that maps a batch of constant vectors to summaries. It clones
   the system, sets every vector through `set_params`, prepares, and simulates, with the batch spread over the executors
   of `experiments/_runs.py`, and returns a float32 torch tensor. Runs that fail
   return NaN, and sbi drops them.
@@ -126,7 +126,7 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
 - **Sampling.** NPE samples the flow directly, with rejection of draws outside the prior support. NLE and NRE sample
   through sbi's MCMC with the slice sampler, seeded from `random_state` by `torch.manual_seed` inside a
   `torch.random.fork_rng` block, so the caller's torch state is unchanged.
-- **Amortization and rounds.** `estimator` holds the trained sbi posterior together with the parameter names and the
+- **Amortization and rounds.** `estimator` holds the trained sbi posterior together with the constant names and the
   summary length. With `'budget': 0` the call only conditions it on the new
   data. With `rounds` above 1 the proposal of every
   later round is the posterior at the observed data, as in sequential NPE (2601.07413, 2411.17337), and the result is
@@ -157,23 +157,23 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   predictions `lead` samples ahead on them, `label` names the element of the surrogate, and `random_state` seeds the
   weights and the batches.
 - **Data.** Observed runs whose variables are fields on one lattice, a trajectory of a field system, or a list of
-  them, read as `identify` reads every method. Variables over `sample` without `time`, such as a parameter driven with
-  one value per run, are the conditions of the runs, read as inputs of the map. The runs of many parameter values are
+  them, read as `identify` reads every method. Variables over `sample` without `time`, such as a constant driven with
+  one value per run, are the conditions of the runs, read as inputs of the map. The runs of many constant values are
   the trajectories of prepared clones, since `sweep` returns scores and keeps no trajectory.
 - **Training.** Pairs of frames `lead` samples apart, stacked over the training times of every run, with fields as
   channels and conditions as constant extra channels. A plain torch loop with Adam and the relative L2 loss of
   `neuralop.losses.LpLoss`. Alternative: neuraloperator's `Trainer`, rejected because it is tied to its config files
   and to wandb logging.
 - **System.** As for `'reservoir'`, a private `_OperatorStep` of `experiments/_neural_operator.py` holds the network and
-its normalisation. The result's `system` is a private system whose model parameters are `shape` and the conditions, and
+its normalisation. The result's `system` is a private system whose model constants are `shape` and the conditions, and
 whose `_prepare` sets `system_` to a `System` of one `Element` placed on a `LatticeSpace` of that shape with `space=`
 and one `Interaction` whose `DynamicLaw` update per field calls the step through a vectorised `Call`. Its time is
-discrete, since its laws are updates. The conditions are parameters of that interaction, read by the step. Changing
+discrete, since its laws are updates. The conditions are constants of that interaction, read by the step. Changing
 `shape` through `set_params` runs a Fourier operator on another grid, which is the discretisation convergence of
 2412.10354. A forecast is a run of that system, `system.prepare().simulate(horizon)`, so the earlier keyword `horizon`
 and the field `forecast` are dropped.
 - **Result.** The `IdentificationResult` of every method: `system`, `labels`, the fields, `states`, `scores`,
-  `training_error`, `validation_error`, and `fitted`, which holds `network`, `parameters`, the names of the
+  `training_error`, `validation_error`, and `fitted`, which holds `network`, `constants`, the names of the
   conditions, and `lead`. The class `NeuralOperatorResult` of the earlier draft is dropped.
 
 ### Pretrained forecasts
@@ -254,11 +254,11 @@ rejected because it reads files and a command line.
   deepxde's `apply_feature_transform`. Causal weighting is left out, see the open questions.
 - **Inverse mode.** `calibrate(method='pinn')` builds the same network and residuals for a field system, with the
   settings of the solver, `layers`, `fourier_features`, `iterations`, `refine`, `collocation`, and `device`, as keys of
-  `method_params`, declares the calibrated parameters as `dde.Variable` within their bounds, adds the observed values of
+  `method_params`, declares the calibrated constants as `dde.Variable` within their bounds, adds the observed values of
   the data, variables bound with the role compare at their sites and times, as `PointSetBC` constraints, and trains
   both, after the inverse problems of Cuomo et al. (2201.05624, sect. 2.4). The result holds the trained values as the
   estimates and the loss history as diagnostics, with no posterior. It is a method of `calibrate` and not an option of
-  the solver, since fitting parameters to data is an experiment.
+  the solver, since fitting constants to data is an experiment.
 - **Probes.** `HeatDiffusionSystem` and `AllenCahnSystem` in one dimension for the tests. A short window of
   `GrayScottSystem` and of `KuramotoSivashinskySystem` in the gallery, compared with the spectral run.
 

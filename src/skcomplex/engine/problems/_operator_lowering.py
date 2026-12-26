@@ -100,7 +100,7 @@ class _LocalOperator:
 class _Operator:
     """A record of a sum of products of local operators of subsystems.
 
-    Each product of local operators has a coefficient, a number or a Sage expression of parameters and time, such as
+    Each product of local operators has a coefficient, a number or a Sage expression of constants and time, such as
     `J*a.x*b.x` for the coupling of two spins. Operators combine with `add`, `subtract`, `multiply`, `divide`, `negate`,
     and `adjoint`, a number stands for that multiple of the identity, and a product keeps its order. The compiler turns
     the operator expressions of laws and observables into it, for qubits, spin chains, and quantum optics.
@@ -451,7 +451,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
             The dimension of every subsystem, in tensor order.
 
         arguments:
-            The index in the parameter vector of every parameter symbol.
+            The index in the constant vector of every constant symbol.
 
     Attributes:
         kernels_:
@@ -572,7 +572,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
         if unknown:
             error_msg = (
                 f'The operator of {owner} has a coefficient that uses {", ".join(map(str, unknown))}, which is not a '
-                'parameter of the operator system. Coefficients may read parameters and time only.'
+                'constant of the operator system. Coefficients may read constants and time only.'
             )
             raise ValidationError(error_msg)
         printer = ExpressionPrinter(time=self.time, compiled=True).prepare(variables)

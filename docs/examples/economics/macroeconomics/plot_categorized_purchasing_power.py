@@ -43,7 +43,7 @@ class PurchasingPowerInteraction(Interaction):
     It follows `z' = A z + B u` and `y = C z + D u`. The state `z_i` of the economy is the gap between the demand and
     the supply of money of sector `i`, the basic, the desired, and the luxurious living conditions, the output `y_i` is
     the index of the sector, and the policy `x_i` of a sector is a step of size `policy<i>` at the time
-    `policy_time<i>`, entries of `params`. Without feedback the economy takes the policies as its inputs, `u = x`.
+    `policy_time<i>`, entries of `constants`. Without feedback the economy takes the policies as its inputs, `u = x`.
     With feedback, the market reactions of Forrest's feedback component set `u` so that every sector responds to its
     own policy only, as the decoupled systems `w_i' = A w_i + B_i x_i` and `y_i = C_i w_i + D_i x_i`, whose states
     `w_ik` the economy holds. The feedback component holds a copy of `z` that equals `z` from the common zero start, so
@@ -71,7 +71,7 @@ class PurchasingPowerInteraction(Interaction):
         feedback:
             Whether the feedback component decouples the sectors.
 
-        params:
+        constants:
             The size `policy<i>` and the time `policy_time<i>` of the step policy of every sector `i` from 1, such as
             `{'policy3': 1.0, 'policy_time3': 1.0}`, or `None` for none. A missing entry is zero.
     """
@@ -86,9 +86,9 @@ class PurchasingPowerInteraction(Interaction):
         C: Sequence[Sequence[float]] = C_MATRIX,
         D: Sequence[Sequence[float]] = D_MATRIX,
         feedback: bool = False,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.A = A
         self.B = B
@@ -327,7 +327,7 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         self.D = D
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         policies = {f'policy{i + 1}': float(size) for i, size in enumerate(self.policy)}
         times = {f'policy_time{i + 1}': float(time) for i, time in enumerate(self.policy_time)}
         dynamics = PurchasingPowerInteraction(
@@ -338,7 +338,7 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
             C=self.C,
             D=self.D,
             feedback=self.feedback,
-            params={**policies, **times},
+            constants={**policies, **times},
         )
         economy = Element('economy', values=dynamics._get_values())
 

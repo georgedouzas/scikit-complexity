@@ -31,7 +31,7 @@
   as a symbolic pair energy, verified by `tests/experiments/test_force_matching.py` (identity mapping on
   Lennard-Jones, mismatched forces) and the doctest of `identify`
 - [ ] 4.2 Add the network kind of `'force_matching'` with the repulsive prior, trained on the shared loop, whose system
-  holds the prior plus a learned pair energy with the weights as an array parameter of its interaction, and the dimer
+  holds the prior plus a learned pair energy with the weights as an array constant of its interaction, and the dimer
   scenario, marked slow if needed
 - [ ] 4.3 Add the method `'hamiltonian_network'` of `identify` in
   `src/skcomplex/experiments/_hamiltonian_network.py`, trained on the shared loop, and its system with a learned

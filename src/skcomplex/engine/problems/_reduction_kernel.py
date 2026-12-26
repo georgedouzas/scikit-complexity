@@ -39,7 +39,7 @@ class _Read:
 
     Args:
         is_state:
-            Whether the values come from the state vector, as opposed to the extended parameter vector.
+            Whether the values come from the state vector, as opposed to the extended constant vector.
 
         index:
             The flat index of a shared value, or the flat index of the value of every reduced member.
@@ -76,7 +76,7 @@ class ReductionKernel(BaseKernel):
 
     Laws often read a value over a whole group, such as the mean phase of a set of oscillators or the number of infected
     people. The kernel computes it before the laws run, over all members or those a condition selects, with weights when
-    given, and stores it after the parameters, so the laws read it like any other value. It gives the mean field of
+    given, and stores it after the constants, so the laws read it like any other value. It gives the mean field of
     oscillators, the total wealth of a market, and the count of infected people.
 
     Read more in the user guide, under Extend the library.
@@ -95,11 +95,11 @@ class ReductionKernel(BaseKernel):
             The condition that selects the members, or `None` for all members.
 
         weights:
-            The constant weight matrix as a CSR array of shape `(readers, size)`, the read of a shaped parameter of that
+            The constant weight matrix as a CSR array of shape `(readers, size)`, the read of a shaped constant of that
             shape, or `None`.
 
         entry:
-            The hidden entry that holds the value, after the parameters in the extended parameter vector.
+            The hidden entry that holds the value, after the constants in the extended constant vector.
 
         size:
             The number of reduced members.
@@ -197,14 +197,14 @@ class ReductionKernel(BaseKernel):
     def get_weight_matrix(self, x: Array, q: Array) -> scipy.sparse.csr_array | Array:
         """Return the weight matrix.
 
-        It is read from the vectors for the weights of a shaped parameter.
+        It is read from the vectors for the weights of a shaped constant.
 
         Args:
             x:
                 The state vector.
 
             q:
-                The extended parameter vector.
+                The extended constant vector.
 
         Returns:
             weights:
@@ -230,7 +230,7 @@ class ReductionKernel(BaseKernel):
                 The state vector.
 
             q:
-                The extended parameter vector.
+                The extended constant vector.
 
         Returns:
             values:
@@ -249,7 +249,7 @@ class ReductionKernel(BaseKernel):
                 The state vector.
 
             q:
-                The extended parameter vector.
+                The extended constant vector.
 
         Returns:
             values:
@@ -262,7 +262,7 @@ class ReductionKernel(BaseKernel):
         )
 
     def _apply(self, inputs: RunState | None) -> None:
-        """Write the value of the reduction into the extended parameter vector.
+        """Write the value of the reduction into the extended constant vector.
 
         The vector is the `p` of `inputs`.
         """

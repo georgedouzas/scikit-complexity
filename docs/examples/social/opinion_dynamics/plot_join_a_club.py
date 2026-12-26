@@ -159,14 +159,14 @@ class JoinAClubSystem(BaseSystem):
         return where(draw('d', 'uniform') < namespace.deciding, choice, agent.opinion)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         space = NetworkSpace(nx.gnp_random_graph(self.n_agents, self.mean_degree / (self.n_agents - 1), seed=rng))
         opinions = (rng.random(self.n_agents) < FIRST_OPINION_SHARE).astype(float)
         choice = Interaction(
             'choice',
             roles={'target': 'voters'},
-            params={'beta': self.beta, 'appeal': self.appeal, 'deciding': DECIDING},
+            constants={'beta': self.beta, 'appeal': self.appeal, 'deciding': DECIDING},
             laws=lambda s: [DynamicLaw(target=s.target.opinion, update=self._choose_club(s))],
         )
         return get_coevolving(
@@ -261,9 +261,9 @@ graph = strong.get_network(-1).get_graph()
 assert nx.number_connected_components(graph) >= 2
 assert 0 < members.mean() < 1
 
-# The coevolving network builds its components with its default parameters.
+# The coevolving network builds its components with its default constants.
 assert JoinAClubSystem().prepare().system_.elements
 
-# The coupling, the appeal, and the deciding share are parameters of the choice.
+# The coupling, the appeal, and the deciding share are constants of the choice.
 club = JoinAClubSystem(n_agents=20, beta=2.0, random_state=0).prepare().system_.get_params()
 assert (club['choice__beta'], club['choice__appeal'], club['choice__deciding']) == (2.0, 0.0, 0.1)

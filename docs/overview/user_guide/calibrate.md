@@ -70,7 +70,7 @@ len(times), sorted(data)
 The data map the path of a [state](glossary.md#state), `prey.x` or `predators.x`, to its observed times and values, here
 21 years counted from 1900. They take any type of [data](glossary.md#data) that `prepare` takes, such as a pandas
 DataFrame indexed by year or the `to_dataset()` of a trajectory. The bounds map each [model
-parameter](glossary.md#model-parameter) of the [system](glossary.md#system) to a pair `(low, high)`, and name it by the
+constant](glossary.md#model-constant) of the [system](glossary.md#system) to a pair `(low, high)`, and name it by the
 label of its interaction, such as `predation__r`. The rates are `r`, the growth rate of the hares, `a`, the rate at
 which hunting removes hares, `b`, the rate at which it feeds the lynx, and `d`, the death rate of the lynx. Every run
 starts from the records of 1900, so the fits below estimate the four rates and keep the initial populations fixed.
@@ -118,7 +118,7 @@ of Carpenter, `0.55`, `0.028`, `0.024`, and `0.80`, who also fitted the initial 
 reaches the same rates as least squares on these data.
 
 Every evaluation prepares the candidate system with the data and simulates it at the data times. The states observed
-over time compare, so they score the run, and a parameter given over time, such as a forcing, drives it. The parameter
+over time compare, so they score the run, and a constant given over time, such as a forcing, drives it. The constant
 `bindings` of the system maps a data variable whose name differs to its system variable, as for `prepare`. The
 result is a [CalibrationResult][skcomplex.experiments.CalibrationResult]. It holds the fitted system, the
 scores of the fit, and the covariance of the estimates, taken from the Jacobian of the residuals. `scores` holds every
@@ -416,7 +416,7 @@ The page [Evaluate](evaluate.md) checks these fits against the records and asks 
 
 ## Virtual populations
 
-A virtual population is a set of parameter rows whose runs look like real observations.
+A virtual population is a set of constant rows whose runs look like real observations.
 [virtual_population][skcomplex.experiments.virtual_population] draws `n` rows from the priors, runs the system
 once per row, and keeps the rows whose scores lie in plausible ranges. `scoring` names every scorer, as for a sweep:
 a state path, whose last value counts, or a function of a [trajectory](glossary.md#trajectory).
@@ -476,14 +476,14 @@ round(population.acceptance, 2), population.plausible.columns.tolist()
 ```
 
 Of 60 pairs of `r` and `d` drawn from the bounds, 18% give peaks of hares and lynx within the ranges of the records
-over twenty years. `plausible` is a pandas data frame with one row per plausible pair and one column per parameter and
+over twenty years. `plausible` is a pandas data frame with one row per plausible pair and one column per constant and
 scorer. With `target`, the observed values of one scorer, the function also selects the rows whose scores follow the
 observed distribution (Allen et al. 2016). A study draws thousands of rows, the default being 1000.
 
 ## The calibration of individuals
 
 [calibrate_individuals][skcomplex.experiments.calibrate_individuals] calls `calibrate` once per individual, with
-the known model parameters of each. Here the two decades of the records are the individuals, each started from its
+the known model constants of each. Here the two decades of the records are the individuals, each started from its
 own first counts.
 
 ```python

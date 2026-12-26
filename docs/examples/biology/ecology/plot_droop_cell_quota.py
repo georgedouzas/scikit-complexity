@@ -159,8 +159,8 @@ class DroopCellQuotaSystem(DynamicalSystem):
             'P': self.P,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'r_inf': self.r_inf,
             'q': self.q,

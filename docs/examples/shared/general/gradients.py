@@ -36,7 +36,7 @@ class GradientInteraction(Interaction):
     field, its derivatives, and its Laplacian. With `variational` the field moves by the functional derivative of `F`,
     as in the Allen-Cahn equation. With `conserved` the rate is the Laplacian of that derivative, as in the
     Cahn-Hilliard equation, so the total of the field stays constant. The potential function takes a namespace with the
-    roles, the `sources`, the time `t`, and the parameters a subclass declares.
+    roles, the `sources`, the time `t`, and the constants a subclass declares.
 
     Unlike a `DynamicLaw` with a `rate`, which takes the rate itself, it takes a potential and derives the rates from
     it. Choose it when the dynamics descend an energy or a cost, so that one scalar function gives every rate.
@@ -72,12 +72,12 @@ class GradientInteraction(Interaction):
             masses of the members, such as an `InertiaInteraction`, and a pair of labels names one for every other role
             and one for the role `second`.
 
-        params:
-            The model parameters its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
+        constants:
+            The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
             lists them as `<label>__<name>`.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
             `s.<name>`.
 
@@ -97,10 +97,10 @@ class GradientInteraction(Interaction):
         variational: bool = False,
         conserved: bool = False,
         inertia: bool | str | tuple[str, str] = False,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
         self.states = states
         self.potential = potential
@@ -144,7 +144,7 @@ class GradientInteraction(Interaction):
     def _get_potential(self, namespace: SimpleNamespace) -> object:
         """Return the potential.
 
-        This is the hook a subclass overrides to derive it from its parameters.
+        This is the hook a subclass overrides to derive it from its constants.
         """
         if self.potential is None:
             error_msg = f'{type(self).__name__} {self.label!r} has no potential. Give a function of the namespace.'

@@ -34,14 +34,14 @@ def compare_scenarios(
 
     It runs every scenario on a copy of the system, `replicates` times, and every scenario of a replicate draws the
     same random numbers, so the scenarios differ only through what they change. A scenario overrides values before the
-    run, changes parameters at given times, or replaces the system. It compares early and late lockdowns of an
+    run, changes constants at given times, or replaces the system. It compares early and late lockdowns of an
     epidemic, paths of emissions of a climate model, and tax policies of an economy.
 
     Read more in the user guide, under Run experiments.
 
     Args:
         system:
-            The system, whose clones take parameters through `set_params`, or a factory of systems, such as a
+            The system, whose clones take params through `set_params`, or a factory of systems, such as a
             system class, which takes them as keyword arguments.
 
         scenarios:
@@ -70,7 +70,7 @@ def compare_scenarios(
 
         random_state:
             The seed or the generator of the seeds of the replicates. Every scenario of a replicate runs with its seed,
-            which becomes the parameter `random_state` of a system that takes one.
+            which becomes the param `random_state` of a system that takes one.
 
         executor:
             `'serial'`, `'thread'`, `'process'`, or a `concurrent.futures` executor, in the role of `n_jobs`.
@@ -94,7 +94,7 @@ def compare_scenarios(
             The system is a name, or the worker processes stop before finishing.
 
     See Also:
-        sweep: Runs a system over values of its parameters.
+        sweep: Runs a system over values of its params.
 
     Examples:
         >>> from skcomplex.experiments import compare_scenarios
@@ -102,7 +102,7 @@ def compare_scenarios(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, params={'beta': 0.001}, laws=lambda s: [
+        >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, constants={'beta': 0.001}, laws=lambda s: [
         ...     DynamicLaw(target=s.S.x, rate=-s.beta * s.S.x * s.I.x), DynamicLaw(target=s.I.x,
         ...     rate=s.beta * s.S.x * s.I.x)])
         >>> elements = [Element('S', values={'x': 990.0}), Element('I', values={'x': 10.0})]

@@ -118,9 +118,9 @@ class CensusPass(BasePass):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
-        >>> growth = Interaction('growth', roles={'target': 'prey'}, params={'r': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> growth = Interaction('growth', roles={'target': 'prey'}, constants={'r': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x, rate=s.r * s.target.x)])
-        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, params={'a': 0.1,
+        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
         ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
         ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
         >>> system = System(elements=[prey, predators], interactions=[growth, predation])
@@ -494,10 +494,10 @@ class CensusPass(BasePass):
     def _get_substituted(value: object, mapping: Mapping[Expression, Expression]) -> object:
         """Return a value of a law with symbols replaced."""
         if isinstance(value, BaseTerm):
-            parameters = value._get_fields()
+            constants = value._get_fields()
             return BasePass._get_replaced(
                 value,
-                **{name: CensusPass._get_substituted(item, mapping) for name, item in parameters.items()},
+                **{name: CensusPass._get_substituted(item, mapping) for name, item in constants.items()},
             )
         if isinstance(value, FreeModuleElement):
             return vector(SR(item).subs(mapping) for item in value)
@@ -790,8 +790,8 @@ class CensusPass(BasePass):
                 carried = ', '.join(sorted(name for name in names if name != 't')) or 'none'
                 labels = [name for name, value in vars(holder).items() if isinstance(value, SimpleNamespace)]
                 error_msg = (
-                    f'The laws of {scope.owner} read s.{error.name}, which is neither a parameter, a role, nor the '
-                    f'label of an interaction of its system. It reads the parameters {carried}, and the roles and '
+                    f'The laws of {scope.owner} read s.{error.name}, which is neither a constant, a role, nor the '
+                    f'label of an interaction of its system. It reads the constants {carried}, and the roles and '
                     f'interactions {", ".join(sorted(labels)) or "none"}.'
                 )
                 raise LabelError(error_msg) from error
@@ -801,7 +801,7 @@ class CensusPass(BasePass):
             if role not in scope.roles and role not in declarations_of(component, VariableKind.ROLE):
                 error_msg = (
                     f'The laws of {scope.owner} read s.{role}.{error.name}, but the interaction {role!r} has no '
-                    f'parameter {error.name!r}. Its parameters are: {carried}.'
+                    f'constant {error.name!r}. Its constants are: {carried}.'
                 )
                 raise LabelError(error_msg) from error
             error_msg = (

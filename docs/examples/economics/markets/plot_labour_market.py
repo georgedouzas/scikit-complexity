@@ -268,8 +268,8 @@ class JobOffersInteraction(Interaction):
                 The system view of the offers.
         """
         firms = cast(list[EmployerView], system.get_agents('firms'))
-        vacancy_rate = system.get_parameter('vacancy_rate')
-        low_wage, high_wage = system.get_parameter('low_wage'), system.get_parameter('high_wage')
+        vacancy_rate = system.get_constant('vacancy_rate')
+        low_wage, high_wage = system.get_constant('low_wage'), system.get_constant('high_wage')
         for firm in firms:
             firm.demand = float(system.random_state.random() < vacancy_rate)
         for firm in firms:
@@ -279,8 +279,8 @@ class JobOffersInteraction(Interaction):
         workers = cast(list[JobseekerView], system.get_agents('workers'))
         for worker in workers:
             worker.supply = float(worker.employer < 0)
-        reservation, decline = system.get_parameter('reservation'), system.get_parameter('decline')
-        separation = system.get_parameter('separation')
+        reservation, decline = system.get_constant('reservation'), system.get_constant('decline')
+        separation = system.get_constant('separation')
         for worker in workers:
             worker.ask = reservation * (1 - decline) ** worker.duration if worker.supply else worker.ask
         for worker in workers:
@@ -467,7 +467,7 @@ class LabourMarketSystem(BaseSystem):
         self.unemployment = unemployment
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         employed = rng.random(self.n_workers) >= self.unemployment
         employers = np.where(employed, rng.integers(self.n_firms, size=self.n_workers), -1)

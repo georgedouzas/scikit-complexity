@@ -34,12 +34,12 @@ def build_system(
     arguments: Mapping[str, object],
     random_state: int | np.random.Generator | None = None,
 ) -> BaseSystem:
-    """Return a copy of the system of a source with parameters set.
+    """Return a copy of the system of a source with params set.
 
-    It clones a system and sets the parameters with `set_params`, as `cross_val_score` clones an estimator, so the
+    It clones a system and sets the params with `set_params`, as `cross_val_score` clones an estimator, so the
     system of the user never changes, or it calls a factory with them, such as `{'r': 0.3}` for the growth rate of a
-    population. A seed becomes the parameter `random_state` of a system that takes one, which seeds what it draws when
-    it is built and its runs, unless the parameters set `random_state` themselves. Every experiment builds its runs
+    population. A seed becomes the param `random_state` of a system that takes one, which seeds what it draws when
+    it is built and its runs, unless the params set `random_state` themselves. Every experiment builds its runs
     with it, for an epidemic, a market, or a magnet alike.
 
     Read more in the user guide, under Run experiments.
@@ -49,18 +49,18 @@ def build_system(
             The system, or the factory of systems.
 
         arguments:
-            The parameters by name.
+            The params by name.
 
         random_state:
             The seed or the generator of the copy, or `None` to keep the seed of the system.
 
     Returns:
         system:
-            The copy of the system with the parameters.
+            The copy of the system with the params.
 
     Raises:
         ValidationError:
-            A name is not a parameter of the system.
+            A name is not a param of the system.
 
         ExperimentError:
             The factory returns no system.
@@ -74,7 +74,7 @@ def build_system(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> build_system(system, {'growth__r': 0.3}).get_params()['growth__r']
@@ -85,8 +85,8 @@ def build_system(
         if unknown:
             names = ', '.join(sorted(source.get_params(deep=True)))
             error_msg = (
-                f'{", ".join(unknown)} is not a parameter of {type(source).__name__}. Its parameters are {names}, '
-                'and dotted paths such as `growth.r` name the states and parameters of its components.'
+                f'{", ".join(unknown)} is not a param of {type(source).__name__}. Its params are {names}, '
+                'and dotted paths such as `growth.r` name the states and constants of its components.'
             )
             raise ValidationError(error_msg)
         system = clone(source).set_params(**arguments)
@@ -101,7 +101,7 @@ def build_system(
 
 
 def takes_seed(system: BaseSystem) -> bool:
-    """Return whether a system takes the parameter `random_state`.
+    """Return whether a system takes the param `random_state`.
 
     A system takes it when `set_params` names it, as an epidemic of random contacts does, so an experiment seeds its
     build and its runs through it. A system without it, such as a deterministic population, gets the seed of a run.
@@ -426,7 +426,7 @@ def get_problem(system: BaseSystem) -> BaseProblem:
     """Return the compiled problem of a system.
 
     It prepares the system when it is not prepared yet and returns the problem `prepare` compiled, whose layouts name
-    the states and the parameters, such as the growth rate of a population. Experiments read it to find the values they
+    the states and the constants, such as the growth rate of a population. Experiments read it to find the values they
     set, for an epidemic, a reaction, or a market alike.
 
     Read more in the user guide, under Run experiments.
@@ -440,7 +440,7 @@ def get_problem(system: BaseSystem) -> BaseProblem:
             The compiled problem.
 
     See Also:
-        build_system: Returns the copy of a system with parameters set.
+        build_system: Returns the copy of a system with params set.
 
     Examples:
         >>> from skcomplex.experiments._utils import get_problem
@@ -448,7 +448,7 @@ def get_problem(system: BaseSystem) -> BaseProblem:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> get_problem(system).backend
@@ -487,7 +487,7 @@ def prepare_system(system: BaseSystem, data: Data | None) -> BaseSystem:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> prepare_system(system, {'population.x': 5.0}).initial_state_
@@ -528,7 +528,7 @@ def get_compared(system: BaseSystem, dataset: xr.Dataset) -> dict[str, tuple[Arr
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System, as_dataset
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> dataset = as_dataset({'population.x': ([0.0, 1.0], [2.0, 3.0])})
@@ -583,7 +583,7 @@ def simulate_system(
             The trajectory of the run.
 
     See Also:
-        build_system: Returns the copy of a system with parameters set.
+        build_system: Returns the copy of a system with params set.
 
     Examples:
         >>> from skcomplex.experiments._utils import simulate_system
@@ -591,7 +591,7 @@ def simulate_system(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> float(simulate_system(system, 5.0).times[-1])

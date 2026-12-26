@@ -42,7 +42,7 @@ class CarDealershipElement(Element):
     inventory. The dealer perceives sales through a first-order smoothing, desires `coverage` days of perceived sales,
     and orders the perceived sales plus the gap to the desired inventory over the response delay, never negative. Orders
     arrive through a third-order delay. The dealership holds the inventory, and the flows of deliveries and sales of the
-    system move the cars and hold the parameters of the dealer, which the observables read.
+    system move the cars and hold the constants of the dealer, which the observables read.
 
     Args:
         label:
@@ -88,7 +88,7 @@ def _get_orders(s: SimpleNamespace) -> Expression:
 
 
 def _observe(function: Callable[[SimpleNamespace], Expression], s: SimpleNamespace) -> Expression:
-    """Return a function of the inventory of the dealer and of the parameters of the flows of its cars."""
+    """Return a function of the inventory of the dealer and of the constants of the flows of its cars."""
     return function(SimpleNamespace(**vars(s.cars), **vars(s.dealer), t=s.t))
 
 
@@ -189,7 +189,7 @@ class CarDealerSystem(BaseSystem):
 
     @staticmethod
     def _get_dealer(s: SimpleNamespace) -> SimpleNamespace:
-        """Return the inventory of the dealership the flows move cars of, with the parameters of the flows."""
+        """Return the inventory of the dealership the flows move cars of, with the constants of the flows."""
         return SimpleNamespace(**{**vars(s), **vars(s.target)})
 
     def __init__(
@@ -271,12 +271,12 @@ class CarDealerSystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         dealer = CarDealershipElement('dealer', inventory=self.inventory)
         cars = Interaction(
             'cars',
             roles={'target': 'dealer'},
-            params={
+            constants={
                 'demand': self.demand,
                 'demand_step': self.demand_step,
                 'step_time': self.step_time,
@@ -336,7 +336,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must, the inventory oscillates after the demand step and settles at its new level,
-# the delays shape the oscillation, and the delivery delay and coverage are parameters of the flows of cars.
+# the delays shape the oscillation, and the delivery delay and coverage are constants of the flows of cars.
 
 
 def _horizon(until, dt=None):

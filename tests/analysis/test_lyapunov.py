@@ -32,7 +32,7 @@ def _henon_map(a: float = 1.4, b: float = 0.3) -> System:
     henon = Interaction(
         'henon',
         roles={'target': 'map'},
-        params={'a': a, 'b': b},
+        constants={'a': a, 'b': b},
         laws=lambda s: [
             DynamicLaw(target=s.target.x, update=1 - s.a * s.target.x**2 + s.target.y),
             DynamicLaw(target=s.target.y, update=s.b * s.target.x),
@@ -56,7 +56,7 @@ def _rossler() -> System:
     flow = Interaction(
         'flow',
         roles={'target': 'rossler'},
-        params={'omega': 1.0, 'a': 0.2, 'b': 0.2, 'c': 5.7},
+        constants={'omega': 1.0, 'a': 0.2, 'b': 0.2, 'c': 5.7},
         laws=_rossler_laws,
     )
     return System(elements=[Element('rossler', values={'x': 1.0, 'y': 1.0, 'z': 1.0})], interactions=[flow])
@@ -71,7 +71,7 @@ def _jerk_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _sprott_jerk(A: float = 0.6) -> System:
     """Return Sprott's jerk equation of the element `jerk`."""
     jerk = Element('jerk', values={'x': 0.0, "x'": 0.0, "x''": 1.0})
-    law = Interaction('jerk_law', roles={'target': 'jerk'}, params={'A': A}, laws=_jerk_laws)
+    law = Interaction('jerk_law', roles={'target': 'jerk'}, constants={'A': A}, laws=_jerk_laws)
     return System(elements=[jerk], interactions=[law])
 
 
@@ -112,7 +112,7 @@ def _logistic(r: float, size: int) -> np.ndarray:
 
 @pytest.mark.slow
 def test_lorenz_largest_exponent():
-    """Test that the largest exponent of Lorenz-63 with the standard parameters is within 0.05 of 0.906."""
+    """Test that the largest exponent of Lorenz-63 with the standard constants is within 0.05 of 0.906."""
     exponents = _spectrum(_lorenz())
     assert exponents[0] == pytest.approx(0.906, abs=0.05)
     assert exponents[1] == pytest.approx(0.0, abs=0.02)

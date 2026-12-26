@@ -102,7 +102,7 @@ class AgentsProblemPass(BasePass):
 
     @staticmethod
     def _check_agent_names(node: _Node) -> None:
-        """Raise an error for an agent state or parameter named like an attribute."""
+        """Raise an error for an agent state or constant named like an attribute."""
         declared = [
             *declarations_of(node.component_type, VariableKind.STATE),
             *declarations_of(node.component_type, VariableKind.CONSTANT),
@@ -154,7 +154,7 @@ class AgentsProblemPass(BasePass):
                     n_members=node.members or 1,
                     states=states,
                     values={name: LayoutPass._get_value_of(node, name) for name in states},
-                    parameters={name: entry.name for name, entry in block.entries.items()},
+                    constants={name: entry.name for name, entry in block.entries.items()},
                     rules=by_owner.get(node.path, ()),
                     visual=('agents', {}) if visual == ('scalars', {}) else visual,
                     objects=tuple(

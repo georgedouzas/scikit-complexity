@@ -1,7 +1,7 @@
 ## ADDED Requirements
 
 ### Requirement: Continuation is an experiment
-The experiments layer SHALL follow a branch of fixed points or limit cycles of a system in one parameter as the
+The experiments layer SHALL follow a branch of fixed points or limit cycles of a system in one constant as the
 experiment function `continuation`, which takes a system or a factory of systems, clones it, prepares the clone once
 with `data`, leaves the system of the user unchanged, and returns a `ContinuationResult`. It SHALL take the branch as
 the string option `branch` with its settings in `branch_params`, and SHALL take no `horizon`, `executor`, or
@@ -17,5 +17,5 @@ the string option `branch` with its settings in `branch_params`, and SHALL take 
 - **THEN** the branch starts from `x = 1`, as the clone is prepared with that start value
 
 #### Scenario: Removed arguments
-- **WHEN** a user calls `continuation(system, parameter, bounds, horizon=10)`
+- **WHEN** a user calls `continuation(system, constant, bounds, horizon=10)`
 - **THEN** Python raises a `TypeError` for the unexpected keyword

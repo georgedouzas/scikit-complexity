@@ -38,7 +38,7 @@ def _inertia(mass: float | list[float] = 1.0) -> Interaction:
     return Interaction(
         'inertia',
         roles={'target': 'gas'},
-        params={'mass': mass},
+        constants={'mass': mass},
         per_member={'mass': 'target'},
         laws=[],
     )
@@ -322,7 +322,7 @@ def test_lammps_walls_confine_atoms_on_their_own():
     backend.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     state = problem.initial_state
     for step in range(20):
-        state = backend.apply(Step(step * 0.5, state, problem.initial_parameters, (step + 1) * 0.5)).state_
+        state = backend.apply(Step(step * 0.5, state, problem.initial_constants, (step + 1) * 0.5)).state_
         positions = problem.states.read(state, 'gas.x')
         assert np.all((positions >= 0) & (positions <= 10))
 
@@ -330,7 +330,7 @@ def test_lammps_walls_confine_atoms_on_their_own():
 @pytest.mark.parametrize(
     'interaction',
     [
-        Interaction('trap', roles={'target': 'gas'}, params={'k': 2.0}, laws=_trap_laws),
+        Interaction('trap', roles={'target': 'gas'}, constants={'k': 2.0}, laws=_trap_laws),
         Interaction('push', roles={'target': 'gas'}, laws=_push_laws),
         DampingInteraction('air', target='gas', gamma=0.3),
     ],
@@ -407,7 +407,7 @@ def test_lammps_runs_10000_atoms_in_real_time():
     state, lags = solver.initial_state_, []
     start = time.perf_counter()
     for frame in range(100):
-        step = Step(frame * 0.05, state, problem.initial_parameters, (frame + 1) * 0.05)
+        step = Step(frame * 0.05, state, problem.initial_constants, (frame + 1) * 0.05)
         state = solver.apply(step, final=frame == 99).state_
         lags.append(time.perf_counter() - start - (frame + 1) * 0.05)
     assert max(lags) <= 0.2
@@ -423,11 +423,11 @@ def test_lammps_final_run_closes_the_instance():
     """Test that the last frame of a run closes the LAMMPS instance, which runs again only once refitted."""
     problem = PassCompiler().prepare(_lennard_jones_gas()).apply().problem_
     solver = LammpsSolver(dt=0.005).prepare(dataclasses.replace(problem, until=0.1))
-    step = Step(0.0, problem.initial_state, problem.initial_parameters, 0.1)
+    step = Step(0.0, problem.initial_state, problem.initial_constants, 0.1)
     state = solver.apply(step, final=True).state_
     assert solver.released_
     with pytest.raises(SolverError, match='closed its LAMMPS instance'):
-        solver.apply(Step(0.1, state, problem.initial_parameters, 0.2))
+        solver.apply(Step(0.1, state, problem.initial_constants, 0.2))
     solver = solver.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
     assert not solver.released_
 
@@ -496,5 +496,5 @@ def test_lammps_runs_a_pair_energy_as_a_lepton_pair_style():
     """Test that the energy of the pairs of a gas becomes a Lepton pair style of the distance."""
     problem = PassCompiler().prepare(_lennard_jones_gas()).apply().problem_
     solver = LammpsSolver(dt=0.005).prepare(problem)
-    commands = solver._get_pair_commands(problem, problem.initial_parameters)
+    commands = solver._get_pair_commands(problem, problem.initial_constants)
     assert f'pair_coeff 1 1 lepton "4.0/r^12 - 4.0/r^6" {CUTOFF}' in commands

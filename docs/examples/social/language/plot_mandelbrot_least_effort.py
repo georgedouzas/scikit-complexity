@@ -211,7 +211,7 @@ class MandelbrotLeastEffortSystem(BaseSystem):
         self.n_words = n_words
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         costs = np.log(np.arange(1, self.n_words + 1) + 1.0)
         words = WordElement('words', n_members=self.n_words)
         effort = LeastEffortInteraction('effort', target='language', words='words', cost=costs)

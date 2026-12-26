@@ -119,7 +119,7 @@ class NoisyBooleanNetworkSystem(BaseSystem):
     Its nodes follow the noisy majority of `k` inputs.
 
     Every node takes the sign of the sum of its `k` random inputs, flipped with the probability `eta`. The order
-    parameter `Psi`, the time average of the absolute mean state, undergoes a continuous phase transition at the noise
+    constant `Psi`, the time average of the absolute mean state, undergoes a continuous phase transition at the noise
     `eta_c = (1 - 1 / Phi'(0)) / 2` of mean-field theory, with `Phi'(0) = k C(k - 1, (k - 1) / 2) / 2^(k - 1)`, which is
     1/6 for `k = 3`. Below it the network orders, above it the mean state falls to fluctuations of order `1 / sqrt(n)`.
     The system has the states `nodes.sigma`.

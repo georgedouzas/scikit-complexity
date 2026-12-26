@@ -178,7 +178,7 @@ class DephasingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the spins of the target, the time `t`, and the parameters.
+                The namespace of the spins of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         jumps = {
@@ -233,7 +233,7 @@ class XXZExchangeInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the pair, with `source` and `target`, the time `t`, and the parameters.
+                The namespace of the pair, with `source` and `target`, the time `t`, and the constants.
         """
         super()._prepare(context)
         first, second = context.source.psi, context.target.psi
@@ -269,7 +269,7 @@ class ZeemanFieldInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the spins of the target, the time `t`, and the parameters.
+                The namespace of the spins of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = [DynamicLaw(rate=-context.h * sum(local_operator(member.psi, 'z') for member in context.target))]
@@ -447,7 +447,7 @@ class QuantumHeisenbergSystem(BaseSystem):
         return ['up' if site < n_sites // 2 else 'down' for site in range(n_sites)]
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
@@ -654,7 +654,7 @@ assert list(qubit._get_hints()) == ['psi']
 cavity = System(elements=[ModeElement('cavity', psi=1, **mode_space(3))])
 assert OperatorCompiler().prepare(cavity).apply().problem_.dimensions == (4,)
 problem = OperatorCompiler().prepare(_qubit(_DriveInteraction('drive', target='q'))).apply().problem_
-assert np.allclose(problem.get_generator_at(0.0, problem.initial_parameters).toarray(), [[0, 1], [1, 0]])
+assert np.allclose(problem.get_generator_at(0.0, problem.initial_constants).toarray(), [[0, 1], [1, 0]])
 assert len(problem.dissipators) == 1
 assert not problem.pure
 assert isinstance(_qubit().prepare().solver_, LindbladSolver)
@@ -667,7 +667,7 @@ assert run.get_values('purity')[-1] < 1
 # The operator measures.
 four = QuantumHeisenbergSystem(n_sites=4).prepare().system_
 assert abs(operator_measures(four, kind='spectrum', n_states=1).energies[0] + 2.0) <= 1e-12
-ferro = operator_measures(four, kind='spectrum', n_states=1, parameters={'exchange.J': -1.0})
+ferro = operator_measures(four, kind='spectrum', n_states=1, constants={'exchange.J': -1.0})
 assert math.isclose(ferro.energies[0], -1.0, rel_tol=1e-6)
 sector = operator_measures(four, kind='spectrum', n_states=1, sector=(total_magnetization, 2.0))
 assert math.isclose(sector.energies[0], 1.0, rel_tol=1e-6)
@@ -676,7 +676,7 @@ large = operator_measures(twelve, kind='spectrum', n_states=1, sector=(total_mag
 assert abs(large.energies[0] / 12 - (0.25 - np.log(2))) <= 0.02
 classical = System(elements=[Element('rabbits', values={'x': 10.0})])
 with expect_error(ParamError):
-    operator_measures(four, kind='spectrum', parameters={'exchange.K': 1.0})
+    operator_measures(four, kind='spectrum', constants={'exchange.K': 1.0})
 with expect_error(AnalysisError, 'eigenvalue'):
     operator_measures(four, kind='spectrum', sector=(total_magnetization, 7.0))
 with expect_error(AnalysisError, 'Give a pair'):

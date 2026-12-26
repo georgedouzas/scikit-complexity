@@ -1,4 +1,4 @@
-"""Fit the model parameters of a system to the data of every individual."""
+"""Fit the model constants of a system to the data of every individual."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -27,7 +27,7 @@ class IndividualCalibrationResult:
     """A result of `calibrate_individuals`, the calibration of every individual.
 
     It holds the calibration of every individual and a table of their estimates, one row per individual and one column
-    per parameter, such as the growth rate `r` of the regions `'north'` and `'south'`. It reports the fitted tumour of
+    per constant, such as the growth rate `r` of the regions `'north'` and `'south'`. It reports the fitted tumour of
     every patient, the rates of an epidemic in every region, and the demand of every firm.
 
     Read more in the user guide, under Calibrate.
@@ -37,7 +37,7 @@ class IndividualCalibrationResult:
             The calibration of every individual.
 
         estimates:
-            The estimates, with one row per individual and one column per parameter.
+            The estimates, with one row per individual and one column per constant.
 
     See Also:
         calibrate_individuals: Returns this result.
@@ -70,10 +70,10 @@ def calibrate_individuals(
     executor: str | Executor = 'serial',
     verbose: int = 0,
 ) -> IndividualCalibrationResult:
-    """Return the fit of the model parameters of a system to each individual's data.
+    """Return the fit of the model constants of a system to each individual's data.
 
-    Each individual has its own data and may have known parameters, such as the dose a patient received. The function
-    sets the known parameters on a copy of the system and calls `calibrate` on the data of that individual, so each
+    Each individual has its own data and may have known constants, such as the dose a patient received. The function
+    sets the known constants on a copy of the system and calls `calibrate` on the data of that individual, so each
     fitted copy is the digital twin of one individual. The calibrations run on `executor`, each with its own seed. It
     fits the tumour of every patient of a trial, the rates of an epidemic in every region, and the demand of every firm
     of a market.
@@ -82,17 +82,17 @@ def calibrate_individuals(
 
     Args:
         system:
-            The system, whose clones take the parameters through `set_params`, or a factory of systems.
+            The system, whose clones take the params through `set_params`, or a factory of systems.
 
         data:
             A mapping from individual to its data, any input `as_dataset` takes, such as a mapping from state or
             observable path to `(times, values)`.
 
         bounds:
-            A mapping from model parameter to its `(low, high)` bounds or its SciPy prior, shared by all individuals.
+            A mapping from model constant to its `(low, high)` bounds or its SciPy prior, shared by all individuals.
 
         known:
-            A mapping from individual to its known model parameters by name, or `None` for none.
+            A mapping from individual to its known model constants by name, or `None` for none.
 
         method:
             The method of `calibrate`.
@@ -122,7 +122,7 @@ def calibrate_individuals(
 
     Raises:
         ValidationError:
-            There is no individual, a known parameter is also fitted or belongs to an individual without data, or
+            There is no individual, a known constant is also fitted or belongs to an individual without data, or
             `calibrate` rejects a setting.
 
         ExperimentError:
@@ -138,7 +138,7 @@ def calibrate_individuals(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> rates = {'a': 0.4, 'b': 0.7}
@@ -157,12 +157,12 @@ def calibrate_individuals(
         known = known or {}
         for individual, values in known.items():
             if individual not in data:
-                error_msg = f'The individual {individual!r} has known parameters but no data.'
+                error_msg = f'The individual {individual!r} has known constants but no data.'
                 raise ValidationError(error_msg)
             fitted = sorted(set(values) & set(bounds))
             if fitted:
                 error_msg = (
-                    f'The parameter {", ".join(fitted)} of the individual {individual!r} is both known and fitted. '
+                    f'The constant {", ".join(fitted)} of the individual {individual!r} is both known and fitted. '
                     'Remove it from `known` or from `bounds`.'
                 )
                 raise ValidationError(error_msg)

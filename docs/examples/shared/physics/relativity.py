@@ -119,7 +119,7 @@ class SpacetimeSpace(ContinuousSpace):
     def _get_metric(self) -> Matrix:
         """Return the metric as a Sage matrix.
 
-        This is the hook a subclass overrides to derive it from its parameters. A copy of the metric, such as the one a
+        This is the hook a subclass overrides to derive it from its constants. A copy of the metric, such as the one a
         clone of the space holds, has new functions of the same names, which Maxima cannot simplify, so every function
         of the ansatz is restored by its name.
         """
@@ -291,7 +291,7 @@ class GeodesicInteraction(Interaction):
 
     The point is a point of a pseudo-Riemannian space. The state is a vector with one component per coordinate of
     the space, the position `x^mu` of a test particle, whose derivative `x'^mu` is the tangent. The
-    time of the system is the affine parameter of the geodesic, the proper time of a timelike geodesic when the tangent
+    time of the system is the affine constant of the geodesic, the proper time of a timelike geodesic when the tangent
     starts with `g_(mu nu) x'^mu x'^nu = -1`. A tangent that starts null, with `g_(mu nu) x'^mu x'^nu = 0`, follows a
     light ray. Either norm is conserved along the geodesic, so it measures the error of a run. The Christoffel symbols
     are those the space derives from its metric.

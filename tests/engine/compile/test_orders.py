@@ -35,7 +35,7 @@ class _Drag(Interaction):
             self.laws_ = [DynamicLaw(target=body.v.diff(t), rate=-context.c * body.v / body.m + body.m.diff(t))]
 
 
-def test_derivative_of_a_parameter_is_zero():
+def test_derivative_of_a_constant_is_zero():
     """Test that the derivative of a constant mass is zero, so the speed decays at the rate `c / m`."""
     body = Element('body', values={'v': 1.0, 'm': 2.0})
     system = System(elements=[body], interactions=[_Drag('drag')]).prepare()

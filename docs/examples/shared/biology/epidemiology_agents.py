@@ -51,14 +51,14 @@ def get_rule(
     label: str,
     group: str,
     rule: Callable[..., None],
-    params: Mapping[str, object] | None = None,
+    constants: Mapping[str, object] | None = None,
 ) -> Interaction:
     """Return the interaction that runs a rule on every member of a group, in its activation."""
     return Interaction(
         label,
         roles={'target': group},
         laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
-        params=params,
+        constants=constants,
     )
 
 

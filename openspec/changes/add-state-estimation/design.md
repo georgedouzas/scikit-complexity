@@ -34,7 +34,7 @@ and the runtime advances a prepared problem step by step. The compiled problem i
 - Learning model error or observation operators from assimilated states (Cheng et al. 2303.10462, sect. III and IV).
   It composes `assimilate` with `identify` and can be a gallery example once both exist.
 - Localisation of ensemble filters for large grids, iterated filtering, and expectation maximisation of noise
-  parameters.
+  constants.
 - GPU filters and JAX filtering libraries, rejected below.
 
 ## Decisions
@@ -46,7 +46,7 @@ and the runtime advances a prepared problem step by step. The compiled problem i
 | `assimilate`, `AssimilationResult` | 2, an experiment over any system that advances a prepared clone and reads the compared variables of the data and its `noise` option | `skcomplex.experiments` | climate and weather (Lorenz-96, station data), epidemiology (nowcasting from reported cases), neuroscience (hidden membrane states), engineering (tracking, sensor fusion), ecology (populations from counts), pharmacology (concentrations of individuals) |
 | `calibrate(method='pmmh')` | 2, an option of an experiment over any system | `experiments/_calibration.py` | epidemiology (stochastic outbreaks), ecology (stochastic populations from counts), finance (stochastic volatility), systems biology (stochastic gene expression) |
 | Probabilistic scores of `forecast_skill` | 2, an option of an analysis that reads series by their tags | `analysis/_forecast_skill.py` | climate and weather (ensemble forecasts), epidemiology (forecast hubs), ecology, finance, and every replicated fit |
-| `noise` of `PendulumSystem` | 3, a model parameter of one system, stated as a `DynamicLaw` noise by its interaction | `physics/mechanics/_mechanics.py` | physics |
+| `noise` of `PendulumSystem` | 3, a model constant of one system, stated as a `DynamicLaw` noise by its interaction | `physics/mechanics/_mechanics.py` | physics |
 
 No new package, no new class for data or noise, and no new concept. The measurement model is the compared variables of
 the observed runs with the `noise` and `noise_params` of `assimilate`, and the process model is the system with its own
@@ -85,7 +85,7 @@ backward simulation smoother are a few lines on numpy and the resampling of filt
   observation class was rejected in the foundation, since the compared variables already say what is seen.
 - **Preparing.** `assimilate` clones the system and prepares the clone once with the start and drive data of the run,
   as every experiment does. The members, sigma points, and particles differ only in their states and in
-  the values of augmented parameters, so no member prepares again.
+  the values of augmented constants, so no member prepares again.
 - **Process model.** Every member, sigma point, or particle is advanced from one observation time to the next by the
   solver of the prepared clone on its backend, through the runtime that advances a prepared problem, vectorised over the
   members, with the inputs of the run set. The Gaussian filters take the process noise covariance from the SDE terms and
@@ -111,13 +111,13 @@ backward simulation smoother are a few lines on numpy and the resampling of filt
   the forward pass), and `'ukf'` through filterpy, and the backward simulation smoother of Godsill, Doucet, and West
   (2004) after `'particle'`, as Särkkä (ch. 8 to 11) presents them. `'enkf'` raises `ValidationError` that names the
   smoothers available.
-- **Joint estimation.** `augmented` names parameters by the names of `get_params`, such as `'g'` of a
+- **Joint estimation.** `augmented` names constants by the names of `get_params`, such as `'g'` of a
   system or `'swing__g'` of a `System`, appended to the state with a random walk of variance `augmented_noise` per unit
   time, and their final means and variances are the `estimates` of the result. Each member carries its own values of
-  them, read as the vectorised ensembles of a system read per-replicate parameters. This is the
+  them, read as the vectorised ensembles of a system read per-replicate constants. This is the
   augmented state method of Särkkä (ch. 12).
 - **Result.** `AssimilationResult`, a frozen dataclass, holds `system`, a prepared clone of the system whose initial
-  state is the last estimate and whose augmented parameters are set to their estimates with `set_params`, `trajectory`,
+  state is the last estimate and whose augmented constants are set to their estimates with `set_params`, `trajectory`,
   the filtered or smoothed means at the observation times, `covariances` for the Gaussian filters, `ensemble` for
   `'enkf'` and `'particle'` (members by times by states, after resampling), `innovations`, the observation minus its
   prediction at every time, `log_likelihood`, the sum of the predictive log densities of the observations, `estimates`,
@@ -136,9 +136,9 @@ backward simulation smoother are a few lines on numpy and the resampling of filt
 ### Particle marginal Metropolis-Hastings
 
 - `calibrate(system, data, bounds, method='pmmh', method_params={'particles': 1000, 'noise': ..., 'noise_params': ...})`
-  runs a random walk Metropolis-Hastings chain on the parameters within their priors, with the log-likelihood of each
+  runs a random walk Metropolis-Hastings chain on the constants within their priors, with the log-likelihood of each
   proposal from a bootstrap particle filter over every run of the data, after Andrieu, Doucet, and Holenstein (2010) and
-  Särkkä (sect. 12.3). Each proposal clones the system, sets the proposed parameters with `set_params`, and prepares the
+  Särkkä (sect. 12.3). Each proposal clones the system, sets the proposed constants with `set_params`, and prepares the
   clone once with the data for all its particles. The noise of the observations is the option `noise` with
   `noise_params` among the keys of `method_params`, as for `identify(method='gradient')`, since it is a setting of this
   method alone. The particle filter is the private filter of `_assimilation.py`, imported downward within the

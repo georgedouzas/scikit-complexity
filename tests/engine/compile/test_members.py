@@ -152,7 +152,7 @@ def _ahead(backend, **settings):
         backend=backend,
     )
     problem = system.prepare()._problem
-    state = problem.update(0.0, problem.initial_state, problem.initial_parameters)
+    state = problem.update(0.0, problem.initial_state, problem.initial_constants)
     return problem.states.read(state, 'cars.ahead').tolist()
 
 
@@ -199,7 +199,7 @@ def test_shift_member_of_a_single_element_raises_error():
 
 
 class ShiftedGapInteraction(Interaction):
-    """Update of every car to the position ahead plus a gap, a parameter of the interaction."""
+    """Update of every car to the position ahead plus a gap, a constant of the interaction."""
 
     def __init__(
         self,
@@ -219,14 +219,14 @@ class ShiftedGapInteraction(Interaction):
         self.laws_ = [DynamicLaw(target=s.cars.ahead, update=shift_member(s.cars.x + s.gap, 1))]
 
 
-def test_shift_member_reads_a_parameter_of_an_interaction_as_it_is():
-    """Test that a parameter of an interaction read at a member offset is the same at every member."""
+def test_shift_member_reads_a_constant_of_an_interaction_as_it_is():
+    """Test that a constant of an interaction read at a member offset is the same at every member."""
     system = System(
         elements=[Element('cars', values={'x': [1.0, 2.0, 3.0], 'ahead': 0.0}, n_members=3)],
         interactions=[ShiftedGapInteraction('gap', cars='cars', gap=0.5)],
     )
     problem = system.prepare()._problem
-    state = problem.update(0.0, problem.initial_state, problem.initial_parameters)
+    state = problem.update(0.0, problem.initial_state, problem.initial_constants)
     assert problem.states.read(state, 'cars.ahead').tolist() == [2.5, 3.5, 1.5]
 
 

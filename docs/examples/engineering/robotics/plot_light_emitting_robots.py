@@ -350,7 +350,7 @@ class LightEmittingRobotsSystem(BaseSystem):
         self.step = step
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         rng = check_random_state(self.random_state)
         positions = rng.uniform(0.0, self.side, (self.n_robots, 2))
         arena = ContinuousSpace(extent=(self.side, self.side), boundary='periodic')

@@ -65,10 +65,10 @@ def persuasion_table(levels: int, confidence: int, persuasion: object, repulsion
             The largest distance in levels at which encounters persuade.
 
         persuasion:
-            The probability of moving toward a close opinion, a number or a parameter.
+            The probability of moving toward a close opinion, a number or a constant.
 
         repulsion:
-            The probability of moving away from a distant opinion, a number or a parameter.
+            The probability of moving away from a distant opinion, a number or a constant.
 
     Returns:
         table:
@@ -321,7 +321,7 @@ class KineticOpinionSystem(BaseSystem):
         self.eta = eta
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         initial = 1.0 + 0.1 * opinion_grid(self.levels)
         system = System(
             self.label,

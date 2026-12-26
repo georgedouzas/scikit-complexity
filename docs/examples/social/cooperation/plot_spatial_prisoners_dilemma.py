@@ -171,7 +171,7 @@ class PeerImitationInteraction(ImitationInteraction):
         """Return `peers` for the target."""
         return 'peers' if role == 'target' else role
 
-    def _get_parameter(self, name: str) -> str:
+    def _get_constant(self, name: str) -> str:
         """Return `openness` for the probability of imitation."""
         return 'openness' if name == 'probability' else name
 

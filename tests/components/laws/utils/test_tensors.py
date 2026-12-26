@@ -39,7 +39,7 @@ def _rate_of_w(rate, space, values, **settings):
         laws=lambda s: [DynamicLaw(target=s.target.w.diff(s.t), rate=rate(s.target))],
     )
     problem = System(elements=[field], interactions=[laws], backend=NumpyBackend()).prepare()._problem
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     return np.reshape(problem.states.read(drift, 'm.w'), (sites, -1))
 
 

@@ -322,7 +322,7 @@ class NextGenerationReservoirSystem(BaseSystem):
         )
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         series = self._get_lorenz_series(self.samples, self.step) if self.series is None else self.series
         values = np.asarray(series, dtype=float).reshape(len(series), -1)
         fitted = self._fit_reservoir(

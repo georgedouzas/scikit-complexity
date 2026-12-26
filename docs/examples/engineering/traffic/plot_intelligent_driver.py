@@ -106,7 +106,7 @@ class IntelligentDriverInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the cars, the time `t`, and the parameters.
+                The namespace of the cars, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -251,7 +251,7 @@ class IntelligentDriverSystem(BaseSystem):
         self.perturbation = perturbation
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         cars = CarElement(
             'cars',
             get_ring_positions(self.n_cars, self.length, self.perturbation),

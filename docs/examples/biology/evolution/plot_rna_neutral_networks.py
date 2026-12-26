@@ -182,7 +182,7 @@ class RNANeutralNetworksSystem(BaseSystem):
     In the `'neutral'` regime a mutation is accepted when the minimum free energy fold of the sequence stays on the
     target. In the `'adaptive'` regime a mutation is accepted when the base-pair distance between the fold and the
     target does not grow. The neighbours of the visited sequences give the robustness and evolvability of Raman (2021
-    §13.3) through `neutral_network`. The folds come from ViennaRNA at 37 °C with its default energy parameters. Every
+    §13.3) through `neutral_network`. The folds come from ViennaRNA at 37 °C with its default energy constants. Every
     walker records its score as `walk.score`. The system has the lattice `walkers` of the state `base`.
 
     Args:

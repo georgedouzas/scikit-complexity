@@ -97,6 +97,8 @@ those words until a change replaces the requirement.
 
 ## Migration Plan
 
-One breaking commit per package on a feature branch, each with changelog trailers that map an old name to its new one.
+Names cross packages, since the engine reads what the components declare and the systems read what the engine
+compiles, so every package changes in one breaking commit after the commit of the enums and errors, with changelog
+trailers that map an old name to its new one.
 Rolling back is reverting the commits. No stored data holds the old names, since saving and loading is still a
 proposed change.

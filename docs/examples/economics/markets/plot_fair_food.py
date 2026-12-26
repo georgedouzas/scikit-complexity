@@ -240,20 +240,20 @@ class FairFoodSystem(BaseSystem):
         """
         if option == 0:
             return 0.0
-        premium = system.get_parameter('premium')
-        budget = system.get_parameter('budget', agent)
+        premium = system.get_constant('premium')
+        budget = system.get_constant('budget', agent)
         if budget < 1 + premium:
             return -math.inf
         neighbors = [neighbor for neighbor in agent.get_neighbors() if isinstance(neighbor, ConsumerView)]
         share = sum(neighbor.fair for neighbor in neighbors) / len(neighbors) if neighbors else 0.0
         return float(
-            system.get_parameter('ethics_weight') * system.get_parameter('ethics', agent)
-            - system.get_parameter('price_weight') * premium / budget
-            + system.get_parameter('social_weight') * share,
+            system.get_constant('ethics_weight') * system.get_constant('ethics', agent)
+            - system.get_constant('price_weight') * premium / budget
+            + system.get_constant('social_weight') * share,
         )
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         size = self.shape[0] * self.shape[1]
         space = LatticeSpace(tuple(self.shape), boundary='periodic', capacity=1)
@@ -274,7 +274,7 @@ class FairFoodSystem(BaseSystem):
             utility=self._get_utility,
             intensity=self.intensity,
             schedule='synchronous',
-            params={
+            constants={
                 'premium': self.premium,
                 'ethics_weight': self.ethics_weight,
                 'price_weight': self.price_weight,

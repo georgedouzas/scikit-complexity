@@ -122,7 +122,7 @@ def _exponential_growth(label: str, target: Role, r: float = 1.0) -> Interaction
     return Interaction(
         label,
         roles={'target': target},
-        params={'r': r},
+        constants={'r': r},
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)],
     )
 
@@ -132,7 +132,7 @@ def _logistic_growth(label: str, target: Role, r: float = 1.0, K: float = 100.0)
     return Interaction(
         label,
         roles={'target': target},
-        params={'r': r, 'K': K},
+        constants={'r': r, 'K': K},
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))],
     )
 
@@ -148,7 +148,7 @@ def _predation(label: str, predator: Role, prey: Role, a: float = 0.1, b: float 
             DynamicLaw(target=s.predator.x, rate=s.b * encounters),
         ]
 
-    return Interaction(label, roles={'predator': predator, 'prey': prey}, params={'a': a, 'b': b}, laws=laws)
+    return Interaction(label, roles={'predator': predator, 'prey': prey}, constants={'a': a, 'b': b}, laws=laws)
 
 
 def _infection(label: str, susceptible: Role, infected: Role, beta: float = 0.0003) -> Interaction:
@@ -170,7 +170,7 @@ def _infection(label: str, susceptible: Role, infected: Role, beta: float = 0.00
     return Interaction(
         label,
         roles={'susceptible': susceptible, 'infected': infected},
-        params={'beta': beta},
+        constants={'beta': beta},
         laws=laws,
     )
 
@@ -188,7 +188,12 @@ def _recovery(label: str, infected: Role, recovered: Role, gamma: float = 0.1) -
             ),
         ]
 
-    return Interaction(label, roles={'infected': infected, 'recovered': recovered}, params={'gamma': gamma}, laws=laws)
+    return Interaction(
+        label,
+        roles={'infected': infected, 'recovered': recovered},
+        constants={'gamma': gamma},
+        laws=laws,
+    )
 
 
 def _geometric_brownian_motion(label: str, target: Role, mu: float = 0.05, sigma: float = 0.2) -> Interaction:
@@ -199,7 +204,7 @@ def _geometric_brownian_motion(label: str, target: Role, mu: float = 0.05, sigma
         price = s.target.price
         return [DynamicLaw(target=price, rate=s.mu * price), DynamicLaw(target=price, noise=s.sigma * price)]
 
-    return Interaction(label, roles={'target': target}, params={'mu': mu, 'sigma': sigma}, laws=laws)
+    return Interaction(label, roles={'target': target}, constants={'mu': mu, 'sigma': sigma}, laws=laws)
 
 
 def _cobweb(label: str, target: Role, a: float = 10.0, b: float = 0.5) -> Interaction:
@@ -207,14 +212,14 @@ def _cobweb(label: str, target: Role, a: float = 10.0, b: float = 0.5) -> Intera
     return Interaction(
         label,
         roles={'target': target},
-        params={'a': a, 'b': b},
+        constants={'a': a, 'b': b},
         laws=lambda s: [DynamicLaw(target=s.target.price, update=s.a - s.b * s.target.price)],
     )
 
 
 def _inertia(label: str, target: Role, mass: float = 1.0) -> Interaction:
     """Return the interaction that holds the mass of a body, which forces divide by."""
-    return Interaction(label, roles={'target': target}, params={'mass': mass}, laws=[])
+    return Interaction(label, roles={'target': target}, constants={'mass': mass}, laws=[])
 
 
 def _constant_force(label: str, target: Role, F: float = 0.0) -> Interaction:
@@ -225,7 +230,7 @@ def _constant_force(label: str, target: Role, F: float = 0.0) -> Interaction:
         x = s.target.x
         return [DynamicLaw(target=x.diff(s.t, 2), rate=vector(SR, [s.F] * len(x)) / s.inertia.mass)]
 
-    return Interaction(label, roles={'target': target}, params={'F': F}, laws=laws)
+    return Interaction(label, roles={'target': target}, constants={'F': F}, laws=laws)
 
 
 def _harmonic_potential(label: str, target: Role, k: float = 1.0, center: float = 0.0) -> Interaction:
@@ -236,7 +241,7 @@ def _harmonic_potential(label: str, target: Role, k: float = 1.0, center: float 
         x = s.target.x
         return [DynamicLaw(target=x.diff(s.t, 2), rate=-s.k * (x - vector(SR, [s.center] * len(x))) / s.inertia.mass)]
 
-    return Interaction(label, roles={'target': target}, params={'k': k, 'center': center}, laws=laws)
+    return Interaction(label, roles={'target': target}, constants={'k': k, 'center': center}, laws=laws)
 
 
 class ZeroRangeHopInteraction(Interaction):
@@ -386,7 +391,7 @@ class WordCompiler(BaseCompiler):
                 path=element.label,
                 element=element,
                 states={name: f'{element.label}.{name}' for name in ('A', 'B', 'size')},
-                parameters={},
+                constants={},
                 visual=('scalars', {}),
             )
             for element in system.elements
@@ -394,9 +399,9 @@ class WordCompiler(BaseCompiler):
         return BaseProblem(
             form=FormKind.REWRITING,
             states=Layout(tuple(Entry(name, index, (), NN) for index, name in enumerate(names))),
-            parameters=Layout(()),
+            constants=Layout(()),
             initial_state=np.asarray(initial, dtype=float),
-            initial_parameters=np.zeros(0),
+            initial_constants=np.zeros(0),
             time=SR.symbol('t'),
             elements=elements,
             system=system,
@@ -1208,12 +1213,12 @@ def test_compiler_couples_subsystems():
         interactions=[_predation('hunt', 'forest/foxes', 'meadow/rabbits', a=1.0, b=0.5)],
     )
     problem = PassCompiler().prepare(system).apply().problem_
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     assert drift.tolist() == [5.0, -10.0]
 
 
-def test_compiler_drift_takes_parameters():
-    """Test that the drift reflects the parameter vector it receives."""
+def test_compiler_drift_takes_constants():
+    """Test that the drift reflects the constant vector it receives."""
     system = _ecology(_exponential_growth('growth', 'rabbits', r=1.0))
     problem = PassCompiler().prepare(system).apply().problem_
     x = problem.initial_state
@@ -1226,7 +1231,7 @@ def test_compiler_callable_law_is_evaluated():
     growth = CallableGrowthInteraction('growth', target='rabbits', r=3.0)
     system = System(elements=[HoldingElement('rabbits', n=10.0)], interactions=[growth])
     problem = PassCompiler().prepare(system).apply().problem_
-    assert problem.drift(0.0, problem.initial_state, problem.initial_parameters).tolist() == [30.0]
+    assert problem.drift(0.0, problem.initial_state, problem.initial_constants).tolist() == [30.0]
     assert problem.has_callables
     assert problem.equations == {}
 
@@ -1245,7 +1250,7 @@ def test_compiler_rates_add_up():
         space=space,
     )
     problem = PassCompiler().prepare(system).apply().problem_
-    assert problem.drift(0.0, problem.initial_state, problem.initial_parameters).tolist() == [0.0, -1.0]
+    assert problem.drift(0.0, problem.initial_state, problem.initial_constants).tolist() == [0.0, -1.0]
 
 
 def test_compiler_keeps_oscillator_equations():
@@ -1282,7 +1287,7 @@ def test_compiler_vector_state_without_space_raises_error():
 
 @pytest.mark.parametrize('m', [-2.0, 0.0, 'm'])
 def test_compiler_value_outside_domain_raises_error(m):
-    """Test that a parameter outside its domain is rejected."""
+    """Test that a constant outside its domain is rejected."""
     space = ContinuousSpace(n_dim=1)
     system = System(elements=[BodyElement('p', x=[0.0], m=m)], space=space)
     with pytest.raises(ValidationError, match=r'p\.m'):
@@ -1345,14 +1350,14 @@ def test_compiler_jump_stoichiometry():
     )
     problem = PassCompiler().prepare(system).apply().problem_
     assert problem.stoichiometry.tolist() == [[-1.0, 1.0]]
-    assert problem.propensities(0.0, problem.initial_state, problem.initial_parameters).tolist() == [4.5]
+    assert problem.propensities(0.0, problem.initial_state, problem.initial_constants).tolist() == [4.5]
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 def test_compile_variadic_role_sums_any_number_of_inputs(backend):
     """Test that a variadic role binds a sequence of elements that laws read as a tuple of namespaces."""
     problem = PassCompiler(backend=backend()).prepare(_summed(['a', 'b', 'c'])).apply().problem_
-    state = problem.update(0.0, problem.initial_state, problem.initial_parameters)
+    state = problem.update(0.0, problem.initial_state, problem.initial_constants)
     assert problem.states.read(state, 'target.x') == 7.0
     assert problem.interactions[0].roles['inputs'] == ('a', 'b', 'c')
 
@@ -1361,7 +1366,7 @@ def test_compile_variadic_role_sums_any_number_of_inputs(backend):
 def test_compile_variadic_member_reference_reads_one_member(backend):
     """Test that a member reference of a variadic role reads the states of that member of a group."""
     problem = PassCompiler(backend=backend()).prepare(_summed(['hub', 'nodes[3]'], weights=[0.0, 1.0])).apply().problem_
-    state = problem.update(0.0, problem.initial_state, problem.initial_parameters)
+    state = problem.update(0.0, problem.initial_state, problem.initial_constants)
     assert problem.states.read(state, 'target.x') == 3.0
 
 
@@ -1391,7 +1396,7 @@ def test_compile_plain_role_binds_one_group_member():
     system = _hub_and_sites(SitesDriveInteraction('link', hub='hub', sites=('sites[3]',)))
     variadic = PassCompiler().prepare(system).apply().problem_
     for problem in (plain, variadic):
-        drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+        drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
         assert problem.states.read(drift, 'hub.y') == 3.0
     assert plain.interactions[0].roles['site'] == 'sites[3]'
 
@@ -1402,10 +1407,10 @@ def test_compile_plain_role_past_group_end_raises_error():
         PassCompiler().prepare(_hub_and_sites(_site_drive('sites[7]'))).apply()
 
 
-def test_compile_per_entry_parameter_has_one_component_per_entry():
-    """Test that a per-entry parameter is laid out with one addressable component per entry."""
+def test_compile_per_entry_constant_has_one_component_per_entry():
+    """Test that a per-entry constant is laid out with one addressable component per entry."""
     problem = PassCompiler().prepare(_summed(['a', 'b', 'c'], weights=[1.0, 2.0, 3.0])).apply().problem_
-    names = [name for name in problem.parameters.component_names if name.startswith('sum.')]
+    names = [name for name in problem.constants.component_names if name.startswith('sum.')]
     assert names == ['sum.weights[0]', 'sum.weights[1]', 'sum.weights[2]']
 
 
@@ -1449,7 +1454,7 @@ def test_compile_group_names_states_by_group_path():
 def test_compile_pair_forces_match_brute_force_sum():
     """Test that pair forces equal the sum over members closer than the cutoff."""
     problem = PassCompiler().prepare(_lennard_jones_gas(60)).apply().problem_
-    x, p = problem.initial_state, problem.initial_parameters
+    x, p = problem.initial_state, problem.initial_constants
     positions = problem.states.read(x, 'gas.x')
     accelerations = problem.states.read(problem.drift(0.0, x, p), 'gas.x_d1')
     expected = np.zeros_like(positions)
@@ -1474,7 +1479,7 @@ def test_compile_pair_forces_between_two_groups():
         space=space,
     )
     problem = PassCompiler().prepare(system).apply().problem_
-    drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     a, b = problem.states.read(drift, 'a.x_d1'), problem.states.read(drift, 'b.x_d1')
     assert a[0, 0] > 0
     assert np.allclose(a, -b)
@@ -1490,7 +1495,7 @@ def test_compile_pair_forces_use_minimum_image():
     )
     problem = PassCompiler().prepare(system).apply().problem_
     accelerations = problem.states.read(
-        problem.drift(0.0, problem.initial_state, problem.initial_parameters),
+        problem.drift(0.0, problem.initial_state, problem.initial_constants),
         'gas.x_d1',
     )
     assert accelerations[0, 0] > 0
@@ -1517,14 +1522,14 @@ def test_compile_periodic_box_wraps_places_named_after_its_axes(name, wrapped):
     problem = PassCompiler().prepare(System(elements=[gas], interactions=[rest], space=space)).apply().problem_
     state = problem.initial_state
     if problem.boundary is not None:
-        state = problem.boundary(0.0, state, problem.initial_parameters)
+        state = problem.boundary(0.0, state, problem.initial_constants)
     assert problem.states.read(state, f'gas.{name}')[0, 0] == pytest.approx(wrapped)
 
 
 def test_compile_periodic_box_wraps_positions():
     """Test that a periodic box wraps a position that left the box."""
     problem = PassCompiler().prepare(_gas(1, {'x': [[1.25, 0.5]], "x'": [[1.0, 0.0]]}, 'periodic')).apply().problem_
-    state = problem.boundary(0.0, problem.initial_state, problem.initial_parameters)
+    state = problem.boundary(0.0, problem.initial_state, problem.initial_constants)
     assert np.allclose(problem.states.read(state, 'gas.x'), [[0.25, 0.5]])
     assert np.allclose(problem.states.read(state, 'gas.x_d1'), [[1.0, 0.0]])
 
@@ -1541,7 +1546,7 @@ def test_compile_group_callable_rate():
         _herds(lambda s: [DynamicLaw(target=s.target.x, rate=lambda t, values: 2 * values['herds.x'])]),
     )
     problem = problem.apply().problem_
-    assert problem.drift(0.0, problem.initial_state, problem.initial_parameters).tolist() == [2.0, 4.0, 6.0]
+    assert problem.drift(0.0, problem.initial_state, problem.initial_constants).tolist() == [2.0, 4.0, 6.0]
     assert problem.has_callables
 
 
@@ -1555,7 +1560,7 @@ def test_compile_group_jumps_have_one_channel_per_member():
         .apply()
         .problem_
     )
-    assert problem.propensities(0.0, problem.initial_state, problem.initial_parameters).tolist() == [1.0, 2.0, 3.0]
+    assert problem.propensities(0.0, problem.initial_state, problem.initial_constants).tolist() == [1.0, 2.0, 3.0]
     assert problem.stoichiometry.tolist() == np.eye(3).tolist()
 
 
@@ -1565,14 +1570,14 @@ def test_compile_group_noise_has_one_process_per_member():
         PassCompiler().prepare(_herds(lambda s: [DynamicLaw(target=s.target.x, noise=s.target.x)])).apply().problem_
     )
     assert problem.noise_rows.tolist() == [0, 1, 2]
-    assert problem.diffusion(0.0, problem.initial_state, problem.initial_parameters).tolist() == [1.0, 2.0, 3.0]
+    assert problem.diffusion(0.0, problem.initial_state, problem.initial_constants).tolist() == [1.0, 2.0, 3.0]
 
 
 def test_compile_group_updates_every_member():
     """Test that a discrete update over a group updates every member."""
     system = _herds(lambda s: [DynamicLaw(target=s.target.x, update=s.target.x / 2)], x=(4.0, 8.0))
     problem = PassCompiler().prepare(system).apply().problem_
-    assert problem.update(0.0, problem.initial_state, problem.initial_parameters).tolist() == [2.0, 4.0]
+    assert problem.update(0.0, problem.initial_state, problem.initial_constants).tolist() == [2.0, 4.0]
     assert problem.equations['herds.x[i]'] == problem.symbols['herds.x'] / 2
 
 
@@ -1647,7 +1652,7 @@ def test_stratonovich_correction_covers_cross_terms():
     """Test that a shared Stratonovich process adds the cross terms `C G_kl dG_ij/dx_k` to the drift."""
     system = pair_system(conventions=('stratonovich', 'stratonovich'))
     problem = PassCompiler().prepare(system).apply().problem_
-    drift = problem.drift(0.0, np.asarray([2.0, 3.0]), problem.initial_parameters)
+    drift = problem.drift(0.0, np.asarray([2.0, 3.0]), problem.initial_constants)
     np.testing.assert_allclose(drift, [0.5 * 0.5 * 0.5 * 2.0, 0.5 * 0.5 * 0.5 * 3.0])
 
 
@@ -1663,7 +1668,7 @@ def test_stratonovich_correction_of_several_laws_adds_up():
     )
     system = System(elements=[Element('twice', values={'x': 1.0})], interactions=[twice])
     problem = PassCompiler().prepare(system).apply().problem_
-    drift = problem.drift(0.0, np.asarray([2.0]), problem.initial_parameters)
+    drift = problem.drift(0.0, np.asarray([2.0]), problem.initial_constants)
     assert drift[0] == pytest.approx(0.5 * 2.0 + 0.5 * 4 * 2.0)
 
 
@@ -1709,7 +1714,7 @@ def test_small_system_drift_is_fast():
         interactions=[_logistic_growth(f'g{index}', f'p{index}', r=1.0, K=100) for index in range(20)],
     )
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
-    x, p = problem.initial_state, problem.initial_parameters
+    x, p = problem.initial_state, problem.initial_constants
     expected = x * (1 - x / 100)
     assert problem.drift(0.0, x, p) == pytest.approx(expected)
     repeats = 500
@@ -2141,8 +2146,8 @@ def test_hyperedge_interaction_on_hyperedges_is_valid():
     assert _bindings(_consensus(), space) == []
 
 
-def test_validate_shaped_parameter_on_an_element():
-    """Test that a parameter shaped by a role bound to a single element is one issue at the parameter."""
+def test_validate_shaped_constant_on_an_element():
+    """Test that a constant shaped by a role bound to a single element is one issue at the constant."""
     report = PassCompiler().prepare(_weighted(np.ones((4, 2)), [1.0, 2.0], source='single')).report_
     (issue,) = report.errors
     assert (issue.code, issue.path) == ('constant-shape', 'input')
@@ -2224,7 +2229,7 @@ def test_role_element_keeps_a_missing_name_of_the_namespace():
     system = System(elements=[TankElement('tank')], interactions=[wrong])
     (issue,) = PassCompiler().prepare(system).report_.issues
     assert issue.error is LabelError
-    assert 's.undeclared, which is neither a parameter, a role' in issue.message
+    assert 's.undeclared, which is neither a constant, a role' in issue.message
 
 
 @pytest.mark.parametrize('error', [ValueError('own error'), AttributeError('own error'), KeyError('own error')])

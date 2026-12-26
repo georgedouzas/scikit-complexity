@@ -52,5 +52,5 @@ class UnitarySolver(OperatorSolver):
         return [] if problem.pure else ['a density matrix, which needs the lindblad solver']
 
     def _create(self, p: Array) -> object:
-        """Return QuTiP's Schrödinger solver at fixed parameters."""
+        """Return QuTiP's Schrödinger solver at fixed constants."""
         return self._load_qutip().SESolver(self._get_operator(self.operator_.generator, p), options=self._options)

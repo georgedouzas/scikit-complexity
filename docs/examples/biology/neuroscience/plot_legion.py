@@ -94,7 +94,7 @@ class InhibitorDecayInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = [DynamicLaw(target=context.target.z, rate=-context.phi * context.target.z)]
@@ -193,7 +193,7 @@ class TermanWangInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context.target
@@ -491,7 +491,7 @@ class LegionSystem(BaseSystem):
             roles={'nodes': 'oscillators'},
             laws=self._get_exchange,
             along='edges',
-            params={'theta_x': -0.5, 'kappa': 0.02, 'W': self.W},
+            constants={'theta_x': -0.5, 'kappa': 0.02, 'W': self.W},
         )
         drive = InhibitorDriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators')
         inhibition = GlobalInhibitionInteraction(
@@ -639,8 +639,8 @@ assert list(problem.states.names) == list(previous.states.names)
 rng = np.random.default_rng(0)
 for _ in range(200):
     state = rng.uniform(-3.0, 6.0, problem.initial_state.shape)
-    rates = problem.drift(0.0, state, problem.initial_parameters)
-    assert np.abs(rates - previous.drift(0.0, state, previous.initial_parameters)).max() < 1e-12
+    rates = problem.drift(0.0, state, problem.initial_constants)
+    assert np.abs(rates - previous.drift(0.0, state, previous.initial_constants)).max() < 1e-12
 
 run = LegionSystem(random_state=0).prepare().simulate(horizon=_frames(1.5, 0.5))
 expected = _previous_legion().prepare().simulate(horizon=_frames(1.5, 0.5))

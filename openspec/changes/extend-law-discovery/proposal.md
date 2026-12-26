@@ -23,7 +23,7 @@ the `IdentificationResult`.
     instead of differentiating the series
   - `ensemble`, with `drop_terms`, which bags samples or library terms and returns the inclusion probability of every
     term, seeded by the `random_state` of `identify`
-  - `parameters`, with `parameter_degree`, a parametric library whose coefficients depend on named conditions that
+  - `constants`, with `parameter_degree`, a parametric library whose coefficients depend on named conditions that
     differ between the observed runs
   - `inputs`, the variables that are control inputs, as `'dmd'` takes them today, which enter the library and become
     values of the system bounded by the range of the observed inputs, which drive data of `simulate` set
@@ -50,7 +50,7 @@ the `IdentificationResult`.
 - New system `OnlineOfflineActivityNetworkSystem` in `social/spreading`, a stochastic process of online engagement and
   offline participation on a network with its mean-field limit, the probe of the multi-run weak form.
 - **BREAKING:** the `features` of `identify(method='sindy')` name the terms of the chosen library, which may not be
-  monomials, and `fitted` of `'sindy'` gains `inclusion`, `parameters`, and `inputs`. `fitted` of `'dmd'` gains
+  monomials, and `fitted` of `'sindy'` gains `inclusion`, `constants`, and `inputs`. `fitted` of `'dmd'` gains
   `eigenfunctions`, `eigenfunction_errors`, `valid`, `readout`, and `dictionary_errors`.
 - No overlap with `add-conditional-transfer-and-discrete-sindy`, which adds the setting `discrete` of `'sindy'` for
   maps. This change adds no discrete fit and leaves the requirement "Surrogates are systems" to that change. The weak
@@ -80,7 +80,7 @@ None.
   runtime dependency for TICA and VAMP. PySINDy, PyDMD, and scikit-learn are already runtime dependencies.
 - Lands after `system-data-and-run-query`, which makes `identify` read the data of systems with their `time`
   coordinate instead of `dt`, and turns schedules into drive data.
-- Depends on `add-learning-foundation`: observed runs are data along `sample` whose conditions are the parameters of
+- Depends on `add-learning-foundation`: observed runs are data along `sample` whose conditions are the constants of
   the parametric library and whose drive variables are the control inputs, `observe` turns experiment results into
   runs, `identify` takes the keyword `system` and returns `IdentificationResult`, and `learned_function` and
   `identify(method='gradient')` train the networks whose terms the learned-term setting recovers. The names used here

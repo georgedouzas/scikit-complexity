@@ -207,7 +207,7 @@ def identify(
             decomposition, a number of modes, 0 for the optimal hard threshold, a share of the energy below 1, or
             `None` by default for every singular value, `dictionary`, a scikit-learn transformer that computes the
             observables `g` from the variables, such as `PolynomialFeatures(2)`, which is extended DMD, or `None` by
-            default, and `inputs`, the variables that are control inputs `u`, each a parameter of the element bounded
+            default, and `inputs`, the variables that are control inputs `u`, each a constant of the element bounded
             by its range in the samples, or `None` by default. `'reservoir'` takes `kind`, `'next_generation'` by
             default for the variables at `delay` consecutive samples and their monomials of degree `order`, both 2 by
             default, or `'echo_state'` for `units` leaky tanh units, 300 by default, with random recurrent weights of
@@ -249,7 +249,7 @@ def identify(
             per state and one column per monomial. `'dmd'` adds the continuous `eigenvalues` `ln(mu) / dt` of the
             eigenvalues `mu` of `A`, the `modes`, one column per mode, their `amplitudes` at the last sample, the
             matrices `generator` `L`, `input_generator` `M`, `operator` `A`, and `input_matrix` `B`, the fitted
-            `dictionary`, and `inputs`, the names of the parameters that hold the inputs. `'reservoir'` adds the
+            `dictionary`, and `inputs`, the names of the constants that hold the inputs. `'reservoir'` adds the
             fitted ReservoirPy `node` and its ridge `readout`, and the `mean` and `scale` that standardize the
             variables.
 
@@ -266,7 +266,7 @@ def identify(
             The system behind a trajectory does not fit the tags of the experiment.
 
     See Also:
-        calibrate: Fits the parameters of a known system to series.
+        calibrate: Fits the constants of a known system to series.
 
     Examples:
         >>> from itertools import accumulate

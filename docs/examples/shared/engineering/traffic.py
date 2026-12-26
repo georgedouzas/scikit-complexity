@@ -66,7 +66,7 @@ class SpeedAdaptationInteraction(RelaxationInteraction):
     `dx = (goal - x) / time dt + sigma dW`, whose stationary variance is `sigma**2 time / 2`. The value is a state of
     the target, such as the flow `Q` of a road, or the speed `"x'"` of a car, the derivative of its position. A goal, a
     time, or a noise is a number or a function of the namespace of the interaction, whose target is `s.target` and
-    whose entries of `params` are `s.<name>`.
+    whose entries of `constants` are `s.<name>`.
 
     Args:
         label:
@@ -87,8 +87,8 @@ class SpeedAdaptationInteraction(RelaxationInteraction):
         noise:
             A function of the namespace that returns the amplitude of the noise, a number, or `None` for no noise.
 
-        params:
-            The model parameters that the goal, the time, or the noise read, by name, or `None` for none.
+        constants:
+            The model constants that the goal, the time, or the noise read, by name, or `None` for none.
 
     Raises:
         ValidationError:

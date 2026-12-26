@@ -184,8 +184,8 @@ class SwarmtaxisInteraction(Interaction):
         """Return whether a neighbour lies in the cone from the robot towards the beacon."""
         x, y = SwarmtaxisInteraction._get_position(agent)
         bearing = SwarmtaxisInteraction._get_bearing(
-            system.get_parameter('beacon_x') - x,
-            system.get_parameter('beacon_y') - y,
+            system.get_constant('beacon_x') - x,
+            system.get_constant('beacon_y') - y,
         )
         return any(
             SwarmtaxisInteraction._get_angle_between(
@@ -195,7 +195,7 @@ class SwarmtaxisInteraction(Interaction):
                 ),
                 bearing,
             )
-            < system.get_parameter('shadow_angle')
+            < system.get_constant('shadow_angle')
             for other in neighbors
         )
 
@@ -204,7 +204,7 @@ class SwarmtaxisInteraction(Interaction):
 
         It turns back to the swarm after a lost connection, or at random after a new one.
         """
-        if count < agent.connections and count < system.get_parameter('alpha'):
+        if count < agent.connections and count < system.get_constant('alpha'):
             return agent.heading + math.pi
         if count > agent.connections:
             return float(system.random_state.uniform(0.0, 2 * math.pi))
@@ -223,7 +223,7 @@ class SwarmtaxisInteraction(Interaction):
         """
         x, y = SwarmtaxisInteraction._get_position(agent)
         radius = (
-            system.get_parameter('avoid_illuminated') if agent.illuminated else system.get_parameter('avoid_shadowed')
+            system.get_constant('avoid_illuminated') if agent.illuminated else system.get_constant('avoid_shadowed')
         )
         distances = [
             math.hypot(
@@ -251,16 +251,16 @@ class SwarmtaxisInteraction(Interaction):
             system:
                 The system.
         """
-        neighbors = agent.get_neighbors(system.get_parameter('radio_range'))
+        neighbors = agent.get_neighbors(system.get_constant('radio_range'))
         count = len(neighbors)
         agent.illuminated = 0.0 if self._is_shadowed(agent, system, neighbors) else 1.0
         heading = self._avoid(agent, system, neighbors, self._turn(agent, system, count))
         agent.connections = count
         agent.heading = heading % (2 * math.pi)
         x, y = SwarmtaxisInteraction._get_position(agent)
-        edge = system.get_parameter('arena') * (1 - EDGE_FRACTION)
-        x = min(max(x + system.get_parameter('speed') * math.cos(heading), 0.0), edge)
-        y = min(max(y + system.get_parameter('speed') * math.sin(heading), 0.0), edge)
+        edge = system.get_constant('arena') * (1 - EDGE_FRACTION)
+        x = min(max(x + system.get_constant('speed') * math.cos(heading), 0.0), edge)
+        y = min(max(y + system.get_constant('speed') * math.sin(heading), 0.0), edge)
         agent.move_to((x, y))
 
     @staticmethod
@@ -398,7 +398,7 @@ class SwarmtaxisSystem(BaseSystem):
         self.avoid_shadowed = avoid_shadowed
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         rng = check_random_state(self.random_state)
         start = np.array([self.size / 5, self.size / 2])
         points = np.clip(start + rng.normal(0.0, self.spread, (self.n_robots, 2)), 0.0, self.size)

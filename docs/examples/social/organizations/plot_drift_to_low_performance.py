@@ -65,7 +65,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
     goal, the less corrective action, and the lower the performance, a reinforcing loop that drags the performance down
     exponentially. With absolute standards, `absolute=True`, the desired state does not slip and the performance holds,
     and with an upbeat bias, a negative `bias`, the same structure drifts toward high performance, the two ways out of
-    the book. The book gives the structure only, as a narrative, so the parameters are a documented choice.
+    the book. The book gives the structure only, as a narrative, so the constants are a documented choice.
 
     The system has the performance `performance.performance`, the perceived state `performance.perceived`, and the
     desired state `performance.desired`, and the flows `performance.correction`, `performance.perception`, and
@@ -223,7 +223,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
         return s.erosion * (performance.perceived - performance.desired) / s.goal_time
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         element = PerformanceElement(
             'performance',
             performance=self.performance,
@@ -233,7 +233,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
         flows = Interaction(
             'flows',
             roles={'target': 'performance'},
-            params={
+            constants={
                 'bias': self.bias,
                 'perception_time': self.perception_time,
                 'correction_time': self.correction_time,
@@ -285,7 +285,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the performance drifts down with eroding goals, holds with
-# absolute goals, and rises when upbeat, the bias and erosion are parameters of the flows, and a bias of one is
+# absolute goals, and rises when upbeat, the bias and erosion are constants of the flows, and a bias of one is
 # rejected.
 
 

@@ -34,7 +34,7 @@ class ReductionsPass(BasePass):
         >>> from skcomplex.components.laws.utils import reduction
         >>> from skcomplex.systems import System
         >>> oscillators = Element('oscillators', values={'theta': [0.0, 1.0, 2.0, 3.0]}, n_members=4)
-        >>> coupling = Interaction('coupling', roles={'target': 'oscillators'}, params={'K': 1.0}, laws=lambda s: [
+        >>> coupling = Interaction('coupling', roles={'target': 'oscillators'}, constants={'K': 1.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.theta.diff(s.t), rate=s.K / reduction(1, kind='count') * (reduction(sin(
         ...     s.target.theta)) * cos(s.target.theta) - reduction(cos(s.target.theta)) * sin(s.target.theta)))])
         >>> system = System(elements=[oscillators], interactions=[coupling])
@@ -73,7 +73,7 @@ class ReductionsPass(BasePass):
         )
         compilation.reductions = _ReductionSchedule(
             tuple(reductions.found_.values()),
-            reductions.parameters_,
+            reductions.constants_,
             tuple(reductions.neighbourhoods_.values()),
             tuple(reductions.sequence_),
         )

@@ -221,9 +221,9 @@ FILLINGS = [0.8, 1.0, 1.25, 1.5]
 SEEDS = list(range(40))
 
 
-def _disks(**parameters):
-    """Return the disks of a continuum percolation system for its model parameters, as an experiment runs them."""
-    return ContinuumPercolationSystem(**parameters).prepare().system_
+def _disks(**constants):
+    """Return the disks of a continuum percolation system for its model constants, as an experiment runs them."""
+    return ContinuumPercolationSystem(**constants).prepare().system_
 
 
 def _spans(trajectory):

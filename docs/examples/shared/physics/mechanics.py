@@ -66,8 +66,8 @@ class HamiltonianInteraction(Interaction):
         hamiltonian:
             A function of the namespace that returns the Hamiltonian.
 
-        params:
-            The model parameters the Hamiltonian reads, by name, such as `{'G': 1.0}`, or `None`. The Hamiltonian reads
+        constants:
+            The model constants the Hamiltonian reads, by name, such as `{'G': 1.0}`, or `None`. The Hamiltonian reads
             them as `s.<name>`, and a system lists them as `<label>__<name>`.
 
     Raises:
@@ -85,9 +85,9 @@ class HamiltonianInteraction(Interaction):
         coordinates: str | Sequence[str] = 'q',
         momenta: str | Sequence[str] = 'p',
         hamiltonian: Callable[[SimpleNamespace], object] | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.coordinates = coordinates
         self.momenta = momenta
@@ -128,7 +128,7 @@ class HamiltonianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of its roles, the time `t`, and the parameters.
+                The namespace of its roles, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = self._get_canonical_laws(context)
@@ -136,7 +136,7 @@ class HamiltonianInteraction(Interaction):
     def _get_hamiltonian(self, namespace: SimpleNamespace) -> object:
         """Return the Hamiltonian.
 
-        This is the hook a subclass overrides to derive it from its parameters.
+        This is the hook a subclass overrides to derive it from its constants.
         """
         if self.hamiltonian is None:
             error_msg = f'{type(self).__name__} {self.label!r} has no Hamiltonian. Give a function of the namespace.'
@@ -355,7 +355,7 @@ def _components(value: object) -> list[Expression]:
 
 
 def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteraction) -> SimpleNamespace:
-    """Return the namespace an interaction reads, with the namespaces of its roles and its parameters."""
+    """Return the namespace an interaction reads, with the namespaces of its roles and its constants."""
     roles: dict[str, object] = {}
     for name in interaction.get_requirements().roles:
         value = interaction._get_binding(name)
@@ -480,7 +480,7 @@ def _vanishes(base: InvariantsResult, terms: list[Expression], rng: np.random.Ge
     for _ in range(samples):
         draws = rng.uniform(-1, 1, len(base.derivatives))
         point = {item: SR(float(value)) for item, value in zip(base.derivatives, draws, strict=True)}
-        point |= {**base.parameters, SR(base.namespace.t): SR(float(rng.uniform()))}
+        point |= {**base.constants, SR(base.namespace.t): SR(float(rng.uniform()))}
         values = np.array([complex(SR(term).subs(point)) for term in terms])
         if not np.isfinite(values).all():
             continue
@@ -510,7 +510,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the parameters.
+                The namespace of the roles, the time `t`, and the constants.
 
         Returns:
             coordinates:
@@ -528,7 +528,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the parameters.
+                The namespace of the roles, the time `t`, and the constants.
 
             positions:
                 A symbol for the position of every coordinate.
@@ -551,7 +551,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the parameters.
+                The namespace of the roles, the time `t`, and the constants.
 
             positions:
                 A symbol for the position of every coordinate.
@@ -575,7 +575,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the parameters.
+                The namespace of the roles, the time `t`, and the constants.
 
             positions:
                 A symbol for the position of every coordinate.
@@ -610,7 +610,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the parameters.
+                The namespace of the roles, the time `t`, and the constants.
         """
         super()._prepare(context)
         t = context.t
@@ -698,7 +698,7 @@ class PendulumSwingInteraction(LagrangianInteraction):
 
         Args:
             context:
-                The namespace of the pendulum, the time `t`, and the parameters.
+                The namespace of the pendulum, the time `t`, and the constants.
 
             positions:
                 The symbol of the angle.

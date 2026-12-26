@@ -60,7 +60,7 @@ WALLS = {
 class MushroomBilliardElement(Element):
     """Free particle in a mushroom table.
 
-    The table is a half disc cap on a stem, whose sizes are parameters of `BilliardTableInteraction`.
+    The table is a half disc cap on a stem, whose sizes are constants of `BilliardTableInteraction`.
 
     The particle flies straight, and reflects specularly off the cap, the floor of the cap beside the stem, the walls of
     the stem, and its floor. Its phase space mixes regular orbits that stay in the cap with chaotic orbits that enter
@@ -98,7 +98,7 @@ class MushroomBilliardElement(Element):
 class SinaiBilliardElement(Element):
     """Free particle in the Sinai billiard.
 
-    The table is a square with a central disc, whose sizes `half_side` and `radius` are parameters of
+    The table is a square with a central disc, whose sizes `half_side` and `radius` are constants of
     `BilliardTableInteraction`.
 
     The particle flies straight, and its specular reflections off the four walls and the disc make its motion ergodic
@@ -148,7 +148,7 @@ class SinaiBilliardElement(Element):
 class ThreeDiskBilliardElement(Element):
     """Free particle scattered by three discs at the corners of a triangle.
 
-    The radius `radius` of the discs and the side `spacing` of the triangle are parameters of
+    The radius `radius` of the discs and the side `spacing` of the triangle are constants of
     `BilliardTableInteraction`.
 
     The centers of the discs lie at the distance `spacing / √3` from the origin, at the polar angles `-π / 2`,
@@ -488,7 +488,7 @@ class BilliardsSystem(BaseSystem):
         self.spacing = spacing
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
@@ -662,5 +662,5 @@ assert len(back.events) == 1
 np.testing.assert_allclose((vx[-1], vy[-1]), (0.0, 1.0), atol=1e-9)
 wide = BilliardsSystem(table='sinai').set_params(disc_radius=0.6).prepare()
 x, y = _series(_run(wide, 20.0, 0.05, solver=ScipyODESolver()), 'particle.x', 'particle.y')
-assert 'walls.radius' in wide.parameters_
+assert 'walls.radius' in wide.constants_
 assert np.hypot(x, y).min() >= 0.6 - 1e-6

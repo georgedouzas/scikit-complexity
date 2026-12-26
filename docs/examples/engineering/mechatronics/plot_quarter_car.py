@@ -38,7 +38,7 @@ class TireInteraction(Interaction):
     """Tire spring between a wheel and a road that steps up to `height` at the time `at`.
 
     The tire pushes the wheel with the force `kt (road - y)`, which accelerates the wheel divided by its mass, a
-    parameter of the suspension of the car, which holds the masses of both coordinates.
+    constant of the suspension of the car, which holds the masses of both coordinates.
 
     Args:
         label:
@@ -51,7 +51,7 @@ class TireInteraction(Interaction):
             The name of the displacement of the wheel.
 
         mass:
-            The parameter of another interaction that holds the mass of the wheel, as `'<interaction>.<name>'`,
+            The constant of another interaction that holds the mass of the wheel, as `'<interaction>.<name>'`,
             such as `'suspension.m2'`.
 
         kt:
@@ -94,7 +94,7 @@ class TireInteraction(Interaction):
         wheel, t = getattr(context.target, self.state), context.t
         force = context.kt * (step(t, context.at, context.height) - wheel)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=wheel.diff(t, 2), rate=force / self._read_parameter(context, self.mass)),
+            DynamicLaw(target=wheel.diff(t, 2), rate=force / self._read_constant(context, self.mass)),
         ]
 
 
@@ -221,7 +221,7 @@ class QuarterCarSystem(BaseSystem):
         self.kt = kt
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         car = Element('car', values={'y1': 0.0, 'y2': 0.0})
         suspension = SpringDamperInteraction(
             'suspension',
@@ -263,7 +263,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the body and the wheel settle at the step while the energy of
-# the springs decays, and the forces check the parameter that names their mass.
+# the springs decays, and the forces check the constant that names their mass.
 
 
 def _horizon(until, dt=None):
@@ -296,7 +296,7 @@ assert energy[0] == 0.0
 assert energy[-1] < 1e-3 * energy.max()
 
 for mass, message in [
-    ('suspension.m9', "no parameter 'm9'"),
+    ('suspension.m9', "no constant 'm9'"),
     ('suspensions.m2', 's.suspensions'),
     ('m2', "'<interaction>.<name>'"),
 ]:

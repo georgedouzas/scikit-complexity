@@ -1,13 +1,13 @@
 """
 # Izhikevich neuron
 
-With Izhikevich's parameters for chattering neurons, a constant current makes the neuron fire bursts of fast spikes
+With Izhikevich's constants for chattering neurons, a constant current makes the neuron fire bursts of fast spikes
 separated by silences: the reset potential is high, so each spike is soon followed by another until the recovery
 variable has grown enough to stop them.
 """
 
 # %%
-# The example builds `IzhikevichSystem` with the chattering parameters `c = -50` and `d = 2` and runs it for 100 ms. The
+# The example builds `IzhikevichSystem` with the chattering constants `c = -50` and `d = 2` and runs it for 100 ms. The
 # observer saves every fourth frame with the default blueprint, whose primary view is the time series of the potential
 # and the recovery.
 
@@ -87,7 +87,7 @@ class IzhikevichInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the neuron, the time `t`, and the parameters.
+                The namespace of the neuron, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -101,7 +101,7 @@ class IzhikevichInteraction(Interaction):
 class IzhikevichSystem(BaseSystem):
     """The Izhikevich neuron.
 
-    Its four parameters give regular spiking, bursting, chattering, and more.
+    Its four constants give regular spiking, bursting, chattering, and more.
 
     The potential follows `v' = 0.04 v² + 5 v + 140 - u + I` and the recovery `u' = a (b v - u)`. When `v` reaches 30 mV
     the neuron spikes, `v` resets to `c`, and `u` grows by `d`. The defaults give regular spiking. The system has the
@@ -230,8 +230,8 @@ trajectory = IzhikevichSystem(c=-50.0, d=2.0, I=10.0).prepare().simulate(observe
 # %%
 # Firing patterns
 # ---------------
-# The same equations give different firing patterns with different reset parameters. With the default regular
-# spiking parameters the intervals between spikes should be long and lengthen as the neuron adapts, while the
+# The same equations give different firing patterns with different reset constants. With the default regular
+# spiking constants the intervals between spikes should be long and lengthen as the neuron adapts, while the
 # chattering neuron alternates short intervals within a burst and long ones between bursts.
 
 patterns = {'regular spiking (c = -65, d = 8)': (-65.0, 8.0), 'chattering (c = -50, d = 2)': (-50.0, 2.0)}

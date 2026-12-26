@@ -55,7 +55,7 @@ class NoiseTerm(BaseTerm):
             every link, so the total of the field changes only by its rate laws.
 
         hurst:
-            The Hurst index `0 < H < 1`, a number or a parameter, whose steps go on in the same direction above 1/2
+            The Hurst index `0 < H < 1`, a number or a constant, whose steps go on in the same direction above 1/2
             and turn back below it, or `None` for independent steps.
 
         label:

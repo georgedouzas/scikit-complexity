@@ -68,10 +68,10 @@ class _ControlProblem:
             The symbols of the steered states.
 
         controls:
-            The controls, the bounded adaptive parameters.
+            The controls, the bounded adaptive constants.
 
-        parameters:
-            The symbols of the parameters.
+        constants:
+            The symbols of the constants.
 
         rates:
             The rates of the steered states.
@@ -94,7 +94,7 @@ class _ControlProblem:
     indices: npt.NDArray[np.intp]
     states: tuple[Expression, ...]
     controls: tuple[_Control, ...]
-    parameters: tuple[Expression, ...]
+    constants: tuple[Expression, ...]
     rates: tuple[Expression, ...]
     running: Expression
     terminal: Expression
@@ -174,7 +174,7 @@ class OptimalControlSolver(Solver):
 
     A run objective names the controls and the cost, such as
     `StaticLaw(objective=integral(s.plant.x**2 + s.plant.u**2) + final(...), over=[s.plant.u])`, whose running cost adds
-    up over the run and whose terminal cost counts at the end time. Without one, the bounded adaptive parameters are the
+    up over the run and whose terminal cost counts at the end time. Without one, the bounded adaptive constants are the
     controls and `objective` and `terminal` the costs, minimised for `sense='min'` and maximised for `'max'`. The whole
     run is solved at once and then handed on frame by frame, and the `method` picks the approach. `'collocation'`, the
     default, turns the states and controls on a grid into the unknowns of one optimisation by SciPy's `minimize`, with
@@ -192,7 +192,7 @@ class OptimalControlSolver(Solver):
             The approach, `'collocation'` or `'pontryagin'`.
 
         objective:
-            The running cost, a function of the namespace `s` of the states, parameters, and time of the system by
+            The running cost, a function of the namespace `s` of the states, constants, and time of the system by
             dotted name, such as `lambda s: s.plant.x**2`, or a number.
 
         terminal:
@@ -388,7 +388,7 @@ class OptimalControlSolver(Solver):
         else:
             self._set_up_collocation(control_problem)
             find = self._solve_collocation
-        self.solution_ = find(self.initial_state_.copy(), problem.initial_parameters.copy(), self.horizon_)
+        self.solution_ = find(self.initial_state_.copy(), problem.initial_constants.copy(), self.horizon_)
         self.initial_state_ = self.solution_.get_state_at(0.0)
 
     def _advance(self, t: float, x: Array, p: Array, until: float) -> Array:
@@ -402,7 +402,7 @@ class OptimalControlSolver(Solver):
                 The current state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to.
@@ -431,7 +431,7 @@ class OptimalControlSolver(Solver):
         extra: Sequence[Expression] = (),
     ) -> GridFunction:
         """Return a function `f(t, x, u, p, *extra)` of expressions."""
-        arguments = [*control_problem.states, *control_problem.control_symbols, *control_problem.parameters, *extra]
+        arguments = [*control_problem.states, *control_problem.control_symbols, *control_problem.constants, *extra]
         printer = ExpressionPrinter(time=control_problem.time, compiled=True).prepare(arguments)
         compiled = printer.apply([SR(item) for item in expressions]).code_
         if not callable(compiled):
@@ -467,7 +467,7 @@ class OptimalControlSolver(Solver):
         known = {
             *control_problem.states,
             *control_problem.control_symbols,
-            *control_problem.parameters,
+            *control_problem.constants,
             control_problem.time,
         }
         unknown = sorted({str(item) for item in symbols_of([SR(value) for value in expressions]) - known})
@@ -509,7 +509,7 @@ class OptimalControlSolver(Solver):
             indices=indices,
             states=tuple(symbols[index] for index in indices),
             controls=controls,
-            parameters=tuple(problem.parameter_symbols),
+            constants=tuple(problem.constant_symbols),
             rates=tuple(rates.get(symbols[index], SR(0)) for index in indices),
             running=running,
             terminal=terminal,
@@ -578,20 +578,20 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _controls(problem: Problem, symbols: Sequence[Expression]) -> tuple[_Control, ...]:
-        """Return the bounded adaptive parameters of a problem as its controls."""
+        """Return the bounded adaptive constants of a problem as its controls."""
         controls = []
-        for name, declaration in problem.adaptive_parameters.items():
+        for name, declaration in problem.adaptive_constants.items():
             if declaration.bounds is None:
                 continue
             entry = problem.states.get_entry(name)
             if entry.size != 1:
-                error_msg = f'The control {name} is not a scalar. Declare every control as a scalar adaptive parameter.'
+                error_msg = f'The control {name} is not a scalar. Declare every control as a scalar adaptive constant.'
                 raise SolverError(error_msg)
             lower, upper = declaration.bounds
             controls.append(_Control(name, entry.start, symbols[entry.start], lower, upper))
         if not controls:
             error_msg = (
-                'The system has no bounded adaptive parameter to control. Give the objective law the control '
+                'The system has no bounded adaptive constant to control. Give the objective law the control '
                 'inputs with their bounds.'
             )
             raise SolverError(error_msg)

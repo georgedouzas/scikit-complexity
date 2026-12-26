@@ -41,7 +41,7 @@ def _rates(function, backend):
     """Return the rate of every member of a group whose rate is a function of its state."""
     system = _rate_system('g', 'x', lambda s: function(s.target.x), backend, VALUES.size, x=VALUES)
     problem = system.prepare()._problem
-    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'g.x')
+    return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'g.x')
 
 
 @pytest.mark.parametrize('backend', BACKENDS, ids=['numpy', 'numba'])

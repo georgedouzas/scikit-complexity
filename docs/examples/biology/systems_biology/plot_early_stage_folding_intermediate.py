@@ -123,7 +123,7 @@ class EllipsePath(BaseConfig[None, Array]):
     defaults, 83° and 58°, are readings of a figure and not published numbers: a fit to panel e of that figure gives
     84.5° and 56.3° with the centre at the origin, which agrees within the 2.7° of one of its pixels. The origin
     and the direction of `t` are a convention of this class, since the book states neither. The equation and the
-    parameters of Brylinski et al. (2004, Bioinformatics 20:199) have not been read.
+    constants of Brylinski et al. (2004, Bioinformatics 20:199) have not been read.
 
     Args:
         long_diagonal:
@@ -133,11 +133,11 @@ class EllipsePath(BaseConfig[None, Array]):
             The value `B` in radians.
 
         cells:
-            The number of equal cells of the parameter `t`.
+            The number of equal cells of the constant `t`.
 
     Attributes:
-        parameters_:
-            The parameter `t` of the projection of every pair of the last run, in `[0, 2 pi)`.
+        constants_:
+            The constant `t` of the projection of every pair of the last run, in `[0, 2 pi)`.
 
         angles_:
             The projected `phi` and `psi` of the last run in radians, pairs by 2.
@@ -174,31 +174,31 @@ class EllipsePath(BaseConfig[None, Array]):
         self.grid_ = np.linspace(0.0, TURN, GRID_POINTS, endpoint=False)
         self.grid_points_ = self.read_points(self.grid_)
 
-    def read_points(self, parameters: Array) -> Array:
-        """Return the points of the path at some values of its parameter.
+    def read_points(self, constants: Array) -> Array:
+        """Return the points of the path at some values of its constant.
 
         Args:
-            parameters:
+            constants:
                 The values of `t`.
 
         Returns:
             points:
                 The `phi` and `psi` in radians, values by 2.
         """
-        along, across = self.long_diagonal * np.cos(parameters), self.short_diagonal * np.sin(parameters)
+        along, across = self.long_diagonal * np.cos(constants), self.short_diagonal * np.sin(constants)
         return np.column_stack([along - across, -along - across])
 
-    def _read_distance(self, parameter: float, pair: Array) -> float:
+    def _read_distance(self, constant: float, pair: Array) -> float:
         """Return the shortest periodic distance between a pair of angles and the path.
 
         The distance is to a point of the path.
         """
-        point = self.read_points(np.array([parameter]))[0]
+        point = self.read_points(np.array([constant]))[0]
         difference = (pair - point + np.pi) % TURN - np.pi
         return float(np.hypot(*difference))
 
     def _project(self, pair: Array) -> float:
-        """Return the parameter of the point of the path closest to a pair.
+        """Return the constant of the point of the path closest to a pair.
 
         It refines the best points of the grid.
         """
@@ -221,9 +221,9 @@ class EllipsePath(BaseConfig[None, Array]):
         if pairs.ndim != PAIR_DIMENSIONS or pairs.shape[1] != PAIR_DIMENSIONS:
             error_msg = f'An ellipse path projects pairs of phi and psi, not the shape {pairs.shape}.'
             raise ValidationError(error_msg)
-        self.parameters_ = np.array([self._project(pair) for pair in pairs])
-        self.angles_ = self.read_points(self.parameters_)
-        self.cells_ = np.minimum((self.parameters_ / TURN * self.cells).astype(int), self.cells - 1)
+        self.constants_ = np.array([self._project(pair) for pair in pairs])
+        self.angles_ = self.read_points(self.constants_)
+        self.cells_ = np.minimum((self.constants_ / TURN * self.cells).astype(int), self.cells - 1)
 
 
 def read_native_pairs(structure: Structure) -> tuple[list[str], Array]:
@@ -425,7 +425,7 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
                     intensity=1 / self.temperature,
                     rule='heat-bath',
                     values=tuple(float(cell) for cell in range(self.cells)),
-                    params={'cells': float(self.cells)},
+                    constants={'cells': float(self.cells)},
                 ),
             ],
         )
@@ -553,7 +553,7 @@ _, native = read_native_pairs(read_structure('5PTI'))
 path = EllipsePath().prepare()
 path.apply(native)
 samples = path.read_points(np.linspace(0, 2 * np.pi, 3600, endpoint=False))
-on_path = path.read_points(path.parameters_)
+on_path = path.read_points(path.constants_)
 assert np.abs(on_path - path.angles_).max() < 1e-9
 for pair, projected in zip(native, path.angles_, strict=True):
     wrapped = (pair - samples + np.pi) % (2 * np.pi) - np.pi
@@ -628,7 +628,7 @@ changed = np.abs(np.diff(trajectory.get_lattice('bits.s').astype(float), axis=0)
 assert 1 <= changed <= 5
 assert changed % 2 == 5 % 2
 
-# A row score receives the parameters of the system it names, one row of a parameter per site.
+# A row score receives the constants of the system it names, one row of a constant per site.
 seen = []
 
 

@@ -34,7 +34,7 @@ def _ott_antonsen(r: float, K: float, Delta: float) -> System:
     flow = Interaction(
         'flow',
         roles={'target': 'field'},
-        params={'mu': K / 2 - Delta, 'kappa': K / 2},
+        constants={'mu': K / 2 - Delta, 'kappa': K / 2},
         laws=_ott_antonsen_laws,
     )
     return System(elements=[Element('field', values={'x': r, 'y': 0.0})], interactions=[flow])

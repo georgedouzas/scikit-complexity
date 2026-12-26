@@ -8,7 +8,7 @@ theory of the paper predicts.
 """
 
 # %%
-# The example builds `HigherOrderRandomLotkaVolterraSystem`, with the parameters of the paper for third-order
+# The example builds `HigherOrderRandomLotkaVolterraSystem`, with the constants of the paper for third-order
 # interactions, `mu = -4`, `sigma = 1`, and uncorrelated coefficients. It has 100 species here to keep the page quick,
 # half the 200 of the paper, so its tensor holds a million entries, and an adaptive solver takes the long steps the slow
 # approach allows. The primary view shows the abundances.
@@ -101,7 +101,7 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
     the theory gives a fraction `0.928` of surviving species and a mean abundance `0.392`. The paper does not state the
     distribution of the initial abundances, which are drawn uniformly from the interval from 0 to 1. The system has the
     abundances `species.x` of the members of the group `species`, the growth `growth`, and the interactions `triplets`,
-    whose tensor is the parameter `triplets.a`.
+    whose tensor is the constant `triplets.a`.
 
     Args:
         n_species:
@@ -402,7 +402,7 @@ assert np.all(system.interactions[1].a == 0)
 final = _run_with_solver(system, 40.0, 1.0, SYSTEMS_PRECISE).get_values('species.x')[-1]
 np.testing.assert_allclose(final, 1.5, atol=1e-6)
 
-# Check that an experiment sets the tensor parameter, so two tensors give different final abundances.
+# Check that an experiment sets the tensor constant, so two tensors give different final abundances.
 system = HigherOrderRandomLotkaVolterraSystem(n_species=8, random_state=0).prepare().system_
 rows = [{'triplets.a': np.zeros((8, 8, 8))}, {'triplets.a': -np.ones((8, 8, 8))}]
 result = sweep(system, rows, scoring={'x': 'species.x'}, horizon=np.arange(2) * 20.0)
@@ -435,7 +435,7 @@ triplets = TripletInteraction('triplets', target='species', a=tensor, state='x')
 problem = (
     PassCompiler(backend=NumpyBackend()).prepare(System(elements=[species], interactions=[triplets])).apply().problem_
 )
-rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'species.x')
+rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'species.x')
 expected = [
     x[i] * sum(tensor[i, j, k] * x[j] * x[k] for j, k in combinations(set(range(size)) - {i}, 2)) for i in range(size)
 ]

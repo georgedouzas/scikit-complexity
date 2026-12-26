@@ -63,7 +63,7 @@ class MasterSequenceElement(GenotypeClassElement):
     In the landscape every other genome is less fit.
 
     The master sequence has fitness 1 and every other genome `1 - sigma`. A genome mutates at one locus with
-    probability `u` per generation. The maps of every class hold these parameters of the landscape and read the share
+    probability `u` per generation. The maps of every class hold these constants of the landscape and read the share
     of the master sequence.
 
     Args:
@@ -216,14 +216,14 @@ class EigenQuasispeciesSystem(BaseSystem):
             'selection',
             roles={'target': 'master'},
             laws=lambda s: [DynamicLaw(target=s.target.x, update=self._replicate_master(s))],
-            params=landscape,
+            constants=landscape,
         )
         mutations = [
             Interaction(
                 f'mutation_{target}',
                 roles={'target': target, 'source': source, 'master': 'master'},
                 laws=partial(self._replicate_mutants, first=source == 'master', last=target == labels[-1]),
-                params=landscape,
+                constants=landscape,
             )
             for source, target in itertools.pairwise(labels)
         ]

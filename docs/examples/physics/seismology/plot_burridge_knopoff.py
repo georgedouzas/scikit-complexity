@@ -123,7 +123,7 @@ class StickSlipInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the blocks, the time `t`, and the parameters.
+                The namespace of the blocks, the time `t`, and the constants.
         """
         super()._prepare(context)
         x, v, t = context.target.x, context.target.v, context.t

@@ -131,10 +131,10 @@ Args:
         The symbol of a state.
 
     tau:
-        The delay, a number, a parameter, or an expression.
+        The delay, a number, a constant, or an expression.
 
     minimum:
-        The smallest value the delay takes, needed when it is not a number or a parameter.
+        The smallest value the delay takes, needed when it is not a number or a constant.
 
 Returns:
     delayed:

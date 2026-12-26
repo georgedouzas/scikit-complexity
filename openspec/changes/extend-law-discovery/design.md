@@ -64,7 +64,7 @@
 
 - **Settings, not methods.** Each option changes the library or the optimizer of the same sparse regression, so it is
   a setting of `'sindy'` and not a new method. `METHOD_PARAMS['sindy']` gains `weak=False`, `subdomains=100`,
-  `test_degree=4`, `ensemble=None`, `drop_terms=None`, `parameters=()`, `parameter_degree=1`, `inputs=None`, and
+  `test_degree=4`, `ensemble=None`, `drop_terms=None`, `constants=()`, `parameter_degree=1`, `inputs=None`, and
   `learned=None`. `get_method_params` already rejects a setting the method does not take, naming `identify`, the
   method, and the setting, and the new checks raise `ValidationError` naming the setting.
 - **Weak form.** `weak=True` replaces the polynomial library with `pysindy.WeakPDELibrary` over the same
@@ -76,30 +76,30 @@
   `library_ensemble=True` when `drop_terms` is set, seeded from the `random_state` of `identify`. The value `inclusion`
   of `fitted` is the share of `coef_list` that is nonzero per term, NaN without an ensemble. The median coefficients are
   the ones the laws use.
-- **Parametric library.** `parameters` names conditions of the observed runs, variables of the data that vary along
+- **Parametric library.** `constants` names conditions of the observed runs, variables of the data that vary along
   `sample` and not along `time`, and turns into `pysindy.ParameterizedLibrary` with the polynomial library of the
-  states and a polynomial library of the parameters of degree `parameter_degree`. PySINDy takes the condition values
-  as a control input `u` held constant over each run. Every parameter is a value of the surrogate element that no law
-  changes, so it is a parameter of the system, listed by `get_params` as `<label>__rho` and changed with `set_params`
+  states and a polynomial library of the constants of degree `parameter_degree`. PySINDy takes the condition values
+  as a control input `u` held constant over each run. Every constant is a value of the surrogate element that no law
+  changes, so it is a constant of the system, listed by `get_params` as `<label>__rho` and changed with `set_params`
   before `prepare`, and the laws read it as a symbol. Feature names become products such as `rho x`. The value
-  `parameters` of `fitted` lists their names.
+  `constants` of `fitted` lists their names.
 - **Control inputs.** `inputs` names variables that are control inputs, as the setting of the same name of `'dmd'` does,
   and the variables bound with the role drive in observed runs are inputs as they are. They are split off the states and
   passed as `u` to `SINDy.fit`. The laws read the inputs as values of the surrogate element whose allowed values are the
   bounds of the observed inputs, through the input declarations of `_identify_modes`, which become a private helper
   shared by both methods in `_identify.py`, and drive data of `simulate` set them. The value `inputs` of `fitted` lists
   their names.
-- **Runs of many parameter values.** Decided by `add-learning-foundation` on 2026-12-07: `sweep` and `ensemble` return
-  dicts of scores and keep no trajectory, so runs come from trajectories. The runs of many parameter values are the
+- **Runs of many constant values.** Decided by `add-learning-foundation` on 2026-12-07: `sweep` and `ensemble` return
+  dicts of scores and keep no trajectory, so runs come from trajectories. The runs of many constant values are the
   trajectories of prepared clones, `[clone(system).set_params(rho=r).prepare().simulate() for r in values]`, read by
   `observe` with the set values as conditions. No branch for experiment results is added to `identify`, and a dict of
   scores given as data raises `ValidationError` that names `observe`.
 - **Breaking values.** `features` name the terms of the chosen library, which may not be monomials, such as `rho x` or
-  the weak terms. `fitted` gains `inclusion`, `parameters`, and `inputs`. The fit errors stay `scores` on the samples
+  the weak terms. `fitted` gains `inclusion`, `constants`, and `inputs`. The fit errors stay `scores` on the samples
   held out by `validation`, with `training_error` and `validation_error`, so no separate error value is added.
 - **Learned terms as equations.** `identify(data, system=hybrid, method='sindy', method_params={'learned': None})` reads
   a system whose laws call `learned_function`, such as the identified `UniversalLotkaVolterraSystem` of the foundation.
-  `learned` names the weight parameters of the models to recover, as `get_params` names them, or `None` for all. The
+  `learned` names the weight constants of the models to recover, as `get_params` names them, or `None` for all. The
   states of the data give the inputs at which every trained model is evaluated, on the inputs its law passes, and the
   outputs are the targets of one sparse regression per output over the polynomial library of those inputs, with the
   optimizer and settings above. The values `features` and `coefficients` of `fitted` are those of the recovered terms.
@@ -194,7 +194,7 @@ terms. These interactions are private classes of `_cluster_expansion.py`, as `_S
 ### New system
 
 - `OnlineOfflineActivityNetworkSystem` lives in a new module `_online_offline.py` of `social/spreading`. It is one
-`OnlineOfflineActivityNetworkSystem(BaseSystem)` with the model parameter `form`, `'stochastic'` or `'mean_field'`,
+`OnlineOfflineActivityNetworkSystem(BaseSystem)` with the model constant `form`, `'stochastic'` or `'mean_field'`,
 whose `_prepare` sets `system_`. The stochastic form is one `Element` with one member per node of a `NetworkSpace`,
 whose value `status: Annotated[str, {'S1', ..., 'S5'}]` holds the five compartments, and one `Interaction` bound to the
 group that states `DynamicLaw` jumps per member from the counts of its neighbours, read by reductions over

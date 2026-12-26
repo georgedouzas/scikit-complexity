@@ -198,7 +198,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, System B keeps the mean of the order parameter while its domains
-# grow as `t^(1/3)`, also under conserved thermal noise, and the temperature is a parameter of the noise.
+# grow as `t^(1/3)`, also under conserved thermal noise, and the temperature is a constant of the noise.
 
 
 def _horizon(until, dt):

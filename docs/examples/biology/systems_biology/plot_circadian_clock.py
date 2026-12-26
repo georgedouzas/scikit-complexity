@@ -7,7 +7,7 @@ self-sustained circadian rhythm.
 """
 
 # %%
-# The example builds `CircadianClockSystem` with Goldbeter's parameters and runs it for ten days. The observer saves
+# The example builds `CircadianClockSystem` with Goldbeter's constants and runs it for ten days. The observer saves
 # every second frame with the default blueprint, whose primary view is the time series of the mRNA and the forms of PER.
 
 import math
@@ -45,7 +45,7 @@ class PerClockElement(Element):
     in µM and time in hours.
 
     The element holds the states and has no laws of its own. The interactions of `CircadianClockSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -91,7 +91,7 @@ class CircadianClockSystem(BaseSystem):
     In it, PER represses its own transcription.
 
     Multiple phosphorylation and nuclear entry delay the negative feedback, which yields a limit cycle with a period
-    near 24 hours for the published parameters. Larger degradation `v_d` lengthens the period, from 22.6 hours at `v_d =
+    near 24 hours for the published constants. Larger degradation `v_d` lengthens the period, from 22.6 hours at `v_d =
     0.8` to 29.3 hours at `v_d = 1.6`. The system has the concentrations `clock.M`, `clock.P0`, `clock.P1`, `clock.P2`,
     and `clock.PN`.
 
@@ -253,7 +253,7 @@ class CircadianClockSystem(BaseSystem):
                 'transcription',
                 target='clock',
                 products={'M': 1},
-                params={'v_s': self.v_s, 'K_I': self.K_I, 'n': self.n},
+                constants={'v_s': self.v_s, 'K_I': self.K_I, 'n': self.n},
                 propensity=lambda s: s.v_s * (1 - hill(s.target.PN, s.K_I, s.n)),
             ),
             MichaelisMentenInteraction(
@@ -341,8 +341,8 @@ trajectory = CircadianClockSystem().prepare().simulate(horizon=np.arange(481) * 
 # %%
 # Period of the clock
 # -------------------
-# The time between peaks of the mRNA should be close to 24 hours for the published parameters. Changing the maximal
-# degradation rate of PER, the parameter Goldbeter used to system the period mutants of the fly, should shift the period
+# The time between peaks of the mRNA should be close to 24 hours for the published constants. Changing the maximal
+# degradation rate of PER, the constant Goldbeter used to system the period mutants of the fly, should shift the period
 # by a few hours either way.
 
 fig, (series, periods) = plt.subplots(1, 2, figsize=(11, 4))

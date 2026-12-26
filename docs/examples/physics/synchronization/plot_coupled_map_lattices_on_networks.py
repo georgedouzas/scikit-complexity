@@ -117,7 +117,7 @@ class LogisticCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         node = context.target
@@ -152,7 +152,7 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
             The probability of rewiring every edge of the Watts-Strogatz ring.
 
         r:
-            The parameter of the logistic map, chaotic at 4.
+            The constant of the logistic map, chaotic at 4.
 
         epsilon:
             The coupling between 0 and 1.
@@ -261,7 +261,7 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
         return nx.barabasi_albert_graph(n_nodes, max(degree // 2, 1), seed=random_state)
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

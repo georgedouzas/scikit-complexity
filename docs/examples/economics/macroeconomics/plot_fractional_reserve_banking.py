@@ -10,7 +10,7 @@ ratio, the broad money falls to half.
 # A hundred customers hold deposits of 1000 units of base money in five banks. Every step, in the phase `pay`,
 # customers pay random customers and repay loans, and in ten rounds of the phase `lend` banks lend their excess
 # reserves, which are spent and redeposited at random banks. A regulator institution sets the reserve ratio of the
-# banks, 0.1 until step 150 and 0.2 after, as a live parameter recorded in the trajectory. The blueprint shows the
+# banks, 0.1 until step 150 and 0.2 after, as a live constant recorded in the trajectory. The blueprint shows the
 # broad money and the reserves.
 
 import math
@@ -226,7 +226,7 @@ class PaymentsInteraction(Interaction):
         """
         customers = cast(list[DepositorView], system.get_agents('customers'))
         found = cast(Pairs, list(pairs(customers, customers, system.random_state, 'partners')))
-        spending = system.get_parameter('spending')
+        spending = system.get_constant('spending')
         for index in system.random_state.permutation(len(found)):
             payer, payee = found[int(index)]
             if not (payer.alive and payee.alive):
@@ -248,7 +248,7 @@ class PaymentsInteraction(Interaction):
                 The system view of the repayments.
         """
         customers = cast(list[DepositorView], system.get_agents('customers'))
-        repayment = system.get_parameter('repayment')
+        repayment = system.get_constant('repayment')
         for index in system.random_state.permutation(len(customers)):
             customer = customers[int(index)]
             amount = min(repayment * customer.loan, customer.deposit)
@@ -387,8 +387,8 @@ class PolicySwitchInteraction(PolicyRuleInteraction[SystemView]):
             system:
                 The system view of the regulator.
         """
-        before = system.time < system.get_parameter('change_at')
-        ratio = system.get_parameter('ratio') if before else system.get_parameter('new_ratio')
+        before = system.time < system.get_constant('change_at')
+        ratio = system.get_constant('ratio') if before else system.get_constant('new_ratio')
         for bank in cast(list[ReserveBankView], system.get_agents(self.banks)):
             bank.reserve_ratio = ratio
 
@@ -519,7 +519,7 @@ class FractionalReserveBankingSystem(BaseSystem):
         self.repayment = repayment
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         owners = rng.integers(self.n_banks, size=self.n_customers)
         deposit = self.base_money / self.n_customers

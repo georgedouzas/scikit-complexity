@@ -103,7 +103,7 @@ neighbourhood in a fixed order.
   of the neighbours, `'outer-totalistic'` one of the value of a cell and the sum of its neighbours, and `'linear'` the
   coefficients of the neighbours. The key `rule_params` holds their settings, such as `{'default': 0, 'states': 3}` or
   `{'field': 'GF(3)'}`. Without `rule`, the value is a rule code whose `get_table()` returns a table, or a function of
-  NumPy arrays, one per neighbour. A function also receives the keywords of every rule of an update: the parameters of
+  NumPy arrays, one per neighbour. A function also receives the keywords of every rule of an update: the constants of
   the cells, `time`, `space`, `degree`, the number of neighbours of each cell, and `random`, one uniform number per cell
   when its `update_params` say `'stochastic': True` and `None` otherwise. It takes `**kwargs` for the keywords it
   ignores.

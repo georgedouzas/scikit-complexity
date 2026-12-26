@@ -36,10 +36,10 @@ POSTERIOR_METHODS = (CalibrationMethodKind.ABC_SMC, CalibrationMethodKind.MCMC, 
 class CoverageResult:
     """A result of `posterior_coverage`, how often the intervals hold the true values.
 
-    It holds, for every level and parameter, the share of the simulated data sets whose central interval holds the true
+    It holds, for every level and constant, the share of the simulated data sets whose central interval holds the true
     value, such as 0.9 for a level of 0.9 when the intervals are right. It also holds the rank of every true value among
     its samples, which is uniform for a sound method. It checks the intervals of the rates of an epidemic, the constants
-    of a reaction, and the parameters of a climate model.
+    of a reaction, and the constants of a climate model.
 
     Read more in the user guide, under Calibrate.
 
@@ -48,13 +48,13 @@ class CoverageResult:
             The levels of the central credible intervals.
 
         coverage:
-            The share of the data sets whose interval holds the true value, by level and parameter.
+            The share of the data sets whose interval holds the true value, by level and constant.
 
         ranks:
-            The weighted share of the samples below the true value, one per data set, by parameter.
+            The weighted share of the samples below the true value, one per data set, by constant.
 
         truths:
-            The true value of every data set, by parameter.
+            The true value of every data set, by constant.
 
         results:
             The calibration of every data set, each with its fitted system unprepared.
@@ -99,9 +99,9 @@ def _calibrate_truth(
     loss: str,
     verbose: int,
 ) -> CalibrationResult:
-    """Return the calibration of data simulated at one true parameter vector.
+    """Return the calibration of data simulated at one true constant vector.
 
-    The draw is the true parameter vector and the seed of its data, its noise, and its calibration, whose seeds it
+    The draw is the true constant vector and the seed of its data, its noise, and its calibration, whose seeds it
     spawns. The result holds its fitted system unprepared, since a prepared system holds generated code that does not
     cross to the process that collects the results.
     """
@@ -147,7 +147,7 @@ def posterior_coverage(
 ) -> CoverageResult:
     """Return how often the intervals of a sampling calibration hold the true values.
 
-    It draws `n` sets of true parameters from the priors that `bounds` give, simulates noisy data from each, calibrates
+    It draws `n` sets of true constants from the priors that `bounds` give, simulates noisy data from each, calibrates
     every data set, and counts how often the central interval of every level holds the true value. A sound method covers
     the truth with its 90% interval in 90% of the data sets. It also ranks every true value among its samples, the check
     of Talts et al. (2018). It is run before trusting a calibration of an epidemic, a climate model, or a chemical
@@ -160,7 +160,7 @@ def posterior_coverage(
             The system, or a factory of systems.
 
         bounds:
-            A pair `(low, high)` or a SciPy prior per model parameter, as `calibrate` takes them.
+            A pair `(low, high)` or a SciPy prior per model constant, as `calibrate` takes them.
 
         times:
             The times of the simulated data.
@@ -178,7 +178,7 @@ def posterior_coverage(
             The loss of the method.
 
         n:
-            The number of true parameter vectors.
+            The number of true constant vectors.
 
         levels:
             The levels of the central credible intervals, between 0 and 1.
@@ -199,7 +199,7 @@ def posterior_coverage(
 
     Returns:
         result:
-            The coverage by level and parameter, the ranks, the true values, and the calibrations.
+            The coverage by level and constant, the ranks, the true values, and the calibrations.
 
     Raises:
         MissingExtraError:
@@ -213,7 +213,7 @@ def posterior_coverage(
             The system is a name.
 
     See Also:
-        calibrate: Fits the parameters of a system to data.
+        calibrate: Fits the constants of a system to data.
 
     Examples:
         >>> from skcomplex.experiments import posterior_coverage
@@ -221,7 +221,7 @@ def posterior_coverage(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> settings = dict(method='variational', method_params={'n_samples': 100, 'n_steps': 300}, n=3, noise=5.0)

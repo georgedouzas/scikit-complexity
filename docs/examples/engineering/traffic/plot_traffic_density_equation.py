@@ -116,7 +116,7 @@ class TrafficMomentsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the road, the time `t`, and the parameters.
+                The namespace of the road, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t = context, context.t
@@ -260,7 +260,7 @@ class TrafficDensityEquationSystem(BaseSystem):
         self.perturbation = perturbation
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         rng = check_random_state(self.random_state)
         rho = self.density * (1 + self.perturbation * rng.standard_normal(self.n_cells))
         space = LatticeSpace(self.n_cells, spacing=self.length / self.n_cells)

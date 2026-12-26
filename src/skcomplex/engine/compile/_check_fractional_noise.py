@@ -38,7 +38,7 @@ class CheckFractionalNoisePass(BasePass):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
-        >>> noise = Interaction('noise', roles={'target': 'walkers'}, params={'H': 0.3}, laws=lambda s: [DynamicLaw(
+        >>> noise = Interaction('noise', roles={'target': 'walkers'}, constants={'H': 0.3}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x, noise=1.0, noise_params={'hurst': s.H})])
         >>> system = System(elements=[Element('walkers', values={'x': 0.0})], interactions=[noise])
         >>> compilation = PassCompiler().prepare(system).compilation_
@@ -78,11 +78,11 @@ class CheckFractionalNoisePass(BasePass):
             reference = scope.references.get(hurst)
             if reference is None or reference.is_state:
                 error_msg = (
-                    f'The {description} of {scope.owner} has the Hurst index {hurst}. Give a number or a parameter.'
+                    f'The {description} of {scope.owner} has the Hurst index {hurst}. Give a number or a constant.'
                 )
                 raise ValidationError(error_msg)
-            parameters = np.concatenate([np.zeros(0), *declarations.initial_parameters])
-            values = np.asarray(reference.get_column_of(np.zeros(0), parameters), dtype=float)
+            constants = np.concatenate([np.zeros(0), *declarations.initial_constants])
+            values = np.asarray(reference.get_column_of(np.zeros(0), constants), dtype=float)
         if not np.all((values > 0) & (values < 1)):
             error_msg = (
                 f'The {description} of {scope.owner} has the Hurst index {hurst} = {values[0]}, outside the open '

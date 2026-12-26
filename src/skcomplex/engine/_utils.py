@@ -267,7 +267,7 @@ def _variable_of(fields: Declaration) -> _Variable:
             noise=fields['noise'],
             optional=fields['optional'],
         )
-    if fields['kind'] == 'parameter':
+    if fields['kind'] == 'constant':
         return _Variable(
             VariableKind.STATE if fields['adaptive'] else VariableKind.CONSTANT,
             fields['domain'],
@@ -334,7 +334,7 @@ def declared_value(component: BaseComponent, name: str, fields: Declaration) -> 
     """Return the value of a variable a component declares from data.
 
     A role gives what it binds, an element declared from data the value it holds, and an interaction the value of its
-    argument or of its entry of `params`, a matrix as its entries. It reads the weights of a network, the rates of a
+    argument or of its entry of `constants`, a matrix as its entries. It reads the weights of a network, the rates of a
     reaction, and the members a role binds.
 
     Read more in the user guide, under Extend the library.
@@ -424,7 +424,7 @@ def _instance_variables(component: BaseComponent) -> dict[str, tuple[_Variable, 
 def declared_variables(component: object) -> dict[str, tuple[_Variable, object]]:
     """Return the declaration and the default of every value a component declares.
 
-    A component declares its states, parameters, and roles in the annotations of the arguments of its `__init__`, such
+    A component declares its states, constants, and roles in the annotations of the arguments of its `__init__`, such
     as a learning rate between 0 and 1. The engine reads them with their defaults, and the past values and derivatives
     that a state keeps follow the state they belong to. An instance adds the values it declares from data, with their
     values as defaults. It reads the rates of a reaction, the gains of a controller, and the step of a training.
@@ -450,7 +450,7 @@ def declared_variables(component: object) -> dict[str, tuple[_Variable, object]]
     Examples:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.engine._utils import declared_variables
-        >>> drain = Interaction('drain', roles={'target': 'tub'}, params={'rate': 2.0})
+        >>> drain = Interaction('drain', roles={'target': 'tub'}, constants={'rate': 2.0})
         >>> list(declared_variables(drain))
         ['rate', 'target']
     """
@@ -477,9 +477,9 @@ def _class_variables(cls: type[BaseComponent]) -> dict[str, tuple[_Variable, obj
 
 
 def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variable]:
-    """Return the declarations of one kind of a component, such as its parameters.
+    """Return the declarations of one kind of a component, such as its constants.
 
-    It keeps the values of `declared_variables` of one kind, states, parameters, or roles, with the past values and
+    It keeps the values of `declared_variables` of one kind, states, constants, or roles, with the past values and
     derivatives of the states. It lists the rates of a reaction, the gains of a controller, and the settings of a
     training.
 
@@ -503,7 +503,7 @@ def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variabl
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.engine._utils import declarations_of
         >>> from skcomplex.enums import VariableKind
-        >>> drain = Interaction('drain', roles={'target': 'tub'}, params={'rate': 2.0})
+        >>> drain = Interaction('drain', roles={'target': 'tub'}, constants={'rate': 2.0})
         >>> list(declarations_of(drain, VariableKind.ROLE))
         ['target']
     """
@@ -513,7 +513,7 @@ def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variabl
 def default_of(component: object, name: str) -> object:
     """Return the default of one value a component declares.
 
-    The value is a state, a parameter, or a role, or a past value or derivative of a state, and its default is the
+    The value is a state, a constant, or a role, or a past value or derivative of a state, and its default is the
     default of its argument, such as `0.001` for a learning rate. It reads the initial rate of a reaction, the default
     gain of a controller, and the step of a training.
 
@@ -536,7 +536,7 @@ def default_of(component: object, name: str) -> object:
     Examples:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.engine._utils import default_of
-        >>> drain = Interaction('drain', roles={'target': 'tub'}, params={'rate': 2.0})
+        >>> drain = Interaction('drain', roles={'target': 'tub'}, constants={'rate': 2.0})
         >>> default_of(drain, 'rate')
         2.0
     """
@@ -550,7 +550,7 @@ def default_of(component: object, name: str) -> object:
 def all_declarations_of(component: BaseComponent) -> dict[str, Declaration]:
     """Return the declaration of every variable of a component and its class.
 
-    A declaration is a dict of its kind, `'state'`, `'parameter'`, or `'role'`, and its fields, as `get_declarations`
+    A declaration is a dict of its kind, `'state'`, `'constant'`, or `'role'`, and its fields, as `get_declarations`
     of a component gives it. The declarations of the class come first, and a value declared from data replaces one of
     the class of the same name. It lists the states of a population, the rate of a reaction, and the target of a
     force.

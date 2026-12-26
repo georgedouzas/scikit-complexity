@@ -75,7 +75,7 @@ def _logged(system, visual, until=2.0):
     problem = trajectory.problem
     visual.set_params(path='cells', recording=recording).prepare(problem)
     for step, time in enumerate(trajectory.times):
-        frame = Frame(step, float(time), trajectory.states[step], trajectory.parameters[-1], problem)
+        frame = Frame(step, float(time), trajectory.states[step], trajectory.constants[-1], problem)
         visual.apply(frame)
     return recording.logged
 

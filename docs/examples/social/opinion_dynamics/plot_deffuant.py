@@ -126,10 +126,10 @@ class EncountersInteraction(RandomPairsInteraction):
         """
         first, second = cast(list[DiscussantView], members)
         difference = second.opinion - first.opinion
-        gap = system.get_parameter('confidence') - abs(difference)
+        gap = system.get_constant('confidence') - abs(difference)
         probability = float(gap > 0) if self.steepness is None else float(expit(self.steepness * gap))
         if system.draw('outcome', 'bernoulli', p=probability):
-            convergence = system.get_parameter('convergence')
+            convergence = system.get_constant('convergence')
             first.opinion += convergence * difference
             second.opinion -= convergence * difference
 
@@ -236,7 +236,7 @@ class DeffuantSystem(BaseSystem):
         self.steepness = steepness
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         opinions = check_random_state(self.random_state).random(self.n_agents)
         people = DiscussantElement('people', opinion=opinions, n_members=self.n_agents)
         encounters = EncountersInteraction(

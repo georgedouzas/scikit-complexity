@@ -29,7 +29,7 @@ from ._utils import load_module
 from .types import DataSource, TangentFunction
 
 KINDS: dict[str, dict[str, object]] = {
-    'spectrum': {'n_exponents': None, 'until': None, 'dt': None, 'transient': None, 'parameters': None},
+    'spectrum': {'n_exponents': None, 'until': None, 'dt': None, 'transient': None, 'constants': None},
     'largest': {
         'dt': 1.0,
         'dimension': 3,
@@ -44,7 +44,7 @@ KINDS: dict[str, dict[str, object]] = {
         'until': None,
         'dt': None,
         'transient': None,
-        'parameters': None,
+        'constants': None,
     },
 }
 FUNCTIONS: dict[str, Callable[..., Array]] = {}
@@ -154,7 +154,7 @@ class LyapunovResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> flow = Interaction('flow', roles={'p': 'point'}, params={'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3},
+        >>> flow = Interaction('flow', roles={'p': 'point'}, constants={'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3},
         ...     laws=lambda s: [DynamicLaw(target=s.p.x, rate=s.sigma * (s.p.y - s.p.x)), DynamicLaw(target=s.p.y,
         ...     rate=s.p.x * (s.rho - s.p.z) - s.p.y), DynamicLaw(target=s.p.z, rate=s.p.x * s.p.y - s.beta * s.p.z)])
         >>> system = System(elements=[Element('point', values={'x': 1.0, 'y': 1.0, 'z': 1.0})], interactions=[flow])
@@ -201,7 +201,7 @@ def lyapunov(
         kind:
             What to return. `'spectrum'` gives the largest `n_exponents` exponents of a flow or a map from the initial
             state of the system. The tangent dynamics use the symbolic Jacobian, in which `abs(u)` has the derivative
-            `sign(u)`, and the compiled functions take the parameters as an argument, so a sweep over parameter values
+            `sign(u)`, and the compiled functions take the constants as an argument, so a sweep over constant values
             compiles them once. A group of more than 64 members and a field whose laws apply operators, such as a
             spectral Laplacian, have no written out Jacobian, and their tangent vectors follow the forward derivatives
             of JAX when the system has a JAX form and the extra `learning` is installed, or else central differences of
@@ -215,7 +215,7 @@ def lyapunov(
             uncoupled copy of a flow or a map from its initial state, for every `alpha` of `alphas`, with `J_g` the
             Jacobian of the system and `J_h` that of the coupling. In a network of identical copies coupled by `sigma`
             times a Laplacian, `alpha` runs over `sigma` times its nonzero eigenvalues, and synchrony is stable where
-            every exponent is negative. The compiled tangent dynamics take `alpha` as a parameter, so a sweep over
+            every exponent is negative. The compiled tangent dynamics take `alpha` as a constant, so a sweep over
             `alphas` compiles them once. Exponents near zero need long runs, since their error falls as one over the
             square root of `until`.
 
@@ -224,13 +224,13 @@ def lyapunov(
             reads `n_exponents`, the number of exponents or `None` for all of them, `until`, the time averaged over or
             the number of iterations of a map, `None` for 1000 for flows and 10,000 for maps, `dt`, the fixed step of
             the RK4 integration of flows, `None` for 0.01, `transient`, the time or the number of iterations run before
-            averaging, `None` for a tenth of `until`, and `parameters`, values of parameters by dotted path that
+            averaging, `None` for a tenth of `until`, and `constants`, values of constants by dotted path that
             replace the system's values. The largest exponent reads `dt`, the time between samples of a series,
             `dimension` and `delay`, the dimension and the delay in steps of the delay embedding, `min_separation`,
             the fewest steps between neighbours or `None` for the mean period from the spectrum,
             `trajectory_length`, the number of steps over which the divergence of neighbours is followed and fitted,
             and `skip`, the number of first steps of the divergence left out of the fit, while neighbours align with
-            the unstable direction. The master stability function reads `until`, `dt`, `transient`, and `parameters`
+            the unstable direction. The master stability function reads `until`, `dt`, `transient`, and `constants`
             as the spectrum does, `alphas`, the values of `alpha`, and `coupling`, the Jacobian `J_h` of the coupling,
             as a square matrix over the state components in the order of the state, as the dotted names of the coupled
             components, which stand for a diagonal matrix with ones on them, or as a function of the state vector that
@@ -262,8 +262,8 @@ def lyapunov(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'map'}, params={'r': 4.0}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', roles={'target': 'map'}, constants={'r': 4.0},
+        ...     laws=lambda s: [DynamicLaw(target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
         >>> system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
         >>> float(lyapunov(system, kind_params={'until': 20000}).exponents[0].round(2))
         0.69
@@ -298,11 +298,11 @@ def lyapunov(
     if kind == 'master-stability':
         return _get_master_stability(source, params)
     if isinstance(source, CompositeSystem | BaseProblem | TrajectoryResult):
-        parameters = params['parameters']
-        problem, values = _Dynamics._get_problem_of(_read_system(source), parameters)
+        constants = params['constants']
+        problem, values = _Dynamics._get_problem_of(_read_system(source), constants)
         settings = (params['n_exponents'], params['until'], dt, params['transient'])
         if _Dynamics._is_expandable(problem):
-            dynamics = _Dynamics._get_dynamics_of(problem, parameters)
+            dynamics = _Dynamics._get_dynamics_of(problem, constants)
             f, tangent, start, values = _get_symbolic_functions(dynamics)
             exponents = _compute_spectrum(problem, f, tangent, start, values, settings, compiled=True)
         else:
@@ -353,9 +353,9 @@ def _compute_spectrum(
 def _get_symbolic_functions(dynamics: _Dynamics) -> tuple[VectorFunction, TangentFunction, Array, Array]:
     """Return the compiled rates and tangent dynamics of written out equations.
 
-    It also returns their start and their parameters. The start is the initial state in the order of the equations, read
-    from the state vector by component position, and the parameters are the values the compiled functions read, in the
-    order of `dynamics.parameters`.
+    It also returns their start and their constants. The start is the initial state in the order of the equations, read
+    from the state vector by component position, and the constants are the values the compiled functions read, in the
+    order of `dynamics.constants`.
     """
     size = len(dynamics.symbols)
     problem = dynamics.problem
@@ -367,7 +367,7 @@ def _get_symbolic_functions(dynamics: _Dynamics) -> tuple[VectorFunction, Tangen
     start = np.asarray([problem.initial_state[indices[name]] for name in dynamics.names], dtype=float)
     f = _function('field', dynamics, dynamics.rates, (size,))
     tangent = _function('tangent', dynamics, _jacobian(dynamics), (size, size))
-    values = np.asarray([float(value) for value in dynamics.parameters.values()], dtype=float)
+    values = np.asarray([float(value) for value in dynamics.constants.values()], dtype=float)
     return f, tangent, start, values
 
 
@@ -462,13 +462,13 @@ def _function(
     """Return a Numba function `f(t, x, p)` that fills an array of a shape.
 
     A square array is the Jacobian, and its function `f(t, x, p, q)` returns the Jacobian times `q`. It is compiled once
-    per printed source. The parameters are read from `p` in the order of `dynamics.parameters`, followed by the extra
-    symbols, so systems of one structure share the compiled function whatever their parameter values.
+    per printed source. The constants are read from `p` in the order of `dynamics.constants`, followed by the extra
+    symbols, so systems of one structure share the compiled function whatever their constant values.
     """
-    parameters = [*dynamics.parameters, *extra]
+    constants = [*dynamics.constants, *extra]
     names = (
         {item: f'x[{index}]' for index, item in enumerate(dynamics.symbols)}
-        | {item: f'p[{index}]' for index, item in enumerate(parameters)}
+        | {item: f'p[{index}]' for index, item in enumerate(constants)}
         | {dynamics.time: 't'}
     )
     printer = ExpressionPrinter('scalar', names=lambda item: names[item]).prepare()
@@ -552,7 +552,7 @@ def _get_symbolic_master_stability(
 ) -> Array:
     """Return the master stability function of written out equations.
 
-    A constant coupling joins the compiled tangent dynamics with `alpha` as their last parameter, and a coupling
+    A constant coupling joins the compiled tangent dynamics with `alpha` as their last constant, and a coupling
     function runs them in Python.
     """
     f, tangent, start, values = _get_symbolic_functions(dynamics)
@@ -597,13 +597,13 @@ def _get_master_stability(source: DataSource, params: Mapping[str, Any]) -> Lyap
     if not isinstance(source, CompositeSystem | BaseProblem | TrajectoryResult):
         error_msg = 'The master stability function reads a system, its compiled problem, or a trajectory of it.'
         raise AnalysisError(error_msg)
-    parameters = params['parameters']
-    problem, values = _Dynamics._get_problem_of(_read_system(source), parameters)
+    constants = params['constants']
+    problem, values = _Dynamics._get_problem_of(_read_system(source), constants)
     coupling = _get_coupling(params['coupling'], problem.states.component_names, problem.initial_state)
     alphas = np.asarray(params['alphas'], dtype=float).ravel()
     settings = (1, params['until'], params['dt'], params['transient'])
     if _Dynamics._is_expandable(problem):
-        dynamics = _Dynamics._get_dynamics_of(problem, parameters)
+        dynamics = _Dynamics._get_dynamics_of(problem, constants)
         exponents = _get_symbolic_master_stability(problem, dynamics, coupling, alphas, settings)
     else:
         f, tangent = _get_numeric_functions(problem)

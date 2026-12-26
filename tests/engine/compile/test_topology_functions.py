@@ -109,7 +109,7 @@ def test_growth_runs_on_numba_and_agrees_with_numpy():
         _growing(10).set_params(backend=backend, random_state=5).prepare().simulate(horizon=_horizon(990, 99))
         for backend in (NumpyBackend(), NumbaBackend())
     )
-    assert np.allclose(numpy.parameters, numba.parameters, atol=1e-12, equal_nan=True)
+    assert np.allclose(numpy.constants, numba.constants, atol=1e-12, equal_nan=True)
     ages = numba.get_values('nodes.age')
     for frame, row in enumerate(ages):
         present = numba.get_network(frame).nodes

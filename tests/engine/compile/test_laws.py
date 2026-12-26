@@ -266,7 +266,7 @@ def test_drive_of_one_component_of_a_matrix_state_raises_an_error():
 
 
 def test_lowered_law_runs_into_its_signed_rate_and_outcomes():
-    """Test that the lowered law runs into its signed rate and its outcomes at the values of its parameters."""
+    """Test that the lowered law runs into its signed rate and its outcomes at the values of its constants."""
     assert lower(F, bilinear(0.5, None, F, G))._get_value({}) == (0.5, None)
     assert lower(F, bilinear(-2 * MU, None, F, G))._get_value({'mu': 0.1})[0] == pytest.approx(-0.2)
     rate, outcomes = lower(G, bilinear(0.5, np.ones((1, 1, 1)), F, G))._get_value({})
@@ -279,8 +279,8 @@ def test_lowered_law_targets_the_first_density_and_the_target():
     assert lower(H, bilinear(0.5, np.ones((1, 1, 1)), F, G))._get_targets() == (F, H)
 
 
-def test_lowered_law_evaluates_parameter_tables():
-    """Test that a table with a parameter is evaluated at the value of the parameter, which the law reads."""
+def test_lowered_law_evaluates_constant_tables():
+    """Test that a table with a constant is evaluated at the value of the constant, which the law reads."""
     law = lower(F, bilinear(Q, [[[Q, 1 - Q]], [[0.5, 0.5]]], F, F, conserved=True))
     rate, outcomes = law._get_value({'q': 0.25})
     assert rate == 0.25

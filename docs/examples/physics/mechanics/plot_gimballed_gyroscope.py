@@ -157,7 +157,7 @@ class GyroscopeInteraction(LagrangianInteraction):
 
         Args:
             context:
-                The namespace of the gyroscope, the time `t`, and the parameters.
+                The namespace of the gyroscope, the time `t`, and the constants.
 
             positions:
                 The symbols of the angles.

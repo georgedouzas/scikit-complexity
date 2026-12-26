@@ -35,7 +35,7 @@ class SiteVisual(BaseVisual):
 
     Args:
         states:
-            The states to log, or `None` for every state. A parameter of the group named here is logged too, such as
+            The states to log, or `None` for every state. A constant of the group named here is logged too, such as
             the degree of the nodes of a static network that no law changes.
 
         low:
@@ -156,7 +156,7 @@ class SiteVisual(BaseVisual):
             path = BaseVisual._get_state_path(element.path, state)
             topology = frame.problem.topology
             if topology is not None and self._changes_topology(element, frame.problem):
-                snapshot = topology.read_network(frame.parameters, element.path)
+                snapshot = topology.read_network(frame.constants, element.path)
                 self._log_changing(recording, path, snapshot, values)
                 continue
             if isinstance(space, NetworkSpace):
@@ -210,11 +210,11 @@ class SiteVisual(BaseVisual):
         ]
 
     def _get_drawn(self, element: CompiledElement) -> dict[str, str]:
-        """Return the dotted name of every chosen state and named parameter."""
+        """Return the dotted name of every chosen state and named constant."""
         named = [] if self.states is None else self.states
         return {
             **{state: name for state, name in element.states.items() if self.states is None or state in named},
-            **{parameter: name for parameter, name in element.parameters.items() if parameter in named},
+            **{constant: name for constant, name in element.constants.items() if constant in named},
         }
 
     @staticmethod

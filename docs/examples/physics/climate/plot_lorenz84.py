@@ -6,7 +6,7 @@ while the eddies are weak, the eddies then grow on it and weaken it, and the cyc
 """
 
 # %%
-# The example builds `Lorenz84System` with Lorenz's parameters `a = 0.25`, `b = 4`, `F = 8`, and `G = 1`, and
+# The example builds `Lorenz84System` with Lorenz's constants `a = 0.25`, `b = 4`, `F = 8`, and `G = 1`, and
 # runs for 100 time units. The default blueprint shows the jet and the two eddy phases in one time series view.
 
 import math
@@ -103,7 +103,7 @@ class Lorenz84Interaction(Interaction):
 
         Args:
             context:
-                The namespace of the atmosphere, the time `t`, and the parameters.
+                The namespace of the atmosphere, the time `t`, and the constants.
         """
         super()._prepare(context)
         x, y, z, t = context.target.x, context.target.y, context.target.z, context.t

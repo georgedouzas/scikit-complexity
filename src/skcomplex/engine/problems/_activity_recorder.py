@@ -45,7 +45,7 @@ class _ActivityRecorder(BaseConfig[None, RunState]):
 
         reads:
             Whether every value the activity reads is a state, and its index of every member in the state or the
-            parameter vector, in the order of the arguments of the function.
+            constant vector, in the order of the arguments of the function.
 
         size:
             The number of members.

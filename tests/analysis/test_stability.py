@@ -42,7 +42,7 @@ def _equations(
     equations = Interaction(
         'equations',
         roles={'target': 'state'},
-        params=params,
+        constants=params,
         laws=lambda s: [DynamicLaw(target=getattr(s.target, name), rate=rate(s)) for name in states],
     )
     return System(elements=[Element('state', values=states)], interactions=[equations])
@@ -53,7 +53,7 @@ def _cusp_form(beta1: float, beta2: float) -> System:
     cusp = Interaction(
         'cusp_form',
         roles={'target': 'form'},
-        params={'beta1': beta1, 'beta2': beta2},
+        constants={'beta1': beta1, 'beta2': beta2},
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.beta1 + s.beta2 * s.target.x - s.target.x**3)],
     )
     return System(elements=[Element('form', values={'x': 0.5})], interactions=[cusp])
@@ -72,7 +72,7 @@ def _tipping_cascade(c: Sequence[float], d: float) -> System:
     cascade = Interaction(
         'coupling',
         roles={'target': 'elements'},
-        params={'d': d, 'c': np.asarray(c, dtype=float)},
+        constants={'d': d, 'c': np.asarray(c, dtype=float)},
         per_member={'c': 'target'},
         laws=_cascade_push,
     )
@@ -122,7 +122,7 @@ def _brusselator(b, *, discretization='spectral', boundary='periodic'):
         _rate('feed', 'u', lambda s: s.target.a),
         _rate('loss', 'u', lambda s: -s.target.b * s.target.u),
         _rate('gain', 'v', lambda s: s.target.b * s.target.u),
-        Interaction('autocatalysis', roles={'target': 'cells'}, params={'k': 1.0}, laws=_autocatalysis),
+        Interaction('autocatalysis', roles={'target': 'cells'}, constants={'k': 1.0}, laws=_autocatalysis),
         _rate('decay', 'u', lambda s: -s.target.u),
     ]
     diffusions = [
@@ -157,11 +157,11 @@ def test_logistic_map_fixed_point_is_stable():
     assert classes == {0.6: 'stable', 0.0: 'unstable'}
 
 
-def test_parameters_substitute_before_solving():
-    """Test that parameter values given by path give numeric fixed points."""
+def test_constants_substitute_before_solving():
+    """Test that constant values given by path give numeric fixed points."""
     points = _stability(
         _lorenz(),
-        kind_params={'parameters': {'flow.rho': 28.0, 'flow.beta': 8 / 3}},
+        kind_params={'constants': {'flow.rho': 28.0, 'flow.beta': 8 / 3}},
     ).fixed_points
     assert sorted(round(float(point['lorenz.z']), 6) for point in points) == [0.0, 27.0, 27.0]
 
@@ -341,7 +341,7 @@ def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
                 rate=s.r * s.target.u * (1 - s.target.u) + s.D * laplacian(s.target.u),
             ),
         ],
-        params={'D': 1.0, 'r': 0.5},
+        constants={'D': 1.0, 'r': 0.5},
     )
     relation = stability(System(elements=[plate], interactions=[fisher]), kind='dispersion')
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
@@ -352,14 +352,14 @@ def _spread(s):
     return [DynamicLaw(target=s.target.u.diff(s.t), rate=s.growth.D * laplacian(s.target.u))]
 
 
-def test_dispersion_relation_reads_a_parameter_of_another_interaction():
+def test_dispersion_relation_reads_a_constant_of_another_interaction():
     """Test that a diffusion that reads `s.growth.D` gives the dispersion relation of Fisher's equation."""
     plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
     growth = Interaction(
         'growth',
         roles={'target': 'plate'},
         laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=s.r * s.target.u * (1 - s.target.u))],
-        params={'D': 1.0, 'r': 0.5},
+        constants={'D': 1.0, 'r': 0.5},
     )
     spread = Interaction('spread', roles={'target': 'plate'}, laws=_spread)
     relation = stability(System(elements=[plate], interactions=[growth, spread]), kind='dispersion')
@@ -367,7 +367,7 @@ def test_dispersion_relation_reads_a_parameter_of_another_interaction():
 
 
 @pytest.mark.slow
-def test_stability_gives_exact_multipliers_of_float_parameters():
+def test_stability_gives_exact_multipliers_of_float_constants():
     """Test that the multiplier `2 - r` of the logistic map at `r = 3.2` is exactly -1.2, after the point at 0."""
     result = stability(_logistic_map(r=3.2))
     assert [str(point['map.x']) for point in result.fixed_points] == ['0', '(r_logistic - 1)/r_logistic']
@@ -391,7 +391,7 @@ def test_stability_of_a_normal_form_written_as_a_dynamical_system():
 def test_stability_differentiates_the_lotka_volterra_interaction():
     """Test that one species of generalized Lotka-Volterra has the Jacobian `b + 2 a x` and a stable node at 2."""
     system = _generalized_lotka_volterra(x=[0.5], b=[1.0], a=[[-0.5]])
-    analysis = stability(system, kind_params={'parameters': {'growth.b': [1.0]}})
+    analysis = stability(system, kind_params={'constants': {'growth.b': [1.0]}})
     points = sorted(float(point['species.x[0]']) for point in analysis.fixed_points)
     assert points == pytest.approx([0.0, 2.0])
     at_two = stability(system, kind_params={'points': [{'species.x[0]': 2.0}]})
@@ -406,7 +406,7 @@ def test_stability_differentiates_the_lotka_volterra_interaction():
         ([[-1.0, -0.5], [-0.5, -1.0]], (0.0, 2.0), [-2.0, 0.0]),
     ],
 )
-def test_stability_keeps_per_member_interaction_parameters(a, point, expected):
+def test_stability_keeps_per_member_interaction_constants(a, point, expected):
     """Test that every species reads its own growth rate, as `diag(b + A x) + diag(x) A` of NumPy gives."""
     b, x = np.array([1.0, 2.0]), np.array(point)
     system = _generalized_lotka_volterra(x=[0.5, 0.5], b=b.tolist(), a=a)
@@ -420,7 +420,7 @@ def test_stability_keeps_per_member_interaction_parameters(a, point, expected):
 def test_stability_finds_the_fixed_points_of_per_member_growth_rates():
     """Test that two independent species with growth rates 1 and 2 have the fixed points of both rates."""
     system = _generalized_lotka_volterra(x=[0.5, 0.5], b=[1.0, 2.0], a=[[-1.0, 0.0], [0.0, -1.0]])
-    analysis = stability(system, kind_params={'parameters': {'growth.b': [1.0, 2.0]}})
+    analysis = stability(system, kind_params={'constants': {'growth.b': [1.0, 2.0]}})
     names = ('species.x[0]', 'species.x[1]')
     points = {tuple(round(float(point[name]), 9) for name in names) for point in analysis.fixed_points}
     assert points == {(0.0, 0.0), (0.0, 2.0), (1.0, 0.0), (1.0, 2.0)}
@@ -430,7 +430,7 @@ def test_stability_reads_the_control_of_every_node():
     """Test that every node of a tipping cascade reads its own control `c`, not the control of the first node."""
     system = _tipping_cascade([1.2, 0.0, 0.0, 0.0], 0.17)
     dynamics = _Dynamics._get_dynamics_of(_read_system(system))
-    controls = {str(item): value for item, value in dynamics.parameters.items() if str(item).startswith('c_')}
+    controls = {str(item): value for item, value in dynamics.constants.items() if str(item).startswith('c_')}
     assert controls == {'c_coupling__0': 1.2, 'c_coupling__1': 0.0, 'c_coupling__2': 0.0, 'c_coupling__3': 0.0}
     assert all(f'c_coupling__{node}' in str(rate) for node, rate in enumerate(dynamics.rates))
 
@@ -477,7 +477,7 @@ def test_stability_writes_out_a_neighbour_mean():
     coupling = Interaction(
         'coupling',
         roles={'target': 'maps'},
-        params={'r': 3.5, 'epsilon': 0.3},
+        constants={'r': 3.5, 'epsilon': 0.3},
         laws=_coupled_logistic_maps,
     )
     result = stability(System(elements=[maps], interactions=[coupling]), kind_params={'points': [{'maps.x': list(x)}]})
@@ -555,17 +555,17 @@ def test_stability_returns_no_fixed_points_when_every_root_is_complex():
 
 @pytest.mark.slow
 @pytest.mark.parametrize(
-    ('parameters', 'expected'),
+    ('constants', 'expected'),
     [
         (None, ['-arcsin(detuning_locking/epsilon_locking)', 'pi + arcsin(detuning_locking/epsilon_locking)']),
         ({'locking.detuning': 0.5}, ['-1/6*pi', '7/6*pi']),
     ],
 )
-def test_stability_finds_both_branches_of_a_periodic_equation(parameters, expected):
+def test_stability_finds_both_branches_of_a_periodic_equation(constants, expected):
     """Test that the Adler equation has the unstable branch `-arcsin(Δω/ε)` and the stable branch `π + arcsin(Δω/ε)`."""
     result = stability(
         _adler(detuning=0.5),
-        kind_params={'parameters': parameters},
+        kind_params={'constants': constants},
     )
     assert [str(point['difference.phi']) for point in result.fixed_points] == expected
     assert result.classifications == ['unstable node', 'stable node']

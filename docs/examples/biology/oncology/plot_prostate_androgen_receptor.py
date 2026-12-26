@@ -50,7 +50,7 @@ class AndrogenReceptorProstateElement(Element):
     `v1 a^phi / (v2^phi + a^phi) + v3` at the age `a`, divided by the volume `Vc` of a billion cells.
 
     The element holds the states and has no laws of its own. The interactions of `ProstateAndrogenReceptorSystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -96,7 +96,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
     The cells are driven by activated androgen receptors.
 
     The growth and death rates of the normal, androgen-dependent, and androgen-independent cells follow the receptors
-    activated by testosterone, `UT`, and dihydrotestosterone, `UD`, which are parameters, so androgen ablation is a
+    activated by testosterone, `UT`, and dihydrotestosterone, `UD`, which are constants, so androgen ablation is a
     lower activation. The normal cells fill a capacity that grows with the age-dependent prostate volume, and the PSA
     the cells produce in the tissue leaks into the serum through the normal epithelium and, faster, through the tumour.
     Cells are in billions, receptors in nM, PSA in ng/mL, and time in hours, the age in years. The book leaves several
@@ -364,7 +364,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
     def _get_prostate_volume(volume: SimpleNamespace, t: Expression) -> Expression:
         """Return the prostate volume in cm³ at the age of the patient.
 
-        The volume is `v1 a^phi / (v2^phi + a^phi) + v3`, with the parameters that the normal growth holds.
+        The volume is `v1 a^phi / (v2^phi + a^phi) + v3`, with the constants that the normal growth holds.
         """
         age = volume.age + t / 8760
         size: Expression = volume.v1 * age**volume.phi / (volume.v2**volume.phi + age**volume.phi) + volume.v3
@@ -374,7 +374,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
     def _get_receptor_growth(receptors: SimpleNamespace, psi1: Expression, phi1: Expression) -> Expression:
         """Return the growth rate that the activated receptors drive.
 
-        The receptors are activated by DHT and testosterone, whose parameters `receptors`, the normal growth, holds.
+        The receptors are activated by DHT and testosterone, whose constants `receptors`, the normal growth, holds.
         """
         UD, UT = receptors.UD, receptors.UT
         growth: Expression = psi1 * UD**2 / (receptors.psi2**2 + UD**2) + phi1 * UT**2 / (receptors.phi2**2 + UT**2)
@@ -394,7 +394,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
     ) -> Expression:
         """Return the division of androgen-dependent cells.
 
-        The normal and the cancer cells crowd the division, whose parameters `division` holds.
+        The normal and the cancer cells crowd the division, whose constants `division` holds.
         """
         crowding = (receptors.c1 * cells.N + cells.AD + cells.AI) / division.b2
         growth = self._get_receptor_growth(receptors, division.psi1_d, division.phi1_d)
@@ -418,7 +418,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
             Interaction(
                 'normal_growth',
                 roles={'target': 'prostate'},
-                params={
+                constants={
                     'UD': self.UD,
                     'UT': self.UT,
                     'psi2': self.psi2,
@@ -450,13 +450,13 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 'normal_death',
                 target='prostate',
                 reactants={'N': 1},
-                params={'psi4': self.psi4, 'psi3_n': self.psi3_n},
+                constants={'psi4': self.psi4, 'psi3_n': self.psi3_n},
                 propensity=lambda s: self._get_receptor_death(s.normal_growth, s.psi4, s.psi3_n) * s.target.N,
             ),
             Interaction(
                 'dependent_division',
                 roles={'target': 'prostate'},
-                params={'b2': self.b2, 'psi1_d': self.psi1_d, 'phi1_d': self.phi1_d},
+                constants={'b2': self.b2, 'psi1_d': self.psi1_d, 'phi1_d': self.phi1_d},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.AD, rate=self._get_dependent_division(s.normal_growth, s, s.target)),
                 ],
@@ -466,7 +466,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 target='prostate',
                 reactants={'AD': 1},
                 products={'AI': 1},
-                params={'m1': self.m1},
+                constants={'m1': self.m1},
                 propensity=lambda s: s.m1
                 * self._get_dependent_division(s.normal_growth, s.dependent_division, s.target),
             ),
@@ -474,14 +474,14 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 'dependent_death',
                 target='prostate',
                 reactants={'AD': 1},
-                params={'psi3_d': self.psi3_d},
+                constants={'psi3_d': self.psi3_d},
                 propensity=lambda s: self._get_receptor_death(s.normal_growth, s.normal_death.psi4, s.psi3_d)
                 * s.target.AD,
             ),
             Interaction(
                 'independent_growth',
                 roles={'target': 'prostate'},
-                params={'psi1_i': self.psi1_i, 'phi1_i': self.phi1_i, 'b3': self.b3},
+                constants={'psi1_i': self.psi1_i, 'phi1_i': self.phi1_i, 'b3': self.b3},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.AI,
@@ -495,14 +495,14 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 'independent_death',
                 target='prostate',
                 reactants={'AI': 1},
-                params={'psi3_i': self.psi3_i},
+                constants={'psi3_i': self.psi3_i},
                 propensity=lambda s: self._get_receptor_death(s.normal_growth, s.normal_death.psi4, s.psi3_i)
                 * s.target.AI,
             ),
             Interaction(
                 'psa_production',
                 roles={'target': 'prostate'},
-                params={
+                constants={
                     'sigma': self.sigma,
                     'beta_n': self.beta_n,
                     'beta_d': self.beta_d,
@@ -521,7 +521,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 target='prostate',
                 reactants={'UIP': 1},
                 products={'UP': 1},
-                params={'du1': self.du1},
+                constants={'du1': self.du1},
                 propensity=lambda s: s.du1
                 * s.target.UIP
                 * s.target.N
@@ -532,7 +532,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 target='prostate',
                 reactants={'UIP': 1},
                 products={'UP': 1},
-                params={'gamma_p': self.gamma_p, 'KP': self.KP},
+                constants={'gamma_p': self.gamma_p, 'KP': self.KP},
                 propensity=lambda s: s.gamma_p
                 * s.target.UIP
                 * (s.target.AD + s.target.AI) ** 2

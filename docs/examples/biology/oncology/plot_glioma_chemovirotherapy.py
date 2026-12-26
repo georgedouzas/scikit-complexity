@@ -42,7 +42,7 @@ class GliomaBrainElement(Element):
     time is in days.
 
     The element holds the states and has no laws of its own. The interactions of `GliomaChemovirotherapySystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -296,7 +296,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
             Interaction(
                 'glia_growth',
                 roles={'target': 'brain'},
-                params={'r1': self.r1, 'b': self.b},
+                constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [DynamicLaw(target=s.target.G, rate=s.r1 * s.target.G * (1 - s.b * s.target.G))],
             ),
             ReactionInteraction(
@@ -304,7 +304,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 target='brain',
                 reactants={'G': 1},
                 modifiers={'AU': 1},
-                params={'c1': self.c1},
+                constants={'c1': self.c1},
                 propensity=lambda s: s.c1 * s.target.G * s.target.AU,
             ),
             MichaelisMentenInteraction(
@@ -320,7 +320,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 'neuron_loss',
                 target='brain',
                 reactants={'N': 1},
-                params={'psi': self.psi},
+                constants={'psi': self.psi},
                 propensity=lambda s: (
                     -s.psi * where(self._get_glia_rate(s) < 0, self._get_glia_rate(s), 0) * s.target.N
                 ),
@@ -337,7 +337,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
             Interaction(
                 'glioma_growth',
                 roles={'target': 'brain'},
-                params={'r2': self.r2},
+                constants={'r2': self.r2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.AU,
@@ -350,7 +350,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 target='brain',
                 reactants={'AU': 1},
                 modifiers={'G': 1},
-                params={'c2': self.c2},
+                constants={'c2': self.c2},
                 propensity=lambda s: s.c2 * s.target.G * s.target.AU,
             ),
             MichaelisMentenInteraction(
@@ -367,7 +367,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 target='brain',
                 reactants={'AU': 1, 'V': 1},
                 products={'AV': 1},
-                params={'alpha': self.alpha},
+                constants={'alpha': self.alpha},
                 propensity=lambda s: s.alpha * s.target.AU * s.target.V,
             ),
             ReactionInteraction(
@@ -379,7 +379,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
             Interaction(
                 'burst',
                 roles={'target': 'brain'},
-                params={'beta_v': self.beta_v},
+                constants={'beta_v': self.beta_v},
                 laws=lambda s: [DynamicLaw(target=s.target.V, rate=s.beta_v * s.lysis.k * s.target.AV)],
             ),
             ReactionInteraction(

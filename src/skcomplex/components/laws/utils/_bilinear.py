@@ -39,10 +39,10 @@ def bilinear(
 
     Args:
         rate:
-            The signed rate, a number or a parameter expression, or an array `r[h, k]` of them.
+            The signed rate, a number or a constant expression, or an array `r[h, k]` of them.
 
         outcomes:
-            The array `B[h, k, i]` of the probabilities of the class in the target, numbers or parameter expressions
+            The array `B[h, k, i]` of the probabilities of the class in the target, numbers or constant expressions
             that sum to one over `i`, or `None` for the class of the first density, which needs a target of its size. A
             conserved form needs the array, since the identity makes its gain and loss cancel.
 

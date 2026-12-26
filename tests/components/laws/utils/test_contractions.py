@@ -72,7 +72,7 @@ def test_contraction_keeps_its_tensor_and_expressions():
 
 def test_contraction_rejects_a_tensor_that_is_not_a_symbol():
     """Test that a tensor that is not a symbol raises an error."""
-    with pytest.raises(ValidationError, match='symbol of an array parameter'):
+    with pytest.raises(ValidationError, match='symbol of an array constant'):
         contraction(2.0, var('x'))
 
 
@@ -88,7 +88,7 @@ def test_contraction_equals_einsum(backend):
     rng = np.random.default_rng(0)
     tensor, x = rng.normal(size=(20, 20, 20)), rng.uniform(size=20)
     problem = _cubic(tensor, x, backend=backend()).prepare()._problem
-    rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'species.x')
+    rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'species.x')
     np.testing.assert_allclose(rate, np.einsum('ijk,j,k->i', tensor, x, x), atol=1e-12)
 
 

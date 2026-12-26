@@ -187,13 +187,13 @@ class VertexCopyingSystem(BaseSystem):
         }
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         nodes = CopyingVertexElement('nodes', age=1.0, space=NetworkSpace(nx.complete_graph(self.seed_nodes)))
         growth = Interaction(
             'growth',
             roles={'created': 'nodes'},
             along='pairs',
-            params={'randomness': self.randomness},
+            constants={'randomness': self.randomness},
             laws=lambda s: [DynamicLaw(jumps={'arrive': self._get_arrival(s)})],
         )
         inverse = Interaction(

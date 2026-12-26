@@ -138,7 +138,7 @@ class WanderInteraction(Interaction):
     def _fight(self, agent: ContenderView, occupant: ContenderView, system: SystemView) -> None:
         """Fight the occupant of a cell and take its place on a win."""
         wins = system.random_state.random() < 1 / (
-            1 + np.exp(np.clip(system.get_parameter('eta') * (occupant.strength - agent.strength), -50, 50))
+            1 + np.exp(np.clip(system.get_constant('eta') * (occupant.strength - agent.strength), -50, 50))
         )
         if wins:
             agent.strength, occupant.strength = occupant.strength - 1, agent.strength + 1
@@ -157,7 +157,7 @@ class WanderInteraction(Interaction):
             system:
                 The system.
         """
-        agent.strength *= 1 - system.get_parameter('relaxation')
+        agent.strength *= 1 - system.get_constant('relaxation')
         cells = agent.get_neighbor_cells()
         cell = cells[int(system.random_state.integers(len(cells)))]
         occupants = [
@@ -271,7 +271,7 @@ class BonabeauHierarchiesSystem(BaseSystem):
         self.relaxation = relaxation
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         size = int(self.shape[0] * self.shape[1] * self.density)
         cells = check_random_state(self.random_state).permutation(self.shape[0] * self.shape[1])[:size]
         contenders = ContenderElement(

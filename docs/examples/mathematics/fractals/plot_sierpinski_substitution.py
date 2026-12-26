@@ -206,7 +206,7 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         self.filled = filled
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         prototile, vertices, _ = SierpinskiInteraction._get_sierpinski_tiles(self.shape)
         sierpinski = PatchElement('sierpinski', prototiles={prototile: vertices}, filled=self.filled)
         copies = SierpinskiInteraction('copies', target='sierpinski', shape=self.shape)

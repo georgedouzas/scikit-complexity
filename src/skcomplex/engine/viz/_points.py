@@ -202,7 +202,7 @@ class PointsVisual(BaseVisual):
     def _get_dimension(self, element: CompiledElement, problem: BaseProblem) -> tuple[int, ...]:
         """Return the number of coordinates of a point."""
         path = self._get_path(self.position)
-        layout = problem.states if problem.states.has(path) else problem.parameters
+        layout = problem.states if problem.states.has(path) else problem.constants
         return layout.locate(path)[0].shape[-1:] or (1,)
 
     def _log(self, recording: rr.RecordingStream, element: CompiledElement, frame: Frame) -> None:

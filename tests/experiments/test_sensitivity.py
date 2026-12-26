@@ -37,7 +37,7 @@ def test_sobol_indices_of_ishigami():
 
 @pytest.mark.slow
 @pytest.mark.parametrize('method', [pytest.param('morris', marks=pytest.mark.extra('inference')), 'oat'])
-def test_morris_and_one_at_a_time_rank_parameters(method):
+def test_morris_and_one_at_a_time_rank_constants(method):
     """Test that Morris screening and one-at-a-time effects rank the carrying capacity first for the final size."""
     bounds = {'growth.r': (0.5, 1.0), 'growth.K': (50.0, 150.0)}
     analysis = sensitivity(
@@ -52,8 +52,8 @@ def test_morris_and_one_at_a_time_rank_parameters(method):
     assert analysis.inputs.shape == (len(analysis.outputs), 2)
 
 
-def test_model_parameters_are_inputs():
-    """Test that model parameters rank like the dotted paths of the parameters they set."""
+def test_model_constants_are_inputs():
+    """Test that model constants rank like the dotted paths of the constants they set."""
     bounds = {'r': (0.5, 1.0), 'K': (50.0, 150.0)}
     analysis = sensitivity(GrowthParamsSystem(), bounds, scoring='population.x', method='oat', horizon=20)
     assert analysis.ranking == ['K', 'r']
@@ -70,7 +70,7 @@ def test_sensitivity_check_rejects_an_unknown_method_and_a_bad_scorer():
 
 
 def test_sensitivity_of_a_system_by_nested_name_and_path():
-    """Test that the inputs of a `System` may be nested parameters and dotted paths, and that both move the output."""
+    """Test that the inputs of a `System` may be nested constants and dotted paths, and that both move the output."""
     bounds = {'henon__a': (1.1, 1.3), 'henon.b': (0.2, 0.3)}
     result = sensitivity(_henon(), bounds, scoring='map.x', method='oat', horizon=3)
     assert sorted(result.ranking) == ['henon.b', 'henon__a']

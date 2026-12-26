@@ -149,7 +149,7 @@ class SocialImpactInteraction(Interaction):
         """Set the opinion of every agent from the opinions at the start of the step."""
         agents = cast(list[InfluenceeView], system.get_agents('target'))
         strengths = np.array(
-            [[system.get_parameter(name, agent) for name in ('persuasiveness', 'supportiveness')] for agent in agents],
+            [[system.get_constant(name, agent) for name in ('persuasiveness', 'supportiveness')] for agent in agents],
         )
         opinions = [float(self._get_opinion(agent, agents, strengths, system)) for agent in agents]
         for agent, opinion in zip(agents, opinions, strict=True):
@@ -170,7 +170,7 @@ class SocialImpactInteraction(Interaction):
         locations = np.array([item.location for item in agents], dtype=float)
         distances = np.linalg.norm(locations - np.asarray(agent.location, dtype=float), axis=-1)
         distances[[item.id == agent.id for item in agents]] = 1.0
-        weights = distances ** -system.get_parameter('exponent')
+        weights = distances ** -system.get_constant('exponent')
         agreement = agent.opinion * np.array([item.opinion for item in agents], dtype=float)
         persuasion, support = strengths[:, 0], strengths[:, 1]
         return float((weights * persuasion * (1 - agreement)).sum() - (weights * support * (1 + agreement)).sum())
@@ -186,7 +186,7 @@ class SocialImpactInteraction(Interaction):
 
         Otherwise it is its own.
         """
-        noise = system.get_parameter('noise')
+        noise = system.get_constant('noise')
         field = system.random_state.uniform(-noise, noise)
         return (
             -agent.opinion if self._get_impact(agent, agents, strengths, system) + field > 0 else float(agent.opinion)
@@ -292,7 +292,7 @@ class SocialImpactSystem(BaseSystem):
         self.noise = noise
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         size = self.shape[0] * self.shape[1]
         people = InfluenceeElement(

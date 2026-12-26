@@ -159,7 +159,7 @@ class CulturalInfluenceInteraction(NeighborhoodsInteraction):
         if not neighbors:
             return
         neighbor = neighbors[int(system.random_state.integers(len(neighbors)))]
-        features, traits = int(system.get_parameter('features')), int(system.get_parameter('traits'))
+        features, traits = int(system.get_constant('features')), int(system.get_constant('traits'))
         own = cultural_traits(agent.culture, features, traits)
         other = cultural_traits(neighbor.culture, features, traits)
         different = np.flatnonzero(own != other)
@@ -325,7 +325,7 @@ class AxelrodSystem(BaseSystem):
         self.traits = traits
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         size = self.shape[0] * self.shape[1]
         digits = rng.integers(self.traits, size=(size, self.features))

@@ -6,7 +6,7 @@ rise again, so whatever the humans do the outbreak ends in the doomsday state wh
 """
 
 # %%
-# The example builds `ZombieOutbreakSystem` with the parameters of Munz et al. (2009), and the observer saves every
+# The example builds `ZombieOutbreakSystem` with the constants of Munz et al. (2009), and the observer saves every
 # other frame with the default blueprint, whose primary view is the time series of the three compartments.
 
 import math

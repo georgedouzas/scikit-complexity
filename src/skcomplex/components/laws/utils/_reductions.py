@@ -229,7 +229,7 @@ def _is_named(value: object) -> bool:
 def _weights_symbol(weights: object) -> Expression:
     """Return the symbol that stands for a constant weight matrix, or 0 for none.
 
-    It is the symbol of an array parameter for one.
+    It is the symbol of an array constant for one.
     """
     if weights is None:
         return SR(0)

@@ -393,7 +393,7 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
         self.extremes = extremes
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         if self.extremes:
             strategies = self.rounds * rng.integers(2, size=tuple(self.shape)).astype(float)

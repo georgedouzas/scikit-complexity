@@ -66,12 +66,12 @@ def test_run_reduces_pairs_that_do_not_separate_pair_by_pair():
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
 @pytest.mark.parametrize('reduce', ['sum', 'mean'])
-def test_reduction_lowering_weights_of_a_shaped_parameter(backend, reduce):
-    """Test that a reduction weighted by a matrix parameter gives every reading member its row times the members."""
+def test_reduction_lowering_weights_of_a_shaped_constant(backend, reduce):
+    """Test that a reduction weighted by a matrix constant gives every reading member its row times the members."""
     weights = np.random.default_rng(0).normal(size=(4, 2))
     inputs = np.array([1.5, -0.5])
     problem = _weighted(weights, inputs, reduce=reduce).set_params(backend=backend()).prepare()._problem
-    rate = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+    rate = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     expected = weights @ inputs / (len(inputs) if reduce == 'mean' else 1)
     np.testing.assert_allclose(problem.states.read(rate, 'hidden.x'), expected, atol=1e-12)
 
@@ -88,7 +88,7 @@ def test_reduction_lowering_reads_a_state_with_its_own_edges_beyond_them(kind, p
     )
     element = Element('m', values={'u': field}, space=LatticeSpace(6, boundary=boundary))
     problem = System(elements=[element], interactions=[rule]).prepare()._problem
-    rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_parameters), 'm.u')
+    rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'm.u')
     extended = np.pad(field, 1, mode=padded, **({'constant_values': 0.5} if kind == 'fixed' else {})) ** 2
     assert np.abs(np.ravel(rate) - (extended[:-2] + extended[2:])).max() < 1e-12
 
@@ -118,7 +118,7 @@ class IntakeInteraction(Interaction):
         ]
 
 
-def test_reduction_reads_a_parameter_per_member_of_the_group_it_reduces():
+def test_reduction_reads_a_constant_per_member_of_the_group_it_reduces():
     """Test that a reduction over the resources reads the energy of each resource, held by the interaction."""
     consumers = Element('consumers', values={'N': np.ones(3)}, n_members=3)
     resources = Element('resources', values={'R': [0.5, 0.5]}, n_members=2)

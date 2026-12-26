@@ -3,7 +3,7 @@
 ## Purpose
 
 Lets a user train classifiers on simulated or sampled runs to name a coming bifurcation, predict tipping and its
-probability, and locate phase transitions along a parameter with a lower bound of the Fisher information.
+probability, and locate phase transitions along a constant with a lower bound of the Fisher information.
 
 ## ADDED Requirements
 
@@ -77,9 +77,9 @@ SHALL report its Brier score on the validation series, as in 2409.07590 for rate
 - **THEN** the Brier score of its probabilities is lower than that of the constant base rate of tipping
 
 ### Requirement: Phase transitions are located by learned indicators
-`phase_indicator(source, parameter=..., output=..., kind=...)` SHALL read samples at every value of one parameter, from
+`phase_indicator(source, constant=..., output=..., kind=...)` SHALL read samples at every value of one constant, from
 observed runs that hold it as a variable without `time` or from arrays, and SHALL return a frozen result with the
-parameter values, the indicator, the critical value at its maximum, and the model. The kinds SHALL be `'supervised'`,
+constant values, the indicator, the critical value at its maximum, and the model. The kinds SHALL be `'supervised'`,
 `'confusion'`, and `'prediction'`, as in 2311.10710.
 
 #### Scenario: Ising transition
@@ -93,8 +93,8 @@ parameter values, the indicator, the critical value at its maximum, and the mode
 
 ### Requirement: Indicators bound the Fisher information
 The result of `phase_indicator` SHALL hold `fisher_bound`, the square of the lower bound of the square root of the
-Fisher information that the indicator gives at every parameter value: the supervised indicator over the standard
-deviation of the prediction, twice the confusion indicator over the parameter step, or the prediction-based indicator.
+Fisher information that the indicator gives at every constant value: the supervised indicator over the standard
+deviation of the prediction, twice the confusion indicator over the constant step, or the prediction-based indicator.
 
 #### Scenario: Bound below the exact value
 - **WHEN** the prediction-based indicator runs on Ising configurations along temperature, and the Fisher information

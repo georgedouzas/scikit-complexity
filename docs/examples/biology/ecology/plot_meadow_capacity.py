@@ -157,7 +157,7 @@ class PastureRegrowthInteraction(Interaction):
             system:
                 The system.
         """
-        agent.grass += system.get_parameter('growth') * agent.grass * (1 - agent.grass)
+        agent.grass += system.get_constant('growth') * agent.grass * (1 - agent.grass)
 
 
 class GrazingInteraction(Interaction):
@@ -212,7 +212,7 @@ class GrazingInteraction(Interaction):
         """
         patches, cows = system.get_agents('pasture'), system.get_agents('cows')
         found = list(pairs(patches, cows, system.random_state, 'partners', candidates='cell', choice='all'))
-        bite = system.get_parameter('bite')
+        bite = system.get_constant('bite')
         for index in system.random_state.permutation(len(found)):
             patch, cow = found[int(index)]
             if patch.alive and cow.alive:
@@ -227,7 +227,7 @@ class HerdingInteraction(MovementInteraction):
 
     It is a movement of the cows whose step leads every cow to the patch nearest to it that no other cow occupies and
     whose grass reaches `threshold`, and removes a cow that finds none. Every cow moves every week, the probability
-    of movement fixed to 1 without a parameter.
+    of movement fixed to 1 without a constant.
 
     Args:
         label:
@@ -283,7 +283,7 @@ class HerdingInteraction(MovementInteraction):
         occupied[
             [index[self._get_cell(cow)] for cow in system.get_agents('cows') if cow.alive and cow.id != agent.id]
         ] = True
-        free = (np.asarray([patch.grass for patch in patches]) >= system.get_parameter('threshold')) & ~occupied
+        free = (np.asarray([patch.grass for patch in patches]) >= system.get_constant('threshold')) & ~occupied
         if not free.any():
             agent.remove()
             return None

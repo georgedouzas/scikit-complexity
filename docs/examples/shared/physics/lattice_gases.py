@@ -153,7 +153,7 @@ class LatticeGasCollisionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         if self.geometry == 'square':
@@ -230,7 +230,7 @@ class LatticeGasPropagationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         if self.geometry == 'square':
@@ -284,7 +284,7 @@ class ParticleCountInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         reads = tuple(getattr(context.target, name) for name in self.channels)

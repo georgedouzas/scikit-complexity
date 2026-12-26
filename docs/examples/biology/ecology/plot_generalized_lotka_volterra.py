@@ -98,7 +98,7 @@ class MicrobialGrowthInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the species, the time `t`, and the parameters.
+                The namespace of the species, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = [DynamicLaw(target=context.target.x, rate=context.b * context.target.x)]
@@ -110,7 +110,7 @@ class GeneralizedLotkaVolterraInteraction(Interaction):
     They act through an interaction matrix `a`.
 
     Every species `i` couples to every species `j` of the group, itself included, through the term `x_i x_j` weighted
-    by the entry `a_ij` of the interaction matrix, a parameter with one row and one column per species, so a schedule or
+    by the entry `a_ij` of the interaction matrix, a constant with one row and one column per species, so a schedule or
     an experiment changes it. The diagonal entries are the interactions of a species with itself, negative for
     self-limitation. With the growth `b_i x_i` as a rate, it gives the generalized Lotka-Volterra equations
     `dx_i/dt = x_i (b_i + sum_j a_ij x_j)`.
@@ -161,11 +161,11 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
     It follows `dx_i/dt = x_i (b_i + sum_j a_ij x_j)`.
 
     Every species grows at its intrinsic rate `b_i` and its growth changes with the abundance of every species through
-    the pairwise interaction `a_ij`. A feasible interior fixed point solves `b + a x = 0`. The book gives no parameter
+    the pairwise interaction `a_ij`. A feasible interior fixed point solves `b + a x = 0`. The book gives no constant
     values. The default is a choice, a community of three self-limiting species with weak competition and one weak
     mutualism, whose fixed point `x = -a^-1 b` is positive and stable, so the species coexist. Abundances and time are
     in arbitrary units. The system has the abundances `species.x` of the members of the group `species`, the growth
-    `growth`, and the interactions `glv`, whose matrix is the parameter `glv.a`.
+    `growth`, and the interactions `glv`, whose matrix is the constant `glv.a`.
 
     Args:
         x:
@@ -368,7 +368,7 @@ trajectory = _run_with_solver(
 )
 assert np.allclose(trajectory.get_values('species.x')[-1], -np.linalg.solve(a, b), rtol=1e-4)
 
-# Check that the matrix parameter gives the trajectory of the rate `x_i (b_i + sum_j a_ij x_j)` of NumPy.
+# Check that the matrix constant gives the trajectory of the rate `x_i (b_i + sum_j a_ij x_j)` of NumPy.
 b, a = np.array(COMMUNITY_GROWTH), np.array(COMMUNITY_INTERACTIONS)
 trajectory = GeneralizedLotkaVolterraSystem().prepare().simulate(horizon=np.arange(301) * 0.1)
 expected = solve_ivp(

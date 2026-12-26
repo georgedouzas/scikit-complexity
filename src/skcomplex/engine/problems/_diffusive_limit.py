@@ -20,17 +20,17 @@ class DiffusiveLimit:
 
     An explicit step of diffusion blows up when it is longer than `1 / (stiffness * D)`, where `D` is the diffusion
     coefficient and the stiffness `sum(2 / h^2)` over the axes grows as the cells shrink. It computes that step at
-    the current parameters, so a solver keeps below it. It limits the steps of heat in a plate, a chemical in a gel, and
+    the current constants, so a solver keeps below it. It limits the steps of heat in a plate, a chemical in a gel, and
     a population that spreads over a landscape.
 
     Read more in the user guide, under Solvers.
 
     Args:
         coefficient:
-            The NumPy function of time and parameters that returns the diffusion coefficient.
+            The NumPy function of time and constants that returns the diffusion coefficient.
 
-        parameters:
-            The references of the parameters the coefficient reads, in argument order.
+        constants:
+            The references of the constants the coefficient reads, in argument order.
 
         stiffness:
             The largest eigenvalue magnitude of the unit Laplacian, `sum(2 / h^2)` over the axes.
@@ -41,27 +41,27 @@ class DiffusiveLimit:
     Examples:
         >>> import numpy as np
         >>> from skcomplex.engine.problems._diffusive_limit import DiffusiveLimit
-        >>> DiffusiveLimit(lambda t, *parameters: [0.5], (), 4.0).step(np.zeros(0))
+        >>> DiffusiveLimit(lambda t, *constants: [0.5], (), 4.0).step(np.zeros(0))
         0.5
     """
 
     coefficient: Callable[..., object]
-    parameters: tuple[Reference, ...]
+    constants: tuple[Reference, ...]
     stiffness: float
 
     def step(self, p: npt.NDArray[np.float64]) -> float:
         """Return the largest stable step of explicit Euler for the diffusion.
 
-        The step holds at the parameter values.
+        The step holds at the constant values.
 
         Args:
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             step:
                 The step `1 / (stiffness * max |D|)`, infinite without diffusion.
         """
-        values = [reference.get_column_of(np.zeros(0), p) for reference in self.parameters]
+        values = [reference.get_column_of(np.zeros(0), p) for reference in self.constants]
         magnitude = float(np.max(np.abs(ExpressionPrinter._get_values_of(self.coefficient(0.0, *values))[0])))
         return math.inf if magnitude == 0 else 1 / (self.stiffness * magnitude)

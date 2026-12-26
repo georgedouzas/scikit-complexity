@@ -72,7 +72,7 @@ class ReservoirInteraction(Interaction):
     """Leaky tanh map of the units of an echo state network, driven by a sine input.
 
     Every unit takes `r(t + 1) = (1 - a) r + a tanh(sum_j W_ij r_j + w u(t))` with the input `u(t) = A sin(f t)`. The
-    recurrent weights `W` are a fixed matrix of the reservoir, and the input weight `w` is a parameter of every unit.
+    recurrent weights `W` are a fixed matrix of the reservoir, and the input weight `w` is a constant of every unit.
 
     Args:
         label:
@@ -261,7 +261,7 @@ class EchoStateNetworkSystem(BaseSystem):
         return scipy.sparse.csr_array(weights)
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         rng = check_random_state(self.random_state)
         weights = self._get_recurrent_weights(self.n_units, self.connectivity, self.spectral_radius, rng)
         units = ReservoirUnitElement('units', r=rng.uniform(-1.0, 1.0, self.n_units), n_members=self.n_units)
@@ -353,7 +353,7 @@ distance = np.linalg.norm(first - second, axis=1)
 assert distance[-1] < 1e-6 * distance[0]
 assert np.all(np.diff(distance[::20]) < 0)
 
-# The leak and the input are parameters of the reservoir map, set by nested name.
+# The leak and the input are constants of the reservoir map, set by nested name.
 built = EchoStateNetworkSystem(n_units=20, leak=0.5, amplitude=2.0, random_state=0).prepare().system_
 params = built.get_params()
 assert (params['reservoir__leak'], params['reservoir__amplitude'], params['reservoir__frequency']) == (

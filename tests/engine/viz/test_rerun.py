@@ -91,7 +91,7 @@ def _staying(label: str) -> Interaction:
 
 def _growth(label: str = 'g', target: str = 'a') -> Interaction:
     """Return the exponential growth at the rate `r` of the size `x` of a population."""
-    return Interaction(label, roles={'target': target}, params={'r': 1.0}, laws=_exponential_growth_laws)
+    return Interaction(label, roles={'target': target}, constants={'r': 1.0}, laws=_exponential_growth_laws)
 
 
 def _growing() -> System:
@@ -115,8 +115,8 @@ def _higher_order_community() -> System:
     return System(
         elements=[species],
         interactions=[
-            Interaction('growth', roles=target, params={'r': 1.0}, laws=_exponential_growth_laws),
-            Interaction('triplets', roles=target, params={'a': tensor}, laws=_triplet_laws),
+            Interaction('growth', roles=target, constants={'r': 1.0}, laws=_exponential_growth_laws),
+            Interaction('triplets', roles=target, constants={'a': tensor}, laws=_triplet_laws),
         ],
     )
 
@@ -246,7 +246,7 @@ def test_scalars_visual_logs_nested_paths():
     system = System(systems=[meadow])
     trajectory = system.prepare().simulate(horizon=0.0)
     element = trajectory.problem.elements[0]
-    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], trajectory.problem)
     ScalarsVisual(path=element.path, recording=recording).prepare(frame.problem).apply(frame)
     assert recording.logs == [('meadow/rabbits/x', 'Scalars')]
 
@@ -256,12 +256,12 @@ def test_points_visual_logs_positions(n_dim, archetype):
     """Test that positions are logged as points of their dimension."""
     system = System(
         elements=[BodyElement('ball', x=np.zeros(n_dim))],
-        interactions=[Interaction('push', roles={'target': 'ball'}, params={'F': 1.0}, laws=_push_laws)],
+        interactions=[Interaction('push', roles={'target': 'ball'}, constants={'F': 1.0}, laws=_push_laws)],
         space=ContinuousSpace(n_dim=n_dim),
     )
     trajectory = system.prepare().simulate(horizon=0.0)
     recording = LoggedPaths()
-    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], trajectory.problem)
     (
         PointsVisual(position='x', path=trajectory.problem.elements[0].path, recording=recording)
         .prepare(trajectory.problem)
@@ -271,8 +271,8 @@ def test_points_visual_logs_positions(n_dim, archetype):
     assert ("ball/x\\'", 'Scalars') in recording.logs
 
 
-def test_rerun_observer_logs_parameters(monkeypatch, tmp_path):
-    """Test that states are logged every frame and a constant parameter once, besides static styles."""
+def test_rerun_observer_logs_constants(monkeypatch, tmp_path):
+    """Test that states are logged every frame and a constant constant once, besides static styles."""
     logged = []
     original = rr.RecordingStream.log
 
@@ -284,12 +284,12 @@ def test_rerun_observer_logs_parameters(monkeypatch, tmp_path):
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     system = _growing()
     _run(system, RerunObserver('test', save_path=tmp_path / 'run.rrd'), until=0.2)
-    assert logged.count('parameters/g.r') == 1
+    assert logged.count('constants/g.r') == 1
     assert logged.count('a/x') == 3
 
 
-def test_rerun_observer_logs_a_parameter_again_when_it_changes(monkeypatch, tmp_path):
-    """Test that a parameter is logged again at the frame where its value changes, and not at the frames between."""
+def test_rerun_observer_logs_a_constant_again_when_it_changes(monkeypatch, tmp_path):
+    """Test that a constant is logged again at the frame where its value changes, and not at the frames between."""
     logged = []
     original = rr.RecordingStream.log
 
@@ -300,17 +300,17 @@ def test_rerun_observer_logs_a_parameter_again_when_it_changes(monkeypatch, tmp_
 
     system = _growing()
     trajectory = _run(system, RerunObserver('test', save_path=tmp_path / 'first.rrd'), until=0.1)
-    problem, states, parameters = trajectory.problem, trajectory.states[-1], np.asarray(trajectory.parameters[-1])
+    problem, states, constants = trajectory.problem, trajectory.states[-1], np.asarray(trajectory.constants[-1])
     monkeypatch.setattr(rr.RecordingStream, 'log', log)
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd').prepare(problem)
-    for step, values in enumerate([parameters, parameters, 2.0 * parameters, 2.0 * parameters]):
+    for step, values in enumerate([constants, constants, 2.0 * constants, 2.0 * constants]):
         observer.apply(Frame(step, 0.1 * step, states, values, problem))
     observer.apply(final=True)
-    assert logged.count('parameters/g.r') == 2
+    assert logged.count('constants/g.r') == 2
 
 
 def test_rerun_observer_leaves_out_a_coupling_tensor(monkeypatch, tmp_path):
-    """Test that a parameter of order 3 is not logged, while the parameters up to a matrix are."""
+    """Test that a constant of order 3 is not logged, while the constants up to a matrix are."""
     logged = []
     original = rr.RecordingStream.log
 
@@ -325,8 +325,8 @@ def test_rerun_observer_leaves_out_a_coupling_tensor(monkeypatch, tmp_path):
         RerunObserver('test', save_path=tmp_path / 'run.rrd'),
         until=0.2,
     )
-    assert 'parameters/triplets.a' not in logged
-    assert 'parameters/growth.r' in logged
+    assert 'constants/triplets.a' not in logged
+    assert 'constants/growth.r' in logged
 
 
 def test_rerun_observer_spawns_viewer_next_to_interpreter(monkeypatch, tmp_path):
@@ -438,7 +438,7 @@ def test_visual_base_log_is_abstract():
     """Test that the base visual must be subclassed."""
     trajectory = _lotka_volterra().prepare().simulate(horizon=0.0)
     problem = trajectory.problem
-    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], problem)
     recording = rr.RecordingStream('test_visual_base_log_is_abstract')
     with pytest.raises(NotImplementedError):
         BaseVisual(path=problem.elements[0].path, recording=recording).prepare(problem).apply(frame)
@@ -476,7 +476,7 @@ def test_points_colored_by_speed_follow_the_color_scale():
     )
     system = System(elements=[gas], interactions=[inertia], space=ContinuousSpace(n_dim=2))
     trajectory = system.prepare().simulate(horizon=0.0)
-    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.parameters[-1], trajectory.problem)
+    frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], trajectory.problem)
     recording = LoggedPaths()
     visual = PointsVisual(
         position='x',
@@ -680,7 +680,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
             index,
             trajectory.times[index],
             trajectory.states[index],
-            trajectory.parameters[index],
+            trajectory.constants[index],
             problem,
         )
         visual.apply(frame)
@@ -728,7 +728,7 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
 
 
 def test_default_blueprint_of_ode_system():
-    """Test that the populations share one time series view, without parameters, collapsed, and following."""
+    """Test that the populations share one time series view, without constants, collapsed, and following."""
     blueprint = default_blueprint(_lotka_volterra())
     views = _views(blueprint)
     assert len(views) == 1
@@ -765,11 +765,11 @@ def test_default_blueprint_splits_series_by_six():
     assert names == ['PopulationElement 1', 'PopulationElement 2']
 
 
-def test_default_blueprint_with_parameters():
-    """Test that parameters get a time series view on request."""
-    views = _views(default_blueprint(_lotka_volterra(), parameters=True))
+def test_default_blueprint_with_constants():
+    """Test that constants get a time series view on request."""
+    views = _views(default_blueprint(_lotka_volterra(), constants=True))
     assert [str(view.origin) for view in views][-1] == '/'
-    assert views[-1].contents == ['/parameters/**']
+    assert views[-1].contents == ['/constants/**']
 
 
 @pytest.mark.parametrize(
@@ -791,7 +791,7 @@ def test_views_are_empty_without_declared_views():
     assert _views(observer.blueprint_) == []
 
 
-@pytest.mark.parametrize('settings', [{'primary': 'cells/u'}, {'parameters': True}, {'blueprint': 'grid'}])
+@pytest.mark.parametrize('settings', [{'primary': 'cells/u'}, {'constants': True}, {'blueprint': 'grid'}])
 def test_rerun_observer_check_rejects_settings_without_the_default_blueprint(settings):
     """Test that the settings of the default blueprint are rejected without it, as is an unknown blueprint name."""
     with pytest.raises(ValidationError, match='default'):
@@ -859,8 +859,8 @@ def test_primary_view_of_agents_without_space_is_a_trait_series():
     assert (type(view).__name__, str(view.name)) == ('TimeSeriesView', 'population trait')
 
 
-def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_element():
-    """Test that a radius written as an expression of a parameter takes its value at the start of the run."""
+def test_rerun_observer_reads_a_radius_from_the_constants_of_an_element():
+    """Test that a radius written as an expression of a constant takes its value at the start of the run."""
 
     class CellElement(Element):
         """Cell drawn with half its diameter as radius."""
@@ -878,8 +878,8 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_element():
     assert visual.radius == pytest.approx(1.5)
 
 
-def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_interaction():
-    """Test that a radius written as an expression of a parameter of an interaction of the element follows it."""
+def test_rerun_observer_reads_a_radius_from_the_constants_of_an_interaction():
+    """Test that a radius written as an expression of a constant of an interaction of the element follows it."""
 
     class CellElement(Element):
         """Cell drawn with half the diameter the interaction `growth` holds as radius."""
@@ -890,7 +890,7 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_interaction():
             super().__init__(label, n_members=n_members)
             self.x = x
 
-    growth = Interaction('growth', roles={'target': 'cells'}, params={'R_0': 3.0}, laws=lambda s: [])
+    growth = Interaction('growth', roles={'target': 'cells'}, constants={'R_0': 3.0}, laws=lambda s: [])
     cells = CellElement('cells', x=np.zeros((2, 2)), n_members=2)
     system = System(elements=[cells], interactions=[growth], space=ContinuousSpace(n_dim=2))
     for diameter in (3.0, 5.0):
@@ -899,7 +899,7 @@ def test_rerun_observer_reads_a_radius_from_the_parameters_of_an_interaction():
 
 
 def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
-    """Test that an expression of a parameter is evaluated for a listed numeric option and kept for the others."""
+    """Test that an expression of a constant is evaluated for a listed numeric option and kept for the others."""
 
     class LabelledPointsVisual(PointsVisual):
         """Points visual with a text option that is not numeric."""

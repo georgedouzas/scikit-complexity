@@ -410,7 +410,7 @@ class LivingInteraction(Interaction):
         parent = agent.get_referenced('parent')
         if not isinstance(parent, SettlerView):
             return
-        need = system.get_parameter('need')
+        need = system.get_constant('need')
         given = min(need, max(parent.food - need, 0.0))
         parent.food -= given
         agent.food += given
@@ -418,9 +418,9 @@ class LivingInteraction(Interaction):
 
     def _breed(self, agent: SettlerView, system: SystemView) -> None:
         """Have a child with mutated propensities at the probability of fertility."""
-        endowment, mutation = system.get_parameter('endowment'), system.get_parameter('mutation')
-        fed = agent.food >= endowment + system.get_parameter('need')
-        spaced = system.time - agent.born >= system.get_parameter('spacing')
+        endowment, mutation = system.get_constant('endowment'), system.get_constant('mutation')
+        fed = agent.food >= endowment + system.get_constant('need')
+        spaced = system.time - agent.born >= system.get_constant('spacing')
         if not (fed and spaced and system.random_state.random() < agent.fertility):
             return
         traits = {
@@ -458,24 +458,24 @@ class LivingInteraction(Interaction):
             system:
                 The system.
         """
-        need = system.get_parameter('need')
+        need = system.get_constant('need')
         agent.age += 1
-        adult = agent.age >= system.get_parameter('maturity')
+        adult = agent.age >= system.get_constant('maturity')
         if not adult:
             self._feed_child(agent, system)
         agent.food -= need
         if agent.food < 0:
             agent.fate = STARVED
             return
-        if agent.age > system.get_parameter('lifespan') and system.random_state.random() < OLD_AGE_DEATH:
+        if agent.age > system.get_constant('lifespan') and system.random_state.random() < OLD_AGE_DEATH:
             agent.fate = AGED
             return
         if not adult:
             return
         self._breed(agent, system)
-        employed = system.get_parameter('monetary') > 0 and self._work_or_found(agent, system)
-        if not employed and agent.harvested < need and agent.food < system.get_parameter('reserve') * need:
-            SettlerElement._wander(agent, system, system.get_parameter('sight'))
+        employed = system.get_constant('monetary') > 0 and self._work_or_found(agent, system)
+        if not employed and agent.harvested < need and agent.food < system.get_constant('reserve') * need:
+            SettlerElement._wander(agent, system, system.get_constant('sight'))
         agent.harvested = 0.0
 
 
@@ -603,11 +603,11 @@ class ProductionInteraction(Interaction):
             The labour lost to the resistance of every patch before any food is harvested.
 
         need:
-            The parameter of another interaction that holds the food a worker eats in a step, which its wage covers,
+            The constant of another interaction that holds the food a worker eats in a step, which its wage covers,
             as `'<interaction>.<name>'`, such as `'living.need'`.
 
         capacity:
-            The parameter of another interaction that holds the most food of every patch, as `'<interaction>.<name>'`,
+            The constant of another interaction that holds the most food of every patch, as `'<interaction>.<name>'`,
             such as `'regrowth.capacity'`.
 
         interest:
@@ -674,7 +674,7 @@ class ProductionInteraction(Interaction):
         The firm borrows anew what it lacks.
         """
         debt = -agent.loans
-        interest, principal = system.get_parameter('interest') * debt, system.get_parameter('repayment') * debt
+        interest, principal = system.get_constant('interest') * debt, system.get_constant('repayment') * debt
         self._borrow(agent, bank, interest + principal - agent.money)
         transfer(agent, bank, interest + principal, 'money')
         transfer(bank, agent, principal, 'loans')
@@ -691,10 +691,10 @@ class ProductionInteraction(Interaction):
 
         They follow the stock, the labour, and the sales.
         """
-        step = system.get_parameter('adjustment')
+        step = system.get_constant('adjustment')
         if sold_out:
             agent.price *= 1 + step
-        if agent.stock > system.get_parameter('stock_limit'):
+        if agent.stock > system.get_constant('stock_limit'):
             agent.price *= 1 - step
             agent.vacancies = 0.0
             if len(workers) > 1:
@@ -704,8 +704,8 @@ class ProductionInteraction(Interaction):
             agent.wage *= 1 + step
         if agent.revenue < agent.wage * len(workers):
             agent.wage *= 1 - step
-        reach = system.get_parameter(self.capacity, patch) + system.get_parameter('resistance', patch)
-        wanted = math.ceil(reach / system.get_parameter('labour')) if workers else 1
+        reach = system.get_constant(self.capacity, patch) + system.get_constant('resistance', patch)
+        wanted = math.ceil(reach / system.get_constant('labour')) if workers else 1
         agent.vacancies = float(max(wanted - len(workers), 0))
 
     def _produce(self, agent: BusinessView, system: SystemView) -> None:
@@ -727,15 +727,15 @@ class ProductionInteraction(Interaction):
         sold_out = agent.stock <= 0
         for worker in workers:
             worker.move_to(agent.location)
-        labour = system.get_parameter('labour') * len(workers)
-        harvest = min(patch.food, max(labour - system.get_parameter('resistance', patch), 0.0))
+        labour = system.get_constant('labour') * len(workers)
+        harvest = min(patch.food, max(labour - system.get_constant('resistance', patch), 0.0))
         patch.food -= harvest
         agent.stock += harvest
         bill = agent.wage * len(workers)
         self._borrow(agent, bank, bill - agent.money)
         for worker in workers:
             transfer(agent, worker, agent.wage, 'money')
-            worker.harvested = system.get_parameter(self.need)
+            worker.harvested = system.get_constant(self.need)
         self._pay_debt(agent, bank, system)
         self._adjust(agent, workers, patch, sold_out, system)
         agent.workers, agent.revenue = float(len(workers)), 0.0
@@ -770,7 +770,7 @@ class CommonsInteraction(Interaction):
             The labour lost to the resistance of every patch before any food is harvested.
 
         maturity:
-            The parameter of another interaction that holds the age of adulthood, as `'<interaction>.<name>'`, such as
+            The constant of another interaction that holds the age of adulthood, as `'<interaction>.<name>'`, such as
             `'living.maturity'`.
     """
 
@@ -813,9 +813,9 @@ class CommonsInteraction(Interaction):
             cells.setdefault(SettlerElement._get_cell(person), []).append(person)
         for group in cells.values():
             patch = SettlerElement._get_patch_here(group[0])
-            maturity = system.get_parameter(self.maturity)
-            labour = system.get_parameter('labour') * sum(person.age >= maturity for person in group)
-            harvest = min(patch.food, max(labour - system.get_parameter('resistance', patch), 0.0))
+            maturity = system.get_constant(self.maturity)
+            labour = system.get_constant('labour') * sum(person.age >= maturity for person in group)
+            harvest = min(patch.food, max(labour - system.get_constant('resistance', patch), 0.0))
             patch.food -= harvest
             for person in group:
                 person.food += harvest / len(group)
@@ -937,7 +937,7 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
             The function a sale calls, or `None`.
 
         need:
-            The parameter of another interaction that holds the food a person eats in a step, as
+            The constant of another interaction that holds the food a person eats in a step, as
             `'<interaction>.<name>'`, such as `'living.need'`.
 
         steps:
@@ -1038,14 +1038,14 @@ class FoodMarketInteraction(MatchingInteraction[SystemView]):
 
     def _get_shortfall(self, person: SettlerView, system: SystemView) -> float:
         """Return the food a person lacks for `steps` steps."""
-        return system.get_parameter('steps') * system.get_parameter(self.need) - person.food
+        return system.get_constant('steps') * system.get_constant(self.need) - person.food
 
     def _read(self, agent: AgentViewProtocol, name: str, default: float, system: SystemView) -> float:
         """Return a state of an agent, the `shortfall` of a person, or the `reserve` price of a person."""
         if name == 'shortfall':
             return self._get_shortfall(cast(SettlerView, agent), system)
         if name == 'reserve' and isinstance(agent, SettlerView):
-            return system.get_parameter('steps')
+            return system.get_constant('steps')
         return super()._read(agent, name, default, system)
 
     def _settle(self, match: Match, system: SystemView) -> None:
@@ -1102,7 +1102,7 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
             The function a hire calls, or `None`.
 
         maturity:
-            The parameter of another interaction that holds the age from which a person takes a job, as
+            The constant of another interaction that holds the age from which a person takes a job, as
             `'<interaction>.<name>'`, such as `'living.maturity'`.
     """
 
@@ -1179,7 +1179,7 @@ class LabourMarketInteraction(MatchingInteraction[SystemView]):
         """Return a state of an agent, or the `hireable` limit of the jobs a person accepts."""
         if name == 'hireable':
             person = cast(SettlerView, agent)
-            adult = person.age >= system.get_parameter(self.maturity)
+            adult = person.age >= system.get_constant(self.maturity)
             return math.inf if person.employer < 0 and adult else -math.inf
         return super()._read(agent, name, default, system)
 
@@ -1391,7 +1391,7 @@ class MetaphoriaSystem(BaseSystem):
                 holder.money += income
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         shape = self.shape
         rng = check_random_state(self.random_state)
         shape = tuple(int(item) for item in shape)

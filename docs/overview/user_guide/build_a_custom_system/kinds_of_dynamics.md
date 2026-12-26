@@ -25,7 +25,7 @@ def spread(s):
 
 people = [Element(name, values={'x': size}) for name, size in {'S': 990.0, 'I': 10.0, 'R': 0.0}.items()]
 roles = {'S': 'S', 'I': 'I', 'R': 'R'}
-epidemic = Interaction('epidemic', roles=roles, params={'beta': 0.0003, 'gamma': 0.1}, laws=spread)
+epidemic = Interaction('epidemic', roles=roles, constants={'beta': 0.0003, 'gamma': 0.1}, laws=spread)
 system = System(elements=people, interactions=[epidemic]).prepare()
 tags = system.get_tags().system_tags
 sorted(tags.laws), sorted(tags.time), system.simulate(horizon=160).get_values('R.x')[-1].round(1)

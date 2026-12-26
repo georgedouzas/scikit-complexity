@@ -46,7 +46,7 @@ class RotatingFrameBodyElement(Element):
     The frame rotates with two primaries.
 
     The momenta are `px = x' - y` and `py = y' + x` for the unit angular velocity of the frame. The primaries of masses
-    `1 - mu` and `mu` sit at `(-mu, 0)` and `(1 - mu, 0)`, where `mu` is a parameter of
+    `1 - mu` and `mu` sit at `(-mu, 0)` and `(1 - mu, 0)`, where `mu` is a constant of
     `RotatingFrameMotionInteraction`.
 
     Args:

@@ -62,25 +62,25 @@ class ZoneCouplingInteraction(Interaction):
 
         radii:
             The terms over the radii around an agent, tuples `(radius, function, reduce, priority)`. The radius is a
-            number or the name of a parameter of the interaction, the function of the agent, the other agent, and the
+            number or the name of a constant of the interaction, the function of the agent, the other agent, and the
             system view returns a vector, `reduce` is `'sum'` or `'mean'`, and the integer priority ranks the radii,
             higher first.
 
         max_angle:
-            The largest angle in radians the vector turns, a number, the name of a parameter of the interaction, or
+            The largest angle in radians the vector turns, a number, the name of a constant of the interaction, or
             `None` for no bound.
 
         min_norm:
-            The smallest norm of the vector, a number, the name of a parameter of the interaction, or `None`.
+            The smallest norm of the vector, a number, the name of a constant of the interaction, or `None`.
 
         max_norm:
-            The largest norm of the vector, a number, the name of a parameter of the interaction, or `None`.
+            The largest norm of the vector, a number, the name of a constant of the interaction, or `None`.
 
         phase:
             The phase of the step the agents run in, or `''` for the default phase.
 
-        params:
-            The parameters that the radii and bounds name, by name, or `None` for none. A subclass takes them as
+        constants:
+            The constants that the radii and bounds name, by name, or `None` for none. A subclass takes them as
             arguments instead.
 
     Raises:
@@ -102,9 +102,9 @@ class ZoneCouplingInteraction(Interaction):
         min_norm: Bound = None,
         max_norm: Bound = None,
         phase: str = '',
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, params=params)
+        super().__init__(label, constants=constants)
         self.target = target
         self.source = source
         self.write = write
@@ -132,7 +132,7 @@ class ZoneCouplingInteraction(Interaction):
             if value is not None and not isinstance(value, str) and not value >= 0:
                 error_msg = (
                     f'The {name} of the zone coupling {self.label!r} is {value!r}. Give a nonnegative number, the name '
-                    'of a parameter, or None.'
+                    'of a constant, or None.'
                 )
                 raise ValidationError(error_msg)
 
@@ -163,7 +163,7 @@ class ZoneCouplingInteraction(Interaction):
             error_msg = f'{where} has a function that is not callable, {function!r}.'
             raise ValidationError(error_msg)
         if not isinstance(radius, str) and not radius >= 0:
-            error_msg = f'{where} has the radius {radius!r}. Give a nonnegative number or the name of a parameter.'
+            error_msg = f'{where} has the radius {radius!r}. Give a nonnegative number or the name of a constant.'
             raise ValidationError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -178,8 +178,8 @@ class ZoneCouplingInteraction(Interaction):
 
     @staticmethod
     def _get_bound(system: SystemViewProtocol, bound: float | str) -> float:
-        """Return a bound given as a number or as the name of a parameter of the interaction."""
-        return float(system.get_parameter(bound)) if isinstance(bound, str) else float(bound)
+        """Return a bound given as a number or as the name of a constant of the interaction."""
+        return float(system.get_constant(bound)) if isinstance(bound, str) else float(bound)
 
     def _get_agent_reduction(
         self,

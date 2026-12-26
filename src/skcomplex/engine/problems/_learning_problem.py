@@ -34,9 +34,9 @@ SOLVER_PATH = 'solver'
 
 @dataclass(frozen=True)
 class LearningProblem(BaseProblem):
-    """A problem that trains the parameters of a nested system on data.
+    """A problem that trains the constants of a nested system on data.
 
-    Its states are the trained parameters, named by their paths, and its parameters are the settings of the optimizer,
+    Its states are the trained constants, named by their paths, and its constants are the settings of the optimizer,
     such as `solver.learning_rate`, which a schedule of `simulate` changes between epochs. The defaults of the settings
     are those of `OPTIMIZERS`, and every setting lies in its domain of `SETTING_DOMAINS`. The nested system compiles to
     its own problem, which the solver runs over the sequences of a dataset and differentiates, and one step of the
@@ -54,16 +54,16 @@ class LearningProblem(BaseProblem):
             The number of sequences and of inner steps of the dataset.
 
         data:
-            The training data: `values` maps the dotted path of a parameter of the nested system to an array of shape
-            `(sequences, steps)` followed by the shape of the parameter, `weights` maps the loss or the label of a
+            The training data: `values` maps the dotted path of a constant of the nested system to an array of shape
+            `(sequences, steps)` followed by the shape of the constant, `weights` maps the loss or the label of a
             metric to the weights of its steps, and `times` holds the ends of the inner steps, or `None` for `1, 2,
             ...`.
 
         trained:
-            The names of the trained parameters in the states of the inner problem, in the order of the states.
+            The names of the trained constants in the states of the inner problem, in the order of the states.
 
         hyperparameters:
-            A mapping from the name of every hyperparameter of the optimizer to its name in the parameters.
+            A mapping from the name of every hyperparameter of the optimizer to its name in the constants.
 
         step:
             The pure JAX function `f(t, x, p)` of the inner problem, its update or its drift.
@@ -83,7 +83,7 @@ class LearningProblem(BaseProblem):
         >>> from skcomplex.engine.solvers import GradientDescentSolver
         >>> from skcomplex.systems import System
         >>> from skcomplex.types import Observable
-        >>> readout = Interaction('readout', roles={'target': 'unit'}, params={'w': 0.5}, laws=lambda s: [DynamicLaw(
+        >>> readout = Interaction('readout', roles={'target': 'unit'}, constants={'w': 0.5}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.y, update=s.w * s.target.x)])
         >>> net = System('net', elements=[Element('unit', values={'x': 1.0, 'y': 0.0})], interactions=[readout])
         >>> loss = Observable('error', group='unit', kind='sum', expression=lambda unit: unit.y**2)
@@ -107,23 +107,23 @@ class LearningProblem(BaseProblem):
         inner = self.inner
         if inner is None or not values:
             error_msg = (
-                f'The training data of {system} set no parameter of its nested system. Bind arrays over `sample` and '
-                '`step` to its parameters in the data of `prepare`.'
+                f'The training data of {system} set no constant of its nested system. Bind arrays over `sample` and '
+                '`step` to its constants in the data of `prepare`.'
             )
             raise ValidationError(error_msg)
         sequences, steps = (int(size) for size in np.shape(next(iter(values.values())))[:2])
         for path, array in values.items():
-            if not inner.parameters.has(path):
+            if not inner.constants.has(path):
                 error_msg = (
-                    f'The training data set {path}, which is no parameter of {system}. Set parameters of the nested '
-                    f'system, such as {", ".join(inner.parameters.names[:3])}.'
+                    f'The training data set {path}, which is no constant of {system}. Set constants of the nested '
+                    f'system, such as {", ".join(inner.constants.names[:3])}.'
                 )
                 raise ValidationError(error_msg)
-            expected = (sequences, steps, *inner.parameters.get_entry(path).shape)
+            expected = (sequences, steps, *inner.constants.get_entry(path).shape)
             if np.shape(array) != expected:
                 error_msg = (
                     f'The training data give {path} the shape {np.shape(array)}, but it needs {expected}. Give every '
-                    'array the shape (sequences, steps) followed by the shape of its parameter.'
+                    'array the shape (sequences, steps) followed by the shape of its constant.'
                 )
                 raise ValidationError(error_msg)
         return sequences, steps
@@ -139,8 +139,8 @@ class LearningProblem(BaseProblem):
 
         Args:
             values:
-                The arrays of the parameters of the nested system, by dotted path, of shape `(sequences, steps)`
-                followed by the shape of the parameter.
+                The arrays of the constants of the nested system, by dotted path, of shape `(sequences, steps)`
+                followed by the shape of the constant.
 
             weights:
                 The weights of the steps by `'loss'` or the label of a metric, each of shape `(sequences, steps)`.
@@ -157,7 +157,7 @@ class LearningProblem(BaseProblem):
 
         Raises:
             ValidationError:
-                A path is no parameter of the nested system, an array, a weight, or the times have the wrong shape, or
+                A path is no constant of the nested system, an array, a weight, or the times have the wrong shape, or
                 a weight names neither the loss nor a metric.
         """
         shape = self._check_values(values, system)

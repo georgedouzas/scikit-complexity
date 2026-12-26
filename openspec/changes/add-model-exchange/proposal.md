@@ -10,13 +10,13 @@ Vensim file, and an FMU becomes a partner of a co-simulation that runs its own c
 
 - New translator `SbmlTranslator(path)` in `skcomplex.engine.translators`, beside `SystemDynamicsTranslator`. It
 reads an SBML file of Level 2 or 3 with libSBML and writes the source of a system module that uses only public names of
-the library. Species, compartments, and parameters become the states and parameters of one element, reactions become
+the library. Species, compartments, and parameters become the states and constants of one element, reactions become
 `ReactionInteraction`s whose propensity is the kinetic law, rate rules become `DynamicLaw` rates, assignment rules
 become functions and observables, algebraic rules become `StaticLaw` constraints, and events become `DynamicLaw` events.
 Every construct without a counterpart is reported in one error.
 - New element `FmuElement(label, path=...)` in `skcomplex.components.elements`, a compiler `FmuCompiler`, and a
   solver `FmuSolver(ExternalSolver)`. An FMU for co-simulation of FMI 2.0 or 3.0 runs as a system of its own or as one
-  partition of `CoSimulationSolver`. Its outputs are the states of the element, its parameters are parameters of the
+  partition of `CoSimulationSolver`. Its outputs are the states of the element, its parameters are constants of the
   element, and its inputs read states of other partitions by dotted name. A Modelica model enters by exporting it to
   such an FMU.
 - `CoSimulationSolver` exchanges values with partitions that a compiler of their own builds, so a partition reads the
@@ -36,7 +36,7 @@ Every construct without a counterpart is reported in one error.
 - `sbml-import`: translation of SBML kinetic models into system modules built on the core and the general reactions,
   with every untranslatable construct reported together.
 - `fmu-cosimulation`: FMUs for co-simulation of FMI 2.0 and 3.0 run as elements of a system, alone or as partitions of a
-  co-simulation, with their outputs as states, their parameters as parameters, and their inputs bound to states.
+  co-simulation, with their outputs as states, their parameters as constants, and their inputs bound to states.
 
 ### Modified Capabilities
 

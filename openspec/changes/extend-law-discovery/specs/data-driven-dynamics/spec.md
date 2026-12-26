@@ -33,20 +33,20 @@ models that keep every term, and fit the system with the median coefficients of 
   `None`
 
 ### Requirement: Parametric sparse identification
-`identify(data, method='sindy')` SHALL take the setting `parameters`, the names of conditions of the observed runs of
+`identify(data, method='sindy')` SHALL take the setting `constants`, the names of conditions of the observed runs of
 its data, with one value per run along `sample`, and SHALL fit a library of products of the terms of the states and of
-the parameters. Every parameter SHALL be a value of the fitted system that `set_params` changes before `prepare` and
+the constants. Every constant SHALL be a value of the fitted system that `set_params` changes before `prepare` and
 that drive data of `simulate` set.
 
 #### Scenario: Lorenz over rho
 - **WHEN** it runs on observed Lorenz runs whose conditions set `rho` to 20, 28, and 35, with the setting
-  `parameters=('rho',)`
+  `constants=('rho',)`
 - **THEN** the rate of `y` holds the term `rho x` with a coefficient within 1% of 1, and its system with `rho=24` set
   through `set_params` and prepared again matches a Lorenz run at `rho=24` within 1% for one time unit
 
 #### Scenario: Run without the condition
 - **WHEN** one of three runs has no condition `rho`
-- **THEN** it raises `ValidationError` that names the parameter and the run
+- **THEN** it raises `ValidationError` that names the constant and the run
 
 ### Requirement: Sparse identification with control inputs
 `identify(data, method='sindy')` SHALL take the setting `inputs`, the names of variables that are control inputs, and
@@ -64,14 +64,14 @@ input that its rate laws read, as the system of `identify(method='dmd')` does.
 - **WHEN** the `system` of the result is prepared and simulated with drive data of `u`
 - **THEN** the trajectory records the input at every frame, and the states follow the fitted laws
 
-### Requirement: Sparse identification from runs of many parameter values
+### Requirement: Sparse identification from runs of many constant values
 `identify(data, method='sindy')` SHALL fit the observed runs that `observe` of `add-learning-foundation` builds from the
-trajectories of prepared clones of a system, one run per parameter value, with the set values as the conditions of
+trajectories of prepared clones of a system, one run per constant value, with the set values as the conditions of
 every run. It SHALL read no result of `sweep` or `ensemble`, which keep no trajectory.
 
-#### Scenario: Swept parameter as a condition
+#### Scenario: Swept constant as a condition
 - **WHEN** the trajectories of three clones of a Lorenz system with `rho` set to three values are observed and fitted
-  with the setting `parameters=('rho',)`
+  with the setting `constants=('rho',)`
 - **THEN** the fit equals the fit of the same three runs read from a data frame through `as_dataset` within 1e-10
 
 #### Scenario: Scores are not runs

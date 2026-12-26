@@ -92,7 +92,7 @@ class _EventLocator:
                 The state at the end.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             interpolant:
                 The state as a function of time within the step.
@@ -186,7 +186,7 @@ class _EventLocator:
                 The state at the crossing.
 
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             state:
@@ -322,12 +322,12 @@ class _History:
 
     @staticmethod
     def _copy_with_delays(problem: Problem, history: '_History | None', t: float, x: Array, p: Array) -> Array:
-        """Return the parameter vector with every delayed state read from the history."""
+        """Return the constant vector with every delayed state read from the history."""
         if history is None or not problem.delays:
             return p
         filled = p.copy()
         for delay in problem.delays:
-            filled[delay.parameters] = history.get_value(t - max(delay.tau(t, x, p), 0.0), delay.states)
+            filled[delay.constants] = history.get_value(t - max(delay.tau(t, x, p), 0.0), delay.states)
         return filled
 
     @staticmethod
@@ -393,7 +393,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> from skcomplex.engine.solvers import BaseSolver
@@ -512,7 +512,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
                 The current state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             until:
                 The time to advance to, later than `t`.

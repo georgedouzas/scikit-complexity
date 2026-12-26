@@ -37,7 +37,7 @@
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| Mesh and shardings of states, parameters, and batches | 2, a backend lowering the engine runs on any problem | new private module `engine/backends/_jax_sharding.py` | every field with ensembles or large systems: statistical physics, active matter, epidemiology, climate, neuroscience |
+| Mesh and shardings of states, constants, and batches | 2, a backend lowering the engine runs on any problem | new private module `engine/backends/_jax_sharding.py` | every field with ensembles or large systems: statistical physics, active matter, epidemiology, climate, neuroscience |
 | Halo exchange of lattices | 2, a backend lowering of `LatticeNeighborhood` reads | `engine/backends/_jax_sharding.py` | statistical physics, chemistry (pattern formation), ecology, cellular automata |
 | `store` of `System.simulate` | 2, an option of the runtime | `systems/_base.py`, `engine/runtime/_simulate.py`, `_recorder.py` | every field with runs larger than a host |
 
@@ -64,7 +64,7 @@ None new. The table records the libraries surveyed for communication across node
 ### Batches over devices
 
 - A batch on several devices pads its run axis to a multiple of the device count, with padded runs that start from the
-  first run and are dropped at the end, and places states, parameters, and keys with
+  first run and are dropped at the end, and places states, constants, and keys with
   `NamedSharding(mesh, P('devices'))`. `jit` then runs every device on its share with no communication.
 - The memory-aware batch size of `add-batched-runs` multiplies by the device count.
 
@@ -72,7 +72,7 @@ None new. The table records the libraries surveyed for communication across node
 
 - The layout of the problem tells which entries of the state vector belong to which group. Every group of at least 1000
   members, the threshold the backends already use, is padded to a multiple of the device count and split along its
-  members. Single elements, small groups, and parameters are replicated.
+  members. Single elements, small groups, and constants are replicated.
 - Lattices split along their first axis. Inside `jax.shard_map`, each device sends its first and last rows to its
   neighbours with `jax.lax.ppermute` before every gather, so a step moves two rows per device instead of the whole
   lattice. Checkerboard and colored schedules exchange halos once per colour.

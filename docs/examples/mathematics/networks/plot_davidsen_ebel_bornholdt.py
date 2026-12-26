@@ -192,7 +192,7 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
             among='nodes',
             roles={'created': 'nodes'},
             along='pairs',
-            params={'turnover': self.turnover},
+            constants={'turnover': self.turnover},
             laws=lambda s: [DynamicLaw(jumps={'replace': replace(s)})],
         )
         space = NetworkSpace(graph)
@@ -264,7 +264,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, and the steady mean degree is `1 + 1 / gamma` with a high
-# clustering, and the turnover is a nested parameter.
+# clustering, and the turnover is a nested constant.
 
 
 def _graph(trajectory: TrajectoryResult, frame: int) -> nx.Graph:
@@ -286,7 +286,7 @@ assert {graph.number_of_nodes() for graph in graphs} == {200}
 np.testing.assert_allclose(np.mean(degrees), 1 + 1 / 0.2, rtol=0.15, atol=0.0)
 assert np.mean([nx.average_clustering(graph) for graph in graphs]) > 0.2
 
-# Check that the turnover is a parameter of the replacement, which the built system sets by nested name.
+# Check that the turnover is a constant of the replacement, which the built system sets by nested name.
 built = DavidsenEbelBornholdtSystem(turnover=0.02).prepare().system_
 assert built.get_params()['turnover__turnover'] == 0.02
 assert built.set_params(turnover__turnover=0.05).get_params()['turnover__turnover'] == 0.05

@@ -250,7 +250,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
 
         The traders buy in random order.
         """
-        rng, sight, size = system.random_state, system.get_parameter('sight'), system.get_parameter('size')
+        rng, sight, size = system.random_state, system.get_constant('sight'), system.get_constant('size')
         places, sold = state['places'], []
         for buyer in rng.permutation(len(places)):
             gap = np.abs(places - places[buyer])
@@ -282,7 +282,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
         The imitation passes the fitness test.
         """
         rng, count = system.random_state, len(state['money'])
-        mutation = system.get_parameter('mutation')
+        mutation = system.get_constant('mutation')
         for name, low, high in (('up', 1.0, np.inf), ('down', 0.001, 1.0)):
             mutating = rng.random(count) < mutation
             shift = rng.uniform(0, 0.01, count) - rng.uniform(0, 0.01, count)
@@ -291,8 +291,8 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
             return
         wealth = state['money'] + (state['stocks'][:, 0] * average if self.fitness == 'assets' else 0.0)
         order = np.argsort(wealth)
-        poor, rich = order[: count // 2], order[-max(1, int(system.get_parameter('elite') * count)) :]
-        for trader in poor[rng.random(len(poor)) < system.get_parameter('imitation')]:
+        poor, rich = order[: count // 2], order[-max(1, int(system.get_constant('elite') * count)) :]
+        for trader in poor[rng.random(len(poor)) < system.get_constant('imitation')]:
             model = int(rich[rng.integers(len(rich))])
             state['prices'][trader, 0] = state['prices'][model, 0]
             if rng.random() < COPY:
@@ -324,7 +324,7 @@ class ToyMarketInteraction(PolicyRuleInteraction[SystemView]):
         self._evolve(system, state, average)
         angles = system.random_state.uniform(0, 2 * np.pi, len(traders))
         steps = np.column_stack((np.cos(angles), np.sin(angles)))
-        state['places'] = (state['places'] + steps) % system.get_parameter('size')
+        state['places'] = (state['places'] + steps) % system.get_constant('size')
         for index, trader in enumerate(traders):
             trader.x, trader.y = (float(value) for value in state['places'][index])
             trader.money = float(state['money'][index])
@@ -479,7 +479,7 @@ class ToyTraderSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         places = rng.uniform(0, self.size, (self.n_traders, 2))
         stocks = dict(zip(GOODS, STOCKS[: self.n_goods] + (0.0,) * (len(GOODS) - self.n_goods), strict=True))

@@ -8,7 +8,7 @@ expression, a set `over`, and a condition `where`, and the backends lower them o
 lattice sets. The class defines no `_derivative_` hook, so Sage cannot differentiate an expression that holds them. The
 Vicsek system of `physics/active_matter` already reads neighbours in a vision cone through `where` on angles.
 
-Every part follows the current API. An element holds its values, an interaction owns the parameters of the relation
+Every part follows the current API. An element holds its values, an interaction owns the constants of the relation
 and sets its laws in `laws_` from `_prepare`, and a system sets `system_` from `_prepare` and is used as
 `system.prepare().simulate(until=...)`.
 
@@ -65,7 +65,7 @@ system of another field, such as predictive coding in neuroscience, uses it.
 - Generative model: `f(x) = -alpha (x - eta)` on every sector, so `mu1` is predicted as `-alpha (mu - eta)`. Free
   energy: `F = 1/2 sum_l [pi_z (y_l - mu_l)^2 + pi_z' (y1_l - mu1_l)^2 + pi_w (mu1_l + alpha (mu_l - eta))^2 +
   pi_w' (alpha mu1_l)^2]`, with the precisions built from `Gamma_z` and `lambda_z` as `pi_z' = 2 Gamma_z lambda_z^2`.
-  The precisions, `alpha`, and `eta` are parameters of `FreeEnergyInteraction`, since they belong to the relation.
+  The precisions, `alpha`, and `eta` are constants of `FreeEnergyInteraction`, since they belong to the relation.
 - Updates are `DynamicLaw` updates in discrete time with the step `dt = 0.01`: `mu <- mu + dt (mu1 - k_mu dF/dmu)`,
   `mu1 <- mu1 - dt k_mu dF/dmu1`, `v <- normalise(v - dt k_a dF/dv + noise)`, `r <- r + dt s0 v`. `dF/dv` reaches `v`
   only through `y1_l`, so it is a mean over neighbours that the new derivatives give.
@@ -89,7 +89,7 @@ system of another field, such as predictive coding in neuroscience, uses it.
   size grows like the expression, not like the group.
 - [Collective-state scenarios are noisy] → They compare two configurations over 20 seeds instead of fixing thresholds,
   and are marked slow.
-- [Parameters the paper leaves open] → The docstring cites where each default comes from.
+- [Constants the paper leaves open] → The docstring cites where each default comes from.
 
 ## Migration Plan
 

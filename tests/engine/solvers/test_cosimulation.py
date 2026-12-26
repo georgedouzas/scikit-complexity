@@ -63,7 +63,7 @@ def _population(label: str, x: float = 1.0) -> Element:
 
 def _growth(target: str, r: float = 1.0) -> Interaction:
     """Return the exponential growth `growth` of a population at the rate `r`."""
-    return Interaction('growth', roles={'target': target}, params={'r': r}, laws=_exponential_growth_laws)
+    return Interaction('growth', roles={'target': target}, constants={'r': r}, laws=_exponential_growth_laws)
 
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -74,7 +74,7 @@ def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _cobweb(target: str) -> Interaction:
     """Return the cobweb map `cobweb` of the price of a market."""
     params = {'a': 10.0, 'b': 2.0, 'c': 1.0, 'd': 1.0}
-    return Interaction('cobweb', roles={'target': target}, params=params, laws=_cobweb_laws)
+    return Interaction('cobweb', roles={'target': target}, constants=params, laws=_cobweb_laws)
 
 
 def _stock_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -91,7 +91,7 @@ def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def catch(agent: AgentViewProtocol, system: SystemView) -> None:
     """Add the effort times the stock at the last synchronisation point to the wealth of a farmer."""
-    agent.wealth += system.parameters['harvest.effort'] * float(system.inputs.get('land/stock.n', 0.0))
+    agent.wealth += system.constants['harvest.effort'] * float(system.inputs.get('land/stock.n', 0.0))
 
 
 def _harvesting(
@@ -106,7 +106,7 @@ def _harvesting(
         'land',
         elements=[Element('stock', values={'n': K})],
         interactions=[
-            Interaction('growth', roles={'target': 'stock'}, params={'r': r, 'K': K}, laws=_stock_growth_laws),
+            Interaction('growth', roles={'target': 'stock'}, constants={'r': r, 'K': K}, laws=_stock_growth_laws),
         ],
     )
     village = System(
@@ -117,7 +117,7 @@ def _harvesting(
     harvest = Interaction(
         'harvest',
         roles={'target': 'land/stock', 'harvesters': 'village/farmers'},
-        params={'effort': effort},
+        constants={'effort': effort},
         laws=_harvest_laws,
     )
     return System(interactions=[harvest], systems=[land, village], solver=solver)
@@ -161,7 +161,7 @@ def _lotka_volterra(solver='auto'):
                     Interaction(
                         'growth',
                         roles={'target': 'rabbits'},
-                        params={'r': 1.1, 'K': 1000.0, 'tau': 0.0},
+                        constants={'r': 1.1, 'K': 1000.0, 'tau': 0.0},
                         laws=_logistic_growth_laws,
                     ),
                 ],
@@ -169,14 +169,16 @@ def _lotka_volterra(solver='auto'):
             System(
                 'predators',
                 elements=[_population('foxes', 9.0)],
-                interactions=[Interaction('death', roles={'target': 'foxes'}, params={'d': 0.4}, laws=_mortality_laws)],
+                interactions=[
+                    Interaction('death', roles={'target': 'foxes'}, constants={'d': 0.4}, laws=_mortality_laws),
+                ],
             ),
         ],
         interactions=[
             Interaction(
                 'hunt',
                 roles={'predator': 'predators/foxes', 'prey': 'prey/rabbits'},
-                params={'a': 0.4, 'b': 0.1},
+                constants={'a': 0.4, 'b': 0.1},
                 laws=_predation_laws,
             ),
         ],
@@ -441,8 +443,8 @@ def test_cosimulation_is_reproducible():
     assert np.array_equal(runs[0].states, runs[1].states)
 
 
-def test_live_parameter_reaches_partitions():
-    """Test that a parameter change during a run applies inside the partitions."""
+def test_live_constant_reaches_partitions():
+    """Test that a constant change during a run applies inside the partitions."""
     trajectory = (
         _harvesting(n_farmers=10, effort=0.05)
         .prepare()

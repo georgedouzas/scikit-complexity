@@ -251,7 +251,7 @@ class NkTechnologySystem(BaseSystem):
         return matrix
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         dependencies = self._get_design_structure(self.n_components, self.d, rng)
         components = PartElement('components', cost=rng.random(self.n_components), n_members=self.n_components)

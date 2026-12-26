@@ -43,7 +43,7 @@ None.
 - Core: `experiments/_policy_training.py` of `add-learning-foundation`, the store of transitions as a private
   class of that module, and the temporal-difference gradient on the shared loop of
   `engine/solvers/_gradient_descent.py`.
-- Systems: `PendulumSwingUpSystem` of `engineering/control/_control.py` gains the parameter `policy`.
+- Systems: `PendulumSwingUpSystem` of `engineering/control/_control.py` gains the constant `policy`.
 - No new dependency.
 - Docs: the experiments page of the user guide and a gallery example of the pendulum swung up by soft actor-critic.
 - Depends on `add-learning-foundation`, whose `PolicyInteraction` and its keywords, observed runs, `train_policy`, and

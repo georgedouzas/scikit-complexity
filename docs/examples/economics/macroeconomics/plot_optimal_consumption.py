@@ -178,7 +178,7 @@ class OptimalConsumptionSystem(DynamicalSystem):
         return value
 
     def _check(self) -> None:
-        """Raise an error for a parameter outside its allowed values.
+        """Raise an error for a constant outside its allowed values.
 
         Raises:
             ValidationError:
@@ -206,7 +206,7 @@ class OptimalConsumptionSystem(DynamicalSystem):
                     over=[s.target.c],
                 ),
             ],
-            params=self._get_parameters(),
+            constants=self._get_constants(),
         )
         return [*super()._get_interactions(), welfare]
 
@@ -224,8 +224,8 @@ class OptimalConsumptionSystem(DynamicalSystem):
             'c': 0.5,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {'A': self.A, 'alpha': self.alpha, 'delta': self.delta, 'rho': self.rho, 'v': self.v}
 
     def _get_allowed(self) -> dict[str, object]:
@@ -236,7 +236,7 @@ class OptimalConsumptionSystem(DynamicalSystem):
         }
 
     def _get_equations(self) -> Equations:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         return {
             'k': self._get_net_saving,
         }

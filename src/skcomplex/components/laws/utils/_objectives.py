@@ -87,7 +87,7 @@ def integral(expression: object) -> Expression:
 
     Args:
         expression:
-            The cost per unit of time, an expression of states, controls, parameters, and time.
+            The cost per unit of time, an expression of states, controls, constants, and time.
 
     Returns:
         cost:
@@ -116,7 +116,7 @@ def final(expression: object) -> Expression:
 
     Args:
         expression:
-            The cost at the end time, an expression of states, parameters, and time.
+            The cost at the end time, an expression of states, constants, and time.
 
     Returns:
         cost:

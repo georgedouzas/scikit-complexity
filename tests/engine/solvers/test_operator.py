@@ -191,7 +191,7 @@ def test_jump_trajectories_average_to_the_master_equation():
     assert np.all(np.abs(excited.mean(axis=0) - np.exp(-GAMMA * times)) <= 3 * errors + 1e-9)
 
 
-def test_operator_solvers_follow_parameter_updates():
+def test_operator_solvers_follow_constant_updates():
     """Test that a quench of the anisotropy changes the energy after the update."""
     trajectory = (
         _chain(6)

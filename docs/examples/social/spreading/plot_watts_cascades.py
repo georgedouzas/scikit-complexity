@@ -119,7 +119,7 @@ class ThresholdActivationInteraction(Interaction):
         if node.active or not neighbors:
             return float(node.active)
         return float(
-            sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= system.get_parameter('threshold', node),
+            sum(neighbor.active for neighbor in neighbors) / len(neighbors) >= system.get_constant('threshold', node),
         )
 
     @staticmethod
@@ -262,7 +262,7 @@ class WattsCascadesSystem(BaseSystem):
         self.update = update
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         graph = self.graph
         rng = check_random_state(self.random_state)
         graph = nx.gnp_random_graph(200, 4 / 199, seed=int(rng.integers(2**31))) if graph is None else graph

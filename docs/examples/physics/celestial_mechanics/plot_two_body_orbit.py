@@ -41,7 +41,7 @@ class KeplerBodyElement(Element):
 
     The planet is that of the Kepler problem.
 
-    The star sits at the origin, and its mass and the gravitational constant are parameters of the Hamiltonian.
+    The star sits at the origin, and its mass and the gravitational constant are constants of the Hamiltonian.
 
     Args:
         label:
@@ -81,13 +81,13 @@ class KeplerBodyElement(Element):
 def _get_kepler_energy(body: SimpleNamespace, params: SimpleNamespace) -> Expression:
     """Return the energy `|p|^2 / 2 - G M / |q|` per unit mass of a planet.
 
-    The planet moves relative to its star, and the parameters hold `G` and the mass `M` of the star.
+    The planet moves relative to its star, and the constants hold `G` and the mass `M` of the star.
     """
     return (body.px**2 + body.py**2) / 2 - params.G * params.mass / sqrt(body.x**2 + body.y**2)
 
 
 def _get_planet_energy(s: SimpleNamespace) -> Expression:
-    """Return the energy per unit mass of the planet of a system, from its state and the parameters of the gravity."""
+    """Return the energy per unit mass of the planet of a system, from its state and the constants of the gravity."""
     return _get_kepler_energy(s.planet, s.gravity)
 
 
@@ -212,7 +212,7 @@ class TwoBodyOrbitSystem(BaseSystem):
                     coordinates=('x', 'y'),
                     momenta=('px', 'py'),
                     hamiltonian=self._get_kepler_hamiltonian,
-                    params={'G': self.G, 'mass': self.mass},
+                    constants={'G': self.G, 'mass': self.mass},
                 ),
             ],
         )

@@ -55,10 +55,10 @@ def contagion_table(classes: int, attraction: object, redemption: object) -> npt
             The number of criminality classes.
 
         attraction:
-            The probability that crime attracts, a number or a parameter.
+            The probability that crime attracts, a number or a constant.
 
         redemption:
-            The probability that honesty redeems, a number or a parameter.
+            The probability that honesty redeems, a number or a constant.
 
     Returns:
         table:
@@ -510,7 +510,7 @@ class CriminalitySystem(BaseSystem):
         self.retirement = retirement
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         citizens = np.zeros(self.classes)
         citizens[0], citizens[-1] = 1.0 - self.criminals, self.criminals
         system = System(

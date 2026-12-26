@@ -198,7 +198,7 @@ class SIRVaccinationSystem(DynamicalSystem):
                     over=[s.target.u],
                 ),
             ],
-            params={'a': self.a, 'b': self.b},
+            constants={'a': self.a, 'b': self.b},
         )
         return [*super()._get_interactions(), burden]
 
@@ -211,7 +211,7 @@ class SIRVaccinationSystem(DynamicalSystem):
             'u': 0.0,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
+    def _get_constants(self) -> dict[str, object]:
         """Return the transmission and recovery rates."""
         return {'beta': self.beta, 'gamma': self.gamma}
 

@@ -14,7 +14,7 @@
 - [ ] 2.1 Add `device` and `precision` to `JaxBackend`, with `_check` of the precision and `_prepare` that resolves the
   device into `device_` when the system that holds the backend is prepared, and verify the missing-GPU and
   unknown-precision scenarios in `tests/engine/backends/test_jax.py`
-- [ ] 2.2 Run every traced function under `jax.default_device` and `jax.enable_x64` of the precision, put parameters
+- [ ] 2.2 Run every traced function under `jax.default_device` and `jax.enable_x64` of the precision, put constants
   and states on the device once per run, and record the backend name with its platform, and verify the CPU-device
   scenario
 - [ ] 2.3 Verify the single-precision scenario, and that the existing JAX tests, calibration tests, and learning

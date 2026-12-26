@@ -79,8 +79,8 @@ def map_series(trajectory):
     return np.asarray(trajectory.get_values('map.x'), dtype=float)
 
 
-def test_sweep_of_one_parameter_gives_one_entry_per_value():
-    """Test that a sweep over one model parameter gives one entry per value with its score."""
+def test_sweep_of_one_constant_gives_one_entry_per_value():
+    """Test that a sweep over one model constant gives one entry per value with its score."""
     result = sweep(_logistic_growth(), {'growth__K': [50.0, 100.0]}, scoring={'size': 'population.x'}, horizon=40)
     assert result['param_growth__K'].tolist() == [50.0, 100.0]
     np.testing.assert_allclose(result['score_size'], [50.0, 100.0], rtol=1e-3)
@@ -105,7 +105,7 @@ def test_sampled_sweep_stays_within_bounds():
 
 
 def test_sweep_leaves_the_system_of_the_user_unchanged():
-    """Test that a sweep of a nested parameter runs clones, so the system keeps its parameters and is not prepared."""
+    """Test that a sweep of a nested constant runs clones, so the system keeps its constants and is not prepared."""
     system = _henon()
     before = system.get_params()
     result = sweep(system, {'henon__a': [1.2, 1.4]}, horizon=20)
@@ -123,16 +123,16 @@ def test_sweep_of_one_value_of_an_element():
     assert system.elements[0].values == {'x': 0.2, 'r': 3.0}
 
 
-def test_sweep_of_nested_parameters_matches_the_ready_made_system():
-    """Test that the nested parameter `henon__a` of a `System` gives the runs of `HenonParamsSystem(a=...)`."""
+def test_sweep_of_nested_constants_matches_the_ready_made_system():
+    """Test that the nested constant `henon__a` of a `System` gives the runs of `HenonParamsSystem(a=...)`."""
     result = sweep(_henon(), {'henon__a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
     for a, series in zip([1.2, 1.4], result['score_x'], strict=True):
         expected = HenonParamsSystem(a=a).prepare().simulate(20).get_values('map.x')
         np.testing.assert_array_equal(series, expected)
 
 
-def test_sweep_prepares_per_parameter_and_once_for_initial_states(monkeypatch):
-    """Test that a sweep prepares once per value of a nested parameter and once for many initial states."""
+def test_sweep_prepares_per_constant_and_once_for_initial_states(monkeypatch):
+    """Test that a sweep prepares once per value of a nested constant and once for many initial states."""
     calls = count_prepares(monkeypatch)
     sweep(_henon(), {'henon__a': [1.1, 1.2, 1.3]}, horizon=5)
     assert len(calls) == 3
@@ -152,11 +152,11 @@ def test_sweep_of_start_values_compiles_once(monkeypatch):
     np.testing.assert_array_equal(result['score_x'][3], expected)
 
 
-def test_sweep_of_a_ready_made_system_by_model_parameter_and_path():
-    """Test that a model parameter and the dotted path of the same parameter give the same runs."""
-    by_parameter = sweep(HenonParamsSystem(), {'a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
+def test_sweep_of_a_ready_made_system_by_model_constant_and_path():
+    """Test that a model constant and the dotted path of the same constant give the same runs."""
+    by_constant = sweep(HenonParamsSystem(), {'a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
     by_path = sweep(HenonParamsSystem(), {'henon.a': [1.2, 1.4]}, scoring={'x': map_series}, horizon=20)
-    np.testing.assert_allclose(by_parameter['score_x'], by_path['score_x'], atol=1e-12)
+    np.testing.assert_allclose(by_constant['score_x'], by_path['score_x'], atol=1e-12)
 
 
 def test_verbose_sweep_logs_its_runs_and_a_quiet_one_logs_nothing(caplog):
@@ -184,7 +184,7 @@ def test_grid_sweep_runs_without_the_extras():
         'from skcomplex.components.interactions import Interaction\n'
         'from skcomplex.components.laws import RateTerm\n'
         'from skcomplex.systems import System\n'
-        "growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},\n"
+        "growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},\n"
         "    laws=lambda s: [RateTerm(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])\n"
         "system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])\n"
         "result = sweep(system, {'growth__r': [0.5, 1.0]}, horizon=5)\n"

@@ -190,7 +190,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must, and the Rayleigh and Prandtl numbers are parameters of
+# The system works as every system of the library must, and the Rayleigh and Prandtl numbers are constants of
 # the buoyancy, set by nested name.
 
 check_system(RayleighBenardSystem(Ra=2000.0))

@@ -163,7 +163,7 @@ class GrayScottSystem(ReactionDiffusionSystem):
         """
         return [
             CubicAutocatalysisInteraction('autocatalysis', target='cells', substrate='u', autocatalyst='v'),
-            Interaction('flow', roles={'target': 'cells'}, params={'F': self.F}, laws=GrayScottSystem._get_flow),
+            Interaction('flow', roles={'target': 'cells'}, constants={'F': self.F}, laws=GrayScottSystem._get_flow),
             ReactionInteraction('decay', target='cells', reactants={'v': 1}, k=self.k),
         ]
 
@@ -180,7 +180,7 @@ class GrayScottSystem(ReactionDiffusionSystem):
         noise = get_small_noise(shape, 0.01, self.random_state)
         return {'u': u + noise, 'v': v + np.abs(noise)}
 
-    def _get_parameters(self) -> dict[str, object]:
+    def _get_constants(self) -> dict[str, object]:
         """Return the diffusivities."""
         return {'Du': self.Du, 'Dv': self.Dv}
 
@@ -270,7 +270,7 @@ streamed = (
 problem, recording = streamed.problem, Images()
 visual = RerunObserver().prepare(problem).visuals_[0].set_params(recording=recording).prepare(problem)
 for step in range(len(streamed.times)):
-    visual.apply(Frame(step, 0.0, streamed.states[step], streamed.parameters[-1], problem))
+    visual.apply(Frame(step, 0.0, streamed.states[step], streamed.constants[-1], problem))
 assert recording.images == [('cells/u', 'Image'), ('cells/v', 'Image')] * 3
 
 

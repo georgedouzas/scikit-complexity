@@ -169,12 +169,12 @@ class RingRoadDrivingInteraction(Interaction):
         x, y = RingRoadDrivingInteraction._get_position(agent)
         distance = (RingRoadDrivingInteraction._get_position(ahead)[0] - x) % length if ahead is not None else length
         acceleration = min(
-            max(system.get_parameter('acceleration'), system.get_parameter('min_acc')),
-            system.get_parameter('max_acc'),
+            max(system.get_constant('acceleration'), system.get_constant('min_acc')),
+            system.get_constant('max_acc'),
         )
-        eps = system.get_parameter('eps')
+        eps = system.get_constant('eps')
         speed = (agent.speed + acceleration) * system.random_state.uniform(1 - eps, 1 + eps)
-        speed = min(max(speed, 0.0), system.get_parameter('speed_limit'))
+        speed = min(max(speed, 0.0), system.get_constant('speed_limit'))
         agent.speed = 0.0 if speed > distance else speed
         agent.move_to(((x + agent.speed) % length, y))
 
@@ -302,7 +302,7 @@ class RingRoadDriversSystem(BaseSystem):
         self.speed_limit = speed_limit
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         positions = np.linspace(0.0, self.length, self.n_cars, endpoint=False)
         road = ContinuousSpace(extent=(self.length, ROAD_WIDTH), boundary='periodic')
         drivers = DriverElement(

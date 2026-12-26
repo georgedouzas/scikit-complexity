@@ -133,7 +133,7 @@ class PhaseRotationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         self.laws_ = [DynamicLaw(target=context.target.theta.diff(context.t), rate=context.omega)]
@@ -236,7 +236,7 @@ class StuartLandauInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, t, mu, beta = context.target, context.t, context.mu, context.beta

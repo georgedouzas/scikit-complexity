@@ -30,7 +30,7 @@ def ensemble(
     """Return the runs of a system with independent seeds.
 
     It runs a random system `replicates` times, each with its own seed spawned from `random_state`, so the runs are
-    independent and repeatable, and the result holds one entry per run. The seed becomes the parameter `random_state` of
+    independent and repeatable, and the result holds one entry per run. The seed becomes the param `random_state` of
     the copy of the system, which seeds what it draws when it is built and its run. A system with no randomness and a
     solver that draws nothing gives the same run every time and raises an error. It estimates the spread of the
     outcomes of an epidemic, of a weather forecast, and of the wealth of traders in a market.
@@ -39,7 +39,7 @@ def ensemble(
 
     Args:
         system:
-            The system, whose clones take parameters through `set_params`, or a factory of systems, such as a
+            The system, whose clones take params through `set_params`, or a factory of systems, such as a
             system class, which takes them as keyword arguments.
 
         replicates:
@@ -83,7 +83,7 @@ def ensemble(
             The system has the randomness `deterministic` and the solver does not draw.
 
     See Also:
-        sweep: Runs a system over values of its parameters.
+        sweep: Runs a system over values of its params.
         compare_scenarios: Runs named variants of a system with shared seeds.
 
     Examples:
@@ -92,8 +92,9 @@ def ensemble(
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> death = Interaction('death', roles={'target': 'population'}, params={'d': 0.1}, laws=lambda s: [DynamicLaw(
-        ...     jumps={'jump': {'frequency': s.d * s.target.x, 'change': {s.target.x: -1}}})])
+        >>> death = Interaction('death', roles={'target': 'population'}, constants={'d': 0.1},
+        ...     laws=lambda s: [DynamicLaw(
+        ...         jumps={'jump': {'frequency': s.d * s.target.x, 'change': {s.target.x: -1}}})])
         >>> system = System(elements=[Element('population', values={'x': 100})], interactions=[death])
         >>> result = ensemble(system, replicates=3, horizon=10, random_state=0)
         >>> result['replicate'].tolist()

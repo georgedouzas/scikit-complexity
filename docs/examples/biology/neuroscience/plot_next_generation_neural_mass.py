@@ -48,7 +48,7 @@ class NeuralMassElement(Element):
     firing rate `r` and the mean membrane potential `v` of the population follow `dr/dt = delta / (tau^2 pi) + 2 r v
     / tau` and `dv/dt = (v^2 + H) / tau - tau (pi r)^2` exactly, with the membrane time constant `tau`. The synaptic
     field `s` filters the rate with exponential synapses, `ds/dt = (r - s) / tau_d`. The element holds the states, a
-    `NeuralMassInteraction` gives these laws with their parameters, and couplings and inputs add to the rate of `v`.
+    `NeuralMassInteraction` gives these laws with their constants, and couplings and inputs add to the rate of `v`.
 
     Args:
         label:
@@ -126,7 +126,7 @@ class NeuralMassInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         p, tau = context.target, context.tau
@@ -198,7 +198,7 @@ class SynapticDriveInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target and the source, the time `t`, and the parameters.
+                The namespace of the target and the source, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -250,7 +250,7 @@ class ThetaForcingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s = context
@@ -557,7 +557,7 @@ with expect_error(ValidationError):
 population = NeuralMassElement('e', r=0.02, v=-1.5, s=0.01)
 mean_field = NeuralMassInteraction('mean_field', target='e', tau=20.0, delta=1.0, H=-5.0, tau_d=10.0)
 problem = System(elements=[population], interactions=[mean_field]).prepare().simulate(horizon=0).problem
-rates = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 expected = [
     1.0 / (20.0**2 * np.pi) + 2 * 0.02 * -1.5 / 20.0,
     ((-1.5) ** 2 - 5.0) / 20.0 - 20.0 * (np.pi * 0.02) ** 2,

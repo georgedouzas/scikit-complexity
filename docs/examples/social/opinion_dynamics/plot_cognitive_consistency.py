@@ -174,7 +174,7 @@ class ConversationsInteraction(NeighborhoodsInteraction):
         topic = TOPICS[int(system.random_state.integers(len(TOPICS)))]
         valences = np.array(hearer.valences, dtype=np.float64)
         valences[topic] = (valences[topic] + np.asarray(speaker.valences, dtype=np.float64)[topic]) / 2
-        settled = settle(valences, system.get_parameter('decay'))
+        settled = settle(valences, system.get_constant('decay'))
         hearer.valences, hearer.attitude = settled, float(settled[1])
 
 
@@ -273,7 +273,7 @@ class CognitiveConsistencySystem(BaseSystem):
         self.decay = decay
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         graph = self.graph
         graph = nx.complete_graph(40) if graph is None else graph
         size = nx.number_of_nodes(graph)

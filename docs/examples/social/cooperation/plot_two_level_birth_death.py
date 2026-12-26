@@ -335,7 +335,7 @@ class TwoLevelBirthDeathSystem(BaseSystem):
         self.fixed_cost = fixed_cost
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         rng = check_random_state(self.random_state)
         population = PunisherGroupElement(
             'groups',

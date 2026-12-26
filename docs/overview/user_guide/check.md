@@ -47,7 +47,7 @@ system.prepare()
 
 `prepare` checks the components of the [System](core_components/systems.md#system) and returns the system itself, which
 keeps them in its attributes `elements` and `interactions`. Here it holds the populations `prey` and `predators`, and
-the interaction `predation`, whose [model parameters](glossary.md#model-parameter) are the four rates.
+the interaction `predation`, whose [model constants](glossary.md#model-constant) are the four rates.
 
 ## Tags
 
@@ -82,14 +82,14 @@ candidates, and check a candidate in code as the sections below do.
 ## What a prepared system holds
 
 An element is a plain class whose arguments are its values, and the laws decide what each value is. A value that some
-law changes is a [state](glossary.md#state), and any other value is a parameter. `prepare` works this out and keeps
-the result in `states_` and `parameters_`.
+law changes is a [state](glossary.md#state), and any other value is a constant. `prepare` works this out and keeps
+the result in `states_` and `constants_`.
 
 ```python continuation
-system.states_, system.parameters_
+system.states_, system.constants_
 ```
 
-The states are the populations `prey.x` and `predators.x`, and the parameters are the four rates of the interaction,
+The states are the populations `prey.x` and `predators.x`, and the constants are the four rates of the interaction,
 such as `predation.r`. A value of one member is one number, and an element with `n_members=` holds one value per member.
 
 - An `Element` without `n_members` or `space` is one [member](glossary.md#member) with its values.
@@ -199,7 +199,7 @@ of an element it holds. A [nested system](glossary.md#nested-system) is reached 
 
 ### Two components with one label
 
-Every child of a system needs a label of its own, because roles, states, and parameters are named by it.
+Every child of a system needs a label of its own, because roles, states, and constants are named by it.
 
 ```python continuation
 from skcomplex.errors import LabelError
@@ -217,7 +217,7 @@ Renaming the second element to `lynx` fixes it.
 
 ### A name that does not exist
 
-Model parameters, states, and run parameters are named, and a wrong name fails at once. The system names the birth rate
+Model constants, states, and run settings are named, and a wrong name fails at once. The system names the birth rate
 of the prey `predation__r`, not `predation__alpha`, and its states `prey.x` and `predators.x`.
 
 ```python continuation
@@ -239,7 +239,7 @@ except ValidationError as error:
 messages
 ```
 
-- `set_params` raises a `ValueError`, as scikit-learn does, and lists the valid parameters of the interaction: `a`, `b`,
+- `set_params` raises a `ValueError`, as scikit-learn does, and lists the valid params of the interaction: `a`, `b`,
   `d`, `label`, `predators`, `prey`, and `r`.
 - Data name the variables of the system by their path, start values such as `prey.x` and drive data such as
   `predation.a`. A wrong name, in the data of `prepare` or of `simulate`, raises a `ValidationError` that lists the

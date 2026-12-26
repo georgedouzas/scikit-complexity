@@ -13,7 +13,7 @@ class DrawsPass(BasePass):
     """A pass that rewrites the random draws of update laws as numbers drawn each step.
 
     An update law may draw a random number, such as a random turn for every bird of a flock. The pass rewrites every
-    draw as a read of a number that the run draws before every step and stores after the parameters.
+    draw as a read of a number that the run draws before every step and stores after the constants.
 
     Read more in the user guide, under Extend the library.
 

@@ -6,7 +6,7 @@ aligned state is unstable. Pairs of `+1/2` and `-1/2` defects appear and move in
 """
 
 # %%
-# The example builds `ActiveGelsSystem` on a periodic square of 128 sites and side 10, at the parameters of the
+# The example builds `ActiveGelsSystem` on a periodic square of 128 sites and side 10, at the constants of the
 # chaotic state of Giomi et al. 2012. The catalog defaults integrate it with RK4 and stream the velocity as the
 # observables `u_x` and `u_y`.
 
@@ -76,7 +76,7 @@ POLAR_STEP = 0.05
 class PolarGelSiteElement(Element):
     """Sites of an active polar gel, with a polarisation.
 
-    The constants of the gel are parameters of `PolarGelFlowInteraction`.
+    The constants of the gel are constants of `PolarGelFlowInteraction`.
 
     Args:
         label:
@@ -233,7 +233,7 @@ class PolarGelFlowInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         p = context.target.p
@@ -244,7 +244,7 @@ class PolarGelFlowInteraction(Interaction):
 class NematicGelSiteElement(Element):
     """Sites of an active nematic gel, with a symmetric traceless tensor.
 
-    The constants of the gel are parameters of `NematicGelFlowInteraction`.
+    The constants of the gel are constants of `NematicGelFlowInteraction`.
 
     Args:
         label:
@@ -342,7 +342,7 @@ class NematicGelFlowInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         tensor = context.target.Q
@@ -370,7 +370,7 @@ def _get_sites(values: np.ndarray) -> np.ndarray:
 def _get_gel_velocity(s: SimpleNamespace) -> FreeModuleElement:
     """Return the velocity of the flow of a gel at a site, by the order the namespace holds.
 
-    The constants of the gel are the parameters of the interaction `flow`.
+    The constants of the gel are the constants of the interaction `flow`.
     """
     if hasattr(s, 'p'):
         return PolarGelFlowInteraction._get_velocity(s.p, s.flow)
@@ -582,7 +582,7 @@ class ActiveGelsSystem(BaseSystem):
         return NematicGelSiteElement('gel', Q=start, space=space)
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
@@ -648,7 +648,7 @@ assert max(abs(item.sum()) for item in found.charges) < 1e-6
 # ------
 # The system works as every system of the library must. The corotational transport keeps the shape of a tensor and
 # turns a tensor and a vector at half the vorticity. A passive nematic has no flow and relaxes to the scalar order
-# `sqrt(-2 a / c)`. The polar and nematic gels tune their own lattice and solver step to their parameters. The
+# `sqrt(-2 a / c)`. The polar and nematic gels tune their own lattice and solver step to their constants. The
 # extensile nematic turbulence makes defects in pairs and keeps the charge 0 while its kinetic energy settles, and a
 # polar film flows only above the threshold of the linear stability analysis.
 

@@ -88,7 +88,7 @@ def susceptibility(
     group: str | None = None,
     size: float = 1.0,
     temperatures: Sequence[float] | None = None,
-    parameters: Sequence[float] | None = None,
+    constants: Sequence[float] | None = None,
 ) -> SusceptibilityResult:
     """Return the susceptibility `N (<m²> - <|m|>²)` of every series of samples.
 
@@ -115,7 +115,7 @@ def susceptibility(
         temperatures:
             The temperature of every series that divides the susceptibility, or `None` to leave it undivided.
 
-        parameters:
+        constants:
             The control parameter value of every series, or `None` without a peak.
 
     Returns:
@@ -136,7 +136,7 @@ def susceptibility(
     values = size * moments.variance
     if temperatures is not None:
         values = values / np.asarray(temperatures, dtype=float)
-    peak = None if parameters is None else _refined_peak(np.asarray(parameters, dtype=float), values)
+    peak = None if constants is None else _refined_peak(np.asarray(constants, dtype=float), values)
     return SusceptibilityResult(
         moments.labels,
         moments.mean,
@@ -397,7 +397,7 @@ assert means[6.0] < 0.1
 # The images and the recording of the lattice.
 recording = _Images()
 run = IsingSystem(shape=8, initial='up', random_state=0).prepare().simulate(horizon=np.arange(2.0))
-frame = Frame(0, 0.0, run.states[-1], run.parameters[-1], run.problem)
+frame = Frame(0, 0.0, run.states[-1], run.constants[-1], run.problem)
 image = ImageVisual(low=-1, high=1, path=run.problem.elements[0].path, recording=recording)
 image.prepare(run.problem).apply(frame)
 ((path, logged),) = recording.images
@@ -485,11 +485,11 @@ with expect_error(Exception, 'positive size'):
     susceptibility(samples, size=0)
 rng = np.random.default_rng(0)
 samples = np.column_stack([_magnetizations(64, temperature, rng) for temperature in ISING_TEMPERATURES])
-ising = susceptibility(samples, size=64**2, temperatures=ISING_TEMPERATURES, parameters=ISING_TEMPERATURES)
+ising = susceptibility(samples, size=64**2, temperatures=ISING_TEMPERATURES, constants=ISING_TEMPERATURES)
 assert math.isclose(ising.peak, CRITICAL_TEMPERATURE, rel_tol=0.03)
 couplings = np.linspace(1.0, 3.0, 11)
 rng = np.random.default_rng(4)
 orders = np.column_stack([_kuramoto_order(rng, coupling, 2000) for coupling in couplings])
-kuramoto = susceptibility(orders, size=2000, parameters=couplings)
+kuramoto = susceptibility(orders, size=2000, constants=couplings)
 assert math.isclose(kuramoto.peak, 2, rel_tol=0.1)
 assert np.all(np.diff(kuramoto.mean[couplings >= 2.2]) > 0)

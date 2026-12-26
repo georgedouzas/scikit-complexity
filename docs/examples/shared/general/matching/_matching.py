@@ -132,14 +132,14 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
             A function run after the transfers of every match, with the keyword arguments `requester` and `provider`,
             their agent views, `quantity`, `value`, the value per unit, and `system`, the system view, or `None`.
 
-        params:
-            The model parameters its functions read with `system.get_parameter(name)`, such as `{'upkeep': 1.0}`, or
+        constants:
+            The model constants its functions read with `system.get_constant(name)`, such as `{'upkeep': 1.0}`, or
             `None` for none.
 
         per_member:
-            The role whose members an entry of `params` holds one value for, by the name of the entry, such as
+            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
             `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
-            `system.get_parameter(name, agent)`.
+            `system.get_constant(name, agent)`.
 
     Raises:
         ValidationError:
@@ -172,10 +172,10 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         transfers: Sequence[tuple[str, int]] = (),
         phase: str = '',
         on_match: Callable[..., None] | None = None,
-        params: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, params=params, per_member=per_member)
+        super().__init__(label, constants=constants, per_member=per_member)
         self.requesters = requesters
         self.providers = providers
         self.rule = rule
@@ -225,7 +225,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         """Return a state of an agent.
 
         It returns a default when the agent lacks a state of a default name. A subclass may read a value of the agent
-        that it computes from the parameters the system view gives.
+        that it computes from the constants the system view gives.
         """
         del system
         if hasattr(agent, name):

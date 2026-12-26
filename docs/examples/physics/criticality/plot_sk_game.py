@@ -87,7 +87,7 @@ class SKReinforcementInteraction(Interaction):
             The coupling matrix `J`, one row and one column per agent, or `None` for none.
 
         alpha:
-            The memory parameter, the weight of the latest reward.
+            The memory constant, the weight of the latest reward.
 
         temperature:
             The exploration temperature `T` of the softmax policy.
@@ -143,7 +143,7 @@ class SKGameSystem(BaseSystem):
             The number of agents `N`.
 
         alpha:
-            The memory parameter.
+            The memory constant.
 
         temperature:
             The exploration temperature of every agent.

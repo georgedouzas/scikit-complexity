@@ -109,7 +109,7 @@ def test_constructor_only_stores_its_arguments():
 
 
 def test_law_params_follow_set_params_and_read_the_arguments_of_the_bases():
-    """Test that the parameters the laws read follow every `set_params`, with the keywords a subclass passes on."""
+    """Test that the constants the laws read follow every `set_params`, with the keywords a subclass passes on."""
     component = ExtendedComponent('c', other='b')
     assert component._get_law_params() == {
         'label': 'c',
@@ -126,11 +126,11 @@ def test_law_params_follow_set_params_and_read_the_arguments_of_the_bases():
     assert AnnotatedComponent('a', x=1.0)._get_law_params()['x'] == 1.0
 
 
-def test_law_param_reads_one_parameter_as_law_params_gives_it():
-    """Test that one parameter the laws read is the entry of all of them, and an unknown name raises a `KeyError`."""
+def test_law_param_reads_one_constant_as_law_params_gives_it():
+    """Test that one constant the laws read is the entry of all of them, and an unknown name raises a `KeyError`."""
     component = ExtendedComponent('c', other='b')
     component.x = 2.0
-    interaction = Interaction('growth', roles={'target': 'fish'}, params={'r': 0.5, 'label': 'entry'})
+    interaction = Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5, 'label': 'entry'})
     for item in (component, interaction):
         assert {name: item._get_law_param(name) for name in item._get_law_params()} == item._get_law_params()
     with pytest.raises(KeyError):
@@ -161,7 +161,7 @@ def _get_public_methods(klass):
     ],
 )
 def test_bases_list_their_methods(base, verbs):
-    """Test that a component base has the parameter methods, tags, and `prepare`, and its own verb if any."""
+    """Test that a component base has the param methods, tags, and `prepare`, and its own verb if any."""
     common = {
         'get_params',
         'set_params',
@@ -174,7 +174,7 @@ def test_bases_list_their_methods(base, verbs):
 
 
 def test_cloning_shares_the_symbolic_values():
-    """Test that a clone of a component is a new component with the same parameters and shared Sage values."""
+    """Test that a clone of a component is a new component with the same params and shared Sage values."""
     x = var('x')
     component = DoublingComponent('doubling', factor=-2 * x)
     cloned = clone(component)
@@ -230,7 +230,7 @@ def test_get_declarations_reads_roles_from_type_hints():
     assert declarations['amounts'] == _role(variadic=True, optional=True)
     assert declarations['catalyst'] == _role(optional=True)
     assert 'states' not in declarations
-    assert declarations['k']['kind'] == 'parameter'
+    assert declarations['k']['kind'] == 'constant'
 
 
 class FeedInteraction(Interaction):
@@ -271,8 +271,8 @@ class DeclaringComponent(BaseComponent):
 
 
 def test_prepare_rejects_a_declared_variable_of_no_kind():
-    """Test that a variable declared from data is a state, a parameter, or a role."""
-    with pytest.raises(ValidationError, match='Use one of state, parameter, role'):
+    """Test that a variable declared from data is a state, a constant, or a role."""
+    with pytest.raises(ValidationError, match='Use one of state, constant, role'):
         DeclaringComponent('c', declaration={'kind': 'spin'}).prepare()
     with pytest.raises(ValidationError, match="unknown field 'speed'"):
         DeclaringComponent('c', declaration={'kind': 'state', 'speed': 1.0}).prepare()
@@ -325,17 +325,17 @@ def test_prepare_accepts_fractional_orders_and_lags(declaration):
 @pytest.mark.parametrize(
     ('declaration', 'message'),
     [
-        ({'kind': 'parameter', 'per': 'inputs', 'vector': True}, 'per entry'),
-        ({'kind': 'parameter', 'per': 'inputs', 'adaptive': True}, 'per entry'),
-        ({'kind': 'parameter', 'bounds': (0, 1)}, 'adaptive parameter'),
-        ({'kind': 'parameter', 'adaptive': True, 'bounds': (1, 0)}, 'lower bound at most the upper one'),
-        ({'kind': 'parameter', 'shape': ()}, 'nonempty tuple of role names'),
-        ({'kind': 'parameter', 'shape': ('target',), 'vector': True}, 'neither a vector'),
-        ({'kind': 'parameter', 'shape': ('target',), 'per': 'inputs'}, 'per entry'),
+        ({'kind': 'constant', 'per': 'inputs', 'vector': True}, 'per entry'),
+        ({'kind': 'constant', 'per': 'inputs', 'adaptive': True}, 'per entry'),
+        ({'kind': 'constant', 'bounds': (0, 1)}, 'adaptive constant'),
+        ({'kind': 'constant', 'adaptive': True, 'bounds': (1, 0)}, 'lower bound at most the upper one'),
+        ({'kind': 'constant', 'shape': ()}, 'nonempty tuple of role names'),
+        ({'kind': 'constant', 'shape': ('target',), 'vector': True}, 'neither a vector'),
+        ({'kind': 'constant', 'shape': ('target',), 'per': 'inputs'}, 'per entry'),
     ],
 )
-def test_prepare_rejects_an_invalid_parameter(declaration, message):
-    """Test that a parameter per role that is a vector or adaptive, invalid bounds, and bad shapes are rejected."""
+def test_prepare_rejects_an_invalid_constant(declaration, message):
+    """Test that a constant per role that is a vector or adaptive, invalid bounds, and bad shapes are rejected."""
     with pytest.raises(ValidationError, match=message):
         DeclaringComponent('c', declaration=declaration).prepare()
 
@@ -343,12 +343,12 @@ def test_prepare_rejects_an_invalid_parameter(declaration, message):
 @pytest.mark.parametrize(
     'declaration',
     [
-        {'kind': 'parameter', 'adaptive': True, 'bounds': (0, 1)},
-        {'kind': 'parameter', 'shape': ('target',) * 3, 'adaptive': True},
+        {'kind': 'constant', 'adaptive': True, 'bounds': (0, 1)},
+        {'kind': 'constant', 'shape': ('target',) * 3, 'adaptive': True},
     ],
 )
-def test_prepare_accepts_bounds_and_shapes_of_parameters(declaration):
-    """Test that an adaptive parameter takes bounds and a parameter takes the roles of its shape."""
+def test_prepare_accepts_bounds_and_shapes_of_constants(declaration):
+    """Test that an adaptive constant takes bounds and a constant takes the roles of its shape."""
     assert DeclaringComponent('c', declaration=declaration).prepare().declaration is declaration
 
 

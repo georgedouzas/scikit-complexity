@@ -51,16 +51,16 @@ def meadow_system(solver: RungeKuttaSolver | str = 'auto') -> System:
 
 
 def test_get_params_lists_nested_names() -> None:
-    """The parameters of a nested component appear under its label."""
+    """The constants of a nested component appear under its label."""
     params = meadow_system().get_params()
     assert params['meadow__growth__r'] == pytest.approx(1.1)
     assert params['solver'] == 'auto'
 
 
 def test_set_params_tunes_component() -> None:
-    """A nested name sets the parameter of the component with that label."""
+    """A nested name sets the constant of the component with that label."""
     system = meadow_system().set_params(meadow__growth__r=1.5)
-    assert system.systems[0].interactions[0].params['r'] == pytest.approx(1.5)
+    assert system.systems[0].interactions[0].constants['r'] == pytest.approx(1.5)
     assert system.get_params()['meadow__growth__r'] == pytest.approx(1.5)
 
 
@@ -85,8 +85,8 @@ def test_set_params_reaches_a_value_of_an_element() -> None:
     assert system.prepare().simulate(horizon=0.0).get_values('ball.x')[0] == pytest.approx(2.0)
 
 
-def test_clone_and_deep_parameters_round_trip() -> None:
-    """A clone has the deep parameters of the system, and setting them back leaves the system as it is."""
+def test_clone_and_deep_params_round_trip() -> None:
+    """A clone has the deep constants of the system, and setting them back leaves the system as it is."""
     system = ball_system()
     params = system.get_params()
     assert clone(system).get_params().keys() == params.keys()
@@ -101,15 +101,15 @@ def test_set_params_unknown_component_raises() -> None:
         meadow_system().set_params(forest__r=1.0)
 
 
-def test_set_params_unknown_parameter_raises() -> None:
-    """A nested name whose parameter the component lacks raises an error that names both."""
-    with pytest.raises(ValidationError, match=r"'meadow'.*no parameter 'mass'"):
+def test_set_params_unknown_param_raises() -> None:
+    """A nested name whose constant the component lacks raises an error that names both."""
+    with pytest.raises(ValidationError, match=r"'meadow'.*no param 'mass'"):
         meadow_system().set_params(meadow__mass=2.0)
 
 
-def test_set_params_unknown_own_parameter_raises() -> None:
-    """A plain name that is not a parameter of the system raises an error."""
-    with pytest.raises(ValidationError, match="no parameter 'time'"):
+def test_set_params_unknown_own_param_raises() -> None:
+    """A plain name that is not a param of the system raises an error."""
+    with pytest.raises(ValidationError, match="no param 'time'"):
         meadow_system().set_params(time=1.0)
 
 
@@ -121,7 +121,7 @@ def test_init_rejects_a_run_setting(setting: str) -> None:
 
 
 def test_get_params_lists_the_data_settings() -> None:
-    """The parameters of a system hold the bindings and the learning option and no end time or spacing."""
+    """The constants of a system hold the bindings and the learning option and no end time or spacing."""
     params = System(bindings={'rain': ('pond.inflow', 'drive')}, learning='run').get_params(deep=False)
     assert params['bindings'] == {'rain': ('pond.inflow', 'drive')}
     assert (params['learning'], params['learning_params']) == ('run', None)
@@ -147,10 +147,10 @@ def test_prepare_compiles_once_for_many_runs() -> None:
 
 
 def test_prepare_sets_learned_attributes() -> None:
-    """A prepared system names its states and parameters and shows its equations and form."""
+    """A prepared system names its states and constants and shows its equations and form."""
     system = meadow_system().prepare()
     assert system.states_ == ('meadow/prey.x', 'meadow/predators.x')
-    assert 'meadow/growth.r' in system.parameters_
+    assert 'meadow/growth.r' in system.constants_
     predators = 'meadow/predation.b*meadow/predators.x*meadow/prey.x - meadow/death.d*meadow/predators.x'
     assert system.equations_['meadow/predators.x'] == predators
     assert system.form_ == 'ordinary differential equations'
@@ -431,7 +431,7 @@ def test_nested_systems_keep_the_time_their_laws_imply() -> None:
 def test_system_without_laws_is_static() -> None:
     """A system whose values no law changes reports a static problem."""
     system = System(elements=[Element('ball', values={'x': 1.0, 'm': 2.0})]).prepare()
-    assert (system.form_, system.states_, system.parameters_) == ('static solution', (), ('ball.x', 'ball.m'))
+    assert (system.form_, system.states_, system.constants_) == ('static solution', (), ('ball.x', 'ball.m'))
 
 
 class _Balance(Interaction):
@@ -602,7 +602,7 @@ def test_periodic_space_wraps_positions_and_keeps_velocities():
 
 def test_tags_follow_the_laws_of_the_components():
     """Test that a system of a rate and a noise interaction is stochastic, with both law kinds."""
-    noisy = LangevinInteraction('growth', roles={'target': 'stock'}, params={'k': 1.0}, laws=_langevin_birth_laws)
+    noisy = LangevinInteraction('growth', roles={'target': 'stock'}, constants={'k': 1.0}, laws=_langevin_birth_laws)
     tags = System(elements=[Element('stock', values={'n': 1.0})], interactions=[noisy]).get_tags().system_tags
     assert (tags.laws, tags.randomness, tags.time, tags.space, tags.domains) == (
         {'rate', 'noise'},
@@ -631,13 +631,13 @@ def _harvest(s):
     return s.fishing.q * s.fish.n
 
 
-def test_observables_read_the_parameters_of_interactions():
-    """An observable reads a parameter of an interaction by its label, as it reads a state by its element."""
+def test_observables_read_the_constants_of_interactions():
+    """An observable reads a constant of an interaction by its label, as it reads a state by its element."""
     fishing = Interaction(
         'fishing',
         roles={'target': 'fish'},
         laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=-s.q * s.target.n)],
-        params={'q': 0.2},
+        constants={'q': 0.2},
     )
     system = System(
         elements=[Element('fish', values={'n': 100.0})],

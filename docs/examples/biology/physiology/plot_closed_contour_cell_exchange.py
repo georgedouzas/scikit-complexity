@@ -8,7 +8,7 @@ shows the eight concentrations converging onto one line.
 """
 
 # %%
-# The example builds `ClosedContourCellExchangeSystem` with 8 cells, the logistic parameter `r = 2.5`, the coupling
+# The example builds `ClosedContourCellExchangeSystem` with 8 cells, the logistic constant `r = 2.5`, the coupling
 # `c = 0.1`, and the affinity `p = 0.5`, with concentrations drawn between 0.2 and 0.8. The run lasts 40 steps, and the
 # blueprint shows the concentrations of all cells over the whole run.
 
@@ -139,7 +139,7 @@ class ClosedContourCellExchangeSystem(BaseSystem):
             The number of cells of the contour.
 
         r:
-            The logistic parameter of every cell.
+            The logistic constant of every cell.
 
         c:
             The coupling of every cell to the next, one value or one per cell.
@@ -281,11 +281,11 @@ for rate in rates:
     diagram.plot(np.full(late.size, rate), late.ravel(), '.', markersize=2, color='tab:blue')
     spreads.append(np.ptp(late, axis=1).max())
 diagram.fill_between(rates, (rates - 1) / (2 * rates), (rates + 1) / (2 * rates), color='tab:green', alpha=0.2)
-diagram.set_xlabel('logistic parameter r')
+diagram.set_xlabel('logistic constant r')
 diagram.set_ylabel('concentration of the cells, last 30 steps')
 diagram.set_title('Synchronized equilibria lie in the stability domain')
 spread.semilogy(rates, np.maximum(spreads, 1e-16), 'o-', markersize=3)
-spread.set_xlabel('logistic parameter r')
+spread.set_xlabel('logistic constant r')
 spread.set_ylabel('largest spread between cells')
 spread.set_title('The cells desynchronize in a chaotic environment')
 fig.tight_layout()

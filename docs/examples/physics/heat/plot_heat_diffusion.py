@@ -179,7 +179,7 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must. Insulated and periodic plates keep their heat, finite at every
-# frame, and a plate with cold edges loses it, the compiled equation reads the diffusivity as a parameter, and a
+# frame, and a plate with cold edges loses it, the compiled equation reads the diffusivity as a constant, and a
 # periodic rod widens a Gaussian as the heat kernel does.
 
 check_system(HeatDiffusionSystem(shape=(64, 64), D=1.0))

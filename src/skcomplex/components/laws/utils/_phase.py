@@ -126,7 +126,7 @@ def maximum_entropy(expression: object, axes: Sequence[str], order: int = 2) -> 
 
     It is the density of largest entropy whose moments up to `order` equal those of the expression, `exp(a + b c)` for
     the order 1 and `exp(a + b c + d |c|^2)` for the order 2, with `c` the coordinates of the named axes, such as
-    `maximum_entropy(f, ('v',))` for the bell curve of speeds with the density, mean, and spread of `f`. Its parameters
+    `maximum_entropy(f, ('v',))` for the bell curve of speeds with the density, mean, and spread of `f`. Its constants
     are found at every position so that its moments equal those of the expression up to rounding. It relaxes a gas
     toward equilibrium, closes the equations of a crowd, and fills in a distribution of incomes from its mean and
     variance.

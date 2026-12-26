@@ -53,7 +53,7 @@ law = StaticLaw(constraint=x + y == 1, over=[y])
 law.get_params()
 ```
 
-Its parameters are its six fields, and the ones it was not given are `None`, or the empty string for the label. A
+Its params are its six fields, and the ones it was not given are `None`, or the empty string for the label. A
 linear objective takes `objective_params`, with `infeasible`, what the run does when its constraints cannot all hold,
 and `duals`, whether it records the dual value of each constraint.
 
@@ -417,7 +417,7 @@ holds.
 
 **How the engine runs it.** The law needs discrete time and a lattice or a network. The lattice solver calls the
 function once per step with the array of the state, shaped like the lattice or with one row per edge, and the array it
-returns becomes the state. Every function of an update law receives the same keywords: the parameters of the
+returns becomes the state. Every function of an update law receives the same keywords: the constants of the
 element, `time`, the time of the step, `space`, the space of the element, `degree`, which is `None` here, and `random`.
 A law with `stochastic=True` draws numbers, so `random` is the generator of the run, and a fixed `random_state` repeats
 the run. Without it `random` is `None`. The function takes `**kwargs` for the keywords it ignores.

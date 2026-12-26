@@ -18,7 +18,7 @@ class BaseKernel(BaseConfig[object, RunState]):
     A kernel is a law turned into numbers, such as the matrix of a coupling between two qubits that a solver multiplies
     by the state. It stores what the compiler built in its constructor, such as compiled functions and the indices they
     read. `prepare(problem)` checks them and sets what a run needs, and `apply(state)` acts at a `RunState`, the time,
-    the state, the parameters, and the random generator, and keeps what it computes, such as the next state, in
+    the state, the constants, and the random generator, and keeps what it computes, such as the next state, in
     `values_`. A new kind of law comes with a subclass, the pass that builds it, and a solver that runs it, as for the
     jumps of molecules, the moves of spins, and the trades of agents.
 

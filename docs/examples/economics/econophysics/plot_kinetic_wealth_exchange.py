@@ -332,7 +332,7 @@ class KineticWealthExchangeSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         trades = (
             SavingExchangeInteraction('trades', target='traders', saving=self.saving)
             if self.debt is None

@@ -197,7 +197,7 @@ check = posterior_coverage(
 check.levels, check.ranks['predation__r'].shape, len(check.results)
 ```
 
-`coverage` maps each level to the share of data sets whose interval holds the truth, by parameter. `ranks` holds the
+`coverage` maps each level to the share of data sets whose interval holds the truth, by constant. `ranks` holds the
 weighted share of samples below the truth, one per data set, and `truths` the true rates. `results` holds the
 [CalibrationResult][skcomplex.experiments.CalibrationResult] of every data set. A calibrated method covers the
 truth at about the rate of each level, and its ranks spread evenly between 0 and 1. Three data sets cannot show that.

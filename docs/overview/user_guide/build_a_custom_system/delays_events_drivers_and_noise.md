@@ -269,7 +269,7 @@ The block returns `(256.0, True)`. The density fluctuates, and its total stays a
   spacing `h`.
 - The total of the field then changes only by its rate laws, exactly to rounding.
 - The links that leave a lattice through a zero-flux or fixed edge carry no process.
-- The value is a number or an expression of parameters, the same on every link, and the field uses finite differences
+- The value is a number or an expression of constants, the same on every link, and the field uses finite differences
   on a square lattice.
 - Validation reports a conserved noise law on any other state with the code `noise-unsupported`.
 
@@ -323,7 +323,7 @@ def bounce(s):
 
 
 ball = Element('ball', values={'h': 1.0})
-bouncing = Interaction('bouncing', roles={'target': 'ball'}, params={'g': 9.81, 'e': 0.8}, laws=bounce)
+bouncing = Interaction('bouncing', roles={'target': 'ball'}, constants={'g': 9.81, 'e': 0.8}, laws=bounce)
 len(System(elements=[ball], interactions=[bouncing]).prepare().simulate(horizon=3).events)
 ```
 

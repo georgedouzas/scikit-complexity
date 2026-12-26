@@ -9,10 +9,10 @@
   import path, and list the module in the import contract of the system modules in `pyproject.toml`, verified by
   `nox -s checks`
 - [ ] 1.3 Raise `SerializationError` at describing for a lambda, a local function, a `Generator`, a Sage expression, and
-  any other value, with the path of the parameter, and verify the lambda-law and generator scenarios with tests in
+  any other value, with the path of the constant, and verify the lambda-law and generator scenarios with tests in
   `tests/systems/test_description.py`
 - [ ] 1.4 Raise `SerializationError` at loading for a path that does not import, a path of the wrong kind, and a
-  parameter the class does not take, and verify the unknown-class, unknown-parameter, and `os:system` scenarios with
+  constant the class does not take, and verify the unknown-class, unknown-constant, and `os:system` scenarios with
   tests
 
 ## 2. System files
@@ -23,7 +23,7 @@
   import contract, and verify the doctests run
 - [ ] 2.2 Add tests in `tests/systems/test_storage.py` for the system-of-a-module, class-of-a-script, readable-file,
   prepared, nested-system, partial-observable, newer-format, invalid-setting, and older-library-version scenarios
-- [ ] 2.3 Save and load the system in `check_system` of `docs/examples/shared/checks.py` and compare the parameters of
+- [ ] 2.3 Save and load the system in `check_system` of `docs/examples/shared/checks.py` and compare the constants of
   both, and verify the gallery run passes
 - [ ] 2.4 Add tests that define the systems in their module and rerun `LotkaVolterraSystem()` and
   `OrnsteinUhlenbeckSystem(random_state=3)` after loading and compare their states with the runs of the saved systems

@@ -204,10 +204,10 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
             system:
                 The system view of the institution.
         """
-        rate, strength = system.get_parameter('rate'), system.get_parameter('strength')
+        rate, strength = system.get_constant('rate'), system.get_constant('strength')
         state = system.storage.get('market')
         if not isinstance(state, tuple):
-            state = ((system.get_parameter('initial'),), None)
+            state = ((system.get_constant('initial'),), None)
         last, previous = state
         history = list(last)
         forecasts = np.array(
@@ -216,15 +216,14 @@ class HeuristicPricingInteraction(PolicyRuleInteraction[SystemView]):
         traders = cast(list[HeuristicTraderView], system.get_agents('traders'))
         share = float(np.mean([trader.predictor for trader in traders])) if traders else 0.0
         price = (
-            float(forecasts @ [1 - share, share] + system.random_state.normal(0.0, system.get_parameter('noise')))
-            / rate
+            float(forecasts @ [1 - share, share] + system.random_state.normal(0.0, system.get_constant('noise'))) / rate
         )
         excess = price - rate * history[-1]
         if previous is None:
             fitness = np.zeros(len(PREDICTORS))
         else:
-            fitness = excess * (previous - rate * history[-1]) / system.get_parameter('risk')
-        fitness -= [system.get_parameter('cost'), 0.0]
+            fitness = excess * (previous - rate * history[-1]) / system.get_constant('risk')
+        fitness -= [system.get_constant('cost'), 0.0]
         system.storage['market'] = ((history[-1], price), forecasts)
         system.report('deviation', price)
         system.report('trend_share', share)
@@ -359,7 +358,7 @@ class BrockHommesSystem(BaseSystem):
         self.initial = initial
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         traders = HeuristicTraderElement('traders', n_members=self.n_traders)
         learning = PayoffLearningInteraction(
             'learning',

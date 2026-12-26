@@ -58,7 +58,7 @@ class _PairRead:
             `'shared'` for one value, `'reader'` for the value of the member that reads the reduction, `'other'`
             for the value of the neighbour, `'edge'` for the value of the member of a group on the edges of a
             network layer that joins them, or `'pair'` for the value of the pair itself, the entry of a shaped
-            parameter at the position of the pair among the pairs of every member and every other member.
+            constant at the position of the pair among the pairs of every member and every other member.
 
         image:
             Whether the symbol is a position component of the neighbour, read by its minimum image from the reader.
@@ -98,7 +98,7 @@ class NeighborhoodKernel(BaseKernel):
 
     Laws often read a value over the neighbours of a member, such as the number of infected neighbours of a person or
     the size of the connected component a node belongs to. The kernel computes one such value per member before the laws
-    run and stores it after the parameters, so the laws read it like any other value. It counts the infected contacts of
+    run and stores it after the constants, so the laws read it like any other value. It counts the infected contacts of
     a person, the live neighbours of a cell, and the friends of a voter who agree.
 
     Read more in the user guide, under Extend the library.
@@ -120,7 +120,7 @@ class NeighborhoodKernel(BaseKernel):
             The weight of one neighbour, 1 without one.
 
         entry:
-            The hidden entry that holds one value per member, after the parameters in the extended parameter vector.
+            The hidden entry that holds one value per member, after the constants in the extended constant vector.
 
         group:
             The path of the group whose members read the reduction and are each other's neighbours.
@@ -274,7 +274,7 @@ class NeighborhoodKernel(BaseKernel):
         return column[neighbours]
 
     def _apply(self, inputs: RunState | None) -> None:
-        """Write the reduction of every member into the extended parameter vector.
+        """Write the reduction of every member into the extended constant vector.
 
         The vector is the `p` of `inputs`.
         """
@@ -448,13 +448,13 @@ class NeighborhoodKernel(BaseKernel):
         cone: Neighborhood,
         states: Mapping[str, _Variable],
         n_dim: int,
-        parameters: Collection[str] = (),
+        constants: Collection[str] = (),
     ) -> str:
         """Return the value that holds the direction of a cone."""
         given = cast(str | None, cone._get_setting('direction'))
         if given is not None:
             declaration = states.get(given)
-            if given in parameters or (declaration is not None and (declaration.vector or n_dim == PLANE)):
+            if given in constants or (declaration is not None and (declaration.vector or n_dim == PLANE)):
                 return given
             error_msg = (
                 f'The cone reads the direction {given!r}, which is not a vector state of the members, or a '
@@ -572,7 +572,7 @@ class _ReductionSchedule:
     """A record of the reductions of a problem, in the order they must run.
 
     A reduction may read another, such as a variance that reads a mean, so the record lists every reduction over a group
-    or over neighbours after those it reads, and says where their values start after the parameters. The engine runs
+    or over neighbours after those it reads, and says where their values start after the constants. The engine runs
     them in that order before the laws at every evaluation. It orders the mean field of oscillators, the totals of a
     market, and the counts of an epidemic.
 
@@ -582,8 +582,8 @@ class _ReductionSchedule:
         reductions:
             The compiled reductions over groups, every one after the reductions it reads.
 
-        parameters:
-            The size of the parameter vector, where the reductions start.
+        constants:
+            The size of the constant vector, where the reductions start.
 
         neighbourhoods:
             The compiled reductions over the neighbours of every member.
@@ -610,7 +610,7 @@ class _ReductionSchedule:
     """
 
     reductions: tuple[ReductionKernel, ...] = ()
-    parameters: int = 0
+    constants: int = 0
     neighbourhoods: tuple[NeighborhoodKernel, ...] = ()
     sequence: tuple[ReductionKernel | NeighborhoodKernel, ...] = ()
 
@@ -621,11 +621,11 @@ class _ReductionSchedule:
 
     @property
     def extent(self) -> int:
-        """Size of the extended parameter vector."""
-        return max((item.entry.start + item.entry.size for item in self.steps), default=self.parameters)
+        """Size of the extended constant vector."""
+        return max((item.entry.start + item.entry.size for item in self.steps), default=self.constants)
 
     def extend(self, t: float, x: Array, p: Array) -> Array:
-        """Return the parameter vector followed by the value of every reduction at a state.
+        """Return the constant vector followed by the value of every reduction at a state.
 
         Args:
             t:
@@ -635,14 +635,14 @@ class _ReductionSchedule:
                 The state vector.
 
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             extended:
-                The extended parameter vector.
+                The extended constant vector.
         """
         q = np.zeros(self.extent)
-        given = min(p.size, self.parameters)
+        given = min(p.size, self.constants)
         q[:given] = p[:given]
         for reduction in self.steps:
             reduction.apply(RunState(t, x, q))
@@ -652,13 +652,13 @@ class _ReductionSchedule:
         self,
         function: Callable[[float, Array, Array], R] | None,
     ) -> Callable[[float, Array, Array], R] | None:
-        """Return a function of the state and the parameters.
+        """Return a function of the state and the constants.
 
         The function reads the reductions at the state it receives.
 
         Args:
             function:
-                A function `f(t, x, q)` of the extended parameter vector, or `None`.
+                A function `f(t, x, q)` of the extended constant vector, or `None`.
 
         Returns:
             wrapped:

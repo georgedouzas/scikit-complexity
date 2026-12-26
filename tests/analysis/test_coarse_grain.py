@@ -53,11 +53,11 @@ def mean_class(s):
 
 def _run_and_tumble_step(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
     """Run an agent one step along its direction on the periodic square, then tumble it at random."""
-    speed, width = float(system.get_parameter('speed')), float(system.get_parameter('width'))
+    speed, width = float(system.get_constant('speed')), float(system.get_constant('width'))
     theta = float(agent.get_value('theta'))
     position = np.asarray(agent.location, dtype=float) + speed * np.array([math.cos(theta), math.sin(theta)])
     agent.move_to(tuple(float(item) for item in np.mod(position, width)))
-    if system.random_state.random() < -math.expm1(-float(system.get_parameter('tumble_rate'))):
+    if system.random_state.random() < -math.expm1(-float(system.get_constant('tumble_rate'))):
         agent.set_value('theta', float(system.random_state.uniform(0.0, 2 * math.pi)))
 
 
@@ -86,7 +86,7 @@ def _run_and_tumble(
     run = DrawingInteraction(
         'run',
         roles={'target': 'bacteria'},
-        params={'speed': speed, 'tumble_rate': tumble_rate, 'width': size},
+        constants={'speed': speed, 'tumble_rate': tumble_rate, 'width': size},
         laws=_run_and_tumble_laws,
     )
     return System(elements=[bacteria], interactions=[run], random_state=random_state)

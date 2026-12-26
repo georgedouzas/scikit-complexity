@@ -95,7 +95,7 @@ class OperatorProblem(BaseProblem):
 
     @staticmethod
     def _get_matrix_at(terms: Iterable[OperatorKernel], t: float, p: Array, size: int) -> sp.csr_array:
-        """Return the sum of the terms at a time and a parameter vector."""
+        """Return the sum of the terms at a time and a constant vector."""
         return OperatorKernel._sum_matrices(
             (term.apply(RunState(t, np.zeros(0), p)).values_ * term.matrix for term in terms),
             size,
@@ -119,14 +119,14 @@ class OperatorProblem(BaseProblem):
     def get_generator_at(self, t: float, p: Array) -> sp.csr_array:
         """Return the generator matrix of an operator problem.
 
-        It is taken at a time and a parameter vector.
+        It is taken at a time and a constant vector.
 
         Args:
             t:
                 The time.
 
             p:
-                The parameter vector.
+                The constant vector.
 
         Returns:
             matrix:

@@ -111,7 +111,7 @@ class CustomerElement(Element):
                 The customer.
 
             system:
-                The system view of the choice, whose parameter `temperature` divides the satisfaction.
+                The system view of the choice, whose constant `temperature` divides the satisfaction.
 
             option:
                 The index of the shop.
@@ -120,7 +120,7 @@ class CustomerElement(Element):
             utility:
                 The satisfaction with the shop divided by the temperature.
         """
-        return (agent.s1 if option == 0 else agent.s2) / system.get_parameter('temperature')
+        return (agent.s1 if option == 0 else agent.s2) / system.get_constant('temperature')
 
     @staticmethod
     def get_destination(agent: AgentViewProtocol, system: SystemViewProtocol) -> int | None:
@@ -366,13 +366,13 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         for product in products:
             if customer.alive and product.alive and isinstance(product, ProductView):
                 restock = float(product.shelved - system.time)
-                ageing = system.get_parameter('tau_a')
+                ageing = system.get_constant('tau_a')
                 fresh = float(np.exp(-(system.time - product.shelved) / ageing)) - customer.freshness
                 product.shelved -= restock
                 customer.freshness += fresh
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         shelf = max(round(self.stock * self.n_customers), 1)
         space = NetworkSpace(nx.empty_graph(N_SHOPS))
@@ -385,7 +385,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
             utility=CustomerElement.get_utility,
             schedule='member',
             phase=PHASE,
-            params={'temperature': self.temperature},
+            constants={'temperature': self.temperature},
         )
         movement = MovementInteraction(
             'movement',
@@ -397,7 +397,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         purchase = Interaction(
             'purchase',
             roles={'target': 'customers', 'products': 'products'},
-            params={'tau_a': self.tau_a},
+            constants={'tau_a': self.tau_a},
             laws=lambda s: [DynamicLaw(target=s.target, update=PerishableGoodsDuopolySystem._buy, label=PHASE)],
         )
         satisfaction_update = PayoffLearningInteraction(

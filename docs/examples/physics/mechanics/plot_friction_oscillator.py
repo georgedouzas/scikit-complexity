@@ -98,7 +98,7 @@ class StickSlipInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the mass, the time `t`, and the parameters.
+                The namespace of the mass, the time `t`, and the constants.
         """
         super()._prepare(context)
         t, x, v, m = context.t, context.target.x, context.target.v, context.m

@@ -134,8 +134,8 @@ class CDNMapSystem(DynamicalSystem):
             'x': self.x,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the parameters of the equations."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the constants of the equations."""
         return {
             'alpha': self.alpha,
             'beta': self.beta,
@@ -188,7 +188,7 @@ sample = np.linspace(-1.0, 0.0, 101)
 exponents = [
     lyapunov(
         CDNMapSystem(),
-        kind_params={'until': 3000, 'parameters': {'equations.beta': beta}},
+        kind_params={'until': 3000, 'constants': {'equations.beta': beta}},
     ).exponents[0]
     for beta in sample
 ]

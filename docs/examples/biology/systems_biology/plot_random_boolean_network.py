@@ -413,7 +413,7 @@ def _damage(k, seed, n_nodes=100, steps=40):
     for initial in (start, flipped):
         state = initial
         for step in range(steps):
-            state = problem.update(float(step), state, problem.initial_parameters)
+            state = problem.update(float(step), state, problem.initial_constants)
         finals.append(state)
     return float(np.abs(finals[0] - finals[1]).sum())
 

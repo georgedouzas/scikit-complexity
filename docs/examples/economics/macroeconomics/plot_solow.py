@@ -200,7 +200,7 @@ class SolowSystem(BaseSystem):
         self.delta = delta
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         return System(
             self.label,
             elements=[EconomyElement('economy', k=self.k)],

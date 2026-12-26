@@ -64,7 +64,7 @@ class OrdersPass(BasePass):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, params={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
         >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
         >>> compilation = PassCompiler().prepare(system).compilation_
@@ -197,7 +197,7 @@ class OrdersPass(BasePass):
                 and (str(other).rpartition('__')[2] if '__' in str(other) else '') == alias
             ):
                 return other
-        error_msg = f'A law of {scope.owner} reads {name}, which is not a state or parameter it can read.'
+        error_msg = f'A law of {scope.owner} reads {name}, which is not a state or constant it can read.'
         raise ValidationError(error_msg)
 
     @staticmethod

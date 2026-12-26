@@ -45,7 +45,7 @@ class RestingHuntingChemotherapyElement(Element):
     the start the resting cells keep their initial value.
 
     The element holds the states and has no laws of its own. The interactions of
-    `DelayedRestingHuntingChemotherapySystem` hold the parameters.
+    `DelayedRestingHuntingChemotherapySystem` hold the constants.
 
     Args:
         label:
@@ -86,7 +86,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
     The system is under a drug infusion.
 
     Resting immune cells become hunting cells after the delay `tau`, and hunting cells kill the tumour. Time and the
-    cells are dimensionless. The parameters and initial conditions are those of Table 3.6 of Padmanabhan et al., and the
+    cells are dimensionless. The constants and initial conditions are those of Table 3.6 of Padmanabhan et al., and the
     infusion is a constant rate `u`, untreated by default, within the book's range of 0 to 0.03. The system has the
     cells `patient.E`, `patient.Q`, `patient.A` and the drug `patient.U`.
 
@@ -291,7 +291,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 reactants={'Q': 1},
                 products={'E': 1},
                 modifiers={'E': 1},
-                params={'m1': self.m1, 'tau': self.tau},
+                constants={'m1': self.m1, 'tau': self.tau},
                 propensity=lambda s: s.m1 * s.target.E * s.target.Q(t=s.t - s.tau),
             ),
             ReactionInteraction(
@@ -305,19 +305,19 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 target='patient',
                 reactants={'E': 1},
                 modifiers={'A': 1},
-                params={'c1': self.c1},
+                constants={'c1': self.c1},
                 propensity=lambda s: s.c1 * s.target.A * s.target.E,
             ),
             Interaction(
                 'resting_growth',
                 roles={'target': 'patient'},
-                params={'r1': self.r1, 'b1': self.b1},
+                constants={'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [DynamicLaw(target=s.target.Q, rate=s.r1 * s.target.Q * (1 - s.b1 * s.target.Q))],
             ),
             Interaction(
                 'tumour_growth',
                 roles={'target': 'patient'},
-                params={'r2': self.r2, 'b2': self.b2},
+                constants={'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r2 * s.target.A * (1 - s.b2 * s.target.A))],
             ),
             ReactionInteraction(
@@ -325,7 +325,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 target='patient',
                 reactants={'A': 1},
                 modifiers={'E': 1},
-                params={'c2': self.c2},
+                constants={'c2': self.c2},
                 propensity=lambda s: s.c2 * s.target.A * s.target.E,
             ),
             DosingInteraction('infusion', target='patient', state='U', dose=self.u),

@@ -16,7 +16,7 @@
 - [ ] 2.2 Compile the Numba loops with `nogil=True`, override `_get_batched` with a thread pool of one run per call and
   one generator per run, and verify the Numba part of the backends-agree-on-a-batch scenario in
   `tests/engine/backends/test_numba.py`
-- [ ] 2.3 Override `_get_batched` in the JAX backend with `jax.vmap` of every loop over states, parameters, and keys,
+- [ ] 2.3 Override `_get_batched` in the JAX backend with `jax.vmap` of every loop over states, constants, and keys,
   and verify the JAX part of the backends-agree-on-a-batch scenario in `tests/engine/backends/test_jax.py`
 - [ ] 2.4 Verify that a batch of Gillespie runs on the JAX backend ends every run at its own last event, with runs whose
   epidemics die out early beside runs that last

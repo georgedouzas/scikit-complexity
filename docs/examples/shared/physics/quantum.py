@@ -33,8 +33,8 @@ from skcomplex.types import Array
 
 KINDS = ('spectrum', 'ground-state', 'purity', 'entanglement')
 SETTINGS = {
-    'spectrum': {'n_states', 'parameters', 'sector'},
-    'ground-state': {'parameters'},
+    'spectrum': {'n_states', 'constants', 'sector'},
+    'ground-state': {'constants'},
     'purity': set(),
     'entanglement': {'subsystems'},
 }
@@ -91,7 +91,7 @@ def operator_measures(
     *,
     kind: str = 'spectrum',
     n_states: int = 6,
-    parameters: Mapping[str, object] | None = None,
+    constants: Mapping[str, object] | None = None,
     sector: tuple[Callable[[SimpleNamespace], object], float] | None = None,
     subsystems: Sequence[str] | None = None,
 ) -> OperatorMeasuresResult:
@@ -123,8 +123,8 @@ def operator_measures(
         n_states:
             The number of eigenvalues of the spectrum.
 
-        parameters:
-            Parameter values by dotted name that replace the initial ones.
+        constants:
+            Constant values by dotted name that replace the initial ones.
 
         sector:
             The pair `(operator, value)` of a conserved diagonal operator, a function of the system namespace that
@@ -147,7 +147,7 @@ def operator_measures(
             sector operator is not diagonal or lacks the eigenvalue, or a subsystem is not part of the trajectory.
 
         ParamError:
-            A parameter name is not part of the system.
+            A constant name is not part of the system.
     """
     _check_choice('kind', kind, KINDS)
     _check_settings(
@@ -155,7 +155,7 @@ def operator_measures(
         SETTINGS[kind],
         kind=kind,
         n_states=n_states,
-        parameters=parameters,
+        constants=constants,
         sector=sector,
         subsystems=subsystems,
     )
@@ -185,7 +185,7 @@ def operator_measures(
         purity = np.sum(np.abs(states) ** 2, axis=1) ** 2 if problem.pure else np.sum(np.abs(states) ** 2, axis=(1, 2))
         return OperatorMeasuresResult(problem, trajectory=source, purity=purity)
     problem = _operator_problem(_read_system(source))
-    p = _parameters_of(problem, parameters)
+    p = _constants_of(problem, constants)
     if kind == 'ground-state':
         energies, states = _lowest_states(problem, p, 1, None)
         return OperatorMeasuresResult(problem, energy=float(energies[0]), state=states[:, 0])
@@ -265,14 +265,14 @@ def _operator_problem(system: systems.BaseSystem | BaseProblem) -> OperatorProbl
     return problem
 
 
-def _parameters_of(problem: OperatorProblem, values: Mapping[str, object] | None) -> Array:
-    """Return the initial parameter vector with some values replaced by dotted name."""
-    p = problem.initial_parameters.copy()
+def _constants_of(problem: OperatorProblem, values: Mapping[str, object] | None) -> Array:
+    """Return the initial constant vector with some values replaced by dotted name."""
+    p = problem.initial_constants.copy()
     for name, value in (values or {}).items():
         try:
-            entry, indices = problem.parameters.locate(name)
+            entry, indices = problem.constants.locate(name)
         except KeyError as error:
-            error_msg = f'No parameter named {name!r}. Available names are: {", ".join(problem.parameters.names)}.'
+            error_msg = f'No constant named {name!r}. Available names are: {", ".join(problem.constants.names)}.'
             raise ParamError(error_msg) from error
         p[indices] = entry.encode(value)
     return p

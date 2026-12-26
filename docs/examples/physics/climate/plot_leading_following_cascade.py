@@ -103,7 +103,7 @@ class FoldFollowerInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the follower and the leader, the time `t`, and the parameters.
+                The namespace of the follower and the leader, the time `t`, and the constants.
         """
         super()._prepare(context)
         y = context.target.y
@@ -185,7 +185,7 @@ class HopfFollowerInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the follower and the leader, the time `t`, and the parameters.
+                The namespace of the follower and the leader, the time `t`, and the constants.
         """
         super()._prepare(context)
         y, z, t = context.target.y, context.target.z, context.t
@@ -337,7 +337,7 @@ class LeadingFollowingCascadeSystem(BaseSystem):
         self.omega = omega
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:

@@ -18,7 +18,7 @@ from skcomplex.systems import System
 
 
 def _system(label, laws, size=None, **settings):
-    """Return one element, or a group of a size, with the value `x` and parameter `D`.
+    """Return one element, or a group of a size, with the value `x` and constant `D`.
 
     The element carries the given laws of its namespace.
     """
@@ -110,7 +110,7 @@ def test_compiler_lowers_a_hurst_index_of_one_half_to_noise():
 
 
 def test_compiler_records_the_hurst_index_of_fractional_rows():
-    """Test that fractional rows of a group record the Hurst index of every row from the parameters."""
+    """Test that fractional rows of a group record the Hurst index of every row from the constants."""
     problem = (
         _system('f', lambda f: [DynamicLaw(target=f.x, noise=(2 * f.D) ** 0.5, noise_params={'hurst': 0.3})], 4)
         .prepare()
@@ -118,4 +118,4 @@ def test_compiler_records_the_hurst_index_of_fractional_rows():
     )
     rows = problem.fractional[0]
     assert rows.positions.tolist() == [0, 1, 2, 3]
-    assert np.allclose(rows.hurst(problem.initial_parameters), 0.3)
+    assert np.allclose(rows.hurst(problem.initial_constants), 0.3)

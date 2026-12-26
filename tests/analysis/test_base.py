@@ -142,7 +142,7 @@ class ReactionSystem(BaseSystem):
         autocatalysis = Interaction(
             'autocatalysis',
             roles={'target': 'cells'},
-            params={'k': 1.0},
+            constants={'k': 1.0},
             laws=_autocatalysis_laws,
         )
         return System(self.label, elements=[cells], interactions=[autocatalysis])
@@ -173,8 +173,8 @@ def _integrate_and_fire(*, n_oscillators: int = 5) -> System:
     return System(
         elements=[Element('oscillators', values={'x': charges}, n_members=n_oscillators)],
         interactions=[
-            Interaction('charging', roles=target, params={'S': 2.0, 'gamma': 1.0}, laws=_charging_laws),
-            Interaction('fire', roles=target, params={'epsilon': 0.1}, laws=_firing_laws),
+            Interaction('charging', roles=target, constants={'S': 2.0, 'gamma': 1.0}, laws=_charging_laws),
+            Interaction('fire', roles=target, constants={'epsilon': 0.1}, laws=_firing_laws),
         ],
     )
 
@@ -223,7 +223,7 @@ def _robots(*, n_robots: int = 6) -> System:
         n_members=n_robots,
         space=ContinuousSpace(n_dim=2),
     )
-    drive = Interaction('drive', roles={'target': 'robots'}, params={'speed': 1.0, 'turn': 0.1}, laws=_drive_laws)
+    drive = Interaction('drive', roles={'target': 'robots'}, constants={'speed': 1.0, 'turn': 0.1}, laws=_drive_laws)
     return System(elements=[robots], interactions=[drive])
 
 
@@ -241,7 +241,7 @@ def _cars(*, n_cars: int = 10, length: float = 50.0) -> System:
         n_members=n_cars,
         space=ContinuousSpace(extent=(length,)),
     )
-    following = Interaction('follow', roles={'target': 'cars'}, params={'a': 1.0, 'v0': 2.0}, laws=_following_laws)
+    following = Interaction('follow', roles={'target': 'cars'}, constants={'a': 1.0, 'v0': 2.0}, laws=_following_laws)
     return System(elements=[cars], interactions=[following])
 
 
@@ -264,7 +264,7 @@ def _ring(*, n_oscillators: int = 20, R: int = 3, random_state: int | None = Non
     coupling = Interaction(
         'coupling',
         roles={'target': 'ring'},
-        params={'omega': 0.0, 'K': 1 / (2 * R)},
+        constants={'omega': 0.0, 'K': 1 / (2 * R)},
         laws=partial(_ring_coupling_laws, Neighborhood('radius', {'radius': R + 0.5})),
     )
     return System(elements=[ring], interactions=[coupling], random_state=random_state)

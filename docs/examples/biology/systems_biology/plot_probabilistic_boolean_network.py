@@ -344,7 +344,7 @@ values = [names.index(f'{gene}.x') for gene in ('x1', 'x2', 'x3')]
 states = np.tile(problem.initial_state, (2000, 1))
 shares, first = [], []
 for step in range(15):
-    states = np.array([problem.update(float(step), state, problem.initial_parameters, rng) for state in states])
+    states = np.array([problem.update(float(step), state, problem.initial_constants, rng) for state in states])
     codes = states[:, values] @ np.array([4, 2, 1])
     shares.append([np.mean(codes == 0), np.mean(codes == 7)])
     first.append(np.mean(states[:, names.index('x1.function')] == 0))

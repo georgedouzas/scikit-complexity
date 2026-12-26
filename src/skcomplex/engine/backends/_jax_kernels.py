@@ -51,7 +51,7 @@ class _JaxKernels:
         draws: DrawKernel | None,
         form: FormKind | str,
     ) -> Callable[[TracedArray, TracedArray], TracedArray] | None:
-        """Return the function that writes the values a key draws after the parameters."""
+        """Return the function that writes the values a key draws after the constants."""
         if draws is None or not draws.size:
             return None
         if draws.sampled or draws.orders or form != FormKind.DISCRETE:
@@ -174,7 +174,7 @@ class _JaxKernels:
 
     @staticmethod
     def _get_reduction_step(reduction: object) -> TracedFunction:
-        """Return the pure function that writes one reduction into the parameters."""
+        """Return the pure function that writes one reduction into the constants."""
         if not isinstance(reduction, ReductionKernel):
             error_msg = (
                 'The laws reduce over neighbourhoods, which the JAX backend does not write. Reduce over groups, or '
@@ -204,14 +204,14 @@ class _JaxKernels:
 
     @staticmethod
     def _get_extending(function: TracedFunction, reductions: _ReductionSchedule | None) -> TracedFunction:
-        """Return a pure function of the parameter vector that evaluates the reductions."""
+        """Return a pure function of the constant vector that evaluates the reductions."""
         if reductions is None or not reductions.steps:
             return function
         steps = [_JaxKernels._get_reduction_step(item) for item in reductions.steps]
-        extent, parameters = reductions.extent, reductions.parameters
+        extent, constants = reductions.extent, reductions.constants
 
         def extended(t: object, x: TracedArray, p: TracedArray) -> TracedArray:
-            given = min(p.shape[0], parameters)
+            given = min(p.shape[0], constants)
             q = jnp.zeros(extent).at[:given].set(p[:given])
             for step in steps:
                 q = step(t, x, q)
@@ -281,7 +281,7 @@ class _JaxKernels:
                 The size of the state vector.
 
             reductions:
-                The reductions over groups that the function writes into the parameters first, or `None`.
+                The reductions over groups that the function writes into the constants first, or `None`.
 
         Returns:
             traced:
@@ -338,7 +338,7 @@ class _JaxKernels:
                 The state.
 
             p:
-                The parameter vector.
+                The constant vector.
 
             form:
                 The form of the function, a discrete map or ordinary differential equations.
@@ -379,7 +379,7 @@ class _JaxKernels:
         throw: bool = True,
         draws: DrawKernel | None = None,
     ) -> Callable[..., TracedArray]:
-        """Return the pure function from an initial state and parameters to states.
+        """Return the pure function from an initial state and constants to states.
 
         The states are those at the given times.
 

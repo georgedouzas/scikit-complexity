@@ -44,8 +44,8 @@ class Partition:
             The indices of the state vector of the whole system that hold the state vector of the problem, or `None` for
             a problem with the layout of the whole system.
 
-        parameters:
-            The indices of the parameter vector of the whole system that hold the parameter vector of the problem, or
+        constants:
+            The indices of the constant vector of the whole system that hold the constant vector of the problem, or
             `None` for a problem with the layout of the whole system.
 
     See Also:
@@ -75,4 +75,4 @@ class Partition:
     owners: frozenset[str]
     solver: BaseConfig | None = None
     states: npt.NDArray[np.intp] | None = None
-    parameters: npt.NDArray[np.intp] | None = None
+    constants: npt.NDArray[np.intp] | None = None

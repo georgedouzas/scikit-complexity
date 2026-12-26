@@ -51,9 +51,9 @@ class KernelsPass(BasePass):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
-        >>> growth = Interaction('growth', roles={'target': 'prey'}, params={'r': 1.0}, laws=lambda s: [DynamicLaw(
+        >>> growth = Interaction('growth', roles={'target': 'prey'}, constants={'r': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x, rate=s.r * s.target.x)])
-        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, params={'a': 0.1,
+        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
         ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
         ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
         >>> system = System(elements=[prey, predators], interactions=[growth, predation])
@@ -247,11 +247,11 @@ class KernelsPass(BasePass):
         lowered_outputs: dict[int, list[_Output]],
     ) -> LoweredKernels:
         """Return the kernels of every law kind, with the law of every output."""
-        states, parameters = Layout(tuple(declarations.states)), Layout(tuple(declarations.parameters))
+        states, constants = Layout(tuple(declarations.states)), Layout(tuple(declarations.constants))
         kernels: defaultdict[type, list[LawKernel]] = defaultdict(list)
         jump_changes: dict[int, list[tuple[Reference, object]]] = {}
         stream = RandomStream()
-        names = (*states.names, *parameters.names)
+        names = (*states.names, *constants.names)
         laws_of: dict[int, tuple[KernelScope, BaseTerm]] = {}
         assigned: dict[tuple[type, str | None], defaultdict[tuple[object, ...], list[BaseTerm]]] = defaultdict(
             lambda: defaultdict(list),
@@ -308,7 +308,7 @@ class KernelsPass(BasePass):
                         KernelsPass._get_single_references(scope) if once else scope.references,
                         1 if once else scope.rows,
                         states,
-                        layout_parameters=parameters,
+                        layout_constants=constants,
                         pairs=scope.pairs,
                         outputs=kind_outputs,
                         names=scope._get_relative_names(names),

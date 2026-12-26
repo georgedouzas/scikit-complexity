@@ -23,7 +23,7 @@ per sample. Each run SHALL be unrolled on the union of its times, and missing va
 #### Scenario: Unknown path
 - **WHEN** the data compare a variable that the inner system does not have
 - **THEN** the compiler's report holds an issue with the code `learning-data-path` that names the variable and lists the
-  states, observables, and parameters of the inner system
+  states, observables, and constants of the inner system
 
 ### Requirement: Losses follow from the noise of the data
 The `loss` of `GradientDescentSolver` SHALL be an observable of the inner system or one of the names `'squares'`,
@@ -43,12 +43,12 @@ negative binomial, or binomial, with its `noise_params`, evaluated at the predic
 ### Requirement: Validation runs stop training early
 `GradientDescentSolver` SHALL take `validation`, the share held out, `split`, `'runs'` to hold out whole runs or
 `'time'` to hold out the last times of every run, and `patience`, and SHALL record the loss of the held-out data every
-epoch as `solver/validation_loss`, stop when it has not fallen for `patience` epochs, and keep the parameters of its
+epoch as `solver/validation_loss`, stop when it has not fallen for `patience` epochs, and keep the constants of its
 lowest value.
 
 #### Scenario: Early stop
 - **WHEN** a network that overfits 4 training runs is trained with `validation=0.5` and `patience=10`
-- **THEN** the training stops before the last epoch, and the recorded parameters of the last frame are those of the
+- **THEN** the training stops before the last epoch, and the recorded constants of the last frame are those of the
   epoch of lowest validation loss
 
 #### Scenario: Held-out times of one run
@@ -58,10 +58,10 @@ lowest value.
 
 ### Requirement: One optimizer loop serves every training
 The epochs, batches, optimizer state, validation, and early stopping of `GradientDescentSolver` SHALL be one private loop
-that also runs the training of policies and of learned analyses, given a function from parameters and a batch to a loss
+that also runs the training of policies and of learned analyses, given a function from constants and a batch to a loss
 and its gradient.
 
 #### Scenario: Same optimizer path
 - **WHEN** a quadratic loss is minimised once by `GradientDescentSolver` and once by the loop with the same batches,
   optimizer, and seed
-- **THEN** the parameters of every epoch are equal
+- **THEN** the constants of every epoch are equal

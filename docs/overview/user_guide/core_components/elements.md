@@ -9,7 +9,7 @@ interactions, and a space into one model. [How the components fit](index.md) sho
 
 An `Element` holds values. A class of your own is a plain Python class whose arguments are its values, stored
 unmodified, and `Element('label', values={...})` holds values without a class. The element returns no laws: a value
-that some law changes is a state, and any other value is a parameter. Here a population of rabbits grows through an
+that some law changes is a state, and any other value is a constant. Here a population of rabbits grows through an
 interaction at the rate `r x`.
 
 ```python
@@ -57,14 +57,14 @@ deposit.prepare().simulate(horizon=np.arange(2.0)).get_values('deposit.x').round
 ```
 
 **How the engine runs it.** `prepare` collects the laws of the interactions and reads which values they change. Those
-values are the states, and the others are the parameters. The kind of a value comes from its Python type hint or its
+values are the states, and the others are the constants. The kind of a value comes from its Python type hint or its
 value, so `1.0` is real, `1` an integer, and `'S'` a category.
 
 ```python continuation
-deposit.states_, deposit.parameters_
+deposit.states_, deposit.constants_
 ```
 
-The balance `deposit.x` is the state, and the rate `interest.r` is a parameter.
+The balance `deposit.x` is the state, and the rate `interest.r` is a constant.
 
 **How it combines.** Interactions add laws to its values, and the laws of several interactions on one value add up.
 `n_members=N` makes `N` members of one element, and `space=` puts one member on every site of a space, so one class covers

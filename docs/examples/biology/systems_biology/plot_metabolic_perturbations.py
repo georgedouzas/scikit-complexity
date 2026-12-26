@@ -223,7 +223,7 @@ assert np.allclose(ranges.loc[GROWTH].tolist(), [AEROBIC, AEROBIC], rtol=0, atol
 # COBRApy and the core agree on growth and on the parsimonious total flux.
 system = _core_system(parsimonious=True)
 problem = system.prepare().simulate(horizon=0.0).problem
-solved = problem.programs[0].apply(RunState(0.0, problem.initial_state, problem.initial_parameters)).values_
+solved = problem.programs[0].apply(RunState(0.0, problem.initial_state, problem.initial_constants)).values_
 reconstruction = to_cobra(system.interactions[0], system.elements[0])
 growth = -problem.states.read(solved, 'cell.objective_0')
 assert np.allclose(growth, reconstruction.slim_optimize(), rtol=0, atol=1e-7)

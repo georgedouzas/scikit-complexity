@@ -151,7 +151,7 @@ class GraphletArrivalSystem(BaseSystem):
             'graphlet',
             roles={'created': 'nodes'},
             along='pairs',
-            params={'alpha': self.alpha},
+            constants={'alpha': self.alpha},
             laws=lambda s: [DynamicLaw(jumps={'graphlet': self._get_graphlet(s)})],
         )
         return BarabasiAlbertSystem._get_grown(nodes, growth, [graphlet], label=self.label)

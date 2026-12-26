@@ -163,7 +163,7 @@ class InputCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the units, the time `t`, and the parameters.
+                The namespace of the units, the time `t`, and the constants.
         """
         super()._prepare(context)
         drive = reduction(context.source.x, weights=context.D)
@@ -198,7 +198,7 @@ class RecurrenceCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the units, the time `t`, and the parameters.
+                The namespace of the units, the time `t`, and the constants.
         """
         super()._prepare(context)
         hidden = context.target
@@ -238,7 +238,7 @@ class ReadoutCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the units, the time `t`, and the parameters.
+                The namespace of the units, the time `t`, and the constants.
         """
         super()._prepare(context)
         outputs = context.target

@@ -70,7 +70,7 @@ class PopulationCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the source, the time `t`, and the parameters.
+                The namespace of the target, the source, the time `t`, and the constants.
         """
         super()._prepare(context)
         theta, phases = context.target.theta, context.source.theta

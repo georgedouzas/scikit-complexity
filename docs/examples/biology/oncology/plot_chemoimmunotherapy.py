@@ -48,7 +48,7 @@ class ChemoimmunotherapyTumourElement(Element):
     `u_chemo`. Cells are counted, and time is in days.
 
     The element holds the states and has no laws of its own. The interactions of `ChemoimmunotherapySystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -100,7 +100,7 @@ class ChemoimmunotherapySystem(BaseSystem):
 
     The tumour, implanted in a mouse, grows toward a high equilibrium that the immune cells cannot hold back. The doses
     of chemotherapy shrink it, and the injected tumour-infiltrating lymphocytes clear what the drug leaves. The
-    parameters are the table of the book, except the decay rates of the drugs, which the book's table swaps. The
+    constants are the table of the book, except the decay rates of the drugs, which the book's table swaps. The
     chemotherapeutic drug decays at 0.9 per day and IL-2 at 10 per day, as in de Pillis et al. 2006. The schedule of
     three weekly one-day doses from day 7 is a choice, since the book gives none. Cells are counted, and time is in
     days. The system has the states `tumour.A`, `tumour.N`, `tumour.E`, `tumour.C`, `tumour.I`, and `tumour.M`.
@@ -377,7 +377,7 @@ class ChemoimmunotherapySystem(BaseSystem):
     def _get_effector_kill(kill: SimpleNamespace, tumour: SimpleNamespace) -> Expression:
         """Return the ratio-dependent kill rate of tumour cells by effector cells.
 
-        The rate is `D = a1 (E^l) / (g1 A^l + E^l)`, with the parameters that `kill` holds.
+        The rate is `D = a1 (E^l) / (g1 A^l + E^l)`, with the constants that `kill` holds.
         """
         ratio = abs(tumour.E) ** kill.l
         rate: Expression = kill.a1 * ratio / (kill.g1 * abs(tumour.A) ** kill.l + ratio)
@@ -396,7 +396,7 @@ class ChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'tumour'},
-                params={'r1': self.r1, 'b1': self.b1},
+                constants={'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r1 * s.target.A * (1 - s.b1 * s.target.A))],
             ),
             ReactionInteraction(
@@ -404,27 +404,27 @@ class ChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A': 1},
                 modifiers={'N': 1},
-                params={'c1': self.c1},
+                constants={'c1': self.c1},
                 propensity=lambda s: s.c1 * s.target.N * s.target.A,
             ),
             ReactionInteraction(
                 'effector_kill',
                 target='tumour',
                 reactants={'A': 1},
-                params={'l': self.l, 'a1': self.a1, 'g1': self.g1},
+                constants={'l': self.l, 'a1': self.a1, 'g1': self.g1},
                 propensity=lambda s: self._get_effector_kill(s, s.target) * s.target.A,
             ),
             ReactionInteraction(
                 'chemo_tumour_kill',
                 target='tumour',
                 reactants={'A': 1},
-                params={'a2': self.a2},
+                constants={'a2': self.a2},
                 propensity=lambda s: s.a2 * (1 - exp(-s.target.M)) * s.target.A,
             ),
             Interaction(
                 'nk_production',
                 roles={'target': 'tumour'},
-                params={'m1': self.m1},
+                constants={'m1': self.m1},
                 laws=lambda s: [DynamicLaw(target=s.target.N, rate=s.m1 * s.target.C)],
             ),
             ReactionInteraction(
@@ -436,7 +436,7 @@ class ChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'nk_recruitment',
                 roles={'target': 'tumour'},
-                params={'r2': self.r2, 'g2': self.g2},
+                constants={'r2': self.r2, 'g2': self.g2},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.N, rate=s.r2 * s.target.A**2 / (s.g2 + s.target.A**2) * s.target.N),
                 ],
@@ -446,20 +446,20 @@ class ChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'N': 1},
                 modifiers={'A': 1},
-                params={'psi1': self.psi1},
+                constants={'psi1': self.psi1},
                 propensity=lambda s: s.psi1 * s.target.N * s.target.A,
             ),
             ReactionInteraction(
                 'chemo_nk_kill',
                 target='tumour',
                 reactants={'N': 1},
-                params={'a3': self.a3},
+                constants={'a3': self.a3},
                 propensity=lambda s: s.a3 * (1 - exp(-s.target.M)) * s.target.N,
             ),
             Interaction(
                 'effector_recruitment',
                 roles={'target': 'tumour'},
-                params={'r3': self.r3, 'g3': self.g3},
+                constants={'r3': self.r3, 'g3': self.g3},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.E,
@@ -481,27 +481,27 @@ class ChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'E': 1},
                 modifiers={'A': 1},
-                params={'psi2': self.psi2},
+                constants={'psi2': self.psi2},
                 propensity=lambda s: s.psi2 * s.target.E * s.target.A,
             ),
             ReactionInteraction(
                 'nk_regulation',
                 target='tumour',
                 reactants={'E': 1},
-                params={'psi3': self.psi3},
+                constants={'psi3': self.psi3},
                 propensity=lambda s: s.psi3 * s.target.N * s.target.E**2,
             ),
             ReactionInteraction(
                 'chemo_effector_kill',
                 target='tumour',
                 reactants={'E': 1},
-                params={'a4': self.a4},
+                constants={'a4': self.a4},
                 propensity=lambda s: s.a4 * (1 - exp(-s.target.M)) * s.target.E,
             ),
             Interaction(
                 'effector_activation',
                 roles={'target': 'tumour'},
-                params={'r4': self.r4, 'r5': self.r5},
+                constants={'r4': self.r4, 'r5': self.r5},
                 laws=lambda s: [
                     DynamicLaw(target=s.target.E, rate=(s.r4 * s.target.N + s.r5 * s.target.C) * s.target.A),
                 ],
@@ -528,7 +528,7 @@ class ChemoimmunotherapySystem(BaseSystem):
             Interaction(
                 'lymphocyte_production',
                 roles={'target': 'tumour'},
-                params={'s1': self.s1},
+                constants={'s1': self.s1},
                 laws=lambda s: [DynamicLaw(target=s.target.C, rate=s.s1)],
             ),
             ReactionInteraction(
@@ -541,7 +541,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 'chemo_lymphocyte_kill',
                 target='tumour',
                 reactants={'C': 1},
-                params={'a5': self.a5},
+                constants={'a5': self.a5},
                 propensity=lambda s: s.a5 * (1 - exp(-s.target.M)) * s.target.C,
             ),
             ReactionInteraction(

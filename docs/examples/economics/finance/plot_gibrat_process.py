@@ -144,7 +144,7 @@ class GibratProcessSystem(BaseSystem):
         self.weights = weights
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, n_members=self.n_firms)
         growth = GibratGrowthInteraction(
             'growth',

@@ -67,7 +67,7 @@ class CatalystPelletSystem(BaseSystem):
     It is bistable through Langmuir-Hinshelwood kinetics.
 
     The concentration at the surface, relative to the bulk, follows `dc/dt = h (1 - c) - k c / (1 + K c)^2`, where
-    mass transfer from the bulk balances a reaction that the adsorbed reactant inhibits. For the default parameters a
+    mass transfer from the bulk balances a reaction that the adsorbed reactant inhibits. For the default constants a
     reacting state of low concentration and an inhibited state of high concentration are both stable. The
     concentration is `pellet.c`.
 
@@ -196,14 +196,14 @@ class CatalystPelletSystem(BaseSystem):
                     state='c',
                     goal=1.0,
                     time=self._get_transfer_time,
-                    params={'h': self.h},
+                    constants={'h': self.h},
                 ),
                 ReactionInteraction(
                     'reaction',
                     reactants={('pellet', 'c'): 1},
                     k=self.k,
                     propensity=self._get_surface_reaction,
-                    params={'K': self.K},
+                    constants={'K': self.K},
                 ),
             ],
         )
@@ -248,8 +248,8 @@ plt.show()
 # Checks
 # ------
 # The system works as every system of the library must, the pellet settles on a reacting or an inhibited steady
-# state by its start, its constants are parameters of the transfer and the reaction, and the mass exchange it shares
-# with the other reactors is the general relaxation, following a moving goal and reading its parameters by name.
+# state by its start, its constants are constants of the transfer and the reaction, and the mass exchange it shares
+# with the other reactors is the general relaxation, following a moving goal and reading its constants by name.
 
 
 def _horizon(until, dt=None):
@@ -309,7 +309,13 @@ np.testing.assert_allclose(run.get_values('cell.x'), expected, rtol=1e-7, atol=1
 with expect_error(ValidationError, 'goal'):
     MassExchangeInteraction('relaxation', target='cell', goal='zero').prepare()
 
-relaxation = MassExchangeInteraction('relaxation', target='cell', goal=1.0, time=lambda s: 1 / s.F, params={'F': 2.0})
+relaxation = MassExchangeInteraction(
+    'relaxation',
+    target='cell',
+    goal=1.0,
+    time=lambda s: 1 / s.F,
+    constants={'F': 2.0},
+)
 exchange = System(elements=[Element('cell', values={'x': 0.0})], interactions=[relaxation])
 assert exchange.get_params()['relaxation__F'] == 2.0
 run = exchange.set_params(relaxation__F=4.0).prepare().simulate(horizon=_horizon(0.5, 0.5))

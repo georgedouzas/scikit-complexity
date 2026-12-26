@@ -278,13 +278,13 @@ class BalanceSheetsInteraction(Interaction):
             system:
                 The system view of the plan.
         """
-        leverage, alpha = system.get_parameter('leverage'), system.get_parameter('alpha')
+        leverage, alpha = system.get_constant('leverage'), system.get_constant('alpha')
         for firm in cast(list[FirmView], system.get_agents('firms')):
             firm.demand = leverage * firm.net_worth
             firm.loan = firm.rate = firm.defaulted = firm.injected = 0.0
         for bank in cast(list[LenderView], system.get_agents('banks')):
             bank.ask = alpha * max(bank.equity, 1e-6) ** -alpha
-            bank.supply = max(bank.equity, 0.0) / system.get_parameter('capital_ratio')
+            bank.supply = max(bank.equity, 0.0) / system.get_constant('capital_ratio')
             bank.lent = bank.losses = 0.0
 
     def _settle(self, system: SystemView) -> None:
@@ -295,7 +295,7 @@ class BalanceSheetsInteraction(Interaction):
                 The system view of the settlement.
         """
         firms = cast(list[FirmView], system.get_agents('firms'))
-        mean_return, volatility = system.get_parameter('mean_return'), system.get_parameter('volatility')
+        mean_return, volatility = system.get_constant('mean_return'), system.get_constant('volatility')
         for firm in firms:
             draw = mean_return + volatility * system.random_state.standard_normal()
             firm.gross_return = (firm.net_worth + firm.loan) * max(draw, -1.0)
@@ -310,7 +310,7 @@ class BalanceSheetsInteraction(Interaction):
             bank.equity += sum(firm.loan * firm.rate + min(self._get_worth(firm), 0.0) for firm in owed)
         for bank in banks:
             bank.losses += sum(max(-self._get_worth(firm), 0.0) for firm in borrowers.get(bank.id, []))
-        entry = system.get_parameter('entry')
+        entry = system.get_constant('entry')
         for firm in firms:
             worth = self._get_worth(firm)
             if worth < 0:
@@ -572,7 +572,7 @@ class CreditNetworksSystem(BaseSystem):
         bank.lent += quantity
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         lenders = LenderElement(
             'banks',

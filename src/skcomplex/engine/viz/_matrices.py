@@ -27,7 +27,7 @@ class MatrixVisual(BaseVisual):
 
     Args:
         variable:
-            The name of the matrix-valued state or parameter.
+            The name of the matrix-valued state or constant.
 
         color_range:
             The values of the darkest and the brightest color, or `None` for the range of every frame.
@@ -58,7 +58,7 @@ class MatrixVisual(BaseVisual):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.viz import MatrixVisual
         >>> from skcomplex.systems import System
-        >>> coupling = Interaction('coupling', roles={'target': 'cells'}, params={'A': [[0.0, 1.0], [1.0, 0.0]]},
+        >>> coupling = Interaction('coupling', roles={'target': 'cells'}, constants={'A': [[0.0, 1.0], [1.0, 0.0]]},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.target.x)])
         >>> cells = Element('cells', values={'x': [1.0, 2.0]}, n_members=2)
         >>> problem = System(elements=[cells], interactions=[coupling]).prepare().simulate(horizon=0).problem
@@ -87,7 +87,7 @@ class MatrixVisual(BaseVisual):
         """Find the matrix the visual draws, and the view."""
         self._check_path()
         if not isinstance(self.variable, str):
-            error_msg = f'variable = {self.variable!r} must be the name of a matrix-valued state or parameter.'
+            error_msg = f'variable = {self.variable!r} must be the name of a matrix-valued state or constant.'
             raise ValidationError(error_msg)
         if context is None:
             error_msg = 'A visual prepares on a compiled problem. Pass the problem to `prepare`.'
@@ -100,9 +100,9 @@ class MatrixVisual(BaseVisual):
             self.name_ = f'{self.path}.{self.variable}'
             self.recording_ = self.recording if self.recording is not None else rr.get_data_recording()
             self.views_ = [rrb.Spatial2DView(origin=f'{self.path}/{self.variable}', name=self.name_)]
-        layouts = [layout for layout in (context.states, context.parameters) if layout.has(self.name_)]
+        layouts = [layout for layout in (context.states, context.constants) if layout.has(self.name_)]
         if not layouts or len(layouts[0].get_entry(self.name_).shape) != MATRIX_RANK:
-            error_msg = f'The problem has no matrix named {self.name_!r}. Name a state or parameter of two dimensions.'
+            error_msg = f'The problem has no matrix named {self.name_!r}. Name a state or constant of two dimensions.'
             raise ValidationError(error_msg)
         self.shape_ = layouts[0].get_entry(self.name_).shape
 

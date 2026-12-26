@@ -139,8 +139,8 @@ class TentMapSystem(DynamicalSystem):
             'x': self.x,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the parameters of the equations."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the constants of the equations."""
         return {
             'mu': self.mu,
         }
@@ -192,7 +192,7 @@ sample = np.linspace(1.05, 1.99, 20)
 exponents = [
     lyapunov(
         TentMapSystem(),
-        kind_params={'until': 2000, 'parameters': {'equations.mu': mu}},
+        kind_params={'until': 2000, 'constants': {'equations.mu': mu}},
     ).exponents[0]
     for mu in sample
 ]
@@ -283,7 +283,7 @@ def test_annotated_element_keeps_its_allowed_values_when_cloned() -> None:
     copy = clone(element)
     assert copy.allowed == element.allowed
     system = System(elements=[copy]).prepare()
-    assert 'tank.allowed' not in system.parameters_
+    assert 'tank.allowed' not in system.constants_
 
 
 def test_annotated_element_rejects_a_category_it_does_not_allow() -> None:
@@ -299,7 +299,7 @@ def test_annotated_element_rejects_a_category_it_does_not_allow() -> None:
 
 
 class LorenzSystem(DynamicalSystem):
-    """The Lorenz flow on `DynamicalSystem`, with its parameters under their own names."""
+    """The Lorenz flow on `DynamicalSystem`, with its constants under their own names."""
 
     def __init__(
         self,
@@ -322,7 +322,7 @@ class LorenzSystem(DynamicalSystem):
     def _get_states(self) -> dict[str, object]:
         return {'x': 1.0, 'y': 1.0, 'z': 1.0}
 
-    def _get_parameters(self) -> dict[str, object]:
+    def _get_constants(self) -> dict[str, object]:
         return {'sigma': self.sigma, 'rho': self.rho, 'beta': self.beta}
 
     def _get_equations(self) -> Equations:
@@ -360,7 +360,7 @@ class DynamicalDecaySystem(DynamicalSystem):
     def _get_states(self) -> dict[str, object]:
         return {'x': 1.0}
 
-    def _get_parameters(self) -> dict[str, object]:
+    def _get_constants(self) -> dict[str, object]:
         return {'k': self.k}
 
     def _get_equations(self) -> Equations:
@@ -373,7 +373,7 @@ def henon(order: str) -> DynamicalSystem:
     return DynamicalSystem(
         states=dict.fromkeys(order, 0.1),
         equations={name: equations[name] for name in order},
-        parameters={'a': 1.4, 'b': 0.3},
+        constants={'a': 1.4, 'b': 0.3},
         time='discrete',
         element='map',
     )
@@ -384,7 +384,7 @@ def test_dynamical_system_decays_exponentially() -> None:
     system = DynamicalSystem(
         states={'x': 1.0},
         equations={'x': lambda s: -s.k * s.target.x},
-        parameters={'k': 0.5},
+        constants={'k': 0.5},
         element='tank',
     )
     trajectory = system.prepare().simulate(horizon=_horizon(2, 0.1))
@@ -419,7 +419,7 @@ def test_dynamical_system_iterates_the_logistic_map() -> None:
     system = DynamicalSystem(
         states={'x': 0.2},
         equations={'x': lambda s: s.r * s.target.x * (1 - s.target.x)},
-        parameters={'r': 2.0},
+        constants={'r': 2.0},
         time='discrete',
     )
     trajectory = system.prepare().simulate(horizon=30)
@@ -479,31 +479,31 @@ def test_dynamical_system_gives_the_rate_of_a_derivative() -> None:
     np.testing.assert_allclose(trajectory.get_values('spring.x'), np.cos(trajectory.times), atol=1e-5)
 
 
-def test_dynamical_system_subclass_takes_its_own_parameters() -> None:
-    """Test that a subclass lists its own parameters and settings and passes a changed one to the next `prepare`."""
+def test_dynamical_system_subclass_takes_its_own_constants() -> None:
+    """Test that a subclass lists its own constants and settings and passes a changed one to the next `prepare`."""
     system = LorenzSystem()
     assert sorted(system.get_params(deep=False)) == ['backend', 'beta', 'label', 'rho', 'sigma', 'solver']
     built = system.set_params(rho=10.0).prepare().system_
     assert np.allclose(built.get_params()['equations__rho'], 10.0, rtol=1e-6, atol=1e-12)
 
 
-def test_dynamical_system_holds_every_model_parameter_once() -> None:
-    """Test that the Lorenz flow compiles one parameter per model parameter, which `set_params` moves."""
+def test_dynamical_system_holds_every_model_constant_once() -> None:
+    """Test that the Lorenz flow compiles one constant per model constant, which `set_params` moves."""
     system = LorenzSystem().prepare()
-    assert system.parameters_ == ('equations.sigma', 'equations.rho', 'equations.beta')
+    assert system.constants_ == ('equations.sigma', 'equations.rho', 'equations.beta')
     assert [name for name in system.system_.get_params() if name.endswith('__rho')] == ['equations__rho']
     changed = system.set_params(rho=10.0).prepare()
     assert np.allclose(changed.system_.get_params()['equations__rho'], 10.0, rtol=1e-6, atol=1e-12)
 
 
-def test_dynamical_system_calibrates_its_one_parameter() -> None:
+def test_dynamical_system_calibrates_its_one_constant() -> None:
     """Test that calibration recovers the one rate of a decay from its run."""
     system = DynamicalDecaySystem(k=0.8)
     trajectory = system.prepare().simulate(horizon=_horizon(2, 0.1))
     data = {'tank.x': (trajectory.times, trajectory.get_values('tank.x'))}
     result = calibrate(DynamicalDecaySystem(), data, {'k': (0.1, 2.0)})
     assert np.allclose(result.estimates['k'], 0.8, rtol=1e-3, atol=0)
-    assert result.system.prepare().parameters_ == ('equations.k',)
+    assert result.system.prepare().constants_ == ('equations.k',)
 
 
 def test_dynamical_system_runs_on_the_backend_it_is_given() -> None:
@@ -528,16 +528,16 @@ def test_dynamical_system_equals_the_same_equations_as_an_interaction() -> None:
 # ----------------------------------------------------------------------
 
 
-def test_equations_of_several_states_share_their_parameters() -> None:
-    """Test that two rates that read one parameter compile it once, and `set_params` moves it."""
+def test_equations_of_several_states_share_their_constants() -> None:
+    """Test that two rates that read one constant compile it once, and `set_params` moves it."""
     equations = EquationInteraction(
         'equations',
         target='pair',
         equations={'x': lambda s: -s.k * s.target.x, 'y': lambda s: -s.k * s.target.y},
-        params={'k': 0.5},
+        constants={'k': 0.5},
     )
     system = System(elements=[Element('pair', values={'x': 1.0, 'y': 2.0})], interactions=[equations])
-    assert system.prepare().parameters_ == ('equations.k',)
+    assert system.prepare().constants_ == ('equations.k',)
     trajectory = system.set_params(equations__k=1.0).prepare().simulate(horizon=np.arange(2.0))
     assert np.allclose(trajectory.get_values('pair.y')[-1], 2.0 * np.exp(-1.0), rtol=1e-5, atol=0)
 
@@ -565,10 +565,10 @@ test_dynamical_system_drives_an_acceleration_with_noise()
 test_dynamical_system_rejects_noise_in_discrete_time()
 test_dynamical_system_maps_read_the_start_of_the_step()
 test_dynamical_system_gives_the_rate_of_a_derivative()
-test_dynamical_system_subclass_takes_its_own_parameters()
-test_dynamical_system_holds_every_model_parameter_once()
-test_dynamical_system_calibrates_its_one_parameter()
+test_dynamical_system_subclass_takes_its_own_constants()
+test_dynamical_system_holds_every_model_constant_once()
+test_dynamical_system_calibrates_its_one_constant()
 test_dynamical_system_runs_on_the_backend_it_is_given()
 test_dynamical_system_equals_the_same_equations_as_an_interaction()
-test_equations_of_several_states_share_their_parameters()
+test_equations_of_several_states_share_their_constants()
 test_equations_take_a_noise_and_a_next_value()

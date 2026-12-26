@@ -198,7 +198,7 @@ class DilutedHopfieldSystem(BaseSystem):
         return option * reduction(s.target.spin, weights=couplings)
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         rng = check_random_state(self.random_state)
         n_patterns = max(1, round(self.load * self.connectivity))
         patterns = rng.choice([-1.0, 1.0], size=(n_patterns, self.n_neurons))

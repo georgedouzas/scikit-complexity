@@ -48,7 +48,7 @@ class PersonElement(Element):
 
     A `MovementInteraction` walks a living person to a neighbouring cell with probability `d`, or `lockdown_d` during
     the lockdown, which lasts `lockdown_length` steps from `lockdown_start`. Rules of the person, which
-    `AgentBasedSIRSystem` adds with these parameters, move the health of the person. An infectious person infects,
+    `AgentBasedSIRSystem` adds with these constants, move the health of the person. An infectious person infects,
     with probability `beta`, every susceptible person in its cell, who becomes exposed. An infectious person recovers
     with probability `gamma` or dies with probability `mu`, and a recovered person loses immunity with probability
     `alpha`. Health is 0 susceptible, 1 exposed, 2 infected, 3 recovered, or 4 dead.
@@ -248,8 +248,8 @@ class AgentBasedSIRSystem(BaseSystem):
         """
         if not isinstance(agent, PersonView) or not isinstance(system, SystemView):
             return 0.0
-        start, length = system.get_parameter('lockdown_start'), system.get_parameter('lockdown_length')
-        return system.get_parameter('lockdown_d' if start <= system.time < start + length else 'd')
+        start, length = system.get_constant('lockdown_start'), system.get_constant('lockdown_length')
+        return system.get_constant('lockdown_d' if start <= system.time < start + length else 'd')
 
     @staticmethod
     def _is_spreading(agent: PersonView, system: SystemView) -> bool:
@@ -263,7 +263,7 @@ class AgentBasedSIRSystem(BaseSystem):
         record = system.storage.get(f'spreading.{agent.id}')
         if isinstance(record, tuple) and record[0] == system.time:
             return bool(record[1])
-        spreads = bool(system.random_state.random() < system.get_parameter('beta'))
+        spreads = bool(system.random_state.random() < system.get_constant('beta'))
         system.storage[f'spreading.{agent.id}'] = (system.time, spreads)
         return spreads
 
@@ -282,7 +282,7 @@ class AgentBasedSIRSystem(BaseSystem):
     @staticmethod
     def _get_person_recovery(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the probability `gamma` that an infectious person recovers in a step."""
-        return system.get_parameter('gamma') if isinstance(agent, PersonView) else 0.0
+        return system.get_constant('gamma') if isinstance(agent, PersonView) else 0.0
 
     @staticmethod
     def _get_person_death(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -292,20 +292,20 @@ class AgentBasedSIRSystem(BaseSystem):
 
         The death follows the recovery in the step, so this conditional probability makes the death `mu` of the step.
         """
-        gamma = system.get_parameter('gamma')
+        gamma = system.get_constant('gamma')
         if not isinstance(agent, PersonView) or gamma >= 1:
             return 0.0
-        return system.get_parameter('mu') / (1 - gamma)
+        return system.get_constant('mu') / (1 - gamma)
 
     @staticmethod
     def _get_person_waning(agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
         """Return the probability `alpha` that a recovered person loses immunity in a step."""
-        return system.get_parameter('alpha') if isinstance(agent, PersonView) else 0.0
+        return system.get_constant('alpha') if isinstance(agent, PersonView) else 0.0
 
     def _infect(self, person: HealthView, system: SystemViewProtocol) -> None:
         """Expose a susceptible person whom an infectious cellmate infects, or infect it without incubation."""
         if person.alive and float(person.health) == SUSCEPTIBLE and self._is_person_infected(person, system):
-            person.health = EXPOSED if system.get_parameter('incubation') > 0 else INFECTED
+            person.health = EXPOSED if system.get_constant('incubation') > 0 else INFECTED
 
     def _wane(self, person: HealthView, system: SystemViewProtocol) -> None:
         """Make a recovered person susceptible again with the probability `alpha`."""
@@ -339,7 +339,7 @@ class AgentBasedSIRSystem(BaseSystem):
         if not person.alive:
             return
         held = count_held(person, system, 'incubation')
-        if float(person.health) == EXPOSED and held + 1 >= system.get_parameter('incubation'):
+        if float(person.health) == EXPOSED and held + 1 >= system.get_constant('incubation'):
             person.health = INFECTED
 
     def _get_person_transitions(self) -> list[Interaction]:
@@ -355,7 +355,7 @@ class AgentBasedSIRSystem(BaseSystem):
         ]
         if self.incubation > 0:
             rules.append(('incubation', self._incubate, {'incubation': self.incubation}))
-        return [get_rule(label, 'people', rule, params) for label, rule, params in rules]
+        return [get_rule(label, 'people', rule, constants) for label, rule, constants in rules]
 
     def _build_system(self) -> System:
         """Return the system of people who walk on a grid and infect those in their cell."""
@@ -374,7 +374,7 @@ class AgentBasedSIRSystem(BaseSystem):
             target='people',
             condition=self._is_living_person,
             accept=self._get_person_step,
-            params={
+            constants={
                 'd': self.d,
                 'lockdown_start': self.lockdown_start,
                 'lockdown_length': self.lockdown_length,

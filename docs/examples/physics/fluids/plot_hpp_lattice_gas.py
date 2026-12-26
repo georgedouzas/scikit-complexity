@@ -192,7 +192,7 @@ class HPPLatticeGasSystem(BaseSystem):
         self.full = full
 
     def _build_system(self) -> System:
-        """Return the system of the gas, built from its model parameters."""
+        """Return the system of the gas, built from its model constants."""
         space = LatticeSpace(tuple(self.shape), boundary='periodic').prepare()
         rng = check_random_state(self.random_state)
         if self.full:

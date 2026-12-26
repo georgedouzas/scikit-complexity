@@ -14,10 +14,10 @@
   novelty-without-an-objective scenario in the same test module
 - [ ] 2.4 Add `'goal-exploration'` with nearest neighbours of scikit-learn and the setting `scale`, and verify the
   goals-reached scenario in the same test module
-- [ ] 2.5 Accept shaped parameters by an array of bounds per entry, and verify a search over a two by two matrix
-  parameter in the same test module
+- [ ] 2.5 Accept shaped constants by an array of bounds per entry, and verify a search over a two by two matrix
+  constant in the same test module
 - [ ] 2.6 Once `add-learning-foundation` is applied, accept the weights of a learned function or a policy as a searched
-  parameter, and verify the diverse-cart-pole-policies scenario, marked slow
+  constant, and verify the diverse-cart-pole-policies scenario, marked slow
 - [ ] 2.7 Write the docstring with a runnable example and a section of `docs/overview/user_guide/run_experiments.md`,
   and verify both run
 
@@ -41,7 +41,7 @@
   life by MAP-Elites over its matrix with two descriptors and scores its runs by historical novelty, and verify the
   strict gallery build runs it
 - [ ] 4.3 Add the gallery example `docs/examples/computer_science/automata/plot_lenia_goal_exploration.py`, which
-  explores the growth parameters of `LeniaSystem` by goal exploration over the mass and the speed of the pattern, and
+  explores the growth constants of `LeniaSystem` by goal exploration over the mass and the speed of the pattern, and
   verify it runs
 
 ## 5. Integration

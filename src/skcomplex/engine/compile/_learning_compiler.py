@@ -45,9 +45,9 @@ type PureRead = Callable[..., object]
 
 @dataclass(frozen=True)
 class _Training:
-    """The settings of a solver that trains a nested system, read from its parameters.
+    """The settings of a solver that trains a nested system, read from its params.
 
-    They are the path of the nested system, the trained parameters, the loss and the metrics, and the value and the
+    They are the path of the nested system, the trained constants, the loss and the metrics, and the value and the
     domain of every setting of the optimizer.
     """
 
@@ -61,10 +61,10 @@ class _Training:
 class _LearningCompiler(BaseCompiler):
     """Compiler of a system whose solver trains a nested system.
 
-    It compiles into a `LearningProblem`. It reads the settings of the training from the parameters of the solver,
-    compiles the nested system with the compiler `inner` on the JAX backend, checks the trained parameters, the
+    It compiles into a `LearningProblem`. It reads the settings of the training from the params of the solver,
+    compiles the nested system with the compiler `inner` on the JAX backend, checks the trained constants, the
     loss, and the metrics against the problem of that system, and lowers the loss and the metrics to pure
-    JAX functions of its states and parameters.
+    JAX functions of its states and constants.
 
     Args:
         inner:
@@ -75,7 +75,7 @@ class _LearningCompiler(BaseCompiler):
             on `JaxBackend` to be differentiated.
 
         solver:
-            The solver of the learning form, whose parameters hold the settings of the training.
+            The solver of the learning form, whose params hold the settings of the training.
 
         observables:
             The observables of the run, which a system that trains does not record.
@@ -125,7 +125,7 @@ class _LearningCompiler(BaseCompiler):
 
     @staticmethod
     def _get_training(solver: BaseConfig[LearningProblem, object]) -> _Training:
-        """Return the settings of the training in the parameters of a solver."""
+        """Return the settings of the training in the params of a solver."""
         params = solver.get_params(deep=False)
         optimizer = OptimizerKind(params['optimizer'])
         settings = {**OPTIMIZERS[optimizer], **(params['optimizer_params'] or {})}
@@ -226,31 +226,31 @@ class _LearningCompiler(BaseCompiler):
         return phased
 
     def _get_trained_issues(self, problem: Problem, training: _Training) -> list[Issue]:
-        """Return the trained paths that are not adaptive parameters of the nested system."""
-        adaptive = set(problem.adaptive_parameters) | (set(training.trained) & set(problem.states.names))
-        parameters = sorted(adaptive | set(problem.parameters.names))
+        """Return the trained paths that are not adaptive constants of the nested system."""
+        adaptive = set(problem.adaptive_constants) | (set(training.trained) & set(problem.states.names))
+        constants = sorted(adaptive | set(problem.constants.names))
         issues = []
         for path in training.trained:
             if path in adaptive:
                 continue
             message = (
-                f'The solver trains {path}, which is not a parameter of {training.system}. Its parameters are '
-                f'{", ".join(parameters)}.'
+                f'The solver trains {path}, which is not a constant of {training.system}. Its constants are '
+                f'{", ".join(constants)}.'
             )
-            fix = 'Name a parameter of the nested system by its dotted path.'
+            fix = 'Name a constant of the nested system by its dotted path.'
             issues.append(Issue('learning-trained-path', SOLVER_PATH, message, fix))
         return issues
 
     @staticmethod
     def _get_reader(is_state: bool, indices: int | np.ndarray) -> PureRead:
-        """Return the function that reads entries of the state or the parameter vector."""
+        """Return the function that reads entries of the state or the constant vector."""
         return lambda x, p: (x if is_state else p)[indices]
 
     @staticmethod
     def _get_scalar_reads(problem: Problem) -> dict[Expression, PureRead]:
         """Return the readers of the symbols of the single elements and interactions."""
         reads: dict[Expression, PureRead] = {}
-        for is_state, layout in ((True, problem.states), (False, problem.parameters)):
+        for is_state, layout in ((True, problem.states), (False, problem.constants)):
             for entry in layout.entries:
                 if entry.members is not None or entry.name not in problem.symbols or entry.shape:
                     continue
@@ -317,7 +317,7 @@ class _LearningCompiler(BaseCompiler):
                 f'learning reduces a group of the nested system with one of {", ".join(REDUCTIONS)}.'
             )
             raise ValidationError(error_msg)
-        names = {**element.states, **element.parameters}
+        names = {**element.states, **element.constants}
         reads = {**self._get_scalar_reads(problem), **self._get_member_reads(problem, names)}
         if observable.variable is not None:
             if observable.variable not in names:
@@ -350,7 +350,7 @@ class _LearningCompiler(BaseCompiler):
             try:
                 self.measures_[label] = self._measure_of(problem, observable)
             except ValidationError as error:
-                fix = 'Read states and parameters of the nested system in the loss and the metrics.'
+                fix = 'Read states and constants of the nested system in the loss and the metrics.'
                 issues.append(Issue('learning-unknown-observable', SOLVER_PATH, str(error), fix))
         return issues
 
@@ -384,25 +384,25 @@ class _LearningCompiler(BaseCompiler):
         problem: Problem,
         training: _Training,
     ) -> tuple[Layout, Layout, tuple[str, ...]]:
-        """Return the layouts of the trained parameters and hyperparameters."""
+        """Return the layouts of the trained constants and hyperparameters."""
         trained = tuple(name for name in problem.states.names if name in set(training.trained))
         states, start = [], 0
         for name in trained:
             entry = problem.states.get_entry(name)
             states.append(dataclasses.replace(entry, name=f'{training.system}/{name}', start=start))
             start += entry.size
-        parameters = tuple(
+        constants = tuple(
             Entry(f'{SOLVER_PATH}.{name}', index, (), domain)
             for index, (name, (_, domain)) in enumerate(training.hyperparameters.items())
         )
-        return Layout(tuple(states)), Layout(parameters), trained
+        return Layout(tuple(states)), Layout(constants), trained
 
     def _compile(self, initial_state: Mapping[str, object]) -> BaseProblem:
         """Return the learning problem of the prepared system.
 
         Args:
             initial_state:
-                Initial values of the trained parameters, by their paths from the root.
+                Initial values of the trained constants, by their paths from the root.
 
         Returns:
             problem:
@@ -412,17 +412,17 @@ class _LearningCompiler(BaseCompiler):
         if problem is None or training is None:
             error_msg = 'The nested system did not compile. Prepare the compiler on a valid system.'
             raise ValidationError(error_msg)
-        states, parameters, trained = self._get_layouts(problem, training)
+        states, constants, trained = self._get_layouts(problem, training)
         initial = np.concatenate(
             [np.asarray(problem.states.read(problem.initial_state, name), dtype=float).ravel() for name in trained],
         )
-        hyperparameters = {entry.name.rpartition('.')[2]: entry.name for entry in parameters.entries}
+        hyperparameters = {entry.name.rpartition('.')[2]: entry.name for entry in constants.entries}
         values = np.array([value for value, _ in training.hyperparameters.values()], dtype=float)
         step = self.step_
         learning = LearningProblem(
             FormKind.LEARNING,
             states,
-            parameters,
+            constants,
             initial,
             values,
             symbol('t'),
@@ -440,11 +440,11 @@ class _LearningCompiler(BaseCompiler):
         problem: LearningProblem,
         initial_state: Mapping[str, object],
     ) -> LearningProblem:
-        """Return a learning problem whose trained parameters start from given values."""
+        """Return a learning problem whose trained constants start from given values."""
         state = problem.initial_state.copy()
         for name, value in initial_state.items():
             if not problem.states.has(name):
-                error_msg = f'{name} is not a trained parameter. Use one of {", ".join(problem.states.names)}.'
+                error_msg = f'{name} is not a trained constant. Use one of {", ".join(problem.states.names)}.'
                 raise ValidationError(error_msg)
             entry = problem.states.get_entry(name)
             state[entry.indices] = entry.encode(value)

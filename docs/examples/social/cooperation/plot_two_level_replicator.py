@@ -194,7 +194,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
         NonlinearPairwiseGroupConflictSystem._check_victory(type(self).__name__, self.victory, ADDITIVE_VICTORIES)
 
     def _build_system(self) -> System:
-        """Return the components built from the model parameters."""
+        """Return the components built from the model constants."""
         payoffs = (self.benefit, self.cost, self.punishment, self.interaction_cost, self.fixed_cost)
         z, u = coordinate('z'), integration_variable('z')
         gain = self._get_group_rate(z, payoffs, self.victory) - self._get_group_rate(u, payoffs, self.victory)
@@ -213,7 +213,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
         between = Interaction(
             'between',
             roles={'target': 'groups'},
-            params={'group_strength': self.group_strength},
+            constants={'group_strength': self.group_strength},
             laws=lambda s: [
                 DynamicLaw(
                     target=s.target.x.diff(s.t),
@@ -277,7 +277,7 @@ plt.show()
 # ------
 # The system works as every system of the library must, above the threshold `c + q - p` the mean fraction of punishers
 # tends to `1 - (c + q - p) / lambda`, below it the groups lose the punishers, only additive victory probabilities are
-# taken, and the strength of group selection is a parameter of the conflict between groups.
+# taken, and the strength of group selection is a constant of the conflict between groups.
 
 
 def _final_density(system, until, dt=0.02):

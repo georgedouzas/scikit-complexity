@@ -103,7 +103,7 @@ class PaymentsInteraction(Interaction):
         """Move one unit from the first holder to the second, and create money when the payments create it."""
         first, second = system.get_agents('holders', AgentView)[:2]
         transfer(first, second, 1.0, 'money')
-        first.money += system.get_parameter('creates')
+        first.money += system.get_constant('creates')
 
 
 def test_invariant_of_agents_names_the_observable_and_the_change():

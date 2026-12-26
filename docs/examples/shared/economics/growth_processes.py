@@ -150,7 +150,7 @@ class GibratGrowthInteraction(Interaction):
         """Multiply the size of every firm by a growth factor of the normal or the discrete law."""
         firms = cast(list[GibratFirmView], system.get_agents('target'))
         if self.factors is None:
-            mu, sigma = system.get_parameter('mu'), system.get_parameter('sigma')
+            mu, sigma = system.get_constant('mu'), system.get_constant('sigma')
             factors = [float(system.random_state.normal(mu, sigma)) for _ in firms]
         else:
             factors = system.random_state.choice(self.factors, size=len(firms), p=self.weights).tolist()

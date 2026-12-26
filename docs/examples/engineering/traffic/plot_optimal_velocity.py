@@ -144,7 +144,7 @@ class OptimalVelocitySystem(BaseSystem):
         self.perturbation = perturbation
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         headway = self.length / self.n_cars
         speed = self.V0 * (np.tanh(headway - self.hc) + np.tanh(self.hc))
         cars = CarElement(

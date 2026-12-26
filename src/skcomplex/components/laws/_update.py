@@ -64,7 +64,7 @@ class UpdateTerm(BaseTerm):
             `rule(agent, system)` of the members of a group, the rule of the cells of a local rule, with `arrays`
             a NumPy function `f(values, **kwargs)` of the whole array of the value, or with `request` the chance that
             the request fires at every step for the member or edge the law runs for. The function of a local rule or
-            of a whole array, and its score, receive the same keywords: every parameter of the element by name,
+            of a whole array, and its score, receive the same keywords: every constant of the element by name,
             `time`, the time of the step, `space`, the space of the value, `degree`, the number of neighbours of every
             cell of a local rule and `None` otherwise, and `random`. They take `**kwargs` for the keywords they ignore.
 
@@ -122,7 +122,7 @@ class UpdateTerm(BaseTerm):
 
         schedule_params:
             The settings of the schedule, or `None`. `'sequential'` takes `order`, a symbolic expression of the
-            values, parameters, and draws of a member, such as a random number, whose values order the members.
+            values, constants, and draws of a member, such as a random number, whose values order the members.
 
         score:
             A function `score(values, **kwargs)` of the whole array of a lattice value, which returns one number per

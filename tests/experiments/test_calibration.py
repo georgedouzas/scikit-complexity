@@ -54,8 +54,8 @@ def _meet(system: SystemViewProtocol) -> None:
 def _compromise(first: AgentViewProtocol, second: AgentViewProtocol, system: SystemViewProtocol) -> None:
     """Move two opinions towards each other with the probability of a logistic function of their gap."""
     difference = second.opinion - first.opinion
-    gap = system.get_parameter('confidence') - abs(difference)
-    probability = float(1 / (1 + np.exp(-system.get_parameter('steepness') * gap)))
+    gap = system.get_constant('confidence') - abs(difference)
+    probability = float(1 / (1 + np.exp(-system.get_constant('steepness') * gap)))
     if system.draw('outcome', 'bernoulli', p=probability):
         first.set_value('opinion', first.opinion + 0.5 * difference)
         second.set_value('opinion', second.opinion - 0.5 * difference)
@@ -72,7 +72,7 @@ def _deffuant(*, confidence: float = 0.2, random_state: int | None = None) -> Sy
     meetings = DrawingInteraction(
         'meetings',
         roles={'target': 'people'},
-        params={'confidence': confidence, 'steepness': 50.0},
+        constants={'confidence': confidence, 'steepness': 50.0},
         laws=_meetings_laws,
     )
     people = Element('people', values={'opinion': opinions}, n_members=100)
@@ -88,7 +88,7 @@ def _logistic_data(noise: float = 0.01, seed: int = 0):
 
 
 @pytest.mark.slow
-def test_calibration_recovers_logistic_parameters():
+def test_calibration_recovers_logistic_constants():
     """Test that calibration recovers r = 0.8 and K = 500 from data with 1% noise and fits with R² above 0.99."""
     rng = np.random.default_rng(0)
     times = np.arange(0.0, 21.0)
@@ -101,7 +101,7 @@ def test_calibration_recovers_logistic_parameters():
     assert result.estimates['growth__K'] == pytest.approx(500, rel=0.05)
     assert isinstance(result.system, System)
     fitted = result.system.get_params()
-    kept = {name: value for name, value in system.get_params().items() if '__' in name and name != 'growth__params'}
+    kept = {name: value for name, value in system.get_params().items() if '__' in name and name != 'growth__constants'}
     assert {name: fitted[name] for name in kept} == {**kept, **result.estimates}
     assert system.get_params()['growth__r'] == 1.0
     assert result.scores['r2'] > 0.99
@@ -192,7 +192,7 @@ def test_point_fit_searches_the_central_part_of_a_scipy_prior():
 
 
 def test_objective_reuses_a_run_asked_for_again(monkeypatch):
-    """Test that a candidate run again at the same parameters and seed is not built again, and a copy keeps no runs."""
+    """Test that a candidate run again at the same constants and seed is not built again, and a copy keeps no runs."""
     series, dataset = _get_observations(_logistic_growth(n=10.0), _logistic_data(), 'squares')
     objective = _CalibrationObjective(
         _logistic_growth(n=10.0),
@@ -441,7 +441,7 @@ def test_variational_calibration_needs_a_differentiable_system():
 @pytest.mark.extra('inference')
 @pytest.mark.slow
 @pytest.mark.parametrize('loss', ['likelihood', 'squares'])
-def test_variational_calibration_recovers_the_logistic_parameters(loss):
+def test_variational_calibration_recovers_the_logistic_constants(loss):
     """Test that variational calibration through the JAX run recovers r and K."""
     result = calibrate(
         _logistic_growth(n=10.0),
@@ -517,7 +517,7 @@ def test_calibration_without_inference_names_the_extra():
         'from skcomplex.systems import System\n'
         'def laws(s):\n'
         '    return [RateTerm(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]\n'
-        "growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0}, laws=laws)\n"
+        "growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0}, laws=laws)\n"
         "system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])\n"
         "data = {'population.x': ([0.0, 1.0, 2.0], [10.0, 15.0, 22.0])}\n"
         "local = calibrate(system, data, {'growth__r': (0.1, 2.0)})\n"

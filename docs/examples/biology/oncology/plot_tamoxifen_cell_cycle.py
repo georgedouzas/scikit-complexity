@@ -48,7 +48,7 @@ class TamoxifenTumourElement(Element):
     `dE/dt = s - d1 E - a2 E (UX + delta2 UH)`, and tamoxifen enters the gut at the constant rate `u`.
 
     The element holds the states and has no laws of its own. The interactions of `TamoxifenCellCycleSystem` hold the
-    parameters.
+    constants.
 
     Args:
         label:
@@ -311,7 +311,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 target='tumour',
                 reactants={'Ag': 1},
                 products={'As': 1},
-                params={'Asat': self.Asat, 'mg': self.mg},
+                constants={'Asat': self.Asat, 'mg': self.mg},
                 propensity=lambda s: s.mg * s.target.Ag * self._get_room(s, s.target),
             ),
             ReactionInteraction(
@@ -326,14 +326,14 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 target='tumour',
                 reactants={'Am': 1},
                 products={'Ag': 2},
-                params={'mm': self.mm},
+                constants={'mm': self.mm},
                 propensity=lambda s: s.mm * s.target.Am * self._get_room(s.g1_exit, s.target),
             ),
             ReactionInteraction(
                 'drug_kill',
                 target='tumour',
                 reactants={'Ag': 1},
-                params={'a1': self.a1, 'V': self.V, 'delta1': self.delta1},
+                constants={'a1': self.a1, 'V': self.V, 'delta1': self.delta1},
                 propensity=lambda s: s.a1 * s.target.Ag * (s.target.X2 / s.V + s.delta1 * s.target.X3 / s.V),
             ),
             DosingInteraction('dosing', target='tumour', state='X0', dose=self.u),
@@ -373,7 +373,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
             Interaction(
                 'effector_source',
                 roles={'target': 'tumour'},
-                params={'s': self.s},
+                constants={'s': self.s},
                 laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.s)],
             ),
             ReactionInteraction(
@@ -386,7 +386,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 'effector_drug_kill',
                 target='tumour',
                 reactants={'E': 1},
-                params={'a2': self.a2, 'delta2': self.delta2},
+                constants={'a2': self.a2, 'delta2': self.delta2},
                 propensity=lambda s: s.a2
                 * s.target.E
                 * (s.target.X2 / s.drug_kill.V + s.delta2 * s.target.X3 / s.drug_kill.V),

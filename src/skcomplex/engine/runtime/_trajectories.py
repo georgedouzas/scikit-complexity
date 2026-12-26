@@ -35,7 +35,7 @@ SPACE_AXES = ('x', 'y', 'z')
 class TrajectoryResult:
     """A result of a run, the values over time, which `simulate` returns.
 
-    It holds the time of every frame and the values of the states and parameters at each, read by name with
+    It holds the time of every frame and the values of the states and constants at each, read by name with
     `get_values`, such as `trajectory.get_values('population.x')` for the size of a population at every frame. It also
     holds the agents, observables, and events of a run that has them. It records the spread of an epidemic, the path of
     a planet, and the prices of a market.
@@ -52,8 +52,8 @@ class TrajectoryResult:
         states:
             One row of state values per frame.
 
-        parameters:
-            One row of parameter values per frame.
+        constants:
+            One row of constant values per frame.
 
         agents:
             One mapping from the path of a group of agents to its agents per frame, empty for problems without agents.
@@ -87,7 +87,7 @@ class TrajectoryResult:
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> trajectory = system.prepare().simulate([1.0, 2.0])
@@ -98,7 +98,7 @@ class TrajectoryResult:
     problem: BaseProblem
     times: npt.NDArray[np.float64]
     states: npt.NDArray[np.float64]
-    parameters: npt.NDArray[np.float64]
+    constants: npt.NDArray[np.float64]
     _: KW_ONLY
     agents: Sequence[Mapping[str, AgentSnapshotResult]] = ()
     reporters: Sequence[Mapping[str, float]] = ()
@@ -111,9 +111,9 @@ class TrajectoryResult:
     def _get_present(self, name: str, values: AnyArray) -> AnyArray:
         """Return the values of a variable with NaN where a group holds no member."""
         topology = self.problem.topology
-        if topology is None or topology.get_presence(name, self.parameters[0]) is None:
+        if topology is None or topology.get_presence(name, self.constants[0]) is None:
             return values
-        present = np.array([topology.get_presence(name, row) for row in self.parameters])
+        present = np.array([topology.get_presence(name, row) for row in self.constants])
         shaped = present.reshape(present.shape + (1,) * (np.ndim(values) - present.ndim))
         return np.where(shaped, np.asarray(values, dtype=float), np.nan)
 
@@ -132,7 +132,7 @@ class TrajectoryResult:
         return values
 
     def get_values(self, name: str) -> AnyArray | list[AnyArray]:
-        """Return the values of a state or a parameter over time by dotted name.
+        """Return the values of a state or a constant over time by dotted name.
 
         Args:
             name:
@@ -147,7 +147,7 @@ class TrajectoryResult:
 
         Raises:
             KeyError:
-                The name is neither a state nor a parameter.
+                The name is neither a state nor a constant.
 
         Examples:
             A text of words grows its vocabulary, so the counts of the words are one array per frame.
@@ -173,9 +173,9 @@ class TrajectoryResult:
         if self.problem.states.has(name):
             entry = self.problem.states.get_entry(name)
             return self._get_present(name, entry.read(np.asarray(self.problem.states.read(self.states, name))))
-        if self.problem.parameters.has(name):
-            entry = self.problem.parameters.get_entry(name)
-            values = entry.read(np.asarray(self.problem.parameters.read(self.parameters, name)))
+        if self.problem.constants.has(name):
+            entry = self.problem.constants.get_entry(name)
+            values = entry.read(np.asarray(self.problem.constants.read(self.constants, name)))
             return self._get_present(name, values)
         if self.reporters and name in self.reporters[0]:
             found = [frame[name] for frame in self.reporters]
@@ -188,10 +188,10 @@ class TrajectoryResult:
         observable_names = list(self.observables[0]) if self.observables else []
         names = [
             Layout.get_display_name(item)
-            for item in [*self.problem.states.names, *self.problem.parameters.names, *reporter_names, *observable_names]
+            for item in [*self.problem.states.names, *self.problem.constants.names, *reporter_names, *observable_names]
         ]
         names = list(dict.fromkeys([*names, *self._get_agent_names()]))
-        error_msg = f'No state or parameter named {name!r}. Available names are: {", ".join(names)}.'
+        error_msg = f'No state or constant named {name!r}. Available names are: {", ".join(names)}.'
         raise KeyError(error_msg)
 
     def get_member(self, index: int, system: SimulatorProtocol) -> 'TrajectoryResult':
@@ -208,7 +208,7 @@ class TrajectoryResult:
 
         Returns:
             trajectory:
-                The times, states, and parameters of the member, laid out as the original problem lays them out.
+                The times, states, and constants of the member, laid out as the original problem lays them out.
 
         Examples:
             Three logistic maps run as one group, and the second member is the map that starts at 0.2.
@@ -228,10 +228,10 @@ class TrajectoryResult:
         problem = system.simulate(horizon=0.0).problem
         frames = len(self.times)
         states = np.zeros((frames, problem.states.size))
-        parameters = np.zeros((frames, problem.parameters.size))
+        constants = np.zeros((frames, problem.constants.size))
         for layout, source, target, values in (
             (problem.states, self.problem.states, states, self.states),
-            (problem.parameters, self.problem.parameters, parameters, self.parameters),
+            (problem.constants, self.problem.constants, constants, self.constants),
         ):
             for entry in layout.entries:
                 origin = source.get_entry(entry.name)
@@ -247,17 +247,17 @@ class TrajectoryResult:
                     entry.size,
                 )
                 target[:, entry.start : entry.start + entry.size] = columns[:, index]
-        return TrajectoryResult(problem, self.times, states, parameters)
+        return TrajectoryResult(problem, self.times, states, constants)
 
     @property
     def names(self) -> list[str]:
         """Names that `get_values` reads.
 
-        They are the names of the states, parameters, reporters, observables, and states of agents.
+        They are the names of the states, constants, reporters, observables, and states of agents.
         """
         reporters = list(self.reporters[0]) if self.reporters else []
         observables = list(self.observables[0]) if self.observables else []
-        names = [*self.problem.states.names, *self.problem.parameters.names, *reporters, *observables]
+        names = [*self.problem.states.names, *self.problem.constants.names, *reporters, *observables]
         return list(dict.fromkeys([*(Layout.get_display_name(name) for name in names), *self._get_agent_names()]))
 
     def _get_dataset_dimensions(self, name: str, values: AnyArray) -> tuple[tuple[str, ...], AnyArray]:
@@ -273,7 +273,7 @@ class TrajectoryResult:
     def to_dataset(self) -> xr.Dataset:
         """Return the recorded values as named variables over `time`.
 
-        Every state, parameter, observable, and reporter is a variable by its dotted name, with the dimension `member`
+        Every state, constant, observable, and reporter is a variable by its dotted name, with the dimension `member`
         for the values of a group and the space axes for a lattice. A state of agents whose members change over the
         run, and a value that is no number, are left out.
 
@@ -286,7 +286,7 @@ class TrajectoryResult:
             >>> from skcomplex.components.interactions import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> dataset = system.prepare().simulate(horizon=[1.0, 2.0]).to_dataset()
@@ -485,7 +485,7 @@ class TrajectoryResult:
         """
         topology = self.problem.topology
         if topology is not None:
-            return topology.read_network(self.parameters[frame], nodes, layer)
+            return topology.read_network(self.constants[frame], nodes, layer)
         found = self._get_lattice_pairs(nodes) or self._get_radius_pairs(frame, nodes)
         if found is None:
             error_msg = (
@@ -528,7 +528,7 @@ class TrajectoryResult:
             >>> from skcomplex.components.interactions import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
             >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
             >>> trajectory = system.prepare().simulate([1.0, 2.0])

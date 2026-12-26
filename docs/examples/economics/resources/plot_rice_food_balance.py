@@ -270,12 +270,12 @@ class RiceFoodBalanceSystem(BaseSystem):
         ]
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         region = RiceBalanceElement('region', area_cultivated=self.area_cultivated, population=self.population)
         land = Interaction(
             'land',
             roles={'target': 'region'},
-            params={
+            constants={
                 'total_land_available': self.total_land_available,
                 'planning_time': self.planning_time,
                 'land_fraction_lost': self.land_fraction_lost,
@@ -286,7 +286,7 @@ class RiceFoodBalanceSystem(BaseSystem):
         people = Interaction(
             'people',
             roles={'target': 'region'},
-            params={
+            constants={
                 'birth_fraction': self.birth_fraction,
                 'life_expectancy': self.life_expectancy,
                 'food_per_capita': self.food_per_capita,
@@ -340,7 +340,7 @@ plt.show()
 # Checks
 # ------
 # The system runs as every system must, the area approaches its balance as food security peaks and falls, and the
-# land and population rates are parameters of the flows that the observables read.
+# land and population rates are constants of the flows that the observables read.
 
 check_system(RiceFoodBalanceSystem())
 

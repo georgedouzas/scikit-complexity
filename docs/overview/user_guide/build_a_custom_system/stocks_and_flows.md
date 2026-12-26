@@ -52,7 +52,7 @@ def turnover(s):
     ]
 
 
-flows = Interaction('flows', roles={'target': 'crowd'}, params={'b': 0.03, 'd': 0.01}, laws=turnover)
+flows = Interaction('flows', roles={'target': 'crowd'}, constants={'b': 0.03, 'd': 0.01}, laws=turnover)
 crowd = System(elements=[Population('crowd', n=10.0)], interactions=[flows]).prepare()
 observed = [Observable('birth_rate', observed_birth_rate)]
 trajectory = crowd.set_params(observables=observed).prepare().simulate(horizon=np.arange(11.0))
@@ -67,7 +67,7 @@ interaction][flowinteraction] of its general realizations.
 
 An intermediate expression, such as the birth rate, is a function that the laws call. `Observable(label, function)`
 records it from the namespace of the system, which holds the values of every element under its label, such as
-`s.crowd.n`, and the parameters of every interaction under its label, such as `s.flows.b`.
+`s.crowd.n`, and the constants of every interaction under its label, such as `s.flows.b`.
 
 ```python continuation
 round(float(trajectory.get_values('birth_rate')[-1]), 3)
@@ -149,7 +149,7 @@ def hunt(s):
 
 
 rates = {'r': 1.1, 'a': 0.4, 'b': 0.1, 'd': 0.4}
-hunting = Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, params=rates, laws=hunt)
+hunting = Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, constants=rates, laws=hunt)
 animals = [Element('prey', values={'x': 10.0}), Element('predators', values={'x': 5.0})]
 predation = loops(System(elements=animals, interactions=[hunting]), kind_params={'state': [1.0, 1.0]})
 dict(zip(predation.loops, predation.polarities, strict=True))
@@ -165,7 +165,7 @@ between two agents at once. A negative holding is an amount owed, and the total 
 traders, an [`Element`](../core_components/elements.md#element) with `n_members=3`, each hold 10 units of cash, and at
 every step each one lends a unit to the first trader in exchange for a claim, through a rule, the `update` of a
 [`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose value is a function. A run checks that an expression keeps
-its first value with the parameter `invariants={name: tolerance}` of the system, where the name is an observable of the
+its first value with the param `invariants={name: tolerance}` of the system, where the name is an observable of the
 run, here the total net worth.
 
 ```python
@@ -269,7 +269,7 @@ the population are its only flows, so the module defines two things.
 - The constants `START`, `UNTIL`, `DT`, `SAVE_EVERY`, and `HORIZON`, the frame times of the run of the file, which
   span its length in frames of the saving interval.
 
-The class runs like any system, with its constants as model parameters, to the horizon of the file.
+The class runs like any system, with its arguments as model constants, to the horizon of the file.
 
 ```python continuation fixture:extra_exchange
 system = module.PeopleSystem(birth_fraction=0.04)
@@ -284,7 +284,7 @@ With a birth fraction of 0.04, the births start at 4.0 people a year and the dou
 loops(system).polarities
 ```
 
-The block returns `['reinforcing', 'balancing']`, the births and the deaths. The model parameters of the class are the
+The block returns `['reinforcing', 'balancing']`, the births and the deaths. The model constants of the class are the
 constants of the file.
 
 ```python continuation fixture:extra_exchange
@@ -293,7 +293,7 @@ from skcomplex.systems import BaseSystem
 issubclass(module.PeopleSystem, BaseSystem), list(system.get_params())
 ```
 
-The block returns `True` and the parameters `birth_fraction`, `label`, and `lifetime`, with settings such as `backend`
+The block returns `True` and the constants `birth_fraction`, `label`, and `lifetime`, with settings such as `backend`
 and `solver`. A file whose stocks also change outside flow variables gets one more interaction per remaining rate.
 
 Time in the module runs from zero, and `Time` in the file becomes `t + START`. The variables of the file become these.

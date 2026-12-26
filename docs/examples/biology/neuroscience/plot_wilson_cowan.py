@@ -43,7 +43,7 @@ class WilsonCowanElement(Element):
     The excitatory activity follows `tau_e E' = -E + (k_e - r_e E) S_e(c1 E - c2 I + P)` and the inhibitory activity
     `tau_i I' = -I + (k_i - r_i I) S_i(c3 E - c4 I + Q)`, where `S(x) = 1 / (1 + exp(-a (x - theta))) - 1 / (1 +
     exp(a theta))` is a sigmoid shifted to vanish at zero input and `k` is its largest value. The element holds the
-    states and parameters and has no laws of its own: the relaxations of `WilsonCowanSystem` read its parameters.
+    states and constants and has no laws of its own: the relaxations of `WilsonCowanSystem` read its constants.
 
     Args:
         label:
@@ -278,7 +278,7 @@ class WilsonCowanSystem(BaseSystem):
                 state='E',
                 goal=self._get_excitation,
                 time=self.tau_e,
-                params={
+                constants={
                     'c1': self.c1,
                     'c2': self.c2,
                     'P': self.P,
@@ -293,7 +293,7 @@ class WilsonCowanSystem(BaseSystem):
                 state='I',
                 goal=self._get_inhibition,
                 time=self.tau_i,
-                params={
+                constants={
                     'c3': self.c3,
                     'c4': self.c4,
                     'Q': self.Q,

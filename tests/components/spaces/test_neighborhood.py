@@ -179,7 +179,7 @@ def _problem(positions, side, boundary, backend=None, tags=None):
 def _counts(problem, state=None):
     """Return the neighbour counts of every member after one update."""
     state = problem.initial_state if state is None else state
-    return problem.states.read(problem.update(0.0, state, problem.initial_parameters), 'cells.out')
+    return problem.states.read(problem.update(0.0, state, problem.initial_constants), 'cells.out')
 
 
 def test_delaunay_neighbours_of_a_square_and_its_centre():

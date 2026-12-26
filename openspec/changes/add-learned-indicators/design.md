@@ -34,7 +34,7 @@ trajectories of prepared clones.
 - The trained ewstools models, which need TensorFlow.
 - Estimator classes with `fit` and `predict`. Reuse goes through the `classifier` setting. The library adds no
   scikit-learn adapter classes, as `add-learning-foundation` records.
-- The quantum Fisher information and transitions in more than one parameter.
+- The quantum Fisher information and transitions in more than one constant.
 - Moving `early_warning` into the core.
 
 ## Decisions
@@ -69,21 +69,21 @@ trajectories of prepared clones.
   bifurcation types by `kind`: the library is the list of trajectories of clones of `DiscreteNormalFormSystem`, one per
   kind and seed, read by `observe`, with `kind` added as a variable without `time` of every sample. A reader of the
   results of `sweep` was rejected, since `sweep` returns scores and `skcomplex.data` reads no experiment result.
-- **Signature of the indicator.** `phase_indicator(source, *, parameter=None, output=None, parameters=None,
+- **Signature of the indicator.** `phase_indicator(source, *, constant=None, output=None, constants=None,
   kind='confusion', model=None, width=1, warmup=0, random_state=None)`. With observed runs, the samples at a
-  parameter value are the frames after `warmup` of the `output` variable of all runs whose variable without `time`
-  named by `parameter` holds that value, such as the runs of an `IsingSystem` at every temperature observed into one
-  dataset. With an array of shape (values, samples, ...) the values come from `parameters`. The default model is a
+  constant value are the frames after `warmup` of the `output` variable of all runs whose variable without `time`
+  named by `constant` holds that value, such as the runs of an `IsingSystem` at every temperature observed into one
+  dataset. With an array of shape (values, samples, ...) the values come from `constants`. The default model is a
   scikit-learn `LogisticRegression` for the classifying kinds and `Ridge` for the prediction kind, on flattened samples.
   `width` is the number `l` of neighbouring values on each side of the confusion bipartition. The result holds
-  `parameters`, `indicator`, `critical`, `fisher_bound`, and `model`. Derivatives along the parameter are central
+  `constants`, `indicator`, `critical`, `fisher_bound`, and `model`. Derivatives along the constant are central
   differences with `numpy.gradient`.
 - **Fisher bound.** `fisher_bound` is the square of the bound on the square root of the Fisher information: `I1 / σ`
   for the supervised kind, `2 I2 / Δγ` for the confusion kind with `width=1`, and `I3` for the prediction kind. For a
   wider bipartition the confusion bound uses the distance between the means of the two sets.
 - **Systems.** `DiscreteNormalFormSystem` goes in its own module `_discrete_normal_forms.py` of
-  `mathematics/dynamical_systems`, with `kind`, `mu`, `ramp` (start and end, or `None` for a fixed parameter), `sigma`,
-  `degree` of the random higher-order terms, and `random_state`, the seed of those terms, which is a model parameter
+  `mathematics/dynamical_systems`, with `kind`, `mu`, `ramp` (start and end, or `None` for a fixed constant), `sigma`,
+  `degree` of the random higher-order terms, and `random_state`, the seed of those terms, which is a param
   and not the seed of a run. `FoxCardiacAlternansSystem` goes in
   `biology/physiology/_fox_alternans.py` and `WesterhoffBusinessCycleSystem` in
   `economics/macroeconomics/_westerhoff_cycle.py`. Each is a system whose `_prepare` sets `system_`, a
@@ -115,5 +115,5 @@ trajectories of prepared clones.
   the accuracies of the papers, and the user guide states the library sizes of the papers.
 - [Nondeterminism of JAX on some platforms] → Training runs on the CPU in double precision with fixed keys, and the
   reproducibility test compares within a tolerance of 1e-10.
-- [Confusion indicator cost] → It trains one classifier per parameter value. The default model is a linear one, and
+- [Confusion indicator cost] → It trains one classifier per constant value. The default model is a linear one, and
   `width` keeps each task small.

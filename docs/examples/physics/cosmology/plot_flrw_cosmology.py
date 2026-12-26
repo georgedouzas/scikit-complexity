@@ -111,7 +111,7 @@ class FLRWCosmologySystem(BaseSystem):
     law of the scale factor, and the time-time component `G^t_t = -3 (a'² + k) / a² = -κ rho` is the constraint `(a'/a)²
     = κ rho / 3 - k / a²`, which sets the initial rate and which the evolution keeps. The fluid holds matter of pressure
     0, radiation of pressure `rho / 3`, and the vacuum energy of a cosmological constant of pressure `-rho`, with the
-    density parameters today, at `a = 1`, and the curvature `k = -Ω_k H0²` of the remainder `Ω_k = 1 - Ω_m - Ω_r - Ω_Λ`.
+    density constants today, at `a = 1`, and the curvature `k = -Ω_k H0²` of the remainder `Ω_k = 1 - Ω_m - Ω_r - Ω_Λ`.
     Units have `G = c = 1`. The system has the scale factor `universe.a` and its rate `universe.a'`.
 
     Args:
@@ -122,13 +122,13 @@ class FLRWCosmologySystem(BaseSystem):
             The Hubble constant, the expansion rate at `a = 1`.
 
         omega_matter:
-            The density parameter of matter.
+            The density constant of matter.
 
         omega_radiation:
-            The density parameter of radiation.
+            The density constant of radiation.
 
         omega_lambda:
-            The density parameter of the cosmological constant.
+            The density constant of the cosmological constant.
 
         label:
             The label of the system, which names it when it is nested in another one.
@@ -223,7 +223,7 @@ class FLRWCosmologySystem(BaseSystem):
     def _get_perfect_fluid(s: SimpleNamespace) -> Matrix:
         """Return the mixed energy-momentum tensor `diag(-rho, p, p, p)`.
 
-        The tensor is that of matter, radiation, and vacuum at rest, with the densities measured by the parameters of
+        The tensor is that of matter, radiation, and vacuum at rest, with the densities measured by the constants of
         the interaction today relative to the critical density `3 H0² / κ`.
         """
         a = s.target.a
@@ -235,7 +235,7 @@ class FLRWCosmologySystem(BaseSystem):
         return diagonal_matrix(SR, [-density, pressure, pressure, pressure])
 
     def _get_curvature(self) -> float:
-        """Return the curvature density parameter, what the density parameters leave of 1."""
+        """Return the curvature density constant, what the density constants leave of 1."""
         return 1 - self.omega_matter - self.omega_radiation - self.omega_lambda
 
     def _get_square(self) -> float:
@@ -248,19 +248,19 @@ class FLRWCosmologySystem(BaseSystem):
         )
 
     def _check(self) -> None:
-        """Raise an error for a model parameter the system cannot take.
+        """Raise an error for a model constant the system cannot take.
 
         Raises:
             ValidationError:
-                The scale factor and the density parameters give a negative squared expansion rate, named in the
+                The scale factor and the density constants give a negative squared expansion rate, named in the
                 message.
         """
         super()._check()
         square = self._get_square()
         if square < 0:
             error_msg = (
-                f'The a and the density parameters of {self._get_owner()} give a negative squared expansion rate '
-                f'{square} at a = {self.a}. Choose a and the density parameters for which it is positive.'
+                f'The a and the density constants of {self._get_owner()} give a negative squared expansion rate '
+                f'{square} at a = {self.a}. Choose a and the density constants for which it is positive.'
             )
             raise ValidationError(error_msg)
 
@@ -280,7 +280,7 @@ class FLRWCosmologySystem(BaseSystem):
             components=[(1, 1)],
             source=self._get_perfect_fluid,
             coupling=COUPLING,
-            params={
+            constants={
                 'H0': self.H0,
                 'omega_matter': self.omega_matter,
                 'omega_radiation': self.omega_radiation,

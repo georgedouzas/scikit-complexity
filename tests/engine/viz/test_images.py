@@ -241,7 +241,12 @@ def test_image_visual_logs_one_row_as_rgb_image():
 def test_image_visual_colors_angles_cyclically():
     """Test that angles just either side of ±π get nearly the same color, as on a cyclic palette."""
     spins = XYSpinElement('spins', theta=np.array([-3.1, 3.1, 0.0, 1.5]), space=LatticeSpace((2, 2)))
-    sampling = Interaction('sampling', roles={'target': 'spins'}, params={'J': 1.0, 'temperature': 0.5}, laws=_xy_laws)
+    sampling = Interaction(
+        'sampling',
+        roles={'target': 'spins'},
+        constants={'J': 1.0, 'temperature': 0.5},
+        laws=_xy_laws,
+    )
     solver = MetropolisSolver(moves={'spins.theta': 'rotate'})
     problem, frame = _first_frame(System(elements=[spins], interactions=[sampling], solver=solver))
     logs = Logs()

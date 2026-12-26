@@ -8,7 +8,7 @@ theta_A)^n, 0, 1)` and Sobel gradients, and the update of every channel by `rein
 
 #### Scenario: Mass conserved
 - **WHEN** the system is prepared and simulated for 500 steps from a 40 by 40 patch of uniform random mass with
-  parameters drawn from Table 1 of the paper
+  constants drawn from Table 1 of the paper
 - **THEN** the mass of every channel equals its initial mass within a relative error of 1e-10
 
 #### Scenario: Patterns stay localised

@@ -18,7 +18,7 @@ from shared.general.rewriting._production import Production
 from shared.general.rewriting._rewriting_problem import RewritingProblem
 from shared.general.rewriting._rewriting_solver import RewritingSolver
 from shared.general.rewriting._substitution import Substitution
-from shared.general.rewriting._word_kernel import WordKernel, _Parameters
+from shared.general.rewriting._word_kernel import WordKernel, _Constants
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.spaces import BaseSpace
@@ -182,7 +182,7 @@ class RewritingCompiler(BaseCompiler):
         return checked
 
     @staticmethod
-    def _get_parameters(
+    def _get_constants(
         interactions: Mapping[str, BaseInteraction],
     ) -> tuple[list[Entry], list[float], dict[str, SimpleNamespace], dict[str, Expression]]:
         """Return the parameter entries and values of the interactions.
@@ -238,7 +238,7 @@ class RewritingCompiler(BaseCompiler):
         path: str,
         element: Element,
         laws: list[Rule],
-        parameters: _Parameters,
+        constants: _Constants,
         values: npt.NDArray[np.float64],
     ) -> WordKernel | PatchKernel:
         """Return the compiled rewriting system of one element.
@@ -260,14 +260,14 @@ class RewritingCompiler(BaseCompiler):
                 path,
                 element,
                 [law for law in laws if isinstance(law, Production)],
-                parameters,
+                constants,
             )
         elif isinstance(element, _patch.PatchElement):
             kernel = PatchKernel(
                 path,
                 element,
                 [law for law in laws if isinstance(law, Substitution)],
-                parameters,
+                constants,
             )
         else:
             error_msg = f'{path} holds no sequence or tiling that rewriting laws rewrite.'
@@ -334,19 +334,19 @@ class RewritingCompiler(BaseCompiler):
             for path, (scope, interaction) in interactions.items()
         }
         elements = {path: node.component for path, node in rewritten.items() if isinstance(node.component, Element)}
-        entries, values, namespaces, symbols = RewritingCompiler._get_parameters(
+        entries, values, namespaces, symbols = RewritingCompiler._get_constants(
             {path: interaction for path, (_, interaction) in interactions.items()},
         )
         namespaces.update({path: SimpleNamespace(t=RewritingCompiler._get_symbol('t')) for path in rewritten})
-        parameters = _Parameters(tuple(symbols.values()), RewritingCompiler._get_symbol('t'))
-        initial_parameters = np.asarray(values, dtype=float)
+        constants = _Constants(tuple(symbols.values()), RewritingCompiler._get_symbol('t'))
+        initial_constants = np.asarray(values, dtype=float)
         productions: dict[str, list[Rule]] = {path: [] for path in elements}
         for path, (_, interaction) in interactions.items():
             laws = RewritingCompiler._get_productions(path, interaction, bound[path], namespaces)
             for target in dict.fromkeys(bound[path].values()):
                 productions[target] += laws
         compiled = tuple(
-            RewritingCompiler._get_compiled(path, element, productions[path], parameters, initial_parameters)
+            RewritingCompiler._get_compiled(path, element, productions[path], constants, initial_constants)
             for path, element in elements.items()
         )
         states: list[Entry] = []
@@ -360,7 +360,7 @@ class RewritingCompiler(BaseCompiler):
                     path=item.path,
                     element=component,
                     states={name: f'{item.path}.{name}' for name in names},
-                    parameters={},
+                    constants={},
                     visual=RewritingCompiler._get_visual_of(elements[item.path], rewritten[item.path].space),
                 ),
             )
@@ -373,9 +373,9 @@ class RewritingCompiler(BaseCompiler):
         return RewritingProblem(
             form=FormKind.REWRITING,
             states=Layout(tuple(states)),
-            parameters=Layout(tuple(entries)),
+            constants=Layout(tuple(entries)),
             initial_state=np.asarray(initial, dtype=float),
-            initial_parameters=initial_parameters,
+            initial_constants=initial_constants,
             time=RewritingCompiler._get_symbol('t'),
             symbols=symbols,
             elements=tuple(compiled_elements),

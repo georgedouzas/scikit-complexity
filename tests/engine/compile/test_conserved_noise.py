@@ -35,7 +35,7 @@ def _field(shape, boundary='periodic', spacing=1.0):
 
 def _noise_matrix(problem):
     """Return the noise matrix of a problem, one row per state and one column per process."""
-    amplitudes = problem.diffusion(0.0, problem.initial_state, problem.initial_parameters)
+    amplitudes = problem.diffusion(0.0, problem.initial_state, problem.initial_constants)
     matrix = np.zeros((problem.initial_state.size, problem.n_processes))
     np.add.at(matrix, (problem.noise_rows, problem.noise_columns), amplitudes)
     return matrix

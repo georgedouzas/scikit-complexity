@@ -44,7 +44,7 @@ class BodiesVisual(BaseVisual):
 
     Args:
         positions:
-            A function of the parameters and states of the element, and of the parameters of the interactions that bind
+            A function of the constants and states of the element, and of the constants of the interactions that bind
             it, by keyword, that returns one row `(x, y)` per body, or the names of the two states that hold the
             position of a single body.
 
@@ -62,10 +62,10 @@ class BodiesVisual(BaseVisual):
 
         outline:
             Static polylines, each an array of rows `(x, y)`, such as the walls of a table, or a function of the
-            parameters and states by keyword that returns them from the first frame.
+            constants and states by keyword that returns them from the first frame.
 
         marks:
-            Static points, such as fixed attracting centres, or a function of the parameters and states by keyword that
+            Static points, such as fixed attracting centres, or a function of the constants and states by keyword that
             returns them from the first frame.
 
         radius:
@@ -249,7 +249,7 @@ class BodiesVisual(BaseVisual):
             layout, vector = (
                 (problem.states, problem.initial_state)
                 if problem.states.has(name)
-                else (problem.parameters, problem.initial_parameters)
+                else (problem.constants, problem.initial_constants)
             )
             return layout.read(vector, name)
 

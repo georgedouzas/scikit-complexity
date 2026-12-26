@@ -27,8 +27,8 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
     and one member, setting `expansion_`, the substitution that writes the equations of that member out.
 
     Args:
-        parameter_values:
-            The parameter vector whose values the member parameters take.
+        constant_values:
+            The constant vector whose values the member constants take.
 
     Attributes:
         expansion_:
@@ -37,8 +37,8 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
 
     expansion_: dict[Expression, Expression]
 
-    def __init__(self, parameter_values: npt.NDArray[np.float64] | None = None) -> None:
-        self.parameter_values = parameter_values
+    def __init__(self, constant_values: npt.NDArray[np.float64] | None = None) -> None:
+        self.constant_values = constant_values
 
     def _prepare(self, context: Problem | None) -> None:
         """Keep the problem, start the symbols and values of its members, find components.
@@ -57,15 +57,15 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
             error_msg = 'The expansion of groups prepares on a compiled problem. Pass one.'
             raise ValidationError(error_msg)
         self.problem_ = context
-        self.parameters_ = np.asarray(
-            self.parameter_values if self.parameter_values is not None else np.zeros(0),
+        self.constants_ = np.asarray(
+            self.constant_values if self.constant_values is not None else np.zeros(0),
             dtype=np.float64,
         )
         self.symbols_: dict[tuple[str, int, int], Expression] = {}
         self.values_: dict[Expression, float] = {}
         self.shared_: dict[tuple[Expression, int | None], Expression] = {}
         self.by_index_: dict[tuple[bool, int], Expression] = {}
-        for is_state, layout in ((True, context.states), (False, context.parameters)):
+        for is_state, layout in ((True, context.states), (False, context.constants)):
             for entry in layout.entries:
                 if entry.members is None and entry.name in context.symbols:
                     for column, item in enumerate(components_of(context.symbols[entry.name])):
@@ -75,7 +75,7 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
         """Set `expansion_`, the substitution of one member.
 
         It puts its symbols for those of the named groups. Every reduction is written as an explicit sum read by the
-        member, and the values of new member parameters are kept in `values_`.
+        member, and the values of new member constants are kept in `values_`.
 
         Args:
             inputs:
@@ -112,16 +112,16 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
         if key not in self.symbols_:
             generic = components_of(self.problem_.symbols[entry.name])[column]
             self.symbols_[key] = symbol(f'{generic}__{member}', domain_of(generic))
-            if self.problem_.parameters.has(entry.name):
+            if self.problem_.constants.has(entry.name):
                 self.values_[self.symbols_[key]] = float(
-                    self.parameters_[entry.start + member * entry.columns + column],
+                    self.constants_[entry.start + member * entry.columns + column],
                 )
         return self.symbols_[key]
 
     def _get_member_map(self, entry_names: set[str], member: int) -> dict[Expression, Expression]:
         """Return the substitution of the generic symbols of groups by those of a member."""
         mapping = {}
-        for layout in (self.problem_.states, self.problem_.parameters):
+        for layout in (self.problem_.states, self.problem_.constants):
             for entry in layout.entries:
                 if entry.members is None or entry.name not in self.problem_.symbols:
                     continue
@@ -267,10 +267,10 @@ class _Expansion(BaseConfig[Problem, tuple[set[str], int]]):
     def _get_weights_row(self, reduction: ReductionKernel, reader: int | None) -> npt.NDArray[np.float64]:
         """Return the weights of the members of a reduction for one reader.
 
-        They come from a matrix or a shaped parameter.
+        They come from a matrix or a shaped constant.
         """
         position = reader if reader is not None else 0
-        values = self.parameters_ if self.parameters_.size else self.problem_.initial_parameters
+        values = self.constants_ if self.constants_.size else self.problem_.initial_constants
         matrix = reduction.get_weight_matrix(self.problem_.initial_state, values)
         return np.asarray(scipy.sparse.csr_array(matrix).toarray()[position], dtype=np.float64)
 

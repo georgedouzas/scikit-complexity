@@ -12,7 +12,7 @@ and of `calibrate` is already a mapping from a name to a metric of the observed 
 `skcomplex.data`. No environment class exists. It records the decision that systems are not scikit-learn estimators.
 Every function that learns a system returns a result with the fields `system`, `training_error`, and `validation_error`.
 `BaseConfig` derives from `sklearn.base.BaseEstimator`, so `get_params` and `set_params` of systems already reach nested
-parameters with double underscores, such as `gravity__g`. A system is prepared once and simulated many times, and the
+constants with double underscores, such as `gravity__g`. A system is prepared once and simulated many times, and the
 private `Simulation` of `skcomplex.engine.runtime` runs a compiled problem frame by frame and goes on from its last
 frame with `extend`. `CartPoleSystem` uses the constants and Euler steps of Gymnasium's `CartPole-v1`. The runtime may
 not import `skcomplex.systems`, which sits above the engine.
@@ -20,7 +20,7 @@ not import `skcomplex.systems`, which sits above the engine.
 ## Goals / Non-Goals
 
 **Goals:**
-- Model selection with scikit-learn splitters, the metrics of `scoring`, and parameter grids inside `identify`,
+- Model selection with scikit-learn splitters, the metrics of `scoring`, and param grids inside `identify`,
   `calibrate`, and `train_policy`, with the scores of every fold and the selected settings in their frozen results.
 - Any system with an environment as a Gymnasium or PettingZoo environment, and any such environment as a system.
 - Selection on one run by splits of its times, information criteria and predictive scores of fits, residual tests,
@@ -46,7 +46,7 @@ classes:
 
 - scikit-learn regressors and pipelines are learned terms of laws through `learned_function`, in the foundation.
 - `make_arrays` of `skcomplex.data` turns runs into `X`, `y`, and `groups` for any pipeline, in the foundation.
-- `identify`, `calibrate`, and `train_policy` accept splitters and parameter grids, and rank settings by their metrics,
+- `identify`, `calibrate`, and `train_policy` accept splitters and param grids, and rank settings by their metrics,
   in this change.
 
 Alternatives considered:
@@ -114,9 +114,9 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
     naming the experiment and both keywords.
   - `param_grid` is a mapping of lists or a list of them, expanded by `ParameterGrid`, or a `ParameterSampler` for a
     random search. Keys are keyword arguments of the experiment, such as `method`, keys of its `method_params`
-    written `method_params__<key>`, such as `method_params__epochs`, and parameters of the system written
+    written `method_params__<key>`, such as `method_params__epochs`, and params of the system written
     `system__<name>`, such as `system__growth__r`, set through `set_params` as starting values, as scikit-learn names
-    the parameters of nested estimators.
+    the params of nested estimators.
   - With `param_grid` and no `cv`, five folds are used, as `GridSearchCV` does. With `cv` and no `param_grid`, the one
     setting given is scored, as `cross_validate` does.
   - After the search the experiment fits all the data left by `validation` with the best setting, so the result is
@@ -126,7 +126,7 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
   `scoring`, and `mean_fit_time`. Without a selection the three fields are `None`.
 - `calibrate` scores the point estimate of every fold, the optimum for SciPy and Optuna and the posterior mean for
   pyabc and numpyro.
-- `train_policy` gains `conditions=None`, a list of dicts from a parameter or a dotted state to its value, the start
+- `train_policy` gains `conditions=None`, a list of dicts from a constant or a dotted state to its value, the start
   data of its episodes in turn, and `cv`, `groups`, `refit`, `param_grid`, and `scoring`, a mapping from a name to a
   function of the returns of evaluation episodes started from the test conditions, `None` for `{'return': mean}`.
   `evaluation=20` sets the number of evaluation episodes per test condition. A selection without `conditions` raises
@@ -154,7 +154,7 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
   this way, and the SINDy literature selects sparse models by AIC.
 - `calibrate(method='mcmc')` records the pointwise log-likelihood of every observed value for every posterior draw,
   and its result gains `loo` and `waic`, each with the expected log pointwise predictive density, its standard error,
-  and the effective number of parameters, and `loo` with the largest Pareto shape. Other methods report `None`.
+  and the effective number of constants, and `loo` with the largest Pareto shape. Other methods report `None`.
 
 ### Residual tests
 
@@ -193,7 +193,7 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
   A system without a `PolicyInteraction` raises `ValidationError` that names `make_environment` and
   `PolicyInteraction`.
 - `reset(seed=...)` starts a fresh run of the compiled problem from the initial states. `step(action)` sets the action
-  parameters as drive data set parameters, advances one interval with the private `Simulation` of the runtime and its
+  constants as drive data set constants, advances one interval with the private `Simulation` of the runtime and its
   `extend`, and returns the observation, the reward, `terminated` from the terminal observable, and `truncated` at
   `horizon`, the end time of an episode, `None` for the private `_horizon` of the system.
 - The function lives in `skcomplex.systems` because it reads the prepared system and its compiled problem, and
@@ -202,7 +202,7 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
   learned model of a `PolicyInteraction` whose keywords observe its compartments, act on the vaccination rate within
   its allowed values, reward minus the infected share and the cost of vaccination, and decide every day, as
   `CartPoleSystem` of the foundation holds its policy. `add-off-policy-learning` gives `PendulumSwingUpSystem` the
-  same parameter.
+  same constant.
 
 ### PettingZoo
 
@@ -218,7 +218,7 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
   vector, the last reward, and the terminated flag, one interaction whose update law steps the environment with the
   current action and writes the three values, and a `PolicyInteraction` with the learned model `model` whose keywords
   observe the vector, act on the action, reward the last reward, end at the flag, and decide every step. The action is
-  a parameter of the stepping interaction, with the bounds of a `Box` or the indices of a `Discrete` space as its
+  a constant of the stepping interaction, with the bounds of a `Box` or the indices of a `Discrete` space as its
   allowed values. `train_policy` trains that policy, and `make_environment` of a `GymnasiumSystem` gives back the
   environment.
 - `PettingZooSystem(environment, *, model=None, label='system')` holds one element per agent with the same values, one
@@ -230,7 +230,7 @@ and gives the splitters, `ParameterGrid`, `ParameterSampler`, and the metrics.
 ## Risks / Trade-offs
 
 - [AIC and BIC of learned weights count every weight, which penalises networks heavily] → The docstring says the
-  criteria compare models of few parameters, and the probe compares mechanistic and hybrid forms by a time split as
+  criteria compare models of few constants, and the probe compares mechanistic and hybrid forms by a time split as
   well.
 - [Pointwise log-likelihoods of long series take memory] → They are kept as float32 arrays of draws by values, and
   `loo` and `waic` are computed once and the arrays dropped.

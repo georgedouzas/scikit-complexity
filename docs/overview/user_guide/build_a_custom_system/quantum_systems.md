@@ -46,12 +46,12 @@ def heisenberg(s):
 def spin_chain(n_sites, observables=()):
     values = {'psi': ['up', 'down'] * (n_sites // 2), 'hilbert': SpinHalf()}
     spins = Element('chain', values=values, space=LatticeSpace(n_sites))
-    exchange = Interaction('exchange', among='chain', along='edges', params={'J': 1.0}, laws=heisenberg)
+    exchange = Interaction('exchange', among='chain', along='edges', constants={'J': 1.0}, laws=heisenberg)
     return System(elements=[spins], interactions=[exchange], observables=observables)
 
 
 problem = spin_chain(4).prepare().simulate(horizon=1.0).problem
-generator = problem.get_generator_at(0.0, problem.initial_parameters)
+generator = problem.get_generator_at(0.0, problem.initial_constants)
 np.linalg.eigvalsh(generator.toarray())[:2].round(6).tolist()
 ```
 
@@ -106,7 +106,7 @@ The record of `sz` has the shape `(5, 6)`, five output times by six sites. The e
 the unitary evolution conserves it exactly.
 
 Laws name the operators of a subsystem with `local_operator(s.psi, name)`, from
-`skcomplex.components.laws.utils`. Operators combine by sums, numbers, and symbolic coefficients of parameters
+`skcomplex.components.laws.utils`. Operators combine by sums, numbers, and symbolic coefficients of constants
 and time. `operator_product` and `dagger` keep the order of products and adjoints. A
 [`DynamicLaw`](../core_components/laws.md#dynamiclaw) builds the dynamics, and needs no `target`, since its operators
 name their subsystems.

@@ -41,7 +41,7 @@ def times(trajectory):
 
 
 @pytest.mark.slow
-def test_scenarios_override_model_parameters():
+def test_scenarios_override_model_constants():
     """Test that a scenario that lowers the infection rate lowers the peak of the infected, from the same seeds."""
     scenarios = {'baseline': {}, 'distancing': {'overrides': {'infection__beta': 0.0001}}}
     scoring = {'I': series_of('I.x')}
@@ -74,15 +74,20 @@ def _harvesting() -> System:
         'land',
         elements=[Element('stock', values={'n': 1000.0})],
         interactions=[
-            Interaction('growth', roles={'target': 'stock'}, params={'r': 1.0, 'K': 1000.0}, laws=_stock_growth_laws),
+            Interaction(
+                'growth',
+                roles={'target': 'stock'},
+                constants={'r': 1.0, 'K': 1000.0},
+                laws=_stock_growth_laws,
+            ),
         ],
     )
-    harvest = Interaction('harvest', roles={'target': 'land/stock'}, params={'effort': 0.05}, laws=_harvest_laws)
+    harvest = Interaction('harvest', roles={'target': 'land/stock'}, constants={'effort': 0.05}, laws=_harvest_laws)
     return System(interactions=[harvest], systems=[land])
 
 
 @pytest.mark.slow
-def test_scenario_drive_data_change_a_parameter_at_their_time():
+def test_scenario_drive_data_change_a_constant_at_their_time():
     """Test that halving the effort at time 50 changes the stock only after time 50, with the same seeds."""
     scenarios = {'baseline': {}, 'quota': {'data': {'harvest.effort': ([50.0], [0.025])}}}
     scoring = {'stock': series_of('land/stock.n'), 'times': times}
@@ -96,7 +101,7 @@ def test_scenario_drive_data_change_a_parameter_at_their_time():
 
 @pytest.mark.slow
 def test_scenario_keeps_the_initial_value_before_its_first_change():
-    """Test that a parameter keeps its initial value before its first change and the last due change after it."""
+    """Test that a constant keeps its initial value before its first change and the last due change after it."""
     data = {'harvest.effort': ([20.0, 50.0], [0.04, 0.025])}
     scenarios = {'baseline': {}, 'late': {'data': data}}
     scoring = {'stock': series_of('land/stock.n'), 'times': times}
@@ -107,8 +112,8 @@ def test_scenario_keeps_the_initial_value_before_its_first_change():
     assert not np.array_equal(baseline[frames > 21], late[frames > 21])
 
 
-def test_scenarios_of_a_system_set_nested_parameters_and_drive_data():
-    """Test that a nested parameter set before the run and a dotted parameter set from the start give the same run."""
+def test_scenarios_of_a_system_set_nested_params_and_drive_data():
+    """Test that a nested constant set before the run and a dotted constant set from the start give the same run."""
     scenarios = {
         'baseline': {},
         'weaker': {'overrides': {'henon__a': 1.2}},

@@ -123,7 +123,7 @@ class ThermalNoiseInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         amplitude = sqrt(2 * context.gamma * context.temperature) / context.gamma

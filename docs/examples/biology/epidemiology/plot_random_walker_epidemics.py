@@ -188,7 +188,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         if not walker.alive:
             return
         held = count_held(walker, system, 'death')
-        if float(walker.health) == SICK and held + 1 >= math.ceil(system.get_parameter('lifetime')):
+        if float(walker.health) == SICK and held + 1 >= math.ceil(system.get_constant('lifetime')):
             walker.health = DECEASED
 
     def __init__(
@@ -243,7 +243,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
     @staticmethod
     def _get_walker_step(agent: AgentViewProtocol, destination: object, system: SystemViewProtocol) -> float:
         """Return the probability `travel` that a walker takes its step."""
-        return system.get_parameter('travel') if isinstance(agent, WalkerView) else 0.0
+        return system.get_constant('travel') if isinstance(agent, WalkerView) else 0.0
 
     @staticmethod
     def _get_walker_infection(agent: AgentViewProtocol, other: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -251,7 +251,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
 
         The probability is `infection` when the walker is sick.
         """
-        return system.get_parameter('infection') if isinstance(other, WalkerView) and other.health == SICK else 0.0
+        return system.get_constant('infection') if isinstance(other, WalkerView) and other.health == SICK else 0.0
 
     def _build_system(self) -> System:
         """Return the system of random walkers among whom a sick walker starts an epidemic."""
@@ -283,7 +283,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
                 condition=self._is_living_walker,
                 accept=self._get_walker_step,
                 schedule='member',
-                params={'travel': self.travel},
+                constants={'travel': self.travel},
             ),
             get_rule('infection', 'walkers', self._infect, {'infection': self.infection}),
             get_rule('death', 'walkers', self._die, {'lifetime': self.lifetime}),

@@ -152,8 +152,8 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
             'p': self.p,
         }
 
-    def _get_parameters(self) -> dict[str, object]:
-        """Return the value of every parameter by name."""
+    def _get_constants(self) -> dict[str, object]:
+        """Return the value of every constant by name."""
         return {
             'lam': self.lam,
         }

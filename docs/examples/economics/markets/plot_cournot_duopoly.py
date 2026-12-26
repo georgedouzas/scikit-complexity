@@ -142,10 +142,10 @@ class CournotAdjustmentInteraction(Interaction):
 
         The belief is about the last output of its rival.
         """
-        a, b, error = (system.get_parameter(name) for name in ('a', 'b', 'error'))
+        a, b, error = (system.get_constant(name) for name in ('a', 'b', 'error'))
         rival = next(firm for firm in cast(list[DuopolistView], system.get_agents('target')) if firm.id != agent.id)
         belief = rival.output * (1 + error * float(system.random_state.uniform(-1.0, 1.0)))
-        return max((a - system.get_parameter('cost', agent)) / (2 * b) - belief / 2, 0.0)
+        return max((a - system.get_constant('cost', agent)) / (2 * b) - belief / 2, 0.0)
 
 
 def _get_price(s: SimpleNamespace) -> Expression:
@@ -268,7 +268,7 @@ class CournotDuopolySystem(BaseSystem):
         self.error = error
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         firms = DuopolistElement('firms', output=list(self.outputs), n_members=N_FIRMS)
         return System(
             self.label,

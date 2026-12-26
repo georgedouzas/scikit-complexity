@@ -162,7 +162,7 @@ def test_complex_functions_split_into_parts():
         ]
 
     problem = _system(Element('a', values={'z': 3 + 4j, 'w': 0j}), parts).prepare()._problem
-    updated = problem.update(0.0, problem.initial_state, problem.initial_parameters)
+    updated = problem.update(0.0, problem.initial_state, problem.initial_constants)
     assert np.isclose(problem.states.read(updated, 'a.w'), 3 - 4j + np.angle(3 + 4j))
     values = np.array([0.0, 1.0, 2.0])
     group = Element('g', values={'z': values + 0j, 'm': np.zeros(3, dtype=complex)}, n_members=3)
@@ -174,7 +174,7 @@ def test_complex_functions_split_into_parts():
         .prepare()
         ._problem
     )
-    updated = problem.update(0.0, problem.initial_state, problem.initial_parameters)
+    updated = problem.update(0.0, problem.initial_state, problem.initial_constants)
     assert np.allclose(problem.states.read(updated, 'g.m'), np.exp(1j * values).sum())
 
 
@@ -189,7 +189,7 @@ def test_backends_agree_on_complex_map():
         quadratic_system(points, backend=NumpyBackend()).prepare()._problem,
         quadratic_system(points, backend=NumbaBackend()).prepare()._problem,
     )
-    x, p = reference.initial_state, reference.initial_parameters
+    x, p = reference.initial_state, reference.initial_constants
     expected, result = reference.update(0.0, x, p), compiled.update(0.0, x, p)
     assert compiled.backend == 'numba'
     assert np.allclose(result, expected, rtol=1e-12, atol=0)

@@ -145,7 +145,7 @@ class LangevinTrafficSystem(BaseSystem):
         self.D1 = D1
 
     def _build_system(self) -> System:
-        """Return the components of the system built from its model parameters."""
+        """Return the components of the system built from its model constants."""
         density = self.n_cars / self.length
         positions = np.arange(self.n_cars) * self.length / self.n_cars
         cars = CarElement(

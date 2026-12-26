@@ -171,7 +171,7 @@ def test_run_default_solver_finds_the_exact_solution(translate):
 
 
 def test_run_xmile_reads_like_vensim(fixtures_folder, translate):
-    """Test that the same system from a Vensim and an XMILE file has the same states, parameters, and interactions."""
+    """Test that the same system from a Vensim and an XMILE file has the same states, constants, and interactions."""
     vensim = SystemDynamicsTranslator(fixtures_folder / 'sir.mdl').prepare().apply().source_
     xmile = SystemDynamicsTranslator(fixtures_folder / 'sir.xmile').prepare().apply().source_
     assert vensim == xmile

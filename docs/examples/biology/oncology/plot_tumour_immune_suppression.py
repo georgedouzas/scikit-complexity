@@ -48,7 +48,7 @@ class SuppressedTumourElement(Element):
     suppress maturation, IL-2 production, and killing, and TGF-beta converts helper into regulatory cells.
 
     The element holds the states and has no laws of its own. The interactions of `TumourImmuneSuppressionSystem` hold
-    the parameters.
+    the constants.
 
     Args:
         label:
@@ -134,7 +134,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
     and a strongly antigenic one is held to a few cells. The book's growth rows are garbled, and the exponential rate is
     read as 0.333 per day and the power coefficient as 333 cells^(1/2) per day, within the book's range 100 to 1000, so
     the growth turns from exponential to power at `10^6` cells. The book gives no memory pools, which are taken as
-    constant at `10^4` cells each. The other parameters are the book's, the initial immune cells are `10^-5`, cells are
+    constant at `10^4` cells each. The other constants are the book's, the initial immune cells are `10^-5`, cells are
     counts, cytokines in ng/ml, and time in days. The system has the tumour `site.A`, the dendritic cells `site.EUD` and
     `site.ED`, the T cells `site.EPC`, `site.E`, `site.EPH`, `site.EH`, `site.EPR`, and `site.ER`, and the cytokines
     `site.C1`, `site.C2`, and `site.C3`.
@@ -471,7 +471,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'tumour_growth',
                 roles={'target': 'site'},
-                params={'r1': self.r1, 'p': self.p, 'n': self.n, 'r2': self.r2},
+                constants={'r1': self.r1, 'p': self.p, 'n': self.n, 'r2': self.r2},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.A,
@@ -484,7 +484,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 target='site',
                 reactants={'A': 1},
                 modifiers={'E': 1},
-                params={
+                constants={
                     'a1': self.a1,
                     'g1': self.g1,
                     'g2': self.g2,
@@ -501,7 +501,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'antigen_uptake',
                 roles={'target': 'site'},
-                params={
+                constants={
                     'alpha_a': self.alpha_a,
                     'C2_50': self.C2_50,
                     'ER_50': self.ER_50,
@@ -520,7 +520,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 target='site',
                 reactants={'EUD': 1},
                 products={'ED': 1},
-                params={'lambda_a': self.lambda_a, 'EMH': self.EMH},
+                constants={'lambda_a': self.lambda_a, 'EMH': self.EMH},
                 propensity=lambda s: s.lambda_a * s.target.EUD / (1 + s.target.EUD / s.EMH),
             ),
             ReactionInteraction(
@@ -538,7 +538,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'cytotoxic_priming',
                 roles={'target': 'site'},
-                params={'a2': self.a2, 'EMC': self.EMC, 'g4': self.g4, 'EMR': self.EMR},
+                constants={'a2': self.a2, 'EMC': self.EMC, 'g4': self.g4, 'EMR': self.EMR},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.EPC,
@@ -555,7 +555,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'cytotoxic_maturation',
                 roles={'target': 'site'},
-                params={'a3': self.a3, 'EC1_50': self.EC1_50, 'EC3_50': self.EC3_50},
+                constants={'a3': self.a3, 'EC1_50': self.EC1_50, 'EC3_50': self.EC3_50},
                 laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.a3 * s.target.EPC * maturation(s, s.target))],
             ),
             ReactionInteraction(
@@ -567,7 +567,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'helper_priming',
                 roles={'target': 'site'},
-                params={'a4': self.a4},
+                constants={'a4': self.a4},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.EPH,
@@ -592,7 +592,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'helper_maturation',
                 roles={'target': 'site'},
-                params={'a5': self.a5},
+                constants={'a5': self.a5},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.EH,
@@ -606,7 +606,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 reactants={'EH': 1},
                 products={'ER': 1},
                 modifiers={'C3': 1},
-                params={'a6': self.a6, 'g5': self.g5},
+                constants={'a6': self.a6, 'g5': self.g5},
                 propensity=lambda s: s.a6 * s.target.EH * s.target.C3 / (s.g5 + s.target.C3),
             ),
             ReactionInteraction(
@@ -618,7 +618,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'regulatory_priming',
                 roles={'target': 'site'},
-                params={'a7': self.a7},
+                constants={'a7': self.a7},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.EPR,
@@ -642,7 +642,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'regulatory_maturation',
                 roles={'target': 'site'},
-                params={'a8': self.a8},
+                constants={'a8': self.a8},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.ER,
@@ -659,7 +659,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             Interaction(
                 'il2_secretion',
                 roles={'target': 'site'},
-                params={'a9': self.a9, 'CC3_50': self.CC3_50, 'CC2_50': self.CC2_50},
+                constants={'a9': self.a9, 'CC3_50': self.CC3_50, 'CC2_50': self.CC2_50},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.target.C1,
@@ -671,45 +671,45 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 'il2_loss',
                 target='site',
                 reactants={'C1': 1},
-                params={'tau1': self.tau1},
+                constants={'tau1': self.tau1},
                 propensity=lambda s: s.target.C1 / s.tau1,
             ),
             Interaction(
                 'regulatory_il10',
                 roles={'target': 'site'},
-                params={'r3': self.r3},
+                constants={'r3': self.r3},
                 laws=lambda s: [DynamicLaw(target=s.target.C2, rate=s.r3 * s.target.ER)],
             ),
             Interaction(
                 'tumour_il10',
                 roles={'target': 'site'},
-                params={'r4': self.r4},
+                constants={'r4': self.r4},
                 laws=lambda s: [DynamicLaw(target=s.target.C2, rate=s.r4 * s.target.A)],
             ),
             ReactionInteraction(
                 'il10_loss',
                 target='site',
                 reactants={'C2': 1},
-                params={'tau2': self.tau2},
+                constants={'tau2': self.tau2},
                 propensity=lambda s: s.target.C2 / s.tau2,
             ),
             Interaction(
                 'regulatory_tgf_beta',
                 roles={'target': 'site'},
-                params={'r5': self.r5},
+                constants={'r5': self.r5},
                 laws=lambda s: [DynamicLaw(target=s.target.C3, rate=s.r5 * s.target.ER)],
             ),
             Interaction(
                 'tumour_tgf_beta',
                 roles={'target': 'site'},
-                params={'r6': self.r6},
+                constants={'r6': self.r6},
                 laws=lambda s: [DynamicLaw(target=s.target.C3, rate=s.r6 * s.target.A)],
             ),
             ReactionInteraction(
                 'tgf_beta_loss',
                 target='site',
                 reactants={'C3': 1},
-                params={'tau3': self.tau3},
+                constants={'tau3': self.tau3},
                 propensity=lambda s: s.target.C3 / s.tau3,
             ),
         ]

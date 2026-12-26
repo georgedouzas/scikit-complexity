@@ -322,7 +322,7 @@ class PredictingInteraction(Interaction):
         """
         pool = cast(list[PredictorPoolView], system.get_agents('pool'))[0]
         errors, predicted = np.ravel(pool.errors), np.ravel(pool.forecasts)
-        mask = int(system.get_parameter('predictors', agent))
+        mask = int(system.get_constant('predictors', agent))
         held = [index for index in range(len(PREDICTORS)) if mask >> index & 1]
         agent.forecast = float(predicted[held[int(np.argmin(errors[held]))]])
 
@@ -437,10 +437,10 @@ class ElFarolSystem(BaseSystem):
     @staticmethod
     def _get_utility(agent: PatronView, system: SystemView, option: float) -> float:
         """Return the utility of going, positive when the forecast is below the `capacity` of the choice."""
-        return option if agent.forecast < system.get_parameter('capacity') else -option
+        return option if agent.forecast < system.get_constant('capacity') else -option
 
     def _build_system(self) -> System:
-        """Return the system of the components built from the model parameters."""
+        """Return the system of the components built from the model constants."""
         rng = check_random_state(self.random_state)
         masks = [
             float(sum(1 << int(index) for index in rng.choice(len(PREDICTORS), self.n_predictors, replace=False)))
@@ -471,7 +471,7 @@ class ElFarolSystem(BaseSystem):
             rule='best',
             schedule='synchronous',
             phase='decide',
-            params={'capacity': self.capacity},
+            constants={'capacity': self.capacity},
         )
 
         return System(

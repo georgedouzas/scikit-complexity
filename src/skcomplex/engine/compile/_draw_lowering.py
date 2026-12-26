@@ -1,4 +1,4 @@
-"""Rewrite the random draws of laws as numbers stored after the parameters."""
+"""Rewrite the random draws of laws as numbers stored after the constants."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -61,7 +61,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[t
     """A lowering that rewrites the random draws of laws as numbers drawn each step.
 
     An update law may draw a random number, such as a random turn for every bird of a flock. Before every step the run
-    draws all these numbers at once and stores them after the parameters, and this lowering rewrites every draw of a law
+    draws all these numbers at once and stores them after the constants, and this lowering rewrites every draw of a law
     as a read of its stored number, ordered by component path, draw name, and member index. A draw read at a member
     offset reads the number that the other member draws, so the members of a group can share one draw. On the JAX
     backend a Bernoulli or categorical draw with a temperature becomes a smooth version of itself, so gradients can pass
@@ -71,7 +71,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[t
 
     Attributes:
         offset_:
-            The size of the parameter vector, where the draws start.
+            The size of the constant vector, where the draws start.
 
         time_:
             The time symbol, which the arguments of draws from `scipy.stats` distributions may read.
@@ -117,7 +117,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[t
     relaxes_: bool
 
     def _prepare(self, context: Compilation | None) -> None:
-        """Read where the parameters end and the time symbol of the compilation."""
+        """Read where the constants end and the time symbol of the compilation."""
         super()._prepare(context)
         declarations = self.compilation_.layout
         if declarations is None:
@@ -243,7 +243,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[t
         return tuple(orders.values())
 
     def _allocate(self, orders: tuple[Indices, ...]) -> None:
-        """Place the drawn values after the parameters."""
+        """Place the drawn values after the constants."""
         if not self.requests_ and not orders:
             return
         start, flags = self.offset_, []
@@ -393,15 +393,15 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[t
         if any(item.sampled for item in _Draw._get_all_in(list(draw.arguments))):
             error_msg = (
                 f'The draw {draw.name!r} of {request.owner} takes another draw from a scipy.stats distribution as an '
-                'argument. Give its arguments as states, parameters, and uniform, normal, Bernoulli, or categorical '
+                'argument. Give its arguments as states, constants, and uniform, normal, Bernoulli, or categorical '
                 'draws.'
             )
             raise ValidationError(error_msg)
         evaluate = self._get_arguments_of(request, draw)
         if evaluate is None:
             error_msg = (
-                f'The draw {draw.name!r} of {request.owner} reads a symbol that is not a state or a parameter of its '
-                'component. Give the arguments of draws as expressions of the states and parameters of the member.'
+                f'The draw {draw.name!r} of {request.owner} reads a symbol that is not a state or a constant of its '
+                'component. Give the arguments of draws as expressions of the states and constants of the member.'
             )
             raise ValidationError(error_msg)
         rows = request.rows

@@ -236,7 +236,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
             Interaction(
                 'recovery',
                 roles={'target': 'network'},
-                params={'mu': self.mu},
+                constants={'mu': self.mu},
                 laws=lambda s: [
                     DynamicLaw(target={s.target.i: -1, s.target.r: +1}, rate=self._get_recovery(s), label='flow'),
                 ],

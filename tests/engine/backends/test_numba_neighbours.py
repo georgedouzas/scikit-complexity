@@ -69,7 +69,7 @@ def _accelerations(system, numba_backend):
     accelerations = []
     for backend in (NumpyBackend(), numba_backend):
         problem = system.set_params(backend=backend).prepare()._problem
-        drift = problem.drift(0.0, problem.initial_state, problem.initial_parameters)
+        drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
         accelerations.append(problem.states.read(drift, "gas.x'"))
     return accelerations
 

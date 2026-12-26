@@ -3,19 +3,19 @@
 ## Context
 
 - `add-learning-foundation` is a prerequisite. It adds `learned_function` and `learned_weights` in
-  `components/laws/utils/_learned.py`, whose weights are array parameters of the interaction that states the law,
+  `components/laws/utils/_learned.py`, whose weights are array constants of the interaction that states the law,
   observed runs as the data of systems, an `xarray.Dataset` or any type `as_dataset` reads with one run per `sample`,
   a group's values over `member`, and NaN for missing samples, the losses `'squares'`, `'log'`, and `'likelihood'`, the
   shared `_OptaxLoop` of `GradientDescentSolver`, and `identify(data, system=..., method='gradient',
-  method_params=...)` with its frozen `IdentificationResult`, whose key `trained` of `method_params` names parameters as
+  method_params=...)` with its frozen `IdentificationResult`, whose key `trained` of `method_params` names constants as
   `get_params` names them. The Diffrax solver, tolerances,
   and adjoint are module constants that the solver, `identify`, and `calibrate(method='variational')` read.
 - `system-data-and-run-query` makes data reach a run by roles: start sets a state before the run, drive sets a
-  parameter as the run goes, or with one value when the variable has no `time`, and compare scores a state or an
+  constant as the run goes, or with one value when the variable has no `time`, and compare scores a state or an
   observable against the data.
 - A group is one `Element` with `size=N`, whose per-member values are arrays with one entry per member. `get_params`
   lists every value of an element as `<element>__<name>`, so per-member covariates and effects are set and named like
-  any parameter.
+  any constant.
 - `DosingInteraction` (`shared/biology/pharmacokinetics.py`) doses a state by infusions, a rate law
   with `pulse_train`, so it already lowers to JAX. The NumPy path respects the breakpoints of pulses, but the Diffrax
   calls of the JAX path do not pass them to the step size controller, so a short infusion can be stepped over. A bolus
@@ -26,7 +26,7 @@
 ## Goals / Non-Goals
 
 **Goals:**
-- Shared and per-member parameters in one `identify` call, with the prior of the effects as a penalty.
+- Shared and per-member constants in one `identify` call, with the prior of the effects as a penalty.
 - Differentiable dosing on JAX.
 - Probes of hybrid laws, covariate maps, latent neural ODEs, and learned functions on lattices.
 
@@ -55,7 +55,7 @@
 ### Doses on JAX
 
 - Doses are infusions of the existing `DosingInteraction`, rate laws that JAX already lowers. The schedule of every
-  patient, its dose times and amounts, is drive data of the dose parameter of the interaction over `member` and
+  patient, its dose times and amounts, is drive data of the dose constant of the interaction over `member` and
   `time`, held since its last time, so dosing needs no option of its own. Bolus resets by an
   `DynamicLaw` event stay on the NumPy path, since a reset has no JAX form and a short infusion approximates a bolus
   as closely as needed.
@@ -68,17 +68,17 @@
 
 - The key `individual` of the `method_params` of `identify(method='gradient')` is a dict from per-member values of a
   group element, named as `get_params` names them, such as `patients__eta_CL`, to the standard deviation of their
-  Gaussian prior. They need no declaration, since every value of an element is a parameter and `individual` makes them
+  Gaussian prior. They need no declaration, since every value of an element is a constant and `individual` makes them
   trained. `identify` checks the key with its other settings, with an error that names `identify`, `method_params`,
-  `individual`, and the parameter. The loss of the shared loop adds `sum(eta^2) / (2 sigma^2)` divided by the number of
+  `individual`, and the constant. The loss of the shared loop adds `sum(eta^2) / (2 sigma^2)` divided by the number of
   samples, so its minimum is the maximum a posteriori estimate. A group compiles once for any size, so all members
   solve in one call. A second function or a mixed-effects method was rejected: the fit is the gradient fit with a
   penalty, so it is one more setting of the one method.
 - **Data of a population.** The observed concentrations are compare data of the observable `Cc` over `member` and
   `time`, NaN where a patient has no sample. The doses are drive data of the dose of `DosingInteraction` over `member`
-  and `time`. The covariates are data over `member` without `time`, which drive the per-member covariate parameters
+  and `time`. The covariates are data over `member` without `time`, which drive the per-member covariate constants
   with one value each. One run is one occasion, and several occasions are runs along `sample`.
-- `IdentificationResult` gains `effects`, a dict from each individual parameter to one value per member, and
+- `IdentificationResult` gains `effects`, a dict from each individual constant to one value per member, and
   `estimates` keeps only the shared values.
 - `validation` keeps the meaning it has for every method of `identify`: the last share of the times of every run is
   held out, so the error of the later samples of every patient is reported. Members held out are new members, fitted
@@ -87,7 +87,7 @@
   system with its group set to the new patients through `set_params`, which keeps the shared values and needs no
   method on the result.
 - A covariate map is a `learned_function` of per-member covariates inside a law, so it needs no option. Its weights
-  are shared parameters named in `trained`.
+  are shared constants named in `trained`.
 
 ### Systems
 
@@ -99,7 +99,7 @@
   `hematocrit`, and `random_state`, whose `_prepare` sets `system_`. The element `patients`, of size `n_patients`, holds
   the amounts `A1` to `A4`, `Ac`, and `Ap`, which the laws make states, and the per-member covariates `CYP` and `ST`
   and effects `eta_Ktr`, `eta_CL`, `eta_Vc`, `eta_Q`, and `eta_Vp`, drawn in `_prepare` from `random_state` with the
-  values of the supplementary tables of 2602.03215. The rate constants are parameters of the transfer and elimination
+  values of the supplementary tables of 2602.03215. The rate constants are constants of the transfer and elimination
   interactions, which read the effects of every member. Doses are a `DosingInteraction` into `A1`
   every 12 hours, an infusion of 0.1 hours with a per-member dose. The observable is `Cc = 1000 Ac / Vc`. The latent
   form holds a depot that receives the doses, latent states whose rate is a `learned_function` of the latent states,
@@ -109,7 +109,7 @@
   The element `compounds`, of size `n_compounds`, has per-member descriptors and two arms, intravenous (central and
   peripheral) and oral (gut, liver, central, and peripheral). The absorption rate, the absorbed fraction, and the
   hepatic and renal clearances follow from the descriptors through a fixed smooth map in the reference form and through
-  one `learned_function` in the learned form, whose weights are a parameter of the interaction that states the rates and
+  one `learned_function` in the learned form, whose weights are a constant of the interaction that states the rates and
   whose last layer at zero gives the typical rates. Areas under the curves are states with the concentration as rate,
   and the observable `F` is their dose-scaled ratio. Primitives: `rates`, `time-inputs`, `groups`, `observables`, and
   `learned-functions`.
@@ -141,8 +141,8 @@ and labelled as such. Primitives: `lattices`, `nonlocal-operators`, `updates`, `
 
 - `identify(method='gradient')` of `add-learning-foundation` refuses random draws in update laws, while the fire mask
   of the neural cellular automaton is a `bernoulli` draw in its update law. Either the gradient method accepts draws
-  that do not depend on the trained parameters, sampled once per epoch from `random_state`, or the mask becomes a
-  deterministic function of a seeded noise parameter driven by data. To be decided before task 5.3.
+  that do not depend on the trained constants, sampled once per epoch from `random_state`, or the mask becomes a
+  deterministic function of a seeded noise constant driven by data. To be decided before task 5.3.
 
 - Resizing the group of an identified system to new patients through `set_params` draws new effects from
   `random_state`, which `'trained': ()` then refits. Whether the fit should start the new effects at zero instead is to

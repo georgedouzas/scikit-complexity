@@ -324,7 +324,7 @@ plt.show()
 # %%
 # Checks
 # ------
-# The system works as every system of the library must, with the published parameters, growth and diffusion steps,
+# The system works as every system of the library must, with the published constants, growth and diffusion steps,
 # mass balance, symmetry, and caption of Harcombe et al.
 
 FAR_DISTANCE = 15
@@ -354,9 +354,9 @@ def _asymmetry(biomass: np.ndarray) -> float:
     return float(max(np.abs(centred - mirror).max() for mirror in mirrors))
 
 
-def _run_small(shape: tuple[int, int], until: float, **parameters: float) -> TrajectoryResult:
+def _run_small(shape: tuple[int, int], until: float, **constants: float) -> TrajectoryResult:
     """Return a run of the published scheme and step on another lattice."""
-    system = CometsSystem(shape=shape, **parameters).prepare().system_
+    system = CometsSystem(shape=shape, **constants).prepare().system_
     return (
         system.set_params(solver=SplitSolver(dt=STEP))
         .prepare()
@@ -448,7 +448,7 @@ assert np.count_nonzero(exchange) == 1
 # Check that one evaluation solves the one inoculated site.
 problem = PassCompiler().prepare(CometsSystem(shape=(5, 5)).prepare().system_).apply().problem_
 kernel = problem.programs[0]
-kernel.apply(RunState(0.0, problem.initial_state, problem.initial_parameters))
+kernel.apply(RunState(0.0, problem.initial_state, problem.initial_constants))
 assert kernel.solves_ == 1
 
 # Check the mass balance of the default run within 1%.

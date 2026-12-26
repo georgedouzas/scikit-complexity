@@ -162,8 +162,8 @@ class RenewalProblemPass(BasePass):
             reference = references.get(item)
             if reference is None or reference.source not in READ_SOURCES:
                 error_msg = (
-                    f'A renewal law of {owner} reads {item}, which is not a state or a parameter of its component. '
-                    'Renewal laws read the states and parameters of the renewing member.'
+                    f'A renewal law of {owner} reads {item}, which is not a state or a constant of its component. '
+                    'Renewal laws read the states and constants of the renewing member.'
                 )
                 raise ValidationError(error_msg)
             readers.append(reference)
@@ -251,7 +251,7 @@ class RenewalProblemPass(BasePass):
         references: Mapping[Expression, Reference],
         sampler: object,
     ) -> dict[str, Reference]:
-        """Return the scalar states and parameters of the renewing members by name."""
+        """Return the scalar states and constants of the renewing members by name."""
         if sampler is None:
             return {}
         return {
@@ -290,7 +290,7 @@ class RenewalProblemPass(BasePass):
         if any(_Reduction._get_all_in(item) for item in [*values, waiting]):
             error_msg = (
                 f'The {description} of {owner} reads a reduction over a group. Renewal laws read the states and '
-                'parameters of the renewing member.'
+                'constants of the renewing member.'
             )
             raise ValidationError(error_msg)
         if RenewalProblemPass._get_lowest_value(owner, description, waiting) < 0:

@@ -68,18 +68,18 @@ def _check_jacobian(system: BaseSystem) -> None:
         return
     pattern = pattern.tocsc()
     rng = np.random.default_rng(0)
-    parameters = problem.initial_parameters
+    constants = problem.initial_constants
     for _ in range(PROBED_STATES):
         x = problem.initial_state * (1 + 0.1 * rng.random(problem.initial_state.size)) + 0.01 * rng.random(
             problem.initial_state.size,
         )
-        rates = np.abs(problem.drift(0.0, x, parameters))
+        rates = np.abs(problem.drift(0.0, x, constants))
         for column in rng.choice(x.size, min(x.size, PROBED_COLUMNS), replace=False):
             step = 1e-6 * max(1.0, abs(x[column]))
             shift = np.zeros(x.size)
             shift[column] = step
             with np.errstate(all='ignore'):
-                derivative = (problem.drift(0.0, x + shift, parameters) - problem.drift(0.0, x - shift, parameters)) / (
+                derivative = (problem.drift(0.0, x + shift, constants) - problem.drift(0.0, x - shift, constants)) / (
                     2 * step
                 )
             found = set(np.flatnonzero(np.isfinite(derivative) & (np.abs(derivative) > 1e-8 + 1e-7 * rates)))

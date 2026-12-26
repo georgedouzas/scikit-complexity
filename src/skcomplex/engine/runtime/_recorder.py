@@ -42,7 +42,7 @@ class RecorderObserver(BaseObserver):
         >>> from skcomplex.components.interactions import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0},
+        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
         >>> from skcomplex.engine.runtime import RecorderObserver
@@ -71,19 +71,19 @@ class RecorderObserver(BaseObserver):
         if frame.problem is problem:
             return frame
         state = problem.states.get_relaid(frame.state, frame.problem.states, problem.initial_state)
-        parameters = problem.parameters.get_relaid(
-            frame.parameters,
-            frame.problem.parameters,
-            problem.initial_parameters,
+        constants = problem.constants.get_relaid(
+            frame.constants,
+            frame.problem.constants,
+            problem.initial_constants,
         )
-        return replace(frame, state=state, parameters=parameters, problem=problem)
+        return replace(frame, state=state, constants=constants, problem=problem)
 
-    def _get_parameters(self, frames: list[Frame], problem: BaseProblem) -> npt.NDArray[np.float64]:
-        """Return the parameters of the frames."""
-        shape = (len(frames), problem.parameters.size)
-        if frames and all(frame.parameters is frames[0].parameters for frame in frames):
-            return np.broadcast_to(np.asarray(frames[0].parameters, dtype=float), shape)
-        return np.asarray([frame.parameters for frame in frames], dtype=float).reshape(shape)
+    def _get_constants(self, frames: list[Frame], problem: BaseProblem) -> npt.NDArray[np.float64]:
+        """Return the constants of the frames."""
+        shape = (len(frames), problem.constants.size)
+        if frames and all(frame.constants is frames[0].constants for frame in frames):
+            return np.broadcast_to(np.asarray(frames[0].constants, dtype=float), shape)
+        return np.asarray([frame.constants for frame in frames], dtype=float).reshape(shape)
 
     @property
     def trajectory_(self) -> TrajectoryResult:
@@ -98,7 +98,7 @@ class RecorderObserver(BaseObserver):
             problem,
             np.asarray([frame.time for frame in frames], dtype=float),
             np.asarray([frame.state for frame in frames], dtype=float).reshape(n_frames, problem.states.size),
-            self._get_parameters(frames, problem),
+            self._get_constants(frames, problem),
             agents=[frame.agents for frame in frames],
             reporters=[frame.reporters for frame in frames],
             observables=[frame.observables for frame in frames],

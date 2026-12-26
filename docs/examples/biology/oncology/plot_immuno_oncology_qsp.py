@@ -79,7 +79,7 @@ class ImmunoOncologyQspSystem(BaseSystem):
     peripheral amount `a2`, `da1/dt = dosing - (clearance + k12) a1 + k21 a2` and `da2/dt = k12 a1 - k21 a2`, and
     `c = a1 / volume`. Every dose enters over one day, every `period` days from `start`.
 
-    Cells are counts, the antibody is in mg, the volume in litres, and time in days. The parameters are of the orders
+    Cells are counts, the antibody is in mg, the volume in litres, and time in days. The constants are of the orders
     of the QSP-IO models of Jafarnejad et al. (2019) and Milberg et al. (2019), with nivolumab at 240 mg every two
     weeks. The tumour diameter in centimetres is that of a sphere of cells of 2572 cubic micrometres each. The system
     has the cells `cancer.x`, `effector.x`, and `treg.x`, the antibody `central.x` and `peripheral.x`, and the
@@ -400,8 +400,8 @@ plt.show()
 # Identifiability of one patient
 # ------------------------------
 # The first selected patient is treated from day 60, and its tumour diameter is measured every week for 180 days with
-# 2% noise. The profile of the killing, with the other parameters known, should close inside its bounds, since the
-# treated weeks show how fast the T cells kill. A profile of several parameters fits the others again at every point,
+# 2% noise. The profile of the killing, with the other constants known, should close inside its bounds, since the
+# treated weeks show how fast the T cells kill. A profile of several constants fits the others again at every point,
 # so it costs far more runs.
 
 chosen = population.selected.iloc[0]

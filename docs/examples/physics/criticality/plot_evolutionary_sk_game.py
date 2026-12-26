@@ -151,7 +151,7 @@ class SKLearningInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the parameters.
+                The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
         s, agents = context, context.target
@@ -299,7 +299,7 @@ class EvolutionarySKGameSystem(BaseSystem):
         return upper + upper.T
 
     def _build_system(self) -> System:
-        """Return the system of the agents and their learning, built from the model parameters."""
+        """Return the system of the agents and their learning, built from the model constants."""
         rng = check_random_state(self.random_state)
         couplings = self._get_sk_couplings(self.n_agents, rng)
         spins = rng.choice([-1.0, 1.0], size=self.n_agents)
