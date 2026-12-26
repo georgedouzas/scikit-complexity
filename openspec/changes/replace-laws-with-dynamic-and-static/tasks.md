@@ -90,7 +90,7 @@
 
 ## 7. Constitution and active changes
 
-- [ ] 7.1 Amend `openspec/constitution.md`: the two laws in the Project Profile, written as scikit-learn estimators and
+- [x] 7.1 Amend `openspec/constitution.md`: the two laws in the Project Profile, written as scikit-learn estimators and
   no longer frozen values, `BaseLaw` private, the law fields and
   their params dicts, the placement rule's law kinds, version 3.0.0, and verify
   `grep -nE "seven|RateLaw|ObjectiveLaw" openspec/constitution.md` finds nothing
