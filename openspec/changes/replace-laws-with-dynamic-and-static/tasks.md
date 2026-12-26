@@ -96,7 +96,7 @@
   `grep -nE "seven|RateLaw|ObjectiveLaw" openspec/constitution.md` finds nothing
 - [x] 7.2 Rewrite the laws of every active change with the two laws, and verify `openspec validate --all --strict`
   passes and the grep of 6.1 finds nothing in `openspec/changes` outside the archive
-- [ ] 7.3 Post every edited change again to its issue with `openspec/scripts/change_issues.py post`
+- [x] 7.3 Post every edited change again to its issue with `openspec/scripts/change_issues.py post`
 
 ## Workflow follow-up
 
