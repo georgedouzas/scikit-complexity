@@ -56,11 +56,10 @@ simulation. It SHALL name the group it partitions with `among`.
 - **THEN** `prepare` raises `ValidationError` that asks to name the group of the members
 
 ### Requirement: Symbolic updates run in ordered phases
-An `UpdateLaw` SHALL take a `phase`, and the phases of the `phases` of the solver, a dict of the settings of every
-phase by name such as `IterationSolver(phases={'count': {}})`, SHALL run one after the other within a step on the
-NumPy and Numba backends, each reading the states the phases before it set, with laws without a phase in the
-default phase, first unless the `phases` place it. Without phases, every update law SHALL read
-the states at the start of the step, as before.
+The `phases` of the solver, such as `IterationSolver(phases={'count': {'laws': ['payoff']}})`, SHALL place each
+`DynamicLaw` with an `update` in a phase by its label, and the phases SHALL run in order within a step on the NumPy and
+Numba backends, each reading the states the phases before it set. A law that no phase names SHALL run in the default
+phase, first. Without phases, every update SHALL read the states at the start of the step.
 
 #### Scenario: Payoffs then imitation in one step
 - **WHEN** a symbolic grouping of neighbourhoods writes the payoffs in a first phase and `ImitationInteraction`
@@ -69,8 +68,8 @@ the states at the start of the step, as before.
   backends
 
 #### Scenario: Update law in an undeclared phase
-- **WHEN** an update law names a phase that the `phases` of the solver do not declare
-- **THEN** compilation raises `ValidationError` naming the phase
+- **WHEN** the `phases` of the solver name a law label that no law of the system has
+- **THEN** validation reports the issue `law-unknown` naming the label
 
 ### Requirement: Nodes regulate links
 An `Interaction` along hyperedges SHALL read a group on the edges of the same network as `s.edge`, whose member is
@@ -82,11 +81,11 @@ update law every step.
 - **THEN** the giant component shows period two above the bifurcation point of the paper within the finite-size error
 
 ### Requirement: Networks grow by hyperedges
-`UpdateLaw('add-node', p, request_params={'hyperedge': k})` SHALL add every new node together with a hyperedge of size `k`
-holding it and `k - 1` existing nodes.
+A jump of a `DynamicLaw` that names the role `created` SHALL add every new node together with a hyperedge of size `k`
+holding it and `k - 1` existing nodes, through a `change` that adds 1 to the count `hyperedge(...)` of those nodes.
 
 #### Scenario: Triangle attachment
-- **WHEN** a growing network adds 50 nodes with `hyperedge=3` from one triangle
+- **WHEN** a growing network adds 50 nodes from one triangle by a jump whose `change` adds a hyperedge of size 3
 - **THEN** it holds 51 triangles, and every new node lies in at least one of them
 
 ### Requirement: Hyperedges form from current neighbours

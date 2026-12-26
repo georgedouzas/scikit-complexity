@@ -12,7 +12,7 @@ The modelling layer SHALL define fields with one value per site of a lattice or 
 written for one site.
 
 #### Scenario: Uniform decay
-- **WHEN** a field on a 50 × 50 lattice decays with `RateLaw(u, -k * u)` from a uniform value
+- **WHEN** a field on a 50 × 50 lattice decays with `DynamicLaw(target=u, rate=-k * u)` from a uniform value
 - **THEN** every site follows the exponential decay of the single-site equation
 
 ### Requirement: Differential operators lower to stencils
@@ -79,12 +79,12 @@ The spectral Laplacian SHALL give every Fourier mode, the Nyquist mode included,
 - **THEN** both initial fields `u` and `v` are equal, and differ for another seed
 
 ### Requirement: Noise can conserve a field
-A noise law on a state of a field on a lattice SHALL conserve the field when declared `conserved`: it adds the
-finite-difference divergence of a random flux with one Wiener process per link, so the total of the field changes only
-by its rate laws. The library SHALL provide `ActiveSystemBSystem` built on it.
+A `DynamicLaw` with a `noise` on a state of a field on a lattice SHALL conserve the field when its `noise_params` hold
+`{'conserved': True}`: it adds the finite-difference divergence of a random flux with one Wiener process per link, so
+the total of the field changes only by its rates. The library SHALL provide `ActiveSystemBSystem` built on it.
 
 #### Scenario: Total is conserved
-- **WHEN** a field on a periodic lattice runs with only a conserved noise law for 1000 steps
+- **WHEN** a field on a periodic lattice runs with only a conserved noise for 1000 steps
 - **THEN** its total stays at its initial value within 1e-9 relative, while its sites fluctuate
 
 #### Scenario: Structure factor of conserved noise
@@ -93,5 +93,5 @@ by its rate laws. The library SHALL provide `ActiveSystemBSystem` built on it.
   vanishes at wavenumber zero
 
 #### Scenario: Conserved noise off a lattice
-- **WHEN** a conserved noise law targets the state of an element that is not a field on a lattice
+- **WHEN** a `DynamicLaw` with a conserved noise targets the state of an element that is not a field on a lattice
 - **THEN** validation reports `noise-unsupported` and names the lattice fields it needs

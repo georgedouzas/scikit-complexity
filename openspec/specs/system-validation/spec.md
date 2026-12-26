@@ -204,17 +204,18 @@ message SHALL describe an accepted spec in words and SHALL NOT print the name of
 
 #### Scenario: An unknown mode of a map interaction
 
-- **WHEN** an `Interaction` whose `UpdateLaw` on a neighbourhood has `rule='add'` is prepared
-- **THEN** the `ValidationError` names `'add'` and the accepted names `'table'`, `'totalistic'`, `'outer-totalistic'`, and `'linear'`, and its text holds no `BaseSpec`
+- **WHEN** an `Interaction` whose `DynamicLaw` has a neighbourhood and `rule='add'` in its `update_params` is prepared
+- **THEN** the `ValidationError` names `'add'` and the accepted names `'table'`, `'totalistic'`, `'outer-totalistic'`,
+  and `'linear'`, and its text holds no `BaseSpec`
 
 ### Requirement: The order of a law is checked against its state in every system
 
-A rate law or a noise law that gives a derivative of an order other than the order of its state SHALL raise a
+A law whose `rate` or `noise` gives a derivative of an order other than the order of its state SHALL raise a
 `ValidationError` when the system is compiled, whatever the orders of the other states of the system.
 
 #### Scenario: A second-order law on a first-order state, alone
 
-- **WHEN** a system whose only state has order 1 holds `RateLaw(x, -x, order=2)` and is simulated
+- **WHEN** a system whose only state has order 1 holds `DynamicLaw(target=x.diff(t, 2), rate=-x)` and is simulated
 - **THEN** a `ValidationError` says that the law gives the derivative of order 2 but the state has order 1
 
 ### Requirement: The ends of a transfer print by their fields

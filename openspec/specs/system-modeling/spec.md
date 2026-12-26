@@ -288,12 +288,12 @@ a function undefined at zero, and SHALL compile to the same values as the equiva
 
 #### Scenario: Share of a group total
 - **WHEN** an interaction bound to a group of 4 members with `x = 1, 2, 3, 4` declares
-  `RateLaw(s.cells.x, s.cells.x / count(over=s.cells))`
+  `DynamicLaw(target=s.cells.x, rate=s.cells.x / count(over=s.cells))`
 - **THEN** the system compiles, and the rate of member `i` is `x_i / 4`
 
 #### Scenario: Weighted reduction in a denominator
-- **WHEN** an interaction bound to a group declares `RateLaw(s.cells.x, s.cells.x / total(s.cells.x, weights=W))` with a
-  matrix `W` of positive entries
+- **WHEN** an interaction bound to a group declares
+  `DynamicLaw(target=s.cells.x, rate=s.cells.x / total(s.cells.x, weights=W))` with a matrix `W` of positive entries
 - **THEN** the system compiles on the NumPy and the Numba backends, and both drifts equal `x_i / sum_j W_ij x_j`
 
 ### Requirement: Observable member expressions read reductions
@@ -315,7 +315,7 @@ the interaction, the role, the reference, and the group size.
 
 #### Scenario: Hub reads one site
 - **WHEN** an interaction binds its plain role `site` to `sites[3]` of a group with `x = 0, 1, 2, 3, 4` and declares
-  `RateLaw(s.hub.y, s.site.x)`
+  `DynamicLaw(target=s.hub.y, rate=s.site.x)`
 - **THEN** the rate of `hub.y` is 3, the same as with a variadic role bound to `['sites[3]']`
 
 #### Scenario: Member past the end
@@ -444,44 +444,46 @@ agents.
 
 ### Requirement: Time is continuous, discrete with a schedule, or absent
 A system's time SHALL be continuous, discrete with a schedule, or absent. The schedules SHALL be synchronous, random
-sequential, or ordered phases, each with its rules and activation policy. Without a declared time, it SHALL be inferred
-from the law classes, and an ambiguous inference SHALL be reported by validation. A system without time SHALL hold only
-constraint laws; solving it is specified by `add-static-models`.
+sequential, or ordered phases, which the solver takes per law label. Without a declared time, it SHALL be inferred from
+the terms of the laws, and validation SHALL report an ambiguous inference. A system without time SHALL hold only static
+laws, and solving it is specified by `add-static-models`.
 
 #### Scenario: Inferred continuous time
-- **WHEN** a system holds only rate laws and declares no time
+- **WHEN** a system holds only dynamic laws with a `rate` and declares no time
 - **THEN** its time is continuous
 
 #### Scenario: Ordered phases
-- **WHEN** a discrete-time system declares phases `produce`, then `trade`, then `consume`
+- **WHEN** the solver of a discrete-time system takes `phases` that place its laws, by their labels, in `produce`, then
+  `trade`, then `consume`
 - **THEN** every step runs the three phases in that order, each with its own rules
 
 #### Scenario: Static system
-- **WHEN** a system declared with static time holds a rate law
-- **THEN** validation reports the law, since a static system holds only constraint laws
+- **WHEN** a system declared with static time holds a `DynamicLaw` with a `rate`
+- **THEN** validation reports the law, since a static system holds only static laws
 
 ### Requirement: Laws are classified by their time semantics
-Every law SHALL derive from one law base and SHALL declare as class-level facts its kind, its class among continuous,
-event, discrete, and constraint, and the traits the compiler and validation read. The class SHALL decide the time under
-which the law is valid, as the design's table of law classes lists. A jump SHALL take an exponential clock by default
-and any waiting-time distribution as its clock, and a jump SHALL reject at construction any option that does not belong
-to the clock it uses.
+Every law term SHALL derive from the term base `BaseTerm` and SHALL declare as class-level facts its kind, its class
+among continuous, event, discrete, and constraint, and the traits the compiler and validation read. The classes of a
+law's terms SHALL decide the time under which it is valid. A jump SHALL take an exponential clock, a `frequency` or a
+`probability`, or any waiting-time distribution through `waiting`, and preparing SHALL reject a key of a jump that does
+not belong to its clock.
 
 #### Scenario: Renewal as a jump
-- **WHEN** a jump law is given a Weibull waiting-time clock
+- **WHEN** a jump of a `DynamicLaw` is given a Weibull waiting-time clock through `waiting`
 - **THEN** the run reproduces the renewal process the former `Renewal` law produced, within the sampling error
 
 #### Scenario: Noise convention on the law
-- **WHEN** a noise law is declared with `convention='stratonovich'`
+- **WHEN** a `DynamicLaw` with a `noise` is declared with `noise_params={'convention': 'stratonovich'}`
 - **THEN** the compiler adds the drift correction, as the former system argument did
 
 #### Scenario: Every law shares the base
-- **WHEN** the test suite lists every registered law class
-- **THEN** each one derives from the law base and declares a kind and a class
+- **WHEN** the test suite lists the two public laws and every private law term
+- **THEN** each public law derives from `BaseLaw`, and each term derives from `BaseTerm` and declares a kind and a
+  class
 
 #### Scenario: Option of the other clock
-- **WHEN** a user creates a jump with a waiting-time clock and a dictionary of changes
-- **THEN** construction raises a named error that says changes belong to the exponential clock and resets to the
+- **WHEN** a user prepares a system whose jump has a `waiting` clock and a `change`
+- **THEN** preparing raises a named error that says `change` belongs to the exponential clock and `reset` to the
   waiting-time clock
 
 ### Requirement: Transfers move quantities between states
@@ -524,7 +526,7 @@ The modelling packages of `skcomplex.components` SHALL be `elements`, `interacti
 recipe that serves some fields only SHALL live in the gallery, never in a modelling package.
 
 #### Scenario: Components by kind
-- **WHEN** a user imports `System`, `Element`, `Interaction`, `LatticeSpace`, and `UpdateLaw`
+- **WHEN** a user imports `System`, `Element`, `Interaction`, `LatticeSpace`, and `DynamicLaw`
 - **THEN** they come from `systems`, `components.elements`, `components.interactions`,
   `components.spaces`, and `components.laws`
 
@@ -632,8 +634,8 @@ binding.
 
 #### Scenario: Specific form without a realization
 - **WHEN** a mathematics system needs an Ornstein-Uhlenbeck control or a graph diffusion
-- **THEN** it writes an `Interaction` whose law is `RateLaw` with `(goal - x) / time` or `D laplacian(u)`, with no class
-  of its own
+- **THEN** it writes an `Interaction` whose law is a `DynamicLaw` with the `rate` `(goal - x) / time` or
+  `D laplacian(u)`, with no class of its own
 
 ### Requirement: The core names mathematics and holds no realization
 Every public name and module of `skcomplex.components` SHALL be a mathematical, modelling, or engineering term,
@@ -653,7 +655,7 @@ and the core SHALL import nothing from the gallery.
 #### Scenario: Recipes outside the core
 - **WHEN** a user builds a `ChoiceInteraction` with the `'fermi'` rule and a `MatchingInteraction` with
   `rule='stable'`
-- **THEN** both come from `shared.general` of the gallery, built on the core `UpdateLaw` and `pairs`, and no
+- **THEN** both come from `shared.general` of the gallery, built on the core `DynamicLaw` and `pairs`, and no
   field defines either again
 
 ### Requirement: Systems nest as components
@@ -682,7 +684,7 @@ decided by `prepare` from the laws of the system.
 - **THEN** preparing it finds no state, and `parameters_` lists `ball.x` and `ball.m`
 
 #### Scenario: A particle under gravity
-- **WHEN** the system adds a gravity interaction whose law is `RateLaw(x.diff(t, 2), -g)`
+- **WHEN** the system adds a gravity interaction whose law is `DynamicLaw(target=x.diff(t, 2), rate=-g)`
 - **THEN** `states_` lists `ball.x` and `ball.x'`, and `parameters_` lists `ball.m` and `gravity.g`
 
 ### Requirement: Derivatives, lags, and delays are written in Sage
@@ -695,7 +697,7 @@ of a state SHALL be the highest derivative or lag its laws use.
 - **THEN** the run starts with the velocity 1.5, and `trajectory.get_values("ball.x'")` returns the velocity
 
 #### Scenario: A difference equation with two lags
-- **WHEN** an interaction returns `UpdateLaw(y, a * y(t=t - 1) + b * y(t=t - 2))`
+- **WHEN** an interaction returns `DynamicLaw(target=y, update=a * y(t=t - 1) + b * y(t=t - 2))`
 - **THEN** the compiled map keeps two past values of `y`, and `states_` lists `economy.y`, `economy.y[-1]`, and
   `economy.y[-2]`
 
@@ -745,16 +747,17 @@ scikit-learn `Pipeline` does.
 - **THEN** a `ValidationError` names `gravity`, `mass`, and the parameters the interaction has
 
 ### Requirement: Interactions return laws of seven kinds
-Interactions SHALL describe every change of state as a list of laws of seven kinds, `RateLaw`, `NoiseLaw`, `JumpLaw`, `UpdateLaw`,
-`ConstraintLaw`, `EventLaw`, and `ObjectiveLaw`, each a frozen value that targets states. Every kind SHALL accept a symbolic
-expression or a Python callable for the values the engine evaluates numerically. Elements SHALL return no laws.
+Interactions SHALL describe every change of state and every relation among states as a list of two laws, `DynamicLaw`
+and `StaticLaw`, each written as a scikit-learn estimator with keyword-only fields that names the states it changes or
+decides. Every field SHALL accept a symbolic expression or a Python callable for the values the engine evaluates
+numerically. Elements SHALL return no laws.
 
 #### Scenario: Symbolic rate law
-- **WHEN** an interaction returns `RateLaw(s.prey.n, -s.a * s.predator.n * s.prey.n)`
+- **WHEN** an interaction returns `DynamicLaw(target=s.prey.n, rate=-s.a * s.predator.n * s.prey.n)`
 - **THEN** the compiled system includes that term in the time derivative of the prey count
 
 #### Scenario: Callable jump change
-- **WHEN** a jump law's change is a callable of the current values
+- **WHEN** the `change` of a jump of a `DynamicLaw` is a callable of the current values
 - **THEN** each firing applies the change the callable returns
 
 #### Scenario: Only interactions return laws
@@ -796,11 +799,11 @@ members SHALL reject at once a number of members below one, an unknown value nam
 Elements, interactions, spaces, neighbourhoods, and systems SHALL derive from `BaseComponent`, which gives `label`,
 parameters, cloning, tags, and `prepare(context)`, and no `run`. An interaction SHALL implement `_prepare` against the
 namespace of the elements its roles bind and set `laws_`, and the engine SHALL prepare a clone of it for every binding.
-Laws SHALL be frozen values, and systems SHALL also have `simulate`.
+Laws SHALL be written as scikit-learn estimators with no `prepare`, and systems SHALL also have `simulate`.
 
 #### Scenario: An interaction learns its laws
 - **WHEN** a user prepares a gravity interaction against a namespace with the symbol `x` of its target
-- **THEN** `laws_` holds `RateLaw(x.diff(t, 2), -g)`, and the interaction has no `run`
+- **THEN** `laws_` holds `DynamicLaw(target=x.diff(t, 2), rate=-g)`, and the interaction has no `run`
 
 #### Scenario: The user's interaction stays unchanged
 - **WHEN** a user prepares a system that binds one interaction object to two groups
@@ -827,7 +830,7 @@ states, and random states SHALL be arguments of `simulate`.
 ### Requirement: The core holds the building blocks of general systems
 Every component of the core SHALL be a building block that general systems of several fields are built from. A law that
 one field needs SHALL live in the gallery code of that field with the solver that lowers it, built on the public engine
-bases, and the engine core SHALL key only on the seven law kinds.
+bases, and the engine core SHALL key only on the terms of the two laws.
 
 #### Scenario: A field law with its solver
 - **WHEN** the gallery script `docs/examples/physics/criticality/plot_sandpile.py` simulates a sandpile with its
@@ -839,20 +842,23 @@ Spatial operators, such as `laplacian`, `divergence`, and `gradient`, and the re
 SHALL be public functions that laws call on states, and SHALL NOT be interactions.
 
 #### Scenario: Heat equation
-- **WHEN** an interaction returns `RateLaw(s.target.T, s.D * laplacian(s.target.T))` for an element placed on a mesh
+- **WHEN** an interaction returns `DynamicLaw(target=s.target.T, rate=s.D * laplacian(s.target.T))` for an element
+  placed on a mesh
 - **THEN** the system compiles to the discretised heat equation of that mesh
 
 ### Requirement: The network changes by updates on its edges
-A change of the structure of a network space SHALL be written as `UpdateLaw` laws on the edges of the space, returned by
-an ordinary interaction.
+A change of the structure of a network space SHALL be written as jumps or updates of `DynamicLaw`s on the counts of its
+edges, read as `edge(a, b)`, returned by an ordinary interaction.
 
 #### Scenario: Rewiring
-- **WHEN** an interaction returns updates that remove an edge between disagreeing nodes and add a random one
-- **THEN** the network of the trajectory changes at every step, and no dedicated topology class is used
+- **WHEN** an interaction with `along='pairs'` returns a jump that subtracts 1 from `edge(s.i, s.j)` between
+  disagreeing nodes and adds 1 to `edge(s.i, s.k)` for a random node `k`
+- **THEN** the network of the trajectory changes during the run, and no dedicated topology class is used
 
 ### Requirement: Laws are values that interactions state
-A law SHALL be a frozen value with no label, no parameters of its own, and no `prepare` or `run`, and the components
-SHALL be elements, interactions, spaces, and systems.
+A law SHALL be written as a scikit-learn estimator whose parameters are its keyword-only fields, among them a label
+that solvers and trajectories name it by, with no `prepare` or `run`, and the components SHALL be elements,
+interactions, spaces, and systems.
 
 #### Scenario: A law is no component
 - **WHEN** a test lists the public classes of `skcomplex.components` that derive from `BaseComponent`

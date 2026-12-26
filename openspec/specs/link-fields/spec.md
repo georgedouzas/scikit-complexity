@@ -88,9 +88,10 @@ the edge values around the one face.
 - **THEN** they equal `exterior_derivative` of the link angles at the same plaquettes
 
 ### Requirement: Monte Carlo samples link states
-An `ObjectiveLaw` that `MetropolisSolver` samples SHALL sample a state of a group on the edges of a cell complex, with a local objective that reduces
-over `Neighborhood('coface')`, one sweep of all links per unit of time. Its `'colored'` schedule SHALL
-update together only links that share no face, and every draw SHALL come from the simulation's random stream.
+A `StaticLaw` objective that `MetropolisSolver` samples SHALL sample a state of a group on the edges of a cell complex,
+with a local objective that reduces over `Neighborhood('coface')`, one sweep of all links per unit of time. The
+`'colored'` schedule of the solver SHALL update together only links that share no face, and every draw SHALL come
+from the simulation's random stream.
 
 #### Scenario: Two-dimensional U(1)
 - **WHEN** the energy `-beta * neighbors(cos(exterior_derivative(s.theta)), over=Neighborhood('coface'))` with

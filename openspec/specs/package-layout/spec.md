@@ -124,7 +124,7 @@ end with that concept's name, such as `Element`, `Interaction`, `Space`, `Time`,
 `Solver`, or `Backend`, in the library, its gallery, its tests, its documents, and the names given to `define`.
 
 #### Scenario: Framework names
-- **WHEN** a user imports `RateLaw` from `skcomplex.components.laws`, `Element` from
+- **WHEN** a user imports `DynamicLaw` from `skcomplex.components.laws`, `Element` from
   `skcomplex.components.elements`, and `RK4Solver` from `skcomplex.engine.solvers`
 - **THEN** every import succeeds
 
@@ -190,8 +190,8 @@ its main public methods that its peers do not take, and a variation between subc
   report's errors
 
 #### Scenario: A user kernel
-- **WHEN** a developer subclasses the kernel base for a new law kind, with the pass that builds it and a solver that
-  runs it
+- **WHEN** a developer subclasses the kernel base for a new form of the terms of the two laws, with the pass that
+  builds it and a solver that runs it
 - **THEN** the kernel is prepared on the problem and run on the state like every built-in kernel
 
 ### Requirement: Engine dataclasses are frozen values
@@ -228,8 +228,8 @@ its compiler, and its solver that serve the systems of one field SHALL live in `
 - **THEN** it finds none
 
 #### Scenario: Rewriting in the core and the engine
-- **WHEN** a gallery script imports `WordElement`, `PatchElement`, `ProductionLaw`, `SubstitutionLaw`, and
-  `RewritingSolver` from `shared.general.rewriting`
+- **WHEN** a gallery script imports `WordElement`, `PatchElement`, and `RewritingSolver` from
+  `shared.general.rewriting`, and writes its rewriting rules as `DynamicLaw`s whose `update` is the rewrite function
 - **THEN** every import succeeds, the module imports no field package of `shared`, and the public names of
   `skcomplex.engine.compile` hold no compiler of a form of the library
 
@@ -506,12 +506,12 @@ for several fields, to `docs/examples/shared/<field>/<family>` for one field, or
 system. Analyses follow the same test by their users. The core SHALL never import the gallery.
 
 #### Scenario: A law kind
-- **WHEN** a contributor asks where `JumpLaw` lives
+- **WHEN** a contributor asks where `DynamicLaw`, whose `jumps` hold the jumps of a system, lives
 - **THEN** it lives in the core, since reactions, epidemics, and births and deaths of several fields use it
 
 #### Scenario: A recipe of several fields
 - **WHEN** a contributor adds an agent rule that systems of economics and social use
-- **THEN** it goes to a concept module of `docs/examples/shared/general`, built on `Interaction` and `UpdateLaw`
+- **THEN** it goes to a concept module of `docs/examples/shared/general`, built on `Interaction` and `DynamicLaw`
 
 #### Scenario: Source tests guard the rule
 - **WHEN** the source tests run

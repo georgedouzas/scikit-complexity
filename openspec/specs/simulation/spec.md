@@ -461,9 +461,10 @@ as a Rerun recording, SHALL take the role of callbacks.
 - **THEN** Python raises a `TypeError` for the unexpected keyword
 
 ### Requirement: The library holds the laws of the operator form
-The library SHALL hold `GeneratorLaw`, which adds a Hermitian operator to the generator, and `DissipatorLaw`, which adds
-a jump operator with a non-negative rate, in `skcomplex.core.components.laws`, and `OperatorCompiler` SHALL compile
-them for any element whose value names a Hilbert space, checking at compile time that the generator is Hermitian.
+A `DynamicLaw` whose `target` lies in a Hilbert space SHALL state the operator form. Its `rate` SHALL add a Hermitian
+operator to the generator, and each of its `jumps` SHALL add the collapse operator of its `change` at the non-negative
+`frequency` of the jump. The law SHALL lower them into the private terms of the generator and of the
+dissipators, and `OperatorCompiler` SHALL compile them, checking at compile time that the generator is Hermitian.
 
 #### Scenario: Interaction over a lattice
 - **WHEN** a nearest-neighbour exchange interaction acts on a group of 8 spins on a periodic lattice
@@ -474,11 +475,11 @@ them for any element whose value names a Hilbert space, checking at compile time
 - **THEN** compiling raises a named error that names the law and says to add its adjoint
 
 #### Scenario: A law of another form
-- **WHEN** an element of a Hilbert space returns a `RateLaw`
-- **THEN** compiling raises a named error that names the law and `OperatorCompiler`
+- **WHEN** an element of a Hilbert space returns a `DynamicLaw` with `noise`, `update`, or `events`
+- **THEN** compiling raises the issue `operator-term`, which names the law and `OperatorCompiler`
 
 ### Requirement: The library solves the operator form
-The library SHALL hold the solvers of the operator form in `skcomplex.core.engine.solvers`: `UnitarySolver` for the
+The library SHALL hold the solvers of the operator form in `skcomplex.engine.solvers`: `UnitarySolver` for the
 Schrödinger equation, `LindbladSolver` for the master equation, and `JumpTrajectoriesSolver` for quantum trajectories
 drawn from the run's random stream, on QuTiP from the `physics-quantum` extra. `OperatorCompiler` SHALL name
 `LindbladSolver` as its default, so an operator problem runs without the gallery.
@@ -500,5 +501,5 @@ drawn from the run's random stream, on QuTiP from the `physics-quantum` extra. `
 - **THEN** the two trajectories are identical, including the jump times
 
 #### Scenario: Solvers without the gallery
-- **WHEN** `skcomplex.core.engine.solvers` is imported and an operator problem built from core names runs
+- **WHEN** `skcomplex.engine.solvers` is imported and an operator problem built from core names runs
 - **THEN** nothing is imported from `docs/examples/shared` or `skcomplex.systems`

@@ -26,7 +26,7 @@ its owner, a group of values SHALL be plain parameters, a tuple or a dict, and t
 when it is prepared. A remaining value SHALL be a frozen `BaseSpec` named with the suffix `Spec`.
 
 #### Scenario: Invalid law
-- **WHEN** a component returns a `RateLaw` whose value is a NumPy array, and the system is prepared
+- **WHEN** a component returns a `DynamicLaw` whose `rate` is a NumPy array, and the system is prepared
 - **THEN** the law is created without error, and preparing raises an error that names the component and the law
 
 #### Scenario: Terms by value
@@ -287,7 +287,7 @@ trajectory or a public method returns to users SHALL be a frozen `*Result`.
 - **THEN** it returns a `NetworkSnapshotResult` with the nodes and the edges
 
 #### Scenario: Requirements result
-- **WHEN** `get_requirements()` of `UpdateLaw` and of an interaction is called
+- **WHEN** `get_requirements()` of `DynamicLaw` and of an interaction is called
 - **THEN** both return a `RequirementsResult`, whose `roles` are empty for the law
 
 ### Requirement: Callbacks receive plain arguments

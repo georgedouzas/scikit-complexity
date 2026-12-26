@@ -74,8 +74,8 @@ with a kernel over destination classes. Both SHALL conserve the density at every
 
 ### Requirement: Relaxation towards the maximum-entropy equilibrium conserves moments
 `maximum_entropy` SHALL return the density on the class axes with the largest entropy whose discrete moments up to its
-order equal those of the expression at every position, so an `Interaction` with the `RateLaw` of rate `(equilibrium - f) / time`
-towards it conserves those moments to round-off.
+order equal those of the expression at every position, so an `Interaction` with the `DynamicLaw` of
+`rate=(equilibrium - f) / time` towards it conserves those moments to round-off.
 
 #### Scenario: Conservation under BGK
 - **WHEN** a spatially uniform field starting from two separated Maxwellians relaxes towards its maximum-entropy

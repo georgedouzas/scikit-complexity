@@ -21,7 +21,8 @@ lookup table, a Wolfram rule number, or a totalistic rule.
 
 ### Requirement: Update schedules are chosen per rule
 Local rules SHALL update synchronously by default, and SHALL support random sequential, random site, and checkerboard
-schedules, with stochastic rules drawing from the simulation's random stream.
+schedules, chosen in the `schedules` of the solver, a dict keyed by the label of the law, with stochastic rules drawing
+from the simulation's random stream.
 
 #### Scenario: Synchronous by default
 - **WHEN** a rule copies each cell's left neighbour
@@ -113,13 +114,14 @@ relaxation in order, so that the profile has `duration` entries and sums to `siz
 - **THEN** its record has the size 1, the duration 1 and the profile `(1,)`
 
 ### Requirement: Update laws record events of activity
-An `UpdateLaw` SHALL take an `activity`, an expression of the values of its member read at the end of every step and
-at the start of the run. The run SHALL record every connected set of active member steps as one event under the label
-of the law, with its start time, size, duration, area and profile, once no member of it is active.
+The key `activity` of the `update_params` of a `DynamicLaw` with an `update` SHALL give the activity of the law, an
+expression of the values of its member read at the end of every step and at the start of the run. The run SHALL record
+every connected set of active member steps as one event under the label of the law, with its start time, size, duration,
+area and profile, once no member of it is active.
 
 #### Scenario: One fire through a full forest
-- **WHEN** a forest fire on a 10 × 10 lattice with fixed edges and no growth or lightning, built inline, starts from
-  trees on every site and one burning site in a corner
+- **WHEN** a `ForestFireSystem((10, 10), boundary='fixed', growth=0.0, lightning=0.0)` starts from trees on every site
+  and one burning site in a corner
 - **THEN** it records one `fire` event of size 100, duration 19, area 100 and profile `1, 2, ..., 10, 9, ..., 1`
 
 #### Scenario: Two fires that never touch are two events

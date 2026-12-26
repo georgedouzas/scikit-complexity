@@ -180,8 +180,8 @@ unchanged and import nothing from `shared`.
 #### Scenario: The elements page
 - **WHEN** a reader opens the elements page of the core components reference
 - **THEN** the section of `Element` simulates an epidemic and a bank account with the same element class and an
-  `Interaction` with a `RateLaw`, shows an error it raises with the message and the fix, and subclasses it into a
-  field realization
+  `Interaction` with a `DynamicLaw` that has a `rate`, shows an error it raises with the message and the fix, and
+  subclasses it into a field realization
 
 #### Scenario: The examples run
 - **WHEN** an example of a reference page raises an error it does not show or prints a wrong value
@@ -363,8 +363,8 @@ shows code raising it, its message, and the fix.
 
 #### Scenario: Choosing a component
 - **WHEN** a reader starts the decision guide with a population that lives on a network and changes in discrete time
-- **THEN** the guide leads to an `Element` with `size` on a `NetworkSpace` with an `UpdateLaw`, which steps in
-  discrete time, and links their reference sections
+- **THEN** the guide leads to an `Element` with `size` on a `NetworkSpace` with a `DynamicLaw` that has an `update`,
+  which steps in discrete time, and links their reference sections
 
 ### Requirement: Moved pages redirect
 A documentation page that moves SHALL keep its former URL as a redirect to its new URL that keeps the anchor, through
@@ -389,9 +389,9 @@ words with the formula when there is one, a line that links its section of the u
 section, and an Examples section.
 
 #### Scenario: The objective law
-- **WHEN** a reader reads the docstring of `ObjectiveLaw`
-- **THEN** its body is one paragraph that says the system minimises a scalar of its states and names uses from several
-  fields, and its See Also names `ConstraintLaw`
+- **WHEN** a reader reads the docstring of `StaticLaw`
+- **THEN** its body is one paragraph that says the system holds a relation among its states or minimises a scalar of
+  them and names uses from several fields, and its See Also names `DynamicLaw`
 
 ### Requirement: Docstring examples are short and use real parts
 The Examples section of a docstring of the core SHALL hold at most ten lines, output included, and the lines that import
