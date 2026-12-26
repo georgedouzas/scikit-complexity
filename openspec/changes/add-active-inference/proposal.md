@@ -19,7 +19,7 @@ free energy, which reads the sector means, cannot be differentiated with respect
   and beliefs in generalised coordinates of the sector distances, a Laplace-encoded free energy with sensory and
   process precisions, belief and heading updates by its gradient, and the default and milling configurations of the
   paper. The free-energy update is a recipe in the module, `FreeEnergyInteraction`, an `Interaction` whose `_prepare`
-  writes the free energy, differentiates it with `.diff`, and sets `UpdateLaw` laws in `laws_`.
+  writes the free energy, differentiates it with `.diff`, and sets `DynamicLaw` updates in `laws_`.
 
 ## Capabilities
 

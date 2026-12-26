@@ -2,10 +2,10 @@
 
 - [ ] 1.1 Allow groups without a space in the requirement of the private `ArrayUpdateLaw` in
   `src/skcomplex/engine/compile/_array_update_law.py` and lower them on the NumPy and Numba backends as in the
-  network case, and verify the swap-of-paired-rows and wrong-shape scenarios through the public `UpdateLaw` and
+  network case, and verify the swap-of-paired-rows and wrong-shape scenarios through the public `DynamicLaw` update and
   `System` in `tests/engine/compile/test_array_update_law.py`
-- [ ] 1.2 Document the well-mixed case in the docstring of `UpdateLaw` in
-  `src/skcomplex/components/laws/_update.py`
+- [ ] 1.2 Document the well-mixed case in the docstring of `DynamicLaw` in
+  `src/skcomplex/components/laws/_dynamic.py`
   with a runnable example, and verify the doctest
 
 ## 2. High-order entropy

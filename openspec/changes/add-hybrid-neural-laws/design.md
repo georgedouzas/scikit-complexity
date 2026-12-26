@@ -19,7 +19,7 @@
 - `DosingInteraction` (`shared/biology/pharmacokinetics.py`) doses a state by infusions, a rate law
   with `pulse_train`, so it already lowers to JAX. The NumPy path respects the breakpoints of pulses, but the Diffrax
   calls of the JAX path do not pass them to the step size controller, so a short infusion can be stepped over. A bolus
-  that resets a state is an `EventLaw`, which has no JAX form.
+  that resets a state is a `DynamicLaw` event, which has no JAX form.
 - Pharmacokinetics lives in `systems/biology/physiology` (`_pharmacokinetics.py`), with shared components in
   `shared/biology/pharmacokinetics`. There is no `biology/pharmacology` subfield and none is created.
 
@@ -57,7 +57,7 @@
 - Doses are infusions of the existing `DosingInteraction`, rate laws that JAX already lowers. The schedule of every
   patient, its dose times and amounts, is drive data of the dose parameter of the interaction over `member` and
   `time`, held since its last time, so dosing needs no option of its own. Bolus resets by an
-  `EventLaw` stay on the NumPy path, since a reset has no JAX form and a short infusion approximates a bolus
+  `DynamicLaw` event stay on the NumPy path, since a reset has no JAX form and a short infusion approximates a bolus
   as closely as needed.
 - The breakpoints of `pulse` and `pulse_train` inputs, which the compiled problem already collects for the SciPy
   integrators, and the times of drive data, are passed as `jump_ts` to `diffrax.PIDController` through the shared
@@ -114,20 +114,20 @@
   and the observable `F` is their dose-scaled ratio. Primitives: `rates`, `time-inputs`, `groups`, `observables`, and
   `learned-functions`.
 - **`growing_neural_cellular_automaton`.** Added from the survey of complex adaptive systems, since the neural cellular
-  automata that Hartl, Levin, and Pio-Lopez (2025, arXiv 2509.11131) review need exactly `learned_function` on the sites
-  of a lattice. One `BaseSystem` with `n_channels=16`, `hidden=128`, `size`, `fire_rate=0.5`, `target`, and
-  `random_state`. One element placed on a `LatticeSpace` with `space=`, one member per site, holds the channels, of
-  which the first four are colour and alpha. One interaction states an `UpdateLaw` that perceives every channel through
-  `convolve` with the identity and the two Sobel kernels, feeds the perception to one `learned_function` of two layers
-  whose last layer starts at zero, multiplies the change by a `bernoulli` draw of each cell with probability
-  `fire_rate`, and keeps a cell alive when the largest alpha in its 3 by 3 neighbourhood, a `maximum` reduction, exceeds
-  0.1 before and after the step. Training is the growing experiment of Mordvintsev et al.: from one seed cell, a fixed
-  number of steps, and the squared error of the colour and alpha channels against the target at the last step, by
-  `identify(data, system=..., method='gradient', method_params={'trained': ['update__weights'], ...})` on the unrolled
-  run, whose data start the seed cell and compare the colour and alpha channels with the target at the last step, one
-  observed run. The sample-pool and damage experiments are left out. The default target is a synthetic ring of colours
-  drawn by the system and labelled as such. Primitives: `lattices`, `nonlocal-operators`, `updates`, `draws`,
-  `reductions`, `learning`, and `learned-functions`.
+automata that Hartl, Levin, and Pio-Lopez (2025, arXiv 2509.11131) review need exactly `learned_function` on the sites
+of a lattice. One `BaseSystem` with `n_channels=16`, `hidden=128`, `size`, `fire_rate=0.5`, `target`, and
+`random_state`. One element placed on a `LatticeSpace` with `space=`, one member per site, holds the channels, of which
+the first four are colour and alpha. One interaction states a `DynamicLaw` update that perceives every channel through
+`convolve` with the identity and the two Sobel kernels, feeds the perception to one `learned_function` of two layers
+whose last layer starts at zero, multiplies the change by a `bernoulli` draw of each cell with probability `fire_rate`,
+and keeps a cell alive when the largest alpha in its 3 by 3 neighbourhood, a `maximum` reduction, exceeds 0.1 before and
+after the step. Training is the growing experiment of Mordvintsev et al.: from one seed cell, a fixed number of steps,
+and the squared error of the colour and alpha channels against the target at the last step, by `identify(data,
+system=..., method='gradient', method_params={'trained': ['update__weights'], ...})` on the unrolled run, whose data
+start the seed cell and compare the colour and alpha channels with the target at the last step, one observed run. The
+sample-pool and damage experiments are left out. The default target is a synthetic ring of colours drawn by the system
+and labelled as such. Primitives: `lattices`, `nonlocal-operators`, `updates`, `draws`, `reductions`, `learning`, and
+`learned-functions`.
 - The learned functions are those of `add-learning-foundation`. This change adds none.
 
 ## Risks / Trade-offs

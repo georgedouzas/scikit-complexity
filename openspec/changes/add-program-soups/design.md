@@ -1,12 +1,12 @@
 ## Context
 
-`UpdateLaw(state, f, arrays=True)` in `components/laws/_update.py` hands the whole array of a state to a Python
-function `f(values, **kwargs)` at every step of discrete time, with the fixed keywords of every rule, such as `time`,
-`space`, and `random` when the law is `stochastic=True`. The compiler lowers it onto the private record `ArrayUpdateLaw`
-in `engine/compile/_array_update_law.py`, whose requirement allows `LatticeSpace` and, for groups on edges and
-hyperedges, `NetworkSpace`. The sequence samplers of `shared/biology/sequences` and the sandpile drive of
-`shared/physics/avalanches` use it. `entropy` in `analysis/_entropy.py` has
-the kinds `'shannon'`, `'block'`, `'lempel-ziv'` (through antropy), and others, with settings per kind.
+`DynamicLaw(target=state, update=f, update_params={'arrays': True})` in `components/laws/_dynamic.py` hands the whole
+array of a state to a Python function `f(values, **kwargs)` at every step of discrete time, with the fixed keywords of
+every rule, such as `time`, `space`, and `random` when the law is `stochastic=True`. The compiler lowers it onto the
+private record `ArrayUpdateLaw` in `engine/compile/_array_update_law.py`, whose requirement allows `LatticeSpace` and,
+for groups on edges and hyperedges, `NetworkSpace`. The sequence samplers of `shared/biology/sequences` and the sandpile
+drive of `shared/physics/avalanches` use it. `entropy` in `analysis/_entropy.py` has the kinds `'shannon'`, `'block'`,
+`'lempel-ziv'` (through antropy), and others, with settings per kind.
 
 The BFF soup of 2406.19108 holds 2^17 tapes of 64 bytes. An epoch pairs them at random, runs every pair for up to 2^13
 instructions, and mutates bytes. Written as agent rules on Mesa, one epoch would take minutes. Written as one compiled
@@ -15,7 +15,8 @@ function over the whole soup, it takes milliseconds.
 ## Goals / Non-Goals
 
 **Goals:**
-- Let a compiled function update a well-mixed group as one array, the missing case of `UpdateLaw(..., arrays=True)`.
+- Let a compiled function update a well-mixed group as one array, the missing case of `DynamicLaw(...,
+  update_params={'arrays': True})`.
 - Add the compression estimate of high-order entropy to the entropies.
 - A BFF soup whose state transition matches the paper's statistics.
 
@@ -33,7 +34,7 @@ function over the whole soup, it takes milliseconds.
 
 | Component | Placement step | Where | Domains that use it |
 | --- | --- | --- | --- |
-| `UpdateLaw(..., arrays=True)` on groups without a space | 2, a law kind the engine handles | `engine/compile/_array_update_law.py`, NumPy and Numba backends | artificial chemistries and digital evolution in computer science, well-mixed populations of genomes in biology, bags of molecules in chemistry, urn models in mathematics |
+| `DynamicLaw(..., update_params={'arrays': True})` on groups without a space | 2, a law kind the engine handles | `engine/compile/_array_update_law.py`, NumPy and Numba backends | artificial chemistries and digital evolution in computer science, well-mixed populations of genomes in biology, bags of molecules in chemistry, urn models in mathematics |
 | `entropy(kind='high-order')` | 2, an analysis that reads series and groups by their tags | `analysis/_entropy.py` | origin of life and digital evolution, DNA and protein sequences in biology, configurations of cellular automata, texts and languages in social systems |
 | `BffSoupSystem` and its interpreter | 3, one system | `computer_science/evolutionary_computation/_bff_soup.py` | computer science |
 
@@ -71,13 +72,12 @@ between steps. The public law is unchanged, so users write the well-mixed case a
 - `BffSoupSystem(n_tapes=2**17, tape_length=64, max_steps=2**13, mutation_rate=0.00024, seeds=(), random_state=None)`.
   `seeds` is a sequence of byte strings placed in the first tapes, for the seeded runs of the paper.
 - A group `Element('soup', values={'tape': ...}, size=n_tapes)` with one vector value `tape` of `tape_length`
-  components in `[0, 255]`, and one interaction whose `_prepare` sets `UpdateLaw(s.target.tape, epoch, arrays=True,
-  stochastic=True)`, where `epoch(values, **kwargs)` permutes the rows with the generator it receives as `random`,
-  runs the pairs in a Numba kernel, and mutates bytes with a binomial draw of positions. The step limit and the
-  mutation rate are parameters of that interaction. The interpreter follows the instruction table of the paper: heads
-  start at 0, the
-  instruction pointer at 0, brackets match with nesting, an unmatched bracket halts, and heads wrap within the
-  concatenated tape.
+components in `[0, 255]`, and one interaction whose `_prepare` sets `DynamicLaw(target=s.target.tape, update=epoch,
+update_params={'arrays': True, 'stochastic': True})`, where `epoch(values, **kwargs)` permutes the rows with the
+generator it receives as `random`, runs the pairs in a Numba kernel, and mutates bytes with a binomial draw of
+positions. The step limit and the mutation rate are parameters of that interaction. The interpreter follows the
+instruction table of the paper: heads start at 0, the instruction pointer at 0, brackets match with nesting, an
+unmatched bracket halts, and heads wrap within the concatenated tape.
 - The observable `high_order_entropy` is `Observable('high_order_entropy', group='soup', variable='tape',
   reduce=...)`, whose reduction is a module function of the system that calls the public `entropy` on the array of
   tapes. A system never imports a private name of the core.

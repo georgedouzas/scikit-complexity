@@ -18,16 +18,16 @@
   `_CalibrationObjective.get_traced` compiles a system on JAX and returns the differentiable map from a parameter vector
   to the simulated values at the data times. Its data is one mapping from paths to times and values.
 - `identify(data, method=...)` of `experiments/_identify.py` learns a surrogate system from series by SINDy, DMD,
-  or a reservoir, and returns a `system` that is prepared and simulated like any system. A fitted map runs through an
-  `UpdateLaw` with a `Call`.
+  or a reservoir, and returns a `system` that is prepared and simulated like any system. A fitted map runs through a
+  `DynamicLaw` update with a `Call`.
 - A system is prepared and simulated like an estimator is fitted and used to predict: `system.prepare(data)` compiles
   once and takes the history, and `system.simulate(horizon, data)` returns a `TrajectoryResult`. Drive data set
   parameters as the run goes, and `record_draws` and `replay` of `simulate` keep and force named draws. The event
   likelihood of `calibrate` scores recorded draws.
-- Interactions own the parameters of their relation and state laws of seven kinds in `laws_` from `_prepare`. An array
-  value of an interaction, such as the weight matrices of the Elman network, is a parameter of its shape, addressed by
-  path and recorded with its shape. Controls are the values an `ObjectiveLaw` names in `controls`, with their bounds
-  from the allowed values in `Annotated` on the element.
+- Interactions own the parameters of their relation and state `DynamicLaw` and `StaticLaw` laws in `laws_` from
+  `_prepare`. An array value of an interaction, such as the weight matrices of the Elman network, is a parameter of its
+  shape, addressed by path and recorded with its shape. Controls are the values a `StaticLaw` objective names in `over`,
+  with their bounds from the allowed values in `Annotated` on the element.
 - Law functions such as `series`, `lookup`, `normal`, and `categorical` live in `components/laws/utils` and return
   Sage expressions that every backend lowers. `normal` and `categorical` are named draws, kept by `record_draws`.
 - The library has no spec. By the constitution, a value a user passes is plain keywords, a list of tuples, or a dict
@@ -346,12 +346,12 @@ step a system of this library.
   start of the next, so unobserved states are allowed. `steps_ahead=None` and `windows=None` keep the error of the
   whole run. The key is not `horizon`, which `system-data-and-run-query` gives the frame times of a run, and
   `make_arrays` names the same count `steps_ahead`.
-- **Noise laws.** `method='gradient'` accepts systems whose only random laws are `NoiseLaw`s. Every epoch draws
-  `paths` Brownian paths per run with `diffrax.VirtualBrownianTree`, seeded from `random_state`, and the loss compares
-  the mean and the variance of the paths at every observation time with those of the observed runs that share their
-  conditions, so drift and diffusion are both fitted. Gradients are pathwise through Diffrax, after Kidger
-  (2202.02435, ch. 4). `JumpLaw`s and random draws in `UpdateLaw`s are still refused, and latent SDEs and SDE GANs are
-  left for later.
+- **Noise laws.** `method='gradient'` accepts systems whose only random laws are `DynamicLaw` noises. Every epoch draws
+`paths` Brownian paths per run with `diffrax.VirtualBrownianTree`, seeded from `random_state`, and the loss compares the
+mean and the variance of the paths at every observation time with those of the observed runs that share their
+conditions, so drift and diffusion are both fitted. Gradients are pathwise through Diffrax, after Kidger (2202.02435,
+ch. 4). `DynamicLaw` jumps and random draws in `DynamicLaw` updates are still refused, and latent SDEs and SDE GANs are
+left for later.
 - `method='gradient'` builds the training system, a `System` that holds the clone as a nested system and whose solver
   is `GradientDescentSolver(system=..., trained=..., loss=..., noise=..., noise_params=..., validation=validation,
   split='time', patience=...)`, prepares it with the observed runs as its data, simulates it with `horizon=epochs`, and
@@ -390,13 +390,13 @@ step a system of this library.
   observation without noise: noisy sensors and filters belong to `add-state-estimation`. A public class
   `Environment` was considered and rejected, since it has no behaviour of its own.
 - `PolicyInteraction(label, *, target, observation, actions, reward, terminal=None, interval=1.0, model, weights=None,
-  distribution='normal', scale=0.1)` in `components/interactions/_policy.py`. The role `target` binds the element,
-  group, or nested system the policy observes and controls. Its `_prepare` sets `laws_` to one `UpdateLaw` per action,
-  whose value reads `learned_function(model, ..., weights=s.weights)` on the observation: the logits of the named draw
-  `categorical` of `laws.utils` for choices, the mean of the named draw `normal` of deviation `scale`, clipped to the
-  bounds, for continuous actions, or the mean itself with `'deterministic'`. Every draw is named `<label>.action`, so
-  `record_draws` keeps it and `replay` forces it. Bound to a group, the policy acts for every member with shared
-  weights, and agents of the agent solver read their actions like any value of the group.
+distribution='normal', scale=0.1)` in `components/interactions/_policy.py`. The role `target` binds the element, group,
+or nested system the policy observes and controls. Its `_prepare` sets `laws_` to one `DynamicLaw` update per action,
+whose value reads `learned_function(model, ..., weights=s.weights)` on the observation: the logits of the named draw
+`categorical` of `laws.utils` for choices, the mean of the named draw `normal` of deviation `scale`, clipped to the
+bounds, for continuous actions, or the mean itself with `'deterministic'`. Every draw is named `<label>.action`, so
+`record_draws` keeps it and `replay` forces it. Bound to a group, the policy acts for every member with shared weights,
+and agents of the agent solver read their actions like any value of the group.
 - The runtime reads the interval of the interaction by type, as the learning compiler reads the settings of
   `GradientDescentSolver`: it splits the run at the decision times, applies the update laws of the policy there, and
   holds the actions between them as drive data hold parameters, so the laws of the plant read them unchanged on every

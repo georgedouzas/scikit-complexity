@@ -30,7 +30,7 @@
 ## 3. Random force field relaxation system
 
 - [ ] 3.1 Add `RandomForceFieldRelaxationSystem`, whose `_prepare` sets a `System` of one group element and one
-  interaction stating its `RateLaw`, in
+  interaction stating its `DynamicLaw` rate, in
   `docs/examples/physics/statistical_mechanics/plot_random_force_field_relaxation.py` with `size`, `mu`, `gamma`, `tau`,
   `features`, and `random_state`, and verify `check_system` passes on it
 - [ ] 3.2 Add tests in `docs/examples/physics/statistical_mechanics/plot_random_force_field_relaxation.py` for the

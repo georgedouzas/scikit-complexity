@@ -79,9 +79,9 @@ every run. It SHALL read no result of `sweep` or `ensemble`, which keep no traje
 - **THEN** it raises `ValidationError` that says `identify` reads runs and names `observe`
 
 ### Requirement: Koopman eigenfunctions
-`fitted` of the result of `identify(data, method='dmd')` SHALL hold `eigenfunctions`, the Koopman eigenfunctions as coefficients
-over the observables of the left eigenvectors of the one-sample map, `eigenfunction_errors`, the relative error
-`|phi(g(t + dt)) - mu phi(g(t))|` over `|phi(g(t))|` of each on the held-out pairs, and `valid`.
+`fitted` of the result of `identify(data, method='dmd')` SHALL hold `eigenfunctions`, the Koopman eigenfunctions as
+coefficients over the observables of the left eigenvectors of the one-sample map, `eigenfunction_errors`, the relative
+error `|phi(g(t + dt)) - mu phi(g(t))|` over `|phi(g(t))|` of each on the held-out pairs, and `valid`.
 
 #### Scenario: Slow manifold
 - **WHEN** it runs on runs of `x' = -0.1 x`, `y' = -(y - x^2)` with the observables `x`, `y`, and `x^2`
@@ -127,10 +127,10 @@ the error of every candidate as `dictionary_errors`.
 - **THEN** it raises `ValidationError` that says the choice needs a positive validation share
 
 ### Requirement: Many-body interaction laws by cluster expansion
-`identify(data, method='cluster_expansion', method_params={'group': ..., 'cutoff': ..., 'order': ...})` SHALL learn one acceleration law
-shared by the members of a particle group from trajectories with positions and velocities. The law SHALL read the
-velocity of a member and the relative positions and velocities of its neighbours within `cutoff`, and SHALL be a sum of
-one term per body order up to `order`.
+`identify(data, method='cluster_expansion', method_params={'group': ..., 'cutoff': ..., 'order': ...})` SHALL learn one
+acceleration law shared by the members of a particle group from trajectories with positions and velocities. The law
+SHALL read the velocity of a member and the relative positions and velocities of its neighbours within `cutoff`, and
+SHALL be a sum of one term per body order up to `order`.
 
 #### Scenario: Equivariance
 - **WHEN** the learned law is evaluated on an environment, and on the same environment with every position and velocity
@@ -176,9 +176,9 @@ acceleration.
 
 ### Requirement: Learned interaction laws are group systems
 The `IdentificationResult` of the method `'cluster_expansion'` SHALL hold `system`, a system of one particle group under
-continuous time whose velocity follows the learned law through one interaction per body order, each stating a `RateLaw`
-on the second derivative of the position, so `prepare`, `simulate`, `sweep`, and the analyses accept it like any group
-system.
+continuous time whose velocity follows the learned law through one interaction per body order, each stating a
+`DynamicLaw` rate on the second derivative of the position, so `prepare`, `simulate`, `sweep`, and the analyses accept
+it like any group system.
 
 #### Scenario: Law and system agree
 - **WHEN** the system of the result starts from a frame of a training run

@@ -13,9 +13,9 @@
   `src/skcomplex/engine/solvers/_metropolis.py`, stored unmodified and checked in `_check`, with its docstring and
   doctest, verified by the missing-proposal-settings and bad-proposal-settings scenarios in
   `tests/engine/solvers/test_metropolis.py`
-- [ ] 2.2 Add the field `total` to `ObjectiveLaw` in `src/skcomplex/components/laws/_objective.py`, print it over
-  the neighbour table in the compiler, and record `<interaction label>.energy`, verified by
-  `tests/components/laws/test_objective.py` and the equipartition scenario of the free field in
+- [ ] 2.2 Add the key `total` to the `objective_params` of `StaticLaw` in `src/skcomplex/components/laws/_static.py`,
+  print it over the neighbour table in the compiler, and record `<interaction label>.energy`, verified by
+  `tests/components/laws/test_static.py` and the equipartition scenario of the free field in
   `tests/engine/solvers/test_metropolis.py`
 - [ ] 2.3 Lower the move `'proposal'` of `MetropolisSolver` and add the proposal path to `MonteCarloKernel`
   in `src/skcomplex/engine/problems/_monte_carlo_kernel.py` with the independence Metropolis rule and the recorded

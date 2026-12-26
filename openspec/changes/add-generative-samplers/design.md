@@ -2,11 +2,11 @@
 
 ## Context
 
-Metropolis sampling is stated by an interaction whose `_prepare` sets an `ObjectiveLaw` of the local energy of a member
-over a temperature, such as `ThermalSamplingInteraction` of `shared.physics.spins`, and run by the
-`MetropolisSolver` setting of the system (`engine/solvers/_metropolis.py`). Its `moves` map the dotted path of a
-state to a move, `'flip'`, `'random-value'`, `'rotate'`, `'gaussian'`, `'cluster'`, or a function `move(values,
-random)`, accepted by its `rule`. The compiler lowers the objective to `MonteCarloKernel`
+Metropolis sampling is stated by an interaction whose `_prepare` sets a `StaticLaw` objective of the local energy of a
+member over a temperature, such as `ThermalSamplingInteraction` of `shared.physics.spins`, and run by the
+`MetropolisSolver` setting of the system (`engine/solvers/_metropolis.py`). Its `moves` map the dotted path of a state
+to a move, `'flip'`, `'random-value'`, `'rotate'`, `'gaussian'`, `'cluster'`, or a function `move(values, random)`,
+accepted by its `rule`. The compiler lowers the objective to `MonteCarloKernel`
 (`engine/problems/_monte_carlo_kernel.py`), which runs one sweep per unit of time. Every move is local: the kernel
 scores it by the change of the local objective of a member, read through the neighbour table of the lattice. The costs
 of several objective laws add up. `ExpressionPrinter` prints expressions for NumPy and for JAX (`'jax'` target). jax,
@@ -38,13 +38,14 @@ Yang-Mills lives in `physics/waves` and the spin systems in `physics/statistical
 
 ## Decisions
 
-- **Total energy per member.** `ObjectiveLaw` gains the keyword field `total`, an expression of the namespace of one
-  member, written like the local objective with `neighbors(...)`, whose sum over the members is the total objective.
-  The local objective counts every pair term fully for the change of one member, the total counts it half. Local moves
-  keep reading the local objective, and only moves of whole configurations read `total`. Deriving the total from the
-  local objective was rejected, since halving pair terms is ambiguous for terms of one member. A second objective law
-  was rejected, since the costs of several objective laws add up. The compiler prints `total` with `ExpressionPrinter`
-  over the neighbour table, and the kernel records the total as the observable `<interaction label>.energy`.
+- **Total energy per member.** `StaticLaw` gains the key `total` of its `objective_params`, an expression of the
+  namespace of one member, written like the local objective with `neighbors(...)`, whose sum over the members is the
+  total objective. The local objective counts every pair term fully for the change of one member, the total counts it
+  half. Local moves keep reading the local objective, and only moves of whole configurations read `total`. Deriving the
+  total from the local objective was rejected, since halving pair terms is ambiguous for terms of one member. A second
+  objective law was rejected, since the costs of several objective laws add up. The compiler prints `total` with
+  `ExpressionPrinter` over the neighbour table, and the kernel records the total as the observable `<interaction
+  label>.energy`.
 - **Proposal move.** A state takes the move `'proposal'` in the `moves` of `MetropolisSolver`, and the new keyword
   `proposal_params` of the solver, `None` by default, holds its settings, as scikit-learn pairs `metric` with
   `metric_params`: `sample`, a function `sample(rng, n)` that returns `n` configurations shaped like the state and their
@@ -62,7 +63,7 @@ Yang-Mills lives in `physics/waves` and the spin systems in `physics/statistical
 - **Function.** `experiments/_generative_sampler.py` holds `GenerativeSamplerResult` and
   `generative_sampler(system, *, kind='coupling', training='reverse', samples=None, n=4096, layers=8, width=64,
   epochs=500, batch=256, learning_rate=1e-3, validation=0.0, patience=None, observables=None, hits=1,
-  random_state=None)`. It clones and prepares the system, finds its one `ObjectiveLaw` with a `total` and the
+  random_state=None)`. It clones and prepares the system, finds its one `StaticLaw` objective with a `total` and the
   `MetropolisSolver` of its settings, reads the target shape and the intensity, the inverse of the temperature of the
   solver, and refuses a state whose allowed values are not real, naming the state. With `training='forward'` and no
   `samples` it draws them from the system's own chain with `prepare().simulate(...)`. It returns `system`, `sampler`,
@@ -91,12 +92,12 @@ Yang-Mills lives in `physics/waves` and the spin systems in `physics/statistical
   `MetropolisSolver(moves={path: 'proposal'}, proposal_params={'sample': sampler.sample, 'log_density':
   sampler.log_density, 'hits': hits}, rule='metropolis')`, with the temperature of the original solver.
 - **System.** `LatticePhi4System` goes in `systems/physics/statistical_mechanics/_phi4.py`, a `BaseSystem` with `size`,
-  `dims`, `m2`, `lam`, `width` of the local Gaussian move, `initial`, and `random_state`, whose `_prepare` sets
-  `system_`. It holds one `Element` with the real value `phi`, placed with `space=` on a periodic `LatticeSpace`, and
-  one interaction of the module whose `_prepare` sets `ObjectiveLaw(local, phi, total=site)` with the local objective
-  `Σ_y (φ_y - φ_x)² / 2 + m² φ_x² / 2 + λ φ_x⁴ / 24` over the von Neumann neighbourhood and the site energy
-  `Σ_y (φ_y - φ_x)² / 4 + m² φ_x² / 2 + λ φ_x⁴ / 24`, with `m2` and `lam` parameters of that interaction. Its tuned
-  solver is `MetropolisSolver(moves={'field.phi': 'gaussian'}, width=width)` at temperature 1.
+`dims`, `m2`, `lam`, `width` of the local Gaussian move, `initial`, and `random_state`, whose `_prepare` sets `system_`.
+It holds one `Element` with the real value `phi`, placed with `space=` on a periodic `LatticeSpace`, and one interaction
+of the module whose `_prepare` sets `StaticLaw(objective=local, over=[phi], objective_params={'total': site})` with the
+local objective `Σ_y (φ_y - φ_x)² / 2 + m² φ_x² / 2 + λ φ_x⁴ / 24` over the von Neumann neighbourhood and the site
+energy `Σ_y (φ_y - φ_x)² / 4 + m² φ_x² / 2 + λ φ_x⁴ / 24`, with `m2` and `lam` parameters of that interaction. Its tuned
+solver is `MetropolisSolver(moves={'field.phi': 'gaussian'}, width=width)` at temperature 1.
 - **Dependencies.** `flowjax>=19.2.1` (19.2.1 released 2026-11-07) joins the runtime dependencies. Equinox comes with
   `add-learning-foundation`. flowjax needs equinox, jax, jaxtyping, lineax, optax, paramax, and tqdm, none of which
   conflicts with the current pins. flowjax warns that its API may change. Only its flows and transformers are used,
@@ -112,11 +113,11 @@ Yang-Mills lives in `physics/waves` and the spin systems in `physics/statistical
 
 ### Fit with the redesigned core
 
-Written after `redesign-core-api` landed on 2026-11-22. The earlier draft put the proposal on `SamplingInteraction`,
-the energy on `SampleLaw`, and the proposal in `skcomplex.specs`, all of which are gone, and the specs are gone
-from the library. Sampling is now an
-`ObjectiveLaw` stated by an interaction and run by the `MetropolisSolver` setting of a system, whose `moves` already
-hold the local moves, so the proposal joins them and the total energy joins the objective law.
+Written after `redesign-core-api` landed on 2026-11-22. The earlier draft put the proposal on `SamplingInteraction`, the
+energy on `SampleLaw`, and the proposal in `skcomplex.specs`, all of which are gone, and the specs are gone from the
+library. Sampling is now an `StaticLaw` objective stated by an interaction and run by the `MetropolisSolver` setting of
+a system, whose `moves` already hold the local moves, so the proposal joins them and the total energy joins the
+objective law.
 
 ## Risks / Trade-offs
 
@@ -130,7 +131,7 @@ hold the local moves, so the proposal joins them and the total energy joins the 
 
 ## Open Questions
 
-- The total energy of a member is a new field `total` of `ObjectiveLaw`, a change to one of the seven core law kinds.
-  The alternatives are an `energy` argument of `MetropolisSolver` given as an observable, as the temperature is already
-  a setting of the solver, or a function `energy` in `proposal_params` that gives the total energy itself. To be decided
-  before the proposal path is built.
+- The total energy of a member is a new key `total` of the `objective_params` of `StaticLaw`, a change to one of the two
+  core laws. The alternatives are an `energy` argument of `MetropolisSolver` given as an observable, as the temperature
+  is already a setting of the solver, or a function `energy` in `proposal_params` that gives the total energy itself. To
+  be decided before the proposal path is built.

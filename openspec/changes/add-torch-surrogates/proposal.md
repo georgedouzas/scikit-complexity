@@ -28,11 +28,11 @@ these methods can wrap the libraries the papers use instead of reimplementing th
   exponent and correlation dimension of forecast and truth. Weights download
   from the Hugging Face Hub on first use, and tests never touch the network.
 - **Equivariant potentials.** New interaction `EquivariantPotentialInteraction` in
-  `shared.general.mechanics` moves the points of a group by the forces of an equivariant many-body network
-  potential (mace-torch), pretrained or trained, and `MaceInteraction` in `shared.physics.particles`
-  loads the published MACE models. It runs with the native particle solvers and in LAMMPS through the `fix external`
-  that `LammpsSolver` already uses for laws it cannot translate. It is a recipe of `Interaction` and a `RateLaw`, so it
-  stays out of the core, which holds only the bases of interactions.
+`shared.general.mechanics` moves the points of a group by the forces of an equivariant many-body network potential
+(mace-torch), pretrained or trained, and `MaceInteraction` in `shared.physics.particles` loads the published MACE
+models. It runs with the native particle solvers and in LAMMPS through the `fix external` that `LammpsSolver` already
+uses for laws it cannot translate. It is a recipe of `Interaction` and a `DynamicLaw` rate, so it stays out of the core,
+which holds only the bases of interactions.
 - **Coarse-grained network potentials.** The method `'force_matching'` of `identify`, from
   `add-neural-particle-simulators`, gains `kind='equivariant'` in `method_params`, which fits an equivariant network
   potential plus a prior to mapped forces.

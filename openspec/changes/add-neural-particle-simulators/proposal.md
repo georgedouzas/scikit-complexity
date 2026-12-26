@@ -16,8 +16,8 @@ or compare two particle sets as distributions, which is how the learned rollouts
     update out by an update law.
   - `'hamiltonian_network'` learns a separable Hamiltonian, the kinetic energy plus a permutation- and
     rotation-invariant network of pair distances, by matching symplectic steps to the trajectories. Its `system` is a
-    particle group with a learned pair energy, an `ObjectiveLaw` of a `learned_function` of the distance stated by an
-    interaction bound with `within=`, that runs with the symplectic solvers on the NumPy and JAX backends.
+    particle group with a learned pair energy, a `StaticLaw` objective of a `learned_function` of the distance stated by
+    an interaction bound with `within=`, that runs with the symplectic solvers on the NumPy and JAX backends.
   - `'force_matching'` maps particles to beads and fits a pair energy of the beads to the mapped forces, on a basis of
     radial functions by least squares or as an Equinox network called through `learned_function`. Its `system` runs
     the beads with the fitted pair energy.
@@ -51,8 +51,7 @@ or compare two particle sets as distributions, which is how the learned rollouts
 - Docs: the analysis guide for bead mappings and distances, the calibrate page of the user guide for the three
   methods of `identify`, and a gallery example.
 - Depends on `add-learning-foundation`: the networks train on its shared Optax loop with validation runs held out by
-  `split_runs`, learned pair energies are `learned_function` calls in the `ObjectiveLaw` of an interaction bound with
-  `within=`, whose weights are an array parameter of that interaction, and rollout errors are scored by
-  `forecast_skill`, and `identify` returns `IdentificationResult`. Independent of the other drafts that build on it.
-  `add-torch-surrogates` later adds torch-based force fields as the kind `'equivariant'` of the method
-  `'force_matching'`.
+`split_runs`, learned pair energies are `learned_function` calls in the `StaticLaw` objective of an interaction bound
+with `within=`, whose weights are an array parameter of that interaction, and rollout errors are scored by
+`forecast_skill`, and `identify` returns `IdentificationResult`. Independent of the other drafts that build on it.
+`add-torch-surrogates` later adds torch-based force fields as the kind `'equivariant'` of the method `'force_matching'`.

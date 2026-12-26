@@ -56,15 +56,14 @@ so a new realization is a clone of the system with another `random_state`.
   `typical_count`, `annealed_complexity`, and `quenched_complexity`. `names` holds the component names, as for
   `'fixed-points'`. The complexities are `log(mean n) / N` and `mean log(1 + n) / N`, as in Eq. 3 of the paper.
 - **Random force field by random Fourier features.** `RandomForceFieldRelaxationSystem(BaseSystem)` lives in a new
-  module `systems/physics/statistical_mechanics/_random_force_field.py`. Its `_prepare` sets `system_`, a `System` of
-  one `Element` with `size` members and one interaction bound to it that states the `RateLaw` of every unit. It draws
-  `M` wave vectors `k_m`
-  from a Gaussian of variance `1 / N` per component, phases `phi_m`, and amplitudes `a_m`. The field is
-  `F(x) = sum_m a_m cos(k_m . x + phi_m)`. The gradient part takes `a_m` along `k_m`, so its Jacobian is symmetric,
-  and the divergence-free part takes `a_m` orthogonal to `k_m`, so `a_m . k_m = 0`. They are weighted by `sqrt(tau)`
-  and `sqrt(1 - tau)`, and the overall scale sets `gamma` of Eq. 7. As `M` grows the field tends to an isotropic
-  Gaussian field with a Gaussian covariance, one of the families of the paper. The field is a numeric function of the
-  state that the rate law calls, the `numeric-functions` primitive.
+module `systems/physics/statistical_mechanics/_random_force_field.py`. Its `_prepare` sets `system_`, a `System` of one
+`Element` with `size` members and one interaction bound to it that states the `DynamicLaw` rate of every unit. It draws
+`M` wave vectors `k_m` from a Gaussian of variance `1 / N` per component, phases `phi_m`, and amplitudes `a_m`. The
+field is `F(x) = sum_m a_m cos(k_m . x + phi_m)`. The gradient part takes `a_m` along `k_m`, so its Jacobian is
+symmetric, and the divergence-free part takes `a_m` orthogonal to `k_m`, so `a_m . k_m = 0`. They are weighted by
+`sqrt(tau)` and `sqrt(1 - tau)`, and the overall scale sets `gamma` of Eq. 7. As `M` grows the field tends to an
+isotropic Gaussian field with a Gaussian covariance, one of the families of the paper. The field is a numeric function
+of the state that the rate law calls, the `numeric-functions` primitive.
 - **Libraries surveyed.** SciPy has `optimize.root` and `differentiate.jacobian` but no deflation. `defcon` 0.12.2
   (2025-07-16) deflates over FEniCS and PETSc problems, not NumPy drifts. `PyDSTool` 0.91.0 (2020-01-31) is stale.
   Homotopy continuation (`HomotopyContinuation.jl`, Bertini) needs Julia or polynomial systems. So deflation is a short

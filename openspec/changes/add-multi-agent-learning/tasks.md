@@ -36,7 +36,7 @@
 - [ ] 3.4 Add `CliffWalkingSystem` in `docs/examples/computer_science/reinforcement_learning/plot_cliff_walking.py`, and
   verify the safe-and-optimal-paths scenario in the same Checks cell
 - [ ] 3.5 Once the user has decided where the weights of an online policy live, add `online`, `learning_rate`, and
-  `critic` to `PolicyInteraction` in `src/skcomplex/components/interactions/_policy.py`, with the `UpdateLaw` of
+  `critic` to `PolicyInteraction` in `src/skcomplex/components/interactions/_policy.py`, with the `DynamicLaw` update of
   the weights after every decision, refuse online policies in `train_policy`, and verify the
   gradient-bandit-with-a-baseline, weights-as-a-trajectory, and online-policy-in-training scenarios in
   `tests/components/interactions/test_policy.py` and `tests/experiments/test_policy_training.py`

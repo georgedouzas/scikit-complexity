@@ -1,13 +1,13 @@
 ## Context
 
-An agent's behaviour is an interaction on its group whose `_prepare` sets an `UpdateLaw` with a rule, `rule(agent,
-system)`, and a rule of the whole system is `UpdateLaw(s, rule)` with `rule(system)`. The agent solver runs these rules
-on Mesa with a system view (`SystemView` in `engine/solvers/_mesa.py`, typed by `SystemViewProtocol` in
-`components/types.py`). The view already offers `rng`, `get_agents`, and `draw(name, distribution, ...)`, and
-`system.simulate(record_draws=True)` keeps named draws in a private draw log of the trajectory that
-`system.simulate(replay=trajectory)` forces back. Values of agents hold strings and tuples, so a memory of past rounds
-or a prompt can live in a value of an agent. `NamingGameSystem` in `social/opinion_dynamics/_conventions.py` is the
-classic naming game.
+An agent's behaviour is an interaction on its group whose `_prepare` sets a `DynamicLaw` update with a rule,
+`rule(agent, system)`, and a rule of the whole system is `DynamicLaw(target=s, update=rule)` with `rule(system)`. The
+agent solver runs these rules on Mesa with a system view (`SystemView` in `engine/solvers/_mesa.py`, typed by
+`SystemViewProtocol` in `components/types.py`). The view already offers `rng`, `get_agents`, and `draw(name,
+distribution, ...)`, and `system.simulate(record_draws=True)` keeps named draws in a private draw log of the trajectory
+that `system.simulate(replay=trajectory)` forces back. Values of agents hold strings and tuples, so a memory of past
+rounds or a prompt can live in a value of an agent. `NamingGameSystem` in `social/opinion_dynamics/_conventions.py` is
+the classic naming game.
 
 A system is prepared once and simulated many times. After `system-data-and-run-query`,
 `BaseSystem.simulate(horizon=None, data=None, observers=(), clock=None, checked=False, record_draws=False, replay=None)`

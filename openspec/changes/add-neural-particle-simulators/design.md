@@ -4,18 +4,18 @@
 
 A particle group is one `Element` with `n_members=N` whose vector position `x` has a second derivative set by laws, and
 a value named after an axis of its space is its position. Pair forces come from an interaction bound with `among` and
-`within=Neighborhood('radius', {'radius': r})` that gives its pair energy as `ObjectiveLaw(V(r))`, a symbolic function
-of the distance, from which the engine derives the forces `RateLaw(x.diff(t, 2), -dV/dx / m)` of both members.
-`LennardJonesFluidSystem` is in `systems/physics/statistical_mechanics/_gases.py`. `SymplecticSolver` of order 2
-(velocity Verlet) and of order 4 (Yoshida) integrates positions with second derivatives symplectically, as `solver`
-settings of a system. At run time the Numba backend finds pairs with cell lists
+`within=Neighborhood('radius', {'radius': r})` that gives its pair energy as `StaticLaw(objective=V(r))`, a symbolic
+function of the distance, from which the engine derives the forces `DynamicLaw(target=x.diff(t, 2), rate=-dV/dx / m)` of
+both members. `LennardJonesFluidSystem` is in `systems/physics/statistical_mechanics/_gases.py`. `SymplecticSolver` of
+order 2 (velocity Verlet) and of order 4 (Yoshida) integrates positions with second derivatives symplectically, as
+`solver` settings of a system. At run time the Numba backend finds pairs with cell lists
 (`engine/backends/_numba_neighbours.py`), private to the compiled kernels. In the analysis layer `_read_snapshots`
 (`analysis/_base.py`) gives the positions, velocities, and box of a particle or agent group at every frame, and
 `neighbors` (`analysis/_neighbors.py`) searches pairs with a periodic `scipy.spatial.cKDTree`. `coarse_grain`
-(`analysis/_coarse_grain.py`) maps agents to grids or members to densities over a state. The identification
-experiment `identify` of `skcomplex.experiments`, with `method='sindy'` or `method='reservoir'`, returns a `system`
-built from an `Element` and an interaction that states its laws, and its reservoir method runs a fitted Python map
-through `UpdateLaw` with a `Call`. jax and optax are runtime dependencies.
+(`analysis/_coarse_grain.py`) maps agents to grids or members to densities over a state. The identification experiment
+`identify` of `skcomplex.experiments`, with `method='sindy'` or `method='reservoir'`, returns a `system` built from an
+`Element` and an interaction that states its laws, and its reservoir method runs a fitted Python map through a
+`DynamicLaw` update with a `Call`. jax and optax are runtime dependencies.
 
 `add-learning-foundation` is a prerequisite. It adds Equinox as a runtime dependency, `learned_function`, whose learned
 pair energies lower to NumPy and JAX and differentiate, with weights as an array parameter of the interaction, the
@@ -60,45 +60,41 @@ created.
   Numba cell lists was rejected, since they are private to compiled kernels and the graphs are needed in Python and
   JAX.
 - **Graph network.** `identify(data, method='graph_network', method_params=...)` with the keys `radius` (required),
-  `group=None`, `history=5`, `kinds=None`, `latent=64`, `layers=4`, `noise=0.0`, `epochs=100`, `batch=8`,
-  `learning_rate=1e-3`, and `horizon=0`. It is GNS: node
-  features are the last `history` velocities, normalised, and a learned embedding of the particle kind, edge features
-  are the displacement and distance over `radius`, the processor is `layers` message-passing blocks of `eqx.nn.MLP` with
-  residual updates and sums over neighbours by `jax.ops.segment_sum`, and the decoder gives accelerations. It is trained
-  on the shared `_OptaxLoop` with Adam on the normalised acceleration error with random-walk input noise of size
-  `noise`, as in 2309.16342, with whole runs held out by `split_runs` for validation. Static particles, given by
-  `kinds`, are not moved. `fitted` holds `network`, `rollout_error`, and `forecast`. `rollout_error` is the result of
-  `forecast_skill` of the forecast against the held-out frames, so the
-  error by lead time and the valid time come from one analysis. Its `system` is a `System` of one `Element(label,
-  values=...)` with the positions and the recent velocities of every particle, and one `Interaction` whose `UpdateLaw`
-  calls a vectorised `Call` that builds the graph and applies the network, as the reservoir method of `identify` does.
-  Its time is discrete, since its law is an update.
+`group=None`, `history=5`, `kinds=None`, `latent=64`, `layers=4`, `noise=0.0`, `epochs=100`, `batch=8`,
+`learning_rate=1e-3`, and `horizon=0`. It is GNS: node features are the last `history` velocities, normalised, and a
+learned embedding of the particle kind, edge features are the displacement and distance over `radius`, the processor is
+`layers` message-passing blocks of `eqx.nn.MLP` with residual updates and sums over neighbours by `jax.ops.segment_sum`,
+and the decoder gives accelerations. It is trained on the shared `_OptaxLoop` with Adam on the normalised acceleration
+error with random-walk input noise of size `noise`, as in 2309.16342, with whole runs held out by `split_runs` for
+validation. Static particles, given by `kinds`, are not moved. `fitted` holds `network`, `rollout_error`, and
+`forecast`. `rollout_error` is the result of `forecast_skill` of the forecast against the held-out frames, so the error
+by lead time and the valid time come from one analysis. Its `system` is a `System` of one `Element(label, values=...)`
+with the positions and the recent velocities of every particle, and one `Interaction` whose `DynamicLaw` update calls a
+vectorised `Call` that builds the graph and applies the network, as the reservoir method of `identify` does. Its time is
+discrete, since its law is an update.
 - **Hamiltonian network.** `identify(data, method='hamiltonian_network', method_params=...)` with the keys `cutoff`
-  (required), `masses=1.0`, `group=None`, `width=64`, `depth=3`, `epochs=500`, and `learning_rate=1e-3`. The potential
-  is `Σ_{i<j} φ(r_ij)` with `φ` an
-  `eqx.nn.MLP` of the distance, smoothly cut off at `cutoff`, which is invariant by construction. Training matches one
-  velocity Verlet step of the learned forces, `-jax.grad` of the potential, to the next positions and velocities of the
-  data, differentiated through the step, on the shared loop. `fitted` holds `network`, `radii`, and `potential`. The
-  `system` is a particle group with an interaction bound with `among` and
-  `within=Neighborhood('radius', {'radius': cutoff})` whose pair energy is `ObjectiveLaw(learned_function(network, r,
-  weights=s.weights))`, the learned pair energy of `add-learning-foundation`, with the trained weights as an array
-  parameter of the interaction. The engine turns the energy into rate laws on the second derivatives of the positions,
-  so `SymplecticSolver` of order 2 and of order 4 splits it, and the system runs on the NumPy and JAX backends and
-  differentiates in the weights. The vectorised `Call` that an earlier version of this design planned is not needed.
+(required), `masses=1.0`, `group=None`, `width=64`, `depth=3`, `epochs=500`, and `learning_rate=1e-3`. The potential is
+`Σ_{i<j} φ(r_ij)` with `φ` an `eqx.nn.MLP` of the distance, smoothly cut off at `cutoff`, which is invariant by
+construction. Training matches one velocity Verlet step of the learned forces, `-jax.grad` of the potential, to the next
+positions and velocities of the data, differentiated through the step, on the shared loop. `fitted` holds `network`,
+`radii`, and `potential`. The `system` is a particle group with an interaction bound with `among` and
+`within=Neighborhood('radius', {'radius': cutoff})` whose pair energy is `StaticLaw(objective=learned_function(network,
+r, weights=s.weights))`, the learned pair energy of `add-learning-foundation`, with the trained weights as an array
+parameter of the interaction. The engine turns the energy into rate laws on the second derivatives of the positions, so
+`SymplecticSolver` of order 2 and of order 4 splits it, and the system runs on the NumPy and JAX backends and
+differentiates in the weights. The vectorised `Call` that an earlier version of this design planned is not needed.
 - **Force matching.** `identify(data, method='force_matching', method_params=...)` with the keys `forces` and
-  `cutoff` (required), `mapping=None`, `basis='gaussian'`, `size=32`, `width=None`, `kind='linear'`, `masses=None`, and
-  `group=None`. `fitted` holds `coefficients` or `network`, `radii`, `potential`, and `force_error`, the relative error
-  of the mapped forces. Positions and forces are mapped by
-  `coarse_grain` with `mapping`, the forces with the transpose rule of the multiscale coarse-graining method, summing
-  the forces of the particles of a bead. With `kind='linear'` the bead potential is `Σ_k c_k exp(-(r - r_k)² / (2 w²))`
-  on `size` centres up to `cutoff`, and the coefficients solve the linear least squares of the mapped forces with
-  `scipy.linalg.lstsq`, which is the method of Izvekov and Voth. The `system` is the beads with an
-  interaction bound with `within=` whose pair energy `ObjectiveLaw` is that symbolic sum, so it runs on every backend
-  and `LammpsSolver` prints it as a Lepton expression. With `kind='network'` the
-  potential is an Equinox MLP of the distance plus a repulsive prior `(σ / r)^12`, trained on the shared loop as in
-  2310.18278, and the `system` holds an interaction with `within=` whose pair energy is the prior plus the
-  `learned_function` of the network, as the Hamiltonian network does. `forces` is an array of frames by
-  particles by dimensions.
+`cutoff` (required), `mapping=None`, `basis='gaussian'`, `size=32`, `width=None`, `kind='linear'`, `masses=None`, and
+`group=None`. `fitted` holds `coefficients` or `network`, `radii`, `potential`, and `force_error`, the relative error of
+the mapped forces. Positions and forces are mapped by `coarse_grain` with `mapping`, the forces with the transpose rule
+of the multiscale coarse-graining method, summing the forces of the particles of a bead. With `kind='linear'` the bead
+potential is `Σ_k c_k exp(-(r - r_k)² / (2 w²))` on `size` centres up to `cutoff`, and the coefficients solve the linear
+least squares of the mapped forces with `scipy.linalg.lstsq`, which is the method of Izvekov and Voth. The `system` is
+the beads with an interaction bound with `within=` whose pair energy `StaticLaw` objective is that symbolic sum, so it
+runs on every backend and `LammpsSolver` prints it as a Lepton expression. With `kind='network'` the potential is an
+Equinox MLP of the distance plus a repulsive prior `(σ / r)^12`, trained on the shared loop as in 2310.18278, and the
+`system` holds an interaction with `within=` whose pair energy is the prior plus the `learned_function` of the network,
+as the Hamiltonian network does. `forces` is an array of frames by particles by dimensions.
 - **Coarse-grained positions.** `coarse_grain` gains `mapping` and `forces`. With `mapping` it reads the snapshots of a
   particle group, unwraps every group by the minimum image of its first particle, and returns `positions` of the beads,
   `forces` mapped when given, and the box. `CoarseGrainResult` gains the field `forces`, `None` otherwise.

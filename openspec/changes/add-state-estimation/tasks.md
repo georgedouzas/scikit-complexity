@@ -12,8 +12,8 @@
 
 ## 2. Noisy pendulum
 
-- [ ] 2.1 Add the model parameter `noise` to `PendulumSystem` and have `PendulumSwingInteraction` state a `NoiseLaw` on
-  `bob.theta'` when it is positive, with the docstring citing Särkkä (Example 3.7), and verify the
+- [ ] 2.1 Add the model parameter `noise` to `PendulumSystem` and have `PendulumSwingInteraction` state a `DynamicLaw`
+  noise on `bob.theta'` when it is positive, with the docstring citing Särkkä (Example 3.7), and verify the
   variance-of-the-velocity and default-unchanged scenarios in the Checks cell of
   `docs/examples/physics/mechanics/plot_pendulum.py`
 

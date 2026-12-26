@@ -7,10 +7,10 @@
   `'negative-binomial'`, and `'binomial'`, with `noise_params`, of the function that reads the data, checked by the
   private check of `skcomplex.data`. No class holds an observation model. `forecast_skill` scores deterministic
   forecasts by lead time.
-- Systems hold their process noise as laws that their interactions state: `NoiseLaw` terms, noise drawn inside an
-  `UpdateLaw`, and `JumpLaw` channels. `system.prepare(data)` compiles the problem once and takes the history, and
-  `system.simulate(horizon, data)` runs it on the system's backend, the JAX backend traces deterministic and SDE steps,
-  and the runtime advances a prepared problem step by step. The compiled problem is private to the engine.
+- Systems hold their process noise as laws that their interactions state: `DynamicLaw` noises, noise drawn inside an
+`DynamicLaw` update, and `DynamicLaw` jumps. `system.prepare(data)` compiles the problem once and takes the history, and
+`system.simulate(horizon, data)` runs it on the system's backend, the JAX backend traces deterministic and SDE steps,
+and the runtime advances a prepared problem step by step. The compiled problem is private to the engine.
 - `calibrate` (`experiments/_calibration.py`) has the methods of `CalibrationMethodKind` in `core/enums.py`,
   `local`, `global`, `abc_smc`, `mcmc`, and `variational`, with priors, and its likelihoods need every random draw
   observed or the system deterministic.
@@ -46,7 +46,7 @@
 | `assimilate`, `AssimilationResult` | 2, an experiment over any system that advances a prepared clone and reads the compared variables of the data and its `noise` option | `skcomplex.experiments` | climate and weather (Lorenz-96, station data), epidemiology (nowcasting from reported cases), neuroscience (hidden membrane states), engineering (tracking, sensor fusion), ecology (populations from counts), pharmacology (concentrations of individuals) |
 | `calibrate(method='pmmh')` | 2, an option of an experiment over any system | `experiments/_calibration.py` | epidemiology (stochastic outbreaks), ecology (stochastic populations from counts), finance (stochastic volatility), systems biology (stochastic gene expression) |
 | Probabilistic scores of `forecast_skill` | 2, an option of an analysis that reads series by their tags | `analysis/_forecast_skill.py` | climate and weather (ensemble forecasts), epidemiology (forecast hubs), ecology, finance, and every replicated fit |
-| `noise` of `PendulumSystem` | 3, a model parameter of one system, stated as a `NoiseLaw` by its interaction | `physics/mechanics/_mechanics.py` | physics |
+| `noise` of `PendulumSystem` | 3, a model parameter of one system, stated as a `DynamicLaw` noise by its interaction | `physics/mechanics/_mechanics.py` | physics |
 
 No new package, no new class for data or noise, and no new concept. The measurement model is the compared variables of
 the observed runs with the `noise` and `noise_params` of `assimilate`, and the process model is the system with its own
@@ -160,7 +160,7 @@ backward simulation smoother are a few lines on numpy and the resampling of filt
 ### Probes
 
 - **Noisy pendulum.** `PendulumSystem(noise=qc)` adds a white noise of spectral density `qc` to the angular
-  acceleration, the model of Särkkä (Example 3.7). `PendulumSwingInteraction` states it as a `NoiseLaw` on
+  acceleration, the model of Särkkä (Example 3.7). `PendulumSwingInteraction` states it as a `DynamicLaw` noise on
   `bob.theta'` beside its rate law when `noise` is positive, and the system stays deterministic at the default
   `noise=0`. Its angle is seen
   through `sin(theta)` with Gaussian noise, Example 5.1. The book reports the root mean squared error of the angle on

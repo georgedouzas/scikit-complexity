@@ -38,8 +38,8 @@
   spawned-sequences scenario in `tests/engine/runtime/test_utils.py`
 - [ ] 4.2 Lower diagonal, shared, correlated, and conserved noise to the `euler_maruyama` loop, add the noise kinds to
   the support of the backend, and verify the geometric Brownian motion scenario
-- [ ] 4.3 Lower jump laws to the `gillespie` loop by the direct method, add `JumpLaw` to the support of the backend,
-  and verify the stochastic-SIR and same-seed-on-the-CPU-device scenarios
+- [ ] 4.3 Lower jump laws to the `gillespie` loop by the direct method, add the jumps of `DynamicLaw` to the support of
+  the backend, and verify the stochastic-SIR and same-seed-on-the-CPU-device scenarios
 - [ ] 4.4 Raise `BackendError` for fractional noise, and verify the fractional-noise scenario
 
 ## 5. Compilation

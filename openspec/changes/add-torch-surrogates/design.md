@@ -7,8 +7,8 @@ See proposal.md for the motivation. `calibrate` already has its `method` argumen
 `add-neural-particle-simulators` gives the method `'force_matching'` of `identify` in `experiments/_force_matching.py`,
 with `kind='linear'` and `kind='network'` in `method_params`, and particle mappings in `coarse_grain`. Its network kind
 holds the learned pair energy as a `learned_function` of `add-learning-foundation`, and its graph network runs a fitted
-Python map through an `UpdateLaw` with a vectorised `Call`, as `identify(method='reservoir')` does with `_ReservoirStep`
-in `experiments/_identify.py`.
+Python map through a `DynamicLaw` update with a vectorised `Call`, as `identify(method='reservoir')` does with
+`_ReservoirStep` in `experiments/_identify.py`.
 
 `system-data-and-run-query` and `add-learning-foundation` are prerequisites. Observed runs are the data of systems, an
 `xarray.Dataset` or any type `as_dataset` reads, with one run per value of `sample`, NaN where a variable is not
@@ -20,13 +20,13 @@ that makes a system from data, returning a frozen `IdentificationResult` whose f
 `split_runs` and `forecast_skill`. Its shared Optax loop and `learned_function` serve JAX models. Torch models stay in
 their own libraries.
 
-Pair energies are symbolic today: an interaction bound with `within=` gives its pair energy as `ObjectiveLaw(V(r))`,
-from which the engine derives the forces, and `GradientInteraction` of `shared.general.gradients` takes a
-Sage expression. `LammpsSolver` in `engine/solvers/_lammps.py` translates native pair styles and prints other pair
-energies as Lepton expressions. Interactions it cannot translate that only set accelerations already run through
-`fix external`, evaluated by the framework. The installed LAMMPS wheel holds ML-IAP but
-not the PYTHON package, so `pair_style mliap unified` and `pair_style mace` are not available, while `fix external` with
-a callback is. The field systems `GrayScottSystem` (`chemistry/pattern_formation`), `KuramotoSivashinskySystem`
+Pair energies are symbolic today: an interaction bound with `within=` gives its pair energy as
+`StaticLaw(objective=V(r))`, from which the engine derives the forces, and `GradientInteraction` of
+`shared.general.gradients` takes a Sage expression. `LammpsSolver` in `engine/solvers/_lammps.py` translates native pair
+styles and prints other pair energies as Lepton expressions. Interactions it cannot translate that only set
+accelerations already run through `fix external`, evaluated by the framework. The installed LAMMPS wheel holds ML-IAP
+but not the PYTHON package, so `pair_style mliap unified` and `pair_style mace` are not available, while `fix external`
+with a callback is. The field systems `GrayScottSystem` (`chemistry/pattern_formation`), `KuramotoSivashinskySystem`
 (`physics/fluids`), `HeatDiffusionSystem` (`physics/heat`), and `AllenCahnSystem` (`physics/pattern_formation`) run on
 lattices with the spectral and stiff steppers. `lyapunov(kind='largest')` and `scaling(kind='correlation-dimension')`
 measure series. `chain_shape` measures chains.
@@ -165,13 +165,13 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   `neuralop.losses.LpLoss`. Alternative: neuraloperator's `Trainer`, rejected because it is tied to its config files
   and to wandb logging.
 - **System.** As for `'reservoir'`, a private `_OperatorStep` of `experiments/_neural_operator.py` holds the network and
-  its normalisation. The result's `system` is a private system whose model parameters are `shape` and the conditions,
-  and whose `_prepare` sets `system_` to a `System` of one `Element` placed on a `LatticeSpace` of that shape with
-  `space=` and one `Interaction` whose `UpdateLaw` per field calls the step through a vectorised `Call`. Its time is
-  discrete, since its laws are updates. The conditions are parameters of that interaction, read by the step. Changing
-  `shape` through `set_params` runs a Fourier operator on another grid, which is the discretisation convergence of
-  2412.10354. A forecast is a run of that system, `system.prepare().simulate(horizon)`, so the earlier keyword `horizon`
-  and the field `forecast` are dropped.
+its normalisation. The result's `system` is a private system whose model parameters are `shape` and the conditions, and
+whose `_prepare` sets `system_` to a `System` of one `Element` placed on a `LatticeSpace` of that shape with `space=`
+and one `Interaction` whose `DynamicLaw` update per field calls the step through a vectorised `Call`. Its time is
+discrete, since its laws are updates. The conditions are parameters of that interaction, read by the step. Changing
+`shape` through `set_params` runs a Fourier operator on another grid, which is the discretisation convergence of
+2412.10354. A forecast is a run of that system, `system.prepare().simulate(horizon)`, so the earlier keyword `horizon`
+and the field `forecast` are dropped.
 - **Result.** The `IdentificationResult` of every method: `system`, `labels`, the fields, `states`, `scores`,
   `training_error`, `validation_error`, and `fitted`, which holds `network`, `parameters`, the names of the
   conditions, and `lead`. The class `NeuralOperatorResult` of the earlier draft is dropped.
@@ -203,15 +203,15 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
 ### Equivariant potentials
 
 - **Shared recipe.** Both new systems drive one new interaction, `EquivariantPotentialInteraction`, in
-  `shared/general/mechanics.py`, beside `EulerLagrangeInteraction`, since atomistic physics,
-  chemistry, materials, and coarse-grained biomolecules share it. It is the numeric counterpart of
-  `GradientInteraction`: arguments `label`, `target` (a `Role`), `network` (a path to a saved model or a loaded torch
-  module), `kinds` (one integer per member), and `divisor`. Its `_prepare` sets `laws_` to one `RateLaw` on the second
-  derivative `x.diff(t, 2)` of the positions of its target, whose value is a vectorised `Call` that builds the
-  neighbour graph within the network's cutoff by the minimum image, evaluates the potential, and returns minus its
-  autograd gradient over the divisor. The potential is recorded as an observable. It is a recipe of core laws, so it
-  stays out of the core. Alternative: a symbolic pair energy or `GradientInteraction` potential, rejected because a
-  network is not an expression, as `add-neural-particle-simulators` found for its graph network.
+`shared/general/mechanics.py`, beside `EulerLagrangeInteraction`, since atomistic physics, chemistry, materials, and
+coarse-grained biomolecules share it. It is the numeric counterpart of `GradientInteraction`: arguments `label`,
+`target` (a `Role`), `network` (a path to a saved model or a loaded torch module), `kinds` (one integer per member), and
+`divisor`. Its `_prepare` sets `laws_` to one `DynamicLaw` rate on the second derivative `x.diff(t, 2)` of the positions
+of its target, whose value is a vectorised `Call` that builds the neighbour graph within the network's cutoff by the
+minimum image, evaluates the potential, and returns minus its autograd gradient over the divisor. The potential is
+recorded as an observable. It is a recipe of core laws, so it stays out of the core. Alternative: a symbolic pair energy
+or `GradientInteraction` potential, rejected because a network is not an expression, as `add-neural-particle-simulators`
+found for its graph network.
 - **Field case.** `MaceInteraction` in `shared/physics/particles.py` is a subclass that takes chemical symbols
   and a published model name (`'mace-mp-0-small'` by default) and loads it with `mace.calculators.mace_mp`, mapping
   symbols to kinds. Both new systems are physics, so the case lives in the field's `common`.
@@ -224,14 +224,14 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   thermostat, and the translated pair styles. This change only tests it. Alternatives: `pair_style mace` and `pair_style
   mliap unified`, which need a LAMMPS built with libtorch or with the PYTHON package. The wheel has neither.
 - **Coarse-grained fits.** `identify(data, method='force_matching', method_params={'kind': 'equivariant', ...})` builds
-  a small MACE model (`mace.modules.MACE`, two interaction layers, few channels, cutoff from the argument) with one kind
-  per bead type and trains it on the mapped forces with a force-only loss in a plain torch loop, beside the repulsive
-  prior `(σ / r)^12` of the network kind of `add-neural-particle-simulators`. The core cannot import
-  `EquivariantPotentialInteraction` of the gallery, so the result system holds an `Interaction` whose `RateLaw` calls a
-  private `_EquivariantForces` of `experiments/_force_matching.py`, as `reservoir` holds `_ReservoirStep`, and an
-  `Interaction` bound with `within=` whose pair energy `ObjectiveLaw` is the prior. `fitted` of the result also holds
-  the fitted `network`, which `EquivariantPotentialInteraction` takes. Alternative: mace-torch's training script,
-  rejected because it reads files and a command line.
+a small MACE model (`mace.modules.MACE`, two interaction layers, few channels, cutoff from the argument) with one kind
+per bead type and trains it on the mapped forces with a force-only loss in a plain torch loop, beside the repulsive
+prior `(σ / r)^12` of the network kind of `add-neural-particle-simulators`. The core cannot import
+`EquivariantPotentialInteraction` of the gallery, so the result system holds an `Interaction` whose `DynamicLaw` rate
+calls a private `_EquivariantForces` of `experiments/_force_matching.py`, as `reservoir` holds `_ReservoirStep`, and an
+`Interaction` bound with `within=` whose pair energy `StaticLaw` objective is the prior. `fitted` of the result also
+holds the fitted `network`, which `EquivariantPotentialInteraction` takes. Alternative: mace-torch's training script,
+rejected because it reads files and a command line.
 
 ### Physics-informed solver
 
@@ -275,7 +275,7 @@ Checked on PyPI on 2026-11-08, with the requirements each release declares.
   chignolin with a backbone and a side-chain bead per residue, harmonic bonds and angles, and Lennard-Jones 12-10
   native contacts, run with Langevin dynamics. It is the reference that the coarse model is fitted to, standing in for
   the all-atom data of 2310.18278. The coarse resolution keeps one bead per residue with bond, angle, and repulsion
-  priors, the repulsion an interaction with `within=` whose pair energy is an `ObjectiveLaw`, and adds an
+  priors, the repulsion an interaction with `within=` whose pair energy is a `StaticLaw` objective, and adds an
   `EquivariantPotentialInteraction` when `network` is given. The native coordinates of the ten
   residues are a small data file of the module, read with `importlib.resources.files`. No Biopython is needed, so the
   molecular-structures extras stay optional, and `chain_shape` measures both resolutions.

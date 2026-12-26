@@ -29,15 +29,15 @@ difference learning, and the weights of a `PolicyInteraction` of `add-learning-f
   with a memory of the last joint action and the payoffs of Foerster et al. (2018).
 - **Learning during a run.** New recipe `TemporalDifferenceInteraction` in `shared.general.agents`, an
   existing subpackage, which updates a table of action values or state values of every member by Q-learning, SARSA,
-  expected SARSA, or TD(0) after every step (Sutton and Barto ch. 6). It states `UpdateLaw` laws only. Like
+  expected SARSA, or TD(0) after every step (Sutton and Barto ch. 6). It states `DynamicLaw` updates only. Like
   `ChoiceInteraction`, it sets symbolic update laws without a `schedule` and one rule of the whole system that walks
   the agents with one. `ChoiceInteraction` gains the rule `'epsilon-greedy'`, so a learner chooses from its values with
   the recipes that exist.
 - `PolicyInteraction` gains `online=True`, which updates its weights at every decision inside the run, by one-step
-  actor-critic with a critic or by the reward against a running baseline without one (Sutton and Barto 13.5 and 2.8).
-  The policy states the update as one more `UpdateLaw`, so the engine needs no support of its own, and the weights are
-  states of the run that `lyapunov` and the emergence measures read. Where the weights live once they change during a
-  run is an open question of the design.
+actor-critic with a critic or by the reward against a running baseline without one (Sutton and Barto 13.5 and 2.8). The
+policy states the update as one more `DynamicLaw` update, so the engine needs no support of its own, and the weights are
+states of the run that `lyapunov` and the emergence measures read. Where the weights live once they change during a run
+is an open question of the design.
 - New systems `MultiArmedBanditSystem` and `CliffWalkingSystem` in `computer_science/reinforcement_learning`, the
   10-armed testbed of
   Sutton and Barto (sect. 2.3) and their cliff walking gridworld (Example 6.6), the probes of the recipe and of online

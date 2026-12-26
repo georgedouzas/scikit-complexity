@@ -10,10 +10,10 @@ configuration and no learned sampler.
 ## What Changes
 
 - `MetropolisSolver` takes an independence proposal of whole configurations as the new move `'proposal'` in its `moves`,
-  with its settings in the new keyword `proposal_params`, a dict with the functions `sample` and `log_density` and the
-  count `hits` that the solver checks in `_check`, and accepts it by the independence Metropolis rule. The objective
-  then needs the new field `total` of `ObjectiveLaw`, the energy of one member whose sum over the members is the total
-  objective, since a global move cannot be scored by the local objective.
+with its settings in the new keyword `proposal_params`, a dict with the functions `sample` and `log_density` and the
+count `hits` that the solver checks in `_check`, and accepts it by the independence Metropolis rule. The objective then
+needs the new key `total` of the `objective_params` of `StaticLaw`, the energy of one member whose sum over the members
+is the total objective, since a global move cannot be scored by the local objective.
 - New experiment `generative_sampler(system, *, kind=..., training=..., ...)` in `experiments`, beside `identify`,
   since both learn from a system or its runs and return a runnable system. It trains a coupling or spline flow (flowjax)
   or a flow-matching model (Equinox and Diffrax) on the energy of a Monte Carlo system or on its samples, on the shared
@@ -40,7 +40,7 @@ configuration and no learned sampler.
 ## Impact
 
 - Core: the move `'proposal'` and the keyword `proposal_params` of `MetropolisSolver`, the field `total` of
-  `ObjectiveLaw` in `components/laws/_objective.py`, `MetropolisSolver` and `MonteCarloKernel` (the global move and
+  `StaticLaw` in `components/laws/_static.py`, `MetropolisSolver` and `MonteCarloKernel` (the global move and
   the total energy), and a new module of `skcomplex.experiments`. Existing moves and systems do not change.
 - Systems: `docs/examples/physics/statistical_mechanics`, with a new self-contained module.
 - Dependencies: `flowjax` 19.2.1, released 2026-11-07. Equinox comes with `add-learning-foundation`, and jax, optax,

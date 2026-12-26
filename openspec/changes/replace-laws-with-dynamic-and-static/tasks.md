@@ -94,7 +94,7 @@
   no longer frozen values, `BaseLaw` private, the law fields and
   their params dicts, the placement rule's law kinds, version 3.0.0, and verify
   `grep -nE "seven|RateLaw|ObjectiveLaw" openspec/constitution.md` finds nothing
-- [ ] 7.2 Rewrite the laws of every active change with the two laws, and verify `openspec validate --all --strict`
+- [x] 7.2 Rewrite the laws of every active change with the two laws, and verify `openspec validate --all --strict`
   passes and the grep of 6.1 finds nothing in `openspec/changes` outside the archive
 - [ ] 7.3 Post every edited change again to its issue with `openspec/scripts/change_issues.py post`
 

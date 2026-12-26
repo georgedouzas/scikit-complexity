@@ -32,10 +32,10 @@ gridworld of Sutton and Barto (2018, Example 6.6), with a SARSA or Q-learning le
   longer and keeps away from the edge, and SARSA earns more per episode over the last 100 episodes
 
 ### Requirement: Members learn by temporal differences
-`shared.general.agents` SHALL provide `TemporalDifferenceInteraction`, which moves the value of the last
-observation and action of every member towards the target of Q-learning, SARSA, expected SARSA, or TD(0) after every
-step, as one `UpdateLaw` of the values of a group without a `schedule`, and as one rule of the whole system that walks
-the agents with a `schedule`, as `ChoiceInteraction` does.
+`shared.general.agents` SHALL provide `TemporalDifferenceInteraction`, which moves the value of the last observation and
+action of every member towards the target of Q-learning, SARSA, expected SARSA, or TD(0) after every step, as one
+`DynamicLaw` update of the values of a group without a `schedule`, and as one rule of the whole system that walks the
+agents with a `schedule`, as `ChoiceInteraction` does.
 
 #### Scenario: Q-learning target
 - **WHEN** a member with values `[[0, 0], [1, 3]]` acts 0 in state 0, receives 1, and moves to state 1, with rate 0.5

@@ -22,7 +22,7 @@
 ## 3. Surviving by serving
 
 - [ ] 3.1 Add `SurvivingByServingSystem`, whose `_prepare` sets a `System` of the pool and agent elements and the
-  interaction that states the episode rule `UpdateLaw(s, episode)`, in
+  interaction that states the episode rule `DynamicLaw(target=s, update=episode)`, in
   `docs/examples/biology/evolution/plot_surviving_by_serving.py`, with the defaults of Table 1 of
   2606.26733, and verify `check_system` passes on it
 - [ ] 3.2 Add tests in `docs/examples/biology/evolution/plot_surviving_by_serving.py` for the pool without agents, the

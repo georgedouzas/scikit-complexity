@@ -9,11 +9,11 @@ counterpart into one list of problems, and raises one `ValidationError` that lis
 imports the systems. `_ModuleWriter` holds helpers that read no PySD structure, `_write_return`, `_write_function`, and
 `_write_import`, and `_system_dynamics.py` holds `RESERVED_NAMES`.
 
-`ReactionInteraction` of `shared.general.reactions` takes a `target`, reactants, products, and modifiers by
-the state names of the target, a `propensity` function of the namespace, `params` read as `s.<name>` and listed as
-`<label>__<name>`, and the `mode` `'rate'`, `'jump'`, or `'langevin'`. `RateLaw`, `EventLaw` (a guard crossing zero in a
-direction, with a reset), and `ConstraintLaw` (an equation on a target, whose target becomes an algebraic state) are the
-laws the rest of an SBML file needs. The law utilities give `where`, `delayed`, and `step`.
+`ReactionInteraction` of `shared.general.reactions` takes a `target`, reactants, products, and modifiers by the state
+names of the target, a `propensity` function of the namespace, `params` read as `s.<name>` and listed as
+`<label>__<name>`, and the `mode` `'rate'`, `'jump'`, or `'langevin'`. `DynamicLaw` rate, `DynamicLaw` event (a guard
+crossing zero in a direction, with a reset), and `StaticLaw` constraint (an equation on a target, whose target becomes
+an algebraic state) are the laws the rest of an SBML file needs. The law utilities give `where`, `delayed`, and `step`.
 
 A system that holds an element naming another compiler is compiled by that compiler. `PassCompiler._get_named_compiler`
 and `Simulation._get_named_compiler` read `BaseElement._get_compiler`, and `PassCompiler` also checks
@@ -79,14 +79,15 @@ keeps `load_extra` of `skcomplex.extras` as the loader, puts PySD in the extra `
   the constructor arguments, so `set_params` of a parameter moves the start values it derives. SBML ids stay as they
   are, since they are identifiers already, and an id that clashes with the reserved names or with a keyword is a
   problem. SBML holds no run settings, so the module sets no horizon and `simulate` takes one.
-- **Rules and events.** A rate rule is an `Interaction` with a `RateLaw` on its variable. An assignment rule is a
-  function that the laws read and an observable under its id. An algebraic rule is a `ConstraintLaw` whose target is the
-  variable that no reaction, rule, or constant fixes, and a file whose undetermined variables do not match its algebraic
-  rules one to one is a problem. An event whose trigger is one relation becomes an `EventLaw` whose guard is the
-  difference of the two sides, with the direction `1` for `>` and `>=` and `-1` for `<` and `<=`, and whose reset holds
-  the event assignments. Delays and priorities of events, triggers of `and`, `or`, `not`, `==`, or `!=`, triggers with
-  `initialValue` false, fast reactions, reactions without a kinetic law, variable stoichiometry, conversion factors, and
-  required packages are problems.
+- **Rules and events.** A rate rule is an `Interaction` with a `DynamicLaw` rate on its variable. An assignment rule is
+  a
+function that the laws read and an observable under its id. An algebraic rule is a `StaticLaw` constraint whose target
+is the variable that no reaction, rule, or constant fixes, and a file whose undetermined variables do not match its
+algebraic rules one to one is a problem. An event whose trigger is one relation becomes a `DynamicLaw` event whose guard
+is the difference of the two sides, with the direction `1` for `>` and `>=` and `-1` for `<` and `<=`, and whose reset
+holds the event assignments. Delays and priorities of events, triggers of `and`, `or`, `not`, `==`, or `!=`, triggers
+with `initialValue` false, fast reactions, reactions without a kinetic law, variable stoichiometry, conversion factors,
+and required packages are problems.
 - **The FMU is an element with a compiler of its own.** `FmuElement(Element)` takes `label`, `path`, `values`, the start
   values of its parameters and inputs by FMI name, `inputs`, a mapping from FMI input name to the dotted name of a state
   of the system, and `outputs`, the FMI names it records, or `None` for every output. Its `_prepare` reads the model

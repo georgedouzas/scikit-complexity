@@ -87,6 +87,6 @@ roles, with no other parameter than the weights, so it prepares, runs, and is an
 
 #### Scenario: Learned pair energy
 - **WHEN** an interaction bound with `among` and `within=RadiusNeighborhood(2.5)` over a group of 50 particles gives its
-  pair energy as `ObjectiveLaw` of a network of the distance
+  pair energy as a `StaticLaw` objective of a network of the distance
 - **THEN** the compiled second derivative of the position of every particle equals minus the sum of the derivatives of
   the network over its pairs, divided by the mass, within 1e-10 on the NumPy and JAX backends

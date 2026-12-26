@@ -12,10 +12,10 @@
   reads to gathers in `_jax.py`, and verify a lattice drift agrees with the Numba backend within 1e-12 on square,
   hexagonal, and bounded lattices in `tests/engine/backends/test_jax.py`
 - [ ] 2.2 Add `lattice` to the private `_Accelerated` of `engine/problems/_problem.py`, fill it in `_jax_loops.py`
-  for the local rules of every `rule=` option of `UpdateLaw` and updates of whole arrays with the synchronous,
-  checkerboard, and colored schedules, calling Python functions on JAX arrays and raising `BackendError` when JAX cannot
-  trace them, make `LatticeSolver` read it when a backend fills it, and verify an elementary automaton and the contact
-  process against the Numba backend
+for the local rules of every `rule` option of the `update_params` of `DynamicLaw` and updates of whole arrays with the
+synchronous, checkerboard, and colored schedules, calling Python functions on JAX arrays and raising `BackendError` when
+JAX cannot trace them, make `LatticeSolver` read it when a backend fills it, and verify an elementary automaton and the
+contact process against the Numba backend
 - [ ] 2.3 Add the checkerboard and colored sweeps of `MetropolisSolver` to the `lattice` loop, make the
   `_MemberMetropolisSolver` that `MetropolisSolver` runs on a lattice read it, and verify the Ising-magnetisation
   scenario, marked slow

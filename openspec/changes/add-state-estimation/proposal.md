@@ -32,8 +32,8 @@ so state estimation needs one experiment and no new concept or class.
 - `forecast_skill` gains probabilistic scores of ensemble forecasts: the continuous ranked probability score and the
   coverage of central intervals.
 - `PendulumSystem` gains the model parameter `noise`, the spectral density of a white noise on its angular
-  acceleration, which its swing interaction states as a `NoiseLaw` on `bob.theta'`. It is the noisy pendulum of Särkkä
-  (Example 3.7) that every filter of the book tracks.
+acceleration, which its swing interaction states as a `DynamicLaw` noise on `bob.theta'`. It is the noisy pendulum of
+Särkkä (Example 3.7) that every filter of the book tracks.
 - Dependencies: filterpy 2.0.0 and scoringrules 0.12.0 become runtime dependencies.
 
 ## Capabilities

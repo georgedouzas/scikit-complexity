@@ -1,12 +1,12 @@
 ## Context
 
-`GradientInteraction` in `shared.general.gradients` gives the rate `RateLaw(x, -U.diff(x))` of a potential
-`U` written as a Sage expression. Laws differentiate with Sage's `.diff`, and the library defines no derivative
-function of its own. The reductions `total`, `mean`, `variance`, `maximum`, and others in
-`components/laws/utils/_reductions.py` are instances of one private `_ReductionFunction`, a symbolic function of
-an expression, a set `over`, and a condition `where`, and the backends lower them over neighbours of radius, network,
-or lattice sets. The class defines no `_derivative_` hook, so Sage cannot differentiate an expression that holds them.
-The Vicsek system of `physics/active_matter` already reads neighbours in a vision cone through `where` on angles.
+`GradientInteraction` in `shared.general.gradients` gives the rate `DynamicLaw(target=x, rate=-U.diff(x))` of a
+potential `U` written as a Sage expression. Laws differentiate with Sage's `.diff`, and the library defines no
+derivative function of its own. The reductions `total`, `mean`, `variance`, `maximum`, and others in
+`components/laws/utils/_reductions.py` are instances of one private `_ReductionFunction`, a symbolic function of an
+expression, a set `over`, and a condition `where`, and the backends lower them over neighbours of radius, network, or
+lattice sets. The class defines no `_derivative_` hook, so Sage cannot differentiate an expression that holds them. The
+Vicsek system of `physics/active_matter` already reads neighbours in a vision cone through `where` on angles.
 
 Every part follows the current API. An element holds its values, an interaction owns the parameters of the relation
 and sets its laws in `laws_` from `_prepare`, and a system sets `system_` from `_prepare` and is used as
@@ -37,7 +37,7 @@ and sets its laws in `laws_` from `_prepare`, and a system sets `system_` from `
 | `ActiveInferenceFlockSystem` | 3, one system | same module | biology |
 
 `FreeEnergyInteraction` is a recipe. It writes the free energy with the core reductions, differentiates it with
-`.diff`, and sets `UpdateLaw` laws in `laws_`, so it needs no engine support. It moves to `shared.general`
+`.diff`, and sets `DynamicLaw` updates in `laws_`, so it needs no engine support. It moves to `shared.general`
 when a
 system of another field, such as predictive coding in neuroscience, uses it.
 
@@ -66,7 +66,7 @@ system of another field, such as predictive coding in neuroscience, uses it.
   energy: `F = 1/2 sum_l [pi_z (y_l - mu_l)^2 + pi_z' (y1_l - mu1_l)^2 + pi_w (mu1_l + alpha (mu_l - eta))^2 +
   pi_w' (alpha mu1_l)^2]`, with the precisions built from `Gamma_z` and `lambda_z` as `pi_z' = 2 Gamma_z lambda_z^2`.
   The precisions, `alpha`, and `eta` are parameters of `FreeEnergyInteraction`, since they belong to the relation.
-- Updates are `UpdateLaw` laws in discrete time with the step `dt = 0.01`: `mu <- mu + dt (mu1 - k_mu dF/dmu)`,
+- Updates are `DynamicLaw` updates in discrete time with the step `dt = 0.01`: `mu <- mu + dt (mu1 - k_mu dF/dmu)`,
   `mu1 <- mu1 - dt k_mu dF/dmu1`, `v <- normalise(v - dt k_a dF/dv + noise)`, `r <- r + dt s0 v`. `dF/dv` reaches `v`
   only through `y1_l`, so it is a mean over neighbours that the new derivatives give.
 - Observables: polarization `|mean v|` and the normalised angular momentum about the centre of the group.

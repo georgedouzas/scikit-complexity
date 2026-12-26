@@ -87,7 +87,7 @@ trajectories of prepared clones.
   and not the seed of a run. `FoxCardiacAlternansSystem` goes in
   `biology/physiology/_fox_alternans.py` and `WesterhoffBusinessCycleSystem` in
   `economics/macroeconomics/_westerhoff_cycle.py`. Each is a system whose `_prepare` sets `system_`, a
-  `System` of one `Element` and one interaction that states `UpdateLaw` values, so its time is discrete without a
+  `System` of one `Element` and one interaction that states `DynamicLaw` updates, so its time is discrete without a
   setting. The noise is drawn in the law with `normal` of `skcomplex.components.laws.utils`, and the ramp is a
   function of the time `t` that the interaction reads, as `RampedFoldInteraction` of `RampedStochasticFoldSystem`
   writes its ramp. The Westerhoff map reads the previous income as the past value `y(t=t - 1)`, recorded as

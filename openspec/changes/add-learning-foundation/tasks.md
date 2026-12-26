@@ -136,7 +136,7 @@ roles, `as_dataset`, `simulate(horizon, data)`, xarray, and its rewrite of `lear
   `observation`, `actions`, `reward`, `terminal`, and `interval`, stored unmodified and checked in `_check` with errors
   that name the policy and the keyword, export it, and verify its doctest and the unknown-action and
   bounds-outside-the-allowed-values scenarios in `tests/components/interactions/test_policy.py`
-- [ ] 6.2 Make the `_prepare` of `PolicyInteraction` set one `UpdateLaw` per action with the named draws
+- [ ] 6.2 Make the `_prepare` of `PolicyInteraction` set one `DynamicLaw` update per action with the named draws
   `categorical` or `normal` of `laws.utils` or the deterministic mean, and verify the replay-of-actions scenario
 - [ ] 6.3 Make the runtime split runs at decision times, apply the laws of the policy there, and hold actions as drive
   data hold parameters, and verify the actions-held-between-decisions and replay-of-actions scenarios

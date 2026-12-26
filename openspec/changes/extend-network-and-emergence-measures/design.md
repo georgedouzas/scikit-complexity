@@ -74,15 +74,15 @@ every variable independently and compares a scalar field of an analysis on the d
   `p_value`. `KINDS['causal']` gains `n_resamples` (0, the default, for none) and `confidence_level` (0.95), and
   `emergence` gains the keyword `random_state`, as `scaling` and `network_measures` take it.
 - **Surviving by serving as an agent system.** `SurvivingByServingSystem(BaseSystem)` lives in a new module
-  `systems/biology/evolution/_serving.py`, and its `_prepare` sets `system_`. The pool is an `Element` of unit vectors
-  in five dimensions whose members rules add and remove, with the generating agent, `Annotated[int, Member('agents')]`,
-  and the raw type of every vector as values. The agents are an `Element` with `n_members=` members, whose values are
-  the requirement vectors, the coefficients `a` and `b`, the modification vector `R`, the credit, the uncredited count,
-  and one row of cumulative transfer counts to every other agent, the network the paper reads. The four phases of an
-  episode run in the order of the paper, source, ageing, transformation, evaluation, inside one rule of the whole
-  system, `UpdateLaw(s, episode)`, that one interaction states, since each phase reads what the one before left. The
-  rule draws from `system.rng`. Defaults follow Table 1 of the paper: `T_ada = 30`, `n = 4`, `sigma_ada = 0.05`, two raw
-  types, two evaluators, five dimensions, and the threshold 0.48 of its first run.
+`systems/biology/evolution/_serving.py`, and its `_prepare` sets `system_`. The pool is an `Element` of unit vectors in
+five dimensions whose members rules add and remove, with the generating agent, `Annotated[int, Member('agents')]`, and
+the raw type of every vector as values. The agents are an `Element` with `n_members=` members, whose values are the
+requirement vectors, the coefficients `a` and `b`, the modification vector `R`, the credit, the uncredited count, and
+one row of cumulative transfer counts to every other agent, the network the paper reads. The four phases of an episode
+run in the order of the paper, source, ageing, transformation, evaluation, inside one rule of the whole system,
+`DynamicLaw(target=s, update=episode)`, that one interaction states, since each phase reads what the one before left.
+The rule draws from `system.rng`. Defaults follow Table 1 of the paper: `T_ada = 30`, `n = 4`, `sigma_ada = 0.05`, two
+raw types, two evaluators, five dimensions, and the threshold 0.48 of its first run.
 - **Libraries surveyed.** `cpnet` 0.0.21 (2022-07-11) implements Borgatti and Everett and several other models but is
   past the 24-month limit of the constitution. NetworkX 3.7 (2026-09-21) has `core_number` and `rich_club_coefficient`
   but no Borgatti and Everett model. `graph-tool` is not on PyPI. So the discrete model is a short private function

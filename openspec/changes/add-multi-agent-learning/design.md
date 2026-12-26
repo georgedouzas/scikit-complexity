@@ -7,12 +7,12 @@ with shared weights. `add-off-policy-learning` adds `'dqn'`, `'sac'`, and `'fqi'
 several policies as the agents of a PettingZoo environment. `PrisonersDilemmaTournamentSystem` in
 `social/cooperation/_tournaments.py` plays fixed strategies of Axelrod's tournaments. `ChoiceInteraction` of
 `shared.general.agents` draws an option by the rules `'logit'`, `'metropolis'`, `'fermi'`, and `'best'`, and sets
-symbolic update laws without a `schedule` and one rule of the whole system, `UpdateLaw(s, rule)`, with one.
-`PayoffLearningInteraction` of `shared/economics/learning` follows the same pattern.
+symbolic update laws without a `schedule` and one rule of the whole system, `DynamicLaw(target=s, update=rule)`, with
+one. `PayoffLearningInteraction` of `shared/economics/learning` follows the same pattern.
 
 Every part follows the current API. Interactions own the parameters of the relation and set their laws in `laws_` from
-`_prepare`. Laws are one of the seven kinds, and the engine keys only on these kinds. A system is prepared once and
-simulated many times, and experiments are functions.
+`_prepare`. Laws are a `DynamicLaw` or a `StaticLaw`, and the engine keys only on the kinds of their fields. A system is
+prepared once and simulated many times, and experiments are functions.
 
 ## Goals / Non-Goals
 
@@ -37,7 +37,7 @@ simulated many times, and experiments are functions.
 | --- | --- | --- | --- |
 | Independent learners, `centralised`, `opponents` | 2, options of an experiment over any system | `experiments/_policy_training.py` | social systems (games, norms), economics (markets of learning traders), ecology (foraging and predator and prey learning), computer science (games) |
 | `LearningPrisonersDilemmaSystem` | 3, one system | `social/cooperation/_learning_dilemma.py` | social |
-| `online` of `PolicyInteraction` | 2, an option of a core interaction that states one more `UpdateLaw`, so the engine sees only a law kind | `components/interactions/_policy.py` | economics (traders that learn while trading), social systems (norms), ecology (foraging), neuroscience (learning animals), computer science (games) |
+| `online` of `PolicyInteraction` | 2, an option of a core interaction that states one more `DynamicLaw` update, so the engine sees only a law kind | `components/interactions/_policy.py` | economics (traders that learn while trading), social systems (norms), ecology (foraging), neuroscience (learning animals), computer science (games) |
 | `TemporalDifferenceInteraction` | 3, a recipe of core update laws and rules used by several fields | `shared.general.agents`, existing | economics (learning traders and firms), social systems (norms and conventions), neuroscience (dopamine prediction errors, Sutton and Barto ch. 15), ecology (foraging), computer science (games) |
 | `'epsilon-greedy'` of `ChoiceInteraction` | 3, a rule of an existing recipe | `shared/general/agents.py` | as above |
 | `MultiArmedBanditSystem`, `CliffWalkingSystem` | 3, one system each | `computer_science/reinforcement_learning/_reinforcement_tasks.py` | computer science |
@@ -70,13 +70,13 @@ simulated many times, and experiments are functions.
 ### Temporal difference learners
 
 - `TemporalDifferenceInteraction(label, *, target, values, observation, action, reward, rule='q-learning', rate=0.1,
-  discount=0.9, schedule=None)`. `target` is the role of the group of learners. `values` names a value of every member
-  shaped as a table of action values, with one row per observed state and one column per action, or one row for a
-  stateless learner. `observation` and `action` name integer values of the member. Without a `schedule`, `reward` is a
-  function of the namespace that returns an expression, and the interaction sets one `UpdateLaw` of `values`. With a
-  `schedule`, such as `'synchronous'`, `reward(agent, system)` is a callable, and the interaction sets one rule of the
-  whole system, `UpdateLaw(s, rule)`, that walks the agents in that order, as `ChoiceInteraction` and
-  `PayoffLearningInteraction` do.
+discount=0.9, schedule=None)`. `target` is the role of the group of learners. `values` names a value of every member
+shaped as a table of action values, with one row per observed state and one column per action, or one row for a
+stateless learner. `observation` and `action` name integer values of the member. Without a `schedule`, `reward` is a
+function of the namespace that returns an expression, and the interaction sets one `DynamicLaw` update of `values`. With
+a `schedule`, such as `'synchronous'`, `reward(agent, system)` is a callable, and the interaction sets one rule of the
+whole system, `DynamicLaw(target=s, update=rule)`, that walks the agents in that order, as `ChoiceInteraction` and
+`PayoffLearningInteraction` do.
 - After every step it moves the value of the last observation and action towards the target at the rate: `r + discount
   max_a Q(s', a)` for `'q-learning'`, `r + discount Q(s', a')` for `'sarsa'`, the expectation under the choice
   probabilities for `'expected-sarsa'`, and `r + discount V(s')` for `'values'`, TD(0) of state values (Sutton and
@@ -93,7 +93,7 @@ simulated many times, and experiments are functions.
 ### Online policies
 
 - `PolicyInteraction(..., online=False, learning_rate=0.01, critic=None)`. With `online=True` the policy states one more
-  law, an `UpdateLaw` of its weights at every decision, which applies one gradient step after the reward of the
+  law, a `DynamicLaw` update of its weights at every decision, which applies one gradient step after the reward of the
   decision is known: the one-step actor-critic of Sutton and Barto (13.5) when `critic` is an Equinox module of the
   observation, updated by its own TD error, and otherwise the reward minus a running mean baseline times the score of
   the action, the gradient bandit of Sutton and Barto (2.8). The engine sees an update law and needs no support of its

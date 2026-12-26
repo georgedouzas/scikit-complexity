@@ -8,7 +8,7 @@
 ## 2. Training systems
 
 - [ ] 2.1 Add `DiscreteNormalFormSystem` in `docs/examples/mathematics/dynamical_systems/plot_discrete_normal_forms.py`,
-  whose `_prepare` sets a `System` of one element and one interaction stating `UpdateLaw` values, verified
+  whose `_prepare` sets a `System` of one element and one interaction stating `DynamicLaw` updates, verified
   by `docs/examples/mathematics/dynamical_systems/plot_discrete_normal_forms.py` (negative lag-1 autocorrelation of the
   period-doubling form, unknown kind) and its doctest
 - [ ] 2.2 Add `FoxCardiacAlternansSystem` in `docs/examples/biology/physiology/plot_fox_alternans.py`, verified by

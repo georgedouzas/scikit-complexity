@@ -2,14 +2,13 @@
 
 `social/cooperation` holds spatial games, hypergraph games, multilevel selection, and two-level birth-death processes.
 The core offers `NetworkSpace(graph, layers=...)` with its layers given as a dict of NetworkX graphs by label, such as
-`{'dense': g1, 'sparse': g2}`, conditions with `where`, members on the edges of a network with
-`Element(..., space=network, on='edges')`, lookup tables, reductions over neighbours read through
-`Neighborhood('adjacency', {'layer': label})`, the bindings of `Interaction`, such as
-`along='edges', along_params={'layer': label}` for the edges of one layer and `along='neighborhoods'` for every member
-with the members around it, phases of agent rules, the draw `draw(name, 'categorical', weights=...)`, and `ensemble` for
-independent runs. A Markov
-chain of a discrete value is an `UpdateLaw` with a `categorical` draw, or a `JumpLaw` in continuous time, since the
-interactions that only wrapped one law are gone.
+`{'dense': g1, 'sparse': g2}`, conditions with `where`, members on the edges of a network with `Element(...,
+space=network, on='edges')`, lookup tables, reductions over neighbours read through `Neighborhood('adjacency', {'layer':
+label})`, the bindings of `Interaction`, such as `along='edges', along_params={'layer': label}` for the edges of one
+layer and `along='neighborhoods'` for every member with the members around it, phases of agent rules, the draw
+`draw(name, 'categorical', weights=...)`, and `ensemble` for independent runs. A Markov chain of a discrete value is a
+`DynamicLaw` update with a `categorical` draw, or a `DynamicLaw` jump in continuous time, since the interactions that
+only wrapped one law are gone.
 
 Every system follows the current API. An element holds its values, an interaction owns the parameters of the relation
 and sets its laws in `laws_` from `_prepare`, a system sets `system_` from `_prepare`, and a run is
@@ -51,12 +50,12 @@ first.
   complete graph joined by one edge, swapped between the two networks. `transitions` gives the probability per update of
   moving between networks, from the mean durations `t1 N` and `t2 N`.
 - The network is one `NetworkSpace` whose `layers` dict holds one NetworkX graph per structure, keyed by the label of
-  the structure, such as `{'s0': g0, 's1': g1}`. `networks` is a list of NetworkX graphs, and the system labels them in
-  order. The value `structure` of an element of the system is a discrete value switched by an interaction whose
-  `_prepare` sets an `UpdateLaw` with a `draw(..., 'categorical', weights=...)` from the row of the transition matrix.
-  Strategies follow death-birth updates, a rule of the whole system, with fitness `1 + delta * payoff`, where the
-  payoff sums the donation game over the neighbours of the current layer, read by reductions over
-  `Neighborhood('adjacency', {'layer': label})` of each layer, chosen by `where` on `structure`.
+the structure, such as `{'s0': g0, 's1': g1}`. `networks` is a list of NetworkX graphs, and the system labels them in
+order. The value `structure` of an element of the system is a discrete value switched by an interaction whose `_prepare`
+sets a `DynamicLaw` update with a `draw(..., 'categorical', weights=...)` from the row of the transition matrix.
+Strategies follow death-birth updates, a rule of the whole system, with fitness `1 + delta * payoff`, where the payoff
+sums the donation game over the neighbours of the current layer, read by reductions over `Neighborhood('adjacency',
+{'layer': label})` of each layer, chosen by `where` on `structure`.
 - `critical_benefit_cost_ratio(networks, transitions)` solves the linear system of Equation 3 of the paper for the
   coalescence quantities and returns `(b/c)*`, positive when cooperation can be favoured, negative when spite is.
 

@@ -9,11 +9,11 @@ Vensim file, and an FMU becomes a partner of a co-simulation that runs its own c
 ## What Changes
 
 - New translator `SbmlTranslator(path)` in `skcomplex.engine.translators`, beside `SystemDynamicsTranslator`. It
-  reads an SBML file of Level 2 or 3 with libSBML and writes the source of a system module that uses only public names
-  of the library. Species, compartments, and parameters become the states and parameters of one element, reactions
-  become `ReactionInteraction`s whose propensity is the kinetic law, rate rules become `RateLaw`s, assignment rules
-  become functions and observables, algebraic rules become `ConstraintLaw`s, and events become `EventLaw`s. Every
-  construct without a counterpart is reported in one error.
+reads an SBML file of Level 2 or 3 with libSBML and writes the source of a system module that uses only public names of
+the library. Species, compartments, and parameters become the states and parameters of one element, reactions become
+`ReactionInteraction`s whose propensity is the kinetic law, rate rules become `DynamicLaw` rates, assignment rules
+become functions and observables, algebraic rules become `StaticLaw` constraints, and events become `DynamicLaw` events.
+Every construct without a counterpart is reported in one error.
 - New element `FmuElement(label, path=...)` in `skcomplex.components.elements`, a compiler `FmuCompiler`, and a
   solver `FmuSolver(ExternalSolver)`. An FMU for co-simulation of FMI 2.0 or 3.0 runs as a system of its own or as one
   partition of `CoSimulationSolver`. Its outputs are the states of the element, its parameters are parameters of the

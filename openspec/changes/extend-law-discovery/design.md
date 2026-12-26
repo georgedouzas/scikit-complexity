@@ -180,13 +180,12 @@
 - **Data.** Accelerations are finite differences of the recorded velocities, or the recorded rate of the velocity when
   the trajectory holds it. `validation` holds out whole runs with `split_runs` to report the relative force error.
 - **System.** The result's `system` is a `System` of the group, an `Element` with `n_members=` members on a
-  `ContinuousSpace`, and one interaction per body order, each stating a `RateLaw` on the second derivative of the
-  position, `x.diff(t, 2)`. Order 1 is bound to the group alone. Order 2 is bound with `among=group,
-  within=Neighborhood('radius', {'radius': cutoff})`, and its law is the fitted 2-body term of a pair. Orders 3 and 4
-  sum the fitted term with `hyperedges(..., size=k, neighborhood=Neighborhood('radius', {'radius': cutoff}))`. The laws
-  are written as symbolic polynomials of the one-particle features of the tuple, so the compiler shares the features
-  between terms. These interactions are private classes of `_cluster_expansion.py`, as `_SurrogateElement` is of
-  `_identify.py`.
+`ContinuousSpace`, and one interaction per body order, each stating a `DynamicLaw` rate on the second derivative of the
+position, `x.diff(t, 2)`. Order 1 is bound to the group alone. Order 2 is bound with `among=group,
+within=Neighborhood('radius', {'radius': cutoff})`, and its law is the fitted 2-body term of a pair. Orders 3 and 4 sum
+the fitted term with `hyperedges(..., size=k, neighborhood=Neighborhood('radius', {'radius': cutoff}))`. The laws are
+written as symbolic polynomials of the one-particle features of the tuple, so the compiler shares the features between
+terms. These interactions are private classes of `_cluster_expansion.py`, as `_SurrogateElement` is of `_identify.py`.
 - **Result.** The `IdentificationResult` of every method: `system`, `scores`, `training_error`, `validation_error`,
   and `fitted`, which holds `coefficients`, `basis` (a tuple of `(body order, degree, label)` per basis function),
   `alpha` and `lambda_` of the ridge, `contributions` (one array per body order), and `predictive_std`. No result
@@ -195,14 +194,14 @@
 ### New system
 
 - `OnlineOfflineActivityNetworkSystem` lives in a new module `_online_offline.py` of `social/spreading`. It is one
-  `OnlineOfflineActivityNetworkSystem(BaseSystem)` with the model parameter `form`, `'stochastic'` or
-  `'mean_field'`, whose `_prepare` sets `system_`. The stochastic form is one `Element` with one member per node of a
-  `NetworkSpace`, whose value `status: Annotated[str, {'S1', ..., 'S5'}]` holds the five compartments, and one
-  `Interaction` bound to the group that states `JumpLaw` channels per member from the counts of its neighbours, read by
-  reductions over `Neighborhood('adjacency')`, on a complete graph when `network=None`. The mean-field form is one
-  `Element` of the five fractions and one interaction that states the `RateLaw` terms of equation (1) of the paper. Its
-  tuned horizon is the private class attribute `_horizon`, as `system-data-and-run-query` asks. Primitives: `jumps`,
-  `discrete-states`, `networks`, `groups`, `interactions`, `rates`.
+`OnlineOfflineActivityNetworkSystem(BaseSystem)` with the model parameter `form`, `'stochastic'` or `'mean_field'`,
+whose `_prepare` sets `system_`. The stochastic form is one `Element` with one member per node of a `NetworkSpace`,
+whose value `status: Annotated[str, {'S1', ..., 'S5'}]` holds the five compartments, and one `Interaction` bound to the
+group that states `DynamicLaw` jumps per member from the counts of its neighbours, read by reductions over
+`Neighborhood('adjacency')`, on a complete graph when `network=None`. The mean-field form is one `Element` of the five
+fractions and one interaction that states the `DynamicLaw` rates of equation (1) of the paper. Its tuned horizon is the
+private class attribute `_horizon`, as `system-data-and-run-query` asks. Primitives: `jumps`, `discrete-states`,
+`networks`, `groups`, `interactions`, `rates`.
 
 ## Risks / Trade-offs
 
