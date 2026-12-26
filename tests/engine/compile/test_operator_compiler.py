@@ -193,7 +193,7 @@ def test_compiler_folds_constant_generators():
 
 def test_compiler_rejects_non_hermitian_generators():
     """Test that a generator without its adjoint raises an error that names the law."""
-    with pytest.raises(ValidationError, match=r'generator of rule is not Hermitian.*adjoint'):
+    with pytest.raises(ValidationError, match=r'operator rate of rule is not Hermitian.*adjoint'):
         OperatorCompiler().prepare(_qubit(lambda q: [DynamicLaw(rate=local_operator(q.psi, 'plus'))])).apply()
 
 
@@ -208,7 +208,7 @@ def test_compiler_rejects_classical_elements_and_laws():
     """Test that operator systems hold neither classical elements nor classical laws."""
     with pytest.raises(IncompatibleLawsError, match='rabbits'):
         OperatorCompiler().prepare(System(elements=[QubitElement('q'), Element('rabbits', values={'x': 1.0})])).apply()
-    with pytest.raises(IncompatibleLawsError, match='RateTerm'):
+    with pytest.raises(IncompatibleLawsError, match='with `rate`, which OperatorCompiler cannot compile'):
         OperatorCompiler().prepare(_qubit(lambda q: [DynamicLaw(target=symbol('x'), rate=1)])).apply()
 
 

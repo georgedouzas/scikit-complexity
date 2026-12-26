@@ -85,7 +85,7 @@
   `TopologyKind` and `REQUEST_PARAMS` from `enums` into that module, so `request` and `request_params` live only on
   the terms the jumps lower onto, drop the `_law_classes` declarations of the gallery, and verify `nox -s fast-3.14`,
   the documents, and the changed gallery scripts pass, with the full gallery left to CI
-- [ ] 6.4 Rewrite the user guide's page on laws around the two laws, with a table from each old field to its new
+- [x] 6.4 Rewrite the user guide's page on laws around the two laws, with a table from each old field to its new
   place, add a changelog entry with the same table, and verify `nox -s docs` passes
 
 ## 7. Constitution and active changes

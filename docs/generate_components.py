@@ -27,7 +27,19 @@ from skcomplex.components import elements, interactions, laws, spaces
 from skcomplex.components.base import BaseComponent
 from skcomplex.components.elements import BaseElement
 from skcomplex.components.interactions import BaseInteraction
-from skcomplex.components.laws.terms import BaseTerm
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import (
+    BaseTerm,
+    ConstraintTerm,
+    DissipatorTerm,
+    EventTerm,
+    GeneratorTerm,
+    JumpTerm,
+    NoiseTerm,
+    ObjectiveTerm,
+    RateTerm,
+    UpdateTerm,
+)
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
 from skcomplex.engine import backends, solvers
 from skcomplex.engine.backends import BaseBackend
@@ -42,6 +54,18 @@ REFERENCE = '../overview/user_guide/core_components'
 SECTIONS = ('Args:', 'Attributes:', 'Returns:', 'Raises:', 'Warns:', 'See Also:', 'Examples:')
 USER_GUIDE = 'Read more in the user guide, under '
 LAYOUT_HEAD = ('summary', 'paragraph', 'user guide')
+FIELDS: dict[type[DynamicLaw | StaticLaw], list[tuple[str, type[BaseTerm]]]] = {
+    DynamicLaw: [
+        ('rate', RateTerm),
+        ('rate', GeneratorTerm),
+        ('noise', NoiseTerm),
+        ('update', UpdateTerm),
+        ('jumps', JumpTerm),
+        ('jumps', DissipatorTerm),
+        ('events', EventTerm),
+    ],
+    StaticLaw: [('constraint', ConstraintTerm), ('objective', ObjectiveTerm)],
+}
 EXPERIMENT_NEEDS = {
     'ensemble': 'the randomness `stochastic`, or a solver that draws',
 }
@@ -197,10 +221,10 @@ def _sections(item: type) -> dict[str, list[tuple[str, str]]]:
     return found
 
 
-def _fact_sheet(item: type[BaseComponent | BaseTerm], family: str) -> list[str]:
+def _fact_sheet(item: type[BaseComponent | DynamicLaw | StaticLaw], family: str) -> list[str]:
     """Return the fact sheet of a class of the core: its variables, tags, solvers, errors, and links.
 
-    Elements and interactions list their values and law kinds, laws their kind, and spaces their tag.
+    Elements and interactions list their values and law kinds, laws their fields, and spaces their tag.
     """
     if family in {'elements', 'interactions'}:
         laws = BaseTerm._get_tags_of_laws(item._get_declared_laws()).laws
@@ -210,13 +234,13 @@ def _fact_sheet(item: type[BaseComponent | BaseTerm], family: str) -> list[str]:
             f'- Values: {", ".join(f"`{name}`" for name in values) or "given as data or by a subclass"}',
             f'- Law kinds: {_values(laws, empty="none of its own")}',
         ]
-    elif issubclass(item, BaseTerm):
-        held = BaseTerm._get_tags_of_laws([item]) if not inspect.isabstract(item) else SystemTags()
-        form = item.get_tags().law_tags.form if not inspect.isabstract(item) else 'from a subclass'
+    elif issubclass(item, DynamicLaw | StaticLaw):
+        terms = [term for _, term in FIELDS[item]]
+        held = BaseTerm._get_tags_of_laws(terms)
         facts = [
-            f'- Law kind: {_values(held.laws, empty="from a subclass")}',
-            f'- Law form: `{form}`',
-            f'- Randomness: `{held.randomness}`',
+            f'- Fields: {", ".join(dict.fromkeys(f"`{field}`" for field, _ in FIELDS[item]))}',
+            f'- Law kinds: {_values(held.laws)}',
+            f'- Law forms: {_values({term.get_tags().law_tags.form for term in terms})}',
         ]
     elif issubclass(item, BaseSpace):
         held = SystemTags(space=frozenset({item._space_tag} - {''}))
@@ -254,14 +278,16 @@ def _fact_sheet(item: type[BaseComponent | BaseTerm], family: str) -> list[str]:
     return lines
 
 
-def _family_classes(package: ModuleType) -> list[type[BaseComponent | BaseTerm]]:
+def _family_classes(package: ModuleType) -> list[type[BaseComponent | DynamicLaw | StaticLaw]]:
     """Return the public component and law classes of a family package, sorted by name."""
     every = (getattr(package, name) for name in package.__all__)
-    found = (item for item in every if isinstance(item, type) and issubclass(item, BaseComponent | BaseTerm))
+    found = (
+        item for item in every if isinstance(item, type) and issubclass(item, BaseComponent | DynamicLaw | StaticLaw)
+    )
     return sorted(found, key=lambda item: item.__name__)
 
 
-def _facts(items: list[type[BaseComponent | BaseTerm]], family: str) -> str:
+def _facts(items: list[type[BaseComponent | DynamicLaw | StaticLaw]], family: str) -> str:
     """Return the comparison table and the fact sheets of the classes of a family."""
     rows = [[f'[`{item.__name__}`](#{item.__name__.lower()})', *_comparison(item)] for item in items]
     lines = ['## Comparison', '', *_table(['Class', 'Summary', 'Uses', 'See also'], rows), '']
@@ -443,19 +469,23 @@ or for none.
 def _laws_page() -> str:
     """Return the page of laws.
 
-    It shows the kind, time, space, and randomness every law class declares.
+    It shows the kind, time, space, and randomness of every field of the two laws.
     """
     rows = []
-    for law in _public_classes(laws, BaseTerm):
-        tags = BaseTerm._get_tags_of_laws([law])
-        spaces = law.get_tags().law_tags.space
-        cells = [_values(tags.laws), _values(tags.time, TimeTag), _values(spaces, SpaceTag), f'`{tags.randomness}`']
-        rows.append([f'`{law.__name__}`', *cells])
+    for law, fields in FIELDS.items():
+        for field, term in fields:
+            tags = BaseTerm._get_tags_of_laws([term])
+            spaces = term.get_tags().law_tags.space
+            cells = [_values(tags.laws), _values(tags.time, TimeTag), _values(spaces, SpaceTag), f'`{tags.randomness}`']
+            operator = ' of an operator' if term in {GeneratorTerm, DissipatorTerm} else ''
+            rows.append([f'`{law.__name__}`', f'`{field}`{operator}', *cells])
     intro = """
-A law is the mathematical object an interaction returns, such as a rate, a noise, a jump, or an update. Its kind is a
-tag, and so are the times and spaces it runs in and its randomness, which says whether it draws random numbers. The
-law kinds of a system are those of its interactions, and a solver or a backend runs a system only when it supports
-every one of them. The table lists the kind, time, space, and randomness that each law class declares.
+A law is the mathematical object an interaction returns. A `DynamicLaw` states how values change over time, by a rate,
+a noise, an update, jumps, or events, and a `StaticLaw` states which values are allowed or chosen, by a constraint or an
+objective. Each field a law uses has a kind, a tag, and so do the times and spaces it runs in and its randomness, which
+says whether it draws random numbers. The law kinds of a system are those of the fields its laws use, and a solver or a
+backend runs a system only when it supports every one of them. The table lists the kind, time, space, and randomness of
+each field.
 """
     examples = """
 ## A compatible law
@@ -546,7 +576,13 @@ The message says that `GillespieSolver` does not fit the law form `rate`, and as
 which lets the tags choose the default.
 """
     facts = _facts(_family_classes(laws), 'laws')
-    return _page('Laws', intro, ['Law', 'Kind', 'Time', 'Space', 'Randomness'], rows, f'{facts}\n\n{examples.strip()}')
+    return _page(
+        'Laws',
+        intro,
+        ['Law', 'Field', 'Kind', 'Time', 'Space', 'Randomness'],
+        rows,
+        f'{facts}\n\n{examples.strip()}',
+    )
 
 
 def _spaces_page() -> str:

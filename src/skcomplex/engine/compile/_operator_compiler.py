@@ -569,8 +569,8 @@ class OperatorCompiler(BaseCompiler):
             owner for owner, operator in generators if asymmetry(OperatorCompiler._get_terms(lowering, operator, owner))
         ]
         error_msg = (
-            f'The generator of {", ".join(owners)} is not Hermitian. Add the adjoint of every non-Hermitian '
-            'term, `dagger(term)`, to the law.'
+            f'The operator rate of {", ".join(owners)} is not Hermitian. Add the adjoint of every non-Hermitian '
+            'term, `dagger(term)`, to the `rate` of the `DynamicLaw`.'
         )
         raise ValidationError(error_msg)
 
@@ -586,7 +586,10 @@ class OperatorCompiler(BaseCompiler):
             value = SR(rate)
             initial = lowering._get_function(value, owner)(0.0, p) if value.variables() else complex(value)
             if initial.real < 0 or abs(initial.imag) > REAL_TOLERANCE:
-                error_msg = f'The dissipator of {owner} has the rate {initial}, which is not a non-negative number.'
+                shown = initial.real if abs(initial.imag) <= REAL_TOLERANCE else initial
+                error_msg = (
+                    f'The collapse jump of {owner} has the frequency {shown:g}, which is not a non-negative number.'
+                )
                 raise ValidationError(error_msg)
             collapses.append(OperatorCompiler._get_terms(lowering, collapse * value.sqrt(), owner))
         return tuple(collapses)
