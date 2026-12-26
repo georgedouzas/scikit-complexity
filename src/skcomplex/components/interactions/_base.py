@@ -537,7 +537,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             return [law]
         if law.targets is not None or law.controls is not None:
             error_msg = (
-                f'The pair energy of {self.label!r} names targets or controls. A pair energy acts on the positions of '
+                f'The pair energy of {self.label!r} names values in `over`. A pair energy acts on the positions of '
                 'both members, such as `StaticLaw(objective=4 * (r**-12 - r**-6))`.'
             )
             raise ValidationError(error_msg)

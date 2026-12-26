@@ -19,7 +19,9 @@ from sage.structure.element import Matrix
 from sklearn.base import clone
 
 from .._tags import AnalysisTags, Tags, carry_tags
+from ..base import BaseConfig
 from ..components.interactions import BaseInteraction, Interaction
+from ..components.laws import DynamicLaw
 from ..components.laws.terms import BaseTerm, UpdateTerm
 from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from ..engine.compile import LinearRule, LocalRuleLaw, OuterTotalisticRule, TableRule, TotalisticRule
@@ -620,6 +622,14 @@ def _get_second(source: DataSource) -> CompositeSystem:
     return declared
 
 
+def _get_schedules(solver: object) -> dict[str, dict[str, object]]:
+    """Return the schedule a solver gives each law, by the label of the law."""
+    if not isinstance(solver, BaseConfig):
+        return {}
+    schedules = solver.get_params(deep=False).get('schedules') or {}
+    return {label: {'schedule': schedule} for label, schedule in schedules.items()}
+
+
 def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _LocalRule | None:
     """Return the local rule an interaction states, or `None` without one.
 
@@ -642,7 +652,7 @@ def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _L
             if isinstance(item, UpdateTerm) and item.neighborhood is not None
             else item
         )
-        for item in clone(interaction).prepare(namespace)._get_stated_terms()
+        for item in clone(interaction).prepare(namespace)._get_stated_terms(_get_schedules(system.solver))
     ]
     law = next((item for item in laws if isinstance(item, LocalRuleLaw)), None)
     if law is None:
@@ -1044,15 +1054,16 @@ def _get_local_rule_laws(
     rule: object,
     neighborhood: BaseNeighborhood,
     states: int | None,
-) -> list[BaseTerm]:
+) -> list[DynamicLaw]:
     """Return the update law of a state of the target by a rule of its neighbourhood.
 
     A rule with a number of states is a table of that many values.
     """
     target = getattr(s.target, state)
-    if states is None:
-        return [UpdateTerm(target, rule, neighborhood=neighborhood)]
-    return [UpdateTerm(target, rule, neighborhood=neighborhood, rule='table', rule_params={'states': states})]
+    params: dict[str, object] = {'neighborhood': neighborhood}
+    if states is not None:
+        params |= {'rule': 'table', 'rule_params': {'states': states}}
+    return [DynamicLaw(target=target, update=rule, update_params=params)]
 
 
 def _inverse(automaton: _Automaton, system: System, max_radius: int = 2) -> System | None:

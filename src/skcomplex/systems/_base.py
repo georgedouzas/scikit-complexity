@@ -19,7 +19,7 @@ from sklearn.base import clone
 from .._tags import Tags
 from ..components.base import BaseComponent
 from ..components.interactions import Interaction
-from ..components.laws.terms import BaseTerm, RateTerm
+from ..components.laws import DynamicLaw
 from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
 from ..engine.problems import BaseProblem, CompositeSystem, Layout, LearningProblem
 from ..engine.problems._group_element import GroupElement
@@ -751,12 +751,12 @@ class BaseSystem(BaseComponent[None]):
         return built.set_params(**settings).prepare(), {**self._drive, **drive}
 
     @staticmethod
-    def _get_nudging_laws(state: str) -> Callable[[SimpleNamespace], list[BaseTerm]]:
+    def _get_nudging_laws(state: str) -> Callable[[SimpleNamespace], list[DynamicLaw]]:
         """Return the function of the laws that pull a state toward the driven value `d`."""
 
-        def get_laws(namespace: SimpleNamespace) -> list[BaseTerm]:
+        def get_laws(namespace: SimpleNamespace) -> list[DynamicLaw]:
             value = getattr(namespace.target, state)
-            return [RateTerm(value.diff(namespace.t), namespace.strength * (namespace.d - value))]
+            return [DynamicLaw(target=value.diff(namespace.t), rate=namespace.strength * (namespace.d - value))]
 
         return get_laws
 

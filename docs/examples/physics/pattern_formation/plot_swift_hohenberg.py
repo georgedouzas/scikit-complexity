@@ -405,7 +405,7 @@ def test_prepare_gives_the_functional_derivative_of_a_density() -> None:
         - KAPPA * s.target.phi * laplacian(s.target.phi) / 2,
         variational=True,
     )
-    rates = [item.prepare(SimpleNamespace(target=target)).laws_[0].value for item in (by_gradient, by_laplacian)]
+    rates = [item.prepare(SimpleNamespace(target=target)).laws_[0].rate for item in (by_gradient, by_laplacian)]
     expected = phi - phi**3 + KAPPA * laplacian(phi)
     assert all(bool((rate - expected).expand() == 0) for rate in rates)
 

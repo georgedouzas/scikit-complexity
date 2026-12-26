@@ -392,9 +392,9 @@ class PhaseSpaceTooLargeError(SpaceTooLargeError):
 class UnregisteredLawError(ValidationError):
     """An error for a law of a class that the engine cannot compile.
 
-    The engine compiles the law classes it knows, so a law of a new class raises it even when it derives from a law of
-    the core. Write the law with a class the core provides, such as `RateTerm` or `UpdateTerm`. It applies alike to the
-    laws of a reaction, an epidemic, or a flock.
+    The engine compiles the terms that `DynamicLaw` and `StaticLaw` lower into, so only internal code that hands it a
+    term of another class raises it. Write the law as a `DynamicLaw` or a `StaticLaw`. It applies alike to the laws of a
+    reaction, an epidemic, or a flock.
 
     Read more in the user guide, under Troubleshooting.
 

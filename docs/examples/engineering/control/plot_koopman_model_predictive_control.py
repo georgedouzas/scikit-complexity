@@ -670,7 +670,7 @@ x, y, u = 0.7, -0.2, 0.5
 namespace = SimpleNamespace(plant=SimpleNamespace(x=SR(x), y=SR(y)), control=SimpleNamespace(u=SR(u)), t=SR.var('t'))
 rates = PlantInteraction('rates', plant='plant', control='input', kind='duffing').prepare(namespace)
 expected = x - x**3 - 0.3 * y + 0.5 + (3 + np.cos(x)) * 0.5 * u
-assert np.isclose(float(rates.laws_[1].value.subs(t=0)), 0.1 * expected)
+assert np.isclose(float(rates.laws_[1].rate.subs(t=0)), 0.1 * expected)
 
 found = _simulate(KoopmanModelPredictiveControlSystem(n_runs=20, duration=200, random_state=0), 60.0)
 inputs = found.get_values('controller/input.u')

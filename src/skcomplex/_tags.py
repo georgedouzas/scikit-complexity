@@ -303,9 +303,10 @@ class LawTags:
         Tags: Holds these tags as `law_tags`.
 
     Examples:
-        >>> from skcomplex.components.laws.terms import UpdateTerm
-        >>> UpdateTerm.get_tags().law_tags.form
-        'map'
+        >>> from skcomplex import LawTags
+        >>> tags = LawTags('update', 'map', time=frozenset({'discrete'}))
+        >>> tags.kind, tags.form
+        ('update', 'map')
     """
 
     kind: str

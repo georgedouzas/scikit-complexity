@@ -200,20 +200,21 @@ A custom system has three kinds of component:
   the interaction, and the time `s.t`. A rule used once needs no class: `Interaction(label, roles=..., laws=...)`.
 - A `System` holds the elements and the interactions, and optionally a space, a solver, and a backend.
 
-A value that some law changes is a state, and every other value is a parameter. Nobody declares which is which. Each
-law is one of seven kinds, and the kinds a system holds decide what problem it is and which solver runs it by default.
+A value that some law changes is a state, and every other value is a parameter. Nobody declares which is which. A law
+is a `DynamicLaw`, how values change over time, or a `StaticLaw`, which values are allowed or chosen, and every field
+is given by keyword. The fields a system uses decide what problem it is and which solver runs it by default.
 
-| Law | What it says | Example |
+| Field | What it says | Example |
 | --- | --- | --- |
-| `RateLaw` | how fast a value changes, `dx/dt = f(x)` | a falling ball, heat in a rod |
-| `NoiseLaw` | a random kick added to the rate, `dx = g(x) dW` | a stock price |
-| `JumpLaw` | a random event that changes values by whole amounts | one reaction between two molecules |
-| `UpdateLaw` | the next value from the current one, `x_next = F(x)` | a cellular automaton |
-| `ConstraintLaw` | an equation that must hold, `0 = g(x)` | the currents at a node of a circuit |
-| `EventLaw` | a change made when a value crosses zero | a ball that bounces |
-| `ObjectiveLaw` | a number to make small or to sample by | the energy of a magnet |
+| `DynamicLaw(target=x, rate=f)` | how fast a value changes, `dx/dt = f(x)` | a falling ball, heat in a rod |
+| `DynamicLaw(target=x, noise=g)` | a random kick added to the rate, `dx = g(x) dW` | a stock price |
+| `DynamicLaw(jumps={...})` | random events that change values by whole amounts | one reaction between two molecules |
+| `DynamicLaw(target=x, update=F)` | the next value from the current one, `x_next = F(x)` | a cellular automaton |
+| `DynamicLaw(events={...})` | a change made when a value crosses zero | a ball that bounces |
+| `StaticLaw(constraint=...)` | an equation that must hold, `0 = g(x)` | the currents at a node of a circuit |
+| `StaticLaw(objective=...)` | a number to make small or to sample by | the energy of a magnet |
 
-Four short systems follow, each on one kind of law.
+Four short systems follow, each on one field of a law.
 
 #### A falling ball
 
@@ -272,10 +273,10 @@ fallen.get_values('ball.x').round(2)
 
 #### A reaction network with two solvers
 
-In the reaction `A + B -> C`, each meeting of one molecule of `A` and one of `B` makes one molecule of `C`. A `JumpLaw`
-fires at the rate `k a b` and changes the counts by whole molecules. Its system is a jump process, run by the exact
-algorithm of Gillespie. The same system given an ODE solver by name, `solver='scipy_ode'`, runs the mean of the jumps
-instead, as the rate equations of chemistry.
+In the reaction `A + B -> C`, each meeting of one molecule of `A` and one of `B` makes one molecule of `C`. A jump of a
+`DynamicLaw` fires at the rate `k a b` and changes the counts by whole molecules. Its system is a jump process, run by
+the exact algorithm of Gillespie. The same system given an ODE solver by name, `solver='scipy_ode'`, runs the mean of
+the jumps instead, as the rate equations of chemistry.
 
 ```python continuation
 from skcomplex.components.elements import Element
@@ -368,9 +369,9 @@ neighbours.
 #### A magnet
 
 In the Ising model every site of a square lattice holds a spin of plus or minus one, and neighbouring spins lower the
-energy when they point the same way. An `ObjectiveLaw` gives the energy of each spin over the temperature `T`, and the
-`MetropolisSolver` flips spins at random, keeping a flip more often the more it lowers the energy. `neighbors` reads
-the spins of the four nearest sites.
+energy when they point the same way. The `objective` of a `StaticLaw` gives the energy of each spin over the temperature
+`T`, and the `MetropolisSolver` flips spins at random, keeping a flip more often the more it lowers the energy.
+`neighbors` reads the spins of the four nearest sites.
 
 ```python continuation
 import numpy as np

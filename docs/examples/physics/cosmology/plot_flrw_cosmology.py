@@ -416,7 +416,7 @@ np.testing.assert_allclose(np.asarray(run.get_values('plane.u'))[-1], expected, 
 warped = _warped_einstein([(2, 2)], {1: 0})
 field = SR.var('u')
 (law,) = warped.prepare(SimpleNamespace(target=SimpleNamespace(u=field), t=SR.var('t'))).laws_
-assert bool(SR(law.value) == partial(partial(field, SR(0)), SR(0)))
+assert bool(SR(law.rate) == partial(partial(field, SR(0)), SR(0)))
 for components, axes, message in [
     ([(0, 1)], {1: 0}, 'mixes coordinates'),
     ([(2, 2)], {}, 'has no lattice axis'),

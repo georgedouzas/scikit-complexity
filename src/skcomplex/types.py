@@ -125,8 +125,7 @@ class Call:
             or pair. It returns one value, or one value per member or pair.
 
     See Also:
-        RateTerm: Takes a call as its rate.
-        EventTerm: Takes a call as the expression it watches.
+        DynamicLaw: Takes a call as its rate, its update, or the condition of an event.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var

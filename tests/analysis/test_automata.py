@@ -22,11 +22,11 @@ from skcomplex.analysis import automaton, entropy
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
-from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import NumpyBackend
 from skcomplex.engine.compile import LocalRuleLaw
+from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import AnalysisError
 from skcomplex.extras import load_extra
 from skcomplex.systems import System
@@ -384,7 +384,8 @@ class SubshiftCellElement(Element):
 
 def _rule_laws(s, *, value, neighborhood, **settings):
     """Return the update law of the cells by a rule of their neighbourhood."""
-    return [UpdateTerm(s.target.alive, value, neighborhood=neighborhood, **settings)]
+    params = {'neighborhood': neighborhood, **settings}
+    return [DynamicLaw(target=s.target.alive, update=value, update_params=params, label='rule')]
 
 
 def _automaton_system(space, neighborhood, value, **settings):
@@ -423,7 +424,7 @@ def _automaton(kind, source, **settings):
 def _law(system):
     """Return the local rule that the one interaction of a system sets on the cells."""
     namespace = SimpleNamespace(target=SimpleNamespace(alive=var('alive')), t=var('t'))
-    law = clone(system.interactions[0]).prepare(namespace).laws_[0]
+    (law,) = clone(system.interactions[0]).prepare(namespace).laws_[0]._get_terms()
     return LocalRuleLaw._get_local_rule_of(law)
 
 
@@ -855,8 +856,7 @@ def test_rules_that_are_no_map_of_configurations_raise():
                 Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
                 rule,
                 rule='totalistic',
-                schedule='random-sequential',
-            ),
+            ).set_params(solver=IterationSolver(schedules={'rule': 'random-sequential'})),
         )
 
     def needs_degree(*values, degree):

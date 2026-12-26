@@ -116,8 +116,8 @@ for requirement in tomllib.load(open('pyproject.toml', 'rb'))['project']['depend
 EOF
 ```
 
-- `pdm release`: release a new version of the package. It writes `CHANGELOG.md` with the bumped version, merges a release branch into `main`,
-  and pushes the tag that starts the release pipeline.
+- `pdm release`: release a new version of the package. It writes `CHANGELOG.md` with the bumped version, merges a
+  release branch into `main`, and pushes the tag that starts the release pipeline.
 
 ## Development
 
@@ -140,10 +140,10 @@ of the user guide gives an example of each step.
    the core.
 2. A law kind, an operator generated from one function, such as `laplacian` or `relax`, and numerics the engine handles
    by type, through a compile pass, a kernel, a solver, a backend lowering, or an analysis, go to the core. They are
-   named by their mathematics and must be cross-domain in principle. The engine keys only on the seven law kinds and
-   never names a class of the gallery.
+   named by their mathematics and must be cross-domain in principle. The engine keys only on the law kinds of the two
+   laws and never names a class of the gallery.
 3. Every other component is a recipe, written with core components, and a law of one field is first written as a
-   recipe of the seven law kinds and the core operators. Its users place it. Several fields:
+   recipe of the two laws and the core operators. Its users place it. Several fields:
    `docs/examples/shared/general/<concept>`. One field with several systems: `docs/examples/shared/<field>/<family>`.
    One system: the gallery script of that system. A field with its own term names it, and `general` uses neutral names.
 4. A recipe that needs something the core cannot express reveals a missing core primitive, which enters by step 2.
@@ -158,10 +158,10 @@ Analyses follow the rule by their users too. An analysis that measures what syst
 
 This section gives the order of a Python file. Every file holds the docstring, the licence header, the imports, the
 constants block, the type aliases, the other module statements, and then the definitions. The constitution in
-`openspec/constitution.md` states the rules, and `openspec/scripts/check_conventions.py` checks them. The checks cover the constants
-block and the values derived from it, the symbolic functions written as `BuiltinFunction` subclasses, the class that
-owns each helper, the action word that begins the name of every method, such as `get` or `check`, and the three kinds
-of module functions that stay functions.
+`openspec/constitution.md` states the rules, and `openspec/scripts/check_conventions.py` checks them. The checks cover
+the constants block and the values derived from it, the symbolic functions written as `BuiltinFunction` subclasses, the
+class that owns each helper, the action word that begins the name of every method, such as `get` or `check`, and the
+three kinds of module functions that stay functions.
 
 ## Adding a system to the gallery
 
@@ -175,8 +175,8 @@ form.
 
 - A script is in the format of `mkdocs-gallery` and lives in `docs/examples/<field>/<subfield>/plot_<system>.py`.
 - Code that one script needs lives in it. Code that two scripts or more need lives in the gallery package
-  `docs/examples/shared`, imported as `shared`: `shared/<field>/<family>` for one field and `shared/general/<concept>` for
-  several, as the placement rule says. `pdm checks conventions` rejects a shared module that a single script uses.
+  `docs/examples/shared`, imported as `shared`: `shared/<field>/<family>` for one field and `shared/general/<concept>`
+  for several, as the placement rule says. `pdm checks conventions` rejects a shared module that a single script uses.
 - A script imports only public names of `skcomplex`, names of `shared`, and libraries. A library that only the gallery
   uses goes to the dependency group `gallery`, not to an extra.
 - The tooling is the package `gallery_tools` in `docs`. It needs `pdm install -dG docs -dG gallery -G all`.
@@ -186,8 +186,8 @@ form.
 1. Write the docstring of the script: a title, and a caption of the behaviour the system is known for, which the
    thumbnail must show.
 2. Define the system as a subclass of `BaseSystem` whose name ends in `System`. Its `__init__` takes the parameters of
-   the model and stores each under its own name, and its hook `_build_system` returns the `System` of its components. Its
-   docstring has a References section with the works the model comes from.
+   the model and stores each under its own name, and its hook `_build_system` returns the `System` of its components.
+   Its docstring has a References section with the works the model comes from.
 3. Set `SYSTEM` to the name of the script without `plot_`, and run the system with
    `RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')`. A script may define an observer of its own
    beside it. Give a stochastic system a `random_state`.
@@ -206,9 +206,9 @@ form.
    view
    ```
 
-5. Add one analysis figure computed from the trajectory, with labelled axes, a title, and a sentence in the comment above
-   it on the agreement to expect, such as a law, a conserved quantity, or a theoretical curve. Prefer the functions of
-   `skcomplex.analysis`.
+5. Add one analysis figure computed from the trajectory, with labelled axes, a title, and a sentence in the comment
+   above it on the agreement to expect, such as a law, a conserved quantity, or a theoretical curve. Prefer the
+   functions of `skcomplex.analysis`.
 6. End with a cell titled Checks. It calls `check_system` of `shared.checks`, which runs the system briefly, requires a
    logged frame for every simulated frame, and clones it. Then it asserts the results the model is known for, against an
    exact value, a published number, or another way to compute it.
@@ -230,10 +230,10 @@ fast systems per field, which is what `nox -s docs` and CI build.
 The run of every example, the whole script with its analysis, must stay within the budget: at most 300 frames on the
 timeline of the recording, a recording of at most 20 MB, and at most 60 s. An example over budget fails.
 
-The capture opens the recording with its blueprint in the Rerun viewer at the last frame, crops to the views, and
-checks the image for blank views, notifications, and its size. The first view of the blueprint, the primary view,
-becomes the thumbnail. Screenshots are cached under `docs/generated/gallery/_cache`, keyed by the source of the script,
-the modules of `shared` it imports, the library, the Rerun version, and the capture settings. Each entry holds `thumbnail.png` and a
+The capture opens the recording with its blueprint in the Rerun viewer at the last frame, crops to the views, and checks
+the image for blank views, notifications, and its size. The first view of the blueprint, the primary view, becomes the
+thumbnail. Screenshots are cached under `docs/generated/gallery/_cache`, keyed by the source of the script, the modules
+of `shared` it imports, the library, the Rerun version, and the capture settings. Each entry holds `thumbnail.png` and a
 `metadata.json` with the frames, the size of the recording, and the run time. The cache is not committed, and the
 documentation build captures only the stale screenshots.
 
