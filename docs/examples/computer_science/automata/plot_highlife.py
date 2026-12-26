@@ -23,7 +23,7 @@ from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, check_random_state
 
@@ -87,7 +87,7 @@ class HighlifeSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The rule is not in the notation `B<births>/S<survivals>`.
 
     References:
@@ -140,7 +140,7 @@ class HighlifeSystem(BaseSystem):
         match = LIFE_RULE.match(self.rule.upper())
         if match is None:
             error_msg = f'A life-like rule reads like `B36/S23`, with digits 0 to 8, but it is {self.rule!r}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         return tuple(int(digit) for digit in match['born']), tuple(int(digit) for digit in match['survive'])
 
     def _get_cells(self) -> Array:
@@ -232,5 +232,5 @@ high = _run(HighlifeSystem(shape=(7, 7), initial=cells, random_state=0), 1).get_
 assert life[3, 3] == 0
 assert high[3, 3] == 1
 
-with expect_error(ParameterError, 'B36/S23'):
+with expect_error(ParamError, 'B36/S23'):
     HighlifeSystem(shape=(5, 5), rule='36/23', random_state=0).prepare()

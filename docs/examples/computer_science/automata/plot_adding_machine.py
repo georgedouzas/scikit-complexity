@@ -27,7 +27,7 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role
 
@@ -177,7 +177,7 @@ class AddingMachineSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The base is below 2.
 
     References:
@@ -225,7 +225,7 @@ class AddingMachineSystem(BaseSystem):
         """Return the system of the digits and the addition of 1."""
         if self.base < MIN_BASE:
             error_msg = f'The base of the adding machine is at least 2, but it is {self.base}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         values = np.zeros(self.n_digits) if self.initial is None else np.asarray(self.initial, dtype=float)
         space = LatticeSpace(self.n_digits, boundary='fixed', fill=self.base - 1)
         return System(
@@ -285,5 +285,5 @@ for base, digits in ((2, 5), (3, 3)):
     values = _run(AddingMachineSystem(n_digits=digits, base=base), base**digits).get_values('cells.digit')
     numbers = values @ base ** np.arange(digits)
     np.testing.assert_array_equal(numbers, np.arange(base**digits + 1) % base**digits)
-with expect_error(ParameterError, 'at least 2'):
+with expect_error(ParamError, 'at least 2'):
     AddingMachineSystem(base=1).prepare()

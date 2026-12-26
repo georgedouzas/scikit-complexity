@@ -27,7 +27,7 @@ from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import AnyArray, Observable, Role, check_random_state
 
@@ -133,7 +133,7 @@ class SmallWorldLifeSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The rewiring probability is outside `[0, 1]`.
 
     References:
@@ -198,7 +198,7 @@ class SmallWorldLifeSystem(BaseSystem):
         """Return the system of the cells on a rewired Moore torus and the rules of life."""
         if not 0 <= self.p <= 1:
             error_msg = f'The rewiring probability is {self.p!r}. Give a number in [0, 1].'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         rng = check_random_state(self.random_state)
         graph = self._get_moore_torus(self.shape)
         swaps = round(self.p * graph.number_of_edges() / 2)
@@ -278,5 +278,5 @@ densities = [
 assert densities[0] < 0.15
 assert densities[1] > 0.3
 
-with expect_error(ParameterError, 'rewiring probability'):
+with expect_error(ParamError, 'rewiring probability'):
     SmallWorldLifeSystem(p=1.5, random_state=0).prepare()

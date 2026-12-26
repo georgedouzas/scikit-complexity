@@ -25,7 +25,7 @@ from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role
 
@@ -122,7 +122,7 @@ class SubtractionAutomatonSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The height is negative.
 
     References:
@@ -170,7 +170,7 @@ class SubtractionAutomatonSystem(BaseSystem):
         """Return the system of the staircase on a segment and the truncated difference."""
         if self.height < 0:
             error_msg = f'The height of the staircase is a natural number, but it is {self.height}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         if self.initial is None:
             origin = self.n_cells // 4
             steps = np.arange(self.n_cells) - origin
@@ -232,5 +232,5 @@ for height in (3, 6, 9):
     expected = np.zeros(40)
     expected[10 : 10 + height] = 1
     np.testing.assert_array_equal(values, expected)
-with expect_error(ParameterError, 'natural number'):
+with expect_error(ParamError, 'natural number'):
     SubtractionAutomatonSystem(height=-1).prepare()

@@ -133,14 +133,14 @@ class ScopesPass(BasePass):
         """Return the parameters per member of an interaction whose role binds a group."""
         if group is None:
             return []
-        variables = declarations_of(block.node.component, VariableKind.PARAMETER)
+        variables = declarations_of(block.node.component, VariableKind.CONSTANT)
         return [variable for variable in variables if ScopesPass._get_group_of(block, variable) == group]
 
     @staticmethod
     def _get_group_of(block: _Block, variable: str) -> str | None:
         """Return the group a parameter per member has its values for, or `None`."""
         component = block.node.component
-        declaration = declarations_of(component, VariableKind.PARAMETER).get(variable)
+        declaration = declarations_of(component, VariableKind.CONSTANT).get(variable)
         shape = (declaration.shape if declaration is not None else None) or ()
         entry = block.entries.get(variable)
         if entry is None or entry.members is None or len(shape) != 1:

@@ -43,7 +43,7 @@ from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role
 
@@ -256,7 +256,7 @@ class ChuaSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The nonlinearity is neither `'piecewise-linear'` nor `'sine'`.
 
     References:
@@ -312,7 +312,7 @@ class ChuaSystem(BaseSystem):
         """Return the components of the system built from its model parameters."""
         if self.nonlinearity not in CHUA_NONLINEARITIES:
             error_msg = f"Unknown nonlinearity {self.nonlinearity!r}. Use 'piecewise-linear' or 'sine'."
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         sine = self.nonlinearity == 'sine'
         start = (1.0, 1.0) if sine else (0.1, 0.0)
         x = start[0] if self.x is None else self.x
@@ -374,7 +374,7 @@ assert np.abs(x).max() < 15.0
 assert x.min() < -4 * 1.3
 assert x.max() > 4 * 1.3
 
-with expect_error(ParameterError, 'Unknown nonlinearity'):
+with expect_error(ParamError, 'Unknown nonlinearity'):
     ChuaSystem(nonlinearity='cubic').prepare()
 
 

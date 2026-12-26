@@ -891,7 +891,7 @@ def _linearised_rates(
     states = list(declarations_of(component, VariableKind.STATE))
     values = {name: default_of(component, name) for name in states} | dict(field.values or {})
     parameters = {}
-    for name in declarations_of(component, VariableKind.PARAMETER):
+    for name in declarations_of(component, VariableKind.CONSTANT):
         value = np.asarray(values.get(name, default_of(component, name)))
         if value.ndim:
             error_msg = f'The parameter {field.label}.{name} varies over the lattice, so there is no uniform state.'
@@ -903,7 +903,7 @@ def _linearised_rates(
     held = {}
     for interaction in interactions:
         params = interaction._get_law_params()
-        held[interaction.label] = {name: params[name] for name in declarations_of(interaction, VariableKind.PARAMETER)}
+        held[interaction.label] = {name: params[name] for name in declarations_of(interaction, VariableKind.CONSTANT)}
     for interaction in interactions:
         own = held[interaction.label]
         roles = {

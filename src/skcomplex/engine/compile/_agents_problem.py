@@ -105,7 +105,7 @@ class AgentsProblemPass(BasePass):
         """Raise an error for an agent state or parameter named like an attribute."""
         declared = [
             *declarations_of(node.component_type, VariableKind.STATE),
-            *declarations_of(node.component_type, VariableKind.PARAMETER),
+            *declarations_of(node.component_type, VariableKind.CONSTANT),
         ]
         clashes = sorted(name for name in declared if name in AGENT_RESERVED_NAMES)
         if clashes:

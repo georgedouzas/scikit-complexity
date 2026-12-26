@@ -26,7 +26,7 @@ from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
@@ -141,7 +141,7 @@ class NilpotentAutomatonSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The class is below 2.
 
     References:
@@ -197,7 +197,7 @@ class NilpotentAutomatonSystem(BaseSystem):
         """Return the system of a ring of cells and their nilpotent rule."""
         if self.n < MIN_NILPOTENT_CLASS:
             error_msg = f'The nilpotency class of the automaton is at least 2, but it is {self.n}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         cells = self._get_cells()
         return System(
             self.label,
@@ -272,5 +272,5 @@ for n in (2, 3, 4):
     assert values[-2].any()
     assert not values[-1].any()
 
-with expect_error(ParameterError, 'at least 2'):
+with expect_error(ParamError, 'at least 2'):
     NilpotentAutomatonSystem(n=1, random_state=0).prepare()

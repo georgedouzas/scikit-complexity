@@ -31,7 +31,7 @@ from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, IntArray, Observable, Role, check_random_state
 
@@ -448,7 +448,7 @@ class RobbyGASystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The regime is unknown.
 
     References:
@@ -507,7 +507,7 @@ class RobbyGASystem(BaseSystem):
         """Return the components of the system built from its model parameters."""
         if self.regime not in REGIMES:
             error_msg = f'Unknown regime {self.regime!r}. Use one of {", ".join(REGIMES)}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         rng = check_random_state(self.random_state)
         evolution = EvolutionInteraction(
             'evolution',
@@ -662,5 +662,5 @@ assert means[0.3] > -50
 assert means[0.0] < -150
 
 # An unknown regime raises a parameter error.
-with expect_error(ParameterError, 'Unknown regime'):
+with expect_error(ParamError, 'Unknown regime'):
     RobbyGASystem(regime='lamarckian', random_state=0).prepare()

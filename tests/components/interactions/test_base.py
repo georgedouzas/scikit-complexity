@@ -20,7 +20,7 @@ from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborh
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import RungeKuttaSolver, SymplecticSolver
-from skcomplex.errors import LabelError, ParameterShapeError, SpaceError, ValidationError
+from skcomplex.errors import ConstantShapeError, LabelError, SpaceError, ValidationError
 from skcomplex.systems import System
 from skcomplex.types import Call, Role, WienerProcess
 
@@ -739,13 +739,13 @@ class Contraction(Interaction):
         self.laws_ = [DynamicLaw(target=context.target.x, rate=-context.a[0][0][0] * context.target.x)]
 
 
-def test_array_argument_no_group_shapes_is_an_issue_of_the_shape_of_a_parameter():
+def test_array_argument_no_group_shapes_is_an_issue_of_the_shape_of_a_constant():
     """Test that a tensor argument read by the laws of one element is named as an issue, not an attribute error."""
     contraction = Contraction('contraction', a=np.ones((2, 2, 2)))
     system = System(elements=[Element('ball', values={'x': 1.0})], interactions=[contraction])
     with pytest.raises(
-        ParameterShapeError,
-        match=r'contraction\.a is an array of shape \(2, 2, 2\).*\[parameter-shape\]',
+        ConstantShapeError,
+        match=r'contraction\.a is an array of shape \(2, 2, 2\).*\[constant-shape\]',
     ):
         system.prepare()
 

@@ -16,8 +16,8 @@ constant.
   interaction lists `constants` and each of its entries.
 - **BREAKING** `VariableKind.PARAMETER` (`'parameter'`) becomes `VariableKind.CONSTANT` (`'constant'`), and the kind of
   a declaration, of a data variable, and of a binding follows.
-- **BREAKING** `ParameterError` and `ParameterShapeError` become `ConstantError` and `ConstantShapeError`, with the
-  finding codes `constant` and `constant-shape`.
+- **BREAKING** `ParameterError` and `ParameterShapeError` become `ParamError` and `ConstantShapeError`, with the
+  finding codes `param` and `constant-shape`, and the finding code `parameter-bounds` becomes `constant-bounds`.
 - **BREAKING** The engine names follow: `parameters` and `initial_parameters` of the problems become `constants` and
   `initial_constants`, `adaptive_parameters` becomes `adaptive_constants`, `parameter_symbols` becomes
   `constant_symbols`, `get_member_parameters` becomes `get_member_constants`, the `parameters` of `CompiledElement`,
@@ -47,7 +47,7 @@ None.
 - `system-modeling`: states and constants follow from the laws, `constants_`, the `constants` of an interaction, and
   the requirements that place and read constants.
 - `base-interfaces`: the ready-made systems hold model constants, and the settings of a component are its params.
-- `system-data`: free names reach interactions as constants do, drive data of constants, and `ConstantError`.
+- `system-data`: free names reach interactions as constants do, drive data of constants, and `ParamError`.
 - `model-compilation`: states and constants are addressed by path, and constants stay symbolic until run time.
 - `declared-state-elements`: a declared element accepts its states and constants as data.
 - `experiments`: the experiments sweep params, and calibrate, rank, and identify constants.

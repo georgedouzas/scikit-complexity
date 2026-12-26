@@ -12,6 +12,7 @@ __all__: list[str] = [
     'BackendWarning',
     'CapacityError',
     'ConservationError',
+    'ConstantShapeError',
     'ContextError',
     'EnumerationLimitError',
     'ExperimentError',
@@ -22,8 +23,7 @@ __all__: list[str] = [
     'MissingExtraError',
     'NotPreparedError',
     'OperatorTermError',
-    'ParameterError',
-    'ParameterShapeError',
+    'ParamError',
     'PhaseSpaceTooLargeError',
     'PipelineError',
     'RoleElementError',
@@ -206,29 +206,29 @@ class TensorSymmetryError(ValidationError):
     """
 
 
-class ParameterError(ValidationError):
-    """An error for a parameter name or value that is not valid.
+class ParamError(ValidationError):
+    """An error for a param name or value that is not valid.
 
-    A run reads parameters by name, so a schedule of a name the system does not have, or a value outside its range,
-    raises it. Read the names from `get_params` and give a value the parameter accepts. It catches a misspelled rate of
+    A run reads params by name, so a schedule of a name the system does not have, or a value outside its range,
+    raises it. Read the names from `get_params` and give a value the param accepts. It catches a misspelled rate of
     an epidemic, a negative mass of a pendulum, and a matrix of trade of the wrong size.
 
     Read more in the user guide, under Troubleshooting.
 
     See Also:
-        ParameterShapeError: Raised for an array argument that no group shapes.
+        ConstantShapeError: Raised for an array argument that no group shapes.
 
     Examples:
-        >>> from skcomplex.errors import ParameterError, ValidationError
-        >>> issubclass(ParameterError, ValidationError)
+        >>> from skcomplex.errors import ParamError, ValidationError
+        >>> issubclass(ParamError, ValidationError)
         True
     """
 
 
-class ParameterShapeError(ParameterError):
+class ConstantShapeError(ParamError):
     """An error for an array argument of an interaction that no group shapes.
 
-    An array argument is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array with one axis per
+    An array argument is a constant when it is a vector, a square matrix of 2 or 3 rows, or an array with one axis per
     role whose group has that many members, so a 4 by 4 matrix of couplings on a single element raises it. Bind the
     roles of its axes to groups of those lengths. It guards the couplings of oscillators, the contacts of an epidemic,
     and the trade between the sectors of an economy.
@@ -236,11 +236,11 @@ class ParameterShapeError(ParameterError):
     Read more in the user guide, under Troubleshooting.
 
     See Also:
-        ParameterError: Raised for a parameter name or value that is not valid.
+        ParamError: Raised for a param name or value that is not valid.
 
     Examples:
-        >>> from skcomplex.errors import ParameterError, ParameterShapeError
-        >>> issubclass(ParameterShapeError, ParameterError)
+        >>> from skcomplex.errors import ConstantShapeError, ParamError
+        >>> issubclass(ConstantShapeError, ParamError)
         True
     """
 

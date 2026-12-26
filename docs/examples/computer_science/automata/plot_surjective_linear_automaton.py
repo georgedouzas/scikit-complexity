@@ -25,7 +25,7 @@ from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
@@ -141,7 +141,7 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The modulus is below 2.
 
     References:
@@ -193,7 +193,7 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         """Return the initial pairs, one row of two coordinates per site, random modulo the modulus by default."""
         if self.modulus < MIN_MODULUS:
             error_msg = f'The order of the cyclic group H is at least 2, but it is {self.modulus}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         size = space.prepare().size_
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
@@ -294,5 +294,5 @@ table = np.where(space.generator_table_ >= 0, space.generator_table_, space.size
 np.testing.assert_array_equal(trajectory.get_values('cells.first')[-1], (first[table[:, 0]] + first[table[:, 1]]) % 3)
 np.testing.assert_array_equal(trajectory.get_values('cells.second')[-1], (first[table[:, 2]] + first[table[:, 3]]) % 3)
 
-with expect_error(ParameterError, 'at least 2'):
+with expect_error(ParamError, 'at least 2'):
     SurjectiveLinearAutomatonSystem(modulus=1, random_state=0).prepare()

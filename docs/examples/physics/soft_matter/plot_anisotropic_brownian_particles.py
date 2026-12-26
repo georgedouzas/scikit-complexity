@@ -25,7 +25,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role, check_random_state
 
@@ -268,7 +268,7 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The coupling exceeds `sqrt(D_par D_spin)`.
 
     References:
@@ -324,7 +324,7 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         """Raise an error for a model parameter the system cannot take.
 
         Raises:
-            ParameterError:
+            ParamError:
                 The coupling exceeds `sqrt(D_par D_spin)`.
         """
         super()._check()
@@ -333,7 +333,7 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
                 f'The D_c of {self._get_owner()} is {self.D_c!r}, which exceeds sqrt(D_par D_spin), so the diffusion '
                 'tensor is not positive.'
             )
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
 
     def _build_system(self) -> System:
         """Return the system of overdamped axisymmetric Brownian particles in three dimensions."""
@@ -435,5 +435,5 @@ np.testing.assert_allclose(np.mean(across) / (4 * interval), 0.5, rtol=0.1)
 np.testing.assert_allclose(np.mean(along * np.diff(spins, axis=0)[:20]) / (2 * interval), 0.5, rtol=0.15)
 
 # Check that a coupling larger than `sqrt(D_par D_spin)` is refused.
-with expect_error(ParameterError):
+with expect_error(ParamError):
     AnisotropicBrownianParticlesSystem(D_par=1.0, D_spin=0.25, D_c=0.6).prepare()

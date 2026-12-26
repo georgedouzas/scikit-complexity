@@ -21,7 +21,7 @@ from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Period, PerMember, Role, check_random_state
 
@@ -432,7 +432,7 @@ class VicsekSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             Both `neighbors` and `vision` are given, or the delay or the memory exceeds the 25 kept headings.
 
     References:
@@ -498,7 +498,7 @@ class VicsekSystem(BaseSystem):
         """Raise an error for a model parameter the system cannot take.
 
         Raises:
-            ParameterError:
+            ParamError:
                 Both `neighbors` and `vision` are given, or the delay or the memory exceeds 25 past headings.
         """
         super()._check()
@@ -507,13 +507,13 @@ class VicsekSystem(BaseSystem):
                 f'The neighbors and the vision of {self._get_owner()} are both given. A Vicsek flock aligns with its '
                 'nearest neighbours or within a vision cone, not both.'
             )
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         if abs(self.delay) > MEMORY or not FIT_POINTS <= self.memory <= MEMORY + 1:
             error_msg = (
                 f'The delay {self.delay!r} and the memory {self.memory!r} of {self._get_owner()} need '
                 f'|delay| <= {MEMORY} and 2 <= memory <= {MEMORY + 1}.'
             )
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
 
     def _build_system(self) -> System:
         """Return the system of Vicsek particles in a periodic box."""

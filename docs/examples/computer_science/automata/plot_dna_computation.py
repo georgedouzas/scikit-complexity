@@ -26,7 +26,7 @@ from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import AnyArray, IntArray, Observable, Role, check_random_state
 
@@ -239,7 +239,7 @@ class DNAComputationSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The graph has no links, or the start or the end is not a node of it.
 
     References:
@@ -292,7 +292,7 @@ class DNAComputationSystem(BaseSystem):
         nodes = {node for edge in self.edges for node in edge}
         if not self.edges or self.start not in nodes or self.end not in nodes:
             error_msg = f'The start {self.start!r} and the end {self.end!r} need to be nodes of a graph with links.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         rng = check_random_state(self.random_state)
         paths = np.full((self.n_strands, len(nodes)), EMPTY)
         paths[:, :2] = np.asarray(self.edges)[rng.integers(len(self.edges), size=self.n_strands)]
@@ -356,5 +356,5 @@ edges = [edge for edge in ADLEMAN_EDGES if edge != (3, 4)]
 run = DNAComputationSystem(edges=edges, random_state=0).prepare().simulate(horizon=60)
 assert not _get_solutions(run.get_agents('strands', 60).values['path'], 0, 6, 7).any()
 
-with expect_error(ParameterError, 'start'):
+with expect_error(ParamError, 'start'):
     DNAComputationSystem(start=9, random_state=0).prepare()

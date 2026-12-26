@@ -56,7 +56,7 @@ SHALL be checked against the domain of their variable and SHALL be recorded in t
 
 #### Scenario: A driven value outside its domain
 - **WHEN** drive data sets the probability of staying in a two-state chain to 1.5 at time 3
-- **THEN** a `ConstantError`, caught by `except ValidationError`, names the constant and the time 3
+- **THEN** a `ParamError`, caught by `except ValidationError`, names the constant and the time 3
 
 ### Requirement: Prepare aligns the history and compiles once
 `system.prepare(data=None)` SHALL convert and align the data, compile the drive and compare terms into the problem and

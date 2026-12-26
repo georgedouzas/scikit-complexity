@@ -24,7 +24,7 @@ from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
 from ..._tags import Tags
-from ...errors import LabelError, ParameterShapeError, RoleError, SpaceError, ValidationError
+from ...errors import ConstantShapeError, LabelError, RoleError, SpaceError, ValidationError
 from ...types import Declaration
 from ..base import BaseComponent, _Parameter, _RoleBinding, _State
 from ..laws import DynamicLaw, StaticLaw
@@ -561,7 +561,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         dummy = SR.symbol()
         return SR(value.subs({component: dummy}).diff(dummy).subs({dummy: component}))
 
-    def _get_unshaped_error(self, name: str) -> ParameterShapeError:
+    def _get_unshaped_error(self, name: str) -> ConstantShapeError:
         """Return the error of an array argument the laws read but no group shapes.
 
         An array argument is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array with one axis
@@ -572,7 +572,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             f'{self.label}.{name} is an array of shape {shape}, which no group bound to a role of {self.label} shapes. '
             'Give a vector, a square matrix of 2 or 3 rows, or one axis per role whose group has as many members.'
         )
-        return ParameterShapeError(error_msg)
+        return ConstantShapeError(error_msg)
 
     def _get_rule(
         self,

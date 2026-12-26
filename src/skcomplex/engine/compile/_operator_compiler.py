@@ -429,7 +429,7 @@ class OperatorCompiler(BaseCompiler):
     ) -> dict[str, Expression]:
         """Return the parameter symbols of a component, of one member for a group."""
         found = {}
-        for variable in declarations_of(node.component_type, VariableKind.PARAMETER):
+        for variable in declarations_of(node.component_type, VariableKind.CONSTANT):
             value = symbols[f'{node.path}.{variable}']
             found[variable] = value if member is None else value[member]
         return found
@@ -720,7 +720,7 @@ class OperatorCompiler(BaseCompiler):
         component = node.as_element
         visual = ProblemPass._get_visual_of(node)
         parameters = {
-            name: f'{node.path}.{name}' for name in declarations_of(node.component_type, VariableKind.PARAMETER)
+            name: f'{node.path}.{name}' for name in declarations_of(node.component_type, VariableKind.CONSTANT)
         }
         return CompiledElement(node.path, component, {}, parameters, visual, node.members)
 
@@ -822,7 +822,7 @@ class OperatorCompiler(BaseCompiler):
         values: list[Array] = []
         symbols: dict[str, Expression] = {}
         for node in nodes:
-            for variable, declaration in declarations_of(node.component_type, VariableKind.PARAMETER).items():
+            for variable, declaration in declarations_of(node.component_type, VariableKind.CONSTANT).items():
                 name = f'{node.path}.{variable}'
                 if declaration.vector:
                     error_msg = (

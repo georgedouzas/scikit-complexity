@@ -269,7 +269,7 @@ def _variable_of(fields: Declaration) -> _Variable:
         )
     if fields['kind'] == 'parameter':
         return _Variable(
-            VariableKind.STATE if fields['adaptive'] else VariableKind.PARAMETER,
+            VariableKind.STATE if fields['adaptive'] else VariableKind.CONSTANT,
             fields['domain'],
             fields['vector'],
             per=fields['per'],

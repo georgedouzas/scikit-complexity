@@ -6,10 +6,11 @@ use of "parameter" is classed by its sense as the design says before it changes,
 
 ## 1. Enums and errors
 
-- [ ] 1.1 Rename `VariableKind.PARAMETER` (`'parameter'`) to `VariableKind.CONSTANT` (`'constant'`), and
-  `ParameterError` and `ParameterShapeError` to `ConstantError` and `ConstantShapeError` with the finding codes
-  `constant` and `constant-shape`, with their docstrings and the troubleshooting page, and verify the doctests of
-  `enums` and `errors` and `tests/test_errors.py` pass
+- [x] 1.1 Rename `VariableKind.PARAMETER` (`'parameter'`) to `VariableKind.CONSTANT` (`'constant'`), and
+  `ParameterError` and `ParameterShapeError` to `ParamError` and `ConstantShapeError` with the finding codes `param`
+  and `constant-shape`, and the finding code `parameter-bounds` to `constant-bounds`, with their docstrings, the
+  troubleshooting page, and their uses in the gallery, and verify the doctests of `enums` and `errors` and
+  `tests/test_errors.py` pass
 
 ## 2. Components
 

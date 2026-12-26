@@ -60,9 +60,15 @@ stays honest: an adaptive constant is constant between the steps that set it, an
 
 ### Errors and finding codes
 
-`ParameterError` and `ParameterShapeError` both name a value that no law changes, so they become `ConstantError` and
-`ConstantShapeError`. The finding codes of `check` follow, `constant` and `constant-shape`, since a finding code names
-the error it reports.
+`ParameterError` is raised for any param whose name or value is not valid: an unknown name given to drive data or a
+schedule, a constructor argument that a class rejects, such as an unknown regime, and a constant outside its domain.
+Its sense is the scikit-learn one, so it becomes `ParamError`, and its finding code becomes `param`.
+`ParameterShapeError` is raised only for an array constant that no group shapes, so it becomes `ConstantShapeError`
+with the finding code `constant-shape`, and the finding code `parameter-bounds`, raised for a constant outside its
+bounds, becomes `constant-bounds`.
+
+Alternative considered: `ConstantError` for both, with the errors of invalid constructor arguments in the gallery
+moved to `ValidationError`. It would label an unknown name or an unknown regime as a fault of a constant.
 
 ### Order of the work
 

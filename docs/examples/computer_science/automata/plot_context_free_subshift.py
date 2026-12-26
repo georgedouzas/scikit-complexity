@@ -28,7 +28,7 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, LatticeSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
@@ -199,7 +199,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The initial ring is not admissible.
 
     References:
@@ -256,7 +256,7 @@ class ContextFreeSubshiftSystem(BaseSystem):
             symbols = np.asarray(self.initial, dtype=float)
         if not ContextFreeMoveInteraction._is_context_free(symbols):
             error_msg = f'The initial ring {symbols.tolist()} holds a block 0 1^h 2^k 0 with h != k.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         return System(
             self.label,
             elements=[TernaryCellElement('cells', symbol=symbols, space=LatticeSpace(self.n_cells))],
@@ -339,5 +339,5 @@ check_system(ContextFreeSubshiftSystem(n_cells=60, random_state=0))
 values = _run(ContextFreeSubshiftSystem(n_cells=40, random_state=0), 30).get_values('cells.symbol')
 assert all(_blocks_balanced(ring) for ring in values)
 assert (values[-1] != values[0]).any()
-with expect_error(ParameterError, 'h != k'):
+with expect_error(ParamError, 'h != k'):
     ContextFreeSubshiftSystem(n_cells=5, initial=[0, 1, 0, 0, 0], random_state=0).prepare()

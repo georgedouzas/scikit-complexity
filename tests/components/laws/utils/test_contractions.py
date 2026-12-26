@@ -13,7 +13,7 @@ from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import contraction
 from skcomplex.components.laws.utils._contractions import contractions_in
 from skcomplex.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
-from skcomplex.errors import ParameterError, ValidationError
+from skcomplex.errors import ParamError, ValidationError
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -94,6 +94,6 @@ def test_contraction_equals_einsum(backend):
 
 @BACKENDS
 def test_contraction_of_a_tensor_on_an_element(backend):
-    """Test that a tensor whose role binds a single element reports the issue `parameter-shape`."""
-    with pytest.raises(ParameterError, match='parameter-shape'):
+    """Test that a tensor whose role binds a single element reports the issue `constant-shape`."""
+    with pytest.raises(ParamError, match='constant-shape'):
         _cubic(np.zeros((1, 1, 1)), np.zeros(3), target='single', backend=backend()).prepare()

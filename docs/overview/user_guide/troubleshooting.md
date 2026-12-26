@@ -73,7 +73,7 @@ message, system.prepare().simulate(horizon=np.arange(3.0)).get_values('hares.x')
 ```
 
 The message reads "The system 'system' must be prepared before it simulates. Call `prepare()` first." The fix calls
-`prepare` first, and the hares then grow from 30.0 to 52.0 and 90.1 thousand. A system whose parameters change after
+`prepare` first, and the hares then grow from 30.0 to 52.0 and 90.1 thousand. A system whose params change after
 `prepare`, such as through `set_params`, raises the same error until it is prepared again.
 
 ## ValidationError
@@ -324,9 +324,9 @@ system.prepare().simulate(horizon=0.1).get_values('sheet.S').shape
 
 The run records 11 frames of 16 sites with 3 independent entries each.
 
-## ParameterError
+## ParamError
 
-A value of a model parameter that the system cannot take raises this error when the system is prepared. A component of
+A param whose name or value the system cannot take raises this error when the system is prepared. A component of
 your own raises it from its private method `_check`. The nilpotent automaton below empties a ring of cells in `n` steps,
 and `n` is at least 2. A cell dies when its whole window holds ones, and at the left end of a run of ones.
 
@@ -337,7 +337,7 @@ from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -358,7 +358,7 @@ class NilpotentRule(Interaction):
         super()._check()
         if self.n < 2:
             error_msg = f'The nilpotency class of the automaton is at least 2, but it is {self.n}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
 
     def _prepare(self, s):
         super()._prepare(s)
@@ -376,7 +376,7 @@ def get_ring(n):
 
 try:
     get_ring(n=1).prepare()
-except ParameterError as error:
+except ParamError as error:
     message = str(error)
 message, get_ring(n=2).prepare().simulate(horizon=6).get_values('cells.alive')[-1].sum()
 ```
@@ -384,13 +384,13 @@ message, get_ring(n=2).prepare().simulate(horizon=6).get_values('cells.alive')[-
 The message says "The nilpotency class of the automaton is at least 2, but it is 1." With `n=2` the ring is empty after
 six steps. The gallery holds the [nilpotent
 automaton](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_nilpotent_automaton.py)
-as a system class. A `ParameterError` is a `ValidationError`, so a handler of the parent catches it too. Drive data name
-the parameters of the built components by their path, and a wrong name raises the `ValidationError` above. `get_params`
-of a system lists its model parameters, and `names` of a trajectory lists the paths of the built components.
+as a system class. A `ParamError` is a `ValidationError`, so a handler of the parent catches it too. Drive data name
+the constants of the built components by their path, and a wrong name raises the `ValidationError` above. `get_params`
+of a system lists its params, and `names` of a trajectory lists the paths of the built components.
 
-## ParameterShapeError
+## ConstantShapeError
 
-An array argument of an interaction is a parameter when it is a vector, a square matrix of 2 or 3 rows, or an array
+An array argument of an interaction is a constant when it is a vector, a square matrix of 2 or 3 rows, or an array
 with one axis per role whose group has as many members, such as the coupling matrix of a group of oscillators. An
 array that no group shapes, such as a matrix of four rows read by the laws of one element, raises this error.
 
@@ -401,7 +401,7 @@ from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
-from skcomplex.errors import ParameterShapeError
+from skcomplex.errors import ConstantShapeError
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -421,12 +421,12 @@ class Coupling(Interaction):
 coupling = Coupling('coupling', a=np.ones((4, 4)) / 4)
 try:
     System(elements=[Element('nodes', values={'x': 1.0})], interactions=[coupling]).prepare()
-except ParameterShapeError as error:
+except ConstantShapeError as error:
     message = str(error)
 message.splitlines()[-1]
 ```
 
-The code is `parameter-shape`. The message names `coupling.a` and its shape `(4, 4)`. The fix gives the element one
+The code is `constant-shape`. The message names `coupling.a` and its shape `(4, 4)`. The fix gives the element one
 member per row and column, so the group of four nodes shapes the matrix.
 
 ```python continuation
@@ -438,7 +438,7 @@ The system prepares as ordinary differential equations.
 
 ## LabelError
 
-Every component of a system needs a label of its own, because roles, states, and parameters are named by it. Two
+Every component of a system needs a label of its own, because roles, states, and constants are named by it. Two
 elements called `hares` collide.
 
 ```python

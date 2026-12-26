@@ -1900,7 +1900,7 @@ def test_validate_control_outside_bounds():
     system = System(elements=[PlantElement('plant', u=2.0)], interactions=[_plant()])
     (issue,) = PassCompiler(solver=OptimalControlSolver(method='pontryagin')).prepare(system).report_.errors
     assert issue.path == 'plant.u'
-    assert issue.code == 'parameter-bounds'
+    assert issue.code == 'constant-bounds'
     assert re.search(r'\(0(\.0)?, 1(\.0)?\)', issue.fix)
 
 
@@ -2145,7 +2145,7 @@ def test_validate_shaped_parameter_on_an_element():
     """Test that a parameter shaped by a role bound to a single element is one issue at the parameter."""
     report = PassCompiler().prepare(_weighted(np.ones((4, 2)), [1.0, 2.0], source='single')).report_
     (issue,) = report.errors
-    assert (issue.code, issue.path) == ('parameter-shape', 'input')
+    assert (issue.code, issue.path) == ('constant-shape', 'input')
     assert 'input.W' in issue.message
     assert 'group' in issue.fix
 

@@ -28,7 +28,7 @@ from shared.physics.particles import PropulsionStepInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import System
 
 SYSTEM = 'vicsek'
@@ -200,9 +200,9 @@ counts = {
 assert counts[25] < 0.7 * counts[0]
 assert counts[-2] < counts[0] / 2
 
-with expect_error(ParameterError):
+with expect_error(ParamError):
     VicsekSystem(n_particles=10, delay=26).prepare()
-with expect_error(ParameterError):
+with expect_error(ParamError):
     VicsekSystem(n_particles=10, neighbors=4, vision=1.0).prepare()
 
 seeded = VicsekSystem(n_particles=100, size=10, eta=0.1, random_state=4).prepare()

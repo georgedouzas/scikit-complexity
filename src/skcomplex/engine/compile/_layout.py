@@ -167,7 +167,7 @@ class LayoutPass(BasePass):
         block = _Block(node)
         states = {} if node.is_agent else declarations_of(node.component_type, VariableKind.STATE)
         shaped = LayoutPass._get_member_shaped(node, groups)
-        parameters = {**declarations_of(node.component_type, VariableKind.PARAMETER), **shaped}
+        parameters = {**declarations_of(node.component_type, VariableKind.CONSTANT), **shaped}
         adaptive = {
             variable: replace(declaration, kind=VariableKind.STATE, adaptive=True)
             for variable, declaration in parameters.items()
@@ -370,7 +370,7 @@ class LayoutPass(BasePass):
         }
         per_member = {
             name
-            for name, declaration in declarations_of(component, VariableKind.PARAMETER).items()
+            for name, declaration in declarations_of(component, VariableKind.CONSTANT).items()
             if declaration.shape is not None
         }
         allowed = component._get_allowed()
@@ -387,7 +387,7 @@ class LayoutPass(BasePass):
             axes = [next((role for role, size in sizes.items() if size == length), None) for length in array.shape]
             if None not in axes:
                 domain = allowed.get(name, RR)
-                shaped[name] = _Variable(VariableKind.PARAMETER, domain, shape=tuple(str(role) for role in axes))
+                shaped[name] = _Variable(VariableKind.CONSTANT, domain, shape=tuple(str(role) for role in axes))
         return shaped
 
     @staticmethod

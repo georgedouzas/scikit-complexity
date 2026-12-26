@@ -29,7 +29,7 @@ from skcomplex.components.laws.utils import sign, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role
 
@@ -131,7 +131,7 @@ class BangBangPlantInteraction(Interaction):
                 The velocity of the switching curve.
 
         Raises:
-            ParameterError:
+            ParamError:
                 The plant is unknown.
         """
         if plant == 'free_particle':
@@ -144,7 +144,7 @@ class BangBangPlantInteraction(Interaction):
             curve = where(x <= 0, sqrt(abs_symbolic(x**2 - 2 * x)), -sqrt(abs_symbolic(x**2 + 2 * x)))
         else:
             error_msg = f'Unknown plant {plant!r}. Use one of {", ".join(PLANTS)}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         return curve
 
     @staticmethod
@@ -237,7 +237,7 @@ class MinimumTimeControlSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The plant is unknown, or the interval is not positive.
 
     References:
@@ -288,10 +288,10 @@ class MinimumTimeControlSystem(BaseSystem):
         """Return the components of the system built from its model parameters."""
         if self.plant not in PLANTS:
             error_msg = f'Unknown plant {self.plant!r}. Use one of {", ".join(PLANTS)}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         if not self.interval > 0:
             error_msg = f'The interval of the samples is {self.interval!r}. Give a positive number.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         start = float(BangBangPlantInteraction._get_control(self.plant, self.x, self.v))
         sample = {'u': lambda s: BangBangPlantInteraction._get_control(self.plant, s.target.x, s.target.x.diff(s.t))}
         return System(
@@ -380,5 +380,5 @@ for plant, x, v in [('harmonic_oscillator', -2.5, 1.5), ('saddle', 0.5, -0.2)]:
 checked = MinimumTimeControlSystem(plant='saddle', x=0.5, v=0.8).prepare().simulate(horizon=5)
 assert _distance_to_origin(checked)[1][-1] > 10
 
-with expect_error(ParameterError, 'Unknown plant'):
+with expect_error(ParamError, 'Unknown plant'):
     MinimumTimeControlSystem(plant='pendulum').prepare()

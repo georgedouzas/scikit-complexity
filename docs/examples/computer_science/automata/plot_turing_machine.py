@@ -26,7 +26,7 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role
 
@@ -219,7 +219,7 @@ class TuringMachineSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The start is not a state of the table, or a move is not `'L'`, `'R'`, or `'N'`.
 
     References:
@@ -271,7 +271,7 @@ class TuringMachineSystem(BaseSystem):
         states = sorted({state for state, _ in actions})
         if self.start not in states or any(move not in MOVES for _, move, _ in actions.values()):
             error_msg = f'The start {self.start!r} needs to be a state of the table, and every move one of L, R, or N.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         head = np.full(self.n_cells, -1.0)
         head[self.n_cells // 2] = states.index(self.start)
         return System(
@@ -330,5 +330,5 @@ table = {('A', 0): (1, 'R', 'A'), ('A', 1): (1, 'R', 'A')}
 filled = TuringMachineSystem(n_cells=11, table=table).set_params(random_state=0).prepare().simulate(horizon=4)
 assert filled.get_lattice('tape.symbol')[-1].tolist() == [0] * 5 + [1] * 4 + [0] * 2
 
-with expect_error(ParameterError, 'start'):
+with expect_error(ParamError, 'start'):
     TuringMachineSystem(start='Z').prepare()

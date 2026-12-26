@@ -25,7 +25,7 @@ from skcomplex.engine.runtime._simulations import Simulation
 from skcomplex.engine.solvers import GillespieSolver, RungeKuttaSolver, ScipyODESolver
 from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError, SimulationError, TagError, ValidationError
+from skcomplex.errors import ParamError, SimulationError, TagError, ValidationError
 from skcomplex.systems import System
 from skcomplex.types import Observable, Quantity, Role, check_random_state
 
@@ -443,7 +443,7 @@ def test_simulation_real_time_paces_frames(wall_clock):
 
 def test_simulation_drive_unknown_parameter_raises_error():
     """Test that only parameters of the problem can be driven."""
-    with pytest.raises(ParameterError, match=r"'g\.k'"):
+    with pytest.raises(ParamError, match=r"'g\.k'"):
         Simulation(_compiled(_growth()), drive={'g.k': ([0.0], [1.0])}).prepare().apply(0.1)
 
 

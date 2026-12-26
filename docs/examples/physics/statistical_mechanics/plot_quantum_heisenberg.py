@@ -39,7 +39,7 @@ from skcomplex.engine.compile import OperatorCompiler
 from skcomplex.engine.solvers import BaseSolver, LindbladSolver, UnitarySolver
 from skcomplex.engine.types import HilbertSpaceProtocol
 from skcomplex.engine.viz import ExpectationVisual, RerunObserver
-from skcomplex.errors import AnalysisError, IncompatibleLawsError, ParameterError, ValidationError
+from skcomplex.errors import AnalysisError, IncompatibleLawsError, ParamError, ValidationError
 from skcomplex.extras import load_extra
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role
@@ -675,7 +675,7 @@ twelve = QuantumHeisenbergSystem(n_sites=12).prepare().system_
 large = operator_measures(twelve, kind='spectrum', n_states=1, sector=(total_magnetization, 0.0))
 assert abs(large.energies[0] / 12 - (0.25 - np.log(2))) <= 0.02
 classical = System(elements=[Element('rabbits', values={'x': 10.0})])
-with expect_error(ParameterError):
+with expect_error(ParamError):
     operator_measures(four, kind='spectrum', parameters={'exchange.K': 1.0})
 with expect_error(AnalysisError, 'eigenvalue'):
     operator_measures(four, kind='spectrum', sector=(total_magnetization, 7.0))

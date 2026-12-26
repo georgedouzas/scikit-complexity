@@ -42,7 +42,7 @@ from ...errors import (
     AlgebraicStateError,
     BackendError,
     ContextError,
-    ParameterError,
+    ParamError,
     PhaseSpaceTooLargeError,
     PipelineError,
     RoleElementError,
@@ -1001,7 +1001,7 @@ class PassCompiler(BaseCompiler):
     @staticmethod
     def _get_carried_issues(node: _Node, role: str, needs: Declaration, bound: _Node) -> list[Issue]:
         """Return the states a role reads that its bound element or group lacks."""
-        kinds = (VariableKind.STATE, VariableKind.PARAMETER)
+        kinds = (VariableKind.STATE, VariableKind.CONSTANT)
         carried = sorted(name for kind in kinds for name in declarations_of(bound.component_type, kind))
         issues = []
         for state in needs['states']:
@@ -1045,7 +1045,7 @@ class PassCompiler(BaseCompiler):
         for node in nodes:
             declarations = {
                 **declarations_of(node.component_type, VariableKind.STATE),
-                **declarations_of(node.component_type, VariableKind.PARAMETER),
+                **declarations_of(node.component_type, VariableKind.CONSTANT),
             }
             for name, declaration in declarations.items():
                 if declaration.shape is None or LayoutPass._binds_one(node, declaration, groups):
@@ -1055,7 +1055,7 @@ class PassCompiler(BaseCompiler):
                 except ValidationError as error:
                     path = f'{node.path}.{name}'
                     fix = f'Bind every role of the shape {declaration.shape} of {path} to a group.'
-                    issues.append(Issue('parameter-shape', path, str(error), fix, error=ParameterError))
+                    issues.append(Issue('constant-shape', path, str(error), fix, error=ParamError))
         return issues
 
     @staticmethod
@@ -1075,7 +1075,7 @@ class PassCompiler(BaseCompiler):
                     f'The adaptive parameter {path} starts at {value.tolist()}, outside its bounds ({lower}, {upper}).'
                 )
                 fix = f'Give {path} an initial value inside its bounds ({lower}, {upper}).'
-                issues.append(Issue('parameter-bounds', path, message, fix, error=ParameterError))
+                issues.append(Issue('constant-bounds', path, message, fix, error=ParamError))
         return issues
 
     @staticmethod
@@ -1374,7 +1374,7 @@ class PassCompiler(BaseCompiler):
                 for name in declarations_of(node.component_type, VariableKind.STATE):
                     fields[f'{name}_{label}'] = component
             values = component.values or {} if isinstance(component, FieldElement) else {}
-            for name in declarations_of(node.component_type, VariableKind.PARAMETER):
+            for name in declarations_of(node.component_type, VariableKind.CONSTANT):
                 arguments = component._get_law_params() if isinstance(component, BaseComponent) else {}
                 value = values.get(
                     name,
@@ -1471,7 +1471,7 @@ class PassCompiler(BaseCompiler):
             f'{name}_{node.component.label}': node.component
             for node in nodes
             if isinstance(node.component, FieldElement)
-            for name in declarations_of(node.component_type, VariableKind.PARAMETER)
+            for name in declarations_of(node.component_type, VariableKind.CONSTANT)
         } | fields
         issues = []
         for record in records:
@@ -1636,7 +1636,7 @@ class PassCompiler(BaseCompiler):
                     over,
                     states,
                     record.space.n_dim_ if isinstance(record.space, ContinuousSpace) else 0,
-                    declarations_of(node.component_type, VariableKind.PARAMETER),
+                    declarations_of(node.component_type, VariableKind.CONSTANT),
                 )
             except ValidationError as error:
                 fix = (

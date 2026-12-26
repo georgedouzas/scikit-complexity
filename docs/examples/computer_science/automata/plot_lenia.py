@@ -31,7 +31,7 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import AnyArray, Array, Observable, Role
 
@@ -290,7 +290,7 @@ class LeniaSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The world has fewer than two axes or not one to three channels, Orbium does not fit a default world, the
             initial values do not have the shape, or a kernel names a channel the world does not have.
 
@@ -359,7 +359,7 @@ class LeniaSystem(BaseSystem):
         if initial is None:
             if len(shape) != MIN_AXES or min(shape) < ORBIUM.shape[0]:
                 error_msg = f'Orbium needs a two-dimensional world of at least {ORBIUM.shape[0]} sites a side.'
-                raise ParameterError(error_msg)
+                raise ParamError(error_msg)
             values = np.zeros(shape)
             top, left = (shape[0] - ORBIUM.shape[0]) // 2, (shape[1] - ORBIUM.shape[1]) // 2
             values[top : top + ORBIUM.shape[0], left : left + ORBIUM.shape[1]] = ORBIUM
@@ -369,7 +369,7 @@ class LeniaSystem(BaseSystem):
             return np.broadcast_to(values, (channels, *shape)).copy()
         if values.shape != (channels, *shape):
             error_msg = f'The initial values have the shape {values.shape}, but the world has {channels} of {shape}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         return values
 
     def _build_system(self) -> System:
@@ -379,14 +379,14 @@ class LeniaSystem(BaseSystem):
             error_msg = (
                 f'Lenia needs two or more axes and one to three channels, but got {shape!r} and {self.channels!r}.'
             )
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         values = self._get_initial_values(shape, self.channels, self.initial)
         rings = (
             ((0, 0, 1.0, 1.0, tuple(self.beta), self.mu, self.sigma),) if self.kernels is None else tuple(self.kernels)
         )
         if any(not 0 <= index < self.channels for kernel in rings for index in kernel[:2]):
             error_msg = f'Every kernel needs a source and a destination among the {self.channels} channels.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         channels = {CHANNELS[index]: values[index].ravel() for index in range(self.channels)}
         world = LeniaSiteElement('world', **channels, space=LatticeSpace(shape))
         updates = [
@@ -523,5 +523,5 @@ assert cube.shape == (3, 10, 10, 10)
 assert cube.min() >= 0
 assert cube.max() <= 1
 
-with expect_error(ParameterError, 'channels'):
+with expect_error(ParamError, 'channels'):
     LeniaSystem(kernels=[(1, 0, 1.0, 1.0, (1.0,), 0.15, 0.015)]).prepare()

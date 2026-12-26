@@ -18,7 +18,7 @@ from sklearn.base import clone
 from ..._tags import SystemTags, Tags, check_compatible
 from ...base import BaseConfig
 from ...enums import FormKind, NoiseKind
-from ...errors import CapacityError, ParameterError, SimulationError, TagError, ValidationError
+from ...errors import CapacityError, ParamError, SimulationError, TagError, ValidationError
 from ...types import Array, Observable, Step, StructureState
 from .. import solvers
 from ..backends import BaseBackend
@@ -473,7 +473,7 @@ class Simulation(BaseConfig[None, float]):
             except KeyError as error:
                 names = ', '.join([*layout.names, *self._adaptive])
                 error_msg = f'No parameter named {name!r} to drive. Available names are: {names}.'
-                raise ParameterError(error_msg) from error
+                raise ParamError(error_msg) from error
             changes.append((name, indices, self._check_value(name, entry, value)))
         for _, indices, value in changes:
             self.parameters_[indices] = value

@@ -26,7 +26,7 @@ from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
@@ -143,7 +143,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The run length is below 3.
 
     References:
@@ -199,7 +199,7 @@ class InvolutiveAutomatonSystem(BaseSystem):
         """Return the system of a ring of cells and their involutive rule."""
         if self.n < MIN_INVOLUTION_RUN:
             error_msg = f'The run length of the involutive automaton is at least 3, but it is {self.n}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         cells = self._get_cells()
         return System(
             self.label,
@@ -275,5 +275,5 @@ alpha[3:6] = 1
 image = _run(InvolutiveAutomatonSystem(n=3, initial=alpha, random_state=0), 1).get_values('cells.alive')[-1]
 np.testing.assert_array_equal(image, np.r_[np.zeros(4), np.ones(2), np.zeros(4)])
 
-with expect_error(ParameterError, 'at least 3'):
+with expect_error(ParamError, 'at least 3'):
     InvolutiveAutomatonSystem(n=2, random_state=0).prepare()

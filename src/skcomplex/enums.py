@@ -114,9 +114,9 @@ class DomainKind(StrEnum):
 class VariableKind(StrEnum):
     """A kind of role that a declared argument plays in a component, such as a state.
 
-    It sorts the arguments of a component into states that laws change, parameters that stay fixed, and roles that
+    It sorts the arguments of a component into states that laws change, constants that no law changes, and roles that
     name the elements an interaction binds, such as `'role'` for the `target` of an interaction. The position of a
-    ball is a state, the gravity a parameter, and the ball the role a force acts on.
+    ball is a state, the gravity a constant, and the ball the role a force acts on.
 
     Read more in the user guide, under Elements.
 
@@ -126,11 +126,11 @@ class VariableKind(StrEnum):
     Examples:
         >>> from skcomplex.enums import VariableKind
         >>> [kind.value for kind in VariableKind]
-        ['state', 'parameter', 'role']
+        ['state', 'constant', 'role']
     """
 
     STATE = 'state'
-    PARAMETER = 'parameter'
+    CONSTANT = 'constant'
     ROLE = 'role'
 
 

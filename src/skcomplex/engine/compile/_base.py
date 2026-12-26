@@ -18,10 +18,10 @@ from ...components.interactions import BaseInteraction
 from ...components.laws.terms import BaseTerm, RateTerm, UpdateTerm
 from ...enums import SeverityKind
 from ...errors import (
+    ConstantShapeError,
     LabelError,
     MissingExtraError,
-    ParameterError,
-    ParameterShapeError,
+    ParamError,
     RoleElementError,
     RoleError,
     SkcomplexError,
@@ -55,8 +55,8 @@ FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
         ),
     ),
     SpaceError: ('space-missing', 'Give the system a space whose kind the component supports.'),
-    ParameterError: ('parameter', 'Give the parameter a value inside its domain.'),
-    ParameterShapeError: ('parameter-shape', 'Bind the roles of the axes of the array to groups of their lengths.'),
+    ParamError: ('param', 'Give the param a value inside its domain.'),
+    ConstantShapeError: ('constant-shape', 'Bind the roles of the axes of the array to groups of their lengths.'),
     TensorShapeError: ('law-domain', 'Give the tensor operation a matrix or a vector of the shape it reads.'),
     TensorSymmetryError: ('tensor-symmetry', 'Give the state a rate of its declared symmetry.'),
 }

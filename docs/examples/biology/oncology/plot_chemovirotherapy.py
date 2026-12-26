@@ -27,7 +27,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable
 
@@ -247,7 +247,7 @@ class ChemovirotherapySystem(BaseSystem):
                 f'ChemovirotherapySystem {self.label!r}: the infusion must be one of {INFUSIONS}, got '
                 f'{self.infusion!r}.'
             )
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
 
     @staticmethod
     def _get_infusion_shape(d_u: Expression, t: Expression, infusion: str) -> Expression:

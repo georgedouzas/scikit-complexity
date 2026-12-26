@@ -28,7 +28,7 @@ from skcomplex.components.laws.utils import periodic_guard
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role
 
@@ -142,7 +142,7 @@ class ImpulsiveSpringInteraction(Interaction):
             The natural frequency of the linear spring.
 
     Raises:
-        ParameterError:
+        ParamError:
             The spring is unknown.
     """
 
@@ -163,13 +163,13 @@ class ImpulsiveSpringInteraction(Interaction):
         """Raise an error for an argument the interaction cannot take.
 
         Raises:
-            ParameterError:
+            ParamError:
                 The spring is unknown.
         """
         super()._check()
         if self.spring not in SPRINGS:
             error_msg = f'The spring of {self._get_owner()} is {self.spring!r}. Use one of {", ".join(SPRINGS)}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the oscillator.
@@ -260,7 +260,7 @@ class ImpulsiveOscillatorSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The spring is unknown, the quarter period is not positive, or the shift is outside `(-1, 1)`.
 
     References:
@@ -317,19 +317,19 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         """Raise an error for a model parameter the system cannot take.
 
         Raises:
-            ParameterError:
+            ParamError:
                 The spring is unknown, the quarter period is not positive, or the shift is outside `(-1, 1)`.
         """
         super()._check()
         if self.spring not in SPRINGS:
             error_msg = f'The spring of {self._get_owner()} is {self.spring!r}. Use one of {", ".join(SPRINGS)}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         if not self.a > 0 or not -1 < self.gamma < 1:
             error_msg = (
                 f'The a and gamma of {self._get_owner()} are {self.a!r} and {self.gamma!r}. The impulses need a '
                 'positive quarter period and a shift in (-1, 1).'
             )
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
 
     def _build_system(self) -> System:
         """Return the system of an oscillator kicked by a periodic train of impulses of alternating sign."""

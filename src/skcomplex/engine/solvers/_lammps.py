@@ -227,7 +227,7 @@ class LammpsSolver(ExternalSolver):
             return None
         values = {
             name: float(self._get_parameter(problem, p, item.path, name)[0])
-            for name in declarations_of(interaction, VariableKind.PARAMETER)
+            for name in declarations_of(interaction, VariableKind.CONSTANT)
         }
         roles = {}
         for end, offset in (('first', distance), ('second', 0)):

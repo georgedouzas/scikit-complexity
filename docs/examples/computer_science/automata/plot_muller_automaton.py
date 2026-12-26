@@ -25,7 +25,7 @@ from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
@@ -142,7 +142,7 @@ class MullerAutomatonSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             The modulus is below 2.
 
     References:
@@ -194,7 +194,7 @@ class MullerAutomatonSystem(BaseSystem):
         """Return the initial pairs, one row of two coordinates per site, random modulo the modulus by default."""
         if self.modulus < MIN_MODULUS:
             error_msg = f'The order of the cyclic group H is at least 2, but it is {self.modulus}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         size = space.prepare().size_
         if self.initial is not None:
             return np.asarray(self.initial, dtype=float).reshape(size, 2)
@@ -305,5 +305,5 @@ for _ in range(20):
     first, _ = _pairs(MullerAutomatonSystem(radius=4, initial=pairs, random_state=0))
     assert first.any()
 
-with expect_error(ParameterError, 'at least 2'):
+with expect_error(ParamError, 'at least 2'):
     MullerAutomatonSystem(modulus=1, random_state=0).prepare()

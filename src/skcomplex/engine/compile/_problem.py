@@ -118,7 +118,7 @@ class ProblemPass(BasePass):
                 },
                 parameters={
                     name: f'{block.node.path}.{name}'
-                    for name in declarations_of(block.node.component_type, VariableKind.PARAMETER)
+                    for name in declarations_of(block.node.component_type, VariableKind.CONSTANT)
                 },
                 visual=ProblemPass._get_visual_of(block.node),
                 members=block.node.members,

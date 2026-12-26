@@ -27,7 +27,7 @@ from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.errors import ParameterError
+from skcomplex.errors import ParamError
 from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
@@ -160,7 +160,7 @@ class GapSubshiftSystem(BaseSystem):
             The arguments of the backend a name gives, or `None` for its defaults.
 
     Raises:
-        ParameterError:
+        ParamError:
             No allowed gap lies below ten times `n_cells`.
 
     References:
@@ -216,7 +216,7 @@ class GapSubshiftSystem(BaseSystem):
         allowed[chosen] = True
         if not allowed.any():
             error_msg = f'The S-gap subshift needs at least one allowed gap below {lengths.size}, but got {gaps!r}.'
-            raise ParameterError(error_msg)
+            raise ParamError(error_msg)
         return allowed
 
     @staticmethod
@@ -336,5 +336,5 @@ values = _run(GapSubshiftSystem(n_cells=200, random_state=0), 2000).get_values('
 lengths = np.arange(0, 400, 2)
 mean = np.sum((lengths + 1) * GOLDEN_RATIO ** -(lengths + 1.0))
 assert math.isclose(values.mean(), 1 / mean, abs_tol=0.02)
-with expect_error(ParameterError, 'at least one allowed gap'):
+with expect_error(ParamError, 'at least one allowed gap'):
     GapSubshiftSystem(n_cells=10, gaps=(1000,), random_state=0).prepare()

@@ -47,7 +47,7 @@ constants change, when the state handed to it is not the state it returned, or a
 With `checked=True`, `simulate` SHALL raise a `ValidationError` naming the state and the time when a state leaves its
 domain, and `checked` SHALL default to `False`. A value that drive data sets SHALL be checked against the domain of its
 constant, as an initial value is, and against the transition and emission matrices it enters, and a failure SHALL
-raise a `ValidationError`, or a `ConstantError`, which derives from it, naming the constant and the time.
+raise a `ValidationError`, or a `ParamError`, which derives from it, naming the constant and the time.
 
 #### Scenario: Checked run
 - **WHEN** a law moves a state of an alphabet of labels outside the alphabet in a run with `checked=True`
@@ -55,7 +55,7 @@ raise a `ValidationError`, or a `ConstantError`, which derives from it, naming t
 
 #### Scenario: Scheduled probability above one
 - **WHEN** drive data sets the probability of staying in a two-state chain to 1.5 at time 3
-- **THEN** a `ConstantError`, caught by `except ValidationError`, names the constant, the time 3, and the negative
+- **THEN** a `ParamError`, caught by `except ValidationError`, names the constant, the time 3, and the negative
   entry of the transition matrix
 
 ### Requirement: Runs replay recorded draws with their log-probability

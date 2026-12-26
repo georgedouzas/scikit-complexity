@@ -27,7 +27,7 @@ from skcomplex.components.elements import Element
 from skcomplex.engine.compile import OperatorCompiler
 from skcomplex.engine.problems import BaseProblem, OperatorProblem, RunState
 from skcomplex.engine.runtime import TrajectoryResult
-from skcomplex.errors import AnalysisError, ParameterError, ValidationError
+from skcomplex.errors import AnalysisError, ParamError, ValidationError
 from skcomplex.extras import load_extra
 from skcomplex.types import Array
 
@@ -146,7 +146,7 @@ def operator_measures(
             The system or the trajectory holds no operators, the sector is no pair of a function and a number, the
             sector operator is not diagonal or lacks the eigenvalue, or a subsystem is not part of the trajectory.
 
-        ParameterError:
+        ParamError:
             A parameter name is not part of the system.
     """
     _check_choice('kind', kind, KINDS)
@@ -273,7 +273,7 @@ def _parameters_of(problem: OperatorProblem, values: Mapping[str, object] | None
             entry, indices = problem.parameters.locate(name)
         except KeyError as error:
             error_msg = f'No parameter named {name!r}. Available names are: {", ".join(problem.parameters.names)}.'
-            raise ParameterError(error_msg) from error
+            raise ParamError(error_msg) from error
         p[indices] = entry.encode(value)
     return p
 
