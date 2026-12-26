@@ -11,7 +11,8 @@ from scipy.special import softmax
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -20,9 +21,9 @@ from skcomplex.types import Role
 VOTE_RULES = ('logit',)
 VOTE_STEPS = ('jump', 'neighbor')
 REACTION_MODES: dict[str, tuple[type[BaseTerm], ...]] = {
-    'rate': (RateLaw,),
-    'jump': (JumpLaw,),
-    'langevin': (RateLaw, NoiseLaw),
+    'rate': (RateTerm,),
+    'jump': (JumpTerm,),
+    'langevin': (RateTerm, NoiseTerm),
 }
 
 
@@ -34,7 +35,7 @@ class VoteInteraction(Interaction):
     and the candidates of a grid need the cells of a grid.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateTerm,)
     _draws = True
 
     def __init__(
@@ -130,7 +131,7 @@ class VoteInteraction(Interaction):
 class ConversionInteraction(Interaction):
     """Conversion of reactants of the target into products, as rates, jumps, or Langevin laws by the mode."""
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw, NoiseLaw, JumpLaw)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateTerm, NoiseTerm, JumpTerm)
 
     def __init__(
         self,
@@ -155,7 +156,7 @@ class ConversionInteraction(Interaction):
 class DescentInteraction(Interaction):
     """Descent of the states of the target down the gradient of a potential."""
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateTerm,)
 
     def __init__(
         self,

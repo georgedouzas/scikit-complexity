@@ -30,7 +30,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -89,8 +89,6 @@ class TippingCascadeInteraction(Interaction):
         c:
             The control parameter, critical at 1, one value or one per element.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

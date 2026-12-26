@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -85,7 +85,6 @@ class BreakingInteraction(Interaction):
             The probability that a fragment larger than 1 breaks in a step.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(self, label: str, *, target: Role = 'fragments', rate: float = 0.5) -> None:
@@ -101,7 +100,7 @@ class BreakingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._split)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._split)]
 
     def _split(self, agent: FragmentView, system: SystemView) -> None:
         """Cut a fragment in two with the probability `rate`, unless it has size 1."""

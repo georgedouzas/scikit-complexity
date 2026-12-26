@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -71,8 +71,6 @@ class StockGrowthInteraction(Interaction):
             The carrying capacity.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -95,7 +93,9 @@ class StockGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         stock = context.target
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=stock.n, rate=context.r * stock.n * (1 - stock.n / context.K))]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=stock.n, rate=context.r * stock.n * (1 - stock.n / context.K)),
+        ]
 
 
 class FarmerView(AgentViewProtocol, Protocol):
@@ -156,8 +156,6 @@ class CatchInteraction(Interaction):
             The dotted name of the harvest effort per farmer.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -179,7 +177,7 @@ class CatchInteraction(Interaction):
                 The namespace of the farmers.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._catch)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._catch)]
 
     def _catch(self, agent: FarmerView, system: SystemView) -> None:
         """Add the effort times the resource stock to the wealth.
@@ -223,8 +221,6 @@ class HarvestInteraction(Interaction):
             The name of the state of the target that holds the stock.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -249,7 +245,7 @@ class HarvestInteraction(Interaction):
         """
         super()._prepare(context)
         stock = getattr(context.target, self.state)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=stock,
                 rate=-context.effort * reduction(1, kind='count', over=context.harvesters) * stock,

@@ -26,7 +26,7 @@ from shared.physics.mechanics import LagrangianInteraction
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -152,8 +152,6 @@ class BulletImpactInteraction(Interaction):
         swing:
             The label of the interaction that holds the length `l` of the rod, such as a `BlockSwingInteraction`.
     """
-
-    _law_classes = (RateLaw, EventLaw)
 
     def __init__(
         self,

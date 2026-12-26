@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -40,8 +40,6 @@ class ActiveDiffusionInteraction(Interaction):
         omega:
             The angular velocity of a chiral particle.
     """
-
-    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

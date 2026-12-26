@@ -14,7 +14,8 @@ from scipy.linalg import expm
 from skcomplex import SolverTags, Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DissipatorLaw, DynamicLaw, GeneratorLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import DissipatorTerm, GeneratorTerm
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine._utils import symbol
@@ -207,7 +208,7 @@ def test_compiler_rejects_classical_elements_and_laws():
     """Test that operator systems hold neither classical elements nor classical laws."""
     with pytest.raises(IncompatibleLawsError, match='rabbits'):
         OperatorCompiler().prepare(System(elements=[QubitElement('q'), Element('rabbits', values={'x': 1.0})])).apply()
-    with pytest.raises(IncompatibleLawsError, match='RateLaw'):
+    with pytest.raises(IncompatibleLawsError, match='RateTerm'):
         OperatorCompiler().prepare(_qubit(lambda q: [DynamicLaw(target=symbol('x'), rate=1)])).apply()
 
 
@@ -223,10 +224,10 @@ def test_compiler_rejects_negative_rates():
 @pytest.mark.parametrize(
     ('laws', 'message'),
     [
-        (lambda _: [GeneratorLaw(2.0)], 'A generator takes an operator built from local operators'),
-        (lambda _: [DissipatorLaw(2.0, 1.0)], 'A dissipator takes an operator built from local operators'),
+        (lambda _: [GeneratorTerm(2.0)], 'A generator takes an operator built from local operators'),
+        (lambda _: [DissipatorTerm(2.0, 1.0)], 'A dissipator takes an operator built from local operators'),
         (
-            lambda q: [DissipatorLaw(local_operator(q.psi, 'minus'), lambda t: t)],
+            lambda q: [DissipatorTerm(local_operator(q.psi, 'minus'), lambda t: t)],
             'Dissipators need symbolic operators and rates',
         ),
     ],
@@ -341,7 +342,7 @@ def test_operator_compiler_adds_generator_laws_and_rejects_other_laws():
     problem = OperatorCompiler().prepare(System(elements=[QubitElement('q')])).apply().problem_
     assert problem.dimensions == (2,)
     assert OperatorCompiler().prepare(_qubit(_fixed)).apply().problem_.generator
-    with pytest.raises(IncompatibleLawsError, match='RateLaw, which OperatorCompiler cannot compile'):
+    with pytest.raises(IncompatibleLawsError, match='with `rate`, which OperatorCompiler cannot compile'):
         OperatorCompiler().prepare(_qubit(lambda q: [DynamicLaw(target=symbol('x'), rate=1)])).apply()
 
 

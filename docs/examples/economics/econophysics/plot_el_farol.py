@@ -30,7 +30,7 @@ from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
@@ -164,7 +164,6 @@ class ForecastingInteraction(Interaction):
             The phase the pool forecasts in.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     _attendance: ClassVar[str] = 'attendance'
@@ -182,7 +181,7 @@ class ForecastingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._forecast, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._forecast, label=self.phase)]
 
     def _get_history(self, system: SystemView) -> Array:
         """Return the attendances, after ten random weeks drawn at the first week."""
@@ -286,8 +285,6 @@ class PredictingInteraction(Interaction):
             The bit mask of the predictors of the pool that every patron holds, a set bit for every predictor.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -311,7 +308,7 @@ class PredictingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._predict, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._predict, label=self.phase)]
 
     def _predict(self, agent: PatronView, system: SystemView) -> None:
         """Forecast the attendance with the most accurate predictor held.

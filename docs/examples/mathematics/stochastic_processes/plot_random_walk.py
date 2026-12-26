@@ -27,7 +27,7 @@ from shared.mathematics.networks import NodeRankElement, PagerankInteraction
 from skcomplex.analysis import passage
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import both, draw, where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -92,8 +92,6 @@ class RandomStepInteraction(Interaction):
             The probability that a step goes up.
     """
 
-    _law_classes = (JumpLaw,)
-
     def __init__(self, label: str, *, target: Role = 'walkers', rate: float = 1.0, bias: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
@@ -109,7 +107,7 @@ class RandomStepInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(jumps={'jump': {'frequency': context.rate * context.bias, 'change': {x: 1}}}),
             DynamicLaw(jumps={'jump': {'frequency': context.rate * (1 - context.bias), 'change': {x: -1}}}),
         ]
@@ -139,7 +137,6 @@ class DiscreteStepInteraction(Interaction):
             The lowest position, where a walker reflects, or `None` for none.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -172,7 +169,7 @@ class DiscreteStepInteraction(Interaction):
         if self.absorbing is not None:
             low, high = self.absorbing
             moved = where(both(x > low, x < high), moved, x)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x, update=moved)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, update=moved)]
 
 
 class NetworkWalkerView(AgentViewProtocol, Protocol):
@@ -230,7 +227,6 @@ class NetworkStepInteraction(Interaction):
             The walkers that step.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(self, label: str, *, target: Role = 'walkers') -> None:
@@ -245,7 +241,7 @@ class NetworkStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._step)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._step)]
 
     def _step(self, agent: NetworkWalkerView, system: SystemView) -> None:
         """Move a walker to a random neighbouring node and count the step."""

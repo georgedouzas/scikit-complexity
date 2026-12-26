@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver
@@ -271,7 +271,7 @@ class EnergyReturnSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_sector_laws(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_sector_laws(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the extraction of the reserve and its energy cost.
 
         The laws also hold the growth of the capacity and the population.

@@ -9,7 +9,7 @@ from typing import ClassVar
 
 from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
@@ -45,8 +45,9 @@ class BirthDeathInteraction(Interaction):
     arrivals without a parent, as their arguments describe. The process reports the `births`, `deaths`, and `arrivals`
     of every step.
 
-    Unlike a `JumpLaw`, which changes numeric states of a fixed set of members, it adds and removes agents, each with
-    states of its own. Choose it when a population of individuals grows, shrinks, and passes traits to offspring.
+    Unlike a `DynamicLaw` with a jump, which changes numeric states of a fixed set of members, it adds and removes
+    agents, each with states of its own. Choose it when a population of individuals grows, shrinks, and passes traits to
+    offspring.
 
     It appears in many fields. Rabbits breed and wolves starve in a predator and prey model, cells divide and die in a
     tumour, firms enter and exit a market, and households form and dissolve in a model of demography.
@@ -139,14 +140,12 @@ class BirthDeathInteraction(Interaction):
 
     _reports: ClassVar[tuple[str, ...]] = ('births', 'deaths', 'arrivals')
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
-
     def _get_tags(self) -> Tags:
         """Return the tags of the rules of births and deaths.
 
         These rules change the membership of groups.
         """
-        return self._get_variant_tags((UpdateLaw,), structure=frozenset({'variable membership'}))
+        return self._get_variant_tags(structure=frozenset({'variable membership'}))
 
     def _get_draws(self) -> bool:
         """Return whether the cycle draws.
@@ -272,7 +271,7 @@ class BirthDeathInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = self._get_birth_death_laws(context)
+        self.laws_: list[DynamicLaw] = self._get_birth_death_laws(context)
 
     @staticmethod
     def _evaluate(value: Chance | Count, agent: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -473,7 +472,7 @@ class BirthDeathInteraction(Interaction):
         system.report('deaths', deaths)
         system.report('arrivals', self._arrive(system))
 
-    def _get_birth_death_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
+    def _get_birth_death_laws(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the rule of the process.
 
         Args:

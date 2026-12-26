@@ -14,13 +14,13 @@ from ._base import BaseTerm
 
 
 @dataclass(frozen=True)
-class EventLaw(BaseTerm):
+class EventTerm(BaseTerm):
     """A law that sets values or ends the run when an expression crosses zero.
 
-    It watches an expression of the values and acts when it crosses zero, such as `EventLaw(s.ball.x, {s.ball.v: -0.8 *
+    It watches an expression of the values and acts when it crosses zero, such as `EventTerm(s.ball.x, {s.ball.v: -0.8 *
     s.ball.v}, direction=-1)` inside the interaction of a bouncing ball, which turns and slows the speed `v` when the
     height `x` falls through zero. At the crossing the values of `reset` take their new values, or the run ends when
-    `terminal` is true. The solver finds the time of the crossing within its tolerance, which a step of an `UpdateLaw`
+    `terminal` is true. The solver finds the time of the crossing within its tolerance, which a step of an `UpdateTerm`
     cannot, and the trajectory records every crossing with its time and the values before and after it. The rate laws
     of the system stay as they are. A ball bounces off the floor, a neuron fires when its voltage reaches a threshold,
     and a thermostat switches a heater at a set temperature.
@@ -48,14 +48,14 @@ class EventLaw(BaseTerm):
             The name of the crossing in the trajectory, or the empty string for the path of the element.
 
     See Also:
-        JumpLaw: Changes values at random times.
-        UpdateLaw: Gives the next value after one step of discrete time.
+        JumpTerm: Changes values at random times.
+        UpdateTerm: Gives the next value after one step of discrete time.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import EventLaw
+        >>> from skcomplex.components.laws.terms import EventTerm
         >>> x, v = var('x v')
-        >>> EventLaw(x, {v: -0.8 * v}, direction=-1).reset
+        >>> EventTerm(x, {v: -0.8 * v}, direction=-1).reset
         {v: -0.8*v}
     """
 

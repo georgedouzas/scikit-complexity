@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, I
 from sage.modules.free_module_element import FreeModuleElement
 from sage.symbolic.operators import add_vararg, mul_vararg
 
-from ...components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, EventTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...components.laws.utils import both, maximum
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._contractions import contractions_in
@@ -171,21 +171,21 @@ class ReductionLowering(
 
     def _lower_law(self, law: BaseTerm, scope: KernelScope) -> BaseTerm:
         """Return a law with every reduction replaced by its placeholder."""
-        if isinstance(law, EventLaw):
+        if isinstance(law, EventTerm):
             reset = {
                 target: value if BaseTerm._is_function(value) else self._lower(SR(value), scope)
                 for target, value in (law.reset or {}).items()
             }
             guard = law.guard if BaseTerm._is_function(law.guard) else self._lower(SR(law.guard), scope)
             return BasePass._get_replaced(law, guard=guard, reset=reset if law.reset is not None else None)
-        if isinstance(law, JumpLaw):
-            return JumpLaw(
+        if isinstance(law, JumpTerm):
+            return JumpTerm(
                 self._lower(law.rate, scope),
                 law.changes,
                 request=law.request,
                 request_params=law.request_params,
             )
-        if not isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
+        if not isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw):
             return law
         value = law.value
         if isinstance(value, Call):

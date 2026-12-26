@@ -44,12 +44,12 @@ import numpy as np
 from skcomplex.analysis import applicable_analyses, entropy, markov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws.terms import JumpTerm
 from skcomplex.errors import MissingExtraError
 from skcomplex.systems import System
 
 def events(s):
-    return [JumpLaw(s.rate, {s.target.count: 1})]
+    return [JumpTerm(s.rate, {s.target.count: 1})]
 
 counters = Element('counters', values={'count': 0}, n_members=1)
 poisson = Interaction('events', roles={'target': 'counters'}, params={'rate': 1.0}, laws=events)

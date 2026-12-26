@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -194,8 +194,6 @@ class DailyMovementsInteraction(Interaction):
             Whether every woman is a trafficking victim, 1, or not, 0.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -225,7 +223,7 @@ class DailyMovementsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=context, update=self._move_free, label=self.phase),
             DynamicLaw(target=context, update=self._move_victims, label=self.victims_phase),
         ]

@@ -23,7 +23,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -54,8 +54,6 @@ class FractionalOscillatorInteraction(Interaction):
             The damping rate.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -80,7 +78,7 @@ class FractionalOscillatorInteraction(Interaction):
         """
         super()._prepare(context)
         x, v = context.target.x, context.target.v
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=fractional(x, self.order), rate=v),
             DynamicLaw(target=fractional(v, self.order), rate=-(context.omega**2) * x - 2 * context.gamma * v),
         ]

@@ -14,7 +14,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...errors import PipelineError, ValidationError
 from ...types import Call, ProcessKey
 from .._enums import ReadKind
@@ -30,7 +30,7 @@ from ._compilation import Compilation, Laws, _Declarations
 from ._laws import KERNEL_FREE_LAWS, _FlowTermLaw, _OrderedRateLaw
 from ._noise import NoisePass
 
-ASSIGNED_KINDS = (UpdateLaw, _BoundaryLaw)
+ASSIGNED_KINDS = (UpdateTerm, _BoundaryLaw)
 
 
 class KernelsPass(BasePass):
@@ -133,9 +133,9 @@ class KernelsPass(BasePass):
     @staticmethod
     def _combines(laws: Sequence[BaseTerm]) -> bool:
         """Check whether update laws of one state combine."""
-        if not all(isinstance(law, UpdateLaw) and law._get_sequence() is None for law in laws):
+        if not all(isinstance(law, UpdateTerm) and law._get_sequence() is None for law in laws):
             return False
-        updates = [law for law in laws if isinstance(law, UpdateLaw)]
+        updates = [law for law in laws if isinstance(law, UpdateTerm)]
         if not all(law.increment or law.source is not None for law in updates):
             return False
         sources = [float(law.source) for law in updates if law.source is not None]
@@ -194,7 +194,7 @@ class KernelsPass(BasePass):
         if (
             scope.rows <= 1
             or scope.pairs is not None
-            or not isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw)
+            or not isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw)
         ):
             return False
         if not all(
@@ -217,7 +217,7 @@ class KernelsPass(BasePass):
     @staticmethod
     def _get_law_outputs(
         scope: KernelScope,
-        law: RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw,
+        law: RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw,
         targets: list[Reference],
         declarations: _Declarations,
         lowered: dict[int, list[_Output]],
@@ -225,14 +225,14 @@ class KernelsPass(BasePass):
         """Return the outputs of a law for its target components."""
         if id(law) in lowered:
             return lowered[id(law)]
-        if isinstance(law, NoiseLaw) and law.conserved:
+        if isinstance(law, NoiseTerm) and law.conserved:
             error_msg = (
                 f'A conserved noise law of {scope.owner} drives a state that is not on a lattice. Declare the state on '
                 'an element whose space is a `LatticeSpace`, or remove `conserved=True`.'
             )
             raise ValidationError(error_msg)
         outputs = KernelsPass._get_outputs_of(law.value, targets, f'{law._get_name()} of {scope.owner}')
-        if isinstance(law, NoiseLaw) and law.process is not None:
+        if isinstance(law, NoiseTerm) and law.process is not None:
             keys = NoisePass._get_process_keys(scope, law, declarations)
             outputs = [
                 replace(item, process=KernelsPass._get_noise_process(key, declarations.wieners))
@@ -261,8 +261,8 @@ class KernelsPass(BasePass):
             for law in laws:
                 if isinstance(law, KERNEL_FREE_LAWS):
                     continue
-                if isinstance(law, JumpLaw):
-                    output = KernelsPass._get_outputs_of(law.rate, [None], f'JumpLaw of {scope.owner}')[0]
+                if isinstance(law, JumpTerm):
+                    output = KernelsPass._get_outputs_of(law.rate, [None], f'JumpTerm of {scope.owner}')[0]
                     jump_changes[id(output)] = [
                         (
                             scope._get_target_references(target)[0],
@@ -271,15 +271,15 @@ class KernelsPass(BasePass):
                         for target, increment in law._get_changes().items()
                     ]
                     laws_of[id(output)] = (scope, law)
-                    outputs[(JumpLaw, False, None)].append(output)
+                    outputs[(JumpTerm, False, None)].append(output)
                     continue
-                if not isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
+                if not isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw):
                     error_msg = f'A {law._get_name()} of {scope.owner} reached lowering before it was rewritten.'
                     raise ValidationError(error_msg)
                 targets = scope._get_target_references(law._get_targets()[0])
                 once = KernelsPass._is_once(scope, law)
-                reduced = isinstance(law, UpdateLaw) and scope.reduce is not None
-                phase = law.phase if isinstance(law, UpdateLaw) else None
+                reduced = isinstance(law, UpdateTerm) and scope.reduce is not None
+                phase = law.phase if isinstance(law, UpdateTerm) else None
                 combined = (
                     KernelsPass._check_assignments(
                         scope,
@@ -346,10 +346,10 @@ class KernelsPass(BasePass):
     def _get_kind_of(law: BaseTerm) -> type[BaseTerm]:
         """Return the class of a law that decides its form."""
         if isinstance(law, _FlowTermLaw):
-            return UpdateLaw if law.increment else RateLaw
+            return UpdateTerm if law.increment else RateTerm
         if isinstance(law, _OrderedRateLaw):
-            return RateLaw
-        return NoiseLaw if isinstance(law, NoiseLaw) else type(law)
+            return RateTerm
+        return NoiseTerm if isinstance(law, NoiseTerm) else type(law)
 
     @staticmethod
     def _is_sympy(value: object) -> bool:

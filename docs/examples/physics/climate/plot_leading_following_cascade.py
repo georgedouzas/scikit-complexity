@@ -28,7 +28,7 @@ from shared.physics.tipping_types import (
 )
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -80,8 +80,6 @@ class FoldFollowerInteraction(Interaction):
         sigma:
             The amplitude of the noise.
     """
-
-    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,
@@ -162,8 +160,6 @@ class HopfFollowerInteraction(Interaction):
         sigma:
             The amplitude of the noise.
     """
-
-    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

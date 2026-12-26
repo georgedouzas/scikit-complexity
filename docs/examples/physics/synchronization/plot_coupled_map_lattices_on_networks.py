@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -96,8 +96,6 @@ class LogisticCouplingInteraction(Interaction):
         epsilon:
             The weight of the neighbours.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

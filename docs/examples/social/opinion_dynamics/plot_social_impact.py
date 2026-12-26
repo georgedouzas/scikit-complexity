@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.social.opinion_dynamics import get_shares
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -116,7 +116,6 @@ class SocialImpactInteraction(Interaction):
             The strength `s_i` with which every agent supports agents of its opinion.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -144,7 +143,7 @@ class SocialImpactInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._update)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._update)]
 
     def _update(self, system: SystemView) -> None:
         """Set the opinion of every agent from the opinions at the start of the step."""

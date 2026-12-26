@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, StaticLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -112,8 +112,6 @@ class VesselSizingInteraction(Interaction):
         l_c:
             The length of a capillary.
     """
-
-    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,

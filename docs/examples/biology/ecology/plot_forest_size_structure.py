@@ -28,7 +28,7 @@ from shared.checks import check_system, expect_error
 from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     convolve,
     coordinate,
@@ -87,8 +87,6 @@ class SizeGrowthInteraction(Interaction):
         ValidationError:
             The state is not a name, or a function is not callable.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

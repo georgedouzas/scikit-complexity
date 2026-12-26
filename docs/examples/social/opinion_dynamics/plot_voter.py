@@ -28,7 +28,7 @@ from shared.checks import check_system, expect_error
 from shared.social.opinion_dynamics import ACTIVITY, REWIRING, SMALLEST_DEGREE, CoevolvingVoterElement, get_coevolving
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -113,7 +113,6 @@ class VotingInteraction(Interaction):
             The update is unknown or the threshold is negative.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -154,7 +153,7 @@ class VotingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._update)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._update)]
 
     def _update(self, system: SystemView) -> None:
         """Set the opinion of one uniformly drawn voter, or of every voter in turn.

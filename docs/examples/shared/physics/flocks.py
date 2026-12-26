@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from shared.physics.particles import PropulsionStepInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -114,8 +114,6 @@ class CohesiveAlignmentInteraction(Interaction):
         r_a:
             The distance of the strongest attraction.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -248,7 +246,6 @@ class HeadingAlignmentInteraction(Interaction):
             The amplitude of the noise, as a fraction of `pi`, one value or one per particle.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(

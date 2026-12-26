@@ -14,12 +14,12 @@ from .utils import has_operator
 
 
 @dataclass(frozen=True)
-class DissipatorLaw(BaseTerm):
+class DissipatorTerm(BaseTerm):
     """A law that adds one Lindblad term, a collapse operator and its rate.
 
     An open system loses coherence to its surroundings, and the Lindblad master equation writes that loss as a sum of
     terms, each with a collapse operator `L` and a rate. The law adds `rate * (L rho L^† - (L^† L rho + rho L^† L) / 2)`
-    to the rate of the density matrix `rho`. Unlike `GeneratorLaw`, which adds a reversible part to the evolution, it
+    to the rate of the density matrix `rho`. Unlike `GeneratorTerm`, which adds a reversible part to the evolution, it
     adds an irreversible part that drives the state toward a mixture, so it suits a system that exchanges energy or
     information with an environment. It appears in quantum optics, where an atom decays by spontaneous emission and a
     cavity leaks photons, and in quantum computing, where qubits lose their phase.
@@ -37,15 +37,15 @@ class DissipatorLaw(BaseTerm):
             The name of the law, or the empty string for a law without one.
 
     See Also:
-        GeneratorLaw: Adds a Hermitian operator to the generator of a linear evolution.
-        NoiseLaw: Adds a random change to a derivative of a value.
+        GeneratorTerm: Adds a Hermitian operator to the generator of a linear evolution.
+        NoiseTerm: Adds a random change to a derivative of a value.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, var
-        >>> from skcomplex.components.laws import DissipatorLaw
+        >>> from skcomplex.components.laws.terms import DissipatorTerm
         >>> from skcomplex.components.laws.utils import local_operator
         >>> minus = local_operator(SR.symbol('q'), SR.symbol('minus'))
-        >>> DissipatorLaw(minus, 2 * var('gamma')).rate
+        >>> DissipatorTerm(minus, 2 * var('gamma')).rate
         2*gamma
     """
 
@@ -74,8 +74,9 @@ class DissipatorLaw(BaseTerm):
         super()._check()
         if any(callable(item) and not isinstance(item, Expression) for item in (self.operator, self.rate)):
             error_msg = (
-                'Dissipators need symbolic operators and rates, so neither can be a function. Give the rate as '
-                'a `series` of time, or use a `RateLaw` with a function on the states of a classical system.'
+                'Dissipators need symbolic operators and rates, so neither can be a function. Give the rate as a '
+                '`series` of time, or give a function as the `rate` of a `DynamicLaw` on the states of a classical '
+                'system.'
             )
             raise ValidationError(error_msg)
         if not has_operator(self.operator):

@@ -5,7 +5,7 @@
 
 from dataclasses import replace
 
-from ...components.laws import EventLaw
+from ...components.laws.terms import EventTerm
 from .._enums import ReadKind
 from ..problems._kernel_scope import KernelScope
 from ..problems._neighborhood_kernel import _ReductionSchedule
@@ -63,7 +63,7 @@ class ReductionsPass(BasePass):
         events = reductions.apply([(scope, [event]) for scope, event in crossings]).lowered_
         compilation.reduced = lowered[: len(scopes)]
         compilation.reduced_apart = lowered[len(scopes) :]
-        compilation.events = [(scope, law) for scope, (law, *_) in events if isinstance(law, EventLaw)]
+        compilation.events = [(scope, law) for scope, (law, *_) in events if isinstance(law, EventTerm)]
         reductions._apply_references()
         compilation._replace_scopes(
             {

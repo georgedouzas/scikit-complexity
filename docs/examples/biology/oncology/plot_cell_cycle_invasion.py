@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -155,8 +155,6 @@ class CellCycleInvasionInteraction(Interaction):
             The rate per hour of moves of a cell in S/G2/M.
     """
 
-    _law_classes = (JumpLaw,)
-
     def __init__(
         self,
         label: str,
@@ -197,7 +195,7 @@ class CellCycleInvasionInteraction(Interaction):
             for opened, offset in zip(opens, self.offsets, strict=True)
         ]
         blocked: Expression = np.prod([1 - item for item in free])
-        laws: list[BaseTerm] = [
+        laws: list[DynamicLaw] = [
             DynamicLaw(jumps={'jump': {'frequency': context.Rr * s.g1 * (1 - blocked), 'change': {s.g1: -1, s.es: 1}}}),
             DynamicLaw(jumps={'jump': {'frequency': context.Ry * s.es, 'change': {s.es: -1, s.sg2m: 1}}}),
         ]
@@ -222,7 +220,7 @@ class CellCycleInvasionInteraction(Interaction):
                         },
                     ),
                 )
-        self.laws_: list[BaseTerm] = laws
+        self.laws_: list[DynamicLaw] = laws
 
 
 class CellCycleInvasionSystem(BaseSystem):

@@ -487,7 +487,7 @@ def test_rules_mixed_with_rates_raise_error():
     walkers, wander = _walkers(3, LatticeSpace((5, 5), boundary='fixed'))
     herd = _growing_herd()
     system = System(elements=[walkers, *herd.elements], interactions=[wander, *herd.interactions])
-    with pytest.raises(IncompatibleLawsError, match='RateLaw: herd; UpdateLaw: walkers'):
+    with pytest.raises(IncompatibleLawsError, match='DynamicLaw rate: herd; DynamicLaw update: walkers'):
         system.prepare()
 
 

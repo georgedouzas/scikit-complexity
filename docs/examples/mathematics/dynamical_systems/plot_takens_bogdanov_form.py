@@ -24,7 +24,7 @@ from scipy.signal import find_peaks
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -52,8 +52,6 @@ class TakensBogdanovFormInteraction(Interaction):
             The sign `s` of the mixed term, `-1` or `1`.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -79,7 +77,7 @@ class TakensBogdanovFormInteraction(Interaction):
         super()._prepare(context)
         x, y = context.target.x, context.target.y
         beta1, beta2, sign = context.beta1, context.beta2, context.sign
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=y),
             DynamicLaw(target=y, rate=beta1 + beta2 * x + x**2 + sign * x * y),
         ]

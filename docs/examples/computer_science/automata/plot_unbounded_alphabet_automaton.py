@@ -26,7 +26,7 @@ from scipy.special import comb
 from shared.checks import check_system
 from shared.computer_science.automata import PascalCellElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -68,7 +68,7 @@ class AdditiveRuleInteraction(Interaction):
         """
         super()._prepare(context)
         value = context.target.value
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=value, update=self._add, update_params={'neighborhood': PREDECESSORS}, label=self.label),
         ]
 

@@ -14,7 +14,8 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -353,7 +354,7 @@ class _RewiringInteraction(Interaction):
         """Set the rewiring of an edge with the probability that its ends disagree."""
         super()._prepare(context)
         disagreement = (context.source.opinion - context.target.opinion) ** 2
-        self.laws_ = [UpdateLaw(None, context.p * disagreement, request='rewire')]
+        self.laws_ = [UpdateTerm(None, context.p * disagreement, request='rewire')]
 
 
 def test_interaction_along_edges_runs_once_per_edge():
@@ -478,7 +479,7 @@ def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
     growth = Interaction(
         'growth',
         roles={'nodes': 'nodes'},
-        laws=[UpdateLaw(None, 1.0, request='add-node', request_params=request)],
+        laws=[UpdateTerm(None, 1.0, request='add-node', request_params=request)],
     )
     system = System(
         elements=[
@@ -519,7 +520,7 @@ def test_interaction_along_edges_removes_the_edges_whose_ends_disagree():
         'pruning',
         among='voters',
         along='edges',
-        laws=lambda s: [UpdateLaw(None, (s.source.opinion - s.target.opinion) ** 2, request='remove-edge')],
+        laws=lambda s: [UpdateTerm(None, (s.source.opinion - s.target.opinion) ** 2, request='remove-edge')],
     )
     trajectory = System(elements=[voters], interactions=[pruning], random_state=0).prepare().simulate(horizon=1)
     network = trajectory.get_network(-1)
@@ -633,7 +634,7 @@ def test_an_interaction_without_a_class_reads_its_declarations_again_once_an_att
 
 
 def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
-    """Test that the function of a whole array of an `UpdateLaw` receives the entries of `params` by keyword."""
+    """Test that the function of a whole array of an `UpdateTerm` receives the entries of `params` by keyword."""
 
     def scale(values, *, p, **kwargs):
         return values * p

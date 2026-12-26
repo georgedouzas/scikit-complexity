@@ -15,7 +15,8 @@ from sage.sets.real_set import RealSet
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -791,7 +792,7 @@ class AttachmentInteraction(Interaction):
         """Set the request of a new node with one link as the law."""
         super()._prepare(context)
         request = {'edges': 1, 'one': True, 'toward': _get_degree}
-        self.laws_ = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
+        self.laws_ = [UpdateTerm(None, 1.0, request='add-node', request_params=request)]
 
 
 @pytest.mark.slow

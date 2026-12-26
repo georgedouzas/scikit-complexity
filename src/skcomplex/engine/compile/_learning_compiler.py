@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
 from ...base import BaseConfig
-from ...components.laws import ConstraintLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import ConstraintTerm, RateTerm, UpdateTerm
 from ...enums import FormKind, OptimizerKind
 from ...errors import SkcomplexError, SolverError, ValidationError
 from ...extras import load_extra
@@ -33,7 +33,7 @@ from ._functions import FunctionsPass
 from ._issue import Issue
 from ._observables import ObservableEvaluator
 
-DIFFERENTIABLE = (ConstraintLaw, RateLaw, UpdateLaw)
+DIFFERENTIABLE = (ConstraintTerm, RateTerm, UpdateTerm)
 INNER_FORMS = (FormKind.DISCRETE, FormKind.ODE)
 REDUCTIONS = ('sum', 'mean', 'max', 'min', 'var', 'count')
 OWNER = 'GradientDescentSolver'
@@ -212,7 +212,7 @@ class _LearningCompiler(BaseCompiler):
             backend = (
                 JaxBackend()
                 .prepare()
-                .apply(dataclasses.replace(complete, kernels=defaultdict(list, {UpdateLaw: kernels})))
+                .apply(dataclasses.replace(complete, kernels=defaultdict(list, {UpdateTerm: kernels})))
             )
             updates.append((phase.period, phase.offset, backend.traced_))
         jnp = self._load_numpy()

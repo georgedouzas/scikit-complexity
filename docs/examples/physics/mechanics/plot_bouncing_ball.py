@@ -23,7 +23,7 @@ from shared.physics.mechanics_mechanics import UniformGravityInteraction
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, EventLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -68,8 +68,6 @@ class FloorImpactInteraction(Interaction):
         e:
             The coefficient of restitution, the ratio of the speeds after and before the impact.
     """
-
-    _law_classes = (EventLaw,)
 
     def __init__(self, label: str, *, target: Role, e: Annotated[float, RealSet.closed(0, 1)] = 1.0) -> None:
         super().__init__(label)

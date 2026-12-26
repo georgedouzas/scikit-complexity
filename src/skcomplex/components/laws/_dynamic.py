@@ -9,14 +9,14 @@ from typing import Any
 
 from ...errors import ValidationError
 from ._base import BaseTerm
-from ._dissipator import DissipatorLaw
-from ._event import EventLaw
-from ._generator import GeneratorLaw
-from ._jump import JumpLaw
+from ._dissipator import DissipatorTerm
+from ._event import EventTerm
+from ._generator import GeneratorTerm
+from ._jump import JumpTerm
 from ._law import BaseLaw
-from ._noise import NoiseLaw
-from ._rate import RateLaw
-from ._update import UpdateLaw
+from ._noise import NoiseTerm
+from ._rate import RateTerm
+from ._update import UpdateTerm
 from .utils import draw, has_operator
 from .utils._network import _NetworkJump
 from .utils._objectives import _RunObjective
@@ -233,21 +233,22 @@ class DynamicLaw(BaseLaw):
             if kind == 'add-node':
                 params = {**params, **self._get_further()}
             if jump.get('frequency') is not None:
-                return [JumpLaw(jump['frequency'], request=kind, request_params=params or None, label=name)]
-            return [UpdateLaw(None, jump['probability'], request=kind, request_params=params or None, label=name)]
+                return [JumpTerm(jump['frequency'], request=kind, request_params=params or None, label=name)]
+            return [UpdateTerm(None, jump['probability'], request=kind, request_params=params or None, label=name)]
         if jump.get('waiting') is not None:
-            return [JumpLaw(waiting=jump['waiting'], reset=reset, label=name)]
+            return [JumpTerm(waiting=jump['waiting'], reset=reset, label=name)]
         if jump.get('frequency') is not None:
             if reset is not None:
                 error_msg = f'The jump {name!r} has a `frequency` and a `reset`. Give its changes in `change`.'
                 raise self._get_error(error_msg)
-            return [JumpLaw(jump['frequency'], change, label=name)]
+            return [JumpTerm(jump['frequency'], change, label=name)]
         fires = draw(self._get_draw_name(name), 'bernoulli', p=jump['probability'])
         terms: list[BaseTerm] = [
-            UpdateLaw(value, amount * fires, increment=True, label=name) for value, amount in dict(change or {}).items()
+            UpdateTerm(value, amount * fires, increment=True, label=name)
+            for value, amount in dict(change or {}).items()
         ]
         terms += [
-            UpdateLaw(value, fires * new + (1 - fires) * value, label=name) for value, new in dict(reset or {}).items()
+            UpdateTerm(value, fires * new + (1 - fires) * value, label=name) for value, new in dict(reset or {}).items()
         ]
         return terms
 
@@ -255,25 +256,25 @@ class DynamicLaw(BaseLaw):
         """Return the terms the law holds, one or more per field it uses."""
         terms: list[BaseTerm] = []
         if self.rate is not None and has_operator(self.rate):
-            terms.append(GeneratorLaw(self.rate, label=self.label))
+            terms.append(GeneratorTerm(self.rate, label=self.label))
         elif self.rate is not None:
-            terms.append(RateLaw(self.target, self.rate, label=self.label))
+            terms.append(RateTerm(self.target, self.rate, label=self.label))
         if self.noise is not None:
-            terms.append(NoiseLaw(self.target, self.noise, label=self.label, **dict(self.noise_params or {})))
+            terms.append(NoiseTerm(self.target, self.noise, label=self.label, **dict(self.noise_params or {})))
         settings = dict(self.update_params or {})
         if 'order' in settings:
             settings['schedule_params'] = {'order': settings.pop('order')}
         if self.update is not None:
-            terms.append(UpdateLaw(self.target, self.update, label=self.label, **settings))
+            terms.append(UpdateTerm(self.target, self.update, label=self.label, **settings))
         if self.increment is not None:
-            terms.append(UpdateLaw(self.target, self.increment, increment=True, label=self.label, **settings))
+            terms.append(UpdateTerm(self.target, self.increment, increment=True, label=self.label, **settings))
         for name, jump in (self.jumps or {}).items():
             collapse = self._is_collapse(jump)
-            terms += [DissipatorLaw(jump['change'], jump['frequency'], label=name)] if collapse else []
+            terms += [DissipatorTerm(jump['change'], jump['frequency'], label=name)] if collapse else []
             terms += [] if collapse else self._get_jump_terms(name, jump)
         for name, event in (self.events or {}).items():
             terms.append(
-                EventLaw(
+                EventTerm(
                     event['when'],
                     event.get('reset'),
                     direction=event.get('direction', 0),

@@ -14,7 +14,7 @@ import numpy as np
 
 from shared.general.matching.types import Match
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, Feasibility, Pairing, SystemViewProtocol
@@ -61,9 +61,9 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
     effect. The matching runs once per round of its phase and reports `<label>.value`, the clearing value weighted by
     quantity, `<label>.volume`, and `<label>.unmatched`.
 
-    Unlike a labelled `RateLaw` flow, which moves amounts between given pairs, it first forms the pairs by a rule,
-    through `pairs` of the core, and then transfers. Choose it when who trades with whom and at what value are part of
-    the model.
+    Unlike a labelled `DynamicLaw` with a `rate` flow, which moves amounts between given pairs, it first forms the pairs
+    by a rule, through `pairs` of the core, and then transfers. Choose it when who trades with whom and at what value
+    are part of the model.
 
     It appears in many fields. Buyers and sellers trade goods, workers and firms agree on wages, borrowers and banks
     agree on loans, and patients and hospitals are matched.
@@ -149,8 +149,6 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
     """
 
     _reports: ClassVar[tuple[str, ...]] = ('value', 'volume', 'unmatched')
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the rule draws.
@@ -862,9 +860,9 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: Sequence[BaseTerm] = self._get_matching_laws(context)
+        self.laws_: Sequence[DynamicLaw] = self._get_matching_laws(context)
 
-    def _get_matching_laws(self, namespace: SimpleNamespace) -> Sequence[BaseTerm]:
+    def _get_matching_laws(self, namespace: SimpleNamespace) -> Sequence[DynamicLaw]:
         """Return the rule that matches the members in the matching's phase.
 
         Args:

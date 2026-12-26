@@ -8,7 +8,8 @@ from sage.all__sagemath_symbolics import sqrt
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import laplacian, neighbors
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend

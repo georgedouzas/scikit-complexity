@@ -30,7 +30,7 @@ from shared.general.agents import BirthDeathInteraction
 from shared.general.matching import MatchingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip, sign
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -98,8 +98,6 @@ class PriceAdjustmentInteraction(Interaction):
             The stepping or the schedule is unknown, or the signal is not callable, raised by `prepare`.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -152,7 +150,9 @@ class PriceAdjustmentInteraction(Interaction):
         """
         super()._prepare(context)
         if self.schedule == 'member':
-            self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._step_member, label=self.phase)]
+            self.laws_: list[DynamicLaw] = [
+                DynamicLaw(target=context.target, update=self._step_member, label=self.phase),
+            ]
         elif self.schedule is not None:
             self.laws_ = [DynamicLaw(target=context, update=self._step_agents, label=self.phase)]
         else:

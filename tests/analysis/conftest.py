@@ -15,7 +15,8 @@ from scipy.sparse import csgraph
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, NoiseTerm, RateTerm
 from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -53,7 +54,7 @@ class PhaseElement(Element):
 class IntermittencyInteraction(Interaction):
     """Drift `epsilon x - x^3` of positive variables across their bifurcation, driven by a multiplicative noise."""
 
-    _law_classes = (RateLaw, NoiseLaw)
+    _law_classes = (RateTerm, NoiseTerm)
 
     def __init__(self, label: str, *, target: Role, epsilon: float = 0.0, D: float = 0.5) -> None:
         super().__init__(label)

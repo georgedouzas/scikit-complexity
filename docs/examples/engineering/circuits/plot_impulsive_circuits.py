@@ -23,7 +23,7 @@ from shared.engineering.circuits import KirchhoffVoltageInteraction
 from shared.engineering.signals import PulseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -234,8 +234,6 @@ assert all(np.isclose(event.after[rate] - event.before[rate], 0.5) for event in 
 class _DecayInteraction(Interaction):
     """Decay of the amount `c` at rate 1."""
 
-    _law_classes = (RateLaw,)
-
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
         self.target = target
@@ -248,8 +246,6 @@ class _DecayInteraction(Interaction):
 
 class _CoastInteraction(Interaction):
     """Motion of `x` without force, `x'' = 0`."""
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

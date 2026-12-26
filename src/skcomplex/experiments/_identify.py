@@ -20,7 +20,7 @@ from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_err
 from .._tags import ExperimentTags, Tags, carry_tags, check_compatible
 from ..components.elements import Element
 from ..components.interactions import Interaction
-from ..components.laws import BaseTerm, RateLaw, UpdateLaw
+from ..components.laws.terms import BaseTerm, RateTerm, UpdateTerm
 from ..engine._utils import vector
 from ..engine.runtime import TrajectoryResult
 from ..engine.runtime.types import Data
@@ -574,7 +574,7 @@ def _identify_sparse(
     system = _build_system(
         label,
         dict(zip(states, map(float, series[0][0]), strict=True)),
-        _get_sparse_laws(states, coefficients, powers, UpdateLaw if discrete else RateLaw),
+        _get_sparse_laws(states, coefficients, powers, UpdateTerm if discrete else RateTerm),
     )
     if discrete:
         pairs = [values for values in held if len(values) >= MAP_POINTS]
@@ -598,7 +598,7 @@ def _get_sparse_laws(
     names: Sequence[str],
     coefficients: Array,
     powers: npt.NDArray[np.int_],
-    law_class: type[RateLaw] | type[UpdateLaw] = RateLaw,
+    law_class: type[RateTerm] | type[UpdateTerm] = RateTerm,
 ) -> Callable[[SimpleNamespace], list[BaseTerm]]:
     """Return the function that gives one rate law, or update law of a map, per state.
 
@@ -779,7 +779,7 @@ def _get_linear_laws(
         symbols = _symbols_of(s.target, names)
         read = [*symbols, *_symbols_of(s.target, inputs)]
         rows = [sum(float(value) * item for value, item in zip(row, read, strict=True) if value) for row in matrix]
-        return [RateLaw(vector(symbols), vector(rows))]
+        return [RateTerm(vector(symbols), vector(rows))]
 
     return laws
 
@@ -894,6 +894,6 @@ def _get_reservoir_laws(names: Sequence[str], step: _ReservoirStep) -> Callable[
     def laws(s: SimpleNamespace) -> list[BaseTerm]:
         """Return the update law."""
         symbols = _symbols_of(s.target, names)
-        return [UpdateLaw(vector(symbols), Call(step.evaluate, tuple(symbols)))]
+        return [UpdateTerm(vector(symbols), Call(step.evaluate, tuple(symbols)))]
 
     return laws

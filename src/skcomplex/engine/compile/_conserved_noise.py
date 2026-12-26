@@ -8,7 +8,7 @@ from collections.abc import Mapping
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components.laws import NoiseLaw
+from ...components.laws.terms import NoiseTerm
 from ...components.spaces import LatticeSpace
 from ...errors import ValidationError
 from ...types import Indices
@@ -72,7 +72,7 @@ class ConservedNoisePass(BasePass):
         outputs = {}
         for scope, laws in scopes:
             for law in laws:
-                if isinstance(law, NoiseLaw) and law.conserved:
+                if isinstance(law, NoiseTerm) and law.conserved:
                     targets = scope._get_target_references(law._get_targets()[0])
                     outputs[id(law)] = ConservedNoisePass._get_law_outputs(
                         scope.owner,
@@ -84,7 +84,7 @@ class ConservedNoisePass(BasePass):
         return outputs
 
     @staticmethod
-    def _get_amplitude(owner: str, law: NoiseLaw, references: Mapping[Expression, Reference]) -> Expression:
+    def _get_amplitude(owner: str, law: NoiseTerm, references: Mapping[Expression, Reference]) -> Expression:
         """Return the amplitude of a conserved noise."""
         if not isinstance(law.value, Expression | int | float):
             error_msg = (
@@ -138,7 +138,7 @@ class ConservedNoisePass(BasePass):
     @staticmethod
     def _get_law_outputs(
         owner: str,
-        law: NoiseLaw,
+        law: NoiseTerm,
         targets: list[Reference],
         places: Mapping[str, FieldElement],
         references: Mapping[Expression, Reference],
@@ -203,6 +203,6 @@ class ConservedNoisePass(BasePass):
         found = [
             ConservedNoisePass._get_conserved_issue(record, components)
             for record in records
-            if isinstance(record.law, NoiseLaw) and record.law.conserved
+            if isinstance(record.law, NoiseTerm) and record.law.conserved
         ]
         return [issue for issue in found if issue is not None]

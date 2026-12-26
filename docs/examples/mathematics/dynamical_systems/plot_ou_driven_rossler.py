@@ -27,7 +27,7 @@ from shared.checks import check_system
 from shared.mathematics.flows import RosslerInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -57,8 +57,6 @@ class OUDriveInteraction(Interaction):
             The amplitude of the noise of the control.
     """
 
-    _law_classes = (RateLaw, NoiseLaw)
-
     def __init__(self, label: str, *, target: Role = 'rossler', tau: float = 50.0, rho: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
@@ -74,7 +72,7 @@ class OUDriveInteraction(Interaction):
         """
         super()._prepare(context)
         y, eta = context.target.y, context.target.eta
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=y, rate=eta),
             DynamicLaw(target=eta, rate=-eta / context.tau),
             DynamicLaw(target=eta, noise=context.rho / context.tau),

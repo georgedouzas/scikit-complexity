@@ -14,7 +14,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, I
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm
+from ...components.laws.terms import BaseTerm
 from ...errors import ValidationError
 from ...types import Array, Indices, VectorFunction
 from ._activity_recorder import _ActivityRecorder

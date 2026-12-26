@@ -8,7 +8,8 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, NoiseTerm
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver, SDESolver
 from skcomplex.errors import SolverError, TagError
 from skcomplex.systems import System
@@ -34,7 +35,7 @@ class NoiseInteraction(Interaction):
 class TaggedNoiseInteraction(NoiseInteraction):
     """Noise that declares its noise law, so its tags name the noise."""
 
-    _law_classes = (NoiseLaw,)
+    _law_classes = (NoiseTerm,)
 
 
 def _walkers(hurst, members=1000, fractional=True, solver='auto', noise=NoiseInteraction):

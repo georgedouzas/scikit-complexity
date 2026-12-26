@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -75,8 +75,6 @@ class PurchasingPowerInteraction(Interaction):
             The size `policy<i>` and the time `policy_time<i>` of the step policy of every sector `i` from 1, such as
             `{'policy3': 1.0, 'policy_time3': 1.0}`, or `None` for none. A missing entry is zero.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -164,7 +162,7 @@ class PurchasingPowerInteraction(Interaction):
         s = SimpleNamespace(**{**vars(context), **vars(context.target)})
         A, B = np.asarray(self.A), np.asarray(self.B)
         z, u = [getattr(s, f'z{i}') for i in range(1, SECTORS + 1)], self._get_inputs(s)
-        laws: list[BaseTerm] = [
+        laws: list[DynamicLaw] = [
             DynamicLaw(target=z[i], rate=sum(A[i, k] * z[k] + B[i, k] * u[k] for k in range(SECTORS)))
             for i in range(SECTORS)
         ]

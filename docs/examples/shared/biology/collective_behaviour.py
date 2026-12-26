@@ -5,13 +5,13 @@
 
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from typing import ClassVar, cast
+from typing import cast
 
 import numpy as np
 import numpy.typing as npt
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Role
@@ -88,8 +88,6 @@ class ZoneCouplingInteraction(Interaction):
             The target is not one group, there is no radius, a radius is invalid, or a bound is negative, raised by
             `prepare`.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def __init__(
         self,

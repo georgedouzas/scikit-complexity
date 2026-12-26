@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip, series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -224,7 +224,7 @@ class CocoaSystem(BaseSystem):
     _topics = ('agriculture', 'boom and bust', 'stocks and flows', 'system dynamics', 'ode')
 
     @staticmethod
-    def _get_cocoa_laws(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_cocoa_laws(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the thinning of shade and the growth and control of the insects."""
         land = s.target
         unprotected = 1 - s.subsidy
@@ -328,7 +328,7 @@ class CocoaSystem(BaseSystem):
         return SimpleNamespace(**{**vars(s), **vars(s.target)})
 
     @staticmethod
-    def _get_land_use(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_land_use(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the planting, abandonment, fallow, and conversion of cocoa land, reported under the plantation."""
         land = CocoaSystem._get_land(s)
         conversion = CocoaSystem._get_conversion(land)

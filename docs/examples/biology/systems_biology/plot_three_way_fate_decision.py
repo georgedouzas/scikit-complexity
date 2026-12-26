@@ -20,7 +20,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -88,8 +88,6 @@ class EllipticUmbilicInteraction(Interaction):
         v2:
             The rate of change of the second signal.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

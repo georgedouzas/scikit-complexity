@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role, WienerProcess
 
 
@@ -66,8 +66,6 @@ class GeometricBrownianMotionInteraction(Interaction):
             The process of `process` that drives the price, or `None` without processes.
     """
 
-    _law_classes = (RateLaw, NoiseLaw)
-
     def __init__(
         self,
         label: str,
@@ -97,7 +95,7 @@ class GeometricBrownianMotionInteraction(Interaction):
         process = None
         if self.process is not None:
             process = context.process.dW if self.index is None else context.process.dW[self.index]
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=price, rate=context.mu * price),
             DynamicLaw(target=price, noise=context.sigma * price, noise_params={'process': process}),
         ]

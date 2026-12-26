@@ -8,13 +8,12 @@ Distributions over the values of a trait meet in pairs and change class.
 
 from collections.abc import Callable, Mapping
 from types import SimpleNamespace
-from typing import ClassVar
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear, collision_integral
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
@@ -95,8 +94,6 @@ class EncounterInteraction(Interaction):
             cross-section, or a cross-section comes with a rate, a kernel, a field, or an outcome.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -158,7 +155,7 @@ class EncounterInteraction(Interaction):
                 The namespace of the candidate and the field.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = self._get_encounter_laws(context)
+        self.laws_: list[DynamicLaw] = self._get_encounter_laws(context)
 
     def _check_encounter(self) -> None:
         """Raise an error for an unknown outcome, a bad function, or a missing kernel."""
@@ -186,7 +183,7 @@ class EncounterInteraction(Interaction):
             error_msg = f'The {self.outcome} encounter {self.label!r} reads a density of others. Give `field`.'
             raise ValidationError(error_msg)
 
-    def _get_linear_laws(self, candidate: Expression, namespace: SimpleNamespace) -> list[BaseTerm]:
+    def _get_linear_laws(self, candidate: Expression, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the rate law of a redistribution without a field.
 
         Its rate is a conserved bilinear form.
@@ -201,7 +198,7 @@ class EncounterInteraction(Interaction):
         form = bilinear(rates[()], outcomes, candidate, conserved=True)
         return [DynamicLaw(target=candidate, rate=form)]
 
-    def _get_encounter_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
+    def _get_encounter_laws(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the rate law of the encounters or the collisions of the candidate."""
         candidate = getattr(self._get_member(namespace, 'candidate'), self.state)
         if self.cross_section is not None:

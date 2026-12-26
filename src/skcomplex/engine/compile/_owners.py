@@ -8,7 +8,7 @@ from collections import defaultdict
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from .._utils import vector
 from ..problems._kernel_scope import KernelScope
 from ._base import BasePass
@@ -48,7 +48,7 @@ class OwnersPass(BasePass):
         >>> system = System(elements=[prey, predators], interactions=[growth, predation])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> {owner: [kind.__name__ for kind in kinds] for owner, kinds in compilation.kinds.items()}
-        {'prey': ['RateLaw'], 'predators': ['RateLaw']}
+        {'prey': ['RateTerm'], 'predators': ['RateTerm']}
     """
 
     def _get_reads(self) -> tuple[str, ...]:
@@ -77,7 +77,7 @@ class OwnersPass(BasePass):
         self._set_program_steps(compilation.kinds, FractionalFormPass._get_declared_times(compilation.system))
 
     @staticmethod
-    def _get_kept_update(law: UpdateLaw, mask: Expression) -> UpdateLaw:
+    def _get_kept_update(law: UpdateTerm, mask: Expression) -> UpdateTerm:
         """Return an update law that keeps the value of its target on the free rows."""
         value, kept = (
             MaskRequestsPass._get_masked_value(law.value, mask),
@@ -95,11 +95,11 @@ class OwnersPass(BasePass):
             return laws
         masked: list[BaseTerm] = []
         for law in laws:
-            if isinstance(law, RateLaw | NoiseLaw):
+            if isinstance(law, RateTerm | NoiseTerm):
                 masked.append(BasePass._get_replaced(law, value=MaskRequestsPass._get_masked_value(law.value, mask)))
-            elif isinstance(law, JumpLaw) and law.rate is not None:
+            elif isinstance(law, JumpTerm) and law.rate is not None:
                 masked.append(BasePass._get_replaced(law, rate=MaskRequestsPass._get_masked_value(law.rate, mask)))
-            elif isinstance(law, UpdateLaw) and isinstance(law.value, Expression | FreeModuleElement | int | float):
+            elif isinstance(law, UpdateTerm) and isinstance(law.value, Expression | FreeModuleElement | int | float):
                 masked.append(OwnersPass._get_kept_update(law, mask))
             else:
                 masked.append(law)
@@ -137,7 +137,7 @@ class OwnersPass(BasePass):
             path = owner.rpartition('/')[0]
             time = times.get(path)
             if _LinearProgramLaw in classes and (path in alone or time == 'discrete'):
-                classes.add(UpdateLaw)
+                classes.add(UpdateTerm)
 
     @staticmethod
     def _get_law_kinds(

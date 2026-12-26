@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import scaling
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, FractionalEulerMaruyamaSolver
@@ -74,8 +74,6 @@ class FractionalNoiseInteraction(Interaction):
         H:
             The Hurst index of the driving fractional Brownian motion.
     """
-
-    _law_classes = (NoiseLaw,)
 
     def __init__(
         self,

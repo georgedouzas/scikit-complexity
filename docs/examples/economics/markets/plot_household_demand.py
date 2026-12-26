@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -125,8 +125,6 @@ class HouseholdDemandInteraction(Interaction):
             The demand is unknown, raised by `prepare`.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -191,7 +189,7 @@ class HouseholdDemandInteraction(Interaction):
         price = s.price * (1 + context.change)
         demand = self._get_demand(context, price)
         rest = context.budget - price * demand
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.price, update=price),
             DynamicLaw(target=s.demand, update=demand),
             DynamicLaw(target=s.expenditure, update=price * demand),

@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
@@ -90,8 +90,6 @@ class WritingInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -113,7 +111,7 @@ class WritingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._write)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._write)]
 
     def _write(self, system: SystemView) -> None:
         """Write the words of one step.

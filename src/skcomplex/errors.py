@@ -393,7 +393,7 @@ class UnregisteredLawError(ValidationError):
     """An error for a law of a class that the engine cannot compile.
 
     The engine compiles the law classes it knows, so a law of a new class raises it even when it derives from a law of
-    the core. Write the law with a class the core provides, such as `RateLaw` or `UpdateLaw`. It applies alike to the
+    the core. Write the law with a class the core provides, such as `RateTerm` or `UpdateTerm`. It applies alike to the
     laws of a reaction, an epidemic, or a flock.
 
     Read more in the user guide, under Troubleshooting.
@@ -428,7 +428,7 @@ class IncompatibleLawsError(ValidationError):
 
 
 class OperatorTermError(IncompatibleLawsError):
-    """An error for a law on a state of a Hilbert space that holds a term the operator form has no place for.
+    """An error for an operator law that holds a term the operator form cannot take.
 
     A `DynamicLaw` on such a state gives the Hermitian generator in its `rate` and one collapse operator per jump, so
     `noise`, `update`, `increment`, and `events` have no meaning there. Write the evolution as a generator and jumps, or

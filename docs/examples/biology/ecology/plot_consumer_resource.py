@@ -25,7 +25,7 @@ from scipy.integrate import solve_ivp
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -213,8 +213,6 @@ class ConsumerGrowthInteraction(ConsumptionInteraction):
             The energy a unit of a resource carries, one per resource.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -301,8 +299,6 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
         ValidationError:
             The supply or the kind is unknown, or the exponent of essential resources is not below -1.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

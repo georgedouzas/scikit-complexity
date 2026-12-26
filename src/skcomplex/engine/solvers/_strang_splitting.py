@@ -9,7 +9,6 @@ import numpy as np
 from sklearn.base import clone
 
 from ..._tags import SolverTags, Tags
-from ...components.laws import RateLaw
 from ...errors import SolverError, ValidationError
 from ...types import Array
 from ..problems import Problem, RunState
@@ -112,7 +111,7 @@ class StrangSplittingSolver(Solver):
             if held is None or (held.law_forms and 'rate' not in held.law_forms):
                 error_msg = (
                     f'The {name} of StrangSplittingSolver is {type(inner).__name__}, which does not advance '
-                    f'{RateLaw._get_name()}. Give a solver of rate laws, such as RungeKuttaSolver.'
+                    'the rate of a DynamicLaw. Give a solver of rates, such as RungeKuttaSolver.'
                 )
                 raise ValidationError(error_msg)
             inner._check()

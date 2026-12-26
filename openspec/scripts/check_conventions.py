@@ -2796,7 +2796,7 @@ def check_record_faults_are_named(folder: Path) -> list[str]:
         'records',
         """
         from dataclasses import dataclass
-        from skcomplex.components.laws import BaseTerm
+        from skcomplex.components.laws.terms import BaseTerm
         @dataclass(frozen=True)
         class _Checked:
             size: int

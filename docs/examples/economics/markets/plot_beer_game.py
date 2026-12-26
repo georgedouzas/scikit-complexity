@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay, maximum, minimum, step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -103,8 +103,6 @@ class EchelonInteraction(Interaction):
             `'<interaction>.<name>'`, such as `'timing.dispatch_time'`.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -127,7 +125,7 @@ class EchelonInteraction(Interaction):
         """
         super()._prepare(context)
         echelon, dispatch_time = context.target, self._read_parameter(context, self.dispatch_time)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=echelon.backlog, rate=-EchelonInteraction._get_shipments(echelon, dispatch_time)),
             DynamicLaw(target=echelon.expected, rate=-context.theta * echelon.expected),
         ]
@@ -192,7 +190,7 @@ class BreweryInteraction(Interaction):
         """
         super()._prepare(context)
         factory = context.factory
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target={factory.in_transit: +1},
                 rate=BreweryInteraction._get_orders(factory, context),
@@ -261,7 +259,7 @@ class RetailDemandInteraction(Interaction):
         """
         super()._prepare(context)
         retailer = context.retailer
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target={retailer.inventory: -1},
                 rate=EchelonInteraction._get_shipments(retailer, self._read_parameter(context, self.dispatch_time)),
@@ -320,7 +318,7 @@ class SupplyLinkInteraction(Interaction):
         super()._prepare(context)
         upstream, downstream = context.upstream, context.downstream
         dispatch_time = self._read_parameter(context, self.dispatch_time)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target={upstream.inventory: -1, downstream.in_transit: +1},
                 rate=EchelonInteraction._get_shipments(upstream, dispatch_time),

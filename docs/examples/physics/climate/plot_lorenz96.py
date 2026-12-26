@@ -24,7 +24,7 @@ from sage.all__sagemath_symbolics import SR, vector
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -64,8 +64,6 @@ class Lorenz96Interaction(Interaction):
         F:
             The constant forcing.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, F: float = 8.0) -> None:
         super().__init__(label)

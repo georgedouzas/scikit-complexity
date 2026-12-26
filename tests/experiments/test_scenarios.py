@@ -7,7 +7,8 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import compare_scenarios
 from skcomplex.systems import System

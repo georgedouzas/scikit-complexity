@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.engineering.processes import RiceMillInteraction, observe
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip, minimum, series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -117,8 +117,6 @@ class IrrigationSchemeInteraction(Interaction):
             The average time the groundwater takes to leave the aquifer as baseflow, in days.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -167,7 +165,7 @@ class IrrigationSchemeInteraction(Interaction):
         """
         super()._prepare(context)
         s = SimpleNamespace(**vars(context), **vars(context.target))
-        self.laws_: list[BaseTerm] = IrrigationSchemeInteraction._get_irrigation_laws(s)
+        self.laws_: list[DynamicLaw] = IrrigationSchemeInteraction._get_irrigation_laws(s)
 
     @staticmethod
     def _get_demand(s: SimpleNamespace) -> Expression:
@@ -197,7 +195,7 @@ class IrrigationSchemeInteraction(Interaction):
         return minimum(clip(unmet, 0), minimum(s.pump_capacity, s.groundwater / s.pump_time))
 
     @staticmethod
-    def _get_irrigation_laws(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_irrigation_laws(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the water balance of a reservoir, the root zone, and the aquifer.
 
         The root zone is that of the irrigated crops, and the aquifer is below them.

@@ -19,7 +19,7 @@ from sklearn.base import clone
 from .._tags import Tags
 from ..components.base import BaseComponent
 from ..components.interactions import Interaction
-from ..components.laws import BaseTerm, RateLaw
+from ..components.laws.terms import BaseTerm, RateTerm
 from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
 from ..engine.problems import BaseProblem, CompositeSystem, Layout, LearningProblem
 from ..engine.problems._group_element import GroupElement
@@ -756,7 +756,7 @@ class BaseSystem(BaseComponent[None]):
 
         def get_laws(namespace: SimpleNamespace) -> list[BaseTerm]:
             value = getattr(namespace.target, state)
-            return [RateLaw(value.diff(namespace.t), namespace.strength * (namespace.d - value))]
+            return [RateTerm(value.diff(namespace.t), namespace.strength * (namespace.d - value))]
 
         return get_laws
 

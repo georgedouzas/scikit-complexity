@@ -1,9 +1,9 @@
 # General realizations
 
 The gallery package `shared.general` holds the recipes that systems of several fields share, such as a nonnegative
-amount, a reaction, an agent that moves, or a market that matches buyers with sellers. A recipe is a component written with the
-public components of the core alone, so each one is also an example of how to build a component of your own. The core
-never imports these recipes, and every field imports them freely. [How the components
+amount, a reaction, an agent that moves, or a market that matches buyers with sellers. A recipe is a component written
+with the public components of the core alone, so each one is also an example of how to build a component of your own.
+The core never imports these recipes, and every field imports them freely. [How the components
 fit](../../../overview/user_guide/core_components/index.md) shows the components the recipes are written with, and the
 section [Where a new component goes](../../../overview/user_guide/extend_the_library.md#where-a-new-component-goes)
 gives the rule that decides whether a new component is a recipe.
@@ -26,9 +26,10 @@ The package has one subpackage per concept, and every recipe is imported from it
 ## NonnegativeElement
 
 A `NonnegativeElement` holds one number `x` that stays at zero or above, such as a count of people or the moles of a
-chemical species. It is an [`Element`](../../../overview/user_guide/core_components/elements.md#element) whose value `x` carries the allowed values `[0, +oo)`, and
-it takes `n_members` for many members and `space` for one member per site. Here 100 infected people recover at a rate of
-0.1 a day through a [`ReactionInteraction`](#reactioninteraction) with no products.
+chemical species. It is an [`Element`](../../../overview/user_guide/core_components/elements.md#element) whose value `x`
+carries the allowed values `[0, +oo)`, and it takes `n_members` for many members and `space` for one member per site.
+Here 100 infected people recover at a rate of 0.1 a day through a [`ReactionInteraction`](#reactioninteraction) with no
+products.
 
 ```python
 import numpy as np
@@ -130,7 +131,8 @@ The ball reaches `(1, 1.5)` after one second and `(2, 2)` after two, the parabol
 equations of the pair `x` and `x'`. A backend for molecular dynamics, such as LAMMPS, reads the velocity of a point
 from `x'`, and the boundary of the space acts on `x`.
 
-**How it combines.** It lives in a [`ContinuousSpace`](../../../overview/user_guide/core_components/spaces.md#continuousspace). An
+**How it combines.** It lives in a
+[`ContinuousSpace`](../../../overview/user_guide/core_components/spaces.md#continuousspace). An
 [`Interaction`](../../../overview/user_guide/core_components/interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})` adds forces between
 points, such as those of a gas or of a flock.
 
@@ -180,17 +182,10 @@ The complex reaches 47.86 after five seconds and 49.83 after ten, close to the 5
 runs out.
 
 **How the engine runs it.** The argument `mode` chooses the laws. With `'rate'` the reaction is a
-[`RateLaw`](../../../overview/user_guide/core_components/laws.md#ratelaw) per species, the rate equation. With `'jump'` it is a [`JumpLaw`](../../../overview/user_guide/core_components/laws.md#jumplaw) that
+[`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with a `rate` per species, the rate equation. With `'jump'` it is a [`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with a jump that
 fires at the propensity and moves the units of the coefficients, which the algorithm of Gillespie runs. With
-`'langevin'` it adds to the rate a [`NoiseLaw`](../../../overview/user_guide/core_components/laws.md#noiselaw) whose amplitude is the square root of the
-propensity. The tags follow the mode.
-
-```python continuation
-jumps = binding.set_params(mode='jump')
-sorted(jumps.get_tags().system_tags.laws), jumps.get_tags().system_tags.randomness
-```
-
-The laws are `['jump']` and the randomness is `'stochastic'`.
+`'langevin'` it adds to the rate a `noise` whose amplitude is the square root of the
+propensity.
 
 **How it combines.** Its species are usually `NonnegativeElement` components. With `target`, a species may be the name
 of a state of the target alone, and a target that is a group or a field reacts in every member. `modifiers` enter the
@@ -280,10 +275,10 @@ sir.prepare().simulate(horizon=np.arange(6) * 10.0).get_values('I.x').round(1).t
 The infected follow the curve of the epidemic of the previous section, 10, 294.4, 400.3, 175.0, 68.6, and 26.4 every
 ten days.
 
-**How the engine runs it.** `prepare` builds a [`System`](../../../overview/user_guide/core_components/systems.md#system) with one
-`NonnegativeElement` per species, named after it with its amount in `x`, and one `ReactionInteraction` per reaction.
-The `mode` writes the reactions as rate equations, `'rate'`, as random events of single units, `'jump'`, or as
-chemical Langevin equations, `'langevin'`.
+**How the engine runs it.** `prepare` builds a
+[`System`](../../../overview/user_guide/core_components/systems.md#system) with one `NonnegativeElement` per species,
+named after it with its amount in `x`, and one `ReactionInteraction` per reaction. The `mode` writes the reactions as
+rate equations, `'rate'`, as random events of single units, `'jump'`, or as chemical Langevin equations, `'langevin'`.
 
 ```python continuation
 sir.set_params(mode='jump').get_tags().system_tags.randomness
@@ -291,8 +286,9 @@ sir.set_params(mode='jump').get_tags().system_tags.randomness
 
 The jump mode makes the system `'stochastic'`.
 
-**How it combines.** It is a [`BaseSystem`](../../../overview/user_guide/core_components/systems.md#basesystem), so `simulate`, `calibrate`, and the analyses take
-it as they take any system. A field system subclasses it and gives its components through hooks:
+**How it combines.** It is a [`BaseSystem`](../../../overview/user_guide/core_components/systems.md#basesystem), so
+`simulate`, `calibrate`, and the analyses take it as they take any system. A field system subclasses it and gives its
+components through hooks:
 
 - `_get_species` returns the initial amount of every species by name.
 - `_get_reactions` returns the reaction table.
@@ -421,13 +417,15 @@ cells.simulate(horizon=np.arange(3) * 5.0).get_values('tumour.x').round(3).tolis
 
 The tumour falls to 0.368 at time 5 and to 0.135 at time 10, which is `exp(-2)`.
 
-**How the engine runs it.** The interaction returns a [`RateLaw`](../../../overview/user_guide/core_components/laws.md#ratelaw) whose rate is the
+**How the engine runs it.** The interaction returns a
+[`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with a `rate` whose rate is the
 [`bilinear`](../../../overview/user_guide/build_a_custom_system/kinetic_systems_of_active_particles.md#the-bilinear-form) form of the core, a sum
 of products of the two densities, which the compiler evaluates as arrays over the classes. A proliferative outcome adds
 a candidate at class `i`, and with a `cross_section` the rate is the collision integral of kinetic theory, evaluated
 by a fast spectral method.
 
-**How it combines.** The candidates sit on the sites of a [`LatticeSpace`](../../../overview/user_guide/core_components/spaces.md#latticespace) of classes, or on a
+**How it combines.** The candidates sit on the sites of a
+[`LatticeSpace`](../../../overview/user_guide/core_components/spaces.md#latticespace) of classes, or on a
 [`PhaseSpace`](../../../overview/user_guide/core_components/spaces.md#phasespace), where encounters pair classes at the same position. A density the encounter
 reads is a state also when no law changes it, as the field of the tumour above. Without a field the encounter is a
 linear redistribution between classes.
@@ -484,20 +482,14 @@ The weights reach 1.0 and -2.0, the minimum of the loss.
 moving state, the gradient flow `x' = -dU/dx`. With `inertia=True` the force `-dU/dx` moves the second derivative
 instead, divided by the mass `m` of an element that has one, for Newton's law. `ScipyODESolver` integrates the rates.
 
-```python continuation
-sorted(descent.get_tags().system_tags.laws)
-```
-
-The interaction emits rate laws.
-
-**How it combines.** The role `target` binds an element or a group, and `sources` names the elements the potential
-reads without moving them, such as the position of a fixed charge. Several gradient interactions on one state add
-their forces. On an element with one member per site of a lattice, with `variational=True`, the potential is the density of a functional and the field
-follows the Allen-Cahn equation, and `conserved=True` gives the Cahn-Hilliard equation.
+**How it combines.** The role `target` binds an element or a group, and `sources` names the elements the potential reads
+without moving them, such as the position of a fixed charge. Several gradient interactions on one state add their
+forces. On an element with one member per site of a lattice, with `variational=True`, the potential is the density of a
+functional and the field follows the Allen-Cahn equation, and `conserved=True` gives the Cahn-Hilliard equation.
 
 **Limits and errors.** One potential gives every rate, so a force that is not the gradient of a potential, such as
-friction, needs an interaction that sets its own rate law. The potential must be a function, and `prepare` raises a `ValidationError`
-otherwise.
+friction, needs an interaction that sets its own rate law. The potential must be a function, and `prepare` raises a
+`ValidationError` otherwise.
 
 ```python continuation
 from skcomplex.errors import ValidationError
@@ -571,12 +563,6 @@ The charge goes from 1 to 0 and to -1 in half a period, since the frequency `1 /
 `d/dt dL/dq' - dL/dq = Q - dR/dq'`, with the generalized forces `Q` and the dissipation `R`. The compiler solves the
 equations together for the accelerations, so a Lagrangian with a mass matrix, such as that of a double pendulum,
 needs no inversion by hand.
-
-```python continuation
-sorted(swing.get_tags().system_tags.laws)
-```
-
-The interaction emits equation laws, which hold at every time.
 
 **How it combines.** The role `target` binds an element or a group, and every role that binds one element adds its
 coordinates. Equations of one coordinate from several interactions add, so a spring between two pendulums is an
@@ -695,8 +681,9 @@ trajectory.get_values('population.alive').round(2).tolist(), trajectory.get_valu
 
 The living fall from 100 to 60.65, the curve `100 exp(-t / 20)`, the dead hold the other 39.35, and the flow
 `population.deaths` falls from 5.0 to 3.03 with them. A flow from outside the system leaves `None`, such as births, and
-a flow out of it enters `None`. The [loops analysis](../../../overview/user_guide/build_a_custom_system/stocks_and_flows.md#feedback-loops) reads
-every flow as a node between its stocks.
+a flow out of it enters `None`. The [loops
+analysis](../../../overview/user_guide/build_a_custom_system/stocks_and_flows.md#feedback-loops) reads every flow as a
+node between its stocks.
 
 Its source is [`shared.general.dynamics`](dynamics).
 
@@ -932,11 +919,13 @@ rooms.prepare().simulate(horizon=np.arange(2) * 10.0).get_values('rooms.u')[-1].
 
 The rooms reach the same temperature, 1.0 each, and the total stays 3.
 
-**How the engine runs it.** The states are the values of an [`Element`](../../../overview/user_guide/core_components/elements.md#element) with one member on
-every node of the [`NetworkSpace`](../../../overview/user_guide/core_components/spaces.md#networkspace) of the graph. The equations are one
+**How the engine runs it.** The states are the values of an
+[`Element`](../../../overview/user_guide/core_components/elements.md#element) with one member on every node of the
+[`NetworkSpace`](../../../overview/user_guide/core_components/spaces.md#networkspace) of the graph. The equations are
+one
 [`EquationInteraction`](#equationinteraction), which holds the model parameters, and every coupling adds to the rate of
-its state the reduction `neighbors` of its term, which reads node `i` as `s.member` and its neighbour as `s.other`. The rate laws make the
-time continuous.
+its state the reduction `neighbors` of its term, which reads node `i` as `s.member` and its neighbour as `s.other`. The
+rate laws make the time continuous.
 
 **How it combines.** A subclass returns the graph from `_get_graph` and the couplings from `_get_coupling`, besides
 the hooks of `DynamicalSystem`. A local equation may also read the graph Laplacian, as network diffusion does.
@@ -1037,8 +1026,8 @@ Its source is [`shared.general.dynamics`](dynamics).
 ## StockFlowSystem
 
 A `StockFlowSystem` is a set of stocks that change only through named flows, each from a stock, or from outside the
-system, to a stock, or out of the system. The trajectory reports every flow. The arms race of Richardson is two stocks of arms that grow with the arms
-of the other nation.
+system, to a stock, or out of the system. The trajectory reports every flow. The arms race of Richardson is two stocks
+of arms that grow with the arms of the other nation.
 
 ```python
 import numpy as np
@@ -1080,14 +1069,15 @@ The water rises to 1.836 at time 5 and to 1.987 at time 10, towards the level 2 
 **How the engine runs it.** The stocks are the values of one [`AnnotatedElement`](#annotatedelement),
 which holds the allowed values and quantities given by `allowed=` and `quantities=`. The flows are one
 [`FlowInteraction`](#flowinteraction), labelled `flows`, and every flow is the rate terms `-f` on the stock it leaves
-and `f` on the stock it enters, so a
-flow between two stocks keeps their total, and the trajectory reports it as `<element>.<flow>`. `None` stands for the
-outside of the system, which the flow matrix of the [loops analysis](../../../overview/user_guide/build_a_custom_system/stocks_and_flows.md#feedback-loops) books as
+and `f` on the stock it enters, so a flow between two stocks keeps their total, and the trajectory reports it as
+`<element>.<flow>`. `None` stands for the outside of the system, which the flow matrix of the [loops
+analysis](../../../overview/user_guide/build_a_custom_system/stocks_and_flows.md#feedback-loops) books as
 `'environment'`. The amounts read the stocks from `s.target`, the time from `s.t`, and every parameter by name, such as
 `s.k`, since the interaction of the flows holds the parameters, once, as `flows__k`.
 
 **How it combines.** A subclass returns its data from the hooks `_get_stocks`, `_get_flows`, `_get_parameters`,
-`_get_allowed`, `_get_quantities`, and `_get_element_label`. The translator of system dynamics files reads models into this system.
+`_get_allowed`, `_get_quantities`, and `_get_element_label`. The translator of system dynamics files reads models into
+this system.
 
 **Limits and errors.** Every flow must leave or enter a declared stock, and `prepare` raises a `ValidationError`
 otherwise.
@@ -1129,7 +1119,7 @@ Its source is [`shared.general.dynamics`](dynamics).
 ## MovementInteraction
 
 A `MovementInteraction` moves the agents of a group by steps at every step of discrete time. It returns an
-[`UpdateLaw`](../../../overview/user_guide/core_components/laws.md#updatelaw) whose value is an agent rule, which the agent solver runs on every agent. Here two
+[`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with an `update` whose value is an agent rule, which the agent solver runs on every agent. Here two
 sheep start in the middle of a pasture of 5 by 5 cells, at the cell their values `x` and `y` give, and each takes one
 step to a neighbouring cell.
 
@@ -1202,12 +1192,12 @@ spent, cheaper
 After two steps each sheep holds 7.0 of its energy of 10, and 9.0 once the fare falls to 0.5.
 
 **How it combines.** It moves the members of a group on a `LatticeSpace`, a `NetworkSpace`, or a `ContinuousSpace` of
-two or three sides, and it changes where agents stand, while an `UpdateLaw` whose target is a kind of request, such as
-`'add-edge'`, changes the space itself. In three dimensions, placement, steps, radius queries, the minimum image of a
-periodic box, and the locations of a trajectory use every side, and `system.dimensions` returns every side. The solver
-rejects a continuous space with any other number of sides, or without an extent, before the first frame, and the compile
-report holds the issue `location-dimension` for an initial location whose length differs from the dimension of its
-space. `AgentsVisual` draws agents in three dimensions as `Points3D`.
+two or three sides, and it changes where agents stand, while a `DynamicLaw` with an `update` whose target is a kind of
+request, such as `'add-edge'`, changes the space itself. In three dimensions, placement, steps, radius queries, the
+minimum image of a periodic box, and the locations of a trajectory use every side, and `system.dimensions` returns every
+side. The solver rejects a continuous space with any other number of sides, or without an extent, before the first
+frame, and the compile report holds the issue `location-dimension` for an initial location whose length differs from the
+dimension of its space. `AgentsVisual` draws agents in three dimensions as `Points3D`.
 
 **Limits and errors.** It runs in discrete time with the agent solver. The step `'best'` maximizes a score, so
 `prepare` raises a `ValidationError` without one.
@@ -1354,11 +1344,11 @@ float(city.simulate(horizon=1).get_values('commuters.mode')[-1].mean())
 In one draw 0.75 of the commuters take the car, close to the share of the logit rule.
 
 **How the engine runs it.** Without a `schedule`, `utility(namespace, option)` returns an expression, and the
-interaction returns an [`UpdateLaw`](../../../overview/user_guide/core_components/laws.md#updatelaw) that draws a new option for every member at once. With a
-`schedule`, such as `'synchronous'` or `'random-sequential'`, `utility(agent, system, option)` returns a number, and one
-rule of the whole system walks the agents in that order with its own draws.
-The rule `'metropolis'` or `'fermi'` accepts a proposed option, and the rule `'best'` takes an option of largest
-utility.
+interaction returns a [`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with an `update`
+that draws a new option for every member at once. With a `schedule`, such as `'synchronous'` or `'random-sequential'`,
+`utility(agent, system, option)` returns a number, and one rule of the whole system walks the agents in that order with
+its own draws. The rule `'metropolis'` or `'fermi'` accepts a proposed option, and the rule `'best'` takes an option of
+largest utility.
 
 **How it combines.** It writes a discrete state of the members of a group, in discrete time since its laws are
 updates, and the utility may read any state of the group, such as its mean, or of
@@ -1443,10 +1433,11 @@ village.simulate(horizon=1).get_values('farms.state')[-1].tolist()
 The four farms take the crop of the hub, and the hub takes the old crop of a farm, so the states read
 `[0, 1, 1, 1, 1]`.
 
-**How the engine runs it.** Without a `schedule` imitation is a [`JumpLaw`](../../../overview/user_guide/core_components/laws.md#jumplaw) at the rate `rate` in
-continuous time, or, when `probability` is given, an `UpdateLaw` that every member applies with that probability per
-step, all at once. With a `schedule` it is one rule of the whole system that walks the agents in that order with its
-own draws.
+**How the engine runs it.** Without a `schedule` imitation is a
+[`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with a jump at the rate `rate` in
+continuous time, or, when `probability` is given, a `DynamicLaw` with an `update` that every member applies with that
+probability per step, all at once. With a `schedule` it is one rule of the whole system that walks the agents in that
+order with its own draws.
 
 **How it combines.** Its neighbours come from the space of the group, a `LatticeSpace` or a `NetworkSpace`, or from
 the `layer` of a network with several layers. The rules `'best'` and `'fermi'` read the payoff state, which another
@@ -1540,10 +1531,10 @@ round(float(prices.std()), 2), round(float(learned.mean()), 2), round(float(lear
 
 The prices start spread with a deviation of 1.9 and gather near 3.01 with a deviation of 0.14 after twenty steps.
 
-**How the engine runs it.** It returns one `UpdateLaw` whose value is a rule of the system, which the agent solver
-runs once per `period`. The `selection`
-picks parents by tournament, roulette, proportion, or rank. The `replacement` replaces the whole generation, or one
-member at a time by the process of Moran, or by death and birth, truncation, or the best mutant.
+**How the engine runs it.** It returns one `DynamicLaw` with an `update` whose value is a rule of the system, which the
+agent solver runs once per `period`. The `selection` picks parents by tournament, roulette, proportion, or rank. The
+`replacement` replaces the whole generation, or one member at a time by the process of Moran, or by death and birth,
+truncation, or the best mutant.
 
 **How it combines.** The strategies and the fitness are values of the members of a group. An agent rule, a game, or
 the function `evaluate` writes the fitness, and the phases of
@@ -1621,13 +1612,13 @@ warren.get_values('breeding.births')[1:].tolist(), warren.get_values('breeding.d
 
 Over five steps 15 rabbits are born and 6 die.
 
-**How the engine runs it.** It returns one `UpdateLaw` whose value is a rule, and the agent solver runs it for every
-agent in the order of `schedule`. Offspring stand where `placement` says, copy the states of `inherit`, take the values
-of `values`, share the states of `split` with the parent, and may then mutate.
+**How the engine runs it.** It returns one `DynamicLaw` with an `update` whose value is a rule, and the agent solver
+runs it for every agent in the order of `schedule`. Offspring stand where `placement` says, copy the states of
+`inherit`, take the values of `values`, share the states of `split` with the parent, and may then mutate.
 
 **How it combines.** Its group grows and shrinks as members come and go, with no setting. Further options reset or
 replace the parent, renew a dying agent in place, cull a member of a kin group, and add arrivals without a parent. A
-[`JumpLaw`](../../../overview/user_guide/core_components/laws.md#jumplaw) changes numeric states of a fixed set of members, while this interaction adds and removes
+[`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with a jump changes numeric states of a fixed set of members, while this interaction adds and removes
 the members themselves. `params` holds the model parameters that the functions of births and deaths read with
 `system.get_parameter(name)`, such as the upkeep below which an agent dies.
 
@@ -1704,20 +1695,20 @@ accept a wage above theirs. The same interaction with `transfers=(('money', -1),
 worker for every match, and the section [A market in two phases](#a-market-in-two-phases) below runs a market over
 several rounds.
 
-**How the engine runs it.** It returns an [`UpdateLaw`](../../../overview/user_guide/core_components/laws.md#updatelaw) whose value is a rule of the system, which
-pairs the two groups with `pairs`, the primitive of the core that pairs agents, and settles the matches. The matching
-runs once per round of its phase, runs the algorithm of its rule on the offers, and reports `<label>.value`, the
-clearing value weighted by quantity, `<label>.volume`, and `<label>.unmatched`. With `('money', -1)` the value times the
-quantity moves from the requester to the provider, and with `('goods', 1)` the quantity moves back, so the totals stay
-the same. `on_match` adds any other effect.
+**How the engine runs it.** It returns a [`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw)
+with an `update` whose value is a rule of the system, which pairs the two groups with `pairs`, the primitive of the core
+that pairs agents, and settles the matches. The matching runs once per round of its phase, runs the algorithm of its
+rule on the offers, and reports `<label>.value`, the clearing value weighted by quantity, `<label>.volume`, and
+`<label>.unmatched`. With `('money', -1)` the value times the quantity moves from the requester to the provider, and
+with `('goods', 1)` the quantity moves back, so the totals stay the same. `on_match` adds any other effect.
 
 **How it combines.** The rule is one of the names below, with its settings in the dict `rule_params`, as scikit-learn
-pairs `metric` with `metric_params`. It can also be a function `rule(requesters, providers, random_state, capacity)` that
-returns pairs, which match at the midpoint of both limits. A name given as a pair, such as `reserve=('bid', 'ask')`,
-names the state of the requesters and of the providers. A labelled [`RateLaw`](../../../overview/user_guide/core_components/laws.md#ratelaw) flow map moves amounts
-between given stocks, while this interaction forms the pairs first. `params` holds the model parameters that
-`on_match` and the rules of the agents read with `system.get_parameter(name)`, while `rule_params` holds the settings
-of the rule.
+pairs `metric` with `metric_params`. It can also be a function `rule(requesters, providers, random_state, capacity)`
+that returns pairs, which match at the midpoint of both limits. A name given as a pair, such as `reserve=('bid',
+'ask')`, names the state of the requesters and of the providers. A labelled
+[`DynamicLaw`](../../../overview/user_guide/core_components/laws.md#dynamiclaw) with a `rate` flow map moves amounts
+between given stocks, while this interaction forms the pairs first. `params` holds the model parameters that `on_match`
+and the rules of the agents read with `system.get_parameter(name)`, while `rule_params` holds the settings of the rule.
 
 **Limits and errors.** A transfer moves value with the sign -1 or quantity with the sign 1, and `prepare` raises a
 `ValidationError` for another sign.
@@ -1983,13 +1974,13 @@ morse.simulate(horizon=3).get_values('morse.size').tolist()
 **How the engine runs it.** Each generation applies every production to every matching symbol at once. The
 rewriting solver advances one generation per unit of time and records the size of the word as the state `size`.
 
-**How it combines.** The interactions that bind it set its productions, and a system of words holds only words,
-patches, and these interactions. An `angle` draws the word as line segments, as a turtle walks it, for plants and
-fractal curves: `F` draws a step, `+` and `-` turn by the angle, and `[` and `]` save and restore the position for
-branches. The keywords `step`, `contraction`, `symbols`, `dimension`, and `heading` set the rest of the drawing, and
-the step shrinks by `contraction` at every generation, so the Koch curve keeps its size. A module, the tuple
-`(name, parameters)` such as `('F', (0.5,))`, gives a symbol parameters, and a word mixes plain symbols and modules in
-a list, as the parametric plant of [Rewriting systems](../../../overview/user_guide/build_a_custom_system/rewriting_systems.md) does.
+**How it combines.** The interactions that bind it set its productions, and a system of words holds only words, patches,
+and these interactions. An `angle` draws the word as line segments, as a turtle walks it, for plants and fractal curves:
+`F` draws a step, `+` and `-` turn by the angle, and `[` and `]` save and restore the position for branches. The
+keywords `step`, `contraction`, `symbols`, `dimension`, and `heading` set the rest of the drawing, and the step shrinks
+by `contraction` at every generation, so the Koch curve keeps its size. A module, the tuple `(name, parameters)` such as
+`('F', (0.5,))`, gives a symbol parameters, and a word mixes plain symbols and modules in a list, as the parametric
+plant of [Rewriting systems](../../../overview/user_guide/build_a_custom_system/rewriting_systems.md) does.
 
 **Limits and errors.** The word grows at every generation, so `max_size` bounds it. A symbol outside `alphabet`, or a
 word that would grow past `max_size`, raises a `RewritingError` during the run.
@@ -2072,9 +2063,9 @@ The structure holds 1, 2, 4, and 6 symbols.
 **How the engine runs it.** The rewriting solver applies every production to every matching symbol at once, one
 generation per unit of time, and records the length of the word as the state `size`.
 
-**How it combines.** An interaction that binds a `WordElement` sets its productions, which act on its word. A production may read a left or
-a right context, a condition on the parameters of a module, or a probability, so stochastic and parametric L-systems
-use the same law.
+**How it combines.** An interaction that binds a `WordElement` sets its productions, which act on its word. A production
+may read a left or a right context, a condition on the parameters of a module, or a probability, so stochastic and
+parametric L-systems use the same law.
 
 **Limits and errors.** A word grows at every generation, so the element bounds it with `max_size`. The probability of a
 stochastic production lies in `[0, 1]`, and preparing a system with it raises a `RewritingError` otherwise.
@@ -2192,8 +2183,8 @@ The tiling holds 1, 4, 16, and 64 squares.
 **How the engine runs it.** The rewriting solver applies every substitution to every tile of its prototile at once,
 one generation per unit of time, and records the number of tiles as the state `size`.
 
-**How it combines.** An interaction that binds a `PatchElement` sets its substitutions, and several prototiles with one law each build a
-tiling of several shapes, as the Penrose tiling does.
+**How it combines.** An interaction that binds a `PatchElement` sets its substitutions, and several prototiles with one
+law each build a tiling of several shapes, as the Penrose tiling does.
 
 **Limits and errors.** Each piece pairs a prototile name with the dict of its map, and preparing a system with it
 raises a `RewritingError` for any other piece or for an unknown key of the dict.

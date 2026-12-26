@@ -6,7 +6,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import JumpLaw
+from skcomplex.components.laws.terms import JumpTerm
 from skcomplex.components.laws.utils import draw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -16,15 +16,15 @@ N, K = var('n k')
 
 def test_jump_targets_its_changes_or_its_reset():
     """Test that a jump at a rate targets and gives its changes, and one after a waiting time its reset."""
-    law = JumpLaw(2 * N, {N: -1})
+    law = JumpTerm(2 * N, {N: -1})
     assert (law._get_targets(), law._get_value({'n': 3.0})) == ((N,), {N: -1})
-    waiting = JumpLaw(waiting=draw('wait', 'expon'), reset={N: K}, label='fires')
+    waiting = JumpTerm(waiting=draw('wait', 'expon'), reset={N: K}, label='fires')
     assert (waiting._get_targets(), waiting._get_value({'k': 4.0})) == ((N,), {N: 4.0})
 
 
 def test_jump_at_a_rate_takes_the_label_of_its_channel():
     """Test that a jump at a rate takes a label, which names its channel, as an infection of an epidemic."""
-    law = JumpLaw(0.5 * N, {N: -1, K: 1}, label='infection')
+    law = JumpTerm(0.5 * N, {N: -1, K: 1}, label='infection')
     assert (law.label, law._get_targets()) == ('infection', (N, K))
 
 
@@ -41,7 +41,7 @@ def test_jump_at_a_rate_takes_the_label_of_its_channel():
 def test_jump_rejects_invalid_clocks_and_increments(arguments, message):
     """Test that a jump rejects both or no clock, an option of the clock it does not use, and a symbolic increment."""
     with pytest.raises(ValidationError, match=message):
-        JumpLaw(**arguments)._check()
+        JumpTerm(**arguments)._check()
 
 
 def test_jump_moving_a_quantity_between_two_stocks_conserves_their_total():
@@ -50,7 +50,7 @@ def test_jump_moving_a_quantity_between_two_stocks_conserves_their_total():
     move = Interaction(
         'move',
         roles={'target': 'stocks'},
-        laws=lambda s: [JumpLaw(0.1 * s.target.a, {s.target.a: -1, s.target.b: 1}, label='move')],
+        laws=lambda s: [JumpTerm(0.1 * s.target.a, {s.target.a: -1, s.target.b: 1}, label='move')],
     )
     trajectory = (
         System(elements=[stocks], interactions=[move], random_state=0).prepare().simulate(horizon=np.arange(11.0))
@@ -61,7 +61,7 @@ def test_jump_moving_a_quantity_between_two_stocks_conserves_their_total():
 
 def test_jump_fires_a_change_of_a_network_given_as_a_pair():
     """Test that the pair of a kind and its settings is the request of a jump, which changes no value."""
-    law = JumpLaw(var('rate'), request='rewire', request_params={'keep': 'source'}, label='rewiring')
+    law = JumpTerm(var('rate'), request='rewire', request_params={'keep': 'source'}, label='rewiring')
     law._check()
     assert law._get_targets() == ('rewire',)
 
@@ -78,4 +78,4 @@ def test_jump_fires_a_change_of_a_network_given_as_a_pair():
 def test_jump_check_rejects_a_bad_change_of_a_network(arguments, message):
     """Test that the jump checks the kind and the settings of the change of a network it fires."""
     with pytest.raises(ValidationError, match=message):
-        JumpLaw(var('rate'), label='rewiring', **arguments)._check()
+        JumpTerm(var('rate'), label='rewiring', **arguments)._check()

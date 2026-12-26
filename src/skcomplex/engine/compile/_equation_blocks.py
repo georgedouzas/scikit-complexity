@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import SR, Expression, matrix
 from sage.modules.free_module_element import FreeModuleElement
 from scipy.optimize import root
 
-from ...components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, EventTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...errors import SolverError, ValidationError
 from ...types import Array, Call
 from .._utils import symbols_of, vector
@@ -424,17 +424,17 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         """Return a law whose values read the solutions of the algebraic states."""
         if isinstance(law, KERNEL_FREE_LAWS):
             return law
-        if isinstance(law, JumpLaw):
+        if isinstance(law, JumpTerm):
             rate = self._get_substituted(law.rate, time, owner)
             return law if rate is law.rate else BasePass._get_replaced(law, rate=rate)
-        if isinstance(law, EventLaw | _RenewalLaw):
+        if isinstance(law, EventTerm | _RenewalLaw):
             return self._copy_with_event_solutions(law, owner)
-        if isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
+        if isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw):
             value = self._get_substituted(law.value, time, owner)
             return law if value is law.value else BasePass._get_replaced(law, value=value)
         return law
 
-    def _copy_with_event_solutions(self, law: EventLaw | _RenewalLaw, owner: str) -> BaseTerm:
+    def _copy_with_event_solutions(self, law: EventTerm | _RenewalLaw, owner: str) -> BaseTerm:
         """Return an event or renewal that reads the symbolic solutions."""
         name = 'waiting' if isinstance(law, _RenewalLaw) else 'guard'
         value = getattr(law, name)
@@ -525,7 +525,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         laws: list[BaseTerm] = []
         for item, state in self.unknowns.items():
             value = self._get_value_of(SR(solutions.get(item, item)), time)
-            laws.append(_AlgebraicLaw(state, value) if item.is_trivially_equal(state) else RateLaw(state, value))
+            laws.append(_AlgebraicLaw(state, value) if item.is_trivially_equal(state) else RateTerm(state, value))
         kept = [
             self._get_kept_scope(scope, [law for law in items if not isinstance(law, _Relation)], references, time)
             for scope, items in scopes

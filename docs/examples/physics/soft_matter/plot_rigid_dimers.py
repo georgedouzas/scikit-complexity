@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -105,8 +105,6 @@ class RigidRodInteraction(Interaction):
         D_r:
             The rotational diffusion coefficient of the orientation of each sphere.
     """
-
-    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

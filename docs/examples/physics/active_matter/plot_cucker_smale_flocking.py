@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.elements import PointElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -61,8 +61,6 @@ class CuckerSmaleAlignmentInteraction(Interaction):
         n_agents:
             The number of agents `N` that normalizes the alignment.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

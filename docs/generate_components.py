@@ -27,7 +27,7 @@ from skcomplex.components import elements, interactions, laws, spaces
 from skcomplex.components.base import BaseComponent
 from skcomplex.components.elements import BaseElement
 from skcomplex.components.interactions import BaseInteraction
-from skcomplex.components.laws import BaseTerm
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
 from skcomplex.engine import backends, solvers
 from skcomplex.engine.backends import BaseBackend

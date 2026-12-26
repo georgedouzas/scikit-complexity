@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -87,8 +87,6 @@ class AssemblyDiscoveryInteraction(Interaction):
             The selectivity of reuse.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -114,7 +112,7 @@ class AssemblyDiscoveryInteraction(Interaction):
         super()._prepare(context)
         levels = context.target
         below = shift_member(levels.N, -1, boundary='fixed', fill=self.N0)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=levels.N, rate=context.k * below**context.alpha)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=levels.N, rate=context.k * below**context.alpha)]
 
 
 class AssemblyGrowthSystem(BaseSystem):

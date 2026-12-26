@@ -134,8 +134,8 @@ def test_reaction_network_takes_sources_and_sinks_as_empty_sides() -> None:
 def test_reaction_network_jumps_move_whole_units() -> None:
     """Test that the mode `'jump'` gives integer amounts of a stochastic system that conserve the total."""
     system = ReactionNetworkSystem(species={'A': 100.0, 'D': 0.0}, reactions=DIMERIZATION, mode='jump', random_state=0)
-    assert system.get_tags().system_tags.randomness == 'stochastic'
-    states = system.prepare().simulate(horizon=np.arange(21.0)).states
+    assert system.prepare().get_tags().system_tags.randomness == 'stochastic'
+    states = system.simulate(horizon=np.arange(21.0)).states
     np.testing.assert_array_equal(states, np.round(states))
     np.testing.assert_allclose(states @ np.array([1.0, 2.0]), 100.0)
 

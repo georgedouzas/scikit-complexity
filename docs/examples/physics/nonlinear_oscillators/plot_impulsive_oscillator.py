@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import periodic_guard
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -63,8 +63,6 @@ class KickInteraction(Interaction):
         start:
             The time of the first kick.
     """
-
-    _law_classes = (EventLaw,)
 
     def __init__(
         self,
@@ -147,8 +145,6 @@ class ImpulsiveSpringInteraction(Interaction):
         ParameterError:
             The spring is unknown.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

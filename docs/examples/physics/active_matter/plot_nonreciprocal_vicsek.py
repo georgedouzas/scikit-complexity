@@ -29,7 +29,7 @@ from shared.checks import check_system
 from shared.physics.particles import PropulsionStepInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
@@ -111,8 +111,6 @@ class NonreciprocalAlignmentInteraction(Interaction):
         species:
             The species of every mover, 0 for A or 1 for B.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

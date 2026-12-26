@@ -252,7 +252,7 @@ def test_network_dynamical_system_rejects_the_coupling_of_an_unknown_state() -> 
 
 def test_network_dynamical_system_tags() -> None:
     """Test that the tags name a rate on a network in continuous time."""
-    tags = diffusion({'u': 0.0}).get_tags().system_tags
+    tags = diffusion({'u': 0.0}).prepare().get_tags().system_tags
     assert 'rate' in tags.laws
     assert tags.time == frozenset({'continuous'})
     assert tags.randomness == 'deterministic'

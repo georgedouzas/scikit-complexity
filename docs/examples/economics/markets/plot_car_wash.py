@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -117,7 +117,6 @@ class WashingInteraction(Interaction):
             The path of the group of cars.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(self, label: str, *, target: Role, cars: Role) -> None:
@@ -133,7 +132,7 @@ class WashingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._work)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._work)]
 
     def _work(self, agent: AgentViewProtocol, system: SystemView) -> None:
         """Work one second on the front car of an area.
@@ -263,8 +262,6 @@ class CarWashOperationInteraction(Interaction):
             The length of the wash queue at which drivers no longer turn in.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -316,7 +313,7 @@ class CarWashOperationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._operate)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._operate)]
 
     def _operate(self, system: SystemView) -> None:
         """Finish the cars whose work is done and reset the crews.

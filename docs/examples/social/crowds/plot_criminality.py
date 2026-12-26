@@ -30,7 +30,7 @@ from shared.general.kinetics import EncounterInteraction
 from shared.general.reactions import ReactionInteraction
 from shared.social.kinetics import ActivityDensityElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import moment
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -284,7 +284,7 @@ class RecruitmentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.x, rate=self._get_rate(context))]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.x, rate=self._get_rate(context))]
 
     def _get_rate(self, s: SimpleNamespace) -> Expression:
         """Return the recruitment of security agents, less the retirement.

@@ -28,7 +28,7 @@ from shared.mathematics.flows import RosslerInteraction
 from skcomplex.analysis import lyapunov, spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -60,8 +60,6 @@ class DiffusiveCouplingInteraction(Interaction):
         k:
             The coupling strength.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

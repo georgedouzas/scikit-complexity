@@ -33,7 +33,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing
 from skcomplex.engine.backends import BaseBackend
@@ -183,7 +183,6 @@ class LimitOrderInteraction(Interaction):
             The phase the traders quote in.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -213,7 +212,7 @@ class LimitOrderInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._quote, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._quote, label=self.phase)]
 
     @staticmethod
     def _get_prices(system: SystemView, fundamental: float) -> tuple[float, float]:
@@ -282,8 +281,6 @@ class AccountingInteraction(Interaction):
             The phase the accounts run in.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -303,7 +300,7 @@ class AccountingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._account, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._account, label=self.phase)]
 
     def _account(self, system: SystemView) -> None:
         """Set the gain of every trader, and then its wealth at the last price.

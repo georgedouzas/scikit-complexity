@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.types import PerMember, Role
@@ -224,8 +224,6 @@ class ExchangeInteraction(Interaction):
             The Cobb-Douglas weight of the third good of every trader, read when three goods are traded.
     """
 
-    _law_classes = (UpdateLaw,)
-
     _reports: ClassVar[tuple[str, ...]] = ('price', 'dispersion', 'volume')
 
     def __init__(
@@ -259,7 +257,7 @@ class ExchangeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=context, update=self._trade, label=self.phase),
             DynamicLaw(target=context, update=self._report_trades, label=self.phase),
         ]

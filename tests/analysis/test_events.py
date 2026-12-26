@@ -8,7 +8,8 @@ import pytest
 from skcomplex.analysis import EventsResult, FitLawResult, distribution, events, fit_law, spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import relax, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import AnalysisError

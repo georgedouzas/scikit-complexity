@@ -40,7 +40,7 @@ def transfer(source: object, sink: object, amount: float, state: str, sink_state
             An agent has no such state.
 
     See Also:
-        UpdateLaw: Runs the rule that calls it.
+        UpdateTerm: Runs the rule that calls it.
 
     Examples:
         >>> from types import SimpleNamespace

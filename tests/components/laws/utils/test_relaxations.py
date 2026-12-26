@@ -6,7 +6,8 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.laws.utils._relaxations import relaxation_of
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
@@ -79,7 +80,7 @@ def test_relax_checks_every_law_it_holds():
     def laws(s):
         """Return the relaxation with the unknown schedule."""
         height = Interaction._get_symbolic(s.target, s.t).height
-        settle = UpdateLaw(height, lambda z, *n, **kwargs: z, neighborhood=CROSS, schedule='parallel')
+        settle = UpdateTerm(height, lambda z, *n, **kwargs: z, neighborhood=CROSS, schedule='parallel')
         return [DynamicLaw(target=height, update=relax(height, settle, bool))]
 
     with pytest.raises(ValidationError, match='Unknown schedule'):
@@ -140,7 +141,7 @@ def test_relax_records_the_profile_of_a_single_toppling():
 
 
 def test_relax_reads_the_values_of_the_namespace_and_an_update_law_drive():
-    """Test that a relaxation of `s.target.height` driven by `UpdateLaw(height, height + 1)` runs as an array drive."""
+    """Test that a relaxation of `s.target.height` driven by `UpdateTerm(height, height + 1)` runs as an array drive."""
     space = LatticeSpace((4, 4), boundary='fixed')
     symbolic = _run('pile', space, _sandpile(symbolic=True), 6).get_values('pile.height')
     arrays = _run('pile', space, _sandpile(symbolic=False), 6).get_values('pile.height')

@@ -4,7 +4,7 @@ import networkx as nx
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
@@ -12,7 +12,7 @@ from skcomplex.systems import System
 def _get_growth(s):
     """Return the arrival of a node with one edge toward the nodes whose value is farthest from `alpha`."""
     request = {'edges': 1, 'values': (('x', 0.0),), 'toward': lambda node: abs(node.x - s.alpha)}
-    return [UpdateLaw(None, 1, request='add-node', request_params=request)]
+    return [UpdateTerm(None, 1, request='add-node', request_params=request)]
 
 
 def test_toward_weight_reads_a_parameter_of_the_interaction_that_holds_the_request():

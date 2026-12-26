@@ -19,7 +19,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -44,8 +44,6 @@ class FiniteTimeBlowUpInteraction(Interaction):
             The growth exponent.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -69,7 +67,7 @@ class FiniteTimeBlowUpInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         a, p = context.a, context.p
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=a * x**p),
         ]
 

@@ -10,7 +10,8 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import JumpTerm
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.errors import ValidationError
@@ -271,7 +272,7 @@ def test_a_law_counts_the_members_of_a_group_with_no_values():
         'growth',
         roles={'target': 'nodes'},
         laws=lambda s: [
-            JumpLaw(
+            JumpTerm(
                 where(reduction(1, kind='count', over=s.target) < 5, 1.0, 0),
                 request='add-node',
                 request_params=request,

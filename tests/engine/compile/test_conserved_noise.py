@@ -6,7 +6,8 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import NoiseTerm
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine._utils import symbol
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -43,7 +44,7 @@ def _noise_matrix(problem):
 def test_noise_rejects_conserved_process():
     """Test that a conserved noise law rejects a named process."""
     with pytest.raises(ValidationError, match='on every link'):
-        NoiseLaw(symbol('rho'), 1.0, conserved=True, process='common')._check()
+        NoiseTerm(symbol('rho'), 1.0, conserved=True, process='common')._check()
 
 
 def test_compiler_gives_every_link_two_entries():

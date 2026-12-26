@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -96,8 +96,6 @@ class ActiveRouseInteraction(Interaction):
         D_r:
             The rotational diffusion coefficient.
     """
-
-    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

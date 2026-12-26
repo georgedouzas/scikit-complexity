@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -80,8 +80,6 @@ class CombinationInteraction(Interaction):
             The rule density, the number of productive pairs per entity.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role = 'system', r: float = 5.0) -> None:
         super().__init__(label)
         self.target = target
@@ -98,7 +96,7 @@ class CombinationInteraction(Interaction):
         x, d, r = context.target.x, context.target.d, context.r
         current = x + d
         produced = r * (1 - current) * (current**2 - x**2)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, increment=x + d),
             DynamicLaw(target=d, update=where(produced < 1 - current, produced, 1 - current)),
         ]

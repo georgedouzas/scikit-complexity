@@ -32,7 +32,7 @@ from shared.physics.particles import (
 )
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -100,8 +100,6 @@ class OrnsteinUhlenbeckPropulsionInteraction(Interaction):
         D_t:
             The translational diffusion coefficient.
     """
-
-    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

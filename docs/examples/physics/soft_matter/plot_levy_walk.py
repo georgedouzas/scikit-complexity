@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -89,8 +89,6 @@ class LevyFlightTimeInteraction(Interaction):
         speed:
             The speed of every flight.
     """
-
-    _law_classes = (RateLaw, JumpLaw)
 
     def __init__(
         self,

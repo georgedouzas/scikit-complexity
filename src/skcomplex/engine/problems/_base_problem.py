@@ -17,7 +17,7 @@ from sage.modules.free_module_element import FreeModuleElement
 from ..._tags import Tags
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseTerm
+from ...components.laws.terms import BaseTerm
 from ...components.spaces import BaseSpace
 from ...enums import FormKind
 from ...types import Array, Observable, Visual

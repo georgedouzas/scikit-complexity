@@ -23,7 +23,7 @@ from sage.all__sagemath_symbolics import sqrt
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -73,7 +73,6 @@ class InverseJuliaInteraction(Interaction):
             The probability of the positive square root.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -99,7 +98,7 @@ class InverseJuliaInteraction(Interaction):
         super()._prepare(context)
         z = context.target.z
         root = sqrt(z - context.omega)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=z, update=(2 * draw('branch', 'bernoulli', p=context.p) - 1) * root),
         ]
 

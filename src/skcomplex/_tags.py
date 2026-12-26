@@ -303,8 +303,8 @@ class LawTags:
         Tags: Holds these tags as `law_tags`.
 
     Examples:
-        >>> from skcomplex.components.laws import UpdateLaw
-        >>> UpdateLaw.get_tags().law_tags.form
+        >>> from skcomplex.components.laws.terms import UpdateTerm
+        >>> UpdateTerm.get_tags().law_tags.form
         'map'
     """
 

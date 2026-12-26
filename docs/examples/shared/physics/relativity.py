@@ -21,7 +21,7 @@ from sklearn.base import clone
 
 from skcomplex.components.base import BaseComponent
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.errors import SpaceError, ValidationError
 from skcomplex.types import Role
@@ -321,8 +321,6 @@ class GeodesicInteraction(Interaction):
             The space is not a pseudo-Riemannian space, raised by `prepare`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -372,7 +370,7 @@ class GeodesicInteraction(Interaction):
         self.space_ = clone(cast(SpacetimeSpace, self.space)).prepare()
         self.laws_ = self._get_geodesic_laws(context)
 
-    def _get_geodesic_laws(self, context: SimpleNamespace) -> list[BaseTerm]:
+    def _get_geodesic_laws(self, context: SimpleNamespace) -> list[DynamicLaw]:
         """Return the rate law of the second derivative of the position.
 
         It is minus the connection on the tangent.

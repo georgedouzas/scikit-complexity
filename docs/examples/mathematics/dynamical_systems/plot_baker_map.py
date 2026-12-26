@@ -24,7 +24,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -53,8 +53,6 @@ class BakerMapInteraction(Interaction):
             The height of the top band.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -80,7 +78,7 @@ class BakerMapInteraction(Interaction):
         super()._prepare(context)
         x, y = context.target.x, context.target.y
         alpha, lambda_a, lambda_b = context.alpha, context.lambda_a, context.lambda_b
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=x,
                 update=where(

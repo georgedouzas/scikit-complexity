@@ -10,7 +10,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, I, arctan2, sqrt
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, ConstraintTerm, EventTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...errors import ValidationError
 from ...types import Call
 from .._utils import components_of
@@ -289,7 +289,7 @@ class LowerComplexPass(BasePass):
 
     @staticmethod
     def _split_assignment(
-        law: RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw,
+        law: RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw,
         owner: str,
         state_of: Callable[[Expression], str],
     ) -> list[BaseTerm]:
@@ -314,7 +314,7 @@ class LowerComplexPass(BasePass):
         ]
 
     @staticmethod
-    def _split_equation(equation: ConstraintLaw, owner: str) -> list[BaseTerm]:
+    def _split_equation(equation: ConstraintTerm, owner: str) -> list[BaseTerm]:
         """Return the real equations of the real and imaginary parts of a complex equation."""
         description = f'Equation of {owner}'
         left, right = equation._get_sides()
@@ -322,13 +322,13 @@ class LowerComplexPass(BasePass):
         real_rhs, imaginary_rhs = LowerComplexPass._split_complex(right, description)
         real = LowerComplexPass._is_zero(imaginary_lhs) and LowerComplexPass._is_zero(imaginary_rhs)
         target = equation.target if real else None
-        equations: list[BaseTerm] = [ConstraintLaw(real_lhs, real_rhs, target=target)]
+        equations: list[BaseTerm] = [ConstraintTerm(real_lhs, real_rhs, target=target)]
         if not real:
-            equations.append(ConstraintLaw(imaginary_lhs, imaginary_rhs))
+            equations.append(ConstraintTerm(imaginary_lhs, imaginary_rhs))
         return equations
 
     @staticmethod
-    def _split_event(event: EventLaw, owner: str, state_of: Callable[[Expression], str]) -> EventLaw:
+    def _split_event(event: EventTerm, owner: str, state_of: Callable[[Expression], str]) -> EventTerm:
         """Return an event with a real guard and a reset of real states."""
         description = f'Event of {owner}'
         guard = LowerComplexPass._get_real(
@@ -344,13 +344,13 @@ class LowerComplexPass(BasePass):
         return BasePass._get_replaced(event, guard=guard, reset=dict(zip(real_targets, real_values, strict=True)))
 
     @staticmethod
-    def _split_jump(jump: JumpLaw, owner: str) -> JumpLaw:
+    def _split_jump(jump: JumpTerm, owner: str) -> JumpTerm:
         """Return a jump with a real rate, after checking that it changes real states."""
-        description = f'JumpLaw of {owner}'
+        description = f'JumpTerm of {owner}'
         if any(LowerComplexPass._has_complex(target) for target in jump.changes or {}):
             error_msg = f'The {description} changes a complex state. Jumps change real states by real increments.'
             raise ValidationError(error_msg)
-        return JumpLaw(
+        return JumpTerm(
             LowerComplexPass._get_real(
                 LowerComplexPass._split_complex(jump.rate, description),
                 SR(jump.rate),
@@ -406,13 +406,13 @@ class LowerComplexPass(BasePass):
         """Return the laws of real states and values that a complex law stands for."""
         if isinstance(law, AGENT_LAWS) or not any(LowerComplexPass._has_complex(item) for item in law._get_values()):
             return [law]
-        if isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
+        if isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw):
             return LowerComplexPass._split_assignment(law, owner, state_of)
-        if isinstance(law, EventLaw):
+        if isinstance(law, EventTerm):
             return [LowerComplexPass._split_event(law, owner, state_of)]
-        if isinstance(law, JumpLaw):
+        if isinstance(law, JumpTerm):
             return [LowerComplexPass._split_jump(law, owner)]
-        if isinstance(law, ConstraintLaw):
+        if isinstance(law, ConstraintTerm):
             return LowerComplexPass._split_equation(law, owner)
         error_msg = (
             f'A {law._get_name()} of {owner} holds a complex value. {law._get_name()}s take real states and '

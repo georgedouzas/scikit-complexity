@@ -11,7 +11,8 @@ from sage.all__sagemath_symbolics import SR
 from skcomplex.analysis import DomainsResult, domains
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import RungeKuttaSolver, SplitSolver

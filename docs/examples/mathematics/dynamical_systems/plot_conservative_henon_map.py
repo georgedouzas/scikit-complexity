@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -46,8 +46,6 @@ class ConservativeHenonMapInteraction(Interaction):
         nu:
             The rotation number of the linear part, in turns.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -70,7 +68,7 @@ class ConservativeHenonMapInteraction(Interaction):
         super()._prepare(context)
         x, y = context.target.x, context.target.y
         nu = context.nu
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=cos(2 * pi * nu) * x + sin(2 * pi * nu) * (y + x**2)),
             DynamicLaw(target=y, update=-sin(2 * pi * nu) * x + cos(2 * pi * nu) * (y + x**2)),
         ]

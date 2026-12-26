@@ -19,7 +19,7 @@ class DriveKernel(BaseKernel):
     """A kernel of a Python function that changes a whole state on a lattice at once.
 
     The function receives the array of the state in the shape of the lattice, with the components of a member on a last
-    axis, and the keywords of every rule of an `UpdateLaw`: the parameters by name, `time`, `space`, `degree`, which is
+    axis, and the keywords of every rule of an `UpdateTerm`: the parameters by name, `time`, `space`, `degree`, which is
     `None`, and `random`, the generator for a stochastic drive and `None` otherwise. It runs between the steps of a
     cascade or of a local rule. It drops grains on a sandpile, lights fires in a forest, and plants seeds on a field.
 

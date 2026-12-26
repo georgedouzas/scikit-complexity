@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import ChoiceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -178,8 +178,6 @@ class RestaurantsInteraction(Interaction):
             The phase the restaurants serve in, or `''` for the default phase.
     """
 
-    _law_classes = (UpdateLaw,)
-
     _reports: ClassVar[tuple[str, ...]] = ('utilization',)
 
     def __init__(
@@ -205,7 +203,7 @@ class RestaurantsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=context, update=self._serve, label=self.phase),
             DynamicLaw(target=context, update=self._report, label=self.phase),
         ]

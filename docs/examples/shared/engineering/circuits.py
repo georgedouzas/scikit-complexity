@@ -7,14 +7,14 @@ They are the Kirchhoff voltage law of a series circuit and the circuit of Chua.
 # License: MIT
 
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 from sage.all__sagemath_symbolics import cos, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.types import Role
 
 
@@ -51,8 +51,6 @@ class KirchhoffVoltageInteraction(Interaction):
             The angular frequency of the source.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
-
     def __init__(
         self,
         label: str,
@@ -88,7 +86,7 @@ class KirchhoffVoltageInteraction(Interaction):
             constraint=context.L * q.diff(t, 2) + context.R * q.diff(t) + q / context.C
             == context.V * cos(context.omega * t),
         )
-        self.laws_: list[BaseTerm] = [law]
+        self.laws_: list[StaticLaw] = [law]
 
 
 class ChuaCircuitElement(Element):

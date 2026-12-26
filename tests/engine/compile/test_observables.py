@@ -12,7 +12,8 @@ from sage.all__sagemath_symbolics import Expression, I, exp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import distributed_delay, inverse_helmholtz, reduction, step
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine._utils import symbol
@@ -767,7 +768,7 @@ def test_reductions_over_a_grown_group_read_only_its_members():
     growth = Interaction(
         'growth',
         roles={'goods': 'goods'},
-        laws=[UpdateLaw(None, 1.0, request='add-node', request_params=request)],
+        laws=[UpdateTerm(None, 1.0, request='add-node', request_params=request)],
     )
     observables = [
         Observable('count', group='goods', kind='count'),

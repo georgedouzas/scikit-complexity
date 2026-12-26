@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import var
 from skcomplex import extras
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw, UpdateLaw
+from skcomplex.components.laws.terms import RateTerm, UpdateTerm
 from skcomplex.components.spaces import CellComplexSpace, Neighborhood
 from skcomplex.engine import compile as package
 from skcomplex.engine.compile import BaseCompiler, BasePass, Issue, OperatorCompiler, TotalisticRule
@@ -45,7 +45,7 @@ def test_base_compiler_resolve_backend():
 def test_base_pass_get_replaced():
     """Test `BasePass._get_replaced` on a small case."""
     x = var('x')
-    assert str(BasePass._get_replaced(RateLaw(x, -x), value=-2 * x).value) == '-2*x'
+    assert str(BasePass._get_replaced(RateTerm(x, -x), value=-2 * x).value) == '-2*x'
 
 
 def test_public_names_are_classes():
@@ -112,7 +112,7 @@ class CountingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the count."""
         super()._prepare(context)
-        self.laws_ = [RateLaw(context.target.n.diff(context.t), 1)]
+        self.laws_ = [RateTerm(context.target.n.diff(context.t), 1)]
 
 
 @pytest.mark.parametrize(('value', 'valid'), [(3, True), (0.5, False)])
@@ -142,7 +142,7 @@ class RuleInteraction(Interaction):
         """Set the update of the bound group, or of a namespace no role binds."""
         super()._prepare(context)
         target = context.target if self.bound else SimpleNamespace()
-        self.laws_ = [UpdateLaw(target, self.rule, phase='move')]
+        self.laws_ = [UpdateTerm(target, self.rule, phase='move')]
 
 
 def _shift(agent, system):
@@ -171,7 +171,7 @@ class ParityInteraction(Interaction):
         super()._prepare(context)
         neighborhood = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_ = [
-            UpdateLaw(
+            UpdateTerm(
                 context.target.alive,
                 self._get_parity,
                 neighborhood=neighborhood,

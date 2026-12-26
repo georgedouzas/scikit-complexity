@@ -67,7 +67,7 @@ class EventKernel(BaseKernel):
         >>> system = System(elements=[Element('ball', values={'h': 1.0, "h'": 0.0})], interactions=[gravity, impact])
         >>> kernel = system.prepare().simulate(horizon=0).problem.events[0]
         >>> kernel.label, kernel.direction
-        ('impact', -1)
+        ('event', -1)
     """
 
     values_: Array

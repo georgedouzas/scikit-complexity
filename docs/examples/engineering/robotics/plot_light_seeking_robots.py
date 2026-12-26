@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -114,8 +114,6 @@ class LightSensitivityInteraction(Interaction):
             The sensory delay, 0 for a robot that reacts to the light it measures now.
     """
 
-    _law_classes = (RateLaw, NoiseLaw, UpdateLaw)
-
     def __init__(
         self,
         label: str,
@@ -156,7 +154,7 @@ class LightSensitivityInteraction(Interaction):
         )
         speed = s.V_inf + (s.V0 - s.V_inf) * exp(-sensed)
         reach = where(sqrt(x**2 + y**2) > s.R, sqrt(x**2 + y**2), s.R)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x.diff(t), rate=speed * cos(phi)),
             DynamicLaw(target=y.diff(t), rate=speed * sin(phi)),
             DynamicLaw(target=phi, noise=sqrt(2 / s.tau)),

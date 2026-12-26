@@ -26,7 +26,7 @@ from sage.all__sagemath_symbolics import NN
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -185,8 +185,6 @@ class TriggeringInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -210,7 +208,7 @@ class TriggeringInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=context.target, update=self._draw, label=DRAW),
             DynamicLaw(target=context.target, update=self._grow, label=GROW),
         ]

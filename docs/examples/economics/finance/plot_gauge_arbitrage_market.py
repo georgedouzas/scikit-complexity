@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -140,8 +140,6 @@ class TraderCurrentInteraction(Interaction):
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -167,7 +165,7 @@ class TraderCurrentInteraction(Interaction):
         source, target, edge = context.source, context.target, context.edge
         middle = (source.rho + target.rho) / 2
         current = -context.D * (target.rho - source.rho - context.q * edge.A * middle)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=source.rho, rate=-current),
             DynamicLaw(target=target.rho, rate=current),
             DynamicLaw(target=edge.E, rate=-current),

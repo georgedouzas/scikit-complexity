@@ -9,7 +9,8 @@ import rerun as rr
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import laplacian, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler

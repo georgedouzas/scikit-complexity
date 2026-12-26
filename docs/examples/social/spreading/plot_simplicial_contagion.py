@@ -29,7 +29,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -86,8 +86,6 @@ class RecoveryInteraction(Interaction):
             The rate at which an infected node recovers.
     """
 
-    _law_classes = (JumpLaw,)
-
     def __init__(
         self,
         label: str,
@@ -108,7 +106,7 @@ class RecoveryInteraction(Interaction):
         """
         super()._prepare(context)
         node = context.target
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 jumps={
                     'jump': {
@@ -147,8 +145,6 @@ class SimplicialInfectionInteraction(Interaction):
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
     """
 
-    _law_classes = (JumpLaw,)
-
     def __init__(
         self,
         label: str,
@@ -174,7 +170,7 @@ class SimplicialInfectionInteraction(Interaction):
         infected = context.member.infected
         rate = context.beta if len(context.others) + 1 == PAIR else context.beta_triangle
         exposed = math.prod((other.infected for other in context.others), start=where(infected == 0, 1, 0))
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(jumps={'jump': {'frequency': rate * exposed, 'change': {infected: 1}}}),
         ]
 

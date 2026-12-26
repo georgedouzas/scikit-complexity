@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -85,8 +85,6 @@ class RosslerFlowInteraction(Interaction):
             The time scale, which divides every rate.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -146,8 +144,6 @@ class LorenzFlowInteraction(Interaction):
             The geometric factor.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -202,8 +198,6 @@ class DriveInteraction(Interaction):
         k:
             The strength of the drive.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

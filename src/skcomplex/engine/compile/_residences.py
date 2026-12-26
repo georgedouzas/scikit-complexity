@@ -9,7 +9,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, UpdateLaw
+from ...components.laws.terms import BaseTerm, UpdateTerm
 from ...components.laws.utils import where
 from ...errors import ValidationError
 from .._enums import ReadKind
@@ -127,7 +127,7 @@ class ResidencesPass(BasePass):
         added: list[BaseTerm] = []
         for law in laws:
             for call in ResidencesPass._get_calls_in(law):
-                if not isinstance(law, UpdateLaw):
+                if not isinstance(law, UpdateTerm):
                     error_msg = (
                         f'A {law._get_name()} of {scope.owner} reads {call}, which only update laws of discrete time '
                         'read.'
@@ -152,13 +152,13 @@ class ResidencesPass(BasePass):
                     continue
                 previous, count = ResidencesPass._declare(reference, compilation, references)
                 counts[call] = where(item == previous, count + 1, 0)
-                added += [UpdateLaw(previous, item), UpdateLaw(count, counts[call])]
+                added += [UpdateTerm(previous, item), UpdateTerm(count, counts[call])]
         return [*(ResidencesPass._get_substituted(law, counts) for law in laws), *added]
 
     @staticmethod
     def _get_substituted(law: BaseTerm, counts: dict[Expression, Expression]) -> BaseTerm:
         """Return an update law with its residences replaced by their counts."""
-        if not isinstance(law, UpdateLaw) or not counts:
+        if not isinstance(law, UpdateTerm) or not counts:
             return law
         value = law.value
         if isinstance(value, FreeModuleElement):

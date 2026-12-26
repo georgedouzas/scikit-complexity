@@ -13,9 +13,8 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import SR, vector
 from sage.modules.free_module_element import FreeModuleElement
 
-from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -64,8 +63,6 @@ class RelaxationInteraction(Interaction):
             The state is not a name, or a goal, a time, or a noise is neither callable nor a number.
     """
 
-    _law_classes = (RateLaw, NoiseLaw)
-
     def __init__(
         self,
         label: str,
@@ -83,14 +80,6 @@ class RelaxationInteraction(Interaction):
         self.goal = goal
         self.time = time
         self.noise = noise
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the rate, with a noise when the interaction has one.
-
-        It has one when the noise is given or a subclass writes `_get_noise`.
-        """
-        noisy = self.noise is not None or type(self)._get_noise is not RelaxationInteraction._get_noise
-        return self._get_variant_tags((RateLaw, NoiseLaw) if noisy else (RateLaw,))
 
     def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
@@ -121,7 +110,7 @@ class RelaxationInteraction(Interaction):
         order = len(self.state) - len(self.state.rstrip("'"))
         value = position.diff(t, order) if order else position
         goal = self._broadcast(self._get_goal(s), value)
-        laws: list[BaseTerm] = [DynamicLaw(target=value.diff(t), rate=(goal - value) / self._get_time(s))]
+        laws: list[DynamicLaw] = [DynamicLaw(target=value.diff(t), rate=(goal - value) / self._get_time(s))]
         noise = self._get_noise(s)
         if noise is not None:
             laws.append(DynamicLaw(target=position.diff(t, order + 1), noise=noise))

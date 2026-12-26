@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, StaticLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -95,8 +95,6 @@ class LinearQuadraticSurvivalInteraction(Interaction):
         delivery_time:
             The time to deliver one fraction, in hours.
     """
-
-    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,

@@ -135,7 +135,10 @@ def test_real_state_reads_modulus_of_complex_state(backend):
 def test_complex_value_for_real_state_is_rejected():
     """Test that a complex value for a real state names the law, the state, and the ways out."""
     system = _system(Element('a', values={'x': 1.0}), lambda a, t: [DynamicLaw(target=a.x, rate=I * a.x)])
-    with pytest.raises(ValidationError, match=r'RateLaw of rule .* real state a\.x.*real_part.*imag_part.*domain=CC'):
+    with pytest.raises(
+        ValidationError,
+        match=r'DynamicLaw rate of rule .* real state a\.x.*real_part.*imag_part.*domain=CC',
+    ):
         system.prepare()
 
 
@@ -145,7 +148,7 @@ def test_ordering_complex_value_is_rejected():
         Element('a', values={'z': 1.0 + 0j}),
         lambda a, t: [DynamicLaw(target=a.z, update=where(a.z > 2, a.z, 2 * a.z))],
     )
-    with pytest.raises(ValidationError, match=r'UpdateLaw of rule .*no order.*abs.*real_part'):
+    with pytest.raises(ValidationError, match=r'DynamicLaw update of rule .*no order.*abs.*real_part'):
         system.prepare()
 
 

@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -45,7 +45,6 @@ class MeetingsInteraction(Interaction):
             The label of the law of the meetings, which the `phases` of a solver name, or `None` for none.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(self, label: str, *, target: Role, phase: str | None = None) -> None:
@@ -61,7 +60,7 @@ class MeetingsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._run_meetings, label=self.phase or '')]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._run_meetings, label=self.phase or '')]
 
     def _run_meetings(self, system: SystemView) -> None:
         """Act on every group of one step in random order."""
@@ -269,8 +268,6 @@ class SeparationInteraction(Interaction):
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -303,7 +300,7 @@ class SeparationInteraction(Interaction):
             'change': {edge(context.source, context.target): -1, edge(kept, context.j): 1},
             'weight': self._get_weight(context.j),
         }
-        self.laws_: list[BaseTerm | DynamicLaw] = [DynamicLaw(jumps={'rewire': rewire})]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(jumps={'rewire': rewire})]
 
     def _get_weight(self, node: SimpleNamespace) -> object:
         """Return the weight of a candidate node as a new end.

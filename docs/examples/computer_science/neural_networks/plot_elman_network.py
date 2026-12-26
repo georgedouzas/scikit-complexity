@@ -23,7 +23,7 @@ from sage.all__sagemath_symbolics import exp
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend, NumpyBackend
 from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver, IterationSolver
@@ -152,8 +152,6 @@ class InputCouplingInteraction(Interaction):
             The input weights, a matrix of shape `(hidden units, input units)`.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role, source: Role, D: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
@@ -169,7 +167,7 @@ class InputCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         drive = reduction(context.source.x, weights=context.D)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.u, update=drive, label='drive')]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.u, update=drive, label='drive')]
 
 
 class RecurrenceCouplingInteraction(Interaction):
@@ -190,8 +188,6 @@ class RecurrenceCouplingInteraction(Interaction):
             The recurrent weights, a square matrix with one row and one column per hidden unit.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role, A: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
@@ -208,7 +204,7 @@ class RecurrenceCouplingInteraction(Interaction):
         hidden = context.target
         recurrent = reduction(hidden.s, weights=context.A)
         activity = 1 / (1 + exp(-(recurrent + hidden.u + hidden.b)))
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=hidden.s, update=activity, label='hidden')]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=hidden.s, update=activity, label='hidden')]
 
 
 class ReadoutCouplingInteraction(Interaction):
@@ -231,8 +227,6 @@ class ReadoutCouplingInteraction(Interaction):
             The readout weights, a matrix of shape `(output units, hidden units)`.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role, source: Role, W: object = 0.0) -> None:
         super().__init__(label)
         self.target = target
@@ -250,7 +244,7 @@ class ReadoutCouplingInteraction(Interaction):
         outputs = context.target
         readout = reduction(context.source.s, weights=context.W)
         prediction = 1 / (1 + exp(-(readout + outputs.c)))
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=outputs.y, update=prediction, label='readout')]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=outputs.y, update=prediction, label='readout')]
 
 
 class ElmanNetworkSystem(BaseSystem):

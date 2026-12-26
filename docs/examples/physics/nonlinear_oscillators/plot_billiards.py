@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.physics.particles import FreeFlightInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, EventLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -239,8 +239,6 @@ class BilliardTableInteraction(Interaction):
         ValidationError:
             The table is unknown.
     """
-
-    _law_classes = (EventLaw,)
 
     def __init__(
         self,

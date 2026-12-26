@@ -27,7 +27,7 @@ from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -98,8 +98,6 @@ class LogicalRegulationInteraction(Interaction):
         parameters:
             The focal level of the target for every combination of acting regulators.
     """
-
-    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

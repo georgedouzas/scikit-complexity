@@ -18,7 +18,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.physics.fields import AdvectionInteraction, DiffusivityInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import gradient, inverse_helmholtz
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.solvers import BaseSolver
@@ -106,8 +106,6 @@ class VorticityForcingInteraction(Interaction):
         f:
             The forcing of the vorticity, one value per site of the target or one for all.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, f: Annotated[npt.ArrayLike, PerMember('target')] = 0.0) -> None:
         super().__init__(label)

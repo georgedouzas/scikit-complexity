@@ -9,7 +9,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, NoiseLaw
+from ...components.laws.terms import BaseTerm, NoiseTerm
 from ...errors import ValidationError
 from .._utils import components_of, symbols_of
 from ..problems._kernel_scope import KernelScope
@@ -66,7 +66,7 @@ class CheckFractionalNoisePass(BasePass):
     @staticmethod
     def _get_checked_hurst(
         scope: KernelScope,
-        law: NoiseLaw,
+        law: NoiseTerm,
         declarations: _Declarations,
         description: str,
     ) -> None:
@@ -99,7 +99,7 @@ class CheckFractionalNoisePass(BasePass):
         """Return laws with every noise law of Hurst index 1/2 as a noise law without one."""
         result: list[BaseTerm] = []
         for law in laws:
-            if not isinstance(law, NoiseLaw) or law.hurst is None:
+            if not isinstance(law, NoiseTerm) or law.hurst is None:
                 result.append(law)
                 continue
             description = CheckFractionalNoisePass._get_fractional_description(scope, law)
@@ -131,7 +131,7 @@ class CheckFractionalNoisePass(BasePass):
         return result
 
     @staticmethod
-    def _get_fractional_description(scope: KernelScope, law: NoiseLaw) -> str:
+    def _get_fractional_description(scope: KernelScope, law: NoiseTerm) -> str:
         """Describe a noise law with a Hurst index by the states it drives."""
         states = dict.fromkeys(scope._get_state_name(item) for item in components_of(law._get_targets()[0]))
         return f'fractional noise law of {", ".join(states)}'

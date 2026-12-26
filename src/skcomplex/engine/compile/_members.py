@@ -8,7 +8,7 @@ from collections import defaultdict
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...components.laws.utils import shift_member
 from ...components.spaces import LatticeSpace, Neighborhood
 from ...components.spaces._lattice import BOUNDARIES
@@ -95,9 +95,9 @@ class MemberLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         """
         result: list[BaseTerm] = []
         for law in inputs or []:
-            if isinstance(law, JumpLaw) and law.request is not None:
-                result.append(JumpLaw(self._lower(law.rate), request=law.request, request_params=law.request_params))
-            elif isinstance(law, JumpLaw):
+            if isinstance(law, JumpTerm) and law.request is not None:
+                result.append(JumpTerm(self._lower(law.rate), request=law.request, request_params=law.request_params))
+            elif isinstance(law, JumpTerm):
                 changes: dict[Expression, float] = defaultdict(float)
                 functions: dict[Expression, object] = {}
                 for target, increment in law._get_changes().items():
@@ -106,8 +106,8 @@ class MemberLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
                         functions[key] = increment
                     else:
                         changes[key] += float(SR(increment))
-                result.append(JumpLaw(self._lower(law.rate), {**changes, **functions}))
-            elif isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
+                result.append(JumpTerm(self._lower(law.rate), {**changes, **functions}))
+            elif isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw):
                 result.append(BasePass._get_replaced(law, value=self._lower(law.value)))
             else:
                 result.append(law)

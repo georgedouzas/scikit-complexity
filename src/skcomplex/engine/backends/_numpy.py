@@ -7,7 +7,7 @@ from collections.abc import Mapping
 from dataclasses import replace
 
 from ..._tags import BackendTags, Tags
-from ...components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...enums import FormKind
 from ...errors import ValidationError
 from ...types import VectorFunction
@@ -76,28 +76,30 @@ class NumpyBackend(BaseBackend):
         boundary = kernels.get(_BoundaryLaw)
         lowering = _LoweredFunctions(
             drift=(
-                BaseBackend._get_adding_function(kernels.get(RateLaw, []), size)
+                BaseBackend._get_adding_function(kernels.get(RateTerm, []), size)
                 if form in (FormKind.ODE, FormKind.FRACTIONAL, FormKind.SDE, FormKind.STATIC)
                 else None
             ),
             diffusion=(
-                BaseBackend._get_concatenating_function(kernels.get(NoiseLaw, [])) if form == FormKind.SDE else None
+                BaseBackend._get_concatenating_function(kernels.get(NoiseTerm, [])) if form == FormKind.SDE else None
             ),
             propensities=(
-                BaseBackend._get_concatenating_function(kernels.get(JumpLaw, [])) if form == FormKind.JUMP else None
+                BaseBackend._get_concatenating_function(kernels.get(JumpTerm, [])) if form == FormKind.JUMP else None
             ),
             jumps=(
-                LawKernel._jump_channels(kernels.get(JumpLaw, []), inputs.jump_changes) if form == FormKind.JUMP else ()
+                LawKernel._jump_channels(kernels.get(JumpTerm, []), inputs.jump_changes)
+                if form == FormKind.JUMP
+                else ()
             ),
             update=(
-                BaseBackend._get_assigning_function(kernels.get(UpdateLaw, []))
+                BaseBackend._get_assigning_function(kernels.get(UpdateTerm, []))
                 if form in (FormKind.DISCRETE, FormKind.STATIC)
                 else None
             ),
             boundary=BaseBackend._get_assigning_function(boundary) if boundary else None,
         )
         if form == FormKind.SDE:
-            rows, columns, processes, blocks = LawKernel._lower_noise(kernels.get(NoiseLaw, []))
+            rows, columns, processes, blocks = LawKernel._lower_noise(kernels.get(NoiseTerm, []))
             lowering = replace(
                 lowering,
                 noise_rows=rows,
@@ -118,10 +120,10 @@ class NumpyBackend(BaseBackend):
             return lowering
         return replace(
             lowering,
-            drift=NumpyBackend._get_wrapped(lowering.drift, RateLaw, reductions, kernels),
-            diffusion=NumpyBackend._get_wrapped(lowering.diffusion, NoiseLaw, reductions, kernels),
-            propensities=NumpyBackend._get_wrapped(lowering.propensities, JumpLaw, reductions, kernels),
-            update=NumpyBackend._get_wrapped(lowering.update, UpdateLaw, reductions, kernels),
+            drift=NumpyBackend._get_wrapped(lowering.drift, RateTerm, reductions, kernels),
+            diffusion=NumpyBackend._get_wrapped(lowering.diffusion, NoiseTerm, reductions, kernels),
+            propensities=NumpyBackend._get_wrapped(lowering.propensities, JumpTerm, reductions, kernels),
+            update=NumpyBackend._get_wrapped(lowering.update, UpdateTerm, reductions, kernels),
             boundary=NumpyBackend._get_wrapped(lowering.boundary, _BoundaryLaw, reductions, kernels),
         )
 

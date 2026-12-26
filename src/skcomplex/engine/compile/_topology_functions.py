@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from sage.all__sagemath_symbolics import SR
 
-from ...components.laws import BaseTerm, JumpLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, JumpTerm, UpdateTerm
 from ...components.spaces import NetworkSpace
 from ...enums import VariableKind
 from ...errors import PipelineError, ValidationError
@@ -54,13 +54,13 @@ class TopologyFunctionsPass(BasePass):
         >>> import networkx as nx
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
         >>> space = NetworkSpace(nx.complete_graph(3))
-        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node',
+        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
         >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
         >>> system = System(elements=[nodes], interactions=[growth], space=space)
@@ -216,13 +216,13 @@ class TopologyFunctionsPass(BasePass):
             ): TopologyFunctionsPass._request_kernel(scope, law.value, declarations)
             for scope, laws in towards
             for law in laws
-            if isinstance(law, UpdateLaw) and isinstance(target := law._get_targets()[0], _Weight)
+            if isinstance(law, UpdateTerm) and isinstance(target := law._get_targets()[0], _Weight)
         }
         requests = []
         for scope, laws in updates:
             for law in laws:
                 request = TopologyKernel._request_of(law)
-                if request is None or not isinstance(law, UpdateLaw):
+                if request is None or not isinstance(law, UpdateTerm):
                     error_msg = f'A law of {scope.owner} set apart as a change of a network requests no change.'
                     raise PipelineError(error_msg)
                 item = TopologyFunctionsPass._get_compiled_request(scope, request, networks, weights, declarations)
@@ -231,7 +231,7 @@ class TopologyFunctionsPass(BasePass):
                 )
         channels = {}
         index = 0
-        for kernel in lowered.kernels[JumpLaw]:
+        for kernel in lowered.kernels[JumpTerm]:
             for output in kernel.outputs:
                 _, law = lowered.laws[id(output)]
                 found = jumps.get(id(law))

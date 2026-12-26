@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import cos
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.types import Array, Period, PerMember, Role
 
@@ -53,8 +53,6 @@ class SpikeResetInteraction(Interaction):
             The direction is not -1, 0, or 1, or the guard or a new value is not a function.
     """
 
-    _law_classes = (EventLaw,)
-
     def __init__(
         self,
         label: str,
@@ -88,7 +86,7 @@ class SpikeResetInteraction(Interaction):
         if self.kicked is not None:
             kicked = getattr(neuron, self.kicked)
             reset[kicked] = kicked + context.kick
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(events={self.label: {'when': potential - context.threshold, 'reset': reset, 'direction': 1}}),
         ]
 
@@ -141,8 +139,6 @@ class ThetaNeuronInteraction(Interaction):
         eta:
             The excitability of every neuron.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, eta: Annotated[npt.ArrayLike, PerMember('target')] = 1.0) -> None:
         super().__init__(label)

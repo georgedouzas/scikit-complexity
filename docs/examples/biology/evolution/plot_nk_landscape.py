@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -117,8 +117,6 @@ class ClimbingInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -165,7 +163,7 @@ class ClimbingInteraction(Interaction):
                 The namespace of the climbers.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._climb)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._climb)]
 
     def _climb(self, agent: ClimberView, system: SystemView) -> None:
         """Flip a random bit, and keep the flip when it raises the fitness.

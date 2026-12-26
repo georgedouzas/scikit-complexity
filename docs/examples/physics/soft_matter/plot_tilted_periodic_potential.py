@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.particles import FrictionNoiseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -62,8 +62,6 @@ class TiltedWashboardInteraction(Interaction):
             The label of the interaction that holds the friction `gamma` of the particles, such as a
             `FrictionNoiseInteraction`.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

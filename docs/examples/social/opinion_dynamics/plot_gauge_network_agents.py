@@ -24,7 +24,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import cell_complex
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -63,8 +63,6 @@ class TransportedCouplingInteraction(Interaction):
             The connection of every edge along its direction.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -91,7 +89,7 @@ class TransportedCouplingInteraction(Interaction):
         super()._prepare(context)
         source, target = context.source, context.target
         flow = context.K * sin(target.theta - source.theta - context.edge.A)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=source.theta, rate=flow),
             DynamicLaw(target=target.theta, rate=-flow),
         ]

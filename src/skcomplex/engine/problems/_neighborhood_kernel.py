@@ -154,10 +154,11 @@ class NeighborhoodKernel(BaseKernel):
         >>> import networkx as nx
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import DynamicLaw, UpdateLaw
+        >>> from skcomplex.components.laws import DynamicLaw
+        >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
+        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
         >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> from skcomplex.components.laws.utils import neighbors
         >>> degree = Interaction('degree', roles={'target': 'nodes'}, laws=lambda s: [DynamicLaw(target=s.target.k,

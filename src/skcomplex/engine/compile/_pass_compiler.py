@@ -23,14 +23,7 @@ from ...base import BaseConfig
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement
 from ...components.interactions import BaseInteraction
-from ...components.laws import (
-    ConstraintLaw,
-    JumpLaw,
-    NoiseLaw,
-    ObjectiveLaw,
-    RateLaw,
-    UpdateLaw,
-)
+from ...components.laws.terms import ConstraintTerm, JumpTerm, NoiseTerm, ObjectiveTerm, RateTerm, UpdateTerm
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._draws import RELAXED_KINDS
 from ...components.laws.utils._phase import COORDINATE_PREFIX
@@ -735,7 +728,7 @@ class PassCompiler(BaseCompiler):
         algebraic = PassCompiler._get_algebraic_names(compilation)
         issues = []
         for record in Compilation._get_required(compilation.census, 'census').records:
-            determined = isinstance(record.law, ConstraintLaw | _LinearProgramLaw | ObjectiveLaw)
+            determined = isinstance(record.law, ConstraintTerm | _LinearProgramLaw | ObjectiveTerm)
             names = [] if determined else [item.name for item in record.targets]
             for name in names:
                 if name in algebraic:
@@ -744,7 +737,7 @@ class PassCompiler(BaseCompiler):
                         f'The {law} of {record.path} targets the algebraic state {name}, but the equations of the '
                         'system determine this state.'
                     )
-                    fix = f'State the value of {name} with an `ConstraintLaw`, or declare it as a state of order 1.'
+                    fix = f'State the value of {name} with an `ConstraintTerm`, or declare it as a state of order 1.'
                     issues.append(Issue('algebraic-law', record.path, message, fix, error=AlgebraicStateError))
         return issues
 
@@ -1161,7 +1154,7 @@ class PassCompiler(BaseCompiler):
     @staticmethod
     def _get_finite_rate_issues(record: _CensusRecord, name: str) -> list[Issue]:
         """Return the issues of a rate or noise law on a value of a finite set."""
-        if not isinstance(record.law, RateLaw | NoiseLaw) or (
+        if not isinstance(record.law, RateTerm | NoiseTerm) or (
             isinstance(record.law, _FlowTermLaw) and record.law.increment
         ):
             return []
@@ -1173,7 +1166,7 @@ class PassCompiler(BaseCompiler):
                     f'The {name} changes {Layout.get_display_name(entry.name)} continuously, but its allowed '
                     f'values are the finite set {{{values}}}.'
                 )
-                fix = 'Change the value with an UpdateLaw or a JumpLaw, or allow it a range of real numbers.'
+                fix = 'Change the value with an UpdateTerm or a JumpTerm, or allow it a range of real numbers.'
                 issues.append(Issue('law-domain', record.path, message, fix))
         return issues
 
@@ -1185,10 +1178,10 @@ class PassCompiler(BaseCompiler):
         issues = []
         for record in Compilation._get_required(compilation.census, 'census').records:
             law = record.law
-            if not isinstance(law, ConstraintLaw) or record.targets:
+            if not isinstance(law, ConstraintTerm) or record.targets:
                 continue
             problem = 'names no target' if law.target is None else f'names the target {law.target}, which is no state'
-            message = f'The ConstraintLaw of {record.path} {problem}. Under static time it solves for one state.'
+            message = f'The ConstraintTerm of {record.path} {problem}. Under static time it solves for one state.'
             fix = 'Pass the symbol of a state of the system as `target`.'
             issues.append(Issue('equation-target', record.path, message, fix))
         return issues
@@ -1275,7 +1268,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         for record in records:
             name = f'{record.law._get_name()} of {record.path}'
-            include = ('rate',) if isinstance(record.law, JumpLaw) else ('value',)
+            include = ('rate',) if isinstance(record.law, JumpTerm) else ('value',)
             values = record.law._get_values(include=include)
             if isinstance(record.law, _SampleLaw):
                 sampled = PassCompiler._sample_issue(record, name)
@@ -1318,7 +1311,7 @@ class PassCompiler(BaseCompiler):
             return []
         issues = []
         for record in records:
-            if not isinstance(record.law, UpdateLaw):
+            if not isinstance(record.law, UpdateTerm):
                 continue
             found = {item.name: item for item in _Draw._get_all_in(record.law._get_values(include=('value',)))}
             for draw in found.values():
@@ -1339,7 +1332,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         for record in records:
             name = f'{record.law._get_name()} of {record.path}'
-            include = ('rate',) if isinstance(record.law, JumpLaw) else ('value',)
+            include = ('rate',) if isinstance(record.law, JumpTerm) else ('value',)
             values = record.law._get_values(include=include)
             reductions = {str(item.call): item for value in values for item in _HyperedgeReduction._get_all_in(value)}
             space = record.space
@@ -1482,7 +1475,7 @@ class PassCompiler(BaseCompiler):
         } | fields
         issues = []
         for record in records:
-            include = ('rate',) if isinstance(record.law, JumpLaw) else ('value',)
+            include = ('rate',) if isinstance(record.law, JumpTerm) else ('value',)
             for value in record.law._get_values(include=include):
                 if not FieldLowering._has_operators(value):
                     continue
@@ -1518,7 +1511,7 @@ class PassCompiler(BaseCompiler):
         reads = any(
             BasePass._get_calls_of(value, 'collision_integral') for value in PassCompiler._get_law_values(record)
         )
-        if not (isinstance(record.law, RateLaw) and reads):
+        if not (isinstance(record.law, RateTerm) and reads):
             return None
         axes = space.axes if isinstance(space, PhaseSpace) else []
         if len(axes) == COLLISION_AXES and not any(periodic for *_, periodic in axes):
@@ -1661,7 +1654,7 @@ class PassCompiler(BaseCompiler):
         issues = []
         for record in records:
             name = f'{record.law._get_name()} of {record.path}'
-            include = ('rate',) if isinstance(record.law, JumpLaw) else ('value',)
+            include = ('rate',) if isinstance(record.law, JumpTerm) else ('value',)
             values = record.law._get_values(include=include)
             reductions = {str(item.call): item for value in values for item in PassCompiler._get_reductions_of(value)}
             for reduction in reductions.values():
@@ -1806,7 +1799,7 @@ class PassCompiler(BaseCompiler):
     @staticmethod
     def _get_noise_records(records: list[_CensusRecord]) -> list[_CensusRecord]:
         """Return the records of noise laws."""
-        return [record for record in records if isinstance(record.law, NoiseLaw)]
+        return [record for record in records if isinstance(record.law, NoiseTerm)]
 
     @staticmethod
     def _handle_issues(records: list[_CensusRecord]) -> list[Issue]:
@@ -1835,12 +1828,12 @@ class PassCompiler(BaseCompiler):
                     sharing.setdefault(key, []).append(record)
         issues = []
         for process, sharers in sharing.items():
-            conventions = {record.law.convention for record in sharers if isinstance(record.law, NoiseLaw)}
+            conventions = {record.law.convention for record in sharers if isinstance(record.law, NoiseTerm)}
             if len(conventions) > 1:
                 laws = ' and '.join(
                     f'the {item.law.convention} {PassCompiler._get_law_name(item)}'
                     for item in sharers
-                    if isinstance(item.law, NoiseLaw)
+                    if isinstance(item.law, NoiseTerm)
                 )
                 shared = PassCompiler._get_process_name(process)
                 message = f'{laws[0].upper()}{laws[1:]} share {shared} with different conventions.'
@@ -1876,7 +1869,7 @@ class PassCompiler(BaseCompiler):
         noisy = PassCompiler._get_noise_records(records)
         issues = []
         for record in noisy:
-            if not isinstance(record.law, NoiseLaw) or record.law.convention == 'ito':
+            if not isinstance(record.law, NoiseTerm) or record.law.convention == 'ito':
                 continue
             other = PassCompiler._get_sharer(record, noisy, wieners)
             if other is not None:
@@ -1890,7 +1883,7 @@ class PassCompiler(BaseCompiler):
         return issues
 
     @staticmethod
-    def _is_fractional(law: NoiseLaw) -> bool:
+    def _is_fractional(law: NoiseTerm) -> bool:
         """Return whether a noise law draws a fractional Brownian motion."""
         hurst = law.hurst
         if hurst is None:
@@ -1908,10 +1901,10 @@ class PassCompiler(BaseCompiler):
         first: dict[object, _CensusRecord] = {}
         spread: set[object] = set()
         for record in PassCompiler._get_noise_records(records):
-            if isinstance(record.law, NoiseLaw) and record.law.conserved:
+            if isinstance(record.law, NoiseTerm) and record.law.conserved:
                 needs.setdefault(NoiseKind.CONSERVED, record)
                 continue
-            if isinstance(record.law, NoiseLaw) and PassCompiler._is_fractional(record.law):
+            if isinstance(record.law, NoiseTerm) and PassCompiler._is_fractional(record.law):
                 needs.setdefault(NoiseKind.FRACTIONAL, record)
                 continue
             for key, state in zip(record.processes, record.driven, strict=True):
@@ -1949,11 +1942,11 @@ class PassCompiler(BaseCompiler):
     @staticmethod
     def _get_run_issues(compilation: Compilation, records: list[_CensusRecord]) -> list[Issue]:
         """Return the problems of the run objectives of a system."""
-        runs = [record for record in records if isinstance(record.law, ObjectiveLaw) and record.law.controls]
+        runs = [record for record in records if isinstance(record.law, ObjectiveTerm) and record.law.controls]
         if not runs:
             return []
         issues: list[Issue] = []
-        if any(isinstance(record.law, UpdateLaw) and record.law.target is not None for record in records):
+        if any(isinstance(record.law, UpdateTerm) and record.law.target is not None for record in records):
             issues.append(
                 Issue(
                     'run-objective-time',
@@ -1964,7 +1957,7 @@ class PassCompiler(BaseCompiler):
                     'objective.',
                 ),
             )
-        changing = (RateLaw, UpdateLaw, JumpLaw)
+        changing = (RateTerm, UpdateTerm, JumpTerm)
         changed = {entry.name for record in records if isinstance(record.law, changing) for entry in record.targets}
         for record in runs:
             for entry in record.targets:
@@ -1989,7 +1982,7 @@ class PassCompiler(BaseCompiler):
             law = record.law
             label = law._get_fields().get('label')
             name = label if isinstance(label, str) and label else record.path
-            if isinstance(law, ObjectiveLaw) and law.controls is None:
+            if isinstance(law, ObjectiveTerm) and law.controls is None:
                 values = [SR(value) for value in law._get_values_in_order()]
                 players.append((name, values, list(law._get_targets())))
             elif isinstance(law, _LinearProgramLaw) and law.objectives:

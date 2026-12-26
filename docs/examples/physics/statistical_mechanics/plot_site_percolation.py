@@ -22,7 +22,7 @@ from scipy import ndimage
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import BaseObserver
@@ -74,8 +74,6 @@ class FireSpreadInteraction(Interaction):
         target:
             The path of the sites, whose value `cover` is 0, 1, 2, or 3.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

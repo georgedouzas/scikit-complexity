@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.engineering.traffic_rings import LangevinDrivingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -94,8 +94,6 @@ class TrafficMomentsInteraction(Interaction):
             The diffusion coefficient per unit density.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -124,7 +122,7 @@ class TrafficMomentsInteraction(Interaction):
         s, t = context, context.t
         rho, w = s.target.rho, s.target.w
         speed = LangevinDrivingInteraction._get_target_speed(rho, s)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=rho.diff(t), rate=-divergence([w]) + laplacian(s.D1 * rho**2 / 2)),
             DynamicLaw(
                 target=w.diff(t),

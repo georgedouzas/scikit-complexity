@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -106,8 +106,6 @@ class EnzymeRegulationInteraction(Interaction):
         ValidationError:
             The sign is neither 1 nor -1.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -193,8 +191,6 @@ class EnzymeStimulusInteraction(Interaction):
         at:
             The time of the step.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

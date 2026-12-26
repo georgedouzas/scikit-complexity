@@ -16,7 +16,8 @@ from sage.sets.real_set import RealSet
 from skcomplex import LawTags, SolverTags, Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import (
     codifferential,
     convolve,
@@ -1184,7 +1185,7 @@ def test_compiler_mixed_kinds_raises_error():
         elements=[Element('m', values={'price': 1.0}), AmountElement('a', x=1.0)],
         interactions=[_cobweb('c', 'm'), _exponential_growth('g', 'a')],
     )
-    with pytest.raises(IncompatibleLawsError, match='RateLaw: a; UpdateLaw: m'):
+    with pytest.raises(IncompatibleLawsError, match='DynamicLaw rate: a; DynamicLaw update: m'):
         PassCompiler().prepare(system).apply()
 
 
@@ -1861,8 +1862,8 @@ def test_mixed_laws_suggest_partitions():
     )
     (issue,) = PassCompiler().prepare(system).report_.errors
     assert issue.code == 'laws-mixed'
-    assert 'RateLaw: rabbits' in issue.message
-    assert 'UpdateLaw: clock' in issue.message
+    assert 'DynamicLaw rate: rabbits' in issue.message
+    assert 'DynamicLaw update: clock' in issue.message
     assert 'nested system' in issue.fix
 
 
@@ -2016,8 +2017,8 @@ def test_validate_reports_mixed_conventions():
     """Test that laws of different conventions on one process are reported with both laws and the process."""
     report = PassCompiler().prepare(pair_system(conventions=('ito', 'stratonovich'))).report_
     (issue,) = [issue for issue in report.issues if issue.code == 'noise-convention-mixed']
-    assert 'ito NoiseLaw of noise' in issue.message
-    assert 'stratonovich NoiseLaw of noise' in issue.message
+    assert 'ito DynamicLaw noise of noise' in issue.message
+    assert 'stratonovich DynamicLaw noise of noise' in issue.message
     assert "'common'" in issue.message
     assert 'one convention' in issue.fix
 
@@ -2033,8 +2034,8 @@ def test_validate_reports_correction_out_of_scope():
     )
     report = PassCompiler().prepare(system).report_
     (issue,) = [issue for issue in report.issues if issue.code == 'noise-correction-scope']
-    assert 'NoiseLaw of coupled' in issue.message
-    assert 'NoiseLaw of single' in issue.message
+    assert 'DynamicLaw noise of coupled' in issue.message
+    assert 'DynamicLaw noise of single' in issue.message
     assert 'Itô' in issue.fix
 
 
@@ -2064,7 +2065,7 @@ def test_validate_reports_handle_as_value():
     )
     report = PassCompiler().prepare(system).report_
     (issue,) = [issue for issue in report.issues if issue.code == 'wiener-handle']
-    assert 'RateLaw of misuse' in issue.message
+    assert 'DynamicLaw rate of misuse' in issue.message
     assert 'only the process of a noise law' in issue.message
 
 

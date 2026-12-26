@@ -11,7 +11,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, EventLaw, JumpLaw, ObjectiveLaw, RateLaw
+from ...components.laws.terms import BaseTerm, EventTerm, JumpTerm, ObjectiveTerm, RateTerm
 from ...components.spaces import LatticeSpace
 from ...enums import FormKind, VariableKind
 from ...errors import PipelineError, ValidationError
@@ -170,7 +170,7 @@ class ProblemPass(BasePass):
     def _get_unknowns_of(compilation: Compilation, form: FormKind) -> Indices:
         """Return the positions of the states the residuals of a static problem target."""
         rates = (
-            Compilation._get_required(compilation.kernels, 'kernels').kernels[RateLaw]
+            Compilation._get_required(compilation.kernels, 'kernels').kernels[RateTerm]
             if form == FormKind.STATIC
             else []
         )
@@ -181,7 +181,7 @@ class ProblemPass(BasePass):
     def _get_objective_of(compilation: Compilation) -> Expression | None:
         """Return the sum of the objective laws of a compilation, or `None`."""
         records = Compilation._get_required(compilation.census, 'census').records
-        values = [SR(record.law.value) for record in records if isinstance(record.law, ObjectiveLaw)]
+        values = [SR(record.law.value) for record in records if isinstance(record.law, ObjectiveTerm)]
         return sum(values[1:], values[0]) if values else None
 
     @staticmethod
@@ -191,7 +191,7 @@ class ProblemPass(BasePass):
         values = [
             SR(record.law.terminal)
             for record in records
-            if isinstance(record.law, ObjectiveLaw) and record.law.controls is not None
+            if isinstance(record.law, ObjectiveTerm) and record.law.controls is not None
         ]
         return sum(values[1:], values[0]) if values else None
 
@@ -202,7 +202,7 @@ class ProblemPass(BasePass):
         positions = [
             np.arange(entry.indices.start, entry.indices.stop, dtype=np.intp)
             for record in records
-            if isinstance(record.law, ObjectiveLaw)
+            if isinstance(record.law, ObjectiveTerm)
             for entry in record.targets
         ]
         return np.unique(np.concatenate([np.zeros(0, dtype=np.intp), *positions]))
@@ -387,7 +387,7 @@ class ProblemPass(BasePass):
     @staticmethod
     def _reset_function(
         scope: KernelScope,
-        event: EventLaw,
+        event: EventTerm,
         time: Expression,
         reductions: _ReductionSchedule,
         *,
@@ -549,14 +549,14 @@ class ProblemPass(BasePass):
     @staticmethod
     def _get_breakpoints_in(
         scopes: list[tuple[KernelScope, list[BaseTerm]]],
-        events: list[tuple[KernelScope, EventLaw]],
+        events: list[tuple[KernelScope, EventTerm]],
         time: Expression,
     ) -> _Breakpoints:
         """Return the breakpoints of time-dependent inputs in every law and event guard."""
         expressions: list[object] = []
         for _, laws in scopes:
             for law in laws:
-                value = law.rate if isinstance(law, JumpLaw) else getattr(law, 'value', None)
+                value = law.rate if isinstance(law, JumpTerm) else getattr(law, 'value', None)
                 expressions += (
                     [item for item in components_of(value) if isinstance(item, Expression)] if value is not None else []
                 )
@@ -649,7 +649,7 @@ class ProblemPass(BasePass):
     @staticmethod
     def _get_function_event(
         scope: KernelScope,
-        event: EventLaw,
+        event: EventTerm,
         label: str,
         reductions: _ReductionSchedule,
         declarations: _Declarations,
@@ -687,7 +687,7 @@ class ProblemPass(BasePass):
 
     @staticmethod
     def _compile_events(
-        events: list[tuple[KernelScope, EventLaw]],
+        events: list[tuple[KernelScope, EventTerm]],
         time: Expression,
         reductions: _ReductionSchedule,
         declarations: _Declarations,
@@ -741,7 +741,7 @@ class ProblemPass(BasePass):
             values = [
                 value
                 for law in laws
-                if isinstance(law, BaseTerm) and not isinstance(law, JumpLaw)
+                if isinstance(law, BaseTerm) and not isinstance(law, JumpTerm)
                 for value in law._get_values(include=('value', 'lhs', 'rhs'))
                 if isinstance(value, Expression)
             ]

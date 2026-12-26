@@ -6,7 +6,7 @@
 import math
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 from scipy.special import expit, softmax
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.enums import ScheduleKind
@@ -50,8 +50,8 @@ class ChoiceInteraction(Interaction):
     draws at once. With a `schedule` it sets one rule of the whole system that walks the agents in that order with its
     own draws: `utility(agent, system, option)` returns a number, and an option of utility `-inf` is never drawn.
 
-    Unlike a `JumpLaw`, which moves a state between values by given rates, it draws the new value from the utilities of
-    all options at once. Choose it when members pick the option that pays best, with noise.
+    Unlike a `DynamicLaw` with a jump, which moves a state between values by given rates, it draws the new value from
+    the utilities of all options at once. Choose it when members pick the option that pays best, with noise.
 
     It appears in many fields. Commuters choose a mode of transport, consumers choose a brand, farmers choose a crop,
     and voters choose a party by a logit model of discrete choice.
@@ -112,8 +112,6 @@ class ChoiceInteraction(Interaction):
             The rule, the schedule, the proposal, or the ties are unknown, there are fewer than two options, or the
             utility is not callable.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the choice draws.
@@ -191,7 +189,7 @@ class ChoiceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = self._get_choice_laws(context)
+        self.laws_: list[DynamicLaw] = self._get_choice_laws(context)
 
     @staticmethod
     def _get_draw_name(state: Expression, kind: str) -> str:
@@ -328,7 +326,7 @@ class ChoiceInteraction(Interaction):
         """
         self._update_agents(system, self.schedule or 'synchronous', self._get_choice, self._set_choice)
 
-    def _get_choice_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
+    def _get_choice_laws(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the update of the state of every revising member.
 
         With a schedule it returns the rule that walks the agents instead.

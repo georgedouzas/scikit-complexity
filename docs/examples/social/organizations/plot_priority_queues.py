@@ -27,7 +27,7 @@ from shared.checks import check_system
 from skcomplex.analysis import fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -106,8 +106,6 @@ class ExecutionInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     _reports: ClassVar[tuple[str, ...]] = ('wait',)
 
     def __init__(
@@ -129,7 +127,7 @@ class ExecutionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=s, update=self._execute)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=s, update=self._execute)]
 
     def _execute(self, system: SystemView) -> None:
         """Execute one task and replace it with a new one.

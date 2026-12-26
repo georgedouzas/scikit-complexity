@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import EventLaw, RateLaw
+from skcomplex.components.laws.terms import EventTerm, RateTerm
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.errors import BackendWarning, ValidationError
 from skcomplex.systems import System
@@ -31,21 +31,21 @@ class BounceInteraction(Interaction):
         s = context.target
         name, speed = f'{self.target}.y', f'{self.target}.v'
         crossings = {
-            'symbols': lambda: EventLaw(s.y, {s.v: -0.5 * s.v}, direction=-1),
-            'functions': lambda: EventLaw(
+            'symbols': lambda: EventTerm(s.y, {s.v: -0.5 * s.v}, direction=-1),
+            'functions': lambda: EventTerm(
                 lambda t, values: values[name],
                 {s.v: lambda t, values: -0.5 * values[speed]},
                 -1,
             ),
-            'relative': lambda: EventLaw(
+            'relative': lambda: EventTerm(
                 Call(lambda t, values: values['target.y'], relative=True),
                 {s.v: Call(lambda t, values: -0.5 * values['target.v'], relative=True)},
                 -1,
             ),
-            'mixed': lambda: EventLaw(lambda t, values: values[name], {s.v: -0.5 * s.v}, -1),
-            'arguments': lambda: EventLaw(Call(lambda t, y: y, (s.y,)), direction=-1),
+            'mixed': lambda: EventTerm(lambda t, values: values[name], {s.v: -0.5 * s.v}, -1),
+            'arguments': lambda: EventTerm(Call(lambda t, y: y, (s.y,)), direction=-1),
         }
-        self.laws_ = [RateLaw(s.y, s.v), RateLaw(s.v, -9.81), crossings[self.law]()]
+        self.laws_ = [RateTerm(s.y, s.v), RateTerm(s.v, -9.81), crossings[self.law]()]
 
 
 def _ball(law, backend='auto'):
@@ -84,7 +84,7 @@ def test_crossing_with_a_function_reads_every_member_of_a_group():
     def laws(s):
         """Return the fall and the reset of one member."""
         guard = Call(lambda t, values: values['target.y'], relative=True)
-        return [RateLaw(s.target.y, -1.0), EventLaw(guard, {s.target.y: lambda t, values: 5.0}, -1)]
+        return [RateTerm(s.target.y, -1.0), EventTerm(guard, {s.target.y: lambda t, values: 5.0}, -1)]
 
     herd = Element('herd', values={'y': [1.0, 2.0]}, n_members=2)
     system = System(elements=[herd], interactions=[Interaction('fall', roles={'target': 'herd'}, laws=laws)])

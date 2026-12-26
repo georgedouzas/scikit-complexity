@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors, where
 from skcomplex.components.spaces import BaseSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -84,8 +84,6 @@ class ConfidenceCouplingInteraction(Interaction):
             The largest opinion difference of a neighbour an agent still listens to.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -116,7 +114,7 @@ class ConfidenceCouplingInteraction(Interaction):
             neighborhood=Neighborhood('adjacency', {'center': True}),
             weights=trust,
         )
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=opinion, update=mean)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=opinion, update=mean)]
 
 
 class HegselmannKrauseSystem(BaseSystem):

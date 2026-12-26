@@ -31,7 +31,7 @@ def bilinear(
     adds to class `i` with the probability `outcomes[h, k, i]`, so class `i` gains
     `Σ_hk rate[h, k] outcomes[h, k, i] f_h g_k`, such as `bilinear(-0.5, None, f, g)` for a loss of `f` at half the rate
     of meetings. With `conserved=True` the first density also loses what moves out of class `h`, so its total stays the
-    same, and without a second density the form moves amounts between classes at a fixed rate. A `RateLaw` whose whole
+    same, and without a second density the form moves amounts between classes at a fixed rate. A `RateTerm` whose whole
     rate is the form runs as meetings, which an ODE solver integrates and `KineticSolver` samples. Traders exchange
     wealth when they meet, people shift their opinion after a talk, and particles stick together when they collide.
 
@@ -66,7 +66,7 @@ def bilinear(
             wrong dimensions or a shape that disagrees with the other.
 
     See Also:
-        RateLaw: Takes the form as its rate.
+        RateTerm: Takes the form as its rate.
         contraction: Sums a coupling tensor times the values of the members of a group.
 
     Examples:

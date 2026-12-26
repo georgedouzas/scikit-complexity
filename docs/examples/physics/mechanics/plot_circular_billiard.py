@@ -23,7 +23,7 @@ from shared.physics.particles import FreeFlightInteraction
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, EventLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -97,8 +97,6 @@ class DiscWallInteraction(Interaction):
         radius:
             The radius of the disc.
     """
-
-    _law_classes = (EventLaw,)
 
     def __init__(self, label: str, *, target: Role, radius: Annotated[float, RealSet.open(0, oo)] = 1.0) -> None:
         super().__init__(label)

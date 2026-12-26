@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -219,13 +219,13 @@ class HodgkinHuxleySystem(BaseSystem):
             'h': (0.07 * exp(-(v + 65) / 20), 1 / (1 + exp(-(v + 35) / 10))),
         }
 
-    def _get_gate_kinetics(self, gate: str) -> Callable[[SimpleNamespace], list[BaseTerm]]:
+    def _get_gate_kinetics(self, gate: str) -> Callable[[SimpleNamespace], list[DynamicLaw]]:
         """Return the rate `alpha(v) (1 - x) - beta(v) x` of a gate `x`.
 
         The rate is a function of the namespace of the neuron.
         """
 
-        def kinetics(s: SimpleNamespace) -> list[BaseTerm]:
+        def kinetics(s: SimpleNamespace) -> list[DynamicLaw]:
             opening, closing = self._get_gate_rates(s.target.v)[gate]
             x = getattr(s.target, gate)
             return [DynamicLaw(target=x, rate=opening * (1 - x) - closing * x)]

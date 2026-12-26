@@ -33,7 +33,8 @@ from skcomplex.analysis._base import (
 from skcomplex.analysis._discovery import ANALYSES
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import SystemViewProtocol
@@ -185,7 +186,7 @@ def _species_network(request: str) -> System:
     links = Element('links', space=space, on='edges')
     if request == 'add-node':
         values = {'values': (('x', _draw_abundance),)}
-        change = Interaction('change', laws=[UpdateLaw(None, 1, request=request, request_params=values)])
+        change = Interaction('change', laws=[UpdateTerm(None, 1, request=request, request_params=values)])
     else:
         change = Interaction('change', roles={'target': 'species'}, laws=_removal_laws)
     return System(elements=[species, links], interactions=[change])
@@ -194,7 +195,7 @@ def _species_network(request: str) -> System:
 def _removal_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the removal of every species with the probability 0.2 per step."""
     del s
-    return [UpdateLaw(None, 0.2, request='remove-node')]
+    return [UpdateTerm(None, 0.2, request='remove-node')]
 
 
 def _draw_abundance(rng: np.random.Generator) -> float:
@@ -271,7 +272,7 @@ def _ring(*, n_oscillators: int = 20, R: int = 3, random_state: int | None = Non
 
 def _rewiring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rewiring of an edge whose two voters disagree."""
-    return [UpdateLaw(None, (s.source.opinion - s.target.opinion) ** 2, request='rewire')]
+    return [UpdateTerm(None, (s.source.opinion - s.target.opinion) ** 2, request='rewire')]
 
 
 def _coevolving_voters(*, random_state: int | None = None) -> System:

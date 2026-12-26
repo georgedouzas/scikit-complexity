@@ -30,7 +30,7 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hill
 from skcomplex.components.laws.utils import laplacian as graph_laplacian
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
@@ -87,8 +87,6 @@ class MetabolismInteraction(Interaction):
         beta:
             The half-saturation concentration of metabolism.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -201,7 +199,7 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         return exchange
 
     @staticmethod
-    def _exchange(s: SimpleNamespace) -> list[BaseTerm]:
+    def _exchange(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the exchange of the two cells at the ends of a link, each with the other."""
         get_exchange = NanotubeGapJunctionExchangeSystem._get_exchange
         return [

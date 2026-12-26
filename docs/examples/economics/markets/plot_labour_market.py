@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.matching import MatchingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
@@ -206,7 +206,6 @@ class JobOffersInteraction(Interaction):
             The lowest wage offer exceeds the highest.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -257,7 +256,7 @@ class JobOffersInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._offer, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._offer, label=self.phase)]
 
     def _offer(self, system: SystemView) -> None:
         """Post the vacancies of the firms, then set the search, the separations, and the spells of the workers.

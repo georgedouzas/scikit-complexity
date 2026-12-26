@@ -24,7 +24,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution, events
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -78,8 +78,6 @@ class IntermittencyInteraction(Interaction):
             The noise intensity, positive.
     """
 
-    _law_classes = (RateLaw, NoiseLaw)
-
     def __init__(self, label: str, *, target: Role = 'variables', epsilon: float = 0.0, D: float = 0.5) -> None:
         super().__init__(label)
         self.target = target
@@ -95,7 +93,7 @@ class IntermittencyInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=context.epsilon * x - x**3),
             DynamicLaw(target=x, noise=sqrt(2 * context.D) * x, noise_params={'convention': 'stratonovich'}),
         ]

@@ -17,12 +17,12 @@ NOISE_CONVENTIONS = {'ito': 0.0, 'stratonovich': 0.5, 'anti-ito': 1.0}
 
 
 @dataclass(frozen=True)
-class NoiseLaw(BaseTerm):
+class NoiseTerm(BaseTerm):
     """A law that adds a random change to a time derivative of a value.
 
     It shakes a value at random in continuous time, adding `value dW` to the derivative it targets, where `dW` is the
-    random step of a Wiener process over a time step, such as `NoiseLaw(s.stock.p, s.stock.sigma * s.stock.p)` for the
-    random moves of a stock price. A `RateLaw` on the same value gives the mean change, and together they form a
+    random step of a Wiener process over a time step, such as `NoiseTerm(s.stock.p, s.stock.sigma * s.stock.p)` for the
+    random moves of a stock price. A `RateTerm` on the same value gives the mean change, and together they form a
     stochastic differential equation. Every member and every entry of a vector draws its own random steps, unless laws
     name the same process and share them. A conserved noise on a lattice moves amounts between neighbouring sites, so
     the total stays the same, and a Hurst index makes the steps remember the past, as in a fractional Brownian motion.
@@ -62,13 +62,13 @@ class NoiseLaw(BaseTerm):
             The name of the law, or the empty string for a law without one.
 
     See Also:
-        RateLaw: Adds the mean change to a derivative of a value.
+        RateTerm: Adds the mean change to a derivative of a value.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import NoiseLaw
+        >>> from skcomplex.components.laws.terms import NoiseTerm
         >>> p, sigma = var('p sigma')
-        >>> NoiseLaw(p, sigma * p, process='market').value
+        >>> NoiseTerm(p, sigma * p, process='market').value
         p*sigma
     """
 

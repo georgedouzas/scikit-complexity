@@ -30,7 +30,7 @@ from shared.biology.populations import LogisticGrowthInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import contraction
 from skcomplex.engine.backends import BaseBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -64,8 +64,6 @@ class TripletInteraction(Interaction):
         state:
             The name of the state that holds the abundance of a species.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

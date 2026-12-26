@@ -28,7 +28,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution, fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
@@ -137,7 +137,6 @@ class InvestmentInteraction(Interaction):
             The constant part of the price.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -165,7 +164,7 @@ class InvestmentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._invest)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._invest)]
 
     def _invest(self, agent: InvestingFirmView, system: SystemView) -> None:
         """Run one period of a firm, and replace it by an entrant when its net worth turns negative.

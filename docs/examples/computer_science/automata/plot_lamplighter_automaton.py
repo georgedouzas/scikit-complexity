@@ -20,7 +20,7 @@ from shared.computer_science.automata import BinaryCellElement, CayleySpace, Mem
 from skcomplex.analysis import automaton
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -90,7 +90,7 @@ class ParityRuleInteraction(Interaction):
         super()._prepare(context)
         parity = {total: total % 2 for total in range(len(self.neighborhood.elements) + 1)}
         alive = context.target.alive
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=alive,
                 update=parity,

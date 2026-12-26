@@ -9,7 +9,8 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, StaticLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import laplacian, logistic, neighbors
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -262,7 +263,7 @@ def _reflected(s):
 
 @pytest.mark.slow
 def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
-    """Test that `UpdateLaw(x, abs(x))` beside rate laws reflects a walker at a wall after each step."""
+    """Test that `UpdateTerm(x, abs(x))` beside rate laws reflects a walker at a wall after each step."""
     walker = Element('walker', values={'x': 0.1})
     wall = Interaction('wall', roles={'target': 'walker'}, laws=_reflected)
     system = System(elements=[walker], interactions=[wall], random_state=1).prepare()
@@ -275,7 +276,7 @@ def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
     'update',
     [
         lambda x: DynamicLaw(target=x, increment=1.0),
-        lambda x: UpdateLaw(x, x + 1.0, schedule='sequential', schedule_params={'order': 0}),
+        lambda x: UpdateTerm(x, x + 1.0, schedule='sequential', schedule_params={'order': 0}),
     ],
 )
 def test_update_law_that_steps_a_state_rates_change_is_rejected(update):
@@ -286,7 +287,7 @@ def test_update_law_that_steps_a_state_rates_change_is_rejected(update):
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=1.0), update(s.target.x)],
     )
     system = System(elements=[Element('node', values={'x': 0.0})], interactions=[clash])
-    with pytest.raises(IncompatibleLawsError, match=r'RateLaw: node; UpdateLaw: node.*\[laws-mixed\]'):
+    with pytest.raises(IncompatibleLawsError, match=r'DynamicLaw rate: node; DynamicLaw update: node.*\[laws-mixed\]'):
         system.prepare()
 
 

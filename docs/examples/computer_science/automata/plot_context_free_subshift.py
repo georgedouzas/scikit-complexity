@@ -23,7 +23,7 @@ import numpy.typing as npt
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, LatticeSolver
@@ -134,7 +134,7 @@ class ContextFreeMoveInteraction(Interaction):
             {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, self.n_cells))},
         )
         symbol = context.target.symbol
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=symbol,
                 update=self._get_move,

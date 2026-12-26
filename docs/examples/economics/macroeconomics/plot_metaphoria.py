@@ -32,7 +32,7 @@ from shared.general.matching.types import Match
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing
@@ -366,8 +366,6 @@ class LivingInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -405,7 +403,7 @@ class LivingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._live, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._live, label=self.phase)]
 
     def _feed_child(self, agent: SettlerView, system: SystemView) -> None:
         """Take food from the living parent and follow it."""
@@ -625,8 +623,6 @@ class ProductionInteraction(Interaction):
             The stock above which a firm lowers its price and lays off.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -664,7 +660,7 @@ class ProductionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._produce, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._produce, label=self.phase)]
 
     def _borrow(self, agent: BusinessView, bank: CentralBankView, amount: float) -> None:
         """Borrow an amount the bank creates as money and records as a loan."""
@@ -778,8 +774,6 @@ class CommonsInteraction(Interaction):
             `'living.maturity'`.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -805,7 +799,7 @@ class CommonsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._harvest, label='work')]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._harvest, label='work')]
 
     def _harvest(self, system: SystemView) -> None:
         """Harvest every occupied patch and share the food among the people on it.
@@ -844,8 +838,6 @@ class EstateInteraction(Interaction):
     """
 
     _draws = True
-
-    _law_classes = (UpdateLaw,)
 
     _reports: ClassVar[tuple[str, ...]] = ('births', 'starvations', 'old_age')
 
@@ -895,7 +887,7 @@ class EstateInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._count, label='census')]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._count, label='census')]
 
 
 class FoodMarketInteraction(MatchingInteraction[SystemView]):

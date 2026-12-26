@@ -12,7 +12,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.solvers import SystemView
 from skcomplex.errors import ValidationError
@@ -91,7 +91,6 @@ class GibratGrowthInteraction(Interaction):
             The weights come without factors, differ in number from them, are negative, or do not sum to 1.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -137,7 +136,7 @@ class GibratGrowthInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=context, update=self._remember),
             DynamicLaw(target=context, update=self._grow),
         ]

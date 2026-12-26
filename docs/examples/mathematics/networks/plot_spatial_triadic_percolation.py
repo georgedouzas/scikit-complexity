@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import components, draw, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -143,8 +143,6 @@ class SignedRegulationInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -175,7 +173,7 @@ class SignedRegulationInteraction(Interaction):
             positive = where(negatives > position, 0, where(negatives + positives > position, 1, 0))
             silent *= 1 - positive * regulator.active
         allowed = blocked * where(positives > 0, 1 - silent, 1)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.edge.active, update=draw('retained', 'bernoulli', p=s.p) * allowed, label=self.phase),
         ]
 
@@ -199,8 +197,6 @@ class PercolationInteraction(Interaction):
             The phase of the step the interaction runs in, or `''` for the default phase.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -223,7 +219,7 @@ class PercolationInteraction(Interaction):
         """
         super()._prepare(context)
         giant = components(context.links.active, kind='giant')
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.nodes.active, update=giant, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.nodes.active, update=giant, label=self.phase)]
 
 
 class SpatialTriadicPercolationSystem(BaseSystem):

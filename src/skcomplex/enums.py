@@ -32,7 +32,6 @@ __all__: list[str] = [
     'SymmetryKind',
     'TieKind',
     'TimeTag',
-    'TopologyKind',
     'VariableKind',
 ]
 
@@ -709,7 +708,6 @@ class StructureTag(StrEnum):
 
     See Also:
         SpaceTag: Names the space a component lives in.
-        TopologyKind: Names a change of the links of a network.
 
     Examples:
         >>> from skcomplex.enums import StructureTag
@@ -748,9 +746,9 @@ class SymmetryKind(StrEnum):
 class TopologyKind(StrEnum):
     """A kind of request that changes the links or nodes of a network, such as rewire.
 
-    A law asks the network to change, such as `'add-edge'` to join two nodes or `'rewire'` to move one end of a link.
-    Friends meet and drift off in a network, genes are copied in the network of a cell, and routers join and leave the
-    internet.
+    A jump of a law asks the network to change, such as `'add-edge'` to join two nodes or `'rewire'` to move one end of
+    a link. Friends meet and drift off in a network, genes are copied in the network of a cell, and routers join and
+    leave the internet.
 
     Read more in the user guide, under Laws.
 
@@ -758,7 +756,7 @@ class TopologyKind(StrEnum):
         StructureTag: Names the way the structure of a system changes.
 
     Examples:
-        >>> from skcomplex.enums import TopologyKind
+        >>> from skcomplex.components.laws.terms import TopologyKind
         >>> TopologyKind('close-triangle').name
         'CLOSE_TRIANGLE'
     """

@@ -22,7 +22,7 @@ from shared.biology.excitable import SpikeResetInteraction
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -74,8 +74,6 @@ class IzhikevichInteraction(Interaction):
         I:
             The input current.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, a: float = 0.02, b: float = 0.2, I: float = 10.0) -> None:
         super().__init__(label)

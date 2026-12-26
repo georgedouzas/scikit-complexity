@@ -24,7 +24,7 @@ from sage.all__sagemath_symbolics import abs_symbolic, pi, sin
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -47,8 +47,6 @@ class FermiUlamMapInteraction(Interaction):
             The amplitude of the speed the oscillating wall gives the ball.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -70,7 +68,7 @@ class FermiUlamMapInteraction(Interaction):
         super()._prepare(context)
         u, theta = context.target.u, context.target.theta
         epsilon = context.epsilon
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=u, update=abs_symbolic(u + epsilon * sin(theta))),
             DynamicLaw(
                 target=theta,

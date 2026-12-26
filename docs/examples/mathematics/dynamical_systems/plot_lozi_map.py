@@ -23,7 +23,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -48,8 +48,6 @@ class LoziMapInteraction(Interaction):
             The contraction.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -73,7 +71,7 @@ class LoziMapInteraction(Interaction):
         super()._prepare(context)
         x, y = context.target.x, context.target.y
         a, b = context.a, context.b
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=1 + y - a * abs_symbolic(x)),
             DynamicLaw(target=y, update=b * x),
         ]

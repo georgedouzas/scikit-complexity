@@ -9,7 +9,7 @@ import numpy as np
 
 from shared.computer_science.automata._generator_neighborhood import GeneratorNeighborhood
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseNeighborhood
 from skcomplex.types import Array, Role
 
@@ -54,7 +54,7 @@ class MajorityRuleInteraction(Interaction):
         """
         super()._prepare(context)
         alive = context.target.alive
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=alive,
                 update=self._get_majority,

@@ -35,8 +35,6 @@ class InertiaInteraction(Interaction):
             The mass of every member, or one number for all.
     """
 
-    _law_classes = ()
-
     def __init__(
         self,
         label: str,

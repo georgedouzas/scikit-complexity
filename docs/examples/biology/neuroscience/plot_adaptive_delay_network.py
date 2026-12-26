@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     clip,
 )
@@ -93,8 +93,6 @@ class RotationInteraction(Interaction):
             The natural frequency of the unit.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(self, label: str, *, target: Role, omega: float = 1.0) -> None:
         super().__init__(label)
         self.target = target
@@ -153,8 +151,6 @@ class DelayAdaptationInteraction(Interaction):
         shortest:
             The shortest delay the coupling reads.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

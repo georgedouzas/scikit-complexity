@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, hyperedges, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -92,7 +92,6 @@ class ExposureInteraction(Interaction):
             The probability that an infected participant recovers in a step.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -124,7 +123,7 @@ class ExposureInteraction(Interaction):
         dose = hyperedges(context.rate * share**context.exponent)
         exposure = draw('exposure', 'uniform')
         infection = where(exposure < 1 - exp(-dose), 1, 0)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=member.infected,
                 update=where(member.infected == 1, where(exposure < context.recovery, 0, 1), infection),

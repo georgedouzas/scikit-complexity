@@ -31,7 +31,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
@@ -230,8 +230,6 @@ class RegrassingInteraction(Interaction):
             The most grass every pasture holds.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -257,7 +255,7 @@ class RegrassingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._grow, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._grow, label=self.phase)]
 
     def _grow(self, agent: PastureView, system: SystemView) -> None:
         """Grow the grass logistically up to the capacity.

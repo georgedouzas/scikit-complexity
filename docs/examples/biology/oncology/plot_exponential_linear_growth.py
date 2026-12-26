@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import minimum
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -53,8 +53,6 @@ class ExponentialLinearGrowthInteraction(Interaction):
         r:
             The linear growth rate.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

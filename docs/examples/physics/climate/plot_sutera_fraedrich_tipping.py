@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.tipping_types import NONNEGATIVE, POSITIVE
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import maximum
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -117,8 +117,6 @@ class StochasticEnergyBalanceInteraction(Interaction):
         c1:
             The scale of the absorbed radiation.
     """
-
-    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

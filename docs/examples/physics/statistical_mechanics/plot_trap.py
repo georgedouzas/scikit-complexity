@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -93,8 +93,6 @@ class TrapEscapeInteraction(Interaction):
         tau0:
             The escape time from a trap of zero depth.
     """
-
-    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

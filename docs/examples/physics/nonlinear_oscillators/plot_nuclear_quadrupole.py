@@ -21,7 +21,7 @@ from shared.checks import check_system
 from skcomplex.analysis import section
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SymplecticSolver
 from skcomplex.engine.viz import RerunObserver
@@ -108,8 +108,6 @@ class QuadrupoleMotionInteraction(Interaction):
         B:
             The strength of the cubic term.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, B: float = 0.5) -> None:
         super().__init__(label)

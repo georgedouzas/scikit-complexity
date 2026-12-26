@@ -26,7 +26,7 @@ from shared.biology.populations import NeutralBirthInteraction, NeutralDeathInte
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -90,8 +90,6 @@ class HoppingInteraction(Interaction):
         links:
             The ordered pairs of entries of `patches` between which organisms hop.
     """
-
-    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

@@ -10,16 +10,15 @@ its table.
 import math
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar, SupportsFloat
+from typing import Annotated, SupportsFloat
 
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, oo, sqrt
 from sage.sets.real_set import RealSet
 
 from shared.general.elements import NonnegativeElement
-from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -130,18 +129,6 @@ class ReactionInteraction(Interaction):
             number nor a function, or a reaction with a schedule has no target, has an entry that is a pair, or has
             the mode `'langevin'`.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw, NoiseLaw, JumpLaw, UpdateLaw)
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the rule of a schedule, or of the laws without one.
-
-        The laws without a schedule are rate, jump, or Langevin laws.
-        """
-        if self._get_argument('schedule') is not None:
-            return self._get_variant_tags((UpdateLaw,), stochastic=self._get_mode() == 'jump')
-        modes: dict[object, tuple[type[BaseTerm], ...]] = {'jump': (JumpLaw,), 'langevin': (RateLaw, NoiseLaw)}
-        return self._get_variant_tags(modes.get(self._get_mode(), (RateLaw,)))
 
     def __init__(
         self,
@@ -281,16 +268,16 @@ class ReactionInteraction(Interaction):
             return SR(self.propensity(namespace))
         return self._get_product_propensity(namespace, self._get_parameter_symbol('k', namespace))
 
-    def _get_langevin_laws(self, propensity: Expression, changes: dict[Expression, float]) -> list[BaseTerm]:
+    def _get_langevin_laws(self, propensity: Expression, changes: dict[Expression, float]) -> list[DynamicLaw]:
         """Return the drift of the reaction and the noise of its Wiener process.
 
         The noise of its one Wiener process acts on every state it changes.
         """
         amplitude = sqrt(where(propensity > 0, propensity, 0))
-        rates: list[BaseTerm] = [
+        rates: list[DynamicLaw] = [
             DynamicLaw(target=state, rate=change * propensity) for state, change in changes.items()
         ]
-        noises: list[BaseTerm] = [
+        noises: list[DynamicLaw] = [
             DynamicLaw(target=state, noise=change * amplitude, noise_params={'process': self.label})
             for state, change in changes.items()
         ]
@@ -477,9 +464,9 @@ class ReactionInteraction(Interaction):
                 The namespace of the target, the reactants, the products, and the modifiers.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = self._get_reaction_laws(context)
+        self.laws_: list[DynamicLaw] = self._get_reaction_laws(context)
 
-    def _get_reaction_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
+    def _get_reaction_laws(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the laws of the reaction in its mode, or the rule of its schedule.
 
         The rule of a schedule changes one member, or every member of the target in the order of the schedule.

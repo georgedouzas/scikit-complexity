@@ -8,13 +8,13 @@ They are the spring and damper between two coordinates.
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -64,8 +64,6 @@ class SpringDamperInteraction(Interaction):
         ValidationError:
             The states are not two names.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -121,7 +119,7 @@ class SpringDamperInteraction(Interaction):
         first, second = (getattr(member, name) for name in self.states)
         spring = -context.k * (first - second)
         damper = -context.b * (first.diff(t) - second.diff(t))
-        laws: list[BaseTerm] = []
+        laws: list[DynamicLaw] = []
         for state, mass, sign in ((first, context.m1, 1), (second, context.m2, -1)):
             laws += [
                 DynamicLaw(target=state.diff(t, 2), rate=sign * spring / mass),

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
@@ -44,8 +44,6 @@ class ReplicatorInteraction(Interaction):
         ValidationError:
             The fitness is not callable, raised by `prepare`.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -87,7 +85,7 @@ class ReplicatorInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=getattr(context.target, self.state), rate=self._get_rate(context)),
         ]
 

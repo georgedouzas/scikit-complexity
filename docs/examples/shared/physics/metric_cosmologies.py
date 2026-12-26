@@ -6,7 +6,6 @@
 import math
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from types import SimpleNamespace
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import SR, Expression, matrix
 from sage.structure.element import Matrix
@@ -16,7 +15,7 @@ from sklearn.base import clone
 
 from shared.physics.relativity import SpacetimeSpace
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import partial
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.errors import SpaceError, ValidationError
@@ -106,8 +105,6 @@ class EinsteinFieldEquationsInteraction(Interaction):
         SpaceError:
             The space is not a pseudo-Riemannian space with curvature, raised by `prepare`.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -331,7 +328,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
             return matrix(SR, n_dim, n_dim)
         return matrix(SR, self.source(context))
 
-    def _get_rate_laws(self, context: SimpleNamespace) -> list[BaseTerm]:
+    def _get_rate_laws(self, context: SimpleNamespace) -> list[DynamicLaw]:
         """Return the rate law of the second derivative of every state.
 
         It is solved from the chosen equations.

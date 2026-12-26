@@ -12,7 +12,8 @@ from sage.all__sagemath_symbolics import cos, var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, StaticLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -38,7 +39,7 @@ def _local(label, state, function, neighborhood, space, *, rule=None, schedule=N
         'rule',
         roles={'target': label},
         laws=lambda s: [
-            UpdateLaw(getattr(s.target, state), function, neighborhood=neighborhood, rule=rule, schedule=schedule),
+            UpdateTerm(getattr(s.target, state), function, neighborhood=neighborhood, rule=rule, schedule=schedule),
         ],
     )
     return System(elements=[Element(label, values={state: 0.0} | values, space=space)], interactions=[local])
@@ -419,7 +420,7 @@ def test_update_with_a_neighborhood_lowers_to_the_kernel_of_a_local_rule():
 class CarryInteraction(Interaction):
     """Interaction whose local rule sets every site to the weight of its left neighbour, a parameter per member."""
 
-    _law_classes = (UpdateLaw,)
+    _law_classes = (UpdateTerm,)
 
     def __init__(
         self,

@@ -10,7 +10,8 @@ from scipy import stats
 from sklearn.metrics import r2_score
 
 from skcomplex.components.elements import Element
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import CalibrationResult, calibrate
@@ -512,10 +513,10 @@ def test_calibration_without_inference_names_the_extra():
         'from skcomplex.experiments import calibrate\n'
         'from skcomplex.components.elements import Element\n'
         'from skcomplex.components.interactions import Interaction\n'
-        'from skcomplex.components.laws import RateLaw\n'
+        'from skcomplex.components.laws import RateTerm\n'
         'from skcomplex.systems import System\n'
         'def laws(s):\n'
-        '    return [RateLaw(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]\n'
+        '    return [RateTerm(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]\n'
         "growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 100.0}, laws=laws)\n"
         "system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])\n"
         "data = {'population.x': ([0.0, 1.0, 2.0], [10.0, 15.0, 22.0])}\n"

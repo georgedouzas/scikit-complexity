@@ -12,7 +12,7 @@ should only help, yet it reroutes the flows so that one line overloads, and the 
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -51,8 +51,6 @@ class SwingInteraction(Interaction):
             The damping.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -75,7 +73,7 @@ class SwingInteraction(Interaction):
         """
         super()._prepare(context)
         node, t = context.target, context.t
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=node.phi.diff(t, 2), rate=context.P - context.gamma * node.phi.diff(t)),
         ]
 
@@ -99,8 +97,6 @@ class TransmissionLineInteraction(Interaction):
             The capacity of the line.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -123,7 +119,7 @@ class TransmissionLineInteraction(Interaction):
         """
         super()._prepare(context)
         first, second, t = context.a.phi, context.b.phi, context.t
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=first.diff(t, 2), rate=context.K * sin(second - first)),
             DynamicLaw(target=second.diff(t, 2), rate=context.K * sin(first - second)),
         ]

@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.particles import POINTS
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -110,8 +110,6 @@ class ShapeVelocityCouplingInteraction(Interaction):
         noise:
             The amplitude of the noise of the velocity.
     """
-
-    _law_classes = (NoiseLaw, RateLaw)
 
     def __init__(
         self,

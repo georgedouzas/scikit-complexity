@@ -8,10 +8,9 @@ A policy rule acts on the system once per step, such as a central bank or a regu
 
 from collections.abc import Callable
 from types import SimpleNamespace
-from typing import ClassVar
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.errors import ValidationError
 
@@ -37,8 +36,6 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
             The phase the feedback acts in, or `''` for the default phase.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -58,7 +55,7 @@ class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._act, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._act, label=self.phase)]
 
     def _act(self, system: SystemT) -> None:
         """Read the system and set parameters.

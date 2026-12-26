@@ -10,7 +10,8 @@ from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Process, RequirementsResult, SystemViewProtocol, Target
 from skcomplex.systems import System
@@ -101,5 +102,5 @@ def test_law_and_interaction_return_requirements():
     growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=var('n'), rate=1.0)])
     interaction = growth.get_requirements()
     assert isinstance(interaction, RequirementsResult)
-    assert UpdateLaw.get_tags().law_tags.time == {'discrete'}
+    assert UpdateTerm.get_tags().law_tags.time == {'discrete'}
     assert list(interaction.roles) == ['target']

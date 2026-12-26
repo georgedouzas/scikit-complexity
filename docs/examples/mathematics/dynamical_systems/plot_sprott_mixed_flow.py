@@ -22,7 +22,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -43,8 +43,6 @@ class MixedFlowInteraction(Interaction):
             The element whose coordinates `x`, `y`, and `z` the flow moves.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(self, label: str, *, target: Role = 'flow') -> None:
         super().__init__(label)
         self.target = target
@@ -58,7 +56,7 @@ class MixedFlowInteraction(Interaction):
         """
         super()._prepare(context)
         x, y, z = context.target.x, context.target.y, context.target.z
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=y + 2 * x * y + x * z),
             DynamicLaw(target=y, rate=1 - 2 * x**2 + y * z),
             DynamicLaw(target=z, rate=x - x**2 - y**2),

@@ -18,7 +18,7 @@ import numpy as np
 from shared.checks import check_system
 from shared.computer_science.automata import BinaryCellElement, Wolfram
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -61,7 +61,7 @@ class ElementaryRuleInteraction(Interaction):
         """
         super()._prepare(context)
         alive = context.target.alive
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=alive,
                 update=Wolfram(self.rule),

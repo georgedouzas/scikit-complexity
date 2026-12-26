@@ -23,7 +23,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -51,8 +51,6 @@ class HopfFormInteraction(Interaction):
             The cubic coefficient, the sign of the first Lyapunov coefficient.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -78,7 +76,7 @@ class HopfFormInteraction(Interaction):
         super()._prepare(context)
         x, y = context.target.x, context.target.y
         mu, omega, a = context.mu, context.omega, context.a
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=mu * x - omega * y + a * x * (x**2 + y**2)),
             DynamicLaw(target=y, rate=omega * x + mu * y + a * y * (x**2 + y**2)),
         ]

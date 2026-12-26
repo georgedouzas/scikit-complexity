@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -97,8 +97,6 @@ class ReservoirInteraction(Interaction):
             The input weight `w` of every unit.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -129,7 +127,7 @@ class ReservoirInteraction(Interaction):
         unit, s = context.target, context
         recurrent = 0 if self.weights is None else reduction(unit.r, weights=self.weights)
         drive = recurrent + s.w_in * s.amplitude * sin(s.frequency * s.t)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=unit.r, update=(1 - s.leak) * unit.r + s.leak * tanh(drive))]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=unit.r, update=(1 - s.leak) * unit.r + s.leak * tanh(drive))]
 
 
 class EchoStateNetworkSystem(BaseSystem):

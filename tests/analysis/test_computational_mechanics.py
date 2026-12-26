@@ -9,7 +9,8 @@ from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.analysis import EpsilonMachineResult, epsilon_machine
 from skcomplex.components.elements import Element
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System

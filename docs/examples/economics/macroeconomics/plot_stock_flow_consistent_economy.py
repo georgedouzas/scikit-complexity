@@ -26,7 +26,7 @@ from shared.checks import check_system
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
@@ -161,8 +161,6 @@ class CircuitInteraction(Interaction):
             The share of loans repaid per period.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -214,7 +212,7 @@ class CircuitInteraction(Interaction):
             ({firms.deposits: +1}, self._get_lending(s, firms), 'lending'),
             ({firms.deposits: -1}, s.repayment * firms.loans, 'repayments'),
         ]
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=target, rate=amount, label=flow) for target, amount, flow in flows
         ]
 
@@ -389,7 +387,7 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         self.repayment = repayment
 
     @staticmethod
-    def _get_next_loans(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_next_loans(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the loans of the firms after a period.
 
         The new loans are added and the repayments taken, at the credit and the repayment of the circuit.
@@ -399,7 +397,7 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         return [DynamicLaw(target=firms.loans, update=firms.loans + lending - circuit.repayment * firms.loans)]
 
     @staticmethod
-    def _get_next_sales(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_next_sales(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the sales of the firms of a period.
 
         The sales are the consumption of the households at the shares of the circuit.

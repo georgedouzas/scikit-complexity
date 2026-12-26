@@ -10,11 +10,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import (
-    ObjectiveLaw,
-    RateLaw,
-    UpdateLaw,
-)
+from skcomplex.components.laws.terms import ObjectiveTerm, RateTerm, UpdateTerm
 from skcomplex.components.laws.utils import draw, reduction, shift_member, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ValidationError
@@ -35,27 +31,27 @@ def _run(label, values, laws, until, *, size=None):
 def _policy(s):
     """Return the growth of prices and the rise of the policy rate whenever prices exceed a target."""
     e = s.target
-    return [UpdateLaw(e.price, e.price * 1.03), UpdateLaw(e.rate, where(e.price > 1.05, e.rate + 0.01, e.rate))]
+    return [UpdateTerm(e.price, e.price * 1.03), UpdateTerm(e.rate, where(e.price > 1.05, e.rate + 0.01, e.rate))]
 
 
 def _fibonacci(s):
     """Return the recurrence `x_{t+1} = x_t + x_{t-1}`."""
     x = s.target.x
-    return [UpdateLaw(x, x + x(t=s.t - 1))]
+    return [UpdateTerm(x, x + x(t=s.t - 1))]
 
 
 def _income(s):
     """Return Samuelson's recurrence of income with `c = 0.8`, `v = 1.5`, and `G = 20`."""
     e = s.target
-    return [UpdateLaw(e.Y, e.c * (1 + e.v) * e.Y - e.c * e.v * e.Y(t=s.t - 1) + e.G)]
+    return [UpdateTerm(e.Y, e.c * (1 + e.v) * e.Y - e.c * e.v * e.Y(t=s.t - 1) + e.G)]
 
 
 def test_update_gives_its_value_and_targets_a_topology_request():
     """Test that an update gives its new value, and targets a topology request that it fires with a probability."""
     x = var('x')
-    assert UpdateLaw(x, 2 * x)._get_value({'x': 1.5}) == 3.0
+    assert UpdateTerm(x, 2 * x)._get_value({'x': 1.5}) == 3.0
     request = {'keep': 'target'}
-    law = UpdateLaw(None, 0.1, request='rewire', request_params=request)
+    law = UpdateTerm(None, 0.1, request='rewire', request_params=request)
     assert law._get_targets() == ('rewire',)
 
 
@@ -97,7 +93,10 @@ def test_adaptive_parameters_compile_with_their_bounds():
 
     def laws(s):
         """Return the filling of the tank and a cost of the control."""
-        return [RateLaw(s.target.x, -s.target.x + s.target.u), ObjectiveLaw(2.0 * s.target.u**2, controls=[s.target.u])]
+        return [
+            RateTerm(s.target.x, -s.target.x + s.target.u),
+            ObjectiveTerm(2.0 * s.target.u**2, controls=[s.target.u]),
+        ]
 
     rule = Interaction('fill', roles={'target': 'pump'}, laws=laws)
     problem = System(elements=[PumpElement('pump')], interactions=[rule]).prepare()._problem
@@ -114,16 +113,16 @@ def _counters(laws, initial, until=1):
 def _increments(s):
     """Return two increments of the value."""
     return [
-        UpdateLaw(s.target.x, s.target.x + 1, increment=True),
-        UpdateLaw(s.target.x, s.target.x + 2, increment=True),
+        UpdateTerm(s.target.x, s.target.x + 1, increment=True),
+        UpdateTerm(s.target.x, s.target.x + 2, increment=True),
     ]
 
 
 def _moves(s):
     """Return the moves of the value from 0 to 1 and from 1 to 2."""
     return [
-        UpdateLaw(s.target.x, where(s.target.x == 0, 1, s.target.x), source=0),
-        UpdateLaw(s.target.x, where(s.target.x == 1, 2, s.target.x), source=1),
+        UpdateTerm(s.target.x, where(s.target.x == 0, 1, s.target.x), source=0),
+        UpdateTerm(s.target.x, where(s.target.x == 1, 2, s.target.x), source=1),
     ]
 
 
@@ -143,7 +142,7 @@ def test_update_laws_that_may_conflict_raise_error(sources):
 
     def laws(s):
         """Return one move per source."""
-        return [UpdateLaw(s.target.x, s.target.x + 1, source=source) for source in sources]
+        return [UpdateTerm(s.target.x, s.target.x + 1, source=source) for source in sources]
 
     with pytest.raises(ValidationError, match='second time'):
         _counters(laws, [0.0])
@@ -163,9 +162,9 @@ def test_update_order_reads_the_values_set_before(order, initial, expected):
     def laws(s):
         """Return the update of every member to the total of the group."""
         if order is None:
-            return [UpdateLaw(s.target.x, reduction(s.target.x))]
+            return [UpdateTerm(s.target.x, reduction(s.target.x))]
         key = -s.target.x if order == 'descending' else order
-        return [UpdateLaw(s.target.x, reduction(s.target.x), schedule='sequential', schedule_params={'order': key})]
+        return [UpdateTerm(s.target.x, reduction(s.target.x), schedule='sequential', schedule_params={'order': key})]
 
     assert _counters(laws, initial)[-1].tolist() == expected
 
@@ -177,7 +176,7 @@ def _shift(values, **kwargs):
 
 def test_update_with_arrays_gives_a_function_of_two_arguments_the_whole_array():
     """Test that `arrays=True` hands the whole array of a row of cells to a function of two arguments."""
-    rule = Interaction('shift', roles={'target': 'row'}, laws=lambda s: [UpdateLaw(s.target.x, _shift, arrays=True)])
+    rule = Interaction('shift', roles={'target': 'row'}, laws=lambda s: [UpdateTerm(s.target.x, _shift, arrays=True)])
     row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=LatticeSpace(5))
     trajectory = System(elements=[row], interactions=[rule]).prepare().simulate(horizon=1)
     assert trajectory.get_values('row.x')[-1].tolist() == [4.0, 0.0, 1.0, 2.0, 3.0]
@@ -192,7 +191,7 @@ def test_update_without_arrays_calls_a_function_of_two_arguments_with_time_and_v
         received.append((t, dict(values)))
         return _shift(values)
 
-    trajectory = _run('counter', {'x': 1.0}, lambda s: [UpdateLaw(s.target.x, step)], 1)
+    trajectory = _run('counter', {'x': 1.0}, lambda s: [UpdateTerm(s.target.x, step)], 1)
     assert trajectory.get_values('counter.x').tolist() == [1.0, 2.0]
     assert received[0] == (0.0, {'counter.x': 1.0})
 
@@ -208,20 +207,20 @@ def test_update_without_arrays_calls_a_function_of_two_arguments_with_time_and_v
 def test_update_check_rejects_arrays_without_a_function_of_a_state(target, value, settings):
     """Test that `arrays=True` needs a function value, a state target, and no neighbourhood."""
     with pytest.raises(ValidationError, match='arrays=True'):
-        UpdateLaw(target, value, arrays=True, **settings)._check()
+        UpdateTerm(target, value, arrays=True, **settings)._check()
 
 
 def test_update_check_rejects_a_score_without_arrays():
     """Test that a score needs an update of the whole array."""
     with pytest.raises(ValidationError, match='has a score'):
-        UpdateLaw(var('x'), _shift, score=np.sum)._check()
+        UpdateTerm(var('x'), _shift, score=np.sum)._check()
 
 
 def test_update_check_rejects_an_increment_with_a_source():
     """Test that an increment law with a source raises an error."""
     x = var('x')
     with pytest.raises(ValidationError, match='no source'):
-        UpdateLaw(x, x + 1, increment=True, source=0)._check()
+        UpdateTerm(x, x + 1, increment=True, source=0)._check()
 
 
 def _record(stochastic, settings):
@@ -237,7 +236,7 @@ def _record(stochastic, settings):
     law = Interaction(
         'rule',
         roles={'target': 'row'},
-        laws=lambda s: [UpdateLaw(s.target.x, rule, stochastic=stochastic, **settings)],
+        laws=lambda s: [UpdateTerm(s.target.x, rule, stochastic=stochastic, **settings)],
     )
     system = System(elements=[row], interactions=[law], random_state=0)
     tags = system.get_tags().system_tags
@@ -264,7 +263,7 @@ def test_update_rule_with_kwargs_ignores_the_keywords_it_does_not_name():
     rule = Interaction(
         'shift',
         roles={'target': 'row'},
-        laws=lambda s: [UpdateLaw(s.target.x, lambda x, left, right, **kwargs: left, neighborhood=AROUND)],
+        laws=lambda s: [UpdateTerm(s.target.x, lambda x, left, right, **kwargs: left, neighborhood=AROUND)],
     )
     row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=ROW)
     trajectory = System(elements=[row], interactions=[rule]).prepare().simulate(horizon=1)
@@ -296,7 +295,7 @@ def test_update_rule_naming_random_without_stochastic_receives_none():
         return values
 
     row = Element('row', values={'x': np.zeros(5)}, space=ROW)
-    law = Interaction('draw', roles={'target': 'row'}, laws=lambda s: [UpdateLaw(s.target.x, record, arrays=True)])
+    law = Interaction('draw', roles={'target': 'row'}, laws=lambda s: [UpdateTerm(s.target.x, record, arrays=True)])
     System(elements=[row], interactions=[law]).prepare().simulate(horizon=1)
     assert received == [None]
 
@@ -308,7 +307,7 @@ def test_update_rule_naming_random_without_stochastic_receives_none():
 def test_update_check_rejects_stochastic_without_a_function_of_cells_or_arrays(value, settings):
     """Test that `stochastic=True` needs a function of cells or of a whole array."""
     with pytest.raises(ValidationError, match='is stochastic'):
-        UpdateLaw(var('x'), value, stochastic=True, **settings)._check()
+        UpdateTerm(var('x'), value, stochastic=True, **settings)._check()
 
 
 @pytest.mark.parametrize(
@@ -326,7 +325,7 @@ def test_update_check_rejects_a_bad_local_rule(settings, message):
     """Test that a local rule needs a neighbourhood, a known schedule, and none of the settings of one member."""
     x = var('x')
     with pytest.raises(ValidationError, match=message):
-        UpdateLaw(x, {1: 1}, **settings, rule='totalistic')._check()
+        UpdateTerm(x, {1: 1}, **settings, rule='totalistic')._check()
 
 
 class StepTransferInteraction(Interaction):
@@ -343,7 +342,7 @@ class StepTransferInteraction(Interaction):
         move = draw('move', 'bernoulli', p=0.5)
         leaves = level * (1 - shift_member(level, 1)) * move
         arrives = shift_member(level, -1) * (1 - level) * shift_member(move, -1)
-        self.laws_ = [UpdateLaw(level, level - leaves + arrives, increment=True)]
+        self.laws_ = [UpdateTerm(level, level - leaves + arrives, increment=True)]
 
 
 def test_update_increments_move_units_once_per_step_with_one_draw_per_edge():
@@ -365,10 +364,10 @@ def test_update_activity_needs_a_label_and_an_expression():
     """Test that a law with an activity needs a label, which its events take, and a symbolic activity."""
     x = var('x')
     with pytest.raises(ValidationError, match='no label'):
-        UpdateLaw(x, x + 1, activity=where(x > 0, x, 0))._check()
+        UpdateTerm(x, x + 1, activity=where(x > 0, x, 0))._check()
     with pytest.raises(ValidationError, match='no symbolic expression'):
-        UpdateLaw(x, x + 1, activity=lambda x: x, label='burst')._check()
-    UpdateLaw(x, x + 1, activity=where(x > 0, x, 0), label='burst')._check()
+        UpdateTerm(x, x + 1, activity=lambda x: x, label='burst')._check()
+    UpdateTerm(x, x + 1, activity=where(x > 0, x, 0), label='burst')._check()
 
 
 @pytest.mark.parametrize(
@@ -385,7 +384,7 @@ def test_update_activity_needs_a_label_and_an_expression():
 def test_update_check_rejects_a_bad_rule(settings, message):
     """Test that the owner checks the rule, the keys of `rule_params`, and the field of a linear rule."""
     with pytest.raises(ValidationError, match=message) as error:
-        UpdateLaw(var('x'), {1: 1}, neighborhood=AROUND, label='cells', **settings)._check()
+        UpdateTerm(var('x'), {1: 1}, neighborhood=AROUND, label='cells', **settings)._check()
     assert "update law 'cells'" in str(error.value)
 
 
@@ -419,14 +418,14 @@ def test_update_check_rejects_a_bad_rule(settings, message):
 def test_update_check_rejects_a_bad_request(kind, params, message):
     """Test that a request needs a known kind and settings, a known kept end, whole edges, and a fitting hyperedge."""
     with pytest.raises(ValidationError, match=message):
-        UpdateLaw(None, 1.0, request=kind, request_params=params, label='growth')._check()
+        UpdateTerm(None, 1.0, request=kind, request_params=params, label='growth')._check()
 
 
 def test_update_check_rejects_request_params_of_a_value():
     """Test that `request_params` belong to a law with a request, and a request to a law without a target."""
     with pytest.raises(ValidationError, match='has `request_params` but no request'):
-        UpdateLaw(var('x'), 1.0, request_params={'keep': 'target'})._check()
+        UpdateTerm(var('x'), 1.0, request_params={'keep': 'target'})._check()
     with pytest.raises(ValidationError, match='give the target None'):
-        UpdateLaw(var('x'), 1.0, request='rewire')._check()
+        UpdateTerm(var('x'), 1.0, request='rewire')._check()
     with pytest.raises(ValidationError, match='a target is a symbol'):
-        UpdateLaw('rewire', 1.0)._check()
+        UpdateTerm('rewire', 1.0)._check()

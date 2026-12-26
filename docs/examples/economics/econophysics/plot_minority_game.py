@@ -28,7 +28,7 @@ from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction, EvolutionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemView
@@ -174,8 +174,6 @@ class MinorityGameInteraction(Interaction):
             The phase the rounds run in, or `''` for the default phase.
     """
 
-    _law_classes = (UpdateLaw,)
-
     _reports: ClassVar[tuple[str, ...]] = ('attendance', 'history')
 
     def __init__(
@@ -199,7 +197,7 @@ class MinorityGameInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._play, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._play, label=self.phase)]
 
     def _get_table(self, code: float, system: SystemView) -> IntArray:
         """Return the table of a strategy, cached for the run in the state of the game."""

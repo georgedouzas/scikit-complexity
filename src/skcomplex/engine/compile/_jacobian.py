@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from ...components.laws import RateLaw
+from ...components.laws.terms import RateTerm
 from ...enums import FormKind
 from ...errors import PipelineError, ValidationError
 from ..problems._jacobian_kernel import JacobianKernel
@@ -77,7 +77,7 @@ class JacobianPass(BasePass):
         declarations = Compilation._get_required(compilation.layout, 'layout')
         compilation.jacobian = (
             JacobianKernel(
-                tuple(Compilation._get_required(compilation.kernels, 'kernels').kernels[RateLaw]),
+                tuple(Compilation._get_required(compilation.kernels, 'kernels').kernels[RateTerm]),
                 Compilation._get_required(compilation.reductions, 'reductions'),
                 declarations.ends[True],
                 declarations.time,

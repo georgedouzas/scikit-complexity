@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
@@ -84,8 +84,6 @@ class ObservedGrowthInteraction(Interaction):
             The rate of the observation times.
     """
 
-    _law_classes = (JumpLaw, RateLaw)
-
     def __init__(
         self,
         label: str,
@@ -111,7 +109,7 @@ class ObservedGrowthInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         waiting = draw('wait', 'expon', scale=1 / context.lam)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=context.mu * x),
             DynamicLaw(jumps={'observations': {'waiting': waiting, 'reset': {x: context.x0}}}),
         ]

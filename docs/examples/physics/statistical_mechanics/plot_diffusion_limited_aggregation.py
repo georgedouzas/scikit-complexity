@@ -23,7 +23,7 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -107,8 +107,6 @@ class StickingWalkInteraction(Interaction):
         target:
             The path of the walkers.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

@@ -12,7 +12,8 @@ from sage.all__sagemath_symbolics import I
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import contraction
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.problems import Frame
@@ -659,7 +660,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
         roles={'target': 'nodes'},
         laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)],
     )
-    growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
+    growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
     system = System(
         elements=[
             Element('nodes', values={'age': 0.0}, **owned),

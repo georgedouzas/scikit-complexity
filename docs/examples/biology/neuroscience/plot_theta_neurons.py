@@ -23,7 +23,7 @@ from scipy.integrate import solve_ivp
 from shared.biology.excitable import ThetaNeuronElement, ThetaNeuronInteraction
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     reduction,
 )
@@ -57,8 +57,6 @@ class PulseCouplingInteraction(Interaction):
             The sharpness of the pulses, a positive integer.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -84,7 +82,7 @@ class PulseCouplingInteraction(Interaction):
         theta = s.neurons.theta
         normalization = 2**self.n * math.factorial(self.n) ** 2 / math.factorial(2 * self.n)
         pulses = reduction(normalization * (1 - cos(theta)) ** self.n, kind='mean')
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=theta, rate=(1 + cos(theta)) * s.kappa * pulses)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=theta, rate=(1 + cos(theta)) * s.kappa * pulses)]
 
 
 class ThetaNeuronsSystem(BaseSystem):

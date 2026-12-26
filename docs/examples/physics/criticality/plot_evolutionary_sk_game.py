@@ -28,7 +28,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution, ergodicity, events, fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import both, draw, mod, reduction, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -118,8 +118,6 @@ class SKLearningInteraction(Interaction):
             The number of steps of learning alone after every replacement, so replacements happen when `t` is a
             multiple of `settling + 1`.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

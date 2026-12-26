@@ -8,9 +8,9 @@ from typing import Any
 
 from ...errors import ValidationError
 from ._base import BaseTerm
-from ._constraint import ConstraintLaw
+from ._constraint import ConstraintTerm
 from ._law import BaseLaw
-from ._objective import ObjectiveLaw
+from ._objective import ObjectiveTerm
 from .utils._objectives import _RunObjective
 
 OBJECTIVE_KEYS = frozenset({'infeasible', 'duals'})
@@ -82,14 +82,14 @@ class StaticLaw(BaseLaw):
     def _get_terms(self) -> list[BaseTerm]:
         """Return the term the law holds, a constraint or an objective."""
         if self.constraint is not None:
-            return [ConstraintLaw(self.constraint, target=self.over, label=self.label)]
+            return [ConstraintTerm(self.constraint, target=self.over, label=self.label)]
         parts = _RunObjective._get_costs(self.objective)
         if parts is not None:
             running, terminal = parts
             controls = list(self.over) if isinstance(self.over, list | tuple) else [self.over]
-            return [ObjectiveLaw(running, controls=controls, terminal=terminal, label=self.label)]
+            return [ObjectiveTerm(running, controls=controls, terminal=terminal, label=self.label)]
         settings = dict(self.objective_params or {})
-        return [ObjectiveLaw(self.objective, self.over, active=self.active, label=self.label, **settings)]
+        return [ObjectiveTerm(self.objective, self.over, active=self.active, label=self.label, **settings)]
 
     def _check(self) -> None:
         """Raise an error for a field the law cannot take.

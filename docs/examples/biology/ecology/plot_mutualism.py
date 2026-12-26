@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import LogisticGrowthInteraction, PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -58,8 +58,6 @@ class MutualismInteraction(Interaction):
         handling:
             The handling time `T` of the resource of the partner.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

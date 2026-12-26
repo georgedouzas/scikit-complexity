@@ -10,7 +10,8 @@ from scipy.optimize import brentq
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, DynamicLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import ConstraintTerm
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.enums import FormKind
 from skcomplex.errors import SolverError, ValidationError
@@ -33,7 +34,7 @@ class BranchInteraction(Interaction):
         self.b = b
         self.branch = branch
 
-    def _get_branch_laws(self, s: SimpleNamespace) -> list[ConstraintLaw]:
+    def _get_branch_laws(self, s: SimpleNamespace) -> list[ConstraintTerm]:
         """Return the equations of the branch, none here."""
         del s
         return []

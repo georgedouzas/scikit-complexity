@@ -35,7 +35,7 @@ from shared.physics.oscillators import (
 )
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -77,8 +77,6 @@ class DelayedCouplingInteraction(Interaction):
         tau:
             The delay.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -135,8 +133,6 @@ class EdgeCouplingInteraction(Interaction):
         alpha:
             The phase lag.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

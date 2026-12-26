@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import advection, divergence, gradient, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -110,8 +110,6 @@ class TonerTuInteraction(Interaction):
             The intensity of the velocity noise.
     """
 
-    _law_classes = (NoiseLaw, RateLaw)
-
     def __init__(
         self,
         label: str,
@@ -148,7 +146,7 @@ class TonerTuInteraction(Interaction):
         velocity = [vx, vy]
         pressure = gradient(s.sigma * rho, 2)
         speed_squared = vx**2 + vy**2
-        laws: list[BaseTerm] = [DynamicLaw(target=rho.diff(s.t), rate=-divergence([rho * vx, rho * vy]))]
+        laws: list[DynamicLaw] = [DynamicLaw(target=rho.diff(s.t), rate=-divergence([rho * vx, rho * vy]))]
         for axis, component in enumerate(velocity):
             transport = advection(component, [s.lam * item for item in velocity])
             growth = (s.a * (rho - s.rho_c) - s.beta * speed_squared) * component

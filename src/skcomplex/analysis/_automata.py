@@ -20,7 +20,7 @@ from sklearn.base import clone
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.interactions import BaseInteraction, Interaction
-from ..components.laws import BaseTerm, UpdateLaw
+from ..components.laws.terms import BaseTerm, UpdateTerm
 from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from ..engine.compile import LinearRule, LocalRuleLaw, OuterTotalisticRule, TableRule, TotalisticRule
 from ..engine.compile._pass_compiler import PassCompiler
@@ -639,7 +639,7 @@ def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _L
     laws = [
         (
             LocalRuleLaw._get_local_rule_of(item)
-            if isinstance(item, UpdateLaw) and item.neighborhood is not None
+            if isinstance(item, UpdateTerm) and item.neighborhood is not None
             else item
         )
         for item in clone(interaction).prepare(namespace)._get_stated_terms()
@@ -1051,8 +1051,8 @@ def _get_local_rule_laws(
     """
     target = getattr(s.target, state)
     if states is None:
-        return [UpdateLaw(target, rule, neighborhood=neighborhood)]
-    return [UpdateLaw(target, rule, neighborhood=neighborhood, rule='table', rule_params={'states': states})]
+        return [UpdateTerm(target, rule, neighborhood=neighborhood)]
+    return [UpdateTerm(target, rule, neighborhood=neighborhood, rule='table', rule_params={'states': states})]
 
 
 def _inverse(automaton: _Automaton, system: System, max_radius: int = 2) -> System | None:
@@ -1363,7 +1363,7 @@ def _read_network_law(label: str, law: BaseTerm, columns: dict[str, IntArray], s
     It comes with the function from the values it reads to those it sets.
     """
     target = columns.get(str(getattr(law, 'target', None)))
-    if not isinstance(law, UpdateLaw) or law.neighborhood is not None or law.increment or target is None:
+    if not isinstance(law, UpdateTerm) or law.neighborhood is not None or law.increment or target is None:
         error_msg = (
             f'A finite network sets its values by update laws without neighbourhoods, but {label!r} states {law!r}.'
         )

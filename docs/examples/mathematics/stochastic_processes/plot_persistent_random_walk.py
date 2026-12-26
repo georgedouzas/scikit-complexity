@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import ZZ
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -82,7 +82,6 @@ class PersistentStepInteraction(Interaction):
             The probability of keeping the direction at a step.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(self, label: str, *, target: Role = 'walkers', persistence: float = 0.8) -> None:
@@ -99,7 +98,7 @@ class PersistentStepInteraction(Interaction):
         """
         super()._prepare(context)
         d, x = context.target.d, context.target.x
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=d, update=d * (1 - 2 * draw('turn', 'bernoulli', p=1 - context.persistence))),
             DynamicLaw(target=x, update=x + d),
         ]

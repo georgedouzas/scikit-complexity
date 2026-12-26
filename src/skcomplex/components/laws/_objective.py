@@ -14,10 +14,10 @@ from ._base import BaseTerm
 
 
 @dataclass(frozen=True)
-class ObjectiveLaw(BaseTerm):
+class ObjectiveTerm(BaseTerm):
     """A law that gives a cost of values, which the system makes least.
 
-    It gives a cost that the system makes least, such as `ObjectiveLaw(s.k * s.spring.x**2 / 2 - s.f * s.spring.x,
+    It gives a cost that the system makes least, such as `ObjectiveTerm(s.k * s.spring.x**2 / 2 - s.f * s.spring.x,
     s.spring.x)` inside the interaction of a loaded spring, which finds the stretch `x = f / k` of least energy. The
     costs of several laws add up, and the constraint laws of the system hold at the minimum. A cost linear in its
     targets is solved as a linear program with the constraint laws that read them, at every time of a run, and a
@@ -63,14 +63,14 @@ class ObjectiveLaw(BaseTerm):
             The name of the law, or the empty string for a law without one.
 
     See Also:
-        ConstraintLaw: States an equation or a bound that holds at the minimum.
-        UpdateLaw: Gives the next value after one step, such as one step of a descent.
+        ConstraintTerm: States an equation or a bound that holds at the minimum.
+        UpdateTerm: Gives the next value after one step, such as one step of a descent.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import ObjectiveLaw
+        >>> from skcomplex.components.laws.terms import ObjectiveTerm
         >>> x, k, f = var('x k f')
-        >>> ObjectiveLaw(k * x**2 / 2 - f * x, x).targets
+        >>> ObjectiveTerm(k * x**2 / 2 - f * x, x).targets
         x
     """
 
@@ -124,8 +124,8 @@ class ObjectiveLaw(BaseTerm):
             raise ValidationError(error_msg)
         if self.controls is not None and self.targets is not None:
             error_msg = (
-                'An objective is minimised over `targets` or steers `controls` over a run, not both, such as '
-                '`ObjectiveLaw(cost, controls=[s.plant.u])`.'
+                'An objective is minimised over values or steers controls over a run, not both, such as '
+                '`StaticLaw(objective=integral(cost), over=[s.plant.u])`.'
             )
             raise ValidationError(error_msg)
         if not self._get_targets():

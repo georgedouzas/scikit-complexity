@@ -10,7 +10,8 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, GradientDescentSolver, RungeKuttaSolver
@@ -272,7 +273,7 @@ def test_prepare_exposes_what_the_built_system_learned() -> None:
 class CountInteraction(Interaction):
     """Interaction that adds one to a count at every step."""
 
-    _law_classes = (UpdateLaw,)
+    _law_classes = (UpdateTerm,)
 
     def __init__(self, label: str, *, target: Role = 'counter') -> None:
         super().__init__(label)

@@ -24,7 +24,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -44,8 +44,6 @@ class CatMapInteraction(Interaction):
             The element whose states `x` and `y` the map moves.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -64,7 +62,7 @@ class CatMapInteraction(Interaction):
         """
         super()._prepare(context)
         x, y = context.target.x, context.target.y
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=mod(2 * x + y, 1)),
             DynamicLaw(target=y, update=mod(x + y, 1)),
         ]

@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, vector
 from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -40,8 +40,6 @@ class ConstantForceInteraction(Interaction):
         inertia:
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

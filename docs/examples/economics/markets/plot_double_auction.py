@@ -30,7 +30,7 @@ from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -199,8 +199,6 @@ class QuotingInteraction(Interaction):
             The cost of the unit to every seller.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -230,7 +228,7 @@ class QuotingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._quote, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._quote, label=self.phase)]
 
     def _quote(self, system: SystemView) -> None:
         """Draw the bid of every buyer and then the ask of every seller.

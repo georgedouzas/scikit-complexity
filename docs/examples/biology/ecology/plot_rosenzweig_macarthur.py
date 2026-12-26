@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -70,8 +70,6 @@ class RosenzweigMacArthurInteraction(Interaction):
         rate:
             The rate at which the crowding rises.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.types import Role
 
@@ -48,7 +48,6 @@ class MarkovChainInteraction(Interaction):
             The name of the symbol the emissions draw.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -87,7 +86,7 @@ class MarkovChainInteraction(Interaction):
         super()._prepare(context)
         state = getattr(context.target, self.state)
         following = self._draw_row(f'{self.label}_{self.state}', self.transition, state)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=state, update=following)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=state, update=following)]
         if self.emission is not None:
             observed = getattr(context.target, self.observed)
             emitted = self._draw_row(f'{self.label}_{self.observed}', self.emission, following)

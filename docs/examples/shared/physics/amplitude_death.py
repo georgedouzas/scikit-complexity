@@ -19,7 +19,7 @@ from scipy import stats
 from shared.physics.oscillators import StuartLandauInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -54,8 +54,6 @@ class GlobalCouplingInteraction(Interaction):
         K:
             The coupling strength.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

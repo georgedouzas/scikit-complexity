@@ -31,7 +31,7 @@ from shared.physics.collective import (
     SoftSphereInteraction,
 )
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -65,8 +65,6 @@ class PhoreticAttractionInteraction(Interaction):
         cutoff:
             The distance beyond which the attraction is neglected.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

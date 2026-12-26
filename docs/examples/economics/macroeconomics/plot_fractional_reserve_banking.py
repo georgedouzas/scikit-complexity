@@ -28,7 +28,7 @@ from shared.checks import check_system
 from shared.economics.policy import PolicyRuleInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -178,7 +178,6 @@ class PaymentsInteraction(Interaction):
             The phase the customers pay in.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -204,7 +203,7 @@ class PaymentsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=context, update=self._pay, label=self.phase),
             DynamicLaw(target=context, update=self._repay, label=self.phase),
         ]
@@ -283,8 +282,6 @@ class LendingInteraction(Interaction):
             The phase the banks lend in, or `''` for the default phase.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -306,7 +303,7 @@ class LendingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._lend, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._lend, label=self.phase)]
 
     def _lend(self, agent: ReserveBankView, system: SystemView) -> None:
         """Lend the excess reserves to a random customer.

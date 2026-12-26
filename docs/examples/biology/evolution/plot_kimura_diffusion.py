@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -76,12 +76,6 @@ class KimuraDriftInteraction(Interaction):
         Ns:
             The scaled selection, the population size times the excess fitness.
     """
-
-    _law_classes = (
-        UpdateLaw,
-        NoiseLaw,
-        RateLaw,
-    )
 
     def __init__(self, label: str, *, target: Role, Ns: float = 0.0) -> None:
         super().__init__(label)

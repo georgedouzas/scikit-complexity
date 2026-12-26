@@ -22,7 +22,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system, expect_error
 from shared.mathematics.reducing import BallElement, BallView
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
@@ -62,7 +62,6 @@ class ReducingJumpInteraction(Interaction):
         - Thurner et al. 2018
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -98,7 +97,7 @@ class ReducingJumpInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._jump)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._jump)]
 
     def _jump(self, agent: BallView, system: SystemView) -> None:
         """Move a ball to its next state."""

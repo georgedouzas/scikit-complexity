@@ -22,7 +22,7 @@ import scipy.optimize
 from shared.checks import check_system, expect_error
 from shared.computer_science.automata import BinaryCellElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -93,7 +93,7 @@ class GapShiftInteraction(Interaction):
         super()._prepare(context)
         window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, 2))})
         alive = context.target.alive
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=alive,
                 update=self._get_function(),

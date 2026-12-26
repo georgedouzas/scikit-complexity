@@ -10,7 +10,8 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, JumpTerm
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import KineticSolver, ScipyODESolver
@@ -33,7 +34,7 @@ class AmountElement(Element):
 class EventsInteraction(Interaction):
     """Interaction written without a class whose laws are jumps, which it declares before it is prepared."""
 
-    _law_classes = (JumpLaw,)
+    _law_classes = (JumpTerm,)
 
 
 class CurieWeissSystem(BaseSystem):

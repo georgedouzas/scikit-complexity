@@ -125,15 +125,15 @@ class Call:
             or pair. It returns one value, or one value per member or pair.
 
     See Also:
-        RateLaw: Takes a call as its rate.
-        EventLaw: Takes a call as the expression it watches.
+        RateTerm: Takes a call as its rate.
+        EventTerm: Takes a call as the expression it watches.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.types import Call
         >>> n = var('n')
-        >>> DynamicLaw(target=n, rate=Call(lambda t, n: 2 * n, (n,))).value.arguments
+        >>> DynamicLaw(target=n, rate=Call(lambda t, n: 2 * n, (n,))).get_params()['rate'].arguments
         (n,)
     """
 

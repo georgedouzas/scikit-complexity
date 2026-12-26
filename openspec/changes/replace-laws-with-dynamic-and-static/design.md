@@ -95,11 +95,15 @@ excludes `frequency`, `probability`, and `change`, a `StaticLaw` holds `constrai
 
 ### The seven classes become private terms
 
-Each law lowers itself into one private term per field it uses through its hook `_get_terms`: `_RateTerm`,
-`_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`, `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, on the base
-`BaseTerm`. A jump with a `frequency` or a `waiting` time becomes a jump term, and a jump with a `probability` becomes
+Each law lowers itself into one internal term per field it uses through its hook `_get_terms`: `RateTerm`,
+`NoiseTerm`, `UpdateTerm`, `JumpTerm`, `EventTerm`, `ConstraintTerm`, and `ObjectiveTerm`, on the base `BaseTerm`.
+They live in the module `skcomplex.components.laws.terms`, which the package `laws` does not export and the API
+reference does not list. Underscore names were rejected, since the engine reads the terms and must not import private
+names of the components. Messages name a term by its law and field, such as `DynamicLaw rate`. The `_law_classes`
+declarations of the gallery are dropped, since a script can no longer name a term, so an unprepared interaction has
+unknown law tags and a prepared system learns them from its laws. A jump with a `frequency` or a `waiting` time becomes a jump term, and a jump with a `probability` becomes
 increments of its `change` times one Bernoulli draw named after the jump, as a random update runs today. These are
-today's seven classes, renamed private and stripped of the fields that left, and they stay frozen dataclasses, since
+today's seven classes, renamed and stripped of the fields that left, and they stay frozen dataclasses, since
 only the library builds and reads them. The interaction lowers the laws it states before it hands them to the census,
 in `_get_stated_terms`, so every reader of `laws_` sees terms. A first pass of the compiler was rejected: the
 components never import the engine, and the census already rewrites the laws of an interaction into its states while

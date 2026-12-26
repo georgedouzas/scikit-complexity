@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from shared.biology.kinetics import SpeciesElement
 from shared.checks import check_system
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -82,8 +82,6 @@ class GeneralizedMassActionInteraction(Interaction):
         ValidationError:
             The matrices do not have one row per flux or species and one entry per species or flux.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

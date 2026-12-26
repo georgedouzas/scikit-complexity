@@ -10,7 +10,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, EventTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...errors import PipelineError, ValidationError
 from .._enums import ReadKind
 from .._utils import symbol, vector
@@ -190,7 +190,7 @@ class DelaysPass(BasePass):
             raise PipelineError(error_msg)
         result: list[BaseTerm] = []
         for law in laws:
-            if isinstance(law, EventLaw):
+            if isinstance(law, EventTerm):
                 guard = (
                     law.guard
                     if BaseTerm._is_function(law.guard)
@@ -205,18 +205,18 @@ class DelaysPass(BasePass):
                     for target, value in (law.reset or {}).items()
                 }
                 events.append(
-                    (scope, EventLaw(guard, reset, law.direction, law.terminal, label=law.label)),
+                    (scope, EventTerm(guard, reset, law.direction, law.terminal, label=law.label)),
                 )
-            elif isinstance(law, JumpLaw):
+            elif isinstance(law, JumpTerm):
                 result.append(
-                    JumpLaw(
+                    JumpTerm(
                         DelaysPass._substitute_delays(law.rate, scope, compilation, references),
                         law.changes,
                         request=law.request,
                         request_params=law.request_params,
                     ),
                 )
-            elif isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
+            elif isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw):
                 result.append(
                     BasePass._get_replaced(
                         law,

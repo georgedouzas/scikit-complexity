@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.social.organizations import ExplorerElement, ExplorerView
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
@@ -61,8 +61,6 @@ class ExplorationInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -88,7 +86,7 @@ class ExplorationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=s, update=self._move)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=s, update=self._move)]
 
     def _move(self, system: SystemView) -> None:
         """Displace every individual once, to a new location or back to a visited one.

@@ -11,7 +11,7 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 
-from ...components.laws import BaseTerm, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, EventTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...components.laws.utils._delays import delay_parts
 from ...enums import VariableKind
 from ...errors import ConservationError, LabelError, ValidationError
@@ -198,7 +198,7 @@ class TransferLowering(
                 self._check_flow_term(law, scope)
                 labelled[law.label].append(law)
             elif (
-                isinstance(law, RateLaw)
+                isinstance(law, RateTerm)
                 and isinstance(law.value, Expression)
                 and isinstance(law._get_targets()[0], Expression)
             ):
@@ -278,11 +278,11 @@ class TransferLowering(
         if id(law) in self.born_:
             return
         targets: list[tuple[object, object]] = []
-        if isinstance(law, RateLaw | NoiseLaw) and isinstance(law._get_targets()[0], Expression):
+        if isinstance(law, RateTerm | NoiseTerm) and isinstance(law._get_targets()[0], Expression):
             targets = [(law._get_targets()[0], law.value)]
-        elif isinstance(law, JumpLaw):
+        elif isinstance(law, JumpTerm):
             targets = list(law._get_changes().items())
-        elif isinstance(law, UpdateLaw) and isinstance(law._get_targets()[0], Expression):
+        elif isinstance(law, UpdateTerm) and isinstance(law._get_targets()[0], Expression):
             value = law.value
             if isinstance(value, Expression) and bool((value - law._get_targets()[0]).is_trivial_zero()):
                 return
@@ -302,7 +302,7 @@ class TransferLowering(
         """Rewrite the rate laws of flows of a discrete system as update increments."""
         increments: dict[tuple[object, ...], list[tuple[KernelScope, Expression, Expression]]] = defaultdict(list)
         for scope, laws in scopes:
-            born = [law for law in laws if id(law) in self.born_ and isinstance(law, RateLaw)]
+            born = [law for law in laws if id(law) in self.born_ and isinstance(law, RateTerm)]
             laws[:] = [law for law in laws if all(law is not item for item in born)]
             for law in born:
                 target = SR(law._get_targets()[0])
@@ -318,13 +318,15 @@ class TransferLowering(
                 host = next(laws for scope, laws in scopes if scope is host_scope)
                 value: Expression = target
                 index = len(host)
-                host.append(UpdateLaw(target, target, increment=True))
+                host.append(UpdateTerm(target, target, increment=True))
                 found: BaseTerm = host[index]
             else:
                 host_scope = next(scope for scope, laws in scopes if laws is host)
                 found = host[index]
-                if not isinstance(found, UpdateLaw):
-                    error_msg = f'The law that updates {key[0]} is a {found._get_name()}, not an UpdateLaw.'
+                if not isinstance(found, UpdateTerm):
+                    error_msg = (
+                        f'The law that updates {key[0]} is a {found._get_name()}, not an `update` of a `DynamicLaw`.'
+                    )
                     raise TypeError(error_msg)
                 target, value = SR(found._get_targets()[0]), SR(found.value)
             for scope, _, increment in items:
@@ -358,10 +360,10 @@ class TransferLowering(
                 total = sum((born.sign * born.amount for born in items), SR(0))
                 for born in items[1:]:
                     self._merge_references(items[0].scope, born.scope, born.amount)
-                laws_of[id(items[0].scope)].append(UpdateLaw(accumulator, accumulator + total))
+                laws_of[id(items[0].scope)].append(UpdateTerm(accumulator, accumulator + total))
                 continue
             for born in items:
-                laws_of[id(born.scope)].append(RateLaw(accumulator, born.sign * born.amount))
+                laws_of[id(born.scope)].append(RateTerm(accumulator, born.sign * born.amount))
         return declarations, names
 
     def _expand_delays(
@@ -375,7 +377,9 @@ class TransferLowering(
         records = [record for record in self.records_ if record.scope is scope]
         counter = 0
         while True:
-            values = [law.value for law in laws if isinstance(law, RateLaw)] + [record.expression for record in records]
+            values = [law.value for law in laws if isinstance(law, RateTerm)] + [
+                record.expression for record in records
+            ]
             calls = [call for value in values for call in self._get_delay_calls(value)]
             if not calls:
                 return declarations
@@ -422,7 +426,7 @@ class TransferLowering(
                 self._check_conserved(scope, law)
         declared = self.compilation_.system.time == 'discrete'
         discrete = declared or any(
-            (isinstance(law, UpdateLaw) and id(law) not in self.born_)
+            (isinstance(law, UpdateTerm) and id(law) not in self.born_)
             or (isinstance(law, _FlowTermLaw) and law.increment)
             for _, laws in scopes
             for law in laws
@@ -476,16 +480,16 @@ class TransferLowering(
         """Return a law with symbols replaced by expressions."""
         if not mapping:
             return law
-        if isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
+        if isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw):
             return BasePass._get_replaced(law, value=TransferLowering._get_substituted(law.value, mapping))
-        if isinstance(law, JumpLaw):
-            return JumpLaw(
+        if isinstance(law, JumpTerm):
+            return JumpTerm(
                 TransferLowering._get_substituted(law.rate, mapping),
                 law.changes,
                 request=law.request,
                 request_params=law.request_params,
             )
-        if isinstance(law, EventLaw):
+        if isinstance(law, EventTerm):
             reset = (
                 None
                 if law.reset is None
@@ -509,9 +513,9 @@ class TransferLowering(
         each = time / len(stages)
         if TransferLowering._get_delay_parts(kind)[0]:
             inflows = [value, *(stage / each for stage in stages[:-1])]
-            return [RateLaw(stage, inflow - stage / each) for stage, inflow in zip(stages, inflows, strict=True)]
+            return [RateTerm(stage, inflow - stage / each) for stage, inflow in zip(stages, inflows, strict=True)]
         inputs = [value, *stages[:-1]]
-        return [RateLaw(stage, (item - stage) / each) for stage, item in zip(stages, inputs, strict=True)]
+        return [RateTerm(stage, (item - stage) / each) for stage, item in zip(stages, inputs, strict=True)]
 
     @staticmethod
     def _update_of(
@@ -521,7 +525,7 @@ class TransferLowering(
         """Return the laws holding the update law of a state component, and its index."""
         for scope, laws in scopes:
             for index, law in enumerate(laws):
-                if not isinstance(law, UpdateLaw) or not isinstance(law._get_targets()[0], Expression):
+                if not isinstance(law, UpdateTerm) or not isinstance(law._get_targets()[0], Expression):
                     continue
                 reference = scope.references.get(law._get_targets()[0])
                 if reference is None:

@@ -22,7 +22,7 @@ from shared.checks import check_system, expect_error
 from shared.engineering.mechanics import SpringDamperInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -64,8 +64,6 @@ class TireInteraction(Interaction):
             The time of the road step.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -95,7 +93,7 @@ class TireInteraction(Interaction):
         super()._prepare(context)
         wheel, t = getattr(context.target, self.state), context.t
         force = context.kt * (step(t, context.at, context.height) - wheel)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=wheel.diff(t, 2), rate=force / self._read_parameter(context, self.mass)),
         ]
 

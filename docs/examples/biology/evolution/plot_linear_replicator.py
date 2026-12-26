@@ -22,7 +22,7 @@ import numpy.typing as npt
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -175,7 +175,7 @@ class LinearReplicatorSystem(BaseSystem):
         shares = [1 / types] * types if self.x is None else [float(share) for share in self.x]
         population = Element('population', values={'x': shares}, n_members=types)
 
-        def get_laws(s: SimpleNamespace) -> list[BaseTerm]:
+        def get_laws(s: SimpleNamespace) -> list[DynamicLaw]:
             """Return the linear growth of the shares, renormalised by the mean production."""
             production = reduction(s.target.x, weights=weights)
             return [DynamicLaw(target=s.target.x, rate=production - reduction(production) * s.target.x)]

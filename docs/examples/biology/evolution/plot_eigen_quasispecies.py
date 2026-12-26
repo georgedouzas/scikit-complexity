@@ -28,7 +28,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -189,7 +189,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         master = s.target
         return master.x * (1 - s.u) / self._get_mean_fitness(master, s.sigma)
 
-    def _replicate_mutants(self, s: SimpleNamespace, *, first: bool, last: bool) -> list[BaseTerm]:
+    def _replicate_mutants(self, s: SimpleNamespace, *, first: bool, last: bool) -> list[DynamicLaw]:
         """Return the update of the share of a class of mutants.
 
         The share is `(u W_{k-1} x_{k-1} + kept (1 - sigma) x_k) / <W>`.

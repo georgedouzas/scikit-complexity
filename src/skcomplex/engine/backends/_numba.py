@@ -17,7 +17,7 @@ import numpy as np
 from numba.core.dispatcher import Dispatcher
 
 from ..._tags import BackendTags, Tags
-from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
 from ...types import Array, VectorFunction
@@ -39,12 +39,12 @@ from ._numba_loops import LOOPS, NO_BOUNDARY
 from ._numba_printer import NumbaPrinter
 
 FORM_KINDS: dict[FormKind, list[type]] = {
-    FormKind.ODE: [RateLaw],
-    FormKind.FRACTIONAL: [RateLaw],
-    FormKind.SDE: [RateLaw, NoiseLaw],
-    FormKind.JUMP: [JumpLaw],
-    FormKind.DISCRETE: [UpdateLaw],
-    FormKind.STATIC: [RateLaw, UpdateLaw],
+    FormKind.ODE: [RateTerm],
+    FormKind.FRACTIONAL: [RateTerm],
+    FormKind.SDE: [RateTerm, NoiseTerm],
+    FormKind.JUMP: [JumpTerm],
+    FormKind.DISCRETE: [UpdateTerm],
+    FormKind.STATIC: [RateTerm, UpdateTerm],
 }
 EVENT_FORMS = (FormKind.JUMP, FormKind.DISCRETE)
 RATE_FORMS = (FormKind.ODE, FormKind.FRACTIONAL, FormKind.SDE, FormKind.STATIC)
@@ -167,10 +167,10 @@ class NumbaBackend(BaseBackend):
         form, size, kernels, draws = inputs.form, inputs.size, inputs.kernels, inputs.draws
         used: dict[type[BaseTerm], list[LawKernel]] = {
             _BoundaryLaw: kernels.get(_BoundaryLaw, []),
-            RateLaw: kernels.get(RateLaw, []) if form in RATE_FORMS else [],
-            NoiseLaw: kernels.get(NoiseLaw, []) if form == FormKind.SDE else [],
-            JumpLaw: kernels.get(JumpLaw, []) if form == FormKind.JUMP else [],
-            UpdateLaw: kernels.get(UpdateLaw, []) if form in (FormKind.DISCRETE, FormKind.STATIC) else [],
+            RateTerm: kernels.get(RateTerm, []) if form in RATE_FORMS else [],
+            NoiseTerm: kernels.get(NoiseTerm, []) if form == FormKind.SDE else [],
+            JumpTerm: kernels.get(JumpTerm, []) if form == FormKind.JUMP else [],
+            UpdateTerm: kernels.get(UpdateTerm, []) if form in (FormKind.DISCRETE, FormKind.STATIC) else [],
         }
         reductions = inputs.reductions or _ReductionSchedule()
         reduced = bool(reductions.steps)
@@ -178,16 +178,16 @@ class NumbaBackend(BaseBackend):
         compiled: dict[type[BaseTerm], bool] = {
             kind: fused and all(self._is_compilable(kernel) for kernel in items) for kind, items in used.items()
         }
-        if JumpLaw in compiled and any(
+        if JumpTerm in compiled and any(
             not isinstance(increment, float) for changes in inputs.jump_changes.values() for _, increment in changes
         ):
-            compiled[JumpLaw] = False
+            compiled[JumpTerm] = False
         backends = self._report_fallbacks(self._get_name(), used, compiled, reductions)
         plan: dict[type, tuple[str, str]] = {
-            RateLaw: ('drift', 'add'),
-            NoiseLaw: ('diffusion', 'concatenate'),
-            JumpLaw: ('propensities', 'concatenate'),
-            UpdateLaw: ('update', 'assign'),
+            RateTerm: ('drift', 'add'),
+            NoiseTerm: ('diffusion', 'concatenate'),
+            JumpTerm: ('propensities', 'concatenate'),
+            UpdateTerm: ('update', 'assign'),
             _BoundaryLaw: ('boundary', 'assign'),
         }
         needed = list(FORM_KINDS[form])
@@ -264,17 +264,17 @@ class NumbaBackend(BaseBackend):
             return call
 
         numpy: dict[type, Callable[[], VectorFunction]] = {
-            RateLaw: lambda: BaseBackend._get_adding_function(used[RateLaw], size),
-            NoiseLaw: lambda: BaseBackend._get_concatenating_function(used[NoiseLaw]),
-            JumpLaw: lambda: BaseBackend._get_concatenating_function(used[JumpLaw]),
-            UpdateLaw: lambda: BaseBackend._get_assigning_function(used[UpdateLaw]),
+            RateTerm: lambda: BaseBackend._get_adding_function(used[RateTerm], size),
+            NoiseTerm: lambda: BaseBackend._get_concatenating_function(used[NoiseTerm]),
+            JumpTerm: lambda: BaseBackend._get_concatenating_function(used[JumpTerm]),
+            UpdateTerm: lambda: BaseBackend._get_assigning_function(used[UpdateTerm]),
             _BoundaryLaw: lambda: BaseBackend._get_assigning_function(used[_BoundaryLaw]),
         }
         names: dict[type, str] = {
-            RateLaw: 'drift',
-            NoiseLaw: 'diffusion',
-            JumpLaw: 'propensities',
-            UpdateLaw: 'update',
+            RateTerm: 'drift',
+            NoiseTerm: 'diffusion',
+            JumpTerm: 'propensities',
+            UpdateTerm: 'update',
             _BoundaryLaw: 'boundary',
         }
         functions: dict[type, VectorFunction | None] = {
@@ -290,19 +290,19 @@ class NumbaBackend(BaseBackend):
             for kind in needed
         }
         lowering = _LoweredFunctions(
-            drift=functions[RateLaw] if form in RATE_FORMS else None,
+            drift=functions[RateTerm] if form in RATE_FORMS else None,
             diffusion=(
-                functions.get(NoiseLaw, BaseBackend._get_concatenating_function([])) if form == FormKind.SDE else None
+                functions.get(NoiseTerm, BaseBackend._get_concatenating_function([])) if form == FormKind.SDE else None
             ),
             propensities=(
-                functions.get(JumpLaw, BaseBackend._get_concatenating_function([])) if form == FormKind.JUMP else None
+                functions.get(JumpTerm, BaseBackend._get_concatenating_function([])) if form == FormKind.JUMP else None
             ),
-            jumps=LawKernel._jump_channels(used[JumpLaw], changes) if form == FormKind.JUMP else (),
-            update=functions[UpdateLaw] if form in (FormKind.DISCRETE, FormKind.STATIC) else None,
+            jumps=LawKernel._jump_channels(used[JumpTerm], changes) if form == FormKind.JUMP else (),
+            update=functions[UpdateTerm] if form in (FormKind.DISCRETE, FormKind.STATIC) else None,
             boundary=functions.get(_BoundaryLaw),
         )
         if form == FormKind.SDE:
-            rows, columns, processes, blocks = LawKernel._lower_noise(used[NoiseLaw])
+            rows, columns, processes, blocks = LawKernel._lower_noise(used[NoiseTerm])
             lowering = replace(
                 lowering,
                 noise_rows=rows,
@@ -529,7 +529,7 @@ class NumbaBackend(BaseBackend):
                 if unprinted is not None
                 else 'a law holds a Python callable or reads values it cannot compile'
             )
-            message = f'The {name} backend runs the {", ".join(fallen)} laws in Python, because {reason}.'
+            message = f'The {name} backend runs every {", ".join(fallen)} in Python, because {reason}.'
             warnings.warn(message, BackendWarning, stacklevel=4)
         return {kind.__name__: name if compiled[kind] else 'python' for kind in kinds}
 

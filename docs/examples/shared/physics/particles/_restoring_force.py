@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -43,8 +43,6 @@ class RestoringForceInteraction(Interaction):
         inertia:
             The label of the interaction that holds the masses of the target, such as an `InertiaInteraction`.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

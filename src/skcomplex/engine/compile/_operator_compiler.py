@@ -19,17 +19,17 @@ from sklearn.base import clone
 from ...components.elements import BaseElement, Element
 from ...components.elements._element import RESERVED
 from ...components.interactions import BaseInteraction
-from ...components.laws import (
+from ...components.laws.terms import (
     BaseTerm,
-    ConstraintLaw,
-    DissipatorLaw,
-    EventLaw,
-    GeneratorLaw,
-    JumpLaw,
-    NoiseLaw,
-    ObjectiveLaw,
-    RateLaw,
-    UpdateLaw,
+    ConstraintTerm,
+    DissipatorTerm,
+    EventTerm,
+    GeneratorTerm,
+    JumpTerm,
+    NoiseTerm,
+    ObjectiveTerm,
+    RateTerm,
+    UpdateTerm,
 )
 from ...enums import FormKind, VariableKind
 from ...errors import IncompatibleLawsError, OperatorTermError, SkcomplexError, ValidationError
@@ -461,19 +461,19 @@ class OperatorCompiler(BaseCompiler):
 
         Every other law raises an error. A compiler of a package may accept laws of its own before it calls this one.
         """
-        if isinstance(law, GeneratorLaw | DissipatorLaw):
+        if isinstance(law, GeneratorTerm | DissipatorTerm):
             law._check()
-        if isinstance(law, GeneratorLaw):
+        if isinstance(law, GeneratorTerm):
             generators.append((owner, law.operator))
             return
-        if isinstance(law, DissipatorLaw):
+        if isinstance(law, DissipatorTerm):
             dissipators.append((owner, law.operator, law.rate))
             return
         field = OperatorCompiler._get_field_of(law)
         label = law._get_fields().get('label')
         named = f' {label!r}' if label else ''
         error_msg = (
-            f'{owner} returns the law{named} with `{field}`, a {law._get_name()}, which {type(self).__name__} cannot '
+            f'{owner} returns the law{named} with `{field}`, which {type(self).__name__} cannot '
             'compile. A law on a state of a Hilbert space holds its generator in `rate` and its Lindblad terms as '
             "jumps whose `change` is a collapse operator, such as `jumps={'decay': {'frequency': 0.5, 'change': L}}`."
         )
@@ -482,15 +482,15 @@ class OperatorCompiler(BaseCompiler):
     @staticmethod
     def _get_field_of(law: BaseTerm) -> str:
         """Return the field of a dynamic or a static law that a term comes from."""
-        if isinstance(law, UpdateLaw):
+        if isinstance(law, UpdateTerm):
             return 'increment' if law.increment else 'update'
         fields: tuple[tuple[type[BaseTerm], str], ...] = (
-            (RateLaw, 'rate'),
-            (NoiseLaw, 'noise'),
-            (JumpLaw, 'jumps'),
-            (EventLaw, 'events'),
-            (ConstraintLaw, 'constraint'),
-            (ObjectiveLaw, 'objective'),
+            (RateTerm, 'rate'),
+            (NoiseTerm, 'noise'),
+            (JumpTerm, 'jumps'),
+            (EventTerm, 'events'),
+            (ConstraintTerm, 'constraint'),
+            (ObjectiveTerm, 'objective'),
         )
         return next((field for kind, field in fields if isinstance(law, kind)), law._get_name())
 

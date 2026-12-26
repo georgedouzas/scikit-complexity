@@ -23,7 +23,7 @@ from shared.checks import check_system
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import DynamicLaw, EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -82,8 +82,6 @@ class ElasticCollisionInteraction(Interaction):
             The diameter of the balls.
     """
 
-    _law_classes = (EventLaw,)
-
     def __init__(
         self,
         label: str,
@@ -134,8 +132,6 @@ class HangingSwingInteraction(Interaction):
         length:
             The length of the string.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

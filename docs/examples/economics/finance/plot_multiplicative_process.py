@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.economics.growth_processes import OBSERVABLES, GibratFirmElement, GibratFirmView, GibratGrowthInteraction
 from skcomplex.analysis import distribution
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
@@ -54,8 +54,6 @@ class ReflectingFloorInteraction(Interaction):
             The phase of the step the floor acts in, or `''` for the default phase.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -77,7 +75,7 @@ class ReflectingFloorInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._raise, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._raise, label=self.phase)]
 
     def _raise(self, system: SystemView) -> None:
         """Raise every size below `c` times the mean size of the group before the step to that floor."""

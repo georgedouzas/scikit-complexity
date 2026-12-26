@@ -17,7 +17,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.biology.metabolism.types import Reaction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, ObjectiveLaw, StaticLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import both, either
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
@@ -202,7 +202,7 @@ class FluxBalanceInteraction(Interaction):
         error_msg = f'A gene rule of {self.label} holds {ast.dump(node)}. Use gene names, `and`, `or`, and parentheses.'
         raise ValidationError(error_msg)
 
-    def _get_balances(self, cell: SimpleNamespace) -> list[ConstraintLaw]:
+    def _get_balances(self, cell: SimpleNamespace) -> list[StaticLaw]:
         """Return the balance of every metabolite."""
         terms: dict[str, list[Expression]] = {}
         for reaction, (coefficients, *_) in self.reactions.items():
@@ -211,7 +211,7 @@ class FluxBalanceInteraction(Interaction):
                 terms.setdefault(metabolite, []).append(float(coefficient) * flux)
         return [StaticLaw(constraint=sum(items[1:], items[0]) == 0) for items in terms.values()]
 
-    def _get_bounds(self, cell: SimpleNamespace) -> list[ConstraintLaw]:
+    def _get_bounds(self, cell: SimpleNamespace) -> list[StaticLaw]:
         """Return the lower and upper bound of every reaction, gated by its rule."""
         bounds = []
         for reaction, (*_, rule) in self.reactions.items():
@@ -222,7 +222,7 @@ class FluxBalanceInteraction(Interaction):
             bounds.append(StaticLaw(constraint=flux <= getattr(cell, f'upper_{identifier}') * gate))
         return bounds
 
-    def _get_objective(self, cell: SimpleNamespace, biomass: SimpleNamespace | None) -> ObjectiveLaw:
+    def _get_objective(self, cell: SimpleNamespace, biomass: SimpleNamespace | None) -> StaticLaw:
         """Return the objective of the network over its fluxes.
 
         It is the greatest weighted sum of `objective`, then the smallest total absolute flux for a parsimonious
@@ -270,5 +270,5 @@ class FluxBalanceInteraction(Interaction):
                 The namespace of the cell and the biomass.
         """
         super()._prepare(context)
-        laws: list[BaseTerm] = [*self._get_balances(context.cell), *self._get_bounds(context.cell)]
+        laws: list[StaticLaw] = [*self._get_balances(context.cell), *self._get_bounds(context.cell)]
         self.laws_ = [*laws, self._get_objective(context.cell, None if self.biomass is None else context.biomass)]

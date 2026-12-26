@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -47,8 +47,6 @@ class SprottJerkInteraction(Interaction):
             The damping of the second derivative.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(self, label: str, *, target: Role = 'jerk', A: float = 0.6) -> None:
         super().__init__(label)
         self.target = target
@@ -64,7 +62,7 @@ class SprottJerkInteraction(Interaction):
         super()._prepare(context)
         x, t = context.target.x, context.t
         jerk = -context.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(t, 3), rate=jerk)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=x.diff(t, 3), rate=jerk)]
 
 
 class SprottJerkSystem(BaseSystem):

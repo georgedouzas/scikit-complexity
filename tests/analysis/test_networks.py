@@ -12,7 +12,8 @@ from sage.all__sagemath_symbolics import Expression
 from skcomplex.analysis import NetworkMeasuresResult, network_measures
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import AnalysisError
@@ -32,7 +33,7 @@ def _growth_laws(edges: int, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the request that adds one node at every step, attached preferentially by `edges` new edges."""
     weight = partial(_attachment_weight, s.offset)
     settings = {'edges': edges, 'values': (('age', 0.0),), 'toward': weight}
-    return [UpdateLaw(None, 1, request='add-node', request_params=settings)]
+    return [UpdateTerm(None, 1, request='add-node', request_params=settings)]
 
 
 def _ageing_laws(s: SimpleNamespace) -> list[BaseTerm]:

@@ -34,7 +34,7 @@ from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -182,8 +182,6 @@ class ForagingInteraction(Interaction):
             The phase of the step the foraging runs in, or `''` for the default phase.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -211,7 +209,7 @@ class ForagingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=context.target, update=self._harvest, label=self.phase),
             DynamicLaw(target=context.target, update=self._burn, label=self.phase),
             DynamicLaw(target=context.target, update=self._grow_older, label=self.phase),

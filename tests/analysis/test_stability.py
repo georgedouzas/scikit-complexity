@@ -13,7 +13,8 @@ from skcomplex.analysis import stability
 from skcomplex.analysis._stability import _Dynamics, _read_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.errors import AnalysisError

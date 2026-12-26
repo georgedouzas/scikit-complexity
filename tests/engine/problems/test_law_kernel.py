@@ -6,7 +6,8 @@ from sage.all__sagemath_symbolics import SR
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import JumpTerm
 from skcomplex.components.laws.utils import divergence, draw, reduction, where
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -129,13 +130,13 @@ def test_vectorized_call_reads_every_member_in_the_jacobian_pattern():
 )
 def test_call_options_on_numba_run_in_python(value):
     """Test that a call with an option runs on the Numba backend with the warning of the fallback."""
-    with pytest.warns(BackendWarning, match='RateLaw laws in Python'):
+    with pytest.warns(BackendWarning, match='every DynamicLaw rate in Python'):
         problem = (
             _system('a', lambda s: [DynamicLaw(target=s.target.n, rate=value)], backend=NumbaBackend())
             .prepare()
             ._problem
         )
-    assert problem.backends['RateLaw'] == 'python'
+    assert problem.backends['RateTerm'] == 'python'
 
 
 def _jumps(change, backend):
@@ -165,7 +166,7 @@ def test_jump_change_function_reads_the_state_at_each_firing():
 
 def test_jump_change_function_on_numba_runs_in_python():
     """Test that a jump whose change is a function falls back with the warning on the Numba backend."""
-    with pytest.warns(BackendWarning, match='JumpLaw laws in Python'):
+    with pytest.warns(BackendWarning, match='every DynamicLaw jump in Python'):
         trajectory = (
             _jumps(lambda t, values: 2.0, NumbaBackend()).set_params(random_state=3).prepare().simulate(horizon=20.0)
         )
@@ -212,7 +213,7 @@ def test_transition_function_matches_the_frequencies_of_the_symbolic_matrix():
 
 def test_transition_function_on_numba_runs_in_python():
     """Test that a function of the values falls back with the warning on the Numba backend."""
-    with pytest.warns(BackendWarning, match='UpdateLaw laws in Python'):
+    with pytest.warns(BackendWarning, match='every DynamicLaw update in Python'):
         states = _chain(_stepper(7), NumbaBackend())
     assert states.mean() == pytest.approx(0.2, abs=0.05)
 
@@ -249,7 +250,7 @@ def test_renewal_sampler_counts_like_its_constant_waiting_time(backend):
 def test_jump_rejects_a_function_in_the_reset_of_a_renewal():
     """Test that a renewal says that its reset is symbolic."""
     with pytest.raises(ValidationError, match='takes symbolic values'):
-        JumpLaw(waiting=_waiting_sampler, reset={SR.var('n'): lambda t, values: 0.0})._check()
+        JumpTerm(waiting=_waiting_sampler, reset={SR.var('n'): lambda t, values: 0.0})._check()
 
 
 def _sum(s):

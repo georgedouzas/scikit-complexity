@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import var
 from skcomplex.analysis import spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import NoiseLaw, RateLaw
+from skcomplex.components.laws.terms import NoiseTerm, RateTerm
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -22,7 +22,7 @@ from ...conftest import _horizon
 def test_noise_takes_a_label_labels_or_no_process(process):
     """Test that a noise law takes a label, a tuple of labels, or no process, and gives its amplitude."""
     n = var('n')
-    law = NoiseLaw(n, 0.1 * n, process=process)
+    law = NoiseTerm(n, 0.1 * n, process=process)
     assert law._get_value({'n': 2.0}) == pytest.approx(0.2)
 
 
@@ -38,13 +38,13 @@ def test_noise_takes_a_label_labels_or_no_process(process):
 def test_noise_rejects_invalid_processes_and_conventions(arguments, message):
     """Test that a noise law rejects an invalid process, a process of conserved noise, and an unknown convention."""
     with pytest.raises(ValidationError, match=message):
-        NoiseLaw(var('n'), 1.0, **arguments)._check()
+        NoiseTerm(var('n'), 1.0, **arguments)._check()
 
 
 @pytest.mark.parametrize('hurst', [0.3, 0.7, var('H')])
 def test_noise_takes_a_hurst_index(hurst):
     """Test that a noise law takes a Hurst index in (0, 1) or a parameter."""
-    law = NoiseLaw(var('n'), 1.0, hurst=hurst)
+    law = NoiseTerm(var('n'), 1.0, hurst=hurst)
     assert law.hurst is hurst
 
 
@@ -60,18 +60,21 @@ def test_noise_takes_a_hurst_index(hurst):
 def test_noise_rejects_invalid_hurst_indices(arguments, message):
     """Test that a noise law rejects a Hurst index out of range, with a process, or on a conserved noise."""
     with pytest.raises(ValidationError, match=message):
-        NoiseLaw(var('n'), 1.0, **arguments)._check()
+        NoiseTerm(var('n'), 1.0, **arguments)._check()
 
 
 def _shake(s):
     """Return the conserved noise of amplitude `a` of a density."""
-    return [NoiseLaw(s.target.rho, s.target.a, conserved=True)]
+    return [NoiseTerm(s.target.rho, s.target.a, conserved=True)]
 
 
 def _diffuse(s):
     """Return the diffusion of a density at the rate `D` with conserved noise of temperature `T`."""
     rho = s.target.rho
-    return [RateLaw(rho.diff(s.t), s.target.D * laplacian(rho)), NoiseLaw(rho, (2 * s.target.T) ** 0.5, conserved=True)]
+    return [
+        RateTerm(rho.diff(s.t), s.target.D * laplacian(rho)),
+        NoiseTerm(rho, (2 * s.target.T) ** 0.5, conserved=True),
+    ]
 
 
 def _density(space, laws, values, **settings):

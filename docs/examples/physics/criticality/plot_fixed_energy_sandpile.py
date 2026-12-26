@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import Expression
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
@@ -72,8 +72,6 @@ class ToppleInteraction(Interaction):
         threshold:
             The number of grains at which a site topples, the number of its neighbours.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, threshold: int = 4) -> None:
         super().__init__(label)

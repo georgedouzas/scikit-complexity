@@ -8,7 +8,7 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from ...components.laws import BaseTerm, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, ConstraintTerm, EventTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...components.laws.utils._cells import cell_operations_in
 from ...components.laws.utils._phase import axis_reductions_in
 from ...components.spaces import PhaseSpace
@@ -93,12 +93,12 @@ class RowsPass(BasePass):
         born = compilation.transfer.born if compilation.transfer is not None else {}
         declared = compilation.system.time == 'discrete'
         if not declared and not any(
-            (isinstance(law, UpdateLaw) and id(law) not in born) or (isinstance(law, _FlowTermLaw) and law.increment)
+            (isinstance(law, UpdateTerm) and id(law) not in born) or (isinstance(law, _FlowTermLaw) and law.increment)
             for items in laws
             for law in items
         ):
             return set()
-        return {id(law) for items in laws for law in items if id(law) in born and isinstance(law, RateLaw)}
+        return {id(law) for items in laws for law in items if id(law) in born and isinstance(law, RateTerm)}
 
     @staticmethod
     def _get_broadcast(scope: KernelScope, laws: list[BaseTerm], declarations: _Declarations) -> KernelScope:
@@ -169,7 +169,7 @@ class RowsPass(BasePass):
     @staticmethod
     def _get_read_values(law: BaseTerm) -> list[object]:
         """Return the values of a law whose symbols settle the rows of its scope."""
-        if isinstance(law, JumpLaw):
+        if isinstance(law, JumpTerm):
             return [law.rate]
         if isinstance(law, _LinearProgramLaw):
             return [*law.constraints, *(objective.expression for objective in law.objectives), law.active]
@@ -203,12 +203,12 @@ class RowsPass(BasePass):
         for law in laws:
             if not isinstance(
                 law,
-                RateLaw | NoiseLaw | _BoundaryLaw | UpdateLaw | JumpLaw | ConstraintLaw | EventLaw | _RenewalLaw,
+                RateTerm | NoiseTerm | _BoundaryLaw | UpdateTerm | JumpTerm | ConstraintTerm | EventTerm | _RenewalLaw,
             ):
                 continue
             values = [value for value in law._get_values(include=RANDOM_FIELDS) if DrawLowering._is_symbolic(value)]
             found = _Draw._get_all_in(values)
-            if found and not isinstance(law, UpdateLaw | _RenewalLaw):
+            if found and not isinstance(law, UpdateTerm | _RenewalLaw):
                 error_msg = (
                     f'The {law._get_name()} of {owner} holds the random draw {found[0].call}, but only update and '
                     'renewal laws take random draws. Express randomness in continuous time with Noise laws for Wiener '

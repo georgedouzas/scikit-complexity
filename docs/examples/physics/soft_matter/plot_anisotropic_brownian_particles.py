@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -123,8 +123,6 @@ class AnisotropicDiffusionInteraction(Interaction):
             The coupling of the translation along the axis and the rotation about it.
     """
 
-    _law_classes = (UpdateLaw, NoiseLaw, RateLaw)
-
     def __init__(
         self,
         label: str,
@@ -156,7 +154,7 @@ class AnisotropicDiffusionInteraction(Interaction):
         axis = [getattr(s.target, name) for name in DIRECTIONS]
         position = [getattr(s.target, name) for name in AXES]
         length = sqrt(sum(component**2 for component in axis))
-        laws: list[BaseTerm] = []
+        laws: list[DynamicLaw] = []
         for i, (coordinate, component) in enumerate(zip(position, axis, strict=True)):
             laws.append(DynamicLaw(target=component.diff(t), rate=-2 * s.D_r * component))
             for j, other in enumerate(axis):

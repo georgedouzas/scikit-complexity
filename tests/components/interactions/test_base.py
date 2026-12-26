@@ -13,7 +13,8 @@ from sage.sets.real_set import RealSet
 from skcomplex.components import interactions
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import BaseTerm, RateTerm
 from skcomplex.components.laws.utils import clip
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -600,7 +601,7 @@ def langevin(noise):
 
 
 def test_noise_on_a_derivative_is_written_in_sage():
-    """Test that `NoiseLaw(x.diff(t, 2), g)` drives the velocity `x'` as a noise on a velocity state `v` does."""
+    """Test that `NoiseTerm(x.diff(t, 2), g)` drives the velocity `x'` as a noise on a velocity state `v` does."""
     sage = (
         langevin(lambda x, t: DynamicLaw(target=x.diff(t, 2), noise=0.5))
         .set_params(random_state=0)
@@ -693,7 +694,7 @@ def _get_rotated(target: Callable[[SimpleNamespace], object]) -> object:
 
 
 def test_rate_of_the_derivative_of_a_complex_state_is_its_rate():
-    """Test that `RateLaw(z.diff(t), f)` of a complex state turns it as `RateLaw(z, f)` does, by `exp(i t)`."""
+    """Test that `RateTerm(z.diff(t), f)` of a complex state turns it as `RateTerm(z, f)` does, by `exp(i t)`."""
     by_derivative = _get_rotated(lambda s: s.point.z.diff(s.t))
     assert by_derivative == pytest.approx(_get_rotated(lambda s: s.point.z))
     assert by_derivative == pytest.approx(np.exp(1j), rel=1e-5)
@@ -704,12 +705,12 @@ def test_second_derivative_of_a_complex_state_gives_it_a_second_order():
     assert _get_rotated(lambda s: s.point.z.diff(s.t, 2)) == pytest.approx(np.cosh(np.sqrt(1j)), rel=1e-5)
 
 
-class HarvestLaw(RateLaw):
-    """A rate law of a harvest, a subclass that adds nothing to `RateLaw`."""
+class HarvestLaw(RateTerm):
+    """A rate law of a harvest, a subclass that adds nothing to `RateTerm`."""
 
 
 def test_subclass_of_a_rate_law_on_a_derivative_moves_the_state():
-    """Test that a subclass of `RateLaw` on `x.diff(t)` decays the state as `RateLaw` does."""
+    """Test that a subclass of `RateTerm` on `x.diff(t)` decays the state as `RateTerm` does."""
 
     def run(law):
         harvest = Interaction(
@@ -720,7 +721,7 @@ def test_subclass_of_a_rate_law_on_a_derivative_moves_the_state():
         system = System(elements=[Element('hares', values={'x': 1.0})], interactions=[harvest]).prepare()
         return system.simulate(horizon=_horizon(1, 0.5)).get_values('hares.x')
 
-    np.testing.assert_allclose(run(HarvestLaw), run(RateLaw))
+    np.testing.assert_allclose(run(HarvestLaw), run(RateTerm))
     assert run(HarvestLaw)[-1] == pytest.approx(np.exp(-1.0), rel=1e-4)
 
 

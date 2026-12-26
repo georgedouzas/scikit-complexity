@@ -462,7 +462,7 @@ class _NetworkJump:
         *,
         roles: SimpleNamespace | None,
     ) -> tuple[str, dict]:
-        """Return the request of a jump that creates a node in a hyperedge and joins it by edges of its own.
+        """Return the request of a jump that creates a node in a hyperedge with edges.
 
         Without `draw: 'each'` the new node joins every member of its hyperedge, the first two being the ends of an
         existing edge, so a simplicial complex grows by gluing a simplex to an edge.

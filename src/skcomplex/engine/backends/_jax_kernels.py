@@ -12,7 +12,7 @@ import numpy as np
 import scipy.sparse
 from jax.scipy.special import logsumexp
 
-from ...components.laws import RateLaw, UpdateLaw
+from ...components.laws.terms import RateTerm, UpdateTerm
 from ...enums import FormKind
 from ...errors import BackendError, ValidationError
 from ...types import Array
@@ -288,8 +288,8 @@ class _JaxKernels:
                 The pure function `f(t, x, p)`.
         """
         if form == FormKind.ODE:
-            return _JaxKernels._get_extending(_JaxKernels._get_adding(kernels.get(RateLaw, []), size), reductions)
-        return _JaxKernels._get_extending(_JaxKernels._get_assigning(kernels.get(UpdateLaw, [])), reductions)
+            return _JaxKernels._get_extending(_JaxKernels._get_adding(kernels.get(RateTerm, []), size), reductions)
+        return _JaxKernels._get_extending(_JaxKernels._get_assigning(kernels.get(UpdateTerm, [])), reductions)
 
     @staticmethod
     def get_forward(function: TracedFunction) -> Callable[[float, Array, Array], Array]:

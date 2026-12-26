@@ -20,7 +20,8 @@ from shapely import box
 from skcomplex.analysis import alignment, displacement
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import (
     components,
     divergence,
@@ -702,7 +703,7 @@ class Growth(Interaction):
         """Set the request of one new node as the law."""
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            UpdateLaw(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True}),
+            UpdateTerm(None, 1.0, request='add-node', request_params={'edges': 1, 'one': True}),
         ]
 
 
@@ -1507,7 +1508,7 @@ class Combination(Interaction):
         """Set the request of one new node with a hyperedge of three members."""
         super()._prepare(context)
         request = {'hyperedge': 3, 'independent': True, 'one': True}
-        self.laws_: list[BaseTerm] = [UpdateLaw(None, 1.0, request='add-node', request_params=request)]
+        self.laws_: list[BaseTerm] = [UpdateTerm(None, 1.0, request='add-node', request_params=request)]
 
 
 def test_get_declared_grows_a_group_on_the_hyperedges_the_laws_add():
@@ -1866,7 +1867,7 @@ def _nodes_on_a_network(laws):
 
 def test_get_declared_puts_an_element_without_space_on_the_growing_network_of_its_system():
     """Test that an element without a space holds one member per node of a network that the laws grow."""
-    system = _nodes_on_a_network([UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
+    system = _nodes_on_a_network([UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
     declared = PassCompiler().prepare(system._get_composite()).system_
     nodes = next(element for element in declared.elements if element.label == 'nodes')
     assert nodes.space is system.space

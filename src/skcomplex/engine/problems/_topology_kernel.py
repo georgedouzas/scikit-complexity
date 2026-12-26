@@ -12,9 +12,7 @@ from typing import Self
 import numpy as np
 import numpy.typing as npt
 
-from ...components.laws import JumpLaw, UpdateLaw
-from ...components.laws._base import REQUEST_PARAMS
-from ...enums import TopologyKind
+from ...components.laws.terms import REQUEST_PARAMS, JumpTerm, TopologyKind, UpdateTerm
 from ...errors import CapacityError, ValidationError
 from ...types import Array, Indices, Pair
 from ._base import BaseKernel
@@ -73,7 +71,7 @@ class _TopologyRequest:
     @classmethod
     def _get_request_of(cls, law: object) -> Self | None:
         """Return the request of an update or jump law, or `None` for none."""
-        if not isinstance(law, UpdateLaw | JumpLaw) or law.request is None:
+        if not isinstance(law, UpdateTerm | JumpTerm) or law.request is None:
             return None
         settings = SimpleNamespace(**{**REQUEST_PARAMS, **dict(law.request_params or {})})
         return cls(law.request, **vars(settings))
@@ -339,10 +337,10 @@ class _CompiledRequest:
         >>> import networkx as nx
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
+        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
         >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> system = System(elements=[nodes], interactions=[growth])
         >>> request = system.prepare().simulate(horizon=0).problem.topology.requests[0]
@@ -388,16 +386,16 @@ class TopologyKernel(BaseKernel):
             The state vector after the requests of the last run.
 
     See Also:
-        UpdateLaw: Requests a change of the network with a chance at every step.
+        UpdateTerm: Requests a change of the network with a chance at every step.
 
     Examples:
         >>> import networkx as nx
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 1})])
+        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
         >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> system = System(elements=[nodes], interactions=[growth])
         >>> kernel = system.prepare().simulate(horizon=0).problem.topology
@@ -1139,7 +1137,7 @@ class TopologyKernel(BaseKernel):
     def _request_of(law: object) -> _TopologyRequest | None:
         """Return the checked topology request an update or jump law targets."""
         request = _TopologyRequest._get_request_of(law)
-        if isinstance(law, UpdateLaw | JumpLaw) and request is not None:
+        if isinstance(law, UpdateTerm | JumpTerm) and request is not None:
             law._check()
         return request
 

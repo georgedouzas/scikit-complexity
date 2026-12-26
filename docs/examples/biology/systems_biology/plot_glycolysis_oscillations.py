@@ -19,7 +19,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -103,8 +103,6 @@ class GlycolysisInteraction(Interaction):
             The rate constants and the flow by name, or `None` for none.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(self, label: str, *, target: Role, params: Mapping[str, object] | None = None) -> None:
         super().__init__(label, params=params)
         self.target = target
@@ -147,7 +145,7 @@ class GlycolysisInteraction(Interaction):
             'EtOH': v8,
             'P': v10,
         }
-        laws: list[BaseTerm] = []
+        laws: list[DynamicLaw] = []
         for name, rate in reactions.items():
             state = getattr(s, name)
             exchange = s.flow * (FEEDS.get(name, 0.0) - state)

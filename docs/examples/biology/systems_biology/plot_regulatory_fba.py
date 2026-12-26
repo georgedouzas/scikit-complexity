@@ -30,7 +30,7 @@ from shared.biology.metabolism import (
 from shared.biology.networks import BooleanNodeElement
 from shared.checks import check_system
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, CoSimulationSolver, RungeKuttaSolver
@@ -100,7 +100,7 @@ class GlucoseSensorInteraction(Interaction):
         """
         super()._prepare(context)
         if self.threshold is None:
-            self.laws_: list[BaseTerm] = [DynamicLaw(target=context.node.x, update=context.source.x)]
+            self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.node.x, update=context.source.x)]
         else:
             self.laws_ = [
                 DynamicLaw(target=context.node.x, update=where(context.source.c > float(self.threshold), 1, 0)),

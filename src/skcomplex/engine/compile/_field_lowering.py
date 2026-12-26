@@ -18,7 +18,7 @@ from scipy.signal import oaconvolve
 from scipy.sparse import csr_matrix, diags, identity
 from scipy.sparse.linalg import factorized
 
-from ...components.laws import BaseTerm, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...components.laws.utils import coordinate, displacement, integration_variable, where
 from ...components.laws.utils._operators import COLLISION_COSINE, COLLISION_SPEED, INVERSION_BOUNDARIES
 from ...components.laws.utils._phase import COORDINATE_PREFIX
@@ -181,10 +181,12 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
                     BasePass._get_replaced(law, flux=[self._lower(SR(item)) for item in self._get_components(law)]),
                 )
                 continue
-            if not isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw) or not self._has_operators(law.value):
+            if not isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw) or not self._has_operators(
+                law.value,
+            ):
                 result.append(law)
                 continue
-            if isinstance(law, RateLaw):
+            if isinstance(law, RateTerm):
                 self._note_limit(law.value)
             lowered = self._lower(law.value)
             if isinstance(law.value, Expression):

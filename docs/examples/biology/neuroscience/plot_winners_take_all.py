@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -72,8 +72,6 @@ class SaturatingGrowthInteraction(Interaction):
             The time constant of the growth.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -96,7 +94,7 @@ class SaturatingGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         x = context.target.x
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x, rate=x * (context.I - x) / context.tau)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, rate=x * (context.I - x) / context.tau)]
 
 
 class MutualInhibitionInteraction(Interaction):
@@ -120,8 +118,6 @@ class MutualInhibitionInteraction(Interaction):
             The time constant of the units.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -143,7 +139,7 @@ class MutualInhibitionInteraction(Interaction):
                 The namespace of the units.
         """
         super()._prepare(context)
-        laws: list[BaseTerm] = []
+        laws: list[DynamicLaw] = []
         for unit in context.units:
             parts = [
                 SR(1) * (-context.beta * unit.x * other.x / context.tau) for other in context.units if other is not unit

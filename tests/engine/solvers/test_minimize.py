@@ -7,7 +7,8 @@ from sage.all__sagemath_symbolics import cos
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, StaticLaw
+from skcomplex.components.laws import StaticLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.engine.solvers import MinimizeSolver
 from skcomplex.systems import System
 from skcomplex.types import Role

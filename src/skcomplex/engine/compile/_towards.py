@@ -7,7 +7,7 @@ from dataclasses import replace
 
 from sage.all__sagemath_symbolics import SR
 
-from ...components.laws import BaseTerm, UpdateLaw
+from ...components.laws.terms import BaseTerm, UpdateTerm
 from ...errors import ValidationError
 from .._enums import ReadKind
 from ..problems._kernel_scope import KernelScope
@@ -33,13 +33,13 @@ class TowardsPass(BasePass):
         >>> import networkx as nx
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
         >>> space = NetworkSpace(nx.complete_graph(3))
-        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node',
+        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
         >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
         >>> system = System(elements=[nodes], interactions=[growth], space=space)
@@ -94,7 +94,7 @@ class TowardsPass(BasePass):
                 references = {**shared, **node_scope.references}
                 namespace = ScopesPass._copy_with_source(nodes, node_scope.namespace, references)
                 weights: list[BaseTerm] = [
-                    UpdateLaw(_Weight(request, score=part == 'score', network=id(space)), SR(function(namespace)))
+                    UpdateTerm(_Weight(request, score=part == 'score', network=id(space)), SR(function(namespace)))
                     for part, function in (('toward', request.toward), ('score', request.score))
                     if function is not None
                 ]

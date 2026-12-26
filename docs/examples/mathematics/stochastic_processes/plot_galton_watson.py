@@ -25,7 +25,7 @@ from sage.all__sagemath_symbolics import NN
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -114,7 +114,6 @@ class BranchingInteraction(Interaction):
             The offspring law is unknown, or its probabilities are negative or do not sum to 1.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -180,7 +179,7 @@ class BranchingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._replace)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._replace)]
 
     def _replace(self, agent: IndividualView, system: SystemView) -> None:
         """Create the offspring of an individual and remove it."""
@@ -214,8 +213,6 @@ class GenerationInteraction(Interaction):
             The offspring law is unknown, or its probabilities are negative or do not sum to 1.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -248,7 +245,7 @@ class GenerationInteraction(Interaction):
         """
         super()._prepare(context)
         count = context.target.count
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=count, update=Call(self._draw_total, (count,), random=True))]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=count, update=Call(self._draw_total, (count,), random=True))]
 
     def _draw_total(self, t: float, count: float, *, random_state: np.random.Generator) -> float:
         """Return the total number of offspring of `count` individuals."""

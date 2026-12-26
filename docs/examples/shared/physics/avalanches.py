@@ -8,13 +8,12 @@ They are the toppling that relaxes the sites of a sandpile.
 
 from collections.abc import Callable
 from types import SimpleNamespace
-from typing import ClassVar
 
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
 from skcomplex.errors import ValidationError
@@ -61,8 +60,8 @@ class TopplingInteraction(Interaction):
 
         drive:
             A function `f(values, *, random, **kwargs)` of the array of the states, the random generator of the
-            simulation, and the other keywords of a rule of an `UpdateLaw`, that returns the states after the drive of
-            a step, or `None` for no drive. A cascade with a drive draws numbers.
+            simulation, and the other keywords of a rule of a `DynamicLaw` with an `update`, that returns the states
+            after the drive of a step, or `None` for no drive. A cascade with a drive draws numbers.
 
         neighborhood:
             The neighbourhood of the member itself first and its neighbours, or `None` for the von Neumann neighbourhood
@@ -82,8 +81,6 @@ class TopplingInteraction(Interaction):
             parcels in the relaxation `'random'` or with random neighbours, random neighbours have the relaxation
             `'reset'`, or the conservation lies outside the unit interval.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
 
     def _get_draws(self) -> bool:
         """Return whether the cascade draws.
@@ -254,7 +251,7 @@ class TopplingInteraction(Interaction):
 
         return scatter
 
-    def _get_cascade(self, value: Expression) -> list[BaseTerm]:
+    def _get_cascade(self, value: Expression) -> list[DynamicLaw]:
         """Return the update of the state of the target, driven and relaxed until stable."""
         threshold, share = self.threshold, self.share
         drive = (
@@ -266,7 +263,7 @@ class TopplingInteraction(Interaction):
         if neighborhood is None:
             neighborhood = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         if self.neighbors == 'random':
-            rules: list[BaseTerm] = [
+            rules: list[DynamicLaw] = [
                 DynamicLaw(
                     target=value,
                     update=self._scatter_anywhere(threshold, share),

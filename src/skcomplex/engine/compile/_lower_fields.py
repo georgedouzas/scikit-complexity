@@ -8,7 +8,7 @@ from collections.abc import Mapping
 
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components.laws import BaseTerm, RateLaw
+from ...components.laws.terms import BaseTerm, RateTerm
 from ...components.laws.utils import laplacian
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import BaseNeighborhood, CellComplexSpace, LatticeSpace
@@ -97,7 +97,7 @@ class LowerFieldsPass(BasePass):
         """Return the linear terms with constant coefficients of the rates of field states."""
         terms = []
         for law in laws:
-            if not isinstance(law, RateLaw) or not isinstance(law.value, Expression):
+            if not isinstance(law, RateTerm) or not isinstance(law.value, Expression):
                 continue
             for reference in scope._get_target_references(law._get_targets()[0]):
                 if reference.entry.name in places and reference.source is ReadKind.MEMBER:
@@ -133,7 +133,7 @@ class LowerFieldsPass(BasePass):
     @staticmethod
     def _get_with_laplacians(scope: KernelScope, law: BaseTerm, places: Mapping[str, FieldElement]) -> BaseTerm:
         """Return a rate whose diffusive neighbour sums are Laplacians."""
-        if not isinstance(law, RateLaw) or not isinstance(law.value, Expression):
+        if not isinstance(law, RateTerm) or not isinstance(law.value, Expression):
             return law
         replacements = {}
         for reduction in _NeighborReduction._get_all_in(law.value):

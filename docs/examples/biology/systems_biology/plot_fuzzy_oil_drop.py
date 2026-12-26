@@ -44,7 +44,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import chain_shape
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.problems import BaseProblem, CompiledElement, Frame
@@ -253,8 +253,6 @@ class EnsembleReplayInteraction(Interaction):
             The members, members by the lattice shape.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -280,7 +278,7 @@ class EnsembleReplayInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: Sequence[BaseTerm] = [
+        self.laws_: Sequence[DynamicLaw] = [
             DynamicLaw(
                 target=getattr(context.target, self.state),
                 update=self._read_member,

@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import SR
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -100,8 +100,6 @@ class BidRentInteraction(Interaction):
             The four sequences do not have one value per crop, raised by `prepare`.
     """
 
-    _law_classes = (ConstraintLaw,)
-
     def __init__(
         self,
         label: str,
@@ -143,9 +141,9 @@ class BidRentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [self._get_equation(context)]
+        self.laws_: list[StaticLaw] = [self._get_equation(context)]
 
-    def _get_equation(self, s: SimpleNamespace) -> ConstraintLaw:
+    def _get_equation(self, s: SimpleNamespace) -> StaticLaw:
         """Return the equation of the crop of highest bid of a cell."""
         crop, best = SR(0), SR(0)
         crops = zip(self.yields, self.prices, self.costs, self.rates, strict=True)

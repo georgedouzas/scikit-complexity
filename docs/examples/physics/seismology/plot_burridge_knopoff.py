@@ -22,7 +22,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import both, laplacian, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -96,8 +96,6 @@ class StickSlipInteraction(Interaction):
         v_c:
             The characteristic speed of the weakening of the friction.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

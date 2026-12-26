@@ -21,7 +21,7 @@ from scipy import optimize
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..components.interactions import BaseInteraction
-from ..components.laws import RateLaw
+from ..components.laws.terms import RateTerm
 from ..components.spaces import LatticeSpace
 from ..engine._utils import binding_of, bound_labels, components_of, declarations_of, default_of, symbol
 from ..engine.compile import BasePass
@@ -870,9 +870,9 @@ def _add_rate(rates: dict[str, Expression], names: dict[str, Expression], law: o
 
     Its Laplacians become eigenvalues, and an error is raised when it cannot be added.
     """
-    targets = law._get_targets() if isinstance(law, RateLaw) else ()
+    targets = law._get_targets() if isinstance(law, RateTerm) else ()
     target = next((name for name, item in names.items() if targets and SR(targets[0]).is_trivially_equal(item)), None)
-    if not isinstance(law, RateLaw) or target is None:
+    if not isinstance(law, RateTerm) or target is None:
         error_msg = f'The dispersion relation takes rate laws of the states of {label}, but got {law!r}.'
         raise AnalysisError(error_msg)
     rates[target] = SR(rates.get(target, 0) + _with_eigenvalue(SR(law.value), EIGENVALUE))

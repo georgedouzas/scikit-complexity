@@ -14,7 +14,8 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import RateTerm
 from skcomplex.components.laws.utils import (
     coordinate,
     divergence,
@@ -73,7 +74,7 @@ def _rate(label: str, target: str, rate: Callable[[SimpleNamespace], object]) ->
     return Interaction(label, roles={'target': target}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=rate(s))])
 
 
-def _vlasov(namespace: SimpleNamespace) -> list[RateLaw]:
+def _vlasov(namespace: SimpleNamespace) -> list[RateTerm]:
     """Return the rate of a Vlasov-Poisson field, the divergence of its density carried by the drift."""
     flux = [component * namespace.target.x for component in potential_force(namespace)]
     return [DynamicLaw(target=namespace.target.x, rate=-divergence(flux))]

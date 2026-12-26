@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay, series, step
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -316,7 +316,7 @@ class CommodityCycleSystem(BaseSystem):
         return distributed_delay(_get_capacity_orders(market), order=3, time=s.construction_delay)
 
     @staticmethod
-    def _get_commodity_flows(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_commodity_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the production into the inventory and the consumption out of it."""
         inventory = s.target.inventory
         return [
@@ -325,7 +325,7 @@ class CommodityCycleSystem(BaseSystem):
         ]
 
     @staticmethod
-    def _get_capacity_flows(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_capacity_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the completions of capacity and its retirements over its lifetime."""
         capacity = s.target.capacity
         return [

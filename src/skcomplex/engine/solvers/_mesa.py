@@ -24,7 +24,7 @@ from shapely import Point, Polygon, STRtree
 
 from ..._tags import SolverTags, Tags
 from ...components.elements import BaseElement
-from ...components.laws import BaseTerm
+from ...components.laws.terms import BaseTerm
 from ...components.laws.utils._draws import get_draw_arguments
 from ...components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from ...components.types import AgentViewProtocol

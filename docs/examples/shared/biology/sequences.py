@@ -9,15 +9,14 @@ They are sampled row by row, such as the sequences of RNA walks and the conforma
 import inspect
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import RR, SR, ConditionSet, Expression
 
-from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.enums import MoveKind
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Role
@@ -93,8 +92,6 @@ class SequenceSamplingInteraction(Interaction):
             positive, raised by `prepare`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -122,10 +119,6 @@ class SequenceSamplingInteraction(Interaction):
         self.values = values
         self.width = width
         self.cooling = cooling
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the update of the rows, which draws."""
-        return self._get_variant_tags((UpdateLaw,), stochastic=True)
 
     def _check(self) -> None:
         """Raise an error for a sampling it cannot run.

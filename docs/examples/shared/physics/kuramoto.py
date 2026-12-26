@@ -12,7 +12,7 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import SR, Expression, cos, sin
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import BaseNeighborhood
 from skcomplex.errors import ValidationError
@@ -56,8 +56,6 @@ class KuramotoCouplingInteraction(Interaction):
         ValidationError:
             The reduction is neither `'sum'` nor `'mean'`.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

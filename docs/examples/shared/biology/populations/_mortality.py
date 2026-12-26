@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import Expression, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -30,8 +30,6 @@ class MortalityInteraction(Interaction):
         state:
             The name of the state of the target that holds the population.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

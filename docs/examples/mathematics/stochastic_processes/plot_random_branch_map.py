@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -74,8 +74,6 @@ class RandomBranchMapInteraction(Interaction):
             The coefficient of the branch `mu x²`, between 0 and 1.
     """
 
-    _law_classes = (UpdateLaw,)
-
     _draws = True
 
     def __init__(self, label: str, *, target: Role = 'orbits', p1: float = 0.5, mu: float = 1.0) -> None:
@@ -94,7 +92,7 @@ class RandomBranchMapInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         first = draw('branch', 'bernoulli', p=context.p1)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=first * (1 + x) / 2 + (1 - first) * context.mu * x**2),
         ]
 

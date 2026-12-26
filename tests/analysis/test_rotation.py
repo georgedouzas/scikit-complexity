@@ -9,7 +9,8 @@ from sage.all__sagemath_symbolics import pi, sin
 from skcomplex.analysis import RotationNumberResult, rotation_number
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.errors import AnalysisError

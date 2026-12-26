@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.agents import MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -125,8 +125,6 @@ class PastureRegrowthInteraction(Interaction):
             The weekly growth rate `g` of the grass.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -146,7 +144,7 @@ class PastureRegrowthInteraction(Interaction):
                 The namespace of the group of patches.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.pasture, update=self._regrow)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.pasture, update=self._regrow)]
 
     @staticmethod
     def _regrow(agent: PastureView, system: SystemView) -> None:
@@ -182,8 +180,6 @@ class GrazingInteraction(Interaction):
             The grass a cow eats in a week.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -205,7 +201,7 @@ class GrazingInteraction(Interaction):
                 The namespace of the system.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._feed)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._feed)]
 
     def _feed(self, system: SystemViewProtocol) -> None:
         """Let every cow eat its bite of the grass of the patch in its cell, or what grass is left.

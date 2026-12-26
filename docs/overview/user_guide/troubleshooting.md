@@ -640,48 +640,12 @@ here a lattice of ten by ten with 6400 sites, or a higher `limit` when the memor
 
 ## UnregisteredLawError
 
-Each kind of law compiles to a mathematical form, such as an ordinary differential equation for `RateLaw`. A law of a
-new class that derives from `BaseTerm` has no form the engine knows, so it raises this error. A subclass of a core law,
-such as of `RateLaw`, compiles as that law. Here a growth law derives from `BaseTerm` and gives only its target.
-
-```python
-from dataclasses import dataclass
-
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
-from skcomplex import LawTags, Tags
-from skcomplex.components.laws import BaseTerm
-from skcomplex.errors import UnregisteredLawError
-from skcomplex.systems import System
-
-
-@dataclass(frozen=True)
-class GrowthLaw(BaseTerm):
-    target: object
-    value: object
-
-    def _get_targets(self):
-        return (self.target,)
-
-    @classmethod
-    def _get_tags(cls):
-        return Tags('law', law_tags=LawTags('rate', 'growth'))
-
-
-hares = Element('hares', values={'x': 30.0})
-births = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [GrowthLaw(s.target.x, 0.55 * s.target.x)]
-)
-try:
-    System(elements=[hares], interactions=[births]).prepare()
-except UnregisteredLawError as error:
-    message = str(error)
-message.splitlines()[-1]
-```
-
-The code is `law-unregistered`. The message says that the law class `GrowthLaw` has no form the engine knows. The fix
-writes the law with a kind the core provides, here `DynamicLaw(target=s.target.x, rate=0.55 * s.target.x)`, where a
-rate whose target is the value `x` itself gives the rate of change of `x`.
+Each law compiles to a mathematical form, such as an ordinary differential equation for the `rate` of a
+[`DynamicLaw`](core_components/laws.md#dynamiclaw). A law object whose class the engine does not know raises this error
+with the code `law-unregistered`. It happens only when code derives a class from the internal terms of the library,
+which users never write. The fix states the law as a `DynamicLaw` or a
+[`StaticLaw`](core_components/laws.md#staticlaw), such as `DynamicLaw(target=s.target.x, rate=0.55 * s.target.x)` for
+a growth at the rate `0.55 x`.
 
 ## IncompatibleLawsError
 
@@ -713,6 +677,46 @@ The message says that the rate of births holds the random draw `norm_kick(0.55, 
 processes, jumps for random events, or renewals in continuous time. A system whose own laws mix kinds
 that imply different times, such as a rate and an update, raises the same error with the code `laws-mixed`, and the fix
 moves each kind into a nested system of its own, as the tutorial [Simulate](simulate.md#co-simulation) shows.
+
+## OperatorTermError
+
+A law on a state of a Hilbert space holds the generator of the state in its `rate` and its Lindblad terms as jumps
+whose `change` is a collapse operator. A `noise`, an `update`, an `increment`, an event, or a classical rate on such a
+state has no place in the operator form, so preparing raises this error with the code `operator-term`. Here a spin
+gets a noise.
+
+```python fixture:extra_physics_quantum
+import numpy as np
+
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.engine.compile import OperatorCompiler
+from skcomplex.errors import OperatorTermError
+from skcomplex.systems import System
+
+
+class SpinHalf:
+    dimension, basis, display = 2, {'up': 0, 'down': 1}, 'z'
+    operators = {'x': (np.array([[0, 0.5], [0.5, 0]]), True), 'z': (np.diag([0.5, -0.5]), True)}
+
+    def _get_compiler(self):
+        return OperatorCompiler()
+
+
+spin = Element('spin', values={'psi': 'up', 'hilbert': SpinHalf()})
+kick = Interaction('kick', roles={'target': 'spin'}, laws=lambda s: [DynamicLaw(target=s.target.psi, noise=0.1, label='kick')])
+try:
+    System(elements=[spin], interactions=[kick]).prepare()
+except OperatorTermError as error:
+    message = str(error)
+'[operator-term]' in message
+```
+
+The message names the law `'kick'` and its field `noise`, which OperatorCompiler cannot compile. The fix writes the
+evolution as a generator in `rate`, such as `DynamicLaw(rate=local_operator(s.target.psi, 'x'))`, with Lindblad jumps
+such as `jumps={'decay': {'frequency': 0.5, 'change': local_operator(s.target.psi, 'minus')}}`, or moves the term to a
+classical value.
 
 ## BackendError
 

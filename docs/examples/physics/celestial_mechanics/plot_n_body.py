@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.particles import InertiaInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -85,8 +85,6 @@ class GravityInteraction(Interaction):
             The labels of the interactions that hold the masses of the first and of the second particle, such as
             an `InertiaInteraction`.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import components, node, shortest_paths, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -89,8 +89,6 @@ class OverloadInteraction(Interaction):
             The largest load every node carries, a negative value for a node that fails at the first step.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -112,7 +110,7 @@ class OverloadInteraction(Interaction):
         super()._prepare(context)
         member = context.target
         fail = {'probability': where(shortest_paths(1) > context.capacity, 1, 0), 'change': {node(member): -1}}
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=member.load, update=shortest_paths(1)),
             DynamicLaw(target=member.giant, update=components(1, kind='largest')),
             DynamicLaw(jumps={'fail': fail}),

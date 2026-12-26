@@ -13,16 +13,16 @@ from ._base import BaseTerm
 
 
 @dataclass(frozen=True)
-class ConstraintLaw(BaseTerm):
+class ConstraintTerm(BaseTerm):
     """A law that states an equation the compiler solves for derivatives of values.
 
-    It gives an equation in place of a rate, such as `ConstraintLaw(s.l * s.theta.diff(s.t, 2), -s.g * sin(s.theta))`
+    It gives an equation in place of a rate, such as `ConstraintTerm(s.l * s.theta.diff(s.t, 2), -s.g * sin(s.theta))`
     inside the interaction of a pendulum, which the compiler solves for the acceleration of the angle `theta`. The
     equation holds the highest derivatives of its values linearly, as Newton's second law holds an acceleration, and
     the compiler solves all the equations of a system together and adds the rate laws on the same values to the
     solution. The values are functions of time, such as `function('theta')(t)`. The equations of one `target` add into
     one before the solve, so a component may add a term without a highest derivative, such as a coupling. In static
-    time it holds at the minimum of an `ObjectiveLaw`, where an inequality such as `v <= upper` bounds a value. The
+    time it holds at the minimum of an `ObjectiveTerm`, where an inequality such as `v <= upper` bounds a value. The
     swings of a double pendulum, the currents of a circuit, and the joints of a robot arm follow such equations.
 
     Read more in the user guide, under Laws.
@@ -42,15 +42,15 @@ class ConstraintLaw(BaseTerm):
             The name of the law, or the empty string for a law without one.
 
     See Also:
-        RateLaw: Gives a derivative of a value directly.
-        ObjectiveLaw: Gives a cost to make least, under the equations of the system.
+        RateTerm: Gives a derivative of a value directly.
+        ObjectiveTerm: Gives a cost to make least, under the equations of the system.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import function, sin, var
-        >>> from skcomplex.components.laws import ConstraintLaw
+        >>> from skcomplex.components.laws.terms import ConstraintTerm
         >>> t, g, l = var('t g l')
         >>> theta = function('theta')(t)
-        >>> ConstraintLaw(l * theta.diff(t, 2), -g * sin(theta)).rhs
+        >>> ConstraintTerm(l * theta.diff(t, 2), -g * sin(theta)).rhs
         -g*sin(theta(t))
     """
 
@@ -89,8 +89,8 @@ class ConstraintLaw(BaseTerm):
         super()._check()
         if any(callable(item) and not isinstance(item, Expression) for item in (self.lhs, self.rhs)):
             error_msg = (
-                'Equations are solved symbolically, so a side of an equation cannot be a function. Use a `RateLaw` of '
-                'the highest derivative with a function as its value.'
+                'Equations are solved symbolically, so a side of an equation cannot be a function. Give the function '
+                'as the `rate` of a `DynamicLaw` of the highest derivative.'
             )
             raise ValidationError(error_msg)
         if self.rhs is None and not (isinstance(self.lhs, Expression) and self.lhs.is_relational()):

@@ -21,7 +21,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -79,8 +79,6 @@ class ContactInfectionInteraction(Interaction):
         ValidationError:
             The rate is negative, or the time slice is not positive.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, rate: float = 3.0, tau: float = 0.1) -> None:
         super().__init__(label)

@@ -11,7 +11,7 @@ from ..._tags import Tags
 from ...errors import ValidationError
 from ...types import Declaration, Visual
 from ..base import BaseComponent, _State
-from ..laws import BaseTerm
+from ..laws.terms import BaseTerm
 from ..spaces import BaseSpace
 
 

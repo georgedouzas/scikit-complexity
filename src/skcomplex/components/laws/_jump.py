@@ -15,14 +15,14 @@ from ._base import BaseTerm
 
 
 @dataclass(frozen=True)
-class JumpLaw(BaseTerm):
+class JumpTerm(BaseTerm):
     """A law of a random event that changes values by whole amounts.
 
-    It fires at random times and changes values at once, such as `JumpLaw(s.beta * s.S * s.I, {s.S: -1, s.I: +1})`
+    It fires at random times and changes values at once, such as `JumpTerm(s.beta * s.S * s.I, {s.S: -1, s.I: +1})`
     inside an interaction of an epidemic, where one person at a time moves from the susceptible `S` to the infected `I`
     at the rate `beta S I`. With `rate`, the event fires at that rate, with exponential times between firings, and adds
     `changes` to the values, or fires a change of a network given as `request`, with its settings in `request_params` as
-    `UpdateLaw` takes them, such as `JumpLaw(rate, request='rewire', request_params={'keep': 'source'})`. With
+    `UpdateTerm` takes them, such as `JumpTerm(rate, request='rewire', request_params={'keep': 'source'})`. With
     `waiting`, it fires after a waiting time drawn anew at every firing, sets the values of `reset`, and the trajectory
     counts the firings of each member in `<label>.renewals`. Rate and noise laws move the values between firings.
     Molecules react one at a time in a cell, people are born and die in a small population, customers arrive at a queue,
@@ -53,20 +53,20 @@ class JumpLaw(BaseTerm):
 
         request:
             The kind of a change of a network that the event fires at its rate in place of `changes`, one of the kinds
-            of `request` of `UpdateLaw`, or `None`.
+            of `request` of `UpdateTerm`, or `None`.
 
         request_params:
-            The settings of the change of a network, as `request_params` of `UpdateLaw`, or `None` for the defaults.
+            The settings of the change of a network, as `request_params` of `UpdateTerm`, or `None` for the defaults.
 
     See Also:
-        RateLaw: Changes a value smoothly at a rate.
-        EventLaw: Sets values when an expression crosses zero.
+        RateTerm: Changes a value smoothly at a rate.
+        EventTerm: Sets values when an expression crosses zero.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import JumpLaw
+        >>> from skcomplex.components.laws.terms import JumpTerm
         >>> S, I, beta = var('S I beta')
-        >>> JumpLaw(beta * S * I, {S: -1, I: 1}, label='infection').changes
+        >>> JumpTerm(beta * S * I, {S: -1, I: 1}, label='infection').changes
         {S: -1, I: 1}
     """
 
@@ -141,16 +141,13 @@ class JumpLaw(BaseTerm):
             if self.changes:
                 error_msg = (
                     f'{owner} has the request {self.request!r} and changes. A request changes the network and adds no '
-                    "value, so give it no changes, such as JumpLaw(rate, request='rewire')."
+                    "value, so give it no changes."
                 )
                 raise ValidationError(error_msg)
             self._check_request(self.request, self.request_params, owner, 'request_params')
             return
         if self.request_params is not None:
-            error_msg = (
-                f'{owner} has `request_params` but no request. Give the kind of the change of a network, such as '
-                "JumpLaw(rate, request='rewire', request_params={'keep': 'source'})."
-            )
+            error_msg = f'{owner} has `request_params` but no request. Give the kind of the change of a network.'
             raise ValidationError(error_msg)
         for state, increment in (self.changes or {}).items():
             if not self._is_function(increment) and not SR(increment).is_numeric():

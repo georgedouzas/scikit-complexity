@@ -13,7 +13,7 @@ import numpy as np
 from shared.physics.avalanches import TopplingInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, Neighborhood
 from skcomplex.errors import ValidationError
@@ -143,8 +143,6 @@ class FireInteraction(Interaction):
         ValidationError:
             A probability is outside `[0, 1]`.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

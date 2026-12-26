@@ -16,7 +16,7 @@ import tempfile
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Annotated, Any, ClassVar
+from typing import Annotated, Any
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -30,7 +30,7 @@ from shared.checks import check_system, expect_error
 from shared.physics.quantum import QUBIT, ModeElement, QubitElement, SubsystemElement, mode_space, operator_measures
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, GeneratorLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine._utils import symbol
@@ -214,8 +214,6 @@ class XXZExchangeInteraction(Interaction):
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (GeneratorLaw,)
-
     def __init__(
         self,
         label: str,
@@ -260,8 +258,6 @@ class ZeemanFieldInteraction(Interaction):
         h:
             The field.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (GeneratorLaw,)
 
     def __init__(self, label: str, *, target: Role, h: float = 0.0) -> None:
         super().__init__(label)
@@ -663,7 +659,7 @@ assert len(problem.dissipators) == 1
 assert not problem.pure
 assert isinstance(_qubit().prepare().solver_, LindbladSolver)
 assert isinstance(_qubit().set_params(solver=UnitarySolver()).prepare().solver_, UnitarySolver)
-with expect_error(IncompatibleLawsError, 'a RateLaw, which OperatorCompiler cannot compile'):
+with expect_error(IncompatibleLawsError, 'with `rate`, which OperatorCompiler cannot compile'):
     OperatorCompiler().prepare(_qubit(_ClassicalInteraction('classical', target='q'))).apply()
 run = _qubit(_DriveInteraction('drive', target='q')).prepare().simulate(horizon=np.arange(2.0))
 assert run.get_values('purity')[-1] < 1

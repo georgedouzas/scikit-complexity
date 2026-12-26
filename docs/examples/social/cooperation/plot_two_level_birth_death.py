@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -114,8 +114,6 @@ class TwoLevelBirthDeathInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -149,7 +147,7 @@ class TwoLevelBirthDeathInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=s, update=self._compete)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=s, update=self._compete)]
 
     def _get_birth_rates(self, punishers: Array) -> tuple[Array, Array]:
         """Return the rates at which the punishers and the defectors reproduce.

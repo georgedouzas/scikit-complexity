@@ -5,7 +5,7 @@
 
 from collections.abc import Iterable
 
-from ...components.laws import BaseTerm
+from ...components.laws.terms import BaseTerm
 from ...enums import FormKind
 from ...errors import IncompatibleLawsError
 from ._base import BasePass

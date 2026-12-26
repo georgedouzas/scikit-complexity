@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import RR, SR, Expression, log
 from sage.modules.free_module_element import FreeModuleElement
 from scipy import stats
 
-from ...components.laws import BaseTerm, UpdateLaw
+from ...components.laws.terms import BaseTerm, UpdateTerm
 from ...components.laws.utils import clip, logistic, stop_gradient, where
 from ...enums import DrawKind
 from ...errors import ValidationError
@@ -150,7 +150,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[t
         owner = scope.owner
         declared: dict[str, _Draw] = {}
         for law in laws:
-            if not isinstance(law, UpdateLaw) or not self._is_symbolic(law.value):
+            if not isinstance(law, UpdateTerm) or not self._is_symbolic(law.value):
                 continue
             sequence = law._get_sequence()
             items = [SR(item) for item in (*components_of(law.value), *([] if sequence is None else [sequence]))]
@@ -198,7 +198,7 @@ class DrawLowering(BaseLowering[list[tuple[KernelScope, list[BaseTerm]]], list[t
             return laws
         lowered: list[BaseTerm] = []
         for law in laws:
-            if not isinstance(law, UpdateLaw) or not self._is_symbolic(law.value):
+            if not isinstance(law, UpdateTerm) or not self._is_symbolic(law.value):
                 lowered.append(law)
                 continue
             relaxes = self.relaxes_

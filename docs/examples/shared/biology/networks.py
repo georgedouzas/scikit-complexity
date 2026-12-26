@@ -18,7 +18,7 @@ from sage.symbolic.expression import Expression
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, Neighborhood
 from skcomplex.errors import ValidationError
@@ -82,8 +82,6 @@ class DegreeClassInfectionInteraction(Interaction):
         ValidationError:
             The compartments are unknown.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -172,8 +170,6 @@ class EdgeDrawInteraction(Interaction):
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -208,7 +204,7 @@ class EdgeDrawInteraction(Interaction):
         weight = getattr(edge, self.state)
         drawn = draw(self._get_name('draw'), 'uniform', loc=self.low, scale=self.high - self.low)
         kept = weight + context.noise * draw(self._get_name('drift'), 'norm') if self.noise else weight
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=weight, update=where(edge.fresh > 1 / 2, drawn, kept)),
             DynamicLaw(target=edge.fresh, update=0),
         ]
@@ -298,8 +294,6 @@ class SpreadingInteraction(Interaction):
             The form is unknown, or the values of the state are not distinct.
     """
 
-    _law_classes = (JumpLaw,)
-
     def __init__(
         self,
         label: str,
@@ -361,7 +355,7 @@ class SpreadingInteraction(Interaction):
         reduce = 'mean' if self.form == 'fraction' else 'sum'
         held = neighbors(where(getattr(member.other, self.state) == self.active, 1, 0), kind=reduce, neighborhood=over)
         recovered = self.inactive if self.removed is None else self.removed
-        laws: list[BaseTerm] = [
+        laws: list[DynamicLaw] = [
             self._get_jump(value, self.inactive, self.active, context.beta * held),
             self._get_jump(value, self.active, recovered, context.gamma),
         ]
@@ -370,7 +364,7 @@ class SpreadingInteraction(Interaction):
         self.laws_ = laws
 
     @staticmethod
-    def _get_jump(value: Expression, source: float, destination: float, rate: Expression) -> JumpLaw:
+    def _get_jump(value: Expression, source: float, destination: float, rate: Expression) -> DynamicLaw:
         """Return the jump of the state from a source value to the destination at a rate."""
         return DynamicLaw(
             jumps={'jump': {'frequency': rate * where(value == source, 1, 0), 'change': {value: destination - source}}},

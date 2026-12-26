@@ -13,7 +13,7 @@ import numpy as np
 import numpy.typing as npt
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Role
@@ -106,8 +106,6 @@ class LatticeGasCollisionInteraction(Interaction):
             The geometry is not `'square'` or `'triangular'`.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role, geometry: str = 'square') -> None:
         super().__init__(label)
         self.target = target
@@ -197,8 +195,6 @@ class LatticeGasPropagationInteraction(Interaction):
             The geometry is not `'square'` or `'triangular'`.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role, geometry: str = 'square') -> None:
         super().__init__(label)
         self.target = target
@@ -272,8 +268,6 @@ class ParticleCountInteraction(Interaction):
         channels:
             The names of the channels of a site.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(self, label: str, *, target: Role, channels: Sequence[str] = SQUARE_CHANNELS) -> None:
         super().__init__(label)

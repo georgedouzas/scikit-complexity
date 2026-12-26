@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import SR, cos, oo, sin, vector
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -39,8 +39,6 @@ class SelfPropulsionInteraction(Interaction):
         heading:
             The name of the value that holds the heading.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

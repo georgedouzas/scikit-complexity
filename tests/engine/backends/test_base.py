@@ -551,10 +551,10 @@ def test_backend_substituted_for_a_form_is_reported():
 def test_kernel_falling_back_to_python_is_reported(numba_backend):
     """Test that a kernel the Numba backend cannot compile warns once, naming the law kind, and records Python."""
     system = _herds(PythonGrowthInteraction('growth', target='herds'))
-    with pytest.warns(BackendWarning, match='runs the RateLaw laws in Python') as found:
+    with pytest.warns(BackendWarning, match='runs every DynamicLaw rate in Python') as found:
         problem = _problem(system, numba_backend)
     assert len([item for item in found if item.category is BackendWarning]) == 1
-    assert problem.backends == {'ODE': 'numba', 'RateLaw': 'python'}
+    assert problem.backends == {'ODE': 'numba', 'RateTerm': 'python'}
 
 
 def test_backends_derive_from_the_backend_base():

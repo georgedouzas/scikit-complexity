@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import advection, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -88,8 +88,6 @@ class CovariantDiffusionInteraction(Interaction):
             The temporal component of the exchange rate connection.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -122,7 +120,7 @@ class CovariantDiffusionInteraction(Interaction):
             - advection(market.rho, [2 * s.D * connection])
             + (s.D * connection**2 + s.A_t) * market.rho
         )
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=market.rho, rate=rate)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=market.rho, rate=rate)]
 
 
 class ArbitrageTradersSystem(BaseSystem):

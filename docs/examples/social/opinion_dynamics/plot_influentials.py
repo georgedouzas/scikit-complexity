@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -137,7 +137,7 @@ class BeliefLearningInteraction(Interaction):
                 The namespace of the believers.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._learn)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._learn)]
 
     @staticmethod
     def _learn(agent: BelieverView, system: SystemViewProtocol) -> None:

@@ -27,7 +27,7 @@ from shared.checks import check_system
 from shared.general.elements import PointElement
 from shared.general.gradients import GradientInteraction
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
@@ -60,8 +60,6 @@ class MotivationInteraction(Interaction):
         tau:
             The relaxation time.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

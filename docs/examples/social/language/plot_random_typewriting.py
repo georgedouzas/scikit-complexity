@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
@@ -109,8 +109,6 @@ class TypingInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -134,7 +132,7 @@ class TypingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=s, update=self._type_keys)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=s, update=self._type_keys)]
 
     def _type_keys(self, system: SystemView) -> None:
         """Type the keystrokes of one step and count the words they end.

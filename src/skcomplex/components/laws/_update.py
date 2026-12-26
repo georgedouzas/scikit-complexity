@@ -36,10 +36,10 @@ SCHEDULES = (
 
 
 @dataclass(frozen=True)
-class UpdateLaw(BaseTerm):
+class UpdateTerm(BaseTerm):
     """A law that gives what a value becomes after one step of discrete time.
 
-    It says what a value becomes at the next step, such as `UpdateLaw(s.insects.x, s.insects.r * s.insects.x * (1 -
+    It says what a value becomes at the next step, such as `UpdateTerm(s.insects.x, s.insects.r * s.insects.x * (1 -
     s.insects.x))` inside the interaction of a logistic map, where a population of insects grows and crowds itself out
     from year to year. Every update reads the values and the time at the start of the step, so the order of the laws
     does not matter. A value takes one update law, unless each of its laws says how it combines with the others, by
@@ -47,7 +47,7 @@ class UpdateLaw(BaseTerm):
     a lattice or node of a network, such as the Game of Life, and with `arrays`, a function of the whole array changes
     every member at once. Its target may also be a group, whose members each run a rule `rule(agent, system)` that may
     add and remove members, and with `request` the law requests a change of a network, such as
-    `UpdateLaw(None, 0.1, request='rewire')`, whose value is the chance that the network changes. With
+    `UpdateTerm(None, 0.1, request='rewire')`, whose value is the chance that the network changes. With
     `activity`, a run records every burst of activity connected in space and time as an event under the label of the
     law, such as a fire of a forest or a jam of cars. A population breeds from year to year, a cellular automaton steps
     its cells, an account earns interest every month, and a player revises a strategy every round.
@@ -210,14 +210,14 @@ class UpdateLaw(BaseTerm):
             value.
 
     See Also:
-        RateLaw: Adds a rate to a derivative of a value in continuous time.
-        JumpLaw: Fires a change of a network at a rate.
+        RateTerm: Adds a rate to a derivative of a value in continuous time.
+        JumpTerm: Fires a change of a network at a rate.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> x, r = var('x r')
-        >>> law = UpdateLaw(x, r * x * (1 - x))
+        >>> law = UpdateTerm(x, r * x * (1 - x))
         >>> float(law.value.subs(x=0.5, r=3))
         0.75
     """
@@ -268,7 +268,8 @@ class UpdateLaw(BaseTerm):
             if self.rule_params is not None:
                 error_msg = (
                     f'{owner} has `rule_params` but no rule. Give the rule, such as '
-                    "UpdateLaw(s.target.alive, mapping, neighborhood=MOORE, rule='table', rule_params={'default': 0})."
+                    "DynamicLaw(target=s.target.alive, update=mapping, update_params={'neighborhood': MOORE, "
+                    "'rule': 'table', 'rule_params': {'default': 0}})."
                 )
                 raise ValidationError(error_msg)
             return
@@ -301,24 +302,19 @@ class UpdateLaw(BaseTerm):
         if isinstance(self.target, str):
             error_msg = (
                 f'{owner} has the target {self.target!r}, but a target is a symbol, a vector of symbols, a tuple of '
-                'them, or the group of a role. Give a change of a network as `request`, such as UpdateLaw(None, 0.1, '
-                "request='rewire')."
+                'them, or the group of a role. Give a change of a network as a jump of a `DynamicLaw`.'
             )
             raise ValidationError(error_msg)
         if self.request is not None:
             if self.target is not None:
                 error_msg = (
                     f'{owner} has the request {self.request!r} and the target {self.target!r}. A request changes the '
-                    'network and sets no value, so give the target None, such as '
-                    "UpdateLaw(None, 0.1, request='rewire')."
+                    'network and sets no value, so give the target None.'
                 )
                 raise ValidationError(error_msg)
             self._check_request(self.request, self.request_params, owner, 'request_params')
         elif self.request_params is not None:
-            error_msg = (
-                f'{owner} has `request_params` but no request. Give the kind of the change of a network, such as '
-                "UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'})."
-            )
+            error_msg = f'{owner} has `request_params` but no request. Give the kind of the change of a network.'
             raise ValidationError(error_msg)
         elif self.target is None:
             error_msg = f'{owner} has no target. Give the value it sets, or the change of a network as `request`.'
@@ -333,7 +329,8 @@ class UpdateLaw(BaseTerm):
             if self.reads is not None:
                 error_msg = (
                     f'The update law {self.label!r} has `reads` but no neighbourhood. Only a local rule takes them, '
-                    'such as UpdateLaw(s.target.x, rule, neighborhood=MOORE, reads=[s.target.y]).'
+                    'such as DynamicLaw(target=s.target.x, update=rule, '
+                    "update_params={'neighborhood': MOORE, 'reads': [s.target.y]})."
                 )
                 raise ValidationError(error_msg)
             self._check_schedule()
@@ -419,7 +416,8 @@ class UpdateLaw(BaseTerm):
         if not self.label:
             error_msg = (
                 'An update law with an activity has no label, which its events take. Give one, such as '
-                "UpdateLaw(s.target.cover, burn, neighborhood=NEAREST, activity=where(cover == 2, 1, 0), label='fire')."
+                "DynamicLaw(target=s.target.cover, update=burn, update_params={'neighborhood': NEAREST, "
+                "'activity': where(cover == 2, 1, 0)}, label='fire')."
             )
             raise ValidationError(error_msg)
 
@@ -430,13 +428,14 @@ class UpdateLaw(BaseTerm):
             error_msg = (
                 f'The update law {self.label!r} is stochastic, which only a function of a local rule or of a whole '
                 f'array takes, but its value is {self.value!r}. Give one, such as '
-                'UpdateLaw(s.target.height, drop, arrays=True, stochastic=True).'
+                "DynamicLaw(target=s.target.height, update=drop, update_params={'arrays': True, 'stochastic': True})."
             )
             raise ValidationError(error_msg)
         if self.score is not None and not self.arrays:
             error_msg = (
                 f'The update law {self.label!r} has a score, which only an update of a whole array by a function '
-                'takes, such as UpdateLaw(s.target.s, accept, arrays=True, score=energy).'
+                'takes, such as DynamicLaw(target=s.target.s, update=accept, '
+                "update_params={'arrays': True, 'score': energy})."
             )
             raise ValidationError(error_msg)
         if not self.arrays:
@@ -446,7 +445,8 @@ class UpdateLaw(BaseTerm):
             error_msg = (
                 f'The update law {self.label!r} has `arrays=True`, which takes a function of the whole array of a '
                 f'value and no neighbourhood, but its target is {self.target!r} and its value {self.value!r}. Give '
-                'one, such as UpdateLaw(s.target.height, drop, arrays=True) with def drop(values, **kwargs): ...'
+                "one, such as DynamicLaw(target=s.target.height, update=drop, update_params={'arrays': True}) with "
+                'def drop(values, **kwargs): ...'
             )
             raise ValidationError(error_msg)
 

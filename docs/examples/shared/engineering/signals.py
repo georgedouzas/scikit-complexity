@@ -8,12 +8,11 @@ They are the pulses that set states at given or periodic times.
 
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import SR
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, EventLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import periodic_guard
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
@@ -62,8 +61,6 @@ class PulseInteraction(Interaction):
             The pulses set no state, a new value is not a function, the pulses have no time, the period is not
             positive, or the count is not a positive integer.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (EventLaw,)
 
     def __init__(
         self,
@@ -135,7 +132,7 @@ class PulseInteraction(Interaction):
         """
         super()._prepare(context)
         reset = {self._get_reset_state(context, name): SR(f(context)) for name, f in self.reset.items()}
-        laws: list[BaseTerm] = [
+        laws: list[DynamicLaw] = [
             DynamicLaw(events={self.label: {'when': context.t - time, 'reset': reset, 'direction': 1}})
             for time in self.times
         ]

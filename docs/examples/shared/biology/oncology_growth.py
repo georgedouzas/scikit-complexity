@@ -11,7 +11,7 @@ from sage.sets.real_set import RealSet
 
 from shared.biology.populations import GrowthInteraction
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.types import Role
 
@@ -46,8 +46,6 @@ class LogKillInteraction(Interaction):
         start:
             The time of the first dose.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

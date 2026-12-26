@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components.laws import NoiseLaw
+from ...components.laws.terms import NoiseTerm
 from ...enums import FormKind
 from ...errors import PipelineError, ValidationError
 from ...types import Array, Observable
@@ -154,10 +154,10 @@ class ExtendProblemPass(BasePass):
     def _get_fractional_rows(lowered: LoweredKernels) -> tuple[_FractionalRows, ...]:
         """Return the noise rows that noise laws with a Hurst index drive."""
         rows, position = [], 0
-        for kernel in lowered.kernels[NoiseLaw]:
+        for kernel in lowered.kernels[NoiseTerm]:
             for item in kernel.outputs:
                 scope, law = lowered.laws[id(item)]
-                if isinstance(law, NoiseLaw) and law.hurst is not None:
+                if isinstance(law, NoiseTerm) and law.hurst is not None:
                     if not isinstance(scope, KernelScope):
                         error_msg = f'The fractional noise law of output {id(item)} has no kernel scope.'
                         raise TypeError(error_msg)

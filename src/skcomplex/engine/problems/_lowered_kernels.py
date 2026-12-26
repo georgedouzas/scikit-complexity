@@ -9,7 +9,7 @@ from collections import defaultdict
 from dataclasses import KW_ONLY, dataclass
 
 from ..._tags import LawTags, Tags
-from ...components.laws import BaseTerm
+from ...components.laws.terms import BaseTerm, UpdateTerm
 from ...components.types import Target
 from ...enums import FormKind
 from ._draw_kernel import DrawKernel
@@ -28,7 +28,7 @@ class _BoundaryLaw(BaseTerm):
     or a wrap around a periodic box. A boundary leaves the equations of a system as they are, so it combines with every
     other law in continuous or discrete time.
 
-    Unlike `EventLaw`, which finds the exact time a guard crosses zero, it corrects the state once per step. Choose
+    Unlike `EventTerm`, which finds the exact time a guard crosses zero, it corrects the state once per step. Choose
     it when a state must stay inside a domain and the exact time of contact does not matter.
 
     It appears in many fields. Particles in a periodic box wrap around its edges, a random walker reflects off a wall,
@@ -52,8 +52,8 @@ class _BoundaryLaw(BaseTerm):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'UpdateLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return UpdateTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the state the boundary sets."""

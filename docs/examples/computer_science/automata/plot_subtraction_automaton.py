@@ -20,7 +20,7 @@ import numpy.typing as npt
 from shared.checks import check_system, expect_error
 from shared.computer_science.automata import PascalCellElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -61,7 +61,7 @@ class SubtractionRuleInteraction(Interaction):
         """
         super()._prepare(context)
         value = context.target.value
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=value, update=self._subtract, update_params={'neighborhood': FORWARD}, label=self.label),
         ]
 

@@ -12,7 +12,8 @@ from scipy.special import logsumexp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, StaticLaw
+from skcomplex.components.laws import StaticLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.compile import Issue
 from skcomplex.engine.compile._pass_compiler import PassCompiler

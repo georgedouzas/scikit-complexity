@@ -9,7 +9,8 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import components
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.problems import NetworkSnapshotResult
@@ -29,7 +30,7 @@ def _size_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _percolation(n_nodes: int, random_state: int) -> System:
     """Return a network of isolated nodes that adds one edge a step by the product rule of two candidates."""
     space = NetworkSpace(nx.empty_graph(n_nodes))
-    linking = UpdateLaw(None, 1, request='add-edge', request_params={'candidates': 2, 'score': _get_product})
+    linking = UpdateTerm(None, 1, request='add-edge', request_params={'candidates': 2, 'score': _get_product})
     return System(
         elements=[
             Element('nodes', values={'cluster_size': 1.0}, space=space),

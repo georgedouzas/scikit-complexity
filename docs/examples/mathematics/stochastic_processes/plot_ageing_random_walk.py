@@ -26,7 +26,7 @@ from sage.all__sagemath_symbolics import NN, ZZ
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -94,7 +94,6 @@ class AgeingStepInteraction(Interaction):
             The exponent of the decay of the up probability with the number of up steps.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(self, label: str, *, target: Role = 'walkers', p: float = 0.5, nu: float = 1.0) -> None:
@@ -111,7 +110,7 @@ class AgeingStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._step)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._step)]
 
     def _step(self, agent: AgeingWalkerView, system: SystemView) -> None:
         """Step one walker up or down, counting its up steps."""

@@ -25,7 +25,7 @@ from shared.engineering.processes import observe
 from skcomplex.analysis import loops
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import minimum, series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
@@ -108,8 +108,6 @@ class WasteSystemInteraction(Interaction):
             The time for the collection capacity to adjust to the generation, in years.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -146,7 +144,7 @@ class WasteSystemInteraction(Interaction):
         """
         super()._prepare(context)
         s = SimpleNamespace(**vars(context), **vars(context.target))
-        self.laws_: list[BaseTerm] = WasteSystemInteraction._get_waste_laws(s)
+        self.laws_: list[DynamicLaw] = WasteSystemInteraction._get_waste_laws(s)
 
     @staticmethod
     def _get_generation(s: SimpleNamespace) -> Expression:
@@ -164,7 +162,7 @@ class WasteSystemInteraction(Interaction):
         return series(s.landfill / s.landfill_capacity, *LANDFILL_ACCEPTANCE)
 
     @staticmethod
-    def _get_waste_laws(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_waste_laws(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the generation, collection, treatment, and disposal of solid waste.
 
         The waste is that of a growing city.

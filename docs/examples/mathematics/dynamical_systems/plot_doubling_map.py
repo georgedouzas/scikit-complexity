@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.mathematics.chaotic_ensembles import SkewTentMapSystem
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -51,8 +51,6 @@ class DoublingMapInteraction(Interaction):
             The denominator of the grid.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role = 'points', q: float = DOUBLING_DENOMINATOR) -> None:
         super().__init__(label)
         self.target = target
@@ -67,7 +65,7 @@ class DoublingMapInteraction(Interaction):
         """
         super()._prepare(context)
         x, q = context.target.x, context.q
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x, update=mod(2 * floor(q * x + 1 / 2), q) / q)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, update=mod(2 * floor(q * x + 1 / 2), q) / q)]
 
 
 class DoublingMapSystem(BaseSystem):

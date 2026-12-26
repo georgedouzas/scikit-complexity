@@ -26,7 +26,7 @@ from shared.biology.networks import EdgeDrawInteraction, WeightedEdgeElement
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, neighbors, node, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -94,8 +94,6 @@ class DependencyFieldInteraction(Interaction):
             The path of the variable group on the edges.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -115,7 +113,7 @@ class DependencyFieldInteraction(Interaction):
                 The namespace with `context.species` and `context.couplings`.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=context.species.h, update=neighbors(1, weights=context.couplings.w)),
         ]
 
@@ -256,7 +254,7 @@ class SoleManrubiaSystem(BaseSystem):
             ],
         )
 
-    def _get_extinction(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_extinction(self, s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the replacement of a species whose field turns negative by a new species."""
         replace = {'probability': where(s.i.h < 0, 1, 0), 'change': {node(s.i): -1, edge(s.created, s.j): self.k}}
         return [DynamicLaw(jumps={'replace': replace})]

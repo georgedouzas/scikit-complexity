@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -69,8 +69,6 @@ class ForestGrowthInteraction(Interaction):
         gamma:
             The disturbance rate.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

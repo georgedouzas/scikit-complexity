@@ -19,17 +19,18 @@ from sklearn.base import clone
 
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement, Element
-from ...components.laws import (
+from ...components.laws.terms import (
     BaseTerm,
-    ConstraintLaw,
-    NoiseLaw,
-    ObjectiveLaw,
-    RateLaw,
-    UpdateLaw,
+    ConstraintTerm,
+    NoiseTerm,
+    ObjectiveTerm,
+    RateTerm,
+    TopologyKind,
+    UpdateTerm,
 )
 from ...components.laws.utils._history import delayed, derivative, lag
 from ...components.spaces import BaseSpace, CellComplexSpace, ContinuousSpace, LatticeSpace, NetworkSpace
-from ...enums import TopologyKind, VariableKind
+from ...enums import VariableKind
 from ...errors import SkcomplexError, SpaceError, ValidationError
 from ...types import Declaration, MatrixGroup, Member, Period, Quantity, Tensor
 from .._utils import binding_of, bound_labels, declarations_of
@@ -479,7 +480,7 @@ class _StateInference:
         return {
             entry.name
             for record in census.records
-            if isinstance(record.law, ObjectiveLaw) and record.law.controls is not None
+            if isinstance(record.law, ObjectiveTerm) and record.law.controls is not None
             for entry in record.targets
         }
 
@@ -574,19 +575,19 @@ class _StateInference:
                 lags[name] = max(steps, lags.get(name, 0))
             order = (
                 (law._get_order() or 1)
-                if isinstance(law, RateLaw | NoiseLaw)
+                if isinstance(law, RateTerm | NoiseTerm)
                 else 0 if isinstance(law, _LinearProgramLaw) else 1
             )
             names = [entry.name for entry in record.targets]
-            if isinstance(law, ConstraintLaw) and law.target is not None and str(law.target) in named:
+            if isinstance(law, ConstraintTerm) and law.target is not None and str(law.target) in named:
                 names.append(named[str(law.target)])
                 order = 0
             for name in names:
-                if isinstance(law, RateLaw):
+                if isinstance(law, RateTerm):
                     _StateInference._check_rate_order(name, order, rates.get(name))
                     rates[name] = order
                 orders[name] = _StateInference._get_order(name, order, orders.get(name))
-            if isinstance(law, ConstraintLaw):
+            if isinstance(law, ConstraintTerm):
                 for name, steps in _StateInference._get_derivative_orders(law, named).items():
                     orders[name] = _StateInference._get_order(name, steps, orders.get(name))
         return orders, lags
@@ -686,7 +687,7 @@ class _StateInference:
         steps: dict[str, str] = {}
         for record in census.records:
             law = record.law
-            if not isinstance(law, UpdateLaw) or not isinstance(law.value, Expression) or str(law.target) not in named:
+            if not isinstance(law, UpdateTerm) or not isinstance(law.value, Expression) or str(law.target) not in named:
                 continue
             step = str((law.value - SR(law.target)).expand())
             if step in named:
@@ -706,8 +707,8 @@ class _StateInference:
         reads: set[str] = set()
         for record in census.records:
             law = record.law
-            local = isinstance(law, LocalRuleLaw) or (isinstance(law, UpdateLaw) and law.neighborhood is not None)
-            if local and isinstance(law, LocalRuleLaw | UpdateLaw) and law.reads is not None:
+            local = isinstance(law, LocalRuleLaw) or (isinstance(law, UpdateTerm) and law.neighborhood is not None)
+            if local and isinstance(law, LocalRuleLaw | UpdateTerm) and law.reads is not None:
                 reads.update(named[str(item)] for item in law.reads if str(item) in named)
         return reads
 
@@ -771,7 +772,7 @@ class _StateInference:
         groups: set[str] = set()
         flowing: set[str] = set()
         for record in census.records:
-            if isinstance(record.law, RateLaw | NoiseLaw):
+            if isinstance(record.law, RateTerm | NoiseTerm):
                 flowing.update(entry.name.rpartition('.')[0] for entry in record.targets)
             node = nodes.get(record.path)
             if not isinstance(record.law, _RuleLaw) or node is None:

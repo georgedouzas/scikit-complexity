@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import CC
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -83,8 +83,6 @@ class QuadraticMapInteraction(Interaction):
             The escape radius.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -108,7 +106,7 @@ class QuadraticMapInteraction(Interaction):
         super()._prepare(context)
         z, n, c = context.target.z, context.target.n, context.c
         inside = abs(z) <= context.radius
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=z, update=where(inside, z**2 + c, z)),
             DynamicLaw(target=n, update=n + where(inside, 1, 0)),
         ]

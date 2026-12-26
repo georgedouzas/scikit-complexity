@@ -21,7 +21,7 @@ from shared.checks import check_system, expect_error
 from skcomplex.analysis import correlation
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -88,8 +88,6 @@ class CyclicAdvanceInteraction(Interaction):
             The number of levels or the threshold is not positive.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -141,7 +139,7 @@ class CyclicAdvanceInteraction(Interaction):
         """
         super()._prepare(context)
         level = context.target.level
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=level,
                 update=self._advance_cyclically,

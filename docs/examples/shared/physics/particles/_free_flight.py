@@ -9,7 +9,7 @@ The particle moves along straight lines between the events that change its veloc
 from types import SimpleNamespace
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -25,8 +25,6 @@ class FreeFlightInteraction(Interaction):
         target:
             The path of the particle.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)

@@ -12,7 +12,7 @@ spike, over and over: a mixed-mode oscillation.
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.engineering.circuits import ChuaCircuitElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -66,8 +66,6 @@ class MixedModeChuaInteraction(Interaction):
             The offset of the controlled source.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -100,7 +98,7 @@ class MixedModeChuaInteraction(Interaction):
         """
         super()._prepare(context)
         s, x, y, z = context, context.target.x, context.target.y, context.target.z
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x.diff(s.t), rate=(-y + (s.a + s.b * x) * x**2) / s.epsilon),
             DynamicLaw(target=y.diff(s.t), rate=s.alpha * (x - s.R * y - z)),
             DynamicLaw(target=z.diff(s.t), rate=s.c - s.beta * y),

@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -160,8 +160,6 @@ class KineticCrowdInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     _reports: ClassVar[tuple[str, ...]] = ('band_index', 'mean_speed')
 
     def __init__(
@@ -209,7 +207,7 @@ class KineticCrowdInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=s, update=self._walk)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=s, update=self._walk)]
 
     def _get_cells(self, x: Array, y: Array) -> tuple[IntArray, IntArray, tuple[int, int]]:
         """Return the cell indices of positions along and across the street.

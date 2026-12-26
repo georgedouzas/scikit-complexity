@@ -10,7 +10,8 @@ from scipy.special import erfcx, gamma
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import fractional
 from skcomplex.components.laws.utils._fractional import fractional_of
 from skcomplex.engine.solvers import FractionalSolver

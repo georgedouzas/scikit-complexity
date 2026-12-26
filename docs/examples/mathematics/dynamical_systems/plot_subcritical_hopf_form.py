@@ -22,7 +22,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -58,8 +58,6 @@ class SubcriticalHopfFormInteraction(Interaction):
             The nonlinear frequency shift `s` of the quintic term.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -91,7 +89,7 @@ class SubcriticalHopfFormInteraction(Interaction):
         radius = x**2 + y**2
         real = context.alpha + radius - context.gamma * radius**2
         imaginary = context.omega + context.q * radius - context.s * radius**2
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=real * x - imaginary * y),
             DynamicLaw(target=y, rate=imaginary * x + real * y),
         ]

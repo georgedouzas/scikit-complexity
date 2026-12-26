@@ -6,7 +6,7 @@
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
-from ...components.laws import BaseTerm
+from ...components.laws.terms import BaseTerm
 from ...enums import FormKind
 from ...errors import IncompatibleLawsError, UnregisteredLawError
 from ..problems._composite_system import CompositeSystem
@@ -136,7 +136,7 @@ class PlanPass(BasePass):
     def _get_unregistered_issues(kinds: Mapping[str, set[type[BaseTerm]]]) -> list[Issue]:
         """Return the issues of the law classes that no form takes and that need one."""
         registered = set().union(*FORMS)
-        fix = 'Write the law with a class the core provides, such as `RateLaw` or `UpdateLaw`.'
+        fix = 'Write the law as a `DynamicLaw` or a `StaticLaw`.'
         return [
             Issue(
                 'law-unregistered',

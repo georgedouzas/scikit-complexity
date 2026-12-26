@@ -15,7 +15,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, matrix, solve
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, ConstraintLaw, EventLaw, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, ConstraintTerm, EventTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...enums import VariableKind
 from ...errors import ValidationError
 from ...types import Array, Call
@@ -250,14 +250,14 @@ class OrdersPass(BasePass):
         return value.subs(replacements) if replacements else value
 
     @staticmethod
-    def _get_state_order(law: RateLaw | NoiseLaw, scope: KernelScope, orders: _Orders) -> int:
+    def _get_state_order(law: RateTerm | NoiseTerm, scope: KernelScope, orders: _Orders) -> int:
         """Return the declared order of the state of a rate or noise law."""
         references = [scope.references.get(item) for item in components_of(law._get_targets()[0])]
         declared = {orders.orders.get(reference.entry.name, 1) for reference in references if reference is not None}
         return max(declared, default=1)
 
     @staticmethod
-    def _check_order(law: RateLaw | NoiseLaw, scope: KernelScope, orders: _Orders) -> None:
+    def _check_order(law: RateTerm | NoiseTerm, scope: KernelScope, orders: _Orders) -> None:
         """Raise an error for a rate or noise law of another order than its state."""
         references = [scope.references.get(item) for item in components_of(law._get_targets()[0])]
         names = ', '.join(sorted({reference.entry.name for reference in references if reference is not None}))
@@ -269,7 +269,7 @@ class OrdersPass(BasePass):
             }
             order = max(declared, default=1.0)
         if given is not None and given != order:
-            stated = 'NoiseLaw' if isinstance(law, NoiseLaw) else 'RateLaw'
+            stated = 'NoiseTerm' if isinstance(law, NoiseTerm) else 'RateTerm'
             error_msg = (
                 f'A {stated} of {scope.owner} on {names} gives the derivative of order {given}, but the '
                 f'state has order {order}. Write the law on the derivative of that order, such as `x.diff(t, {order})`.'
@@ -277,7 +277,7 @@ class OrdersPass(BasePass):
             raise ValidationError(error_msg)
 
     @staticmethod
-    def _retarget(law: RateLaw | NoiseLaw, scope: KernelScope, orders: _Orders) -> RateLaw | NoiseLaw:
+    def _retarget(law: RateTerm | NoiseTerm, scope: KernelScope, orders: _Orders) -> RateTerm | NoiseTerm:
         """Return a rate or noise law that targets the highest derivative of its state."""
         items = components_of(law._get_targets()[0])
         order = OrdersPass._get_state_order(law, scope, orders)
@@ -294,18 +294,18 @@ class OrdersPass(BasePass):
         for variable, entry in block.entries.items():
             names = [variable, *(f'{variable}_d{index}' for index in range(1, orders.orders.get(entry.name, 1)))]
             laws += [
-                RateLaw(getattr(scope.namespace, lower), getattr(scope.namespace, upper))
+                RateTerm(getattr(scope.namespace, lower), getattr(scope.namespace, upper))
                 for lower, upper in itertools.pairwise(names)
             ]
             shifted = [variable, *(f'{variable}_lag{index}' for index in range(1, orders.lags.get(entry.name, 0) + 1))]
             laws += [
-                UpdateLaw(getattr(scope.namespace, older), getattr(scope.namespace, newer))
+                UpdateTerm(getattr(scope.namespace, older), getattr(scope.namespace, newer))
                 for newer, older in itertools.pairwise(shifted)
             ]
         return laws
 
     @staticmethod
-    def _get_relation(scope: KernelScope, law: ConstraintLaw, orders: _Orders) -> _Relation:
+    def _get_relation(scope: KernelScope, law: ConstraintTerm, orders: _Orders) -> _Relation:
         """Return an equation law as a relation in highest derivative placeholders."""
         left, right = law._get_sides()
         description = f'the equation {left} == {right} of {scope.owner}'
@@ -356,14 +356,14 @@ class OrdersPass(BasePass):
     def _get_ordered_law(scope: KernelScope, law: BaseTerm, orders: _Orders) -> BaseTerm:
         """Return a jump, event, renewal, or assignment law with orders lowered."""
         owner = f'A {law._get_name()} of {scope.owner}'
-        if isinstance(law, JumpLaw):
-            return JumpLaw(
+        if isinstance(law, JumpTerm):
+            return JumpTerm(
                 OrdersPass._substitute(law.rate, scope, orders, owner),
                 law.changes,
                 request=law.request,
                 request_params=law.request_params,
             )
-        if isinstance(law, EventLaw | _RenewalLaw):
+        if isinstance(law, EventTerm | _RenewalLaw):
             reset = {
                 OrdersPass._substitute(SR(target), scope, orders, owner): (
                     value if BaseTerm._is_function(value) else OrdersPass._substitute(SR(value), scope, orders, owner)
@@ -390,10 +390,10 @@ class OrdersPass(BasePass):
                 ),
                 reset=reset_value,
             )
-        if not isinstance(law, RateLaw | NoiseLaw | UpdateLaw | _BoundaryLaw):
+        if not isinstance(law, RateTerm | NoiseTerm | UpdateTerm | _BoundaryLaw):
             return law
         value = OrdersPass._substitute(law.value, scope, orders, owner)
-        if isinstance(law, RateLaw | NoiseLaw):
+        if isinstance(law, RateTerm | NoiseTerm):
             return OrdersPass._retarget(BasePass._get_replaced(law, value=value), scope, orders)
         return BasePass._get_replaced(law, value=value)
 
@@ -414,16 +414,16 @@ class OrdersPass(BasePass):
     ) -> list[BaseTerm | _Relation]:
         """Return laws with derivatives and lags replaced and rates retargeted."""
         for law in laws:
-            if isinstance(law, RateLaw | NoiseLaw):
+            if isinstance(law, RateTerm | NoiseTerm):
                 OrdersPass._check_order(law, scope, orders)
-        lowered = any(isinstance(law, ConstraintLaw) or OrdersPass._reads_derivatives(law) for law in laws)
+        lowered = any(isinstance(law, ConstraintTerm) or OrdersPass._reads_derivatives(law) for law in laws)
         if not orders.orders and not orders.lags and not lowered:
             return list(laws)
         result: list[BaseTerm | _Relation] = []
         for law in laws:
             if isinstance(law, KERNEL_FREE_LAWS):
                 result.append(law)
-            elif isinstance(law, ConstraintLaw):
+            elif isinstance(law, ConstraintTerm):
                 result.append(OrdersPass._get_relation(scope, law, orders))
             else:
                 result.append(OrdersPass._get_ordered_law(scope, law, orders))
@@ -512,11 +512,11 @@ class OrdersPass(BasePass):
                 error_msg = f'The highest derivatives of {descriptions} cannot be solved for: the system is singular.'
                 raise ValidationError(error_msg)
             solution = system.solve_right(vector([SR(item) for item in right]), check=False)
-            laws = [RateLaw(highest[item], value) for item, value in zip(unknowns, solution, strict=True)]
+            laws = [RateTerm(highest[item], value) for item, value in zip(unknowns, solution, strict=True)]
         else:
             entries = [entry for row in coefficients for entry in row] + right
             laws = [
-                RateLaw(
+                RateTerm(
                     highest[item],
                     Call(OrdersPass._get_numeric_solution(rows, len(unknowns), index), tuple(entries)),
                 )
@@ -560,8 +560,8 @@ class OrdersPass(BasePass):
         values = OrdersPass._get_exact_solution(relations)
         solved: list[tuple[KernelScope, list[BaseTerm]]]
         if values is None:
-            solved = [(item.scope, [RateLaw(item.target, item.expression)]) for item in relations]
+            solved = [(item.scope, [RateTerm(item.target, item.expression)]) for item in relations]
         else:
             pairs = zip(relations, values, strict=True)
-            solved = [(item.scope, [UpdateLaw(item.target, value)]) for item, value in pairs]
+            solved = [(item.scope, [UpdateTerm(item.target, value)]) for item, value in pairs]
         return [*kept, *solved]

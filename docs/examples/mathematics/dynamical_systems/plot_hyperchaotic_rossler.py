@@ -21,7 +21,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -52,8 +52,6 @@ class HyperchaoticRosslerInteraction(Interaction):
             The damping of the fourth coordinate by the third.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -81,7 +79,7 @@ class HyperchaoticRosslerInteraction(Interaction):
         super()._prepare(context)
         x, y, z, w = context.target.x, context.target.y, context.target.z, context.target.w
         a, b, c, d = context.a, context.b, context.c, context.d
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=-(y + z)),
             DynamicLaw(target=y, rate=x + a * y + w),
             DynamicLaw(target=z, rate=b + x * z),

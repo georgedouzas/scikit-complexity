@@ -10,7 +10,6 @@ avoids crowding.
 from collections.abc import Callable, Iterator, Mapping
 from math import prod
 from types import SimpleNamespace
-from typing import ClassVar
 
 from sage.all__sagemath_symbolics import SR, Expression, matrix, vector
 from sage.modules.free_module_element import FreeModuleElement
@@ -18,7 +17,7 @@ from sage.structure.element import Matrix
 from sage.symbolic.operators import add_vararg, mul_vararg
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import distribute_operators, laplacian, partial
 from skcomplex.components.types import Target
 from skcomplex.errors import ValidationError
@@ -39,8 +38,8 @@ class GradientInteraction(Interaction):
     Cahn-Hilliard equation, so the total of the field stays constant. The potential function takes a namespace with the
     roles, the `sources`, the time `t`, and the parameters a subclass declares.
 
-    Unlike a `RateLaw`, which takes the rate itself, it takes a potential and derives the rates from it. Choose it
-    when the dynamics descend an energy or a cost, so that one scalar function gives every rate.
+    Unlike a `DynamicLaw` with a `rate`, which takes the rate itself, it takes a potential and derives the rates from
+    it. Choose it when the dynamics descend an energy or a cost, so that one scalar function gives every rate.
 
     It appears in many fields. Particles move in a potential well, phases separate in an alloy, a neural network
     descends its loss, and cells sort by their adhesion energy.
@@ -86,8 +85,6 @@ class GradientInteraction(Interaction):
         ValidationError:
             A state is not a name, or the potential is not callable.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -142,7 +139,7 @@ class GradientInteraction(Interaction):
         super()._prepare(context)
         time = getattr(context, 't', SR.var('t'))
         namespace = self._get_symbolic(context, time)
-        self.laws_: list[BaseTerm] = self._get_gradient_laws(namespace, context, time)
+        self.laws_: list[DynamicLaw] = self._get_gradient_laws(namespace, context, time)
 
     def _get_potential(self, namespace: SimpleNamespace) -> object:
         """Return the potential.
@@ -276,14 +273,14 @@ class GradientInteraction(Interaction):
         namespace: SimpleNamespace,
         context: SimpleNamespace,
         time: Expression,
-    ) -> list[BaseTerm]:
+    ) -> list[DynamicLaw]:
         """Return the rate of every moving state, down the potential.
 
         The potential is differentiated in the symbols of `namespace`, and the laws target the states of `context`, the
         same states as functions of the time.
         """
         potential = SR(self._get_potential(namespace))
-        laws: list[BaseTerm] = []
+        laws: list[DynamicLaw] = []
         roles = self._get_roles(single=True)
         members = zip(roles, self._get_members(namespace), self._get_members(context), strict=True)
         for role, member, functional in members:

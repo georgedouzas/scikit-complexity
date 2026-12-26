@@ -27,7 +27,8 @@ from ..._tags import Tags
 from ...errors import LabelError, ParameterShapeError, RoleError, SpaceError, ValidationError
 from ...types import Declaration
 from ..base import BaseComponent, _Parameter, _RoleBinding, _State
-from ..laws import BaseTerm, DynamicLaw, JumpLaw, ObjectiveLaw, RateLaw, StaticLaw, UpdateLaw
+from ..laws import DynamicLaw, StaticLaw
+from ..laws.terms import BaseTerm, JumpTerm, ObjectiveTerm, RateTerm, UpdateTerm
 from ..laws.utils import relax
 from ..laws.utils._counts import _Count, _Created, _Drawn, _Links, _Placeholder
 from ..laws.utils._history import _RealFunction, delayed, derivative, lag
@@ -97,7 +98,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     def _get_variant_tags(
         self,
-        classes: Sequence[type[BaseTerm]],
+        classes: Sequence[type[BaseTerm]] = (),
         *,
         stochastic: bool = False,
         structure: frozenset[str] = frozenset(),
@@ -434,7 +435,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """
         if not symbols:
             return law
-        discrete = isinstance(law, UpdateLaw)
+        discrete = isinstance(law, UpdateTerm)
         params = law._get_fields()
         translated = {
             name: (
@@ -532,7 +533,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             ValidationError:
                 The pair energy names targets or controls.
         """
-        if not isinstance(law, ObjectiveLaw):
+        if not isinstance(law, ObjectiveTerm):
             return [law]
         if law.targets is not None or law.controls is not None:
             error_msg = (
@@ -548,7 +549,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             x = getattr(member, position)
             mass = getattr(member, 'm', 1)
             force = vector(SR, [-self._get_energy_partial(energy, component) / mass for component in x])
-            forces.append(RateLaw(x.diff(time, 2), force))
+            forces.append(RateTerm(x.diff(time, 2), force))
         return forces
 
     @staticmethod
@@ -579,7 +580,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         roles: Mapping[str, object],
         system: SimpleNamespace,
         inputs: SimpleNamespace,
-    ) -> UpdateLaw | None:
+    ) -> UpdateTerm | None:
         """Return the rule of agents or of the system that an update law states, or `None`.
 
         An update law whose target is a bound group, such as `DynamicLaw(target=s.target, update=move)`, is an agent
@@ -612,7 +613,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 namespace of the interaction but the value is no function of the system, or the target is a namespace
                 that no role binds.
         """
-        if not isinstance(law, UpdateLaw) or not isinstance(law.target, SimpleNamespace):
+        if not isinstance(law, UpdateTerm) or not isinstance(law.target, SimpleNamespace):
             return None
         if law.target is system:
             rule = law.value
@@ -702,7 +703,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     @staticmethod
     def _get_requested_term(term: BaseTerm, request: Mapping[str, object]) -> BaseTerm:
         """Return a term that changes a network, with the settings of its interaction."""
-        if not isinstance(term, JumpLaw | UpdateLaw) or term.request is None:
+        if not isinstance(term, JumpTerm | UpdateTerm) or term.request is None:
             return term
         return replace(term, request_params={**request, **dict(term.request_params or {})})
 

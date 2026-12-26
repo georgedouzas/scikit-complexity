@@ -11,7 +11,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import RateLaw
+from skcomplex.components.laws.terms import RateTerm
 from skcomplex.engine.solvers import SymplecticSolver
 from skcomplex.errors import ConservationError, ValidationError
 from skcomplex.systems import System
@@ -55,7 +55,7 @@ class SwingInteraction(Interaction):
         """Set the angular acceleration."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.theta.diff(s.t, 2), -(s.g / s.l) * sin(s.target.theta))]
+        self.laws_ = [RateTerm(s.target.theta.diff(s.t, 2), -(s.g / s.l) * sin(s.target.theta))]
 
 
 class SpringInteraction(Interaction):
@@ -70,7 +70,7 @@ class SpringInteraction(Interaction):
         """Set the force of the spring."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x.diff(s.t, 2), -s.k * s.target.x / s.target.m)]
+        self.laws_ = [RateTerm(s.target.x.diff(s.t, 2), -s.k * s.target.x / s.target.m)]
 
 
 class DamperInteraction(Interaction):
@@ -85,7 +85,7 @@ class DamperInteraction(Interaction):
         """Set the force of the damper."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x.diff(s.t, 2), -s.c * s.target.x.diff(s.t) / s.target.m)]
+        self.laws_ = [RateTerm(s.target.x.diff(s.t, 2), -s.c * s.target.x.diff(s.t) / s.target.m)]
 
 
 class MismatchedInteraction(Interaction):
@@ -99,7 +99,7 @@ class MismatchedInteraction(Interaction):
         """Set the mismatched rate."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateLaw(s.target.x.diff(s.t), -s.target.x)]
+        self.laws_ = [RateTerm(s.target.x.diff(s.t), -s.target.x)]
 
 
 class LeakyElement(Element):
@@ -115,14 +115,14 @@ def _decay(label: str, state: str, rate: float) -> Interaction:
     return Interaction(
         f'{label}_decay',
         roles={'target': label},
-        laws=lambda s: [RateLaw(getattr(s.target, state), rate * getattr(s.target, state))],
+        laws=lambda s: [RateTerm(getattr(s.target, state), rate * getattr(s.target, state))],
     )
 
 
 def test_rate_gives_its_value():
     """Test that a rate law targets its state and gives its value at given values of the symbols."""
     n, r = var('n r')
-    law = RateLaw(n, r * n)
+    law = RateTerm(n, r * n)
     assert law._get_targets() == (n,)
     assert law._get_value({'n': 3.0, 'r': 2.0}) == 6.0
 

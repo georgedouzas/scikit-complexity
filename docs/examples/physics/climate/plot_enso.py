@@ -20,7 +20,7 @@ from shared.checks import check_system
 from skcomplex.analysis import spectrum
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -47,8 +47,6 @@ class DelayedOscillatorInteraction(Interaction):
         delta:
             The delay of the feedback.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, alpha: float = 0.75, delta: float = 6.0) -> None:
         super().__init__(label)

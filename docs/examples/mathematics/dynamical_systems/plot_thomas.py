@@ -22,7 +22,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -43,8 +43,6 @@ class ThomasInteraction(Interaction):
         a:
             The damping of every coordinate.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -67,7 +65,7 @@ class ThomasInteraction(Interaction):
         super()._prepare(context)
         x, y, z = context.target.x, context.target.y, context.target.z
         a = context.a
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=-a * x + sin(y)),
             DynamicLaw(target=y, rate=-a * y + sin(z)),
             DynamicLaw(target=z, rate=-a * z + sin(x)),

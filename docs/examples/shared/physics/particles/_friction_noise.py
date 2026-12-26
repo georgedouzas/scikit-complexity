@@ -14,7 +14,7 @@ from sage.all__sagemath_symbolics import oo, sqrt
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import PerMember, Role
 
 
@@ -39,8 +39,6 @@ class FrictionNoiseInteraction(Interaction):
         gamma:
             The friction of every particle, or one number for all.
     """
-
-    _law_classes = (NoiseLaw,)
 
     def __init__(
         self,

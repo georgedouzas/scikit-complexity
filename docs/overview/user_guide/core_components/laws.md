@@ -109,11 +109,10 @@ int(dropping.simulate(horizon=4).get_lattice('table.height')[-1].sum())
 
 Four steps drop 4 grains on the table.
 
-See the [API entry][skcomplex.components.laws.UpdateLaw] of `UpdateLaw`.
 
 ## relax
 
-The function `relax` of `skcomplex.components.laws.utils` is the operator of a relaxation. An `UpdateLaw` whose
+The function `relax` of `skcomplex.components.laws.utils` is the operator of a relaxation. An `UpdateTerm` whose
 value is `relax(state, rules, stable, drive=...)` drives a lattice once per step and then relaxes it until it is
 stable, so one step holds a whole avalanche. In the sandpile of Bak, Tang, and Wiesenfeld, a site with 4 grains or more
 topples and passes one grain to each of its four neighbours, and grains that fall off the edge leave the pile.
@@ -259,7 +258,7 @@ the drive laws once, then applies the rules again and again until `stable` holds
 becomes an event in `trajectory.events`, named by the label of the update law, with its size, the number of site
 updates, its duration, the number of iterations, and its area, the number of distinct sites updated.
 
-**How it combines.** Its drive laws are updates of a whole array or local rules, `UpdateLaw`s with a neighbourhood, and
+**How it combines.** Its drive laws are updates of a whole array or local rules, `UpdateTerm`s with a neighbourhood, and
 its rules are local rules, or updates of a whole array for a relaxation that sends parcels to random neighbours. The
 argument `activity` counts the sites that topple, in place of the sites that change.
 
@@ -295,7 +294,7 @@ share as its arguments, as `TopplingInteraction` does for the physics packages.
 ## fractional
 
 The function `fractional` of `skcomplex.components.laws.utils` is the Caputo derivative of a fractional order.
-A `RateLaw` whose target is `fractional(x, alpha)` states `D^alpha x = f`, with the order `alpha` between 0 and 1. The
+A `RateTerm` whose target is `fractional(x, alpha)` states `D^alpha x = f`, with the order `alpha` between 0 and 1. The
 derivative weighs the whole past of the state, so a state it moves remembers its history. Charge in a dielectric,
 stress in a viscoelastic material, and a drug held in tissue relax this way, slower than any exponential.
 
@@ -351,7 +350,7 @@ same system keep their ordinary derivatives. The order is a number of the intera
 
 **Limits and errors.** An order that is no number in `(0, 1]`, or a derivative of anything but a state, raises a
 `ValidationError` when the law is written. Every rate law of a state takes the same order, so a state with a fractional
-and an ordinary rate law raises an error naming both orders, and so does a `NoiseLaw` that targets a fractional
+and an ordinary rate law raises an error naming both orders, and so does a `NoiseTerm` that targets a fractional
 derivative, since no solver integrates noise of a fractional order.
 
 ```python continuation
@@ -421,9 +420,9 @@ and `duals`, whether it records the dual value of each constraint.
 
 See its [API entry][skcomplex.components.laws.StaticLaw].
 
-## EventLaw
+## EventTerm
 
-A `EventLaw` resets states, or ends the run, when an expression of the states, its guard, crosses zero. A ball
+A `EventTerm` resets states, or ends the run, when an expression of the states, its guard, crosses zero. A ball
 dropped from a height of 1 metre bounces off the floor and keeps 80 percent of its speed.
 
 ```python
@@ -478,7 +477,7 @@ crossing on its interpolant within its tolerance, applies every reset at once, a
 there. The trajectory keeps each crossing with its time and the states before and after it, and a `terminal` crossing
 ends the run.
 
-**How it combines.** It leaves the equations as they are, so it combines with `RateLaw`s and `NoiseLaw`s. An
+**How it combines.** It leaves the equations as they are, so it combines with `RateTerm`s and `NoiseTerm`s. An
 interaction returns it with its other laws, so a threshold can read the states of several elements.
 
 **Limits and errors.** A guard that crosses zero again right after its reset raises an error that names the chattering
@@ -509,12 +508,10 @@ The message reads "The direction of a crossing is -1, 0, or 1, but got 2." The f
 **A field realization.** The neuron above is a realization of neuroscience, and a thermostat of engineering switches a
 heater with the same law when the temperature crosses a set point.
 
-See its [fact sheet](../../../components/laws.md#eventlaw)
-and its [API entry][skcomplex.components.laws.EventLaw].
 
-## ConstraintLaw
+## ConstraintTerm
 
-An `ConstraintLaw` states a relation that holds the highest time derivatives of its states linearly, as Newton's second
+An `ConstraintTerm` states a relation that holds the highest time derivatives of its states linearly, as Newton's second
 law holds an acceleration. The pendulum `m l θ'' = -m g sin θ` is one such relation, written as it reads.
 
 ```python
@@ -566,7 +563,7 @@ solve.
 
 **How it combines.** Equations of several components couple through their derivatives, as the two angles of a double
 pendulum do through a mass matrix. `EulerLagrangeInteraction` and the balances of circuits return equation laws, and a
-`RateLaw` on the same state adds a force.
+`RateTerm` on the same state adds a force.
 
 **Limits and errors.** The relation must be linear in the highest derivatives. It is solved symbolically, so neither
 side can be a function.
@@ -590,18 +587,16 @@ except ValidationError as error:
 message
 ```
 
-The message says that equations are solved symbolically, so a side cannot be a function, and asks for a `RateLaw` of
+The message says that equations are solved symbolically, so a side cannot be a function, and asks for a `RateTerm` of
 the highest derivative with the function as its value.
 
 **A field realization.** The circuit above is a realization of electrical engineering, and the pendulum one of
 mechanics. A robot arm writes one equation per joint in the same way.
 
-See its [fact sheet](../../../components/laws.md#constraintlaw)
-and its [API entry][skcomplex.components.laws.ConstraintLaw].
 
-## ObjectiveLaw
+## ObjectiveTerm
 
-An `ObjectiveLaw` gives a scalar function of states, `U(x)`, that a static system minimises over its target states. A
+An `ObjectiveTerm` gives a scalar function of states, `U(x)`, that a static system minimises over its target states. A
 mass hung on a spring of stiffness `k` comes to rest where its potential energy `k x² / 2 - m g x` is least, at
 `x = m g / k`.
 
@@ -686,12 +681,10 @@ The message says that an objective is minimised with its exact gradient, so its 
 **A field realization.** The hanging mass is a realization of mechanics and the household one of economics. The loss of
 a statistical model, minimised over its weights, is another.
 
-See its [fact sheet](../../../components/laws.md#objectivelaw)
-and its [API entry][skcomplex.components.laws.ObjectiveLaw].
 
-## JumpLaw
+## JumpTerm
 
-A `JumpLaw` is a random event that changes states by whole amounts. With `rate`, events arrive as a Poisson process of
+A `JumpTerm` is a random event that changes states by whole amounts. With `rate`, events arrive as a Poisson process of
 that propensity. Here a small colony of bacteria divides at a rate of 0.5 per cell and dies at a rate of 0.4 per cell.
 
 ```python
@@ -747,7 +740,7 @@ of service.
 `GillespieSolver` draws the time of the next event and which event fires, an exact stochastic simulation. With
 `waiting` in place of `rate`, each firing waits a drawn time and applies `reset`, and `RenewalSolver` runs it.
 
-**How it combines.** `RateLaw`s and `NoiseLaw`s move the states between jumps. An interaction that binds several
+**How it combines.** `RateTerm`s and `NoiseTerm`s move the states between jumps. An interaction that binds several
 elements returns jump laws that change the states of all of them at once, as a reaction does.
 
 **Limits and errors.** The changes are fixed numbers or functions of the states. A symbol in a change would make its
@@ -778,13 +771,11 @@ The message says that the jump of `n` has the increment `k`, which holds a symbo
 **A field realization.** The colony above is a realization of population biology, and the queue one of operations
 research. Chemistry writes each reaction as a jump law whose changes are the stoichiometric numbers.
 
-See its [fact sheet](../../../components/laws.md#jumplaw)
-and its [API entry][skcomplex.components.laws.JumpLaw].
 
-## NoiseLaw
+## NoiseTerm
 
-A `NoiseLaw` adds the amplitude of a random drive, `value dW`, to the highest derivative of a state, where `dW` is the
-increment of a Wiener process, the random walk of continuous time. With a `RateLaw` it forms a stochastic differential
+A `NoiseTerm` adds the amplitude of a random drive, `value dW`, to the highest derivative of a state, where `dW` is the
+increment of a Wiener process, the random walk of continuous time. With a `RateTerm` it forms a stochastic differential
 equation. A stock price that follows a geometric Brownian motion has the drift `0.05 S` and the amplitude `0.2 S`.
 
 ```python
@@ -835,7 +826,7 @@ The variance at time 2 is 2.0, which is `2 D t` for `D = 0.5`.
 `SDESolver` draws one increment per process and step. The `convention`, Itô, Stratonovich, or anti-Itô, adds
 its drift correction at compile time, so every solver integrates the Itô form.
 
-**How it combines.** It adds to the `RateLaw`s of the same state. Every member and component gets its own process,
+**How it combines.** It adds to the `RateTerm`s of the same state. Every member and component gets its own process,
 unless laws name the same `process`, which correlates them. A `conserved` noise on a lattice field adds the divergence
 of a random flux, and `hurst` makes the process a fractional Brownian motion.
 
@@ -865,12 +856,10 @@ The message reads "The Hurst index of the noise of x is 1.0. Give a number in (0
 **A field realization.** The stock above is a realization of finance, and the particle one of physics. Biology writes
 the molecular noise of gene expression with the same law.
 
-See its [fact sheet](../../../components/laws.md#noiselaw)
-and its [API entry][skcomplex.components.laws.NoiseLaw].
 
-## RateLaw
+## RateTerm
 
-A `RateLaw` adds a rate to a time derivative of a state, so that a system with only rate laws is a system of ordinary
+A `RateTerm` adds a rate to a time derivative of a state, so that a system with only rate laws is a system of ordinary
 differential equations. A reactant consumed by a reaction of second order has the rate `-k c^2`.
 
 ```python
@@ -914,7 +903,7 @@ state whose laws reach its derivative of order `k` as `k` states of order 1. `Sc
 default, and fixed step solvers such as `RungeKuttaSolver` take the same problem.
 
 **How it combines.** Every mechanism adds its own rate law, so a growth and a predation superpose on one state.
-Interactions of one element, of neighbours, and of pairs return rate laws. A `NoiseLaw` adds a random part.
+Interactions of one element, of neighbours, and of pairs return rate laws. A `NoiseTerm` adds a random part.
 
 **Limits and errors.** A rate is deterministic, so a random draw in it raises an `IncompatibleLawsError`. NumPy builds
 an array when a NumPy scalar multiplies a symbolic vector, and preparing a system with it rejects that array.
@@ -971,12 +960,10 @@ epidemic.prepare().simulate(horizon=np.arange(2) * 10.0).get_values('infected.x'
 
 The infected fall from 100 to 36.8 in ten days.
 
-See its [fact sheet](../../../components/laws.md#ratelaw)
-and its [API entry][skcomplex.components.laws.RateLaw].
 
-## UpdateLaw
+## UpdateTerm
 
-An `UpdateLaw` gives the next value of a state after one step of discrete time. The logistic map follows a population
+An `UpdateTerm` gives the next value of a state after one step of discrete time. The logistic map follows a population
 of insects from year to year, `x' = r x (1 - x)`.
 
 ```python
@@ -1050,12 +1037,10 @@ The message says that the update law is an increment with the source 0.0 and ask
 
 **A field realization.** The insects above are a realization of ecology, and the account one of finance.
 
-See its [fact sheet](../../../components/laws.md#updatelaw)
-and its [API entry][skcomplex.components.laws.UpdateLaw].
 
-## GeneratorLaw
+## GeneratorTerm
 
-A `GeneratorLaw` adds a Hermitian operator to the generator `H` of the linear evolution `dx/dt = -i H x`, which is
+A `GeneratorTerm` adds a Hermitian operator to the generator `H` of the linear evolution `dx/dt = -i H x`, which is
 the Schrödinger equation of a closed quantum system, with `ħ = 1`. Its operator is built with `local_operator` from
 the operators of the Hilbert space of an element. An element holds a state in a Hilbert space when one of its values
 gives the `dimension`, the `operators`, the `basis`, and the `display` of that space and names the compiler of operator
@@ -1066,7 +1051,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import GeneratorLaw
+from skcomplex.components.laws.terms import GeneratorTerm
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.engine.compile import OperatorCompiler
 from skcomplex.systems import System
@@ -1089,7 +1074,7 @@ atom = Element('atom', values={'psi': 'up', 'hilbert': Qubit()})
 drive = Interaction(
     'drive',
     roles={'target': 'atom'},
-    laws=lambda s: [GeneratorLaw(local_operator(s.target.psi, 'x') / 2)],
+    laws=lambda s: [GeneratorTerm(local_operator(s.target.psi, 'x') / 2)],
 )
 z = Observable('z', element='atom', variable='z')
 system = System(elements=[atom], interactions=[drive], observables=[z]).prepare()
@@ -1104,7 +1089,7 @@ and adds the operators of all generator laws into `H`. `LindbladSolver` runs the
 `UnitarySolver` takes it as well, both through QuTiP from the extra `physics-quantum`.
 
 **How it combines.** Generator laws add up, so each coupling of a model writes its own law, such as a field on every
-spin and an exchange between neighbours. A `DissipatorLaw` adds an irreversible part and makes the system open.
+spin and an exchange between neighbours. A `DissipatorTerm` adds an irreversible part and makes the system open.
 
 **Limits and errors.** The generator must be Hermitian, so a law with a ladder operator alone raises a
 `ValidationError` when the system is prepared.
@@ -1115,7 +1100,7 @@ from skcomplex.errors import ValidationError
 ladder = Interaction(
     'ladder',
     roles={'target': 'atom'},
-    laws=lambda s: [GeneratorLaw(local_operator(s.target.psi, 'minus'))],
+    laws=lambda s: [GeneratorTerm(local_operator(s.target.psi, 'minus'))],
 )
 try:
     System(elements=[atom], interactions=[ladder]).prepare()
@@ -1127,23 +1112,21 @@ message
 The message says that the generator of `ladder` is not Hermitian and asks to add `dagger(term)`, the adjoint of every
 term that is not Hermitian.
 
-See its [fact sheet](../../../components/laws.md#generatorlaw)
-and its [API entry][skcomplex.components.laws.GeneratorLaw].
 
-## DissipatorLaw
+## DissipatorTerm
 
-A `DissipatorLaw` adds one Lindblad term, a collapse operator `L` and its rate, to the master equation of the density
+A `DissipatorTerm` adds one Lindblad term, a collapse operator `L` and its rate, to the master equation of the density
 matrix `rho`, `rate * (L rho L^† - (L^† L rho + rho L^† L) / 2)`. It makes a system open, so that it loses energy or
 coherence to its surroundings. The atom of the generator above, left alone with the lowering operator `minus`, decays
 from up to down by spontaneous emission.
 
 ```python continuation fixture:extra_physics_quantum
-from skcomplex.components.laws import DissipatorLaw
+from skcomplex.components.laws.terms import DissipatorTerm
 
 decay = Interaction(
     'decay',
     roles={'target': 'atom'},
-    laws=lambda s: [DissipatorLaw(local_operator(s.target.psi, 'minus'), 1.0)],
+    laws=lambda s: [DissipatorTerm(local_operator(s.target.psi, 'minus'), 1.0)],
 )
 system = System(elements=[atom], interactions=[decay], observables=[z]).prepare()
 ((1 + system.simulate(horizon=np.arange(3.0)).get_values('atom.z')) / 2).round(3).tolist()
@@ -1158,8 +1141,8 @@ damped = Interaction(
     'damped',
     roles={'target': 'atom'},
     laws=lambda s: [
-        GeneratorLaw(local_operator(s.target.psi, 'x') / 2),
-        DissipatorLaw(local_operator(s.target.psi, 'minus'), 0.2),
+        GeneratorTerm(local_operator(s.target.psi, 'x') / 2),
+        DissipatorTerm(local_operator(s.target.psi, 'minus'), 0.2),
     ],
 )
 system = System(elements=[atom], interactions=[damped], observables=[z]).prepare()
@@ -1183,7 +1166,7 @@ one with `minus` and one with `z`. Generator laws give the reversible part of th
 gain = Interaction(
     'gain',
     roles={'target': 'atom'},
-    laws=lambda s: [DissipatorLaw(local_operator(s.target.psi, 'minus'), -1.0)],
+    laws=lambda s: [DissipatorTerm(local_operator(s.target.psi, 'minus'), -1.0)],
 )
 try:
     System(elements=[atom], interactions=[gain]).prepare()
@@ -1194,29 +1177,26 @@ message
 
 The message says that the dissipator of `gain` has the rate -1, which is not a non-negative number.
 
-See its [fact sheet](../../../components/laws.md#dissipatorlaw)
-and its [API entry][skcomplex.components.laws.DissipatorLaw].
 
 ## BaseTerm
 
 `BaseTerm` is the abstract base of every law. A new kind of dynamics that needs a lowering of its own derives from it,
-and every other model chooses an existing law, such as `RateLaw` or `UpdateLaw`. A law is a frozen value equal to any
+and every other model chooses an existing law, such as `RateTerm` or `UpdateTerm`. A law is a frozen value equal to any
 law of its class with the same fields, and its private methods give the states it changes and the symbols it reads.
 
 ```python
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 
 x, k = var('x k')
 law = DynamicLaw(target=x, rate=-k * x)
-issubclass(UpdateLaw, BaseTerm), law.target, law == DynamicLaw(target=x, rate=-k * x)
+issubclass(UpdateTerm, BaseTerm), law.target, law == DynamicLaw(target=x, rate=-k * x)
 ```
 
 Every law derives from `BaseTerm`. The rate law above changes `x` and equals a law with the same fields.
 
-See its [fact sheet](../../../components/laws.md#baseterm)
-and its [API entry][skcomplex.components.laws.BaseTerm].
 
 ## RequirementsResult
 
@@ -1227,11 +1207,12 @@ set accepts any. A law written outside the library returns them from its class m
 
 ```python
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.types import RequirementsResult
 
 growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=s.target.n, rate=1.0)])
-law, interaction = UpdateLaw.get_tags().law_tags, growth.get_requirements()
+law, interaction = UpdateTerm.get_tags().law_tags, growth.get_requirements()
 isinstance(interaction, RequirementsResult), sorted(law.time), list(interaction.roles)
 ```
 

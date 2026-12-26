@@ -12,7 +12,7 @@ from abc import abstractmethod
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import numpy as np
 import numpy.typing as npt
@@ -25,7 +25,7 @@ from shared.general.mechanics import EulerLagrangeInteraction
 from skcomplex.analysis import InvariantsResult, express, invariants
 from skcomplex.analysis.types import DataSource
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import Target
 from skcomplex.errors import AnalysisError, ValidationError
 from skcomplex.systems import BaseSystem, System
@@ -39,8 +39,8 @@ class HamiltonianInteraction(Interaction):
     interaction gives Hamilton's equations `q' = dH/dp` and `p' = -dH/dq`, one rate per coordinate and per momentum. The
     coordinates and momenta are states of every role that binds one element or group, `target` by default, and they
     pair in order. The rates of one state add, so a coupling between two oscillators is an interaction of its own whose
-    Hamiltonian holds only the coupling energy. Dissipation or forcing is a `RateLaw` on the momenta in an interaction
-    of its own.
+    Hamiltonian holds only the coupling energy. Dissipation or forcing is a `DynamicLaw` with a `rate` on the momenta in
+    an interaction of its own.
 
     Unlike `EulerLagrangeInteraction`, which takes coordinates and velocities, it takes coordinates and momenta and
     gives first order rates, which symplectic solvers keep on the surface of constant energy. Choose it when the energy
@@ -76,8 +76,6 @@ class HamiltonianInteraction(Interaction):
             or a coordinate and its momentum differ in size. Preparing a system raises it too when another law gives
             a coordinate a rate of a higher derivative.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -195,7 +193,7 @@ class HamiltonianInteraction(Interaction):
         symbol = SR.symbol()
         return hamiltonian.subs({state: symbol}).diff(symbol).subs({symbol: state})
 
-    def _get_canonical_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
+    def _get_canonical_laws(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the rate of every coordinate, `dH/dp`, and of every momentum, `-dH/dq`.
 
         Args:
@@ -208,7 +206,7 @@ class HamiltonianInteraction(Interaction):
         """
         pairs = self._get_pairs(namespace)
         hamiltonian = SR(self._get_hamiltonian(namespace))
-        laws: list[BaseTerm] = []
+        laws: list[DynamicLaw] = []
         for q, p in pairs:
             laws.append(DynamicLaw(target=q, rate=self._get_derivative(hamiltonian, p)))
             laws.append(DynamicLaw(target=p, rate=-self._get_derivative(hamiltonian, q)))
@@ -505,8 +503,6 @@ class LagrangianInteraction(Interaction):
         label:
             The label of the interaction.
     """
-
-    _law_classes = (RateLaw,)
 
     @abstractmethod
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:

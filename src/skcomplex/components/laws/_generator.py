@@ -14,11 +14,11 @@ from .utils import has_operator
 
 
 @dataclass(frozen=True)
-class GeneratorLaw(BaseTerm):
+class GeneratorTerm(BaseTerm):
     """A law that adds a Hermitian operator to the generator of a linear evolution.
 
     The evolution is `dx/dt = -i H x`, where `H` is a Hermitian matrix on a tensor product of subsystems, such as the
-    Hamiltonian of quantum mechanics, and every generator law adds its operator to `H`. Unlike `DissipatorLaw`, which
+    Hamiltonian of quantum mechanics, and every generator law adds its operator to `H`. Unlike `DissipatorTerm`, which
     adds an irreversible loss, it adds a reversible part that keeps the norm of the state, so it suits a state that
     evolves by a unitary map, as a closed quantum system does. It appears in quantum mechanics, where it gives the
     Schrödinger equation of spins and atoms, and in quantum walks on networks, which search a graph.
@@ -33,15 +33,15 @@ class GeneratorLaw(BaseTerm):
             The name of the law, or the empty string for a law without one.
 
     See Also:
-        DissipatorLaw: Adds one Lindblad term, a collapse operator and its rate.
-        RateLaw: Adds a rate to a time derivative of a value.
+        DissipatorTerm: Adds one Lindblad term, a collapse operator and its rate.
+        RateTerm: Adds a rate to a time derivative of a value.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR, var
-        >>> from skcomplex.components.laws import GeneratorLaw
+        >>> from skcomplex.components.laws.terms import GeneratorTerm
         >>> from skcomplex.components.laws.utils import local_operator
         >>> z = local_operator(SR.symbol('q'), SR.symbol('z'))
-        >>> GeneratorLaw(var('h') * z).operator
+        >>> GeneratorTerm(var('h') * z).operator
         h*local_operator(q, z)
     """
 
@@ -66,8 +66,9 @@ class GeneratorLaw(BaseTerm):
         super()._check()
         if callable(self.operator) and not isinstance(self.operator, Expression):
             error_msg = (
-                'Generators need symbolic operators, so a generator cannot be a function. Give the coefficient '
-                'as a `series` of time, or use a `RateLaw` with a function on the states of a classical system.'
+                'Generators need symbolic operators, so a generator cannot be a function. Give the coefficient as a '
+                '`series` of time, or give a function as the `rate` of a `DynamicLaw` on the states of a classical '
+                'system.'
             )
             raise ValidationError(error_msg)
         if not has_operator(self.operator):

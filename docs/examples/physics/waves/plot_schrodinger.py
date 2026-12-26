@@ -28,7 +28,7 @@ from shared.checks import check_system, expect_error
 from shared.physics.quantum import SubsystemElement, operator_measures
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian, local_operator
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -138,8 +138,6 @@ class SchrodingerInteraction(Interaction):
         V:
             The potential, one value per site of the target or one for all.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

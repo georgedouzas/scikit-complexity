@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -239,8 +239,6 @@ class ForcedVanDerPolInteraction(Interaction):
             The angular frequency of the force.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -291,8 +289,6 @@ class FractionalVanDerPolInteraction(Interaction):
         omega:
             The angular frequency of the force.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

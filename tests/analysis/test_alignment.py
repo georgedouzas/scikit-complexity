@@ -16,7 +16,8 @@ from scipy.spatial import cKDTree
 from skcomplex.analysis import AlignmentResult, alignment
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import draw, mod, neighbors, shift_member
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver

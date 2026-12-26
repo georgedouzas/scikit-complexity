@@ -6,7 +6,7 @@
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.symbolic.operators import add_vararg, mul_vararg
 
-from ...components.laws import BaseTerm, RateLaw
+from ...components.laws.terms import BaseTerm, RateTerm
 from ...errors import ValidationError
 from ..problems._field_element import FieldElement
 from ..problems._kernel_scope import KernelScope
@@ -64,7 +64,7 @@ class ConservationLawsPass(BasePass):
         ]
 
     @staticmethod
-    def _get_field(scope: KernelScope, law: RateLaw, declarations: _Declarations) -> FieldElement | None:
+    def _get_field(scope: KernelScope, law: RateTerm, declarations: _Declarations) -> FieldElement | None:
         """Return the finite-volume field whose scalar state a rate law targets, or `None`."""
         scalar = isinstance(law.target, Expression) and isinstance(law.value, Expression)
         if law._get_order() not in (None, 1) or not scalar:
@@ -98,7 +98,7 @@ class ConservationLawsPass(BasePass):
     @staticmethod
     def _split(scope: KernelScope, law: BaseTerm, declarations: _Declarations) -> list[BaseTerm]:
         """Return a rate law as a flux law and a rate law of its sources."""
-        if not isinstance(law, RateLaw):
+        if not isinstance(law, RateTerm):
             return [law]
         place = ConservationLawsPass._get_field(scope, law, declarations)
         if place is None or place.space is None or not BasePass._get_calls_of(law.value, 'partial'):

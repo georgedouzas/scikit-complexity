@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.forests import ForestCoverElement, ForestGrowthInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -149,8 +149,6 @@ class MitigationInteraction(Interaction):
         tf:
             The years ahead of the projection.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

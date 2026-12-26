@@ -12,7 +12,7 @@ its pad, and comes back to rest before the next bogie arrives, so the deflection
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -23,7 +23,7 @@ from shared.checks import check_system, expect_error
 from shared.engineering.mechanics import SpringDamperInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -67,8 +67,6 @@ class WheelLoadInteraction(Interaction):
             The time between the two wheels of a bogie.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -100,7 +98,9 @@ class WheelLoadInteraction(Interaction):
         super()._prepare(context)
         s, z = context, getattr(context.target, self.state)
         load = pulse_train(s.t, s.T, s.width, s.F) + pulse_train(s.t, s.T, s.width, s.F, start=s.spacing)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=z.diff(s.t, 2), rate=load / self._read_parameter(s, self.mass))]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=z.diff(s.t, 2), rate=load / self._read_parameter(s, self.mass)),
+        ]
 
 
 class BallastInteraction(Interaction):
@@ -140,8 +140,6 @@ class BallastInteraction(Interaction):
             The cubic coefficient of the nonlinear term.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -175,7 +173,7 @@ class BallastInteraction(Interaction):
         super()._prepare(context)
         s, zs = context, getattr(context.target, self.state)
         force = -s.bs * zs.diff(s.t) - s.ks * zs - s.k2 * (s.alpha * zs**2 + s.beta * zs**3)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=zs.diff(s.t, 2), rate=force / self._read_parameter(s, self.mass)),
         ]
 

@@ -9,7 +9,8 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import JumpTerm, UpdateTerm
 from skcomplex.components.laws.utils import edge, hyperedge, node
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ValidationError
@@ -71,8 +72,8 @@ def test_removing_the_centre_removes_its_edges(backend):
 @pytest.mark.parametrize(
     ('clock', 'request_term'),
     [
-        ('probability', lambda: UpdateLaw(None, 0.3, request='remove-node')),
-        ('frequency', lambda: JumpLaw(0.3, request='remove-node')),
+        ('probability', lambda: UpdateTerm(None, 0.3, request='remove-node')),
+        ('frequency', lambda: JumpTerm(0.3, request='remove-node')),
     ],
 )
 def test_node_count_shrinks_a_network_as_a_removal(backend, clock, request_term):
@@ -94,7 +95,7 @@ def test_edge_count_removes_edges_as_a_removal(backend):
         return [DynamicLaw(jumps={'cut': {'probability': 0.3, 'change': {edge(s.source, s.target): -1}}})]
 
     sizes = _get_sizes(_get_star(laws, backend, along=True))
-    assert sizes == _get_sizes(_get_star(lambda s: [UpdateLaw(None, 0.3, request='remove-edge')], backend, along=True))
+    assert sizes == _get_sizes(_get_star(lambda s: [UpdateTerm(None, 0.3, request='remove-edge')], backend, along=True))
     assert sizes[-1] == (7, sizes[-1][1])
     assert sizes[-1][1] < 6
 

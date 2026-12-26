@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -85,8 +85,6 @@ class LateralInhibitionInteraction(Interaction):
             The width of the sigmoids.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -114,7 +112,7 @@ class LateralInhibitionInteraction(Interaction):
             self._get_sigmoid(cell.a - 1 / 2, context.width),
             weights=np.asarray(self.kernel, dtype=float),
         )
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=cell.a, rate=self._get_sigmoid(cell.a - inhibition, context.width) - cell.a),
         ]
 

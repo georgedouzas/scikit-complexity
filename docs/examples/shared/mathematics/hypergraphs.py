@@ -19,7 +19,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -89,8 +89,6 @@ class SizeBiasedMoveInteraction(Interaction):
             The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -113,7 +111,7 @@ class SizeBiasedMoveInteraction(Interaction):
         weight = len(s.others)
         member = s.member
         inflow = reduction(s.members.p / s.members.D, over=s.members) - member.p / member.D
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=member.p.diff(s.t), rate=weight * inflow - weight**2 * member.p / member.D),
         ]
 

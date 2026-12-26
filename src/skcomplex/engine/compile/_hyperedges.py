@@ -12,7 +12,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...components.laws.utils import maximum, minimum, where
 from ...components.spaces import NetworkSpace
 from ...errors import RoleError, ValidationError
@@ -255,15 +255,15 @@ class HyperedgeTables:
         )
         if activity is None:
             return law
-        if isinstance(law, RateLaw | NoiseLaw):
+        if isinstance(law, RateTerm | NoiseTerm):
             return BasePass._get_checked_law(
                 BasePass._get_replaced(law, value=HyperedgeTables._get_scaled(scope, law, law.value, activity)),
             )
-        if isinstance(law, JumpLaw):
+        if isinstance(law, JumpTerm):
             return BasePass._get_checked_law(
                 BasePass._get_replaced(law, rate=HyperedgeTables._get_scaled(scope, law, law.rate, activity)),
             )
-        if isinstance(law, UpdateLaw) and scope.hyperedge == HYPEREDGE_LAWS:
+        if isinstance(law, UpdateTerm) and scope.hyperedge == HYPEREDGE_LAWS:
             return law
         error_msg = (
             f'{scope.owner} returns {law._get_name()} for the members of hyperedges that change during a run, where '

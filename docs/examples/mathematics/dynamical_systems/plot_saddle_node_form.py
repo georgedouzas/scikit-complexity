@@ -21,7 +21,7 @@ import numpy as np
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -42,8 +42,6 @@ class SaddleNodeFormInteraction(Interaction):
         mu:
             The bifurcation parameter.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -66,7 +64,7 @@ class SaddleNodeFormInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         mu = context.mu
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=mu - x**2),
         ]
 

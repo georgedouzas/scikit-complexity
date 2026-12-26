@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, EventLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import periodic_guard
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -144,8 +144,6 @@ class IrradiationInteraction(Interaction):
             The period is not positive, or the number of fractions is not a positive integer.
     """
 
-    _law_classes = (EventLaw,)
-
     def __init__(
         self,
         label: str,
@@ -198,7 +196,7 @@ class IrradiationInteraction(Interaction):
             s.target.A5: SR(s.target.A5 + (1 - exp(-self._get_damage(s))) * s.target.A1),
             s.target.u_tot: SR(s.target.u_tot + (1 + s.au * s.target.Us) * s.dose),
         }
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 events={self.label: {'when': SR(self._get_guard(s)), 'reset': reset, 'direction': 0, 'stop': False}},
             ),

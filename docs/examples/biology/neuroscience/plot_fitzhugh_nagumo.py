@@ -26,7 +26,7 @@ from shared.checks import check_system, expect_error
 from shared.general.dynamics import EquationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     laplacian,
 )
@@ -79,8 +79,6 @@ class FitzHughNagumoInteraction(Interaction):
             A state name is not a name, or the fast and the slow state are the same.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -124,7 +122,7 @@ class FitzHughNagumoInteraction(Interaction):
         """
         super()._prepare(context)
         v, w, t = getattr(context.target, self.fast), getattr(context.target, self.slow), context.t
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=v.diff(t), rate=v - v**3 / 3 - w + context.I),
             DynamicLaw(target=w.diff(t), rate=context.epsilon * (v + context.a - context.b * w)),
         ]

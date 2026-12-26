@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -98,8 +98,6 @@ class BiasedHopInteraction(Interaction):
         tau:
             The trapping time of every site, in the order of the sites of the lattice.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

@@ -48,7 +48,7 @@ system from, and the column "Engine" names what compiles and runs them.
 | agents | [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with a rule on a group, `pairs` | the agents passes, `MesaSolver` |
 | lattices | [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with a neighbourhood, [`relax`](../core_components/laws.md#relax), [`Element`](../core_components/elements.md#element) with `space=`, [`LatticeSpace`](../core_components/spaces.md#latticespace), [`StaticLaw`](../core_components/laws.md#staticlaw) | `LatticeSolver` |
 | finitely generated groups | `DynamicLaw`, with the space and the neighbourhood of [the group automata of the gallery][cayley] | `LatticeSolver` |
-| rewriting | the [production law][productionlaw], the [substitution law][substitutionlaw], the [words][wordelement], and the [patches][patchelement] of the gallery | the compiler, the solver, and the visual of the same shared code |
+| rewriting | the [production][productionlaw] and [substitution][substitutionlaw] rules, the [words][wordelement], and the [patches][patchelement] of the gallery | the compiler, the solver, and the visual of the same shared code |
 | operator | `local_operator`, `dagger`, and a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose `rate` and jumps are operators, with the [subsystem element][quantum] of the gallery, as in [quantum systems](quantum_systems.md) | the operator compiler, `UnitarySolver`, `LindbladSolver`, and `JumpTrajectoriesSolver` |
 | fields | [`Element`](../core_components/elements.md#element) with `space=`, `LatticeSpace(scheme=...)`, [`CellComplexSpace`](../core_components/spaces.md#cellcomplexspace) of a mesh, `laplacian` and the other operators | the fields passes, `SplitSolver`, `SplitSolver(method='crank-nicolson')`, `RungeKuttaSolver(method='ssprk')` |
 | kinetics | [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with a rate of [`bilinear`](kinetic_systems_of_active_particles.md#the-bilinear-form), `moment` | the encounter passes, `KineticSolver` |
@@ -72,80 +72,11 @@ chooses it by itself. This is the one hook to the compiled form. The compiler ha
 - `apply(initial_state)` raises the errors of the report, sets `problem_`, the problem, and sets `solver_`, the solver
   it names for the problem.
 
-## Writing a law
-
-This section writes a law class of your own and shows why a system cannot run it without a compiler that knows it. A
-new law derives from [`BaseTerm`](../core_components/laws.md#baseterm). It is a frozen dataclass whose fields are its
-arguments, and it implements three methods.
-
-- `_get_targets` returns the states it changes.
-- `_get_tags`, a class method, returns its tags: `Tags('law', law_tags=LawTags(kind, form))` with its kind, its
-  form, and the times and spaces it runs in, as strings.
-- `_get_value` returns its value at given values of the symbols it reads.
-
-Here a decay law returns the rate `-k n` and runs in any space.
-
-```python
-from dataclasses import dataclass
-
-from sage.all__sagemath_symbolics import var
-
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
-from skcomplex import LawTags, Tags
-from skcomplex.components.laws import BaseTerm
-from skcomplex.errors import UnregisteredLawError
-from skcomplex.systems import System
-
-
-@dataclass(frozen=True)
-class DecayLaw(BaseTerm):
-    target: object
-    rate: object
-    label: str = ''
-
-    def _get_targets(self):
-        return (self.target,)
-
-    @classmethod
-    def _get_tags(cls):
-        return Tags('law', law_tags=LawTags('rate', 'decay'))
-
-    def _get_value(self, inputs):
-        return float((-self.rate * self.target).subs(**inputs))
-
-
-n, k = var('n k')
-law = DecayLaw(n, k)
-law.target, law.rate, law == DecayLaw(n, k)
-```
-
-The law targets `n` at the rate `k`, and equals any decay law with the same fields.
-
-The passes of the compilers that the library ships are fixed lists of the engine, so no form takes a law of a new
-class inside a system. An [`Interaction`](../core_components/interactions.md#interaction) that sets the law shows
-this. `prepare` reports it as an `UnregisteredLawError` with the code `law-unregistered`.
-
-```python continuation
-atom = Element('atom', values={'n': 1.0, 'k': 1.0})
-decay = Interaction('decay', roles={'target': 'atom'}, laws=lambda s: [DecayLaw(s.target.n, s.target.k)])
-try:
-    System(elements=[atom], interactions=[decay]).prepare()
-except UnregisteredLawError as error:
-    message = str(error)
-assert '[law-unregistered]' in message
-message
-```
-
-The message reads "The law class DecayLaw has no form the engine knows" for `atom`, and advises to write the law
-with a class the core provides. A new kind of dynamics is a change to the engine, or a compiler of your own that an
-element or a value of your package names.
-
 [cayley]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/computer_science/automata/_cayley.py
 [gradientinteraction]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#gradientinteraction
 [patchelement]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#patchelement
-[productionlaw]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#productionlaw
+[productionlaw]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#production
 [quantum]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/physics/quantum.py
 [rewriting-compiler]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/rewriting/_rewriting_compiler.py
-[substitutionlaw]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#substitutionlaw
+[substitutionlaw]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#substitution
 [wordelement]: https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#wordelement

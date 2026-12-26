@@ -21,7 +21,7 @@ import math
 from collections.abc import Callable, Mapping, Sequence
 from functools import partial
 from types import SimpleNamespace
-from typing import Annotated, ClassVar, cast
+from typing import Annotated, cast
 
 import matplotlib.pyplot as plt
 import networkx as nx
@@ -33,10 +33,9 @@ from sage.sets.real_set import RealSet
 from scipy.spatial import Voronoi
 
 from shared.checks import check_system, expect_error
-from skcomplex import Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -238,8 +237,6 @@ class RegionSamplingInteraction(Interaction):
             number of hits is not positive, raised by `prepare`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -268,10 +265,6 @@ class RegionSamplingInteraction(Interaction):
         self.rule = rule
         self.neighborhood = neighborhood
         self.cooling = cooling
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the update of the labels, which draws."""
-        return self._get_variant_tags((UpdateLaw,), stochastic=True)
 
     def _get_intensity(self, namespace: SimpleNamespace) -> object:
         """Return the intensity of the acceptance before cooling."""

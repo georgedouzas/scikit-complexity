@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import exp
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -95,8 +95,6 @@ class LeastEffortInteraction(Interaction):
             The quenched cost of every word.
     """
 
-    _law_classes = (ConstraintLaw,)
-
     def __init__(
         self,
         label: str,
@@ -120,7 +118,7 @@ class LeastEffortInteraction(Interaction):
         super()._prepare(s)
         weight = -s.target.exponent * s.words.cost
         log_partition = reduction(weight, kind='logsumexp', over=s.words)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[StaticLaw] = [
             StaticLaw(constraint=log_partition == 0, over=s.target.exponent),
             StaticLaw(constraint=s.words.probability == exp(weight - log_partition), over=s.words.probability),
         ]

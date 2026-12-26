@@ -29,7 +29,7 @@ from shared.checks import check_system
 from shared.general.agents import MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.components.types import AgentViewProtocol
@@ -234,8 +234,6 @@ class DietInteraction(Interaction):
             1 for every man and 0 for every woman.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -265,7 +263,7 @@ class DietInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=context.target, update=self._count_day, label=self.day_phase),
             DynamicLaw(target=context.target, update=self._gain_weight, label=self.week_phase),
         ]
@@ -331,8 +329,6 @@ class MealInteraction(Interaction):
             The kind of every restaurant: a market at 0, a restaurant at 1, or a fast food outlet at 2.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -358,7 +354,7 @@ class MealInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._eat, label=phase) for phase in MEALS]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._eat, label=phase) for phase in MEALS]
 
     def _eat(self, system: SystemView) -> None:
         """Let every person eat a meal at a restaurant within reach, or the nearest one, in random order."""

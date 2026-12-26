@@ -12,7 +12,7 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, Expression, I, matrix, solve
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm
+from ...components.laws.terms import BaseTerm
 from ...components.laws.utils._phase import COORDINATE_PREFIX
 from ...components.spaces import CellComplexSpace, LatticeSpace, PhaseSpace
 from ...enums import VariableKind

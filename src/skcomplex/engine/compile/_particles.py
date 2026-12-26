@@ -6,7 +6,7 @@
 
 from sage.all__sagemath_symbolics import SR
 
-from ...components.laws import BaseTerm
+from ...components.laws.terms import BaseTerm
 from ...components.laws.utils import either, mod, where
 from ...components.spaces import ContinuousSpace
 from ...enums import VariableKind

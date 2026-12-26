@@ -25,7 +25,7 @@ from shared.physics.mechanics import PendulumSwingInteraction
 from skcomplex import systems
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -59,8 +59,6 @@ class PendulumSpringInteraction(Interaction):
             The labels of the interactions that hold the `mass` and the `length` of the first and of the second
             pendulum, such as a `PendulumSwingInteraction`.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

@@ -31,7 +31,7 @@ from shared.engineering.electrical import (
 from shared.general.mechanics import EulerLagrangeInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -106,7 +106,7 @@ class MotorCouplingInteraction(BranchInteraction):
         self.rotor = rotor
         self.k = k
 
-    def _get_branch_laws(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_branch_laws(self, s: SimpleNamespace) -> list[DynamicLaw | StaticLaw]:
         """Return the back electromotive force, the current into both balances, and the torque on the angle."""
         i, phi = s.winding.i, s.rotor.phi
         return [

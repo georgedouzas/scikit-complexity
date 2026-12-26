@@ -5,7 +5,7 @@
 
 import itertools
 
-from ...components.laws import BaseTerm, JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...enums import FormKind
 from ._laws import LocalRuleLaw, _ArrayUpdateLaw, _RelaxationLaw, _RenewalLaw, _RuleLaw, _SampleLaw
 
@@ -22,11 +22,11 @@ STEPWISE_FORMS: dict[frozenset[type[BaseTerm]], FormKind] = {
 }
 FORMS: dict[frozenset[type[BaseTerm]], FormKind] = {
     frozenset(): FormKind.ODE,
-    frozenset({RateLaw}): FormKind.ODE,
-    frozenset({NoiseLaw}): FormKind.SDE,
-    frozenset({RateLaw, NoiseLaw}): FormKind.SDE,
-    frozenset({JumpLaw}): FormKind.JUMP,
-    frozenset({UpdateLaw}): FormKind.DISCRETE,
+    frozenset({RateTerm}): FormKind.ODE,
+    frozenset({NoiseTerm}): FormKind.SDE,
+    frozenset({RateTerm, NoiseTerm}): FormKind.SDE,
+    frozenset({JumpTerm}): FormKind.JUMP,
+    frozenset({UpdateTerm}): FormKind.DISCRETE,
     **STEPWISE_FORMS,
 }
-COMBINED: dict[type[BaseTerm], frozenset[type[BaseTerm]]] = {_RenewalLaw: frozenset({RateLaw, NoiseLaw})}
+COMBINED: dict[type[BaseTerm], frozenset[type[BaseTerm]]] = {_RenewalLaw: frozenset({RateTerm, NoiseTerm})}

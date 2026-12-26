@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import Expression, log, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -67,8 +67,6 @@ class GrowthInteraction(Interaction):
             The form is unknown, the state is not a name, a delay is given to a form without a limiting factor, or the
             von Bertalanffy exponent is 1.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

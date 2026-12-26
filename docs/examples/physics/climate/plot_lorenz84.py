@@ -20,7 +20,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -80,8 +80,6 @@ class Lorenz84Interaction(Interaction):
         G:
             The forcing of the eddies by the land-sea contrast.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

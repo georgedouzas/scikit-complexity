@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -129,8 +129,6 @@ class ShoppingInteraction(Interaction):
             The relative markup of every stall on the wholesale prices.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -154,7 +152,7 @@ class ShoppingInteraction(Interaction):
                 The namespace of the shoppers and the stalls.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self._shop)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._shop)]
 
     def _shop(self, agent: ShopperView, system: SystemView) -> None:
         """Visit a random stall not visited yet and buy every wanted item that it sells.

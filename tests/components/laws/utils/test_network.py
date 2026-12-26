@@ -9,7 +9,8 @@ import pytest
 from skcomplex.analysis import fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import copy_links, draw, edge, hyperedge, move_links, neighbors, node, paths
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ValidationError
@@ -41,7 +42,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[UpdateLaw(None, 1, request='close-triangle', request_params={'one': True})],
+            laws=[UpdateTerm(None, 1, request='close-triangle', request_params={'one': True})],
         ),
         RANDOM,
     ),
@@ -55,7 +56,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[UpdateLaw(None, 0.2, request='close-triangle', request_params={'edges': 0})],
+            laws=[UpdateTerm(None, 0.2, request='close-triangle', request_params={'edges': 0})],
         ),
         RANDOM,
     ),
@@ -80,7 +81,7 @@ MORE_FORMS = {
             'a',
             roles={'target': 'nodes'},
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     0.1,
                     request='add-hyperedge',
@@ -110,7 +111,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     1,
                     request='add-node',
@@ -136,7 +137,7 @@ MORE_FORMS = {
             'a',
             roles={'target': 'nodes'},
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     0.1,
                     request='duplicate-node',
@@ -162,7 +163,7 @@ MORE_FORMS = {
                 ),
             ],
         ),
-        Interaction('a', laws=[UpdateLaw(None, 1, request='add-node', request_params={'hyperedge': 3})]),
+        Interaction('a', laws=[UpdateTerm(None, 1, request='add-node', request_params={'hyperedge': 3})]),
         nx.cycle_graph(10),
     ),
     'node in a hyperedge with edges': (
@@ -186,7 +187,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     1,
                     request='add-node',
@@ -216,7 +217,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     1,
                     request='add-node',
@@ -250,7 +251,7 @@ MORE_FORMS = {
             'a',
             roles={'target': 'nodes'},
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     1,
                     request='duplicate-node',
@@ -289,7 +290,7 @@ MORE_FORMS = {
             among='nodes',
             along='edges',
             laws=lambda s: [
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     0.3 * (1 - s.edge.added),
                     request='add-edge',
@@ -364,7 +365,7 @@ FORMS = {
         Interaction(
             'g',
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     1,
                     request='add-node',
@@ -386,7 +387,7 @@ FORMS = {
         ),
         Interaction(
             'g',
-            laws=[UpdateLaw(None, 0.5, request='add-node', request_params={'edges': 0, 'values': (('age', 3),)})],
+            laws=[UpdateTerm(None, 0.5, request='add-node', request_params={'edges': 0, 'values': (('age', 3),)})],
         ),
         None,
     ),
@@ -403,7 +404,7 @@ FORMS = {
             'e',
             roles={'target': 'nodes'},
             laws=lambda s: [
-                UpdateLaw(None, 0.1, request='add-edge', request_params={'toward': lambda node: neighbors(1)}),
+                UpdateTerm(None, 0.1, request='add-edge', request_params={'toward': lambda node: neighbors(1)}),
             ],
         ),
         SPARSE,
@@ -428,7 +429,7 @@ FORMS = {
         Interaction(
             'd',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(None, 0.1, request='duplicate-node', request_params={'inherit': 0.5})],
+            laws=lambda s: [UpdateTerm(None, 0.1, request='duplicate-node', request_params={'inherit': 0.5})],
         ),
         SPARSE,
     ),
@@ -453,7 +454,7 @@ FORMS = {
         Interaction(
             'g',
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     1,
                     request='add-node',
@@ -475,7 +476,7 @@ FORMS = {
         Interaction(
             'c',
             roles={'target': 'nodes'},
-            laws=lambda s: [UpdateLaw(None, 0.05, request='contract-edge')],
+            laws=lambda s: [UpdateTerm(None, 0.05, request='contract-edge')],
         ),
         SPARSE,
     ),
@@ -494,7 +495,12 @@ FORMS = {
             'a',
             roles={'target': 'nodes'},
             laws=[
-                UpdateLaw(None, 0.3, request='add-edge', request_params={'independent': True, 'toward': lambda n: 0.1}),
+                UpdateTerm(
+                    None,
+                    0.3,
+                    request='add-edge',
+                    request_params={'independent': True, 'toward': lambda n: 0.1},
+                ),
             ],
         ),
         nx.empty_graph(12),
@@ -508,7 +514,7 @@ FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[UpdateLaw(None, 1, request='remove-node', request_params={'one': True})],
+            laws=[UpdateTerm(None, 1, request='remove-node', request_params={'one': True})],
         ),
         nx.cycle_graph(40),
     ),
@@ -525,7 +531,7 @@ FORMS = {
             'a',
             roles={'target': 'nodes'},
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     0.3,
                     request='add-edge',
@@ -557,7 +563,7 @@ FORMS = {
             'a',
             roles={'target': 'nodes'},
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     0.3,
                     request='add-edge',
@@ -584,7 +590,7 @@ FORMS = {
             'a',
             roles={'target': 'nodes'},
             laws=[
-                UpdateLaw(None, 0.3, request='add-edge', request_params={'candidates': 3, 'score': lambda n: n.age}),
+                UpdateTerm(None, 0.3, request='add-edge', request_params={'candidates': 3, 'score': lambda n: n.age}),
             ],
         ),
         nx.cycle_graph(12),
@@ -612,7 +618,7 @@ FORMS = {
             'a',
             roles={'target': 'nodes'},
             laws=[
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     0.3,
                     request='replace-node',
@@ -904,7 +910,7 @@ def test_rewiring_along_edges_runs_as_a_rewiring(backend):
         'r',
         among='nodes',
         along='edges',
-        laws=lambda s: [UpdateLaw(None, 0.2, request='rewire', request_params={'toward': lambda node: neighbors(1)})],
+        laws=lambda s: [UpdateTerm(None, 0.2, request='rewire', request_params={'toward': lambda node: neighbors(1)})],
     )
     new = Interaction('r', among='nodes', along='edges', laws=laws)
     edges = _get_edges(new, backend, SPARSE, HORIZON)

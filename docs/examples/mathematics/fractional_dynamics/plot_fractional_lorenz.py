@@ -23,7 +23,7 @@ from scipy.signal import find_peaks
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -57,8 +57,6 @@ class FractionalLorenzInteraction(Interaction):
             The geometric factor.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -85,7 +83,7 @@ class FractionalLorenzInteraction(Interaction):
         """
         super()._prepare(context)
         x, y, z = context.target.x, context.target.y, context.target.z
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=fractional(x, self.order), rate=context.sigma * (y - x)),
             DynamicLaw(target=fractional(y, self.order), rate=x * (context.rho - z) - y),
             DynamicLaw(target=fractional(z, self.order), rate=x * y - context.beta * z),

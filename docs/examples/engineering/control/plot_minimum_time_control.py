@@ -24,7 +24,7 @@ from shared.checks import check_system, expect_error
 from shared.engineering.signals import PulseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import sign, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -93,8 +93,6 @@ class BangBangPlantInteraction(Interaction):
             The coefficient of the position in the acceleration, 0, -1, or 1.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -115,7 +113,7 @@ class BangBangPlantInteraction(Interaction):
         """
         super()._prepare(context)
         plant, t = context.target, context.t
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=plant.x.diff(t, 2), rate=context.a * plant.x + plant.u)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=plant.x.diff(t, 2), rate=context.a * plant.x + plant.u)]
 
     @staticmethod
     def _get_switching_curve(plant: str, x: Expression) -> Expression:

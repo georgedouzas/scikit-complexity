@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -62,8 +62,6 @@ class FeedInteraction(Interaction):
             The feed rate.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -83,7 +81,7 @@ class FeedInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.m.diff(context.t), rate=context.feed)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.m.diff(context.t), rate=context.feed)]
 
 
 class StageSplitInteraction(Interaction):
@@ -107,8 +105,6 @@ class StageSplitInteraction(Interaction):
         k:
             The distribution coefficient, the fraction of material moving up.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -135,7 +131,7 @@ class StageSplitInteraction(Interaction):
         super()._prepare(context)
         s = context
         m = s.target.m
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target={m: -1, s.above.m: +1}, rate=s.k * m, label='up'),
             DynamicLaw(target={m: -1, s.below.m: +1}, rate=(1 - s.k) * m, label='down'),
         ]

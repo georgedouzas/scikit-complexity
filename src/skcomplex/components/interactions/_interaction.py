@@ -15,7 +15,8 @@ import numpy as np
 from ...errors import ValidationError
 from ...types import Declaration
 from ..base import _RoleBinding
-from ..laws import BaseTerm, DynamicLaw
+from ..laws import DynamicLaw
+from ..laws.terms import BaseTerm
 from ..laws.utils._counts import _Count, _Links
 from ..spaces import Neighborhood
 from ._base import BaseInteraction
@@ -68,7 +69,7 @@ class Interaction(BaseInteraction):
         params:
             The model parameters of a rule written without a class, by name, such as `{'r': 0.5}`, or `None`. A
             parameter is a number, or a list or an array of numbers. The laws read it as `s.<name>`, the functions of
-            whole arrays of an `UpdateLaw` receive it by keyword, and a system lists it as `<label>__<name>`, so
+            whole arrays of an `UpdateTerm` receive it by keyword, and a system lists it as `<label>__<name>`, so
             `set_params(growth__r=1.0)`, grid searches, and sweeps reach it.
 
         per_member:

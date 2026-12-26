@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -35,8 +35,6 @@ class PredationInteraction(Interaction):
         b:
             The conversion rate of eaten prey into predators.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

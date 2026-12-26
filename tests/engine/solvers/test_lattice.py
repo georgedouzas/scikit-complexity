@@ -10,7 +10,8 @@ from sage.all__sagemath_symbolics import cos, var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, StaticLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import neighbors, relax, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -56,7 +57,7 @@ def _symbolic(s):
 def _copy(s, schedule=None):
     """Return the rule that copies the value of the left neighbour."""
     return [
-        UpdateLaw(
+        UpdateTerm(
             s.target.value,
             lambda left, **kwargs: left,
             neighborhood=Neighborhood('lattice', {'offsets': ((-1,),)}),
@@ -331,7 +332,12 @@ def test_checkerboard_needs_bipartite_neighbourhood():
     def laws(s):
         """Return a rule that keeps the first neighbour, on a checkerboard."""
         return [
-            UpdateLaw(s.target.alive, lambda *values, **kwargs: values[0], neighborhood=moore, schedule='checkerboard'),
+            UpdateTerm(
+                s.target.alive,
+                lambda *values, **kwargs: values[0],
+                neighborhood=moore,
+                schedule='checkerboard',
+            ),
         ]
 
     system = _cells(LatticeSpace((4, 4)), laws, alive=0.0)
@@ -342,7 +348,7 @@ def test_checkerboard_needs_bipartite_neighbourhood():
 def test_unknown_schedule_is_rejected():
     """Test that an unknown schedule names the known ones."""
     with pytest.raises(ValidationError, match='synchronous'):
-        UpdateLaw(
+        UpdateTerm(
             var('x'),
             lambda *values, **kwargs: values[0],
             neighborhood=Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),
@@ -516,7 +522,7 @@ def test_local_rule_needs_lattice_group():
     """Test that a local rule on a state outside a lattice group is rejected."""
     cells = Element('cells', values={'value': [0.0, 0.0, 0.0]}, n_members=3)
     system = System(elements=[cells], interactions=[Interaction('rule', roles={'target': 'cells'}, laws=_copy)])
-    with pytest.raises(ValidationError, match='UpdateLaw of rule needs a space among cell complex'):
+    with pytest.raises(ValidationError, match='DynamicLaw update of rule needs a space among cell complex'):
         system.prepare()
 
 

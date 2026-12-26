@@ -6,7 +6,7 @@
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, JumpLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, JumpTerm, UpdateTerm
 from .._enums import ReadKind
 from .._utils import vector
 from ..problems._kernel_scope import KernelScope
@@ -30,13 +30,13 @@ class SplitRequestsPass(BasePass):
         >>> import networkx as nx
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
         >>> space = NetworkSpace(nx.complete_graph(3))
-        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node',
+        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
         >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
         >>> system = System(elements=[nodes], interactions=[growth], space=space)
@@ -60,7 +60,7 @@ class SplitRequestsPass(BasePass):
         apart = Compilation._get_required(compilation.apart, 'apart')
         for scope, laws, block in Compilation._get_required(compilation.collected, 'collected'):
             updates: list[BaseTerm] = [
-                law for law in laws if isinstance(law, UpdateLaw) and TopologyKernel._request_of(law) is not None
+                law for law in laws if isinstance(law, UpdateTerm) and TopologyKernel._request_of(law) is not None
             ]
             kept = [law for law in laws if not any(law is item for item in updates)]
             collected.append((scope, kept, block))
@@ -84,13 +84,13 @@ class MaskRequestsPass(BasePass):
         >>> import networkx as nx
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
         >>> space = NetworkSpace(nx.complete_graph(3))
-        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node',
+        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
         >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
         >>> system = System(elements=[nodes], interactions=[growth], space=space)
@@ -124,13 +124,13 @@ class MaskRequestsPass(BasePass):
             return laws
         return [
             (
-                UpdateLaw(
+                UpdateTerm(
                     None,
                     MaskRequestsPass._get_masked_value(law.value, mask),
                     request=law.request,
                     request_params=law.request_params,
                 )
-                if isinstance(law, UpdateLaw)
+                if isinstance(law, UpdateTerm)
                 else law
             )
             for law in laws
@@ -184,13 +184,13 @@ class RequestJumpsPass(BasePass):
         >>> import networkx as nx
         >>> from skcomplex.components.elements import Element
         >>> from skcomplex.components.interactions import Interaction
-        >>> from skcomplex.components.laws import UpdateLaw
+        >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
         >>> space = NetworkSpace(nx.complete_graph(3))
-        >>> growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node',
+        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
         >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
         >>> system = System(elements=[nodes], interactions=[growth], space=space)
@@ -224,11 +224,11 @@ class RequestJumpsPass(BasePass):
         for scope, laws in scopes:
             kept: list[BaseTerm] = []
             for law in laws:
-                request = TopologyKernel._request_of(law) if isinstance(law, JumpLaw) else None
-                if not isinstance(law, JumpLaw) or request is None:
+                request = TopologyKernel._request_of(law) if isinstance(law, JumpTerm) else None
+                if not isinstance(law, JumpTerm) or request is None:
                     kept.append(law)
                     continue
-                jump = JumpLaw(law.rate, {})
+                jump = JumpTerm(law.rate, {})
                 requests[id(jump)] = (scope, request)
                 kept.append(jump)
             result.append((scope, kept))

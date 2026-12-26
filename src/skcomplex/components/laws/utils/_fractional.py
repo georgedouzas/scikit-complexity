@@ -41,14 +41,14 @@ def fractional(x: object, alpha: float) -> Expression:
 
     Returns:
         derivative:
-            The unevaluated derivative, the target of a `RateLaw`.
+            The unevaluated derivative, the target of a `RateTerm`.
 
     Raises:
         ValidationError:
             The order is not a number in `(0, 1]`, or `x` is not a state.
 
     See Also:
-        RateLaw: Takes the derivative as its target.
+        RateTerm: Takes the derivative as its target.
         distributed_delay: Delays a value through hidden stocks.
 
     Examples:

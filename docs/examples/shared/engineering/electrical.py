@@ -7,13 +7,13 @@ They are circuit components that join the nodes of a circuit.
 # License: MIT
 
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.types import Role
 
 __all__: list[str] = [
@@ -52,8 +52,6 @@ class BranchInteraction(Interaction):
             The path of the node the current enters.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
-
     def __init__(self, label: str, *, a: Role, b: Role) -> None:
         super().__init__(label)
         self.a = a
@@ -64,7 +62,7 @@ class BranchInteraction(Interaction):
         del s
         return SR.zero()
 
-    def _get_branch_laws(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_branch_laws(self, s: SimpleNamespace) -> list[StaticLaw]:
         """Return the laws of the component, the current into the balances of both nodes by default."""
         current = self._get_current(s)
         return [StaticLaw(constraint=-current == 0, over=s.a.v), StaticLaw(constraint=current == 0, over=s.b.v)]
@@ -77,7 +75,7 @@ class BranchInteraction(Interaction):
                 The namespace of the nodes it joins.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = self._get_branch_laws(context)
+        self.laws_: list[StaticLaw] = self._get_branch_laws(context)
 
 
 class ResistorInteraction(BranchInteraction):
@@ -142,7 +140,7 @@ class CapacitorInteraction(BranchInteraction):
         self.branch = branch
         self.C = C
 
-    def _get_branch_laws(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_branch_laws(self, s: SimpleNamespace) -> list[StaticLaw]:
         """Return the charge balance, the voltage, and the current into the balances of both nodes."""
         u, i = s.branch.u, s.branch.i
         return [
@@ -186,7 +184,7 @@ class InductorInteraction(BranchInteraction):
         self.branch = branch
         self.L = L
 
-    def _get_branch_laws(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_branch_laws(self, s: SimpleNamespace) -> list[StaticLaw]:
         """Return the voltage of the inductor and its current into the balances of both nodes."""
         i = s.branch.i
         return [
@@ -223,7 +221,7 @@ class VoltageSourceInteraction(BranchInteraction):
         self.branch = branch
         self.V = V
 
-    def _get_branch_laws(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_branch_laws(self, s: SimpleNamespace) -> list[StaticLaw]:
         """Return the voltage of the source as the equation of its current, and the current into both balances."""
         i = s.branch.i
         return [
@@ -276,8 +274,6 @@ class GroundInteraction(Interaction):
             The path of the element that holds the current `i` from the ground into the node.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
-
     def __init__(self, label: str, *, node: Role, branch: Role) -> None:
         super().__init__(label)
         self.node = node
@@ -292,7 +288,7 @@ class GroundInteraction(Interaction):
         """
         super()._prepare(context)
         i = context.branch.i
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[StaticLaw] = [
             StaticLaw(constraint=context.node.v == 0, over=i),
             StaticLaw(constraint=i == 0, over=context.node.v),
         ]
@@ -395,8 +391,6 @@ class OperationalAmplifierInteraction(Interaction):
             The path of the element that holds the output current `i`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
-
     def __init__(self, label: str, *, p: Role, n: Role, out: Role, branch: Role) -> None:
         super().__init__(label)
         self.p = p
@@ -413,7 +407,7 @@ class OperationalAmplifierInteraction(Interaction):
         """
         super()._prepare(context)
         i = context.branch.i
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[StaticLaw] = [
             StaticLaw(constraint=context.p.v == context.n.v, over=i),
             StaticLaw(constraint=i == 0, over=context.out.v),
         ]

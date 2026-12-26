@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.physics.active_matter_particles import ActiveBrownianParticlesSystem
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -120,7 +120,6 @@ class RunAndTumbleInteraction(Interaction):
             The side of the periodic square, fixed during a run.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(

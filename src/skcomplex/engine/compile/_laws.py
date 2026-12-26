@@ -16,8 +16,17 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.rings.ring import Field
 
 from ..._tags import LawTags, Tags
-from ...components.laws import BaseTerm, EventLaw, NoiseLaw, ObjectiveLaw, RateLaw, UpdateLaw
 from ...components.laws._update import SCHEDULES
+from ...components.laws.terms import (
+    BaseTerm,
+    ConstraintTerm,
+    EventTerm,
+    JumpTerm,
+    NoiseTerm,
+    ObjectiveTerm,
+    RateTerm,
+    UpdateTerm,
+)
 from ...components.laws.utils._bilinear import bilinears_in, unpack_bilinear
 from ...components.laws.utils._fractional import fractional_of
 from ...components.laws.utils._history import derivative
@@ -41,7 +50,7 @@ SHIFT = 'shift_member'
 
 
 @dataclass(frozen=True)
-class _OrderedNoiseLaw(NoiseLaw):
+class _OrderedNoiseLaw(NoiseTerm):
     """A noise law on a state that keeps the order of the derivative it drives.
 
     The compiler writes `DynamicLaw(target=x.diff(t, k), noise=g)` as this law on `x` of the order `k`. A noise of the
@@ -77,8 +86,8 @@ class _OrderedNoiseLaw(NoiseLaw):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'NoiseLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return NoiseTerm._get_name()
 
     def _get_order(self) -> float | None:
         """Return the order of the derivative the noise drives."""
@@ -86,7 +95,7 @@ class _OrderedNoiseLaw(NoiseLaw):
 
 
 @dataclass(frozen=True)
-class _OrderedRateLaw(RateLaw):
+class _OrderedRateLaw(RateTerm):
     """A rate law on a state that keeps the order of the derivative it gives.
 
     The compiler writes `DynamicLaw(target=x.diff(t, k), rate=f)` as this law on `x` of the order `k`, and a rate on a
@@ -111,21 +120,21 @@ class _OrderedRateLaw(RateLaw):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'RateLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return RateTerm._get_name()
 
     def _get_order(self) -> float | None:
         """Return the order of the derivative the rate gives."""
         return self.order
 
     @staticmethod
-    def _get_ordered(law: RateLaw | NoiseLaw, target: object, order: float | None) -> BaseTerm:
+    def _get_ordered(law: RateTerm | NoiseTerm, target: object, order: float | None) -> BaseTerm:
         """Return a rate or noise law on a state that keeps the order of its derivative."""
-        ordered = _OrderedNoiseLaw if isinstance(law, NoiseLaw) else _OrderedRateLaw
+        ordered = _OrderedNoiseLaw if isinstance(law, NoiseTerm) else _OrderedRateLaw
         return ordered(**{**law._get_fields(), 'target': target, 'order': order})
 
     @staticmethod
-    def _get_normalized_complex(law: RateLaw | NoiseLaw) -> BaseTerm:
+    def _get_normalized_complex(law: RateTerm | NoiseTerm) -> BaseTerm:
         """Return a law on the derivative of a complex state as a law on the state."""
         target = cast('Expression', law.target)
         found = target.find(derivative(SR.wild(0), SR.wild(1)))
@@ -136,7 +145,7 @@ class _OrderedRateLaw(RateLaw):
         return _OrderedRateLaw._get_ordered(law, state, orders.pop() if orders else 1)
 
     @staticmethod
-    def _get_normalized_vector(law: RateLaw | NoiseLaw) -> BaseTerm:
+    def _get_normalized_vector(law: RateTerm | NoiseTerm) -> BaseTerm:
         """Return a law on the derivatives of a vector as a law on the vector."""
         found = [
             item.operands() if isinstance(item, Expression) and item.operator() is derivative else None
@@ -154,7 +163,7 @@ class _OrderedRateLaw(RateLaw):
         ordered = isinstance(law, _OrderedRateLaw | _OrderedNoiseLaw)
         if (
             ordered
-            or not isinstance(law, RateLaw | NoiseLaw)
+            or not isinstance(law, RateTerm | NoiseTerm)
             or not isinstance(law.target, Expression | FreeModuleElement)
         ):
             return law
@@ -163,7 +172,7 @@ class _OrderedRateLaw(RateLaw):
         found = fractional_of(law.target)
         if found is not None:
             state, order = found
-            if not isinstance(law, RateLaw) or not state.is_symbol():
+            if not isinstance(law, RateTerm) or not state.is_symbol():
                 error_msg = (
                     f'A {law._get_name()} of {law.label!r} targets a fractional derivative, but only the rate of a '
                     'state takes one, such as `DynamicLaw(target=fractional(s.target.x, 0.5), rate=-s.k * s.target.x)`.'
@@ -216,7 +225,7 @@ class _FlowTermLaw(_OrderedRateLaw):
             so every member takes the term of the member behind it.
 
     See Also:
-        RateLaw: Writes a flow as a mapping from each stock to the sign of its change.
+        RateTerm: Writes a flow as a mapping from each stock to the sign of its change.
     """
 
     order: float | None = 1
@@ -226,7 +235,7 @@ class _FlowTermLaw(_OrderedRateLaw):
     shifted: bool = False
 
     @classmethod
-    def _get_terms(cls, law: RateLaw | UpdateLaw, owner: str) -> list[RateLaw | UpdateLaw]:
+    def _get_terms(cls, law: RateTerm | UpdateTerm, owner: str) -> list[RateTerm | UpdateTerm]:
         """Return the terms of a flow, one per stock, or a law of one state as it is."""
         if not isinstance(law.target, Mapping):
             return [law]
@@ -234,8 +243,8 @@ class _FlowTermLaw(_OrderedRateLaw):
         if not law.label:
             error_msg = f'A flow of {owner!r} has no label. Name it, {example}.'
             raise ValidationError(error_msg)
-        increment = isinstance(law, UpdateLaw)
-        if isinstance(law, UpdateLaw) and not law.increment:
+        increment = isinstance(law, UpdateTerm)
+        if isinstance(law, UpdateTerm) and not law.increment:
             error_msg = (
                 f'The flow {law.label!r} of {owner!r} is an update that maps stocks, but not an increment. Write '
                 f"it as one, such as DynamicLaw(target={{s.lane: +1}}, increment=f, label={law.label!r})."
@@ -249,7 +258,7 @@ class _FlowTermLaw(_OrderedRateLaw):
             )
             raise ValidationError(error_msg)
         presence = cls._get_presence(law.target)
-        terms: list[RateLaw | UpdateLaw] = []
+        terms: list[RateTerm | UpdateTerm] = []
         for stock, sign in law.target.items():
             state, value = cls._get_unshifted(stock, int(sign) * SR(law.value), presence)
             shifted = state is not stock
@@ -296,7 +305,7 @@ class _RuleLaw(BaseTerm):
     role then runs it in its own activation, after the rules of its element, as `function(agent, system)`. A system with
     rules is agent-based and needs discrete time.
 
-    Unlike `UpdateLaw`, which gives the next value as an expression the compiler lowers, it runs arbitrary Python on
+    Unlike `UpdateTerm`, which gives the next value as an expression the compiler lowers, it runs arbitrary Python on
     each agent. Choose it when behaviour needs branches, memory, or search that an expression cannot hold.
 
     It appears in many fields. Sheep and wolves move and eat on a grid, traders follow strategies in a market, and
@@ -325,13 +334,13 @@ class _RuleLaw(BaseTerm):
     @staticmethod
     def _is_stated(law: object) -> bool:
         """Check whether a law of an interaction is a rule, an update of a namespace."""
-        return isinstance(law, UpdateLaw) and isinstance(law.target, SimpleNamespace)
+        return isinstance(law, UpdateTerm) and isinstance(law.target, SimpleNamespace)
 
     @classmethod
     def _get_rule_of(cls, law: object, inputs: SimpleNamespace) -> Self | None:
         """Return the rule an update law of an interaction states, or `None`."""
-        function = law.value if isinstance(law, UpdateLaw) and cls._is_stated(law) else None
-        if not isinstance(law, UpdateLaw) or not callable(function):
+        function = law.value if isinstance(law, UpdateTerm) and cls._is_stated(law) else None
+        if not isinstance(law, UpdateTerm) or not callable(function):
             return None
         if law.target is inputs:
             return cls(function, law.phase, label=law.label)
@@ -340,8 +349,8 @@ class _RuleLaw(BaseTerm):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'UpdateLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return UpdateTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return no states, since a rule changes the agents it receives in place."""
@@ -531,7 +540,7 @@ class LocalRuleLaw(BaseTerm):
     """A local rule law, which sets the next value of cells from their neighbours.
 
     A function rule receives one array per neighbour of every read state, in neighbourhood order, with one value per
-    site, and the keywords of every rule of an `UpdateLaw`: the parameters of the element, `time`, `space`, `degree`,
+    site, and the keywords of every rule of an `UpdateTerm`: the parameters of the element, `time`, `space`, `degree`,
     the number of neighbours of every site, and `random`, a uniform number per site when the rule is stochastic and
     `None` otherwise. It returns the next values of the target, or one array per target, and a table, a totalistic, or a
     linear rule may stand in its place. Sites outside a lattice with fixed edges read the fill value of the space.
@@ -577,7 +586,7 @@ class LocalRuleLaw(BaseTerm):
             The schedule is invalid, or a run lacks the space or a read state.
 
     See Also:
-        UpdateLaw: Gives the next value by an expression of one member.
+        UpdateTerm: Gives the next value by an expression of one member.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import SR
@@ -599,7 +608,7 @@ class LocalRuleLaw(BaseTerm):
     activity: object = None
 
     @staticmethod
-    def _get_rule_of(law: UpdateLaw) -> object:
+    def _get_rule_of(law: UpdateTerm) -> object:
         """Return the record of the rule of an update law, or its value without one."""
         params: dict[str, Any] = dict(law.rule_params or {})
         value: Any = law.value
@@ -614,7 +623,7 @@ class LocalRuleLaw(BaseTerm):
         return law.value
 
     @classmethod
-    def _get_local_rule_of(cls, law: UpdateLaw) -> Self:
+    def _get_local_rule_of(cls, law: UpdateTerm) -> Self:
         """Return the local rule the engine runs for an update law."""
         if law.neighborhood is None:
             error_msg = f'The update law {law.label!r} has no neighbourhood, so it is no local rule.'
@@ -633,15 +642,15 @@ class LocalRuleLaw(BaseTerm):
     @classmethod
     def _get_lowered(cls, law: BaseTerm) -> BaseTerm:
         """Return the local rule of an update law with a neighbourhood, or the law itself."""
-        if isinstance(law, UpdateLaw) and law.neighborhood is not None:
+        if isinstance(law, UpdateTerm) and law.neighborhood is not None:
             law._check()
             return cls._get_local_rule_of(law)
         return law
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'UpdateLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return UpdateTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the lattice states the rule updates."""
@@ -815,7 +824,7 @@ class _SampleLaw(BaseTerm):
     In each unit of time the law makes one sweep. It proposes moves and accepts them by the change of `objective`, so
     the states follow the distribution of a Markov chain Monte Carlo method.
 
-    Unlike `UpdateLaw`, which sets the next value by a rule, it proposes values and accepts or rejects them. Choose it
+    Unlike `UpdateTerm`, which sets the next value by a rule, it proposes values and accepts or rejects them. Choose it
     when the states follow a Boltzmann distribution of an energy.
 
     It appears in many fields. Spins of a magnet in the Ising model, cells in the cellular Potts model, and residents in
@@ -844,8 +853,8 @@ class _SampleLaw(BaseTerm):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'ObjectiveLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return ObjectiveTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the lattice state the moves change."""
@@ -892,7 +901,7 @@ class _SampleLaw(BaseTerm):
 class _LinearObjective:
     """The objective of a linear program, to make least or greatest.
 
-    Its expression is linear in the variables of the program. The compiler builds it from an `ObjectiveLaw` whose value
+    Its expression is linear in the variables of the program. The compiler builds it from an `ObjectiveTerm` whose value
     is linear in its targets, and `sense` is `'max'` or `'min'`.
     """
 
@@ -909,7 +918,7 @@ class _LinearProgramLaw(BaseTerm):
     one program: their variables unite, their constraints add, and at most one of them holds objectives. The objectives
     are solved in order, and each optimum is kept within a relative tolerance of `1e-9` while the next one is solved.
 
-    Unlike `ConstraintLaw`, which fixes states by equations, it fixes them by an optimum under inequalities. Choose it
+    Unlike `ConstraintTerm`, which fixes states by equations, it fixes them by an optimum under inequalities. Choose it
     when a quantity at each time is the best choice under constraints.
 
     It appears in many fields. Flux balance analysis finds the fluxes of a metabolic network, an economy dispatches
@@ -957,8 +966,8 @@ class _LinearProgramLaw(BaseTerm):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'ObjectiveLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return ObjectiveTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the algebraic states the program sets."""
@@ -1023,8 +1032,8 @@ class _AlgebraicLaw(_BoundaryLaw):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'ConstraintLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return ConstraintTerm._get_name()
 
 
 @dataclass(frozen=True)
@@ -1049,7 +1058,7 @@ class _RenewalLaw(BaseTerm):
             The name of the renewal in the trajectory, or the empty string for the path of the element.
 
     See Also:
-        JumpLaw: Changes states at random times.
+        JumpTerm: Changes states at random times.
     """
 
     waiting: object
@@ -1059,8 +1068,8 @@ class _RenewalLaw(BaseTerm):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'JumpLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return JumpTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the states the renewal resets."""
@@ -1080,7 +1089,7 @@ class _RenewalLaw(BaseTerm):
 class _BilinearLaw(BaseTerm):
     """A law where members of two densities meet and change class.
 
-    The engine turns a `RateLaw` whose whole rate is a `bilinear` form into this law, so encounters between two
+    The engine turns a `RateTerm` whose whole rate is a `bilinear` form into this law, so encounters between two
     densities, such as the meeting of agents of two opinions, run as sparse sums over the pairs of classes instead of
     one expression per class. It changes the density of its target, and for a conserved form it also takes the matching
     loss from the first density. It moves opinions in a population, wealth between traders, and particles between energy
@@ -1113,7 +1122,7 @@ class _BilinearLaw(BaseTerm):
 
     See Also:
         EncounterKernel: Runs the encounters of a bilinear law.
-        RateLaw: The law a bilinear rate comes from.
+        RateTerm: The law a bilinear rate comes from.
     """
 
     target: Expression
@@ -1127,8 +1136,8 @@ class _BilinearLaw(BaseTerm):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'RateLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return RateTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the densities the encounter changes, the first density and the target."""
@@ -1155,7 +1164,7 @@ class _BilinearLaw(BaseTerm):
     @staticmethod
     def _get_lowered(law: BaseTerm) -> BaseTerm:
         """Return the bilinear law of a rate of a bilinear form, or the law itself."""
-        if not isinstance(law, RateLaw):
+        if not isinstance(law, RateTerm):
             return law
         forms = bilinears_in(law.value)
         if not forms:
@@ -1215,8 +1224,8 @@ class _FluxLaw(BaseTerm):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'RateLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return RateTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the conserved state."""
@@ -1240,7 +1249,7 @@ class _FluxLaw(BaseTerm):
         return [self._evaluate(item, inputs) for item in self.flux]
 
 
-FORMLESS_LAWS = (_BoundaryLaw, EventLaw, _BilinearLaw, _FluxLaw, _LinearProgramLaw, ObjectiveLaw)
+FORMLESS_LAWS = (_BoundaryLaw, EventTerm, _BilinearLaw, _FluxLaw, _LinearProgramLaw, ObjectiveTerm)
 
 
 @dataclass(frozen=True)
@@ -1252,7 +1261,7 @@ class _ArrayUpdateLaw(BaseTerm):
     `def drop(values, *, random, **kwargs): ...`. At every step the function receives the state of every member as one
     array, shaped like the lattice or with one row per member of a group on the edges or hyperedges of a network. A
     state of several values per member has them on a last axis. The function also receives the keywords of every rule
-    of an `UpdateLaw`: the parameters of the element, `time`, `space`, `degree`, which is `None`, and `random`, the
+    of an `UpdateTerm`: the parameters of the element, `time`, `space`, `degree`, which is `None`, and `random`, the
     generator when the law is stochastic and `None` otherwise. It topples a sandpile, flips the spins of a lattice, and
     moves the cells of a tissue.
 
@@ -1277,7 +1286,7 @@ class _ArrayUpdateLaw(BaseTerm):
             Whether the function draws numbers, so that it receives the random generator as `random`.
 
     See Also:
-        UpdateLaw: Sets the new value of a state at every step.
+        UpdateTerm: Sets the new value of a state at every step.
     """
 
     target: Expression | FreeModuleElement
@@ -1289,8 +1298,8 @@ class _ArrayUpdateLaw(BaseTerm):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'UpdateLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return UpdateTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the lattice state the update changes, or the symbols of its components."""
@@ -1326,7 +1335,7 @@ class _ArrayUpdateLaw(BaseTerm):
 class _RelaxationLaw(BaseTerm):
     """A law that drives a lattice once per step and relaxes it until it is stable.
 
-    The compiler runs it for an `UpdateLaw` whose value calls `relax`, such as a sandpile that gets one grain per step
+    The compiler runs it for an `UpdateTerm` whose value calls `relax`, such as a sandpile that gets one grain per step
     and then topples until no site holds four grains. The drive laws run once per step, then the relaxing rules run
     again and again until `stable` holds, which makes one cascade. Each cascade that changes the lattice is recorded as
     an event with its size, its duration, and its area. It models avalanches of sand, earthquakes along a fault, and
@@ -1369,8 +1378,8 @@ class _RelaxationLaw(BaseTerm):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return 'UpdateLaw'
+        """Return the name of the term in messages, by the law and field users write."""
+        return UpdateTerm._get_name()
 
     def _get_targets(self) -> tuple[object, ...]:
         """Return the lattice states the laws that relax the lattice update, each once."""
@@ -1404,6 +1413,6 @@ KERNEL_FREE_LAWS = (
     _SampleLaw,
     _FluxLaw,
     _LinearProgramLaw,
-    ObjectiveLaw,
+    ObjectiveTerm,
 )
 LATTICE_LAWS = (LocalRuleLaw, _ArrayUpdateLaw, _RelaxationLaw, _SampleLaw)

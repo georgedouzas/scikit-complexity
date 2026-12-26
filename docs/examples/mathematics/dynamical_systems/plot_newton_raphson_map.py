@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import scaling
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -43,8 +43,6 @@ class NewtonRaphsonMapInteraction(Interaction):
         target:
             The element whose states `x` and `y` the map moves.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -64,7 +62,7 @@ class NewtonRaphsonMapInteraction(Interaction):
         """
         super()._prepare(context)
         x, y = context.target.x, context.target.y
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=2 * x / 3 + (x**2 - y**2) / (3 * (x**2 + y**2) ** 2)),
             DynamicLaw(target=y, update=2 * y / 3 - 2 * x * y / (3 * (x**2 + y**2) ** 2)),
         ]

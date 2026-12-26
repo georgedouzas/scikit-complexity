@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import abs_symbolic
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -50,8 +50,6 @@ class StommelInteraction(Interaction):
         eta3:
             The ratio of the relaxation times of temperature and salinity.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

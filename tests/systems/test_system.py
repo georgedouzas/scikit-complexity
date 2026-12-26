@@ -11,7 +11,8 @@ from sklearn.base import clone
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.laws.terms import BaseTerm, NoiseTerm, RateTerm
 from skcomplex.components.laws.utils import neighbors, reduction, series
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend
@@ -41,7 +42,7 @@ def _langevin_birth_laws(s: SimpleNamespace) -> list[BaseTerm]:
 class LangevinInteraction(Interaction):
     """Interaction written without a class whose laws are rates and noises."""
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw, NoiseLaw)
+    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateTerm, NoiseTerm)
 
 
 def meadow_system(solver: RungeKuttaSolver | str = 'auto') -> System:

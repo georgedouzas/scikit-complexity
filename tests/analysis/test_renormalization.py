@@ -7,7 +7,7 @@ import pytest
 from skcomplex.analysis import renormalization
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System
@@ -118,7 +118,7 @@ def test_prepare_reads_the_last_frame_of_a_trajectory_with_its_node_states():
     nodes = Element('nodes', values={'angle': [0.0, 0.0]}, space=space)
     links = Element('links', space=space, on='edges')
     request = {'values': (('angle', lambda rng: rng.uniform(0.0, 6.0)),)}
-    growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+    growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params=request)])
     system = System(elements=[nodes, links], interactions=[growth], random_state=0)
     trajectory = system.prepare().simulate(horizon=6)
     analysis = renormalization(trajectory, kind='geometric', n_steps=1)

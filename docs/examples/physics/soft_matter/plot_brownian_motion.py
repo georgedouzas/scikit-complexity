@@ -28,7 +28,7 @@ from shared.general.elements import PointElement
 from shared.physics.particles import POINTS, InertiaInteraction, LangevinThermostatInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
@@ -102,8 +102,6 @@ class ThermalNoiseInteraction(Interaction):
         gamma:
             The friction of every particle, or one number for all.
     """
-
-    _law_classes = (NoiseLaw,)
 
     def __init__(
         self,

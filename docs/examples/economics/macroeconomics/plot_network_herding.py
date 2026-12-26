@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -89,8 +89,6 @@ class HerdingInteraction(Interaction):
             The mean of the individual characteristic of every agent.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -119,7 +117,7 @@ class HerdingInteraction(Interaction):
         agent = context.target
         herding = reduction(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
         choice = herding + context.gamma * (context.x + context.sigma * draw('shock', 'norm', loc=0, scale=1))
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=agent.c, update=choice)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=agent.c, update=choice)]
 
 
 class NetworkHerdingSystem(BaseSystem):

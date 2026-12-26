@@ -13,7 +13,7 @@ into a periodic response locked to the pulse train.
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -96,8 +96,6 @@ class ElectrodeKineticsInteraction(Interaction):
             The duration of a pulse.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -132,7 +130,7 @@ class ElectrodeKineticsInteraction(Interaction):
         s, eta, c = context, context.target.eta, context.target.c
         faradaic = c * exp(s.alpha * eta) - exp(-(1 - s.alpha) * eta)
         applied = s.current * pulse_train(s.t, self.period, self.width)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=eta.diff(s.t), rate=(applied - faradaic) / s.C),
             DynamicLaw(target=c.diff(s.t), rate=(1 - c) / s.tau - s.kappa * faradaic),
         ]

@@ -13,11 +13,7 @@ from sage.all__sagemath_symbolics import var
 from skcomplex.analysis import loops, symbolic
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import (
-    NoiseLaw,
-    RateLaw,
-    UpdateLaw,
-)
+from skcomplex.components.laws.terms import NoiseTerm, RateTerm, UpdateTerm
 from skcomplex.components.laws.utils import bilinear, shift_member, where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.compile._laws import (
@@ -115,7 +111,7 @@ class CyclicSpace(LatticeSpace):
 
 def lower(target, form):
     """Return the bilinear law of a rate law with a bilinear form."""
-    return _BilinearLaw._get_lowered(RateLaw(target, form))
+    return _BilinearLaw._get_lowered(RateTerm(target, form))
 
 
 def test_drive_targets_its_lattice_state():
@@ -141,7 +137,7 @@ class ReplayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the replay."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.x, self._replay, arrays=True)]
+        self.laws_ = [UpdateTerm(context.target.x, self._replay, arrays=True)]
 
     def _replay(self, values, *, time, **kwargs):
         """Return the member of the frame the step ends at, or the last member after the ensemble ends."""
@@ -192,7 +188,7 @@ class _DriveInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drive."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.x, self.function, arrays=True, stochastic=self.stochastic)]
+        self.laws_ = [UpdateTerm(context.target.x, self.function, arrays=True, stochastic=self.stochastic)]
 
 
 class PairElement(Element):
@@ -220,7 +216,7 @@ class RotationInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rotation."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.U, self._rotate, arrays=True)]
+        self.laws_ = [UpdateTerm(context.target.U, self._rotate, arrays=True)]
 
     def _rotate(self, values, *, space, **kwargs):
         """Return the components rotated by the number of faces of every link."""
@@ -253,7 +249,7 @@ class PartialInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set a drive of the first component."""
         super()._prepare(context)
-        self.laws_ = [UpdateLaw(context.target.U[0], lambda values, **kwargs: values, arrays=True)]
+        self.laws_ = [UpdateTerm(context.target.U[0], lambda values, **kwargs: values, arrays=True)]
 
 
 def test_drive_of_one_component_of_a_matrix_state_raises_an_error():
@@ -301,7 +297,7 @@ def test_lowered_law_needs_continuous_time_on_class_lattices():
 
 def test_other_laws_are_kept():
     """Test that a rate without a bilinear form and other laws are kept as they are."""
-    rate, noise = RateLaw(F, -F), NoiseLaw(F, 1.0)
+    rate, noise = RateTerm(F, -F), NoiseTerm(F, 1.0)
     assert _BilinearLaw._get_lowered(rate) is rate
     assert _BilinearLaw._get_lowered(noise) is noise
 
@@ -383,7 +379,7 @@ def test_sample_checks_its_move_and_sampler(move, sampler, message):
 def test_update_with_a_neighborhood_runs_a_local_rule(value, rule, expected):
     """Test that an update with a neighbourhood sets every cell from the ordered values of its neighbours."""
     x = var('x')
-    law = UpdateLaw(x, value, neighborhood=AROUND, rule=rule)
+    law = UpdateTerm(x, value, neighborhood=AROUND, rule=rule)
     assert LocalRuleLaw._get_local_rule_of(law)._get_value({'space': ROW, 'x': [0, 0, 1, 0, 0]}).tolist() == expected
 
 
@@ -395,7 +391,7 @@ def test_update_with_a_neighborhood_becomes_a_local_rule():
         """Return the first value flipped."""
         return 1 - values[0]
 
-    law = UpdateLaw(
+    law = UpdateTerm(
         (a, b),
         flip,
         neighborhood=AROUND,
@@ -415,13 +411,13 @@ def test_update_with_a_neighborhood_becomes_a_local_rule():
         'flip',
     )
     assert law._get_targets() == (a, b)
-    assert not LocalRuleLaw._get_local_rule_of(UpdateLaw(a, flip, neighborhood=AROUND)).stochastic
+    assert not LocalRuleLaw._get_local_rule_of(UpdateTerm(a, flip, neighborhood=AROUND)).stochastic
 
 
 def test_update_rule_params_set_the_default_and_the_states():
     """Test that the settings of a table give the next value of the patterns a mapping leaves out."""
     x = var('x')
-    law = UpdateLaw(
+    law = UpdateTerm(
         x,
         {(1,): 2},
         neighborhood=Neighborhood('lattice', {'offsets': ((1,),)}),
@@ -783,7 +779,7 @@ def test_rule_members_name_a_role(members):
 
 def test_a_flow_splits_into_one_term_per_stock_with_its_sign():
     """Test that a flow gives `-f` with the sign -1 on the stock it leaves and `f` with +1 on the one it enters."""
-    terms = _FlowTermLaw._get_terms(RateLaw({alive: -1, dead: +1}, d * alive, label='deaths'), 'mortality')
+    terms = _FlowTermLaw._get_terms(RateTerm({alive: -1, dead: +1}, d * alive, label='deaths'), 'mortality')
     assert [(term.target, term.value, term.sign, term.label) for term in terms] == [
         (alive, -d * alive, -1, 'deaths'),
         (dead, d * alive, 1, 'deaths'),
@@ -792,17 +788,17 @@ def test_a_flow_splits_into_one_term_per_stock_with_its_sign():
 
 def test_a_rate_of_one_state_is_kept():
     """Test that a rate law whose target is no mapping is returned as it is."""
-    law = RateLaw(alive, -d * alive)
+    law = RateTerm(alive, -d * alive)
     assert _FlowTermLaw._get_terms(law, 'mortality') == [law]
 
 
 @pytest.mark.parametrize(
     ('law', 'match'),
     [
-        (RateLaw({alive: -1, dead: +1}, d * alive), 'no label'),
-        (RateLaw({alive: -1, dead: -1}, d * alive, label='deaths'), 'signs'),
-        (RateLaw({alive: 2}, d * alive, label='deaths'), 'signs'),
-        (RateLaw({}, d * alive, label='deaths'), 'signs'),
+        (RateTerm({alive: -1, dead: +1}, d * alive), 'no label'),
+        (RateTerm({alive: -1, dead: -1}, d * alive, label='deaths'), 'signs'),
+        (RateTerm({alive: 2}, d * alive, label='deaths'), 'signs'),
+        (RateTerm({}, d * alive, label='deaths'), 'signs'),
     ],
 )
 def test_a_flow_without_label_or_with_wrong_signs_is_rejected(law, match):
@@ -814,7 +810,7 @@ def test_a_flow_without_label_or_with_wrong_signs_is_rejected(law, match):
 def test_get_terms_of_an_increment_flow_are_increments():
     """Test that an increment update that maps stocks to signs gives one increment term per stock."""
     full, empty = var('full empty')
-    flow = UpdateLaw({full: -1, empty: +1}, 0.5 * full, increment=True, label='pour')
+    flow = UpdateTerm({full: -1, empty: +1}, 0.5 * full, increment=True, label='pour')
     terms = _FlowTermLaw._get_terms(flow, 'pouring')
     assert [(term.target, term.value, term.sign, term.increment) for term in terms] == [
         (full, -0.5 * full, -1, True),
@@ -826,7 +822,7 @@ def test_get_terms_refuses_an_update_flow_that_is_no_increment():
     """Test that an update law that maps stocks but sets the next value asks for an increment."""
     full = var('full')
     with pytest.raises(ValidationError, match='increment=f'):
-        _FlowTermLaw._get_terms(UpdateLaw({full: -1}, 0.5 * full, label='drain'), 'draining')
+        _FlowTermLaw._get_terms(UpdateTerm({full: -1}, 0.5 * full, label='drain'), 'draining')
 
 
 def test_increment_flow_steps_in_discrete_time_and_records_its_amount():
@@ -834,7 +830,7 @@ def test_increment_flow_steps_in_discrete_time_and_records_its_amount():
     drain = Interaction(
         'drain',
         roles={'target': 'tank'},
-        laws=lambda s: [UpdateLaw({s.target.level: -1}, s.target.level / 2, increment=True, label='drain')],
+        laws=lambda s: [UpdateTerm({s.target.level: -1}, s.target.level / 2, increment=True, label='drain')],
     )
     system = System(elements=[Element('tank', values={'level': 8.0})], interactions=[drain]).prepare()
     trajectory = system.simulate(horizon=3)
@@ -849,7 +845,7 @@ def test_increment_flow_to_the_next_member_moves_every_amount_along_the_group(bo
 
     def laws(s):
         n = s.target.n
-        return [UpdateLaw({n: -1, shift_member(n, 1, boundary=boundary): +1}, n, increment=True, label='hops')]
+        return [UpdateTerm({n: -1, shift_member(n, 1, boundary=boundary): +1}, n, increment=True, label='hops')]
 
     hops = Interaction('hops', roles={'target': 'sites'}, laws=laws)
     sites = Element('sites', values={'n': np.array([2.0, 1.0, 3.0])}, space=LatticeSpace(3, boundary=boundary))
@@ -871,7 +867,7 @@ def test_increment_flow_moves_a_value_of_a_finite_set():
     flip = Interaction(
         'flip',
         roles={'off': 'off', 'on': 'on'},
-        laws=lambda s: [UpdateLaw({s.off.lit: -1, s.on.lit: 1}, s.off.lit, increment=True, label='flip')],
+        laws=lambda s: [UpdateTerm({s.off.lit: -1, s.on.lit: 1}, s.off.lit, increment=True, label='flip')],
     )
     trajectory = (
         System(elements=[Switch('off', lit=1), Switch('on')], interactions=[flip]).prepare().simulate(horizon=1)
@@ -900,9 +896,9 @@ def _book(s):
     """Return a payment of a tenth of `a` to `b`, a loan of 1 into `a`, and a counter, once per step."""
     e = s.target
     return [
-        UpdateLaw({e.a: -1, e.b: +1}, 0.1 * e.a, increment=True, label='pay'),
-        UpdateLaw({e.a: +1}, 1.0, increment=True, label='lend'),
-        UpdateLaw(e.c, e.c + 1),
+        UpdateTerm({e.a: -1, e.b: +1}, 0.1 * e.a, increment=True, label='pay'),
+        UpdateTerm({e.a: +1}, 1.0, increment=True, label='lend'),
+        UpdateTerm(e.c, e.c + 1),
     ]
 
 
@@ -938,7 +934,7 @@ class PeopleElement(Element):
 def _life(s):
     """Return births and deaths in proportion to the population."""
     e = s.target
-    return [RateLaw({e.n: +1}, e.b * e.n, label='births'), RateLaw({e.n: -1}, e.d * e.n, label='deaths')]
+    return [RateTerm({e.n: +1}, e.b * e.n, label='births'), RateTerm({e.n: -1}, e.d * e.n, label='deaths')]
 
 
 def test_population_births_dominate_and_set_the_net_inflow():
@@ -964,7 +960,7 @@ class TubElement(Element):
 def _clipped(s):
     """Return an inflow and an update that clips the level at 2, which destroys water."""
     water = s.target.water
-    return [RateLaw({water: +1}, 1.0, label='faucet'), UpdateLaw(water, where(water > 2, 2, water))]
+    return [RateTerm({water: +1}, 1.0, label='faucet'), UpdateTerm(water, where(water > 2, 2, water))]
 
 
 @pytest.mark.slow

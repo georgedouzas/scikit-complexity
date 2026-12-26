@@ -26,7 +26,6 @@ from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
-from skcomplex.components.laws import JumpLaw, NoiseLaw, RateLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -37,6 +36,7 @@ from skcomplex.systems import BaseSystem, System
 from skcomplex.types import Observable, Role
 
 X = ('reactor', 'x')
+FIELDS = ('rate', 'noise', 'jumps')
 
 
 SOLVER = SDESolver(dt=1e-3)
@@ -428,7 +428,7 @@ def test_reaction_langevin_conserves_the_units() -> None:
 
 def test_reaction_runs_into_the_laws_of_its_mode() -> None:
     """Test that a reaction runs into rate laws, one jump law, or rate and noise laws, by its mode."""
-    for mode, kinds in [('rate', [RateLaw] * 2), ('jump', [JumpLaw]), ('langevin', [RateLaw] * 2 + [NoiseLaw] * 2)]:
+    for mode, kinds in [('rate', ['rate'] * 2), ('jump', ['jumps']), ('langevin', ['rate'] * 2 + ['noise'] * 2)]:
         a, b, k = var('a b k')
         namespace = SimpleNamespace(
             reactants=(SimpleNamespace(x=a),),
@@ -437,7 +437,8 @@ def test_reaction_runs_into_the_laws_of_its_mode() -> None:
             k=k,
         )
         reaction = ReactionInteraction('conversion', reactants={('A', 'x'): 1}, products={('B', 'x'): 1}, mode=mode)
-        assert [type(law) for law in reaction.prepare(namespace).laws_] == kinds
+        laws = reaction.prepare(namespace).laws_
+        assert [next(key for key in FIELDS if law.get_params()[key] is not None) for law in laws] == kinds
 
 
 def test_reaction_default_propensity_is_the_product_of_the_reactants() -> None:
@@ -446,7 +447,10 @@ def test_reaction_default_propensity_is_the_product_of_the_reactants() -> None:
     namespace = SimpleNamespace(reactants=(SimpleNamespace(x=a),), products=(SimpleNamespace(x=b),), modifiers=(), k=k)
     reaction = ReactionInteraction('dimerization', reactants={('A', 'x'): 2}, products={('B', 'x'): 1})
     laws = reaction.prepare(namespace).laws_
-    assert [(law.target, law.value) for law in laws] == [(a, -2 * k * a**2), (b, k * a**2)]
+    assert [(law.get_params()['target'], law.get_params()['rate']) for law in laws] == [
+        (a, -2 * k * a**2),
+        (b, k * a**2),
+    ]
 
 
 def test_reaction_reads_modifiers_without_changing_them() -> None:

@@ -13,7 +13,7 @@ so the temperature cycles inside the band.
 import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.engineering.electrical import BranchInteraction, GroundInteraction, VoltageSourceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, DynamicLaw, EventLaw, StaticLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -51,8 +51,6 @@ class HeatCapacityInteraction(Interaction):
             The heat capacity.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
-
     def __init__(self, label: str, *, node: Role, C: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
         self.node = node
@@ -67,7 +65,7 @@ class HeatCapacityInteraction(Interaction):
         """
         super()._prepare(context)
         T = context.node.T
-        self.laws_: list[BaseTerm] = [StaticLaw(constraint=-context.C * T.diff(context.t) == 0, over=T)]
+        self.laws_: list[DynamicLaw | StaticLaw] = [StaticLaw(constraint=-context.C * T.diff(context.t) == 0, over=T)]
 
 
 class ThermalConductorInteraction(Interaction):
@@ -87,8 +85,6 @@ class ThermalConductorInteraction(Interaction):
             The thermal conductance.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
-
     def __init__(self, label: str, *, a: Role, b: Role, G: Annotated[float, POSITIVE] = 1.0) -> None:
         super().__init__(label)
         self.a = a
@@ -105,7 +101,10 @@ class ThermalConductorInteraction(Interaction):
         super()._prepare(context)
         a, b = context.a.T, context.b.T
         flow = context.G * (a - b)
-        self.laws_: list[BaseTerm] = [StaticLaw(constraint=-flow == 0, over=a), StaticLaw(constraint=flow == 0, over=b)]
+        self.laws_: list[DynamicLaw | StaticLaw] = [
+            StaticLaw(constraint=-flow == 0, over=a),
+            StaticLaw(constraint=flow == 0, over=b),
+        ]
 
 
 class ConvectionInteraction(Interaction):
@@ -124,8 +123,6 @@ class ConvectionInteraction(Interaction):
         fluid:
             The temperature of the fluid.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (ConstraintLaw,)
 
     def __init__(
         self,
@@ -149,7 +146,7 @@ class ConvectionInteraction(Interaction):
         """
         super()._prepare(context)
         T = context.node.T
-        self.laws_: list[BaseTerm] = [StaticLaw(constraint=-context.h * (T - context.fluid) == 0, over=T)]
+        self.laws_: list[DynamicLaw | StaticLaw] = [StaticLaw(constraint=-context.h * (T - context.fluid) == 0, over=T)]
 
 
 class HeatingResistorInteraction(BranchInteraction):
@@ -193,7 +190,7 @@ class HeatingResistorInteraction(BranchInteraction):
         self.switch = switch
         self.R = R
 
-    def _get_branch_laws(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_branch_laws(self, s: SimpleNamespace) -> list[DynamicLaw | StaticLaw]:
         """Return the switched current into both electrical balances and the power into the thermal balance."""
         voltage = s.a.v - s.b.v
         current = s.switch.closed * voltage / s.R
@@ -230,8 +227,6 @@ class SwitchInteraction(Interaction):
             The direction of the crossing, 1 when the temperature rises and -1 when it falls.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (EventLaw,)
-
     def __init__(
         self,
         label: str,
@@ -258,7 +253,7 @@ class SwitchInteraction(Interaction):
         """
         super()._prepare(context)
         guard = context.sensor.T - context.threshold
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw | StaticLaw] = [
             DynamicLaw(
                 events={
                     'event': {

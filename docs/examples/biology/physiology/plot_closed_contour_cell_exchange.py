@@ -27,7 +27,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -93,8 +93,6 @@ class ContourUptakeInteraction(Interaction):
             The affinity of every cell for the uptake of signalling molecules.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -121,7 +119,7 @@ class ContourUptakeInteraction(Interaction):
         member = context.target
         uptake = shift_member(member.x, 1) ** context.p * SR(1)
         mixed = (1 - context.c) * context.r * member.x * (1 - member.x) + context.c * uptake
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=member.x, update=mixed)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=member.x, update=mixed)]
 
 
 class ClosedContourCellExchangeSystem(BaseSystem):

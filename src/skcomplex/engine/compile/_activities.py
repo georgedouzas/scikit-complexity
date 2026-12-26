@@ -9,7 +9,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import UpdateLaw
+from ...components.laws.terms import UpdateTerm
 from ...components.spaces import (
     BaseNeighborhood,
     BaseSpace,
@@ -73,7 +73,7 @@ class ActivitiesPass(BasePass):
             self._get_recorder(scope, law, declarations)
             for scope, laws in Compilation._get_required(compilation.reduced, 'reduced')
             for law in laws
-            if isinstance(law, UpdateLaw | LocalRuleLaw) and law.activity is not None
+            if isinstance(law, UpdateTerm | LocalRuleLaw) and law.activity is not None
         )
         if recorders:
             compilation.problem = replace(problem, activities=recorders)
@@ -102,7 +102,7 @@ class ActivitiesPass(BasePass):
     @staticmethod
     def _get_recorder(
         scope: KernelScope,
-        law: UpdateLaw | LocalRuleLaw,
+        law: UpdateTerm | LocalRuleLaw,
         declarations: _Declarations,
     ) -> _ActivityRecorder:
         """Return the recorder of the events of the activity of an update law."""

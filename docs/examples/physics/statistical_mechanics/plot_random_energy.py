@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import ConstraintLaw, StaticLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -107,8 +107,6 @@ class BoltzmannSumInteraction(Interaction):
         energy:
             The quenched energy `E_j` of every level, or one number for all.
     """
-
-    _law_classes = (ConstraintLaw,)
 
     def __init__(
         self,

@@ -13,7 +13,7 @@ import numpy as np
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -35,8 +35,6 @@ class SkewTentMapInteraction(Interaction):
             The position of the peak, between 0 and 1.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role = 'points', a: float = 0.3) -> None:
         super().__init__(label)
         self.target = target
@@ -51,7 +49,7 @@ class SkewTentMapInteraction(Interaction):
         """
         super()._prepare(context)
         x, a = context.target.x, context.a
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x, update=where(x < a, x / a, (1 - x) / (1 - a)))]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, update=where(x < a, x / a, (1 - x) / (1 - a)))]
 
 
 class SkewTentMapSystem(BaseSystem):

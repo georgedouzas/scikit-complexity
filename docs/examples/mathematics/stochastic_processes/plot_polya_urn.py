@@ -26,7 +26,7 @@ from scipy import stats
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -84,8 +84,6 @@ class PolyaDrawInteraction(Interaction):
             The number of balls of the drawn colour added after every draw.
     """
 
-    _law_classes = (JumpLaw,)
-
     def __init__(self, label: str, *, target: Role = 'urns', added: int = 1) -> None:
         super().__init__(label)
         self.target = target
@@ -101,7 +99,7 @@ class PolyaDrawInteraction(Interaction):
         super()._prepare(context)
         balls = context.target.balls
         total = sum(balls)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(jumps={'jump': {'frequency': count / total, 'change': {count: self.added}}}) for count in balls
         ]
 
@@ -122,8 +120,6 @@ class PolyaStepInteraction(Interaction):
             The number of balls of the drawn colour added after every draw.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role = 'urns', added: int = 1) -> None:
         super().__init__(label)
         self.target = target
@@ -140,7 +136,7 @@ class PolyaStepInteraction(Interaction):
         balls = context.target.balls
         drawn = draw('colour', 'categorical', weights=list(balls))
         added = [count + self.added * where(drawn == colour, 1, 0) for colour, count in enumerate(balls)]
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=balls, update=vector(added))]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=balls, update=vector(added))]
 
 
 class PolyaUrnSystem(BaseSystem):

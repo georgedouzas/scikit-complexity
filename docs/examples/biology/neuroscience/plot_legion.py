@@ -26,7 +26,7 @@ from scipy.ndimage import convolve
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     laplacian,
     logistic,
@@ -83,8 +83,6 @@ class InhibitorDecayInteraction(Interaction):
         phi:
             The rate of the inhibitor.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, phi: Annotated[float, RealSet.open(0, oo)] = 3.0) -> None:
         super().__init__(label)
@@ -173,8 +171,6 @@ class TermanWangInteraction(Interaction):
             The width of the slow nullcline's step.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -235,8 +231,6 @@ class GlobalInhibitionInteraction(Interaction):
             The width of the smooth steps.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -264,7 +258,7 @@ class GlobalInhibitionInteraction(Interaction):
         super()._prepare(context)
         member, hub = context.oscillators, context.inhibitor
         inhibition = -context.W_z * logistic(hub.z - context.theta_z, 0, context.kappa)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=member.x, rate=inhibition)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=member.x, rate=inhibition)]
 
 
 class InhibitorDriveInteraction(Interaction):
@@ -296,8 +290,6 @@ class InhibitorDriveInteraction(Interaction):
             The width of the smooth steps.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -325,7 +317,7 @@ class InhibitorDriveInteraction(Interaction):
         super()._prepare(context)
         hub, other = context.inhibitor, context.oscillators
         drive = context.phi * other.m * logistic(other.x - context.theta_x, 0, context.kappa) * SR(1)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=hub.z, rate=reduction(drive, kind='max', over=other))]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=hub.z, rate=reduction(drive, kind='max', over=other))]
 
 
 class LegionSystem(BaseSystem):
@@ -458,7 +450,7 @@ class LegionSystem(BaseSystem):
         return excitation
 
     @staticmethod
-    def _get_exchange(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_exchange(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the excitation of the two oscillators at the ends of a bond, each by the other."""
         get_excitation = LegionSystem._get_excitation
         settings = {'theta_x': s.theta_x, 'kappa': s.kappa, 'W': s.W}

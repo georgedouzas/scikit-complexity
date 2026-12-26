@@ -24,7 +24,7 @@ from shared.biology.networks import EdgeDrawInteraction, HostElement, SpreadingI
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -159,7 +159,7 @@ class AdaptiveSISSystem(BaseSystem):
         """Return the rewiring of edges from a susceptible end `keep` to an infected end."""
         other = 'target' if keep == 'source' else 'source'
 
-        def rewire(s: SimpleNamespace) -> list[BaseTerm]:
+        def rewire(s: SimpleNamespace) -> list[DynamicLaw]:
             """Return the rewiring of the edge at the rate of its susceptible end.
 
             The susceptible end rewires the edge away from the infected end, to a susceptible node.
@@ -306,7 +306,6 @@ for arguments, match in [({'form': 'power'}, 'form of spreading'), ({'removed': 
         SpreadingInteraction('spreading', target='sites', **arguments).prepare()
 
 # Spreading moves the discrete state between its values by jumps at a rate.
-assert SpreadingInteraction._law_classes == (JumpLaw,)
 
 # A weighted edge holds its weight and its mark, and a group of them sits on the edges of a network.
 weighted = WeightedEdgeElement('edge', w=0.5)

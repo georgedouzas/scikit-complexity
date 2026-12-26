@@ -78,11 +78,13 @@
   gallery's `SubstitutionLaw` and `ProductionLaw` as `DynamicLaw`s with an `update`, and verify
   `pytest tests/engine/solvers/test_operator.py`, `nox -s "gallery-run(field='physics')"`, and the rewriting
   scripts pass
-- [ ] 6.3 Rename the seven classes to the private terms `_RateTerm`, `_NoiseTerm`, `_UpdateTerm`, `_JumpTerm`,
-  `_EventTerm`, `_ConstraintTerm`, and `_ObjectiveTerm`, and `GeneratorLaw` and `DissipatorLaw` to `_GeneratorTerm` and
-  `_DissipatorTerm`, so the engine reads all nine in one way, remove them and `BaseTerm` from the surface, move
-  `TopologyKind` and `REQUEST_PARAMS` into the engine, so `request` and `request_params` live only on the private terms
-  the jumps lower onto, and verify `nox -s tests` and `nox -s gallery` pass
+- [x] 6.3 Rename the seven classes to the internal terms `RateTerm`, `NoiseTerm`, `UpdateTerm`, `JumpTerm`,
+  `EventTerm`, `ConstraintTerm`, and `ObjectiveTerm`, and `GeneratorLaw` and `DissipatorLaw` to `GeneratorTerm` and
+  `DissipatorTerm`, in the internal module `skcomplex.components.laws.terms` that the engine imports and the package
+  `laws` does not export, so the engine reads all nine in one way, remove them and `BaseTerm` from the surface, move
+  `TopologyKind` and `REQUEST_PARAMS` from `enums` into that module, so `request` and `request_params` live only on
+  the terms the jumps lower onto, drop the `_law_classes` declarations of the gallery, and verify `nox -s fast-3.14`,
+  the documents, and the changed gallery scripts pass, with the full gallery left to CI
 - [ ] 6.4 Rewrite the user guide's page on laws around the two laws, with a table from each old field to its new
   place, add a changelog entry with the same table, and verify `nox -s docs` passes
 

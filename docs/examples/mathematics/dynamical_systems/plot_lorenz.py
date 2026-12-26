@@ -21,7 +21,7 @@ from scipy.signal import find_peaks
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -87,8 +87,6 @@ class LorenzInteraction(Interaction):
             The geometric factor.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -113,7 +111,7 @@ class LorenzInteraction(Interaction):
         """
         super()._prepare(context)
         s = context.target
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.x, rate=context.sigma * (s.y - s.x)),
             DynamicLaw(target=s.y, rate=s.x * (context.rho - s.z) - s.y),
             DynamicLaw(target=s.z, rate=s.x * s.y - context.beta * s.z),

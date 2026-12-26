@@ -15,7 +15,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 
@@ -60,8 +60,6 @@ class DoubleWellInteraction(Interaction):
         D:
             The noise intensity.
     """
-
-    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,

@@ -22,7 +22,7 @@ from shared.checks import check_system
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -47,8 +47,6 @@ class TowelMapInteraction(Interaction):
             The growth rate of the third logistic coordinate.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -72,7 +70,7 @@ class TowelMapInteraction(Interaction):
         super()._prepare(context)
         x, y, z = context.target.x, context.target.y, context.target.z
         a, b = context.a, context.b
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=a * x * (1 - x) - 0.05 * (y + 0.35) * (1 - 2 * z)),
             DynamicLaw(target=y, update=0.1 * ((y + 0.35) * (1 - 2 * z) - 1) * (1 - 1.9 * x)),
             DynamicLaw(target=z, update=b * z * (1 - z) + 0.2 * y),

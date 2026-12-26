@@ -9,7 +9,8 @@ from sage.all__sagemath_symbolics import Expression, exp
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import JaxBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler

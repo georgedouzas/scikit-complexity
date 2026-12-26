@@ -87,7 +87,7 @@ class AgentViewProtocol(Protocol):
 
     See Also:
         SystemViewProtocol: The system as agent rules see it.
-        UpdateLaw: Runs an agent rule.
+        UpdateTerm: Runs an agent rule.
 
     Examples:
         >>> from skcomplex.components.types import AgentViewProtocol
@@ -215,7 +215,7 @@ class SystemViewProtocol(Protocol):
 
     See Also:
         AgentViewProtocol: An agent as agent rules see it.
-        UpdateLaw: Runs an agent rule.
+        UpdateTerm: Runs an agent rule.
 
     Examples:
         >>> from skcomplex.components.types import SystemViewProtocol

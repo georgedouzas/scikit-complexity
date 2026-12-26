@@ -26,7 +26,7 @@ from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
 from skcomplex.analysis.types import DataSource
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, StaticLaw
+from skcomplex.components.laws import StaticLaw
 from skcomplex.engine.problems import Problem, RunState
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import BaseSystem, System
@@ -144,7 +144,7 @@ def _get_value(member: Member, name: str) -> float:
     return float((network.get_values() | dict(cell.get_params()['values'] or {}))[name])
 
 
-def _member_laws(s: SimpleNamespace, position: int, member: Member) -> list[ConstraintLaw]:
+def _member_laws(s: SimpleNamespace, position: int, member: Member) -> list[StaticLaw]:
     """Return the balances of a member and its growth at the common rate.
 
     The bounds of the member are scaled by its abundance.
@@ -173,13 +173,15 @@ def _community_laws(
     members: list[Member],
     medium: Mapping[str, float] | None,
     s: SimpleNamespace,
-) -> list[BaseTerm]:
+) -> list[StaticLaw]:
     """Return the program of the abundances of the members.
 
     The program holds at the common rate of a namespace.
     """
     s = s.target
-    laws: list[BaseTerm] = [law for position, member in enumerate(members) for law in _member_laws(s, position, member)]
+    laws: list[StaticLaw] = [
+        law for position, member in enumerate(members) for law in _member_laws(s, position, member)
+    ]
     abundances = [getattr(s, f'x_{position}') for position in range(len(members))]
     total = sum(abundances[1:], abundances[0])
     laws += [StaticLaw(constraint=item >= 0) for item in abundances]

@@ -10,7 +10,8 @@ from sage.all__sagemath_symbolics import ZZ
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -56,7 +57,7 @@ def _local_rule(label, rule, neighborhood, schedule=None):
     return Interaction(
         label,
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateLaw(s.target.value, rule, neighborhood=neighborhood, schedule=schedule)],
+        laws=lambda s: [UpdateTerm(s.target.value, rule, neighborhood=neighborhood, schedule=schedule)],
     )
 
 

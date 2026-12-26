@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import both, draw, edge, mod, neighbors, node, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -112,8 +112,6 @@ class AutocatalyticGrowthInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -146,7 +144,7 @@ class AutocatalyticGrowthInteraction(Interaction):
         s = context.target
         grown = s.x + context.h * neighbors(s.other.x) + 1e-6
         if not self.updates:
-            self.laws_: list[BaseTerm] = [DynamicLaw(target=s.x, update=grown / reduction(grown))]
+            self.laws_: list[DynamicLaw] = [DynamicLaw(target=s.x, update=grown / reduction(grown))]
             return
         key = s.x + 1e-9 * s.tie
         update = mod(context.t, context.period) > context.period - 3 / 2
@@ -158,12 +156,12 @@ class AutocatalyticGrowthInteraction(Interaction):
             DynamicLaw(jumps={'remove': {'probability': least, 'change': {node(s): -1}}}),
         ]
 
-    def _get_arrival(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_arrival(self, s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the arrival of a new species with `k` random catalysts at every graph update."""
         update = where(mod(s.t, self.period) > self.period - 3 / 2, 1, 0)
         return [DynamicLaw(jumps={'arrive': {'probability': update, 'change': {edge(s.created, s.j): self.k}}})]
 
-    def _get_catalysis(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_catalysis(self, s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the catalytic link of every species to the new species with probability `p`."""
         newcomer = where(reduction(s.i.fresh) > 1 / 2, 1, 0) * (1 - s.i.fresh)
         link = {'probability': self.p * newcomer, 'change': {edge(s.i, s.j): 1}, 'weight': s.j.fresh}

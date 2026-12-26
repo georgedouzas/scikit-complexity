@@ -24,10 +24,21 @@ from ...enums import TopologyKind
 from ...errors import ValidationError
 from ...types import Call
 
-HYPEREDGE_KINDS = frozenset({TopologyKind.ADD_NODE, TopologyKind.ADD_HYPEREDGE})
+HYPEREDGE_KINDS = frozenset({'add-node', 'add-hyperedge'})
 ENDS = ('source', 'target')
 DIRECTIONS = ('out', 'in', 'both')
 MIN_HYPEREDGE = 2
+NAMES = {
+    'RateTerm': 'DynamicLaw rate',
+    'NoiseTerm': 'DynamicLaw noise',
+    'UpdateTerm': 'DynamicLaw update',
+    'JumpTerm': 'DynamicLaw jump',
+    'EventTerm': 'DynamicLaw event',
+    'ConstraintTerm': 'StaticLaw constraint',
+    'ObjectiveTerm': 'StaticLaw objective',
+    'GeneratorTerm': 'DynamicLaw operator rate',
+    'DissipatorTerm': 'DynamicLaw collapse jump',
+}
 REQUEST_PARAMS: dict[str, object] = {
     'edges': 1,
     'toward': None,
@@ -53,7 +64,7 @@ REQUEST_PARAMS: dict[str, object] = {
 class BaseTerm(ABC):
     """An abstract law, one equation or rule that changes the values of elements.
 
-    A law says how a value changes, such as `RateLaw(s.ball.x.diff(s.t, 2), -s.g)` inside the interaction of a falling
+    A law says how a value changes, such as `RateTerm(s.ball.x.diff(s.t, 2), -s.g)` inside the interaction of a falling
     ball, which gives the height `x` the acceleration `-g`. It is a frozen value, equal to any law of its class with the
     same fields, and it is not added to a system on its own. An interaction returns its laws in `laws_` when it is
     prepared, and the compiler checks them and turns them into a problem that a solver runs. A subclass says which
@@ -64,15 +75,15 @@ class BaseTerm(ABC):
     Read more in the user guide, under Laws.
 
     See Also:
-        RateLaw: Adds a rate to a derivative of a value.
-        UpdateLaw: Gives the next value after one step of discrete time.
+        RateTerm: Adds a rate to a derivative of a value.
+        UpdateTerm: Gives the next value after one step of discrete time.
         Interaction: Returns the laws of the elements its roles bind.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var
-        >>> from skcomplex.components.laws import BaseTerm, RateLaw
+        >>> from skcomplex.components.laws.terms import BaseTerm, RateTerm
         >>> n, r = var('n r')
-        >>> isinstance(RateLaw(n, r * n), BaseTerm), RateLaw(n, r * n) == RateLaw(n, r * n)
+        >>> isinstance(RateTerm(n, r * n), BaseTerm), RateTerm(n, r * n) == RateTerm(n, r * n)
         (True, True)
     """
 
@@ -104,8 +115,8 @@ class BaseTerm(ABC):
 
     @classmethod
     def _get_name(cls) -> str:
-        """Return the name of the law in messages, the class users write it with."""
-        return cls.__name__
+        """Return the name of the term in messages, by the law and field users write."""
+        return next((NAMES[klass.__name__] for klass in cls.__mro__ if klass.__name__ in NAMES), cls.__name__)
 
     def _get_law_tags(self) -> LawTags:
         """Return the law tags of this law, which its fields may narrow."""
@@ -151,12 +162,12 @@ class BaseTerm(ABC):
         Returns:
             tags:
                 The tags, whose `law_tags` hold the kind, the form, and the times and spaces the laws run in, where an
-                empty set accepts any. A law whose fields narrow them, such as an `UpdateLaw` of a whole array, gives
+                empty set accepts any. A law whose fields narrow them, such as an `UpdateTerm` of a whole array, gives
                 the widest it can run in.
 
         Examples:
-            >>> from skcomplex.components.laws import UpdateLaw
-            >>> tags = UpdateLaw.get_tags().law_tags
+            >>> from skcomplex.components.laws.terms import UpdateTerm
+            >>> tags = UpdateTerm.get_tags().law_tags
             >>> tags.kind, tags.form, sorted(tags.time)
             ('update', 'map', ['discrete'])
         """
@@ -166,7 +177,7 @@ class BaseTerm(ABC):
         """Return the values of the arguments of the law at given symbol values.
 
         The values are those of the symbols the law reads. A law with a value of its own, such as the rate of a
-        `RateLaw`, overrides this hook.
+        `RateTerm`, overrides this hook.
 
         Args:
             inputs:

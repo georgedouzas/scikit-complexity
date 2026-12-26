@@ -5,12 +5,10 @@
 
 from collections.abc import Mapping
 from types import SimpleNamespace
-from typing import ClassVar
 
 from shared.general.dynamics.types import Equations, Noises
-from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, NoiseLaw, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 PRIME = "'"
@@ -64,8 +62,6 @@ class EquationInteraction(Interaction):
             `s.<name>`.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw, NoiseLaw, UpdateLaw)
-
     def __init__(
         self,
         label: str,
@@ -85,13 +81,6 @@ class EquationInteraction(Interaction):
         self.convention = convention
         self.time = time
 
-    def _get_tags(self) -> Tags:
-        """Return the tags of the updates, or of the rates and noises of the equations."""
-        if self.time == 'discrete':
-            return self._get_variant_tags((UpdateLaw,))
-        classes = (RateLaw,) if self.equations else ()
-        return self._get_variant_tags((*classes, NoiseLaw) if self.noises else classes)
-
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate and the noise, or the next value, of every state.
 
@@ -102,7 +91,7 @@ class EquationInteraction(Interaction):
         super()._prepare(context)
         equations = self.equations or {}
         noises = (self.noises or {}) if self.time != 'discrete' else {}
-        laws: list[BaseTerm] = []
+        laws: list[DynamicLaw] = []
         for name in [*equations, *(name for name in noises if name not in equations)]:
             state = getattr(context.target, name.rstrip(PRIME))
             order = len(name) - len(name.rstrip(PRIME))
@@ -116,4 +105,4 @@ class EquationInteraction(Interaction):
             if noise is not None:
                 amplitude = noise(context) if callable(noise) else noise
                 laws.append(DynamicLaw(target=rate, noise=amplitude, noise_params={'convention': self.convention}))
-        self.laws_: list[BaseTerm] = laws
+        self.laws_: list[DynamicLaw] = laws

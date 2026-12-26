@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -93,8 +93,6 @@ class PioneerGrowthInteraction(Interaction):
         mature_climax:
             The stem volume `V_mat,C` of the climax group in a mature forest.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -205,8 +203,6 @@ class SuccessionalGrowthInteraction(Interaction):
         mature_second:
             The stem volume `V_mat,2` of the second crowding stand in a mature forest.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

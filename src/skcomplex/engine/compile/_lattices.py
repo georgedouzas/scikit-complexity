@@ -14,10 +14,7 @@ from sage.all__sagemath_symbolics import SR, Expression
 from sage.ext.fast_callable import fast_callable
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import (
-    BaseTerm,
-    UpdateLaw,
-)
+from ...components.laws.terms import BaseTerm, UpdateTerm
 from ...components.spaces import (
     BaseNeighborhood,
     BaseSpace,
@@ -646,13 +643,13 @@ class LatticeProblemPass(BasePass):
             return LatticeProblemPass._compile_rule(law, context)
         if isinstance(law, _ArrayUpdateLaw):
             return LatticeProblemPass._compile_drive(law, context)
-        if isinstance(law, UpdateLaw):
+        if isinstance(law, UpdateTerm):
             return LatticeProblemPass._compile_drive(LatticeProblemPass._get_array_update(law, context), context)
         error_msg = f'A cascade of {context.owner} holds {law!r}, which is not a local rule or a drive.'
         raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_array_update(law: UpdateLaw, context: _LatticeContext) -> _ArrayUpdateLaw:
+    def _get_array_update(law: UpdateTerm, context: _LatticeContext) -> _ArrayUpdateLaw:
         """Return the drive of a cascade, an update of a state by its own value."""
         target, value = law.target, SR(law.value)
         if not isinstance(target, Expression) or not set(value.variables()) <= {target}:

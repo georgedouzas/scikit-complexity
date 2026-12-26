@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -78,8 +78,6 @@ class ColoredNoiseInteraction(Interaction):
         tau:
             The correlation time of the noise.
     """
-
-    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,

@@ -28,7 +28,7 @@ from shared.mathematics.networks import VertexElement
 from skcomplex.analysis import distribution, fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, hyperedge, neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -78,8 +78,6 @@ class SimplexAgeingInteraction(Interaction):
             The path of the group on the triangles.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role = 'triangles') -> None:
         super().__init__(label)
         self.target = target
@@ -93,7 +91,7 @@ class SimplexAgeingInteraction(Interaction):
         """
         super()._prepare(context)
         triangles = context.target
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=triangles.age, update=triangles.age + 1)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=triangles.age, update=triangles.age + 1)]
 
 
 class GrowingSimplicialComplexSystem(BaseSystem):

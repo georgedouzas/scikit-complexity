@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -336,7 +336,7 @@ class MultidrugResistanceSystem(BaseSystem):
         recovery = {1: self.eta1, 2: self.eta2, 3: self.eta3}
         infusion = {1: self.u1, 2: self.u2, 3: self.u3}
 
-        def get_growths(s: SimpleNamespace) -> list[BaseTerm]:
+        def get_growths(s: SimpleNamespace) -> list[DynamicLaw]:
             """Return the division of the cells of every resistance class."""
             cells = vars(s.target)
             return [DynamicLaw(target=cells[name], rate=s.r * cells[name]) for name in RESISTANCE_CLASSES.values()]
@@ -344,7 +344,7 @@ class MultidrugResistanceSystem(BaseSystem):
         def mutation(drug: int) -> Interaction:
             """Return the offspring of every class sensitive to a drug that gain the resistance to it."""
 
-            def get_laws(s: SimpleNamespace) -> list[BaseTerm]:
+            def get_laws(s: SimpleNamespace) -> list[DynamicLaw]:
                 """Return the flow of every sensitive class to the class with one more resistance."""
                 cells = vars(s.target)
                 return [
@@ -367,7 +367,7 @@ class MultidrugResistanceSystem(BaseSystem):
         def kill(drug: int) -> Interaction:
             """Return the kill of every class sensitive to a drug, above the threshold of the drugs."""
 
-            def get_laws(s: SimpleNamespace) -> list[BaseTerm]:
+            def get_laws(s: SimpleNamespace) -> list[DynamicLaw]:
                 """Return the kill of every sensitive class."""
                 cells = vars(s.target)
                 threshold = s.Uth if drug == DRUGS[0] else s.kill_1.Uth

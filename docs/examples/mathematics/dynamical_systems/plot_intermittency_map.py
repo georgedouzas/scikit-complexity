@@ -21,7 +21,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution, events
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import mod
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -44,8 +44,6 @@ class IntermittencyMapInteraction(Interaction):
             The exponent of the tangency at 0, above 1.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -67,7 +65,7 @@ class IntermittencyMapInteraction(Interaction):
         super()._prepare(context)
         x = context.target.x
         z = context.z
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=mod(x + x**z, 1)),
         ]
 

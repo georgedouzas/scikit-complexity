@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.types import Role
 
@@ -130,8 +130,6 @@ class TumourImmuneChemotherapyInteraction(Interaction):
             The decay rate of the drug, `dU` in the book.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -184,7 +182,7 @@ class TumourImmuneChemotherapyInteraction(Interaction):
         s = context.target
         E, A, N, U = s.E, s.A, s.N, s.U
         kill = 1 - exp(-U)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=E,
                 rate=context.s
@@ -247,8 +245,6 @@ class TherapySwitchInteraction(Interaction):
             The direction is not -1, 0, or 1, or the signal is not a function.
     """
 
-    _law_classes = (EventLaw,)
-
     def __init__(
         self,
         label: str,
@@ -294,7 +290,7 @@ class TherapySwitchInteraction(Interaction):
         super()._prepare(context)
         guard = SR(self.signal(context) - context.threshold)
         reset = {getattr(context.target, self.state): SR(self.value)}
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 events={self.label: {'when': guard, 'reset': reset, 'direction': self.direction, 'stop': False}},
             ),

@@ -9,7 +9,8 @@ import pytest
 from skcomplex.analysis import fit_law
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import JumpTerm, UpdateTerm
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -51,7 +52,7 @@ def _growth() -> Interaction:
     return Interaction(
         'growth',
         roles={'nodes': 'nodes'},
-        laws=[UpdateLaw(None, 1, request='add-node', request_params={'edges': 2, 'toward': _degree, 'one': True})],
+        laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 2, 'toward': _degree, 'one': True})],
     )
 
 
@@ -75,8 +76,8 @@ class RewiringInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            JumpLaw(s.w * (1 - s.source.i) * s.target.i, request='rewire', request_params={'toward': _healthy}),
-            JumpLaw(
+            JumpTerm(s.w * (1 - s.source.i) * s.target.i, request='rewire', request_params={'toward': _healthy}),
+            JumpTerm(
                 s.w * s.source.i * (1 - s.target.i),
                 request='rewire',
                 request_params={'keep': 'target', 'toward': _healthy},
@@ -135,12 +136,12 @@ def test_requests_remove_and_add_edges_and_nodes():
         'pruning',
         among='nodes',
         along='edges',
-        laws=lambda s: [UpdateLaw(None, s.source.x * s.target.x, request='remove-edge')],
+        laws=lambda s: [UpdateTerm(None, s.source.x * s.target.x, request='remove-edge')],
     )
     leaving = Interaction(
         'leaving',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw(None, s.target.x, request='remove-node')],
+        laws=lambda s: [UpdateTerm(None, s.target.x, request='remove-node')],
     )
     elements = _network(NetworkSpace(nx.path_graph(6)), {'x': np.array([1, 1, 0, 0, 0, 1])})
     system = System(elements=elements, interactions=[_aging(), leaving, pruning], random_state=0)
@@ -152,7 +153,7 @@ def test_requests_remove_and_add_edges_and_nodes():
     joining = Interaction(
         'joining',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw(None, s.target.x, request='add-edge', request_params={'values': (('w', 5.0),)})],
+        laws=lambda s: [UpdateTerm(None, s.target.x, request='add-edge', request_params={'values': (('w', 5.0),)})],
     )
     elements = _network(NetworkSpace(nx.empty_graph(4)), {'x': np.array([1, 0, 0, 0])})
     trajectory = (
@@ -170,7 +171,7 @@ def test_edge_requests_from_laws_of_the_edges_run_for_every_edge():
         'adding',
         among='nodes',
         along='edges',
-        laws=lambda s: [UpdateLaw(None, s.edge.w / 2, request='add-edge')],
+        laws=lambda s: [UpdateTerm(None, s.edge.w / 2, request='add-edge')],
     )
     elements = _network(NetworkSpace(nx.path_graph(4)))
     trajectory = System(elements=elements, interactions=[adding]).prepare().simulate(horizon=0)

@@ -27,7 +27,7 @@ from shared.physics.fields import WilsonSamplingInteraction
 from shared.physics.yang_mills import gauge_observables
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -135,8 +135,6 @@ class MaxwellInteraction(Interaction):
         charges:
             The static charge of every site, whose codifferential the electric field keeps, or `()` for none.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, charges: Sequence[float] = ()) -> None:
         super().__init__(label)

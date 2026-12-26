@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.mathematics.networks import ACTIVITY_VISUAL
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import components, mod, where
 from skcomplex.components.spaces import BaseSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -81,8 +81,6 @@ class InterdependenceInteraction(Interaction):
             The name of the layer of the second network.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role = 'nodes', layer: str = 'dependent') -> None:
         super().__init__(label)
         self.target = target
@@ -100,7 +98,7 @@ class InterdependenceInteraction(Interaction):
         both = node.active * node.other.active
         first = components(both, kind='giant')
         second = components(both, kind='giant', neighborhood=Neighborhood('adjacency', {'layer': self.layer}))
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=node.active, update=node.active * where(mod(context.t, 2) < 1, first, second)),
         ]
 

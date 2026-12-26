@@ -23,7 +23,7 @@ from shared.checks import check_system
 from skcomplex.analysis import correlation, distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
@@ -70,8 +70,6 @@ class ClimateFeedbackInteraction(Interaction):
         sigma:
             The amplitude of the weather noise.
     """
-
-    _law_classes = (RateLaw, NoiseLaw)
 
     def __init__(
         self,

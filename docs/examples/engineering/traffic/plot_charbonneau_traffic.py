@@ -25,7 +25,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -113,8 +113,6 @@ class SafeDistanceInteraction(Interaction):
             The largest speed.
     """
 
-    _law_classes = ()
-
     def __init__(
         self,
         label: str,
@@ -140,7 +138,7 @@ class SafeDistanceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = []
+        self.laws_: list[DynamicLaw] = []
 
 
 class CarelessBrakingInteraction(Interaction):
@@ -175,8 +173,6 @@ class CarelessBrakingInteraction(Interaction):
         ValidationError:
             The mode is unknown.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -213,7 +209,7 @@ class CarelessBrakingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._drive)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._drive)]
 
     @staticmethod
     def _get_adjusted_speeds(

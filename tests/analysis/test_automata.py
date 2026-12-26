@@ -21,7 +21,8 @@ from skcomplex import Tags
 from skcomplex.analysis import automaton, entropy
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import NumpyBackend
@@ -383,7 +384,7 @@ class SubshiftCellElement(Element):
 
 def _rule_laws(s, *, value, neighborhood, **settings):
     """Return the update law of the cells by a rule of their neighbourhood."""
-    return [UpdateLaw(s.target.alive, value, neighborhood=neighborhood, **settings)]
+    return [UpdateTerm(s.target.alive, value, neighborhood=neighborhood, **settings)]
 
 
 def _automaton_system(space, neighborhood, value, **settings):

@@ -28,7 +28,7 @@ from shared.general.rewriting import (
 )
 from shared.general.rewriting.types import Placement, Vertices
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import (
     BaseSolver,
@@ -59,8 +59,6 @@ class SierpinskiInteraction(Interaction):
             The shape is unknown.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role, shape: str = 'triangle') -> None:
         super().__init__(label)
         self.target = target
@@ -85,7 +83,9 @@ class SierpinskiInteraction(Interaction):
         """
         super()._prepare(context)
         prototile, _, pieces = self._get_sierpinski_tiles(self.shape)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=Substitution(prototile, pieces).rewrite)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.target, update=Substitution(prototile, pieces).rewrite),
+        ]
 
     @staticmethod
     def _get_sierpinski_tiles(shape: str) -> tuple[str, Vertices, list[tuple[str, Placement]]]:

@@ -27,7 +27,7 @@ from shared.physics.particles import FrictionNoiseInteraction
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -73,8 +73,6 @@ class OpticalTrapInteraction(Interaction):
         friction:
             The label of the interaction that holds the friction `gamma` of the particles.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

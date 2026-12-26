@@ -23,7 +23,7 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -78,8 +78,6 @@ class RumourContactsInteraction(Interaction):
             The contact rate that stifles a spreader.
     """
 
-    _law_classes = (JumpLaw,)
-
     def __init__(
         self,
         label: str,
@@ -107,7 +105,7 @@ class RumourContactsInteraction(Interaction):
         super()._prepare(context)
         ignorants, spreaders, stiflers = context.ignorants.n, context.spreaders.n, context.stiflers.n
         total = ignorants + spreaders + stiflers
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 jumps={
                     'jump': {

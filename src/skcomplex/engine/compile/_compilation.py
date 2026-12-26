@@ -18,7 +18,7 @@ from sage.symbolic.operators import FDerivativeOperator
 from ...components.base import BaseComponent
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseTerm, ConstraintLaw, EventLaw, ObjectiveLaw
+from ...components.laws.terms import BaseTerm, ConstraintTerm, EventTerm, ObjectiveTerm
 from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
 from ...components.spaces import BaseSpace
 from ...enums import ElementKind, FormKind, VariableKind
@@ -1076,7 +1076,7 @@ class Compilation:
     problem: Problem | None = None
     delays: list[_DelayedState] | None = None
     placeholders: dict[tuple[str, int, str, int, str, ReadKind], Expression] | None = None
-    events: list[tuple[KernelScope, EventLaw]] | None = None
+    events: list[tuple[KernelScope, EventTerm]] | None = None
     renewals: list[_BoundRenewal] | None = None
     outputs: dict[int, list[_Output]] | None = None
     written: dict[tuple[str, int], list[tuple[Expression, Expression]]] | None = None
@@ -1174,7 +1174,7 @@ class Compilation:
     @staticmethod
     def _is_balance(law: BaseTerm) -> bool:
         """Return whether a law is a constraint free of the time and of derivatives."""
-        if not isinstance(law, ConstraintLaw):
+        if not isinstance(law, ConstraintTerm):
             return False
         relation = SR(law.lhs) - SR(0 if law.rhs is None else law.rhs)
         return not Compilation._reads_time(relation)
@@ -1228,4 +1228,4 @@ class Compilation:
             )
         ):
             return True
-        return any(isinstance(record.law, ObjectiveLaw) and record.law.controls is None for record in census.records)
+        return any(isinstance(record.law, ObjectiveTerm) and record.law.controls is None for record in census.records)

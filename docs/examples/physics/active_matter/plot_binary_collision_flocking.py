@@ -27,7 +27,7 @@ from scipy.spatial import KDTree
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -130,8 +130,6 @@ class BinaryCollisionsInteraction(Interaction):
     """
 
     _draws = True
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

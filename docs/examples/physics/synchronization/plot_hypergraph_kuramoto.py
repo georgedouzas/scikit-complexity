@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.physics.oscillators import PhaseRotationInteraction, order_parameter
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedges
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -61,8 +61,6 @@ class SimplexCouplingInteraction(Interaction):
         K2:
             The coupling of every triangle.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, K1: float = 0.0, K2: float = 1.0) -> None:
         super().__init__(label)

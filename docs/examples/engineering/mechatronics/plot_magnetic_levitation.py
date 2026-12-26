@@ -14,7 +14,7 @@ triangular and a rectangular wave.
 import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.engineering.signals import PulseInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -67,8 +67,6 @@ class DampingInteraction(Interaction):
             The damping rate.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -89,7 +87,7 @@ class DampingInteraction(Interaction):
         """
         super()._prepare(context)
         v = context.target.v
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=v.diff(context.t), rate=-context.b * v)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=v.diff(context.t), rate=-context.b * v)]
 
 
 class MagneticLevitationSystem(BaseSystem):

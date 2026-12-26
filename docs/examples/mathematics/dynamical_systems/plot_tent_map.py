@@ -30,7 +30,7 @@ from shared.general.dynamics.types import Equations
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -343,7 +343,7 @@ class LorenzInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         s, t = context.target, context.t
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.x.diff(t), rate=s.sigma * (s.y - s.x)),
             DynamicLaw(target=s.y.diff(t), rate=s.x * (s.rho - s.z) - s.y),
             DynamicLaw(target=s.z.diff(t), rate=s.x * s.y - s.beta * s.z),
@@ -432,7 +432,7 @@ def test_dynamical_system_iterates_the_logistic_map() -> None:
 def test_dynamical_system_tags_an_ornstein_uhlenbeck_process() -> None:
     """Test that a rate with a noise amplitude is tagged with a rate, a noise, and randomness."""
     system = DynamicalSystem(states={'x': 1.0}, equations={'x': lambda s: -s.target.x}, noises={'x': 0.3})
-    tags = system.get_tags().system_tags
+    tags = system.prepare().get_tags().system_tags
     assert tags.laws == frozenset({'rate', 'noise'})
     assert tags.randomness == 'stochastic'
 
@@ -545,7 +545,9 @@ def test_equations_of_several_states_share_their_parameters() -> None:
 def test_equations_take_a_noise_and_a_next_value() -> None:
     """Test that a noise makes the rates stochastic, and that a discrete equation is an update."""
     noisy = EquationInteraction('equations', target='bead', equations={'x': lambda s: -s.target.x}, noises={'x': 0.1})
-    assert noisy.get_tags().system_tags.laws == frozenset({'rate', 'noise'})
+    bead = Element('bead', values={'x': 1.0})
+    tags = System(elements=[bead], interactions=[noisy]).prepare().get_tags().system_tags
+    assert tags.laws == frozenset({'rate', 'noise'})
     step = EquationInteraction('equations', target='bead', equations={'x': lambda s: s.target.x / 2}, time='discrete')
     system = System(elements=[Element('bead', values={'x': 1.0})], interactions=[step])
     assert system.prepare().simulate(horizon=2).get_values('bead.x').tolist() == [1.0, 0.5, 0.25]

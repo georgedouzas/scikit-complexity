@@ -14,8 +14,8 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from ...components.laws import BaseTerm, NoiseLaw, RateLaw
 from ...components.laws._noise import NOISE_CONVENTIONS
+from ...components.laws.terms import BaseTerm, NoiseTerm, RateTerm
 from ...errors import ValidationError
 from ...types import ProcessKey
 from .._utils import _WienerProcess, components_of
@@ -29,7 +29,7 @@ class _NoiseTerm:
     """Amplitude of a noise law on one state component, with the process it draws."""
 
     scope: KernelScope
-    law: NoiseLaw
+    law: NoiseTerm
     target: Expression
     state: tuple[str, int]
     amplitude: object
@@ -135,7 +135,7 @@ class NoisePass(BasePass):
         if not parts:
             return None
         correction = sum(parts[1:], parts[0])
-        return None if correction.is_zero() else RateLaw(term.target, correction)
+        return None if correction.is_zero() else RateTerm(term.target, correction)
 
     @staticmethod
     def _copy_with_noise_corrections(
@@ -168,7 +168,7 @@ class NoisePass(BasePass):
         terms = []
         for scope, laws in scopes:
             for law in laws:
-                if not isinstance(law, NoiseLaw):
+                if not isinstance(law, NoiseTerm):
                     continue
                 targets = components_of(law._get_targets()[0])
                 values = (
@@ -200,7 +200,7 @@ class NoisePass(BasePass):
         return ('wiener', *found)
 
     @staticmethod
-    def _get_process_keys(scope: KernelScope, law: NoiseLaw, declarations: _Declarations) -> list[ProcessKey | None]:
+    def _get_process_keys(scope: KernelScope, law: NoiseTerm, declarations: _Declarations) -> list[ProcessKey | None]:
         """Return the process of every component of the target of a noise law."""
         count = len(components_of(law._get_targets()[0]))
         process = law.process

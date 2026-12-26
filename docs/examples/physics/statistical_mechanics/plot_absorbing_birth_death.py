@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -77,8 +77,6 @@ class BranchingAnnihilationInteraction(Interaction):
         epsilon:
             The rate at which a particle appears in the empty state.
     """
-
-    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

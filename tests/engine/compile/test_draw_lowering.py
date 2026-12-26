@@ -228,7 +228,10 @@ def test_compiler_rejects_conflicting_draws():
 def test_compiler_rejects_draws_in_rate_laws():
     """Test that a draw in a rate law raises an error that suggests a noise law."""
     system = _system('d', {'x': 0.0}, lambda e: [DynamicLaw(target=e.x, rate=draw('kick', 'norm', loc=0, scale=1))])
-    with pytest.raises(IncompatibleLawsError, match=r'RateLaw of rule holds the random draw norm_kick.*Noise laws'):
+    with pytest.raises(
+        IncompatibleLawsError,
+        match=r'DynamicLaw rate of rule holds the random draw norm_kick.*Noise laws',
+    ):
         system.prepare()
 
 

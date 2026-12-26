@@ -7,7 +7,8 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import JumpTerm, UpdateTerm
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.problems._topology_kernel import TopologyKernel, _TopologyRequest
 from skcomplex.errors import ValidationError
@@ -23,8 +24,8 @@ def test_topology_kernel_get_independent():
 def test_topology_kernel_changes_edges():
     """Test `TopologyKernel._changes_edges` on a small case."""
     rewire, removal = (
-        _TopologyRequest._get_request_of(UpdateLaw(None, 1, request='rewire')),
-        _TopologyRequest._get_request_of(UpdateLaw(None, 1, request='remove-node')),
+        _TopologyRequest._get_request_of(UpdateTerm(None, 1, request='rewire')),
+        _TopologyRequest._get_request_of(UpdateTerm(None, 1, request='remove-node')),
     )
     assert (TopologyKernel._changes_edges(rewire), TopologyKernel._changes_edges(removal)) == (True, False)
 
@@ -35,7 +36,7 @@ def _grown_graph(closing: float, until: int = 30) -> nx.Graph:
     nodes = Element('nodes', values={'age': 0.0}, space=space)
     links = Element('links', space=space, on='edges')
     request = {'further': 2, 'closing': closing}
-    growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+    growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params=request)])
     system = System('system', elements=[nodes, links], interactions=[growth], space=space, random_state=0)
     return system.prepare().simulate(horizon=until).get_network(-1).get_graph()
 
@@ -68,7 +69,7 @@ def _linked_system(keep: str = 'source', mark: str | None = 'added') -> System:
         'shortcut',
         among='nodes',
         along='edges',
-        laws=lambda s: [UpdateLaw(None, 1 - s.edge.added, request='add-edge', request_params=request)],
+        laws=lambda s: [UpdateTerm(None, 1 - s.edge.added, request='add-edge', request_params=request)],
     )
     return System('system', elements=[nodes, links], interactions=[shortcut], space=space)
 
@@ -110,7 +111,7 @@ def test_topology_kernel_marks_the_node_a_request_fired_for():
     linking = Interaction(
         'linking',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateLaw(None, 1 - s.target.joined, request='add-edge', request_params=request)],
+        laws=lambda s: [UpdateTerm(None, 1 - s.target.joined, request='add-edge', request_params=request)],
     )
     system = System('system', elements=[nodes, links], interactions=[linking], space=space, random_state=0)
     trajectory = system.prepare().simulate(horizon=1)
@@ -129,11 +130,11 @@ def test_topology_kernel_rejects_a_mark_the_rows_do_not_hold():
 def test_request_of_a_law_reads_the_kind_and_the_settings():
     """Test that the request of a law holds its kind, its settings, and the defaults of the others."""
     request = _TopologyRequest._get_request_of(
-        UpdateLaw(None, 0.1, request='rewire', request_params={'keep': 'target'}),
+        UpdateTerm(None, 0.1, request='rewire', request_params={'keep': 'target'}),
     )
     assert (request.kind, request.keep, request.edges) == ('rewire', 'target', 1)
     assert _TopologyRequest._get_request_of(DynamicLaw(target=var('x'), update=0.1)) is None
-    jump = JumpLaw(var('rate'), request='rewire', request_params={'keep': 'source'}, label='rewiring')
+    jump = JumpTerm(var('rate'), request='rewire', request_params={'keep': 'source'}, label='rewiring')
     assert (_TopologyRequest._get_request_of(jump).kind, _TopologyRequest._get_request_of(jump).keep) == (
         'rewire',
         'source',

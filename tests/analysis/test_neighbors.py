@@ -12,7 +12,8 @@ from sage.all__sagemath_symbolics import SR, sqrt
 from skcomplex.analysis import NeighborsResult, neighbors
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import neighbors as neighbor_sum
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.solvers import SymplecticSolver

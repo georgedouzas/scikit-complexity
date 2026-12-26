@@ -28,7 +28,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import ChoiceInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -492,7 +492,6 @@ class ChooserElement(Element):
 class PayoffFeedback(Interaction):
     """Reporter of a constant payoff of option 1 after every choice."""
 
-    _law_classes = (UpdateLaw,)
     _reports: ClassVar[tuple[str, ...]] = ('payoff',)
 
     def __init__(self, label: str, *, phase: str = '') -> None:

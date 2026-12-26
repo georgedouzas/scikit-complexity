@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, ConstraintLaw, DynamicLaw, RateLaw, StaticLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
@@ -71,8 +71,6 @@ class CartPendulumInteraction(Interaction):
             The length of the rod.
     """
 
-    _law_classes = (ConstraintLaw,)
-
     def __init__(
         self,
         label: str,
@@ -101,7 +99,7 @@ class CartPendulumInteraction(Interaction):
         s, cart, t = context, context.target, context.t
         x_acceleration, theta_acceleration = cart.x.diff(t, 2), cart.theta.diff(t, 2)
         spin = cart.theta.diff(t)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw | StaticLaw] = [
             StaticLaw(
                 constraint=(s.M + s.m) * x_acceleration
                 - s.m * s.l * theta_acceleration * cos(cart.theta)
@@ -154,8 +152,6 @@ class PIDInteraction(Interaction):
             The lower and upper limit of the control input, or `None` for no limits.
     """
 
-    _law_classes = (RateLaw, UpdateLaw)
-
     def __init__(
         self,
         label: str,
@@ -195,7 +191,7 @@ class PIDInteraction(Interaction):
         output = s.kp * error + s.ki * value
         if self.kd != 0:
             output -= s.kd * measured.diff(s.t)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw | StaticLaw] = [
             DynamicLaw(target=value.diff(s.t), rate=error),
             DynamicLaw(target=getattr(s.plant, self.control), update=clip(output, *(self.limits or (None, None)))),
         ]

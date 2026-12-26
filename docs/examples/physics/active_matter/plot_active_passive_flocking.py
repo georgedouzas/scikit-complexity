@@ -32,7 +32,7 @@ import shared
 from shared.checks import check_system, expect_error
 from shared.general.elements import PointElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, NoiseLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
@@ -108,8 +108,6 @@ class SoftRepulsionInteraction(Interaction):
             The radius of an agent.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -178,8 +176,6 @@ class TargetSpeedInteraction(Interaction):
             The amplitude of the random force, one number for every agent or one value per agent.
     """
 
-    _law_classes = (RateLaw, NoiseLaw)
-
     def __init__(
         self,
         label: str,
@@ -233,8 +229,6 @@ class VelocityFlockingInteraction(Interaction):
         reach:
             The radius within which an agent reads the velocities of the others.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

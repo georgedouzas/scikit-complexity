@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, EventLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -71,8 +71,6 @@ class ChargingInteraction(Interaction):
             The leak rate.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -115,8 +113,6 @@ class PulseFiringInteraction(Interaction):
         epsilon:
             The strength of a pulse.
     """
-
-    _law_classes = (EventLaw,)
 
     def __init__(
         self,

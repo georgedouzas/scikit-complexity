@@ -25,7 +25,7 @@ from shared.biology.networks import EdgeDrawInteraction, WeightedEdgeElement
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, neighbors, node, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -97,8 +97,6 @@ class LinearGrowthInteraction(Interaction):
             The growth per step per unit of influence.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -123,7 +121,7 @@ class LinearGrowthInteraction(Interaction):
         species = context.species
         grown = species.x + context.rate * neighbors(species.other.x, weights=context.influences.w)
         kept = where(grown > 0, grown, 0)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=species.x, update=kept / reduction(kept))]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=species.x, update=kept / reduction(kept))]
 
 
 class SequentiallyLinearEcosystemSystem(BaseSystem):
@@ -274,7 +272,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
             ],
         )
 
-    def _get_extinction(self, s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_extinction(self, s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the replacement of a species whose abundance falls below `threshold` by a new species."""
         replace = {
             'probability': where(s.i.x < s.threshold, 1, 0),

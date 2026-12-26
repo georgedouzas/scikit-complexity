@@ -24,7 +24,7 @@ from shared.checks import check_system
 from shared.physics.oscillators import order_parameter
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -55,8 +55,6 @@ class WinfreeMeanFieldInteraction(Interaction):
         omega:
             The natural frequency of every oscillator, or one number for all.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

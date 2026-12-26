@@ -24,7 +24,7 @@ from shared.physics.mechanics import HamiltonianInteraction, noether, poisson_br
 from skcomplex.analysis import invariants, section
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
 from skcomplex.engine.viz import RerunObserver
@@ -300,11 +300,12 @@ oscillator = HamiltonianInteraction(
     hamiltonian=lambda s: s.target.p**2 / (2 * m) + k * s.target.q**2 / 2,
 )
 laws = oscillator.prepare(SimpleNamespace(target=SimpleNamespace(q=q, p=p), t=t)).laws_
-assert [type(law) for law in laws] == [RateLaw, RateLaw]
-assert laws[0].target is q
-assert bool(laws[0].value == p / m)
-assert laws[1].target is p
-assert bool(laws[1].value == -k * q)
+params = [law.get_params() for law in laws]
+assert [type(law) for law in laws] == [DynamicLaw, DynamicLaw]
+assert params[0]['target'] is q
+assert bool(params[0]['rate'] == p / m)
+assert params[1]['target'] is p
+assert bool(params[1]['rate'] == -k * q)
 q1, q2, p1, p2 = var('q1 q2 p1 p2')
 kepler = HamiltonianInteraction(
     'kepler',
@@ -312,8 +313,8 @@ kepler = HamiltonianInteraction(
     hamiltonian=lambda s: s.target.p.dot_product(s.target.p) / 2 + s.target.q[0] * s.target.q[1],
 )
 laws = kepler.prepare(SimpleNamespace(target=SimpleNamespace(q=vector([q1, q2]), p=vector([p1, p2])), t=t)).laws_
-assert list(laws[0].value) == [p1, p2]
-assert list(laws[1].value) == [-q2, -q1]
+assert list(laws[0].get_params()['rate']) == [p1, p2]
+assert list(laws[1].get_params()['rate']) == [-q2, -q1]
 free = [
     HamiltonianInteraction(f'free_{label}', target=label, hamiltonian=lambda s: s.target.p**2 / 2 + s.target.q**2 / 2)
     for label in ('left', 'right')

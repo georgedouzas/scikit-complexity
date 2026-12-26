@@ -20,7 +20,7 @@ from sage.all__sagemath_symbolics import tanh
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -62,8 +62,6 @@ class IceAlbedoBalanceInteraction(Interaction):
         width:
             The width of the transition in kelvin.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

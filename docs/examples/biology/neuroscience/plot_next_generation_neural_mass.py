@@ -25,7 +25,7 @@ from scipy.signal import find_peaks, welch
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -104,8 +104,6 @@ class NeuralMassInteraction(Interaction):
             The decay time of the synapses, in milliseconds.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -167,8 +165,6 @@ class SynapticDriveInteraction(Interaction):
         ValidationError:
             The field is unknown.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,
@@ -233,8 +229,6 @@ class ThetaForcingInteraction(Interaction):
         tau:
             The membrane time constant of the population, in milliseconds.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

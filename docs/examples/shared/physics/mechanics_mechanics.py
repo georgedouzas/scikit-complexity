@@ -6,7 +6,7 @@
 from types import SimpleNamespace
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 
 GRAVITY = 9.81
@@ -28,8 +28,6 @@ class UniformGravityInteraction(Interaction):
         coordinate:
             The name of the height of the body, such as `'y'` in a plane or `'h'` above a floor.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(self, label: str, *, target: Role, g: float = GRAVITY, coordinate: str = 'y') -> None:
         super().__init__(label)

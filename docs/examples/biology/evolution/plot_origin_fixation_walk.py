@@ -25,10 +25,9 @@ from sage.all__sagemath_symbolics import ZZ, Expression, oo
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
-from skcomplex import Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -103,12 +102,6 @@ class SubstitutionInteraction(Interaction):
             The random field of every locus, the fitness gained by the allele `1` over the allele `-1`, halved.
     """
 
-    _law_classes = (JumpLaw,)
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the jumps at a rate, the only laws of the interaction."""
-        return self._get_variant_tags(self._law_classes)
-
     def __init__(
         self,
         label: str,
@@ -154,7 +147,7 @@ class SubstitutionInteraction(Interaction):
         local, fitness = self._get_fitness(s)
         ratio = fitness / (fitness - 2 * alleles * local)
         rate = s.N * s.mu * abs((1 - ratio) / (1 - ratio**s.N))
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(jumps={'jump': {'frequency': rate * where(alleles == -1.0, 1, 0), 'change': {alleles: 2.0}}}),
             DynamicLaw(jumps={'jump': {'frequency': rate * where(alleles == 1.0, 1, 0), 'change': {alleles: -2.0}}}),
         ]

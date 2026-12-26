@@ -10,16 +10,15 @@ import functools
 import math
 from collections.abc import Callable
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import numba
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, fast_callable, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex import Tags
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, RateLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import NamespaceFunction, PairPotential, Target
 from skcomplex.errors import ValidationError
 from skcomplex.types import Array, Call, Role
@@ -290,14 +289,6 @@ class StokesianMobilityInteraction(Interaction):
             definite.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw, UpdateLaw)
-
-    def _get_tags(self) -> Tags:
-        """Return the tags of the rate-form rates or of the random updates of the map form."""
-        if self._get_argument('form') == 'map':
-            return self._get_variant_tags((UpdateLaw,), stochastic=True)
-        return self._get_variant_tags((RateLaw,))
-
     def __init__(
         self,
         label: str,
@@ -423,7 +414,7 @@ class StokesianMobilityInteraction(Interaction):
         symbols = [item for item in slope.variables() if not item.is_trivially_equal(distance)]
         return fast_callable(slope, vars=[distance, *symbols], domain=float), symbols
 
-    def _get_motion_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
+    def _get_motion_laws(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the rate or update laws of the positions and orientations of the members.
 
         Args:
@@ -459,20 +450,22 @@ class StokesianMobilityInteraction(Interaction):
             SR(self._get_cutoff(s)),
             *symbols,
         )
-        law = RateLaw if self.form == 'rate' else UpdateLaw
+        field = 'rate' if self.form == 'rate' else 'update'
         random = self.form == 'map'
         targets = [(position, 'position')] + (
             [] if self.orientation is None else [(getattr(member, self.orientation), 'orientation')]
         )
         return [
-            law(
-                target,
-                Call(
-                    functools.partial(self._get_values, dimension, output, pair_force),
-                    arguments,
-                    random=random,
-                    vectorized=True,
-                ),
+            DynamicLaw(
+                target=target,
+                **{
+                    field: Call(
+                        functools.partial(self._get_values, dimension, output, pair_force),
+                        arguments,
+                        random=random,
+                        vectorized=True,
+                    ),
+                },
             )
             for target, output in targets
         ]

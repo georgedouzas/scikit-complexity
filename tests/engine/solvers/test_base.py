@@ -16,7 +16,8 @@ from sklearn.base import clone
 from skcomplex import SolverTags, Tags
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import pulse_train, series, sign, step, where
 from skcomplex.engine import solvers
 from skcomplex.engine._utils import symbol

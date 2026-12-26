@@ -46,17 +46,6 @@ def _run_briefly(
     raise AssertionError(error_msg)
 
 
-def _get_undeclared_laws(compiled: object) -> list[str]:
-    """Return the laws an interaction returned that its class does not list, through the system tree."""
-    found = [
-        f'{interaction.label}: {type(law).__name__}'
-        for interaction in getattr(compiled, 'interactions', ())
-        for law in getattr(interaction, 'laws_', ())
-        if interaction.get_requirements().laws and not isinstance(law, interaction.get_requirements().laws)
-    ]
-    return found + [item for child in getattr(compiled, 'systems', ()) for item in _get_undeclared_laws(child)]
-
-
 def _check_values(trajectory: TrajectoryResult, rerun: RerunObserver) -> None:
     """Check that every state and observable has a value at every frame, and that Rerun logged every frame."""
     problem = trajectory.problem
@@ -141,7 +130,6 @@ def check_system(system: BaseSystem, *, observers: Sequence[BaseObserver] = ()) 
             A check failed, named in the message.
     """
     built = clone(system).set_params(random_state=0).prepare()
-    assert _get_undeclared_laws(built.system_._composite) == [], 'An interaction returns laws its class does not list.'
     with tempfile.TemporaryDirectory() as folder:
         trajectory, rerun = _run_briefly(built, Path(folder), observers)
     _check_values(trajectory, rerun)

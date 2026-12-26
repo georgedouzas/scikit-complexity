@@ -13,7 +13,7 @@ next pair of spikes, the pattern `2^11` that Trzaska reports.
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -107,8 +107,6 @@ class MemristiveDynamicsInteraction(Interaction):
             The cubic coefficient of the memristor characteristic.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -141,7 +139,7 @@ class MemristiveDynamicsInteraction(Interaction):
         """
         super()._prepare(context)
         c, t = context.target, context.t
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=c.x.diff(t), rate=-(c.y + (context.a + 3 * context.b * c.w**2) * c.x) / context.epsilon),
             DynamicLaw(target=c.y.diff(t), rate=context.alpha * (c.x - context.R * c.y - c.z + context.e)),
             DynamicLaw(target=c.z.diff(t), rate=-context.beta * c.y),

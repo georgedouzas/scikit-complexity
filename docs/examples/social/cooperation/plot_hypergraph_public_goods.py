@@ -25,7 +25,7 @@ from shared.checks import check_system
 from shared.general.agents import ImitationInteraction
 from shared.social.cooperation import ContributorElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedges, reduction
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -63,8 +63,6 @@ class HyperedgeGoodsInteraction(Interaction):
             The phase of the step the play runs in, or `''` for the default phase.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -89,7 +87,7 @@ class HyperedgeGoodsInteraction(Interaction):
         member = context.target
         pot = context.synergy * reduction(member.members.strategy, over=member.members)
         share = pot / reduction(1, kind='count', over=member.members) - member.strategy
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=member.payoff, update=hyperedges(share), label=self.phase)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=member.payoff, update=hyperedges(share), label=self.phase)]
 
 
 class HypergraphPublicGoodsSystem(BaseSystem):

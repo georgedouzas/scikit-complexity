@@ -14,7 +14,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -74,8 +74,6 @@ class GlauberFlipInteraction(Interaction):
         couplings:
             The coupling matrix `C`, one row and one column per spin, or `None` for the uniform couplings `1 / N`.
     """
-
-    _law_classes = (JumpLaw,)
 
     def __init__(
         self,

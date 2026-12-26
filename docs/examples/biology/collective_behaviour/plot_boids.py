@@ -27,7 +27,7 @@ from shared.checks import check_system, expect_error
 from shared.general.agents import MovementInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -342,8 +342,6 @@ class HeadingInteraction(Interaction):
         phase:
             The phase of the step the steering runs in, or `''` for the default phase.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,

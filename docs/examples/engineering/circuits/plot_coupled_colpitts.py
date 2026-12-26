@@ -12,7 +12,7 @@ amplitudes stay irregular.
 
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -98,8 +98,6 @@ class ColpittsDynamicsInteraction(Interaction):
             The time scale of the third variable.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -131,7 +129,7 @@ class ColpittsDynamicsInteraction(Interaction):
         super()._prepare(context)
         o, t = context.target, context.t
         conduction = where(o.z < -1, -1 - o.z, 0)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=o.x.diff(t), rate=context.omega * o.y - context.a * conduction),
             DynamicLaw(target=o.y.diff(t), rate=context.c - context.omega * o.x - o.z - context.b * o.y),
             DynamicLaw(target=o.z.diff(t), rate=context.epsilon * (o.y - context.d)),
@@ -157,8 +155,6 @@ class ColpittsCouplingInteraction(Interaction):
             The coupling strength.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -181,7 +177,7 @@ class ColpittsCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         y = context.target.y
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=y.diff(context.t), rate=context.k * (context.source.y - y))]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=y.diff(context.t), rate=context.k * (context.source.y - y))]
 
 
 class CoupledColpittsSystem(BaseSystem):

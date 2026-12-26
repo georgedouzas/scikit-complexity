@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -252,7 +252,7 @@ class RiceFoodBalanceSystem(BaseSystem):
         return where(gap > 0, gap, 0)
 
     @staticmethod
-    def _get_land_flows(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_land_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the increase of the area cultivated and the land lost to housing, roads, and industry."""
         area = s.target.area_cultivated
         return [
@@ -261,7 +261,7 @@ class RiceFoodBalanceSystem(BaseSystem):
         ]
 
     @staticmethod
-    def _get_people_flows(s: SimpleNamespace) -> list[BaseTerm]:
+    def _get_people_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the births and the deaths of the population."""
         population = s.target.population
         return [

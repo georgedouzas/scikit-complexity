@@ -24,7 +24,7 @@ from shared.biology.oncology_therapy import get_therapy_switches
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -137,8 +137,6 @@ class PiecewiseLinearAndrogenInteraction(Interaction):
             The net growth rate of the mutated cells off therapy.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -178,7 +176,7 @@ class PiecewiseLinearAndrogenInteraction(Interaction):
         super()._prepare(context)
         s = context.target
         on, off = s.u, 1 - s.u
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=s.AD,
                 rate=on * context.w11_on * s.AD + off * (context.w11_off * s.AD + context.w12_off * s.AIR),

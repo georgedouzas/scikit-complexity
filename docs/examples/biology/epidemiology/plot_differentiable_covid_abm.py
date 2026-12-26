@@ -28,7 +28,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, reduction
 from skcomplex.engine.backends import BaseBackend, JaxBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -154,7 +154,6 @@ class CovidTransmissionInteraction(Interaction):
             The probability per day that an infected agent recovers.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
     _reparameterized = True
 
@@ -205,7 +204,7 @@ class CovidTransmissionInteraction(Interaction):
             hard=self.hard,
         )
         recovered = draw('recover', 'bernoulli', p=namespace.gamma, temperature=self.temperature, hard=self.hard)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.s, update=s.s - s.s * infected),
             DynamicLaw(target=s.i, update=s.i + s.s * infected - s.i * recovered),
             DynamicLaw(target=s.r, update=s.r + s.i * recovered),
@@ -229,8 +228,6 @@ class CaseCountInteraction(Interaction):
         children:
             1 for every agent that is a child, 0 for an adult.
     """
-
-    _law_classes = (UpdateLaw,)
 
     def __init__(
         self,
@@ -256,7 +253,7 @@ class CaseCountInteraction(Interaction):
         namespace = context
         cases, people = namespace.target, namespace.source
         children = np.asarray(self.children, dtype=float)
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=cases.children, update=reduction(people.new, over=people, weights=children)),
             DynamicLaw(target=cases.adults, update=reduction(people.new, over=people, weights=1.0 - children)),
         ]

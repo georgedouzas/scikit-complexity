@@ -18,7 +18,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.types import Observable, Period, PerMember, Role
 
@@ -117,8 +117,6 @@ class PhaseRotationInteraction(Interaction):
             The natural frequency of every member, or one number for all.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -213,8 +211,6 @@ class StuartLandauInteraction(Interaction):
         tau:
             The time scale of every member, or one number for all.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

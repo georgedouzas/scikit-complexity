@@ -28,7 +28,7 @@ from shared.economics.growth_processes import OBSERVABLES
 from skcomplex.analysis import distribution
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
@@ -103,7 +103,6 @@ class KestenGrowthInteraction(Interaction):
             A lower bound exceeds its upper bound.
     """
 
-    _law_classes = (UpdateLaw,)
     _draws = True
 
     def __init__(
@@ -144,7 +143,7 @@ class KestenGrowthInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context, update=self._grow)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._grow)]
 
     def _grow(self, system: SystemView) -> None:
         """Multiply the size of every firm by a random factor and add a random term."""

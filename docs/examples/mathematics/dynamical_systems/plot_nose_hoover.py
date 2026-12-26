@@ -23,7 +23,7 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -44,8 +44,6 @@ class NoseHooverInteraction(Interaction):
             The element whose position `x`, momentum `y`, and friction `z` the flow moves.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(self, label: str, *, target: Role = 'oscillator') -> None:
         super().__init__(label)
         self.target = target
@@ -59,7 +57,7 @@ class NoseHooverInteraction(Interaction):
         """
         super()._prepare(context)
         x, y, z = context.target.x, context.target.y, context.target.z
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=y),
             DynamicLaw(target=y, rate=y * z - x),
             DynamicLaw(target=z, rate=1 - y**2),

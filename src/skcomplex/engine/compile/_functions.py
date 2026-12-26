@@ -11,7 +11,7 @@ from dataclasses import replace
 import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
-from ...components.laws import JumpLaw, NoiseLaw, RateLaw, UpdateLaw
+from ...components.laws.terms import JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from ...components.spaces import Neighborhood
 from ...enums import FormKind
 from ...errors import BackendWarning, ValidationError
@@ -203,16 +203,16 @@ class FunctionsPass(BasePass):
         ) and accelerated is not None:
             accelerated = replace(accelerated, iterate=None)
         main = {
-            FormKind.ODE: kernels[RateLaw],
-            FormKind.FRACTIONAL: kernels[RateLaw],
-            FormKind.SDE: kernels[RateLaw] + kernels[NoiseLaw],
-            FormKind.JUMP: kernels[JumpLaw],
-        }.get(form, kernels[UpdateLaw])
+            FormKind.ODE: kernels[RateTerm],
+            FormKind.FRACTIONAL: kernels[RateTerm],
+            FormKind.SDE: kernels[RateTerm] + kernels[NoiseTerm],
+            FormKind.JUMP: kernels[JumpTerm],
+        }.get(form, kernels[UpdateTerm])
         equation_kernels = {
-            FormKind.DISCRETE: kernels[UpdateLaw],
-            FormKind.STATIC: kernels[UpdateLaw] or kernels[RateLaw],
+            FormKind.DISCRETE: kernels[UpdateTerm],
+            FormKind.STATIC: kernels[UpdateTerm] or kernels[RateTerm],
             FormKind.JUMP: [],
-        }.get(form, kernels[RateLaw])
+        }.get(form, kernels[RateTerm])
         equations, symbols = (
             FunctionsPass._get_equations_of(equation_kernels, declarations, form)
             if phases is None
@@ -308,11 +308,11 @@ class FunctionsPass(BasePass):
         time: Expression,
     ) -> list[tuple[Indices, Callable[[float, Array, Array], Array]]]:
         """Return the update laws whose members update one after the other."""
-        found: dict[int, tuple[KernelScope, UpdateLaw, list[Indices]]] = {}
-        for kernel in lowered.kernels.get(UpdateLaw, []):
+        found: dict[int, tuple[KernelScope, UpdateTerm, list[Indices]]] = {}
+        for kernel in lowered.kernels.get(UpdateTerm, []):
             for item in kernel.outputs:
                 scope, law = lowered.laws[id(item)]
-                if not isinstance(law, UpdateLaw) or law._get_sequence() is None or item.target is None:
+                if not isinstance(law, UpdateTerm) or law._get_sequence() is None or item.target is None:
                     continue
                 if not isinstance(scope, KernelScope):
                     error_msg = f'The update law {law.label!r} has no kernel scope to order its members by.'
@@ -357,9 +357,9 @@ class FunctionsPass(BasePass):
         """Return the phases of a step in order with the update kernels of each."""
         declared = FunctionsPass._get_declared_phases(compilation.system, compilation.solver)
         kernels: dict[str, list[LawKernel]] = defaultdict(list)
-        for kernel in lowered.kernels.get(UpdateLaw, []):
+        for kernel in lowered.kernels.get(UpdateTerm, []):
             _, law = lowered.laws[id(kernel.outputs[0])]
-            kernels[(law.phase if isinstance(law, UpdateLaw) else None) or DEFAULT_PHASE].append(kernel)
+            kernels[(law.phase if isinstance(law, UpdateTerm) else None) or DEFAULT_PHASE].append(kernel)
         declared = declared or [_Phase(name) for name in kernels if name != DEFAULT_PHASE]
         names = [phase.name for phase in declared]
         if set(kernels) <= {DEFAULT_PHASE} and DEFAULT_PHASE not in names:
@@ -410,7 +410,7 @@ class FunctionsPass(BasePass):
         time: Expression,
     ) -> Callable[..., Array]:
         """Return the update of the kernels of one phase."""
-        phase = replace(complete, kernels=defaultdict(list, {UpdateLaw: kernels}))
+        phase = replace(complete, kernels=defaultdict(list, {UpdateTerm: kernels}))
         update = backend.prepare().apply(phase).functions_.update
         if update is None:
             error_msg = 'The backend returns no update of a phase of a discrete map.'

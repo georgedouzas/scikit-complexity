@@ -22,7 +22,7 @@ from sage.all__sagemath_symbolics import NN
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -69,8 +69,6 @@ class ServiceInteraction(Interaction):
             The rate of departures from a queue that is not empty.
     """
 
-    _law_classes = (JumpLaw,)
-
     def __init__(
         self,
         label: str,
@@ -93,7 +91,7 @@ class ServiceInteraction(Interaction):
         """
         super()._prepare(context)
         n = context.target.n
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(jumps={'jump': {'frequency': context.arrival_rate, 'change': {n: 1}}}),
             DynamicLaw(jumps={'jump': {'frequency': where(n > 0, context.service_rate, 0), 'change': {n: -1}}}),
         ]

@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import Expression
 from ..._tags import BackendTags, SolverTags
 from ...base import BaseConfig
 from ...components.interactions import BaseInteraction
-from ...components.laws import BaseTerm, RateLaw, UpdateLaw
+from ...components.laws.terms import BaseTerm, RateTerm, UpdateTerm
 from ...enums import SeverityKind
 from ...errors import (
     LabelError,
@@ -499,7 +499,7 @@ class BasePass(BaseConfig[Compilation, None]):
             if rule is not None:
                 laws.append(rule)
                 continue
-            terms = _FlowTermLaw._get_terms(law, interaction.label) if isinstance(law, RateLaw | UpdateLaw) else [law]
+            terms = _FlowTermLaw._get_terms(law, interaction.label) if isinstance(law, RateTerm | UpdateTerm) else [law]
             laws.extend(LocalRuleLaw._get_lowered(_OrderedRateLaw._get_normalized(term)) for term in terms)
         return laws
 

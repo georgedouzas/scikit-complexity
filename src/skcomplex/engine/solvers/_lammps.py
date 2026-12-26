@@ -23,7 +23,7 @@ from sklearn.base import clone
 from ..._tags import SolverTags, Tags
 from ...components.elements import Element
 from ...components.interactions import BaseInteraction
-from ...components.laws import ObjectiveLaw
+from ...components.laws.terms import ObjectiveTerm
 from ...components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from ...enums import FormKind, VariableKind
 from ...errors import BackendError, SolverError
@@ -242,7 +242,7 @@ class LammpsSolver(ExternalSolver):
             setattr(members, name, vector(SR, [offset, *[0] * (n_dim - 1)]))
             roles[role] = members
         prepared = copy.copy(interaction).prepare(SimpleNamespace(t=symbol('t'), **values, **roles))
-        energies = [SR(law.value) for law in prepared._get_stated_terms() if isinstance(law, ObjectiveLaw)]
+        energies = [SR(law.value) for law in prepared._get_stated_terms() if isinstance(law, ObjectiveTerm)]
         return SR(sum(energies)) if energies else None
 
     def _get_box_commands(self, problem: Problem, x: Array) -> list[str]:

@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
@@ -65,8 +65,6 @@ class StrainDrawInteraction(Interaction):
 
     _draws = True
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(self, label: str, *, target: Role) -> None:
         super().__init__(label)
         self.target = target
@@ -79,7 +77,7 @@ class StrainDrawInteraction(Interaction):
                 The namespace of the pathogen.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.eta, update=draw('eta', 'uniform'))]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.eta, update=draw('eta', 'uniform'))]
 
 
 class ResidentElement(Element):
@@ -132,8 +130,6 @@ class ResistanceInfectionInteraction(Interaction):
             The path of the pathogen.
     """
 
-    _law_classes = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -155,7 +151,7 @@ class ResistanceInfectionInteraction(Interaction):
         super()._prepare(context)
         resident, strength = context.residents, context.pathogen.eta
         susceptible = strength > resident.R
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=resident.R, update=where(susceptible, 1, resident.R)),
             DynamicLaw(target=resident.infected, update=where(susceptible, 1, 0)),
         ]

@@ -11,7 +11,7 @@ from sage.all__sagemath_symbolics import ZZ
 
 from ..._tags import Tags
 from ...components.elements import BaseElement
-from ...components.laws import BaseTerm
+from ...components.laws.terms import BaseTerm
 from ...components.spaces import BaseSpace, NetworkSpace
 from ...errors import SpaceError, ValidationError
 from ...types import Declaration

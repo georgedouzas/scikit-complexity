@@ -13,7 +13,7 @@ other at irregular times: the double-scroll chaotic attractor.
 import math
 from collections.abc import Mapping, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -38,7 +38,7 @@ from shared.engineering.electrical import (
 from skcomplex.analysis import lyapunov
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver
@@ -76,8 +76,6 @@ class ChuaInteraction(Interaction):
             The outer slope of the diode.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -104,7 +102,7 @@ class ChuaInteraction(Interaction):
         """
         super()._prepare(context)
         s, x, y, z = context, context.target.x, context.target.y, context.target.z
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=x.diff(s.t),
                 rate=s.alpha * (y - x - s.m1 * x - (s.m0 - s.m1) * (abs(x + 1) - abs(x - 1)) / 2),
@@ -142,8 +140,6 @@ class MultiscrollChuaInteraction(Interaction):
         c:
             The number of half periods on each side, beyond which the diode is linear.
     """
-
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (RateLaw,)
 
     def __init__(
         self,
@@ -183,7 +179,7 @@ class MultiscrollChuaInteraction(Interaction):
         """
         super()._prepare(context)
         s, x, y, z = context, context.target.x, context.target.y, context.target.z
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x.diff(s.t), rate=s.alpha * (y - self._scroll_nonlinearity(x, s.a, s.b, s.c))),
             DynamicLaw(target=y.diff(s.t), rate=x - y + z),
             DynamicLaw(target=z.diff(s.t), rate=-s.beta * y),

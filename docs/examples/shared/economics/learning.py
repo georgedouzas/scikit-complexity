@@ -8,14 +8,14 @@ They are the scores of options that agents learn from realized payoffs.
 
 from collections.abc import Callable, Sequence
 from types import SimpleNamespace
-from typing import Annotated, ClassVar
+from typing import Annotated
 
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, UpdateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
@@ -83,8 +83,6 @@ class PayoffLearningInteraction(Interaction):
             The rule or the schedule is unknown, there are no scores, or the payoff is not callable.
     """
 
-    _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = (UpdateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -116,7 +114,7 @@ class PayoffLearningInteraction(Interaction):
                 The namespace of the members it binds.
         """
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = self._get_learning_laws(context)
+        self.laws_: list[DynamicLaw] = self._get_learning_laws(context)
 
     def _check(self) -> None:
         """Raise an error for an unknown variant, no scores, or an uncallable payoff.
@@ -199,13 +197,13 @@ class PayoffLearningInteraction(Interaction):
         for index in order:
             self._update_member(agents[int(index)], system)
 
-    def _get_learning_laws(self, namespace: SimpleNamespace) -> list[BaseTerm]:
+    def _get_learning_laws(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the update of every score towards its payoff, or the rule of the schedule."""
         if self.schedule == 'member':
             return [DynamicLaw(target=namespace.target, update=self._update_member, label=self.phase)]
         if self.schedule is not None:
             return [DynamicLaw(target=namespace, update=self._update, label=self.phase)]
-        laws: list[BaseTerm] = []
+        laws: list[DynamicLaw] = []
         for index, name in enumerate(self.scores):
             score = getattr(namespace.target, name)
             payoff = self.payoff(namespace, index)

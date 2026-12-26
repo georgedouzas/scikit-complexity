@@ -26,7 +26,7 @@ from shared.checks import check_system
 from shared.general.elements import PointElement
 from skcomplex.analysis import alignment
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedges, neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
@@ -61,8 +61,6 @@ class RayleighPropulsionInteraction(Interaction):
         beta:
             The friction at high speed.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

@@ -8,7 +8,7 @@ from skcomplex.analysis import autocatalytic_sets
 from skcomplex.analysis._autocatalytic import _closure
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.problems import NetworkSnapshotResult
 from skcomplex.errors import AnalysisError
@@ -54,7 +54,7 @@ def test_reads_the_frames_of_a_trajectory_and_rejects_other_sources():
     links = Element('links', space=space, on='edges')
     groups = Element('functions', space=space, on='hyperedges')
     request = {'hyperedge': 3, 'independent': True, 'direction': 'both', 'toward': lambda node: 0.5}
-    growth = Interaction('growth', laws=[UpdateLaw(None, 1, request='add-node', request_params=request)])
+    growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params=request)])
     system = System(elements=[nodes, links, groups], interactions=[growth], random_state=0)
     trajectory = system.prepare().simulate(horizon=20)
     analysis = autocatalytic_sets(trajectory, frames=[0, -1])

@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.engineering.traffic import CarElement
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import BaseTerm, DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -57,8 +57,6 @@ class LeadCarInteraction(Interaction):
             The angular frequency of the swing.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -83,7 +81,7 @@ class LeadCarInteraction(Interaction):
         """
         super()._prepare(context)
         s, t = context, context.t
-        self.laws_: list[BaseTerm] = [
+        self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.target.x.diff(t, 2), rate=-s.u * s.amplitude * s.omega * cos(s.omega * t)),
         ]
 
@@ -115,8 +113,6 @@ class DelayedFollowingInteraction(Interaction):
             The power `m` of the gap.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(
         self,
         label: str,
@@ -147,7 +143,9 @@ class DelayedFollowingInteraction(Interaction):
         seen = t - s.T if self.T else t
         gap = (leader - follower)(t=seen)
         approach = (leader.diff(t) - follower.diff(t))(t=seen)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=follower.diff(t, 2), rate=s.reaction * approach / gap**s.power)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=follower.diff(t, 2), rate=s.reaction * approach / gap**s.power),
+        ]
 
 
 class DelayedCarFollowingSystem(BaseSystem):

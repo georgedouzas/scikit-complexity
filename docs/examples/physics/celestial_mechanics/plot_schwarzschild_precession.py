@@ -23,7 +23,6 @@ from shared.checks import check_system, expect_error
 from shared.physics.geodesics import EQUATOR, GEODESIC_SOLVER, GeodesicParticleElement, SchwarzschildSpace
 from shared.physics.relativity import GeodesicInteraction, SpacetimeSpace
 from skcomplex.components.elements import Element
-from skcomplex.components.laws import RateLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
@@ -372,7 +371,6 @@ def _check_spacetime():
     np.testing.assert_allclose(-(states[:, 1] ** 2) * states[:, 2] ** 2 + states[:, 3] ** 2, 0.0, atol=1e-8)
     assert states[-1, 1] > 1.0
     space = GeodesicInteraction('geodesic', target='point', space=plane).prepare().space.prepare()
-    assert GeodesicInteraction._law_classes == (RateLaw,)
     assert space.christoffel_[0][1][1] == -r
     assert math.isclose(float(space.christoffel_[1][0][1].subs(r=2.0)), 0.5)
     for geodesic, error, message in [

@@ -23,7 +23,7 @@ from shared.checks import check_system
 from shared.physics.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, RateLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative, reduction
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
@@ -82,8 +82,6 @@ class NodeCouplingInteraction(Interaction):
             The coupling.
     """
 
-    _law_classes = (RateLaw,)
-
     def __init__(self, label: str, *, nodes: Role, links: Role, K: float = 1.0) -> None:
         super().__init__(label)
         self.nodes = nodes
@@ -136,8 +134,6 @@ class LinkCouplingInteraction(Interaction):
         K:
             The coupling.
     """
-
-    _law_classes = (RateLaw,)
 
     def __init__(
         self,

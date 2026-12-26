@@ -7,7 +7,7 @@ import pytest
 
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import UpdateLaw
+from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import ValidationError
@@ -38,8 +38,8 @@ class CountThenCopyInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            UpdateLaw(s.counter.count, s.counter.count + 1, phase=self.count),
-            UpdateLaw(s.counter.copy, s.counter.count, phase=self.copy),
+            UpdateTerm(s.counter.count, s.counter.count + 1, phase=self.count),
+            UpdateTerm(s.counter.copy, s.counter.count, phase=self.copy),
         ]
 
 

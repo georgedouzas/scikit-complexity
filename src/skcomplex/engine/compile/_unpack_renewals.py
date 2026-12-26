@@ -3,7 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
-from ...components.laws import JumpLaw
+from ...components.laws.terms import JumpTerm
 from ._base import BasePass
 from ._compilation import Compilation
 from ._laws import _RenewalLaw
@@ -52,7 +52,7 @@ class UnpackRenewalsPass(BasePass):
                 [
                     (
                         _RenewalLaw(law.waiting, law.reset, label=law.label)
-                        if isinstance(law, JumpLaw) and law.waiting is not None
+                        if isinstance(law, JumpTerm) and law.waiting is not None
                         else law
                     )
                     for law in laws

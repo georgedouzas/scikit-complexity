@@ -86,7 +86,7 @@ def relax(
 ) -> Expression:
     """Return a state after a push and the rules that settle it until it is stable.
 
-    In one step of an `UpdateLaw`, the `drive` laws run once, then the `rules` run in turn again and again until
+    In one step of an `UpdateTerm`, the `drive` laws run once, then the `rules` run in turn again and again until
     `stable` holds, so a slow push and the fast cascade it starts fit in one step, such as
     `relax(height, topple, stable, drive=grain)` for a sandpile that gets one grain per step. Every cascade that changes
     the state is recorded as an event under the label of the update law, with its size, the number of member updates,
@@ -122,14 +122,14 @@ def relax(
 
     Returns:
         relaxation:
-            The unevaluated relaxation, the value of an `UpdateLaw` of the state.
+            The unevaluated relaxation, the value of an `UpdateTerm` of the state.
 
     Raises:
         ValidationError:
             No rule settles the state, or a rule or a drive is not a law.
 
     See Also:
-        UpdateLaw: Sets the state to the relaxation once per step.
+        UpdateTerm: Sets the state to the relaxation once per step.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var

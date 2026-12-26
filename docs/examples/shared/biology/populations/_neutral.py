@@ -10,7 +10,7 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from skcomplex.components.interactions import Interaction
-from skcomplex.components.laws import DynamicLaw, JumpLaw
+from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.types import Role
 
@@ -33,8 +33,6 @@ class NeutralBirthInteraction(Interaction):
         b1:
             The birth rate of an individual.
     """
-
-    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
@@ -80,8 +78,6 @@ class NeutralDeathInteraction(Interaction):
         d1:
             The death rate of an individual.
     """
-
-    _law_classes = (JumpLaw,)
 
     def __init__(
         self,
