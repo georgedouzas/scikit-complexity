@@ -1,18 +1,14 @@
 # Systems
 
-A system composes elements, interactions, nested systems, and a space into one model. Elements hold the values,
-interactions set the laws that change them, and a space places the members of an element. A `System` takes these
-components as settings, `prepare(data)` compiles them into one problem and takes the history, and
-`simulate(horizon, data)` runs it, as the constructor, `fit`, and `predict` do for a scikit-learn estimator. A
-`BaseSystem` builds its system from the constants of a model, so users can set, sweep, and calibrate them. The call
-to `simulate` gives the horizon, as `predict` takes the rows. [How the components fit](index.md) shows the families
-together, and the [systems page](../../../components/systems.md) compares the system classes and holds their fact
-sheets.
+A `System` holds elements, interactions, other systems, and a space, as a `Pipeline` holds its steps, and the
+[overview](../../../index.md#overview) shows how `prepare` and `simulate` run it. A `BaseSystem` builds its system from
+its params, so you can set, sweep, and calibrate them. The [systems page](../../../components/systems.md) compares the
+system classes and holds their fact sheets.
 
 ## System
 
-A `System` holds the components of a model as they are given. Here prey grow and predators hunt them on every site of
-a lattice of three by three sites, and prey move between neighbouring sites. The prey start unevenly, with more on the
+A `System` holds the components of a model as they are given. Prey grow and predators hunt them on every site of a
+lattice of three by three sites, and prey move between neighbouring sites. The prey start unevenly, with more on the
 first site and fewer on the third.
 
 ```python
@@ -48,8 +44,8 @@ ecosystem.prepare().simulate(horizon=np.arange(3) * 2.0).get_values('habitats.pr
 The mean prey over the lattice rises to 1.65 and falls to 0.52, a cycle of Lotka and Volterra. The element on the
 lattice holds one member per site, and its value `predators` starts at 0.5 on every site.
 
-The same class holds a savings account. Interest of 5 percent a year grows the balance, and withdrawals of 120 a
-year draw it down.
+The same class holds a savings account. Interest of 5 percent a year grows the balance, and withdrawals of 120 a year
+draw it down.
 
 ```python continuation
 account = Element('account', values={'x': 1000.0})
@@ -69,9 +65,9 @@ savings.prepare().simulate(horizon=np.arange(3) * 5.0).get_values('account.x').r
 
 The withdrawals exceed the interest, so the balance falls to 602.36 after five years and to 91.79 after ten.
 
-**How the engine runs it.** `prepare` checks every component, binds the interactions to the elements their roles name,
-and compiles the laws of every component into one problem. The kinds of the laws choose the form of the problem and its
-default solver, and `prepare` sets the attributes it learns, such as `form_` and `solver_`.
+`prepare` checks every component, binds the interactions to the elements their roles name, and compiles the laws of
+every component into one problem. The kinds of the laws choose the form of the problem and its default solver, and
+`prepare` sets the attributes it learns, such as `form_` and `solver_`.
 
 ```python continuation
 ecosystem.form_, type(ecosystem.solver_).__name__
@@ -79,9 +75,9 @@ ecosystem.form_, type(ecosystem.solver_).__name__
 
 The rate laws of the ecosystem make ordinary differential equations, so `ScipyODESolver` integrates it.
 
-**How it combines.** A system nests other systems through `systems`, and an interaction names an element of a nested
-system by its path, such as `savings/account`. Here a family fund grows by 10 percent a year of the balance of the
-nested account, a matching gift that the account itself does not pay.
+A system nests other systems through `systems`, and an interaction names an element of a nested system by its path, such
+as `savings/account`. A family fund grows by 10 percent a year of the balance of the nested account, a matching gift
+that the account itself does not pay.
 
 ```python continuation
 fund = Element('fund', values={'x': 0.0})
@@ -95,11 +91,13 @@ trajectory = family.simulate(horizon=np.arange(3.0))
 trajectory.get_values('savings/account.x').round(2).tolist(), trajectory.get_values('fund.x').round(2).tolist()
 ```
 
-The account falls to 928.22 and 852.76 under its own laws, and the fund grows to 96.44 and 185.52. A nested system
-may also be a `BaseSystem` subclass, which the system replaces by the system it builds.
+The account falls to 928.22 and 852.76 under its own laws, and the fund grows to 96.44 and 185.52. A nested system may
+also be a `BaseSystem` subclass, which the system replaces by the system it builds.
 
-**Limits and errors.** Every role must name an element of the system, and `prepare` raises a `RoleError`, a kind of
-`ValidationError`, for a path that names none.
+### Errors
+
+Every role must name an element of the system, and `prepare` raises a `RoleError`, a kind of `ValidationError`, for a
+path that names none.
 
 ```python continuation
 from skcomplex.errors import ValidationError
@@ -116,12 +114,14 @@ except ValidationError as error:
 message
 ```
 
-The message says that the interaction `interest` binds the role `target` to `acount`, which is not an element or
-group path of the system. The fix is the label of the element, `account`.
+The message says that the interaction `interest` binds the role `target` to `acount`, which is not an element or group
+path of the system. The fix is the label of the element, `account`.
 
-**A field realization.** The systems of the [gallery](https://georgedouzas.github.io/scikit-complexity) are scripts.
-Each script defines a `BaseSystem` subclass whose `_build_system` returns the `System` of its components, as the next
-section shows, and then runs it. The [Lotka-Volterra
+### In other fields
+
+The systems of the [gallery](https://georgedouzas.github.io/scikit-complexity) are scripts. Each script defines a
+`BaseSystem` subclass whose `_build_system` returns the `System` of its components, as the next section shows, and then
+runs it. The [Lotka-Volterra
 script](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py)
 holds the prey and predators above without the lattice.
 
@@ -129,10 +129,10 @@ See its [API entry][skcomplex.systems.System].
 
 ## BaseSystem
 
-A `BaseSystem` is the base of a system class with model constants. The subclass takes the constants as arguments of
-its `__init__` and stores each under the same name, as a scikit-learn estimator does, and its `_build_system` returns
-the `System` of its components, which `prepare` keeps as `system_`. Here an outbreak grows logistically in a town, at
-the rate `beta` among `population` people.
+A `BaseSystem` is the base of a system class that builds its components from its params. The subclass takes them as
+arguments of its `__init__` and stores each under the same name, as a scikit-learn estimator does, and its
+`_build_system` returns the `System` of its components, which `prepare` keeps as `system_`. An outbreak grows
+logistically in a town, at the rate `beta` among `population` people.
 
 ```python
 import numpy as np
@@ -196,8 +196,8 @@ outbreak.get_params(), trajectory.get_values('infected.x').round(1).tolist()
 `simulate` takes the frames 0, 10, 20, and 30 from the horizon of the call. The infected number 168.7 after ten days,
 803.0 after twenty, and 987.9 after thirty.
 
-In physics a cup of coffee cools toward the temperature of the room by the law of Newton. The same pattern gives it a
-cooling constant and a room temperature as constants, and `set_params` changes one of them.
+In physics a cup of coffee cools toward the temperature of the room by the law of Newton. The same pattern gives it the
+cooling rate `k` and the room temperature as constants, and `set_params` changes one of them.
 
 ```python continuation
 class CoolingSystem(BaseSystem):
@@ -252,13 +252,12 @@ after = cup.set_params(k=0.05).prepare().simulate(horizon=minutes).get_values('c
 before, after
 ```
 
-With `k = 0.1` the coffee falls from 90 to 45.8 and 29.5 degrees, and with `k = 0.05` it cools more slowly, to 62.5 and
+With $k = 0.1$ the coffee falls from 90 to 45.8 and 29.5 degrees, and with $k = 0.05$ it cools more slowly, to 62.5 and
 45.8 degrees.
 
-**How the engine runs it.** `prepare` calls `_build_system`, which builds the components from the current constants,
-applies the observables, the solver, and the backend of the system to them, and prepares them as `system_`. A constant
-set after `prepare` asks for `prepare` again before the next run, and `clone` copies the params, as for any
-scikit-learn estimator.
+`prepare` calls `_build_system`, which builds the components from the current params, applies the observables, the
+solver, and the backend of the system to them, and prepares them as `system_`. A param set after `prepare` asks for
+`prepare` again before the next run, and `clone` copies the params, as for any scikit-learn estimator.
 
 ```python continuation
 from sklearn.base import clone
@@ -267,10 +266,10 @@ copy = clone(cup)
 copy.get_params(), type(copy.prepare().system_).__name__
 ```
 
-The clone has the cooling constant 0.05 that `set_params` gave the cup, and its components form a `System`.
+The clone has the cooling rate 0.05 that `set_params` gave the cup, and its components form a `System`.
 
-**How it combines.** A system class nests inside a `System` through `systems`, and its states are named by its path,
-such as `outbreak/infected.x`. The constants are what calibration fits and what experiments sweep.
+A system class nests inside a `System` through `systems`, and its states are named by its path, such as
+`outbreak/infected.x`. Its params are what calibration fits and what experiments sweep.
 
 ```python continuation
 town = System('town', systems=[OutbreakSystem()]).prepare()
@@ -279,8 +278,10 @@ town.simulate(horizon=np.arange(2) * 10.0).get_values('outbreak/infected.x').rou
 
 The nested outbreak reaches 168.7 infected after ten days, as it does alone.
 
-**Limits and errors.** A system simulates only once it is prepared, and again after a param changes, so a run
-raises a `NotPreparedError` that names the param.
+### Errors
+
+A system simulates only once it is prepared, and again after a param changes, so a run raises a `NotPreparedError` that
+names the param.
 
 ```python continuation
 from skcomplex.errors import NotPreparedError
@@ -292,24 +293,21 @@ except NotPreparedError as error:
 message
 ```
 
-The message says that the param `beta` of the system changed since it was prepared and asks to call `prepare()`
-again.
+The message says that the param `beta` of the system changed since it was prepared and asks to call `prepare()` again.
 
-**A field realization.** The subclasses above are field realizations, an outbreak of epidemiology and the cooling of
-physics. Each script of the gallery writes its system the same way, with a docstring that states its constants and its
-references. To use one, copy its class into your own code, as [Share a system](../share.md) shows for a class of your
-own.
+### In other fields
 
-See its [fact sheet](../../../components/systems.md#basesystem)
-and its [API entry][skcomplex.systems.BaseSystem].
+The outbreak above comes from epidemiology and the cooling from physics. Each script of the gallery writes its system
+the same way, with a docstring that states its params and its references. To use one, copy its class into your own code,
+as [Share a system](../share.md) shows for a class of your own.
 
-## Run settings
+See its [fact sheet](../../../components/systems.md#basesystem) and its [API entry][skcomplex.systems.BaseSystem].
 
-A system keeps each value of a run in one place. The constructor holds the settings, the constants of the model,
-`random_state`, `observables`, `invariants`, `bindings`, `learning`, `solver`, and `backend`. `prepare(data)` takes the
-history, and `simulate(horizon, data)` takes the query, the frame times and the drivers over them. No system keeps a
-horizon of its own, as no estimator keeps the rows that `predict` takes. An outbreak runs for a month, in frames ten
-days apart.
+## Params of a run
+
+The params of a run go to the constructor, the history to `prepare(data)`, and the horizon and the drivers to
+`simulate(horizon, data)`, as [Simulate](../simulate.md#params-of-a-run) explains. An outbreak runs for a month, in
+frames ten days apart.
 
 ```python
 import numpy as np
@@ -369,8 +367,8 @@ outbreak.simulate(horizon=np.arange(4) * 10.0).times.tolist()
 
 The run takes its frames from the horizon of the call, at 0, 10, 20, and 30.
 
-A pendulum in mechanics tunes its solver, a fixed step of Runge and Kutta of order four. It is the default of
-the param `solver`, which `prepare` hands to the system of the components.
+A pendulum in mechanics runs with a fixed step of Runge and Kutta of order four. This pendulum class sets
+`RungeKuttaSolver` as the default of its `solver` param, and `prepare` passes it to the system it builds.
 
 ```python continuation
 from skcomplex.engine.solvers import RungeKuttaSolver
@@ -424,38 +422,40 @@ pendulum = PendulumSystem().prepare()
 type(pendulum.solver_).__name__, pendulum.simulate(horizon=np.arange(3) * 3.0).get_values('bob.theta').round(3).tolist()
 ```
 
-The period of a pendulum of one metre is about two seconds, so the angle is -0.1 radians after three seconds, on the
-far side, and 0.1 again after six.
+The period of a pendulum of one metre is about two seconds, so the angle is -0.1 radians after three seconds, on the far
+side, and 0.1 again after six.
 
-**How the engine runs it.** The horizon of `simulate` is a number or an array. A number is an end time, with frames at
-the default spacing of the form, and an array gives the frame times.
+The horizon of `simulate` is a number or an array. A number is an end time, with frames at the default spacing of the
+form, and an array gives the frame times.
 
 ```python continuation
 spaced, given = outbreak.simulate(horizon=10), outbreak.simulate(horizon=[5.0, 10.0])
 len(spaced.times), given.times.tolist()
 ```
 
-The end time of 10 days gives frames 0.01 apart, the default spacing of ordinary differential equations over that
-time, 1001 of them. The array gives the frames 5 and 10 after the start at 0.
+The end time of 10 days gives frames 0.01 apart, the default spacing of ordinary differential equations over that time,
+1001 of them. The array gives the frames 5 and 10 after the start at 0.
 
-`prepare` takes the data of the history. A state given with no time starts the run, and the param `bindings` names
-the system variable of a data variable whose name differs, with its role.
+`prepare` takes the data of the history. A state given with no time starts the run, and the param `bindings` names the
+system variable of a data variable whose name differs, with its role.
 
 ```python continuation
 reported = OutbreakSystem(bindings={'cases': ('infected.x', 'start')}).prepare({'cases': 100.0})
 reported.bindings_, reported.simulate(horizon=np.arange(4) * 10.0).get_values('infected.x').round(1).tolist()
 ```
 
-The outbreak starts from 100 reported cases. The [simulate tutorial](../simulate.md#data-and-its-roles) shows data that
-drive a run, observations that a run is nudged toward, and training data.
+The outbreak starts from 100 reported cases. [Simulate](../simulate.md#data-and-its-roles) shows data that drive a run,
+observations that a run is nudged toward, and training data.
 
-**How it combines.** The settings are the params `random_state`, `observables`, `invariants`, `bindings`,
-`learning`, `learning_params`, `solver`, and `backend` of a `BaseSystem`, so `set_params`, `clone`, and the experiments
-see them. The horizon and the data are arguments of `prepare` and `simulate`, which the experiments pass on.
+`random_state`, `observables`, `invariants`, `bindings`, `learning`, `learning_params`, `solver`, and `backend` are
+params of a `BaseSystem`, so `set_params`, `clone`, and the experiments see them. The horizon and the data are arguments
+of `prepare` and `simulate`, which the experiments pass on.
 
-**Limits and errors.** A system that is not static runs only to the horizon of the call, so a call without one raises
-a `ValidationError`. A static system, one that only solves objectives or constraints, runs without a horizon, to its
-one frame at the start time.
+### Errors
+
+A system that is not static runs only to the horizon of the call, so a call without one raises a `ValidationError`. A
+static system, one that only solves objectives or constraints, runs without a horizon, to its one frame at the start
+time.
 
 ```python continuation
 from skcomplex.errors import ValidationError
@@ -467,12 +467,14 @@ except ValidationError as error:
 message
 ```
 
-The message says that the system `'outbreak'` runs to the horizon of the call and asks to pass one to `simulate`, an
-end time such as `simulate(horizon=10)` or the frame times such as `simulate(horizon=np.linspace(0.0, 10.0, 101))`.
-The end time and the spacing are no settings of the constructor, so `OutbreakSystem(until=30)` raises a `TypeError`.
+The message says that the system `'outbreak'` runs to the horizon of the call and asks to pass one to `simulate`, an end
+time such as `simulate(horizon=10)` or the frame times such as `simulate(horizon=np.linspace(0.0, 10.0, 101))`. The end
+time and the spacing are not params of the constructor, so `OutbreakSystem(until=30)` raises a `TypeError`.
 
-**A field realization.** A field states the horizon of its model in the call, not in the class, such as a season of
-an epidemic that lasts sixty days, in frames of twenty days.
+### In other fields
+
+A field states the horizon of its model in the call, not in the class, such as a season of an epidemic that lasts sixty
+days, in frames of twenty days.
 
 ```python continuation
 season = np.arange(4) * 20.0
@@ -481,4 +483,4 @@ OutbreakSystem().prepare().simulate(horizon=season).times.tolist()
 
 The season has frames at 0, 20, 40, and 60 days.
 
-The run settings are params of [`BaseSystem`](#basesystem) and arguments of its methods, not a class of their own.
+The params of a run belong to [`BaseSystem`](#basesystem), and the horizon and the data are arguments of its methods.

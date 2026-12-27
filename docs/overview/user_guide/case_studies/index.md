@@ -11,7 +11,7 @@ download, and every page runs in under a minute with small budgets and fixed see
   isolation.
 - [An opinion model swept and analysed](opinion_sweep.md) sweeps the bounded confidence model of Deffuant et al. over
   its confidence bound, with an ensemble of runs per value. It counts the opinion clusters against the known result
-  `1 / (2 d)` and measures how the final consensus depends on the bound and the convergence rate.
+  $1/(2d)$ and measures how the final consensus depends on the bound and the convergence rate.
 - [A lattice phase transition](ising_transition.md) sweeps the two-dimensional Ising model over temperature on lattices
   of three sizes. It finds the peak of the susceptibility near the exact critical temperature of Onsager and estimates
   the critical exponents by finite-size scaling.

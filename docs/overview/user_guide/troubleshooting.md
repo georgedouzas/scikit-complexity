@@ -1,7 +1,7 @@
 # Troubleshooting
 
-This page lists every error of `skcomplex.errors`, with the shortest code that raises it, its message, what it
-means, and the fix. Search the page for the name of the error a run raised. Each class is a subclass of
+Every error of `skcomplex.errors` appears below, with the shortest code that raises it, its message, what it means,
+and the fix. Search for the name of the error a run raised. Each class is a subclass of
 [SkcomplexError](#skcomplexerror), and most checks of a system raise a subclass of
 [ValidationError](#validationerror).
 
@@ -78,7 +78,7 @@ The message reads "The system 'system' must be prepared before it simulates. Cal
 
 ## ValidationError
 
-A value that breaks a rule of its component or of the run raises a `ValidationError`, the parent of most errors below.
+A value that its component or the run does not accept raises a `ValidationError`, the parent of most errors below.
 Here the start data name the hares by the label of the build tutorial, while the system calls them `prey`.
 
 ```python
@@ -94,8 +94,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -110,13 +110,13 @@ except ValidationError as error:
 message, system.prepare({'prey.x': 10.0}).simulate(horizon=np.arange(2.0)).get_values('prey.x').round(1).tolist()
 ```
 
-The message says that the data variable `hares.x` names no variable of the system. It lists the variables, such as
+The message says that the data variable `hares.x` matches no variable of the system. It lists the variables, such as
 `prey.x` and `predators.x`, and shows how `bindings={'hares.x': (variable, role)}` maps the name to one of them. With
 `prey.x` the run starts from 10.0 thousand hares and reaches 15.9 thousand after a year.
 
 Data and the horizon raise a `ValidationError` with a message that names the fix in these cases.
 
-- A name of the data that is no variable of the system, as above. The fix is the path of the variable, or a binding.
+- A data name that matches no variable of the system, as above. The fix is the path of the variable, or a binding.
 - Start values in the data of `simulate`, such as `{'prey.x': 10.0}`. The data of `simulate` only drive the run, so
   start values go to `prepare`.
 - A binding whose role is not one of `'drive'`, `'start'`, and `'compare'`.
@@ -128,8 +128,7 @@ Data and the horizon raise a `ValidationError` with a message that names the fix
   drive or compare data over `time` to `prepare`.
 - Nudging of a form other than ordinary or stochastic differential equations, such as a map.
 
-The run settings of the old interface are no arguments of the constructor, so `System(until=5)` raises a `TypeError` for
-the unexpected keyword `until`. The horizon goes to `simulate`.
+`System` takes no run settings, so `System(until=5)` raises a `TypeError`. The horizon goes to `simulate`.
 
 ## ContextError
 
@@ -150,8 +149,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -167,9 +166,9 @@ rk4 = system.set_params(solver=RungeKuttaSolver()).prepare().simulate(horizon=np
 message, rk4.get_values('prey.x').round(1).tolist()
 ```
 
-The message reads "RungeKuttaSolver prepares on a compiled problem. Pass the problem to `prepare`." The fix gives the solver
-to the system as its `solver`, and `prepare` of the system compiles the problem and prepares the solver on it. The run
-gives 30.0, 46.4, and 68.5 thousand hares.
+The message reads "RungeKuttaSolver prepares on a compiled problem. Pass the problem to `prepare`." The fix gives the
+solver to the system as its `solver`, and `prepare` of the system compiles the problem and prepares the solver on it.
+The run gives 30.0, 46.4, and 68.5 thousand hares.
 
 ## AlgebraicStateError
 
@@ -199,8 +198,8 @@ The level holds 2.0, the value its equation gives.
 ## ConservationError
 
 A run checks the invariants it is given at every frame, and a quantity that drifts further than its tolerance raises
-this error. The Lotka and Volterra model keeps `V = b H - d ln H + a L - r ln L` constant along every orbit, and forward
-Euler drifts off it.
+this error. The Lotka and Volterra model keeps $V = b H - d \ln H + a L - r \ln L$ constant along every orbit, and
+forward Euler drifts off it.
 
 ```python
 import numpy as np
@@ -217,12 +216,12 @@ from skcomplex.types import Observable
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
-def get_constant(t, values):
+def get_conserved(t, values):
     prey, predators = values['prey.x'], values['predators.x']
     return 0.024 * prey - 0.80 * np.log(prey) + 0.028 * predators - 0.55 * np.log(predators)
 
@@ -231,12 +230,12 @@ system = System(
     elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
     interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
 )
-constant = Observable('constant', function=get_constant)
+conserved = Observable('conserved', function=get_conserved)
 try:
     system.set_params(
         solver=RungeKuttaSolver(method='euler', dt=0.1),
-        observables=[constant],
-        invariants={'constant': 1e-3},
+        observables=[conserved],
+        invariants={'conserved': 1e-3},
     ).prepare().simulate(horizon=np.arange(21.0))
 except ConservationError as error:
     message = str(error)
@@ -244,7 +243,8 @@ message
 ```
 
 The message says that the invariant changed from -2.65142 to -2.64349 at frame 1, beyond its tolerance 0.001. The
-fix is a smaller step, a solver of higher order such as `RungeKuttaSolver`, or the default solver, which keeps the constant.
+fix is a smaller step, a solver of higher order such as `RungeKuttaSolver`, or the default solver, which keeps the
+invariant within its tolerance.
 
 ## TensorShapeError
 
@@ -265,7 +265,7 @@ message, tensor_divergence(p * identity_matrix(SR, 2))
 ```
 
 The message reads "tensor_divergence needs a square matrix, but got p, which has another shape." The fix passes the
-pressure as the isotropic tensor `p I`, whose divergence is `(partial(p, 0), partial(p, 1))`, the gradient of `p`.
+pressure as the isotropic tensor $p I$, whose divergence is $(\partial_0 p, \partial_1 p)$, the gradient of $p$.
 
 ## TensorSymmetryError
 
@@ -384,9 +384,9 @@ message, get_ring(n=2).prepare().simulate(horizon=6).get_values('cells.alive')[-
 The message says "The nilpotency class of the automaton is at least 2, but it is 1." With `n=2` the ring is empty after
 six steps. The gallery holds the [nilpotent
 automaton](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/computer_science/automata/plot_nilpotent_automaton.py)
-as a system class. A `ParamError` is a `ValidationError`, so a handler of the parent catches it too. Drive data name
-the constants of the built components by their path, and a wrong name raises the `ValidationError` above. `get_params`
-of a system lists its params, and `names` of a trajectory lists the paths of the built components.
+as a system class. A `ParamError` is a `ValidationError`, so a handler of the parent catches it too. Drive data name the
+constants of the built components by their path, and a wrong name raises the `ValidationError` above. `get_params` of a
+system lists its params, and `names` of a trajectory lists the paths of the built components.
 
 ## ConstantShapeError
 
@@ -412,10 +412,10 @@ class Coupling(Interaction):
         self.target = target
         self.a = a
 
-    def _prepare(self, context):
-        super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(target=x, rate=reduction(x, weights=context.a) - x)]
+    def _prepare(self, s):
+        super()._prepare(s)
+        x = s.target.x
+        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=reduction(x, weights=s.a) - x)]
 
 
 coupling = Coupling('coupling', a=np.ones((4, 4)) / 4)
@@ -551,10 +551,10 @@ except TagError as error:
 message
 ```
 
-The message says that `ensemble` does not fit the randomness deterministic of the system, since it takes the
-randomness stochastic. Its runs repeat one another, so the fix runs it once with `simulate`, or adds a component that draws,
-such as a noise law. `get_tags` of a system shows its tags. Laws whose kinds imply different times, such as a rate and
-an update, raise an [IncompatibleLawsError](#incompatiblelawserror) instead.
+The message says that `ensemble` does not fit the randomness deterministic of the system, since it takes the randomness
+stochastic. Its runs repeat one another, so the fix runs it once with `simulate`, or adds a component that draws, such
+as a noise law. `get_tags` of a system shows its tags. Laws whose kinds imply different times, such as a rate and an
+update, raise an [IncompatibleLawsError](#incompatiblelawserror) instead.
 
 ## SpaceError
 
@@ -616,8 +616,8 @@ except SpaceTooLargeError as error:
 message, PhaseSpace(LatticeSpace((10, 10)), speeds, limit=10_000).prepare().size_
 ```
 
-The message reads "PhaseSpace 'space' would take 80000 sites, above its limit of 10000." The fix uses fewer cells, here a
-lattice of ten by ten with 3200 sites. For the ball of a group, the fix is a smaller radius or a finite quotient.
+The message reads "PhaseSpace 'space' would take 80000 sites, above its limit of 10000." The fix uses fewer cells, here
+a lattice of ten by ten with 3200 sites. For the ball of a group, the fix is a smaller radius or a finite quotient.
 
 ## PhaseSpaceTooLargeError
 
@@ -642,10 +642,9 @@ here a lattice of ten by ten with 6400 sites, or a higher `limit` when the memor
 
 Each law compiles to a mathematical form, such as an ordinary differential equation for the `rate` of a
 [`DynamicLaw`](core_components/laws.md#dynamiclaw). A law object whose class the engine does not know raises this error
-with the code `law-unregistered`. It happens only when code derives a class from the internal terms of the library,
-which users never write. The fix states the law as a `DynamicLaw` or a
-[`StaticLaw`](core_components/laws.md#staticlaw), such as `DynamicLaw(target=s.target.x, rate=0.55 * s.target.x)` for
-a growth at the rate `0.55 x`.
+with the code `law-unregistered`. It appears only for a class derived from the internal terms of the library. The fix
+states the law as a `DynamicLaw` or a [`StaticLaw`](core_components/laws.md#staticlaw), such as
+`DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)` for a growth at the rate $0.55 x$.
 
 ## IncompatibleLawsError
 
@@ -705,7 +704,9 @@ class SpinHalf:
 
 
 spin = Element('spin', values={'psi': 'up', 'hilbert': SpinHalf()})
-kick = Interaction('kick', roles={'target': 'spin'}, laws=lambda s: [DynamicLaw(target=s.target.psi, noise=0.1, label='kick')])
+kick = Interaction(
+    'kick', roles={'target': 'spin'}, laws=lambda s: [DynamicLaw(target=s.target.psi, noise=0.1, label='kick')]
+)
 try:
     System(elements=[spin], interactions=[kick]).prepare()
 except OperatorTermError as error:
@@ -735,8 +736,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -788,7 +789,7 @@ message
 
 The message reads "The LSODA integrator failed at t = 0.99999...: its step makes no progress or the state is not
 finite. Check the system for a solution that blows up." A solver option that is invalid, such as a step that is not
-positive in `RungeKuttaSolver(dt=-0.1)`, is no `SolverError` but a `ValidationError`, raised when the system is prepared. A
+positive in `RungeKuttaSolver(dt=-0.1)`, raises a `ValidationError`, not a `SolverError`, when the system is prepared. A
 solver that fails to advance, such as an implicit solve with no solution near the last values, raises the same
 class. A smaller step or a stiff solver fixes that case.
 
@@ -947,7 +948,9 @@ from skcomplex.systems import System
 
 def build(r):
     births = Interaction(
-        'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=r * s.target.x)]
+        'births',
+        roles={'target': 'hares'},
+        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=r * s.target.x)],
     )
     System(elements=[Element('hares', values={'x': 30.0})], interactions=[births])
 
@@ -980,8 +983,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        DynamicLaw(target=prey, rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators, rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 

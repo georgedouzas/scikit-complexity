@@ -1,18 +1,14 @@
 # Calibrate
 
-This tutorial fits the rates of the predator and prey model to the hare and lynx pelt records with every method of
-[calibrate][skcomplex.experiments.calibrate]. It shows the [losses](glossary.md#loss) each method takes, the estimates and the
-diagnostics each returns, and when to choose each one. It ends with [virtual populations](glossary.md#virtual-population) and the [calibration](glossary.md#calibration) of
-individuals.
+[calibrate][skcomplex.experiments.calibrate] fits the params of a system to data. Every one of its methods fits the
+rates of the predator and prey model to the hare and lynx pelt records below, with the [losses](glossary.md#loss) it
+takes, the estimates and the diagnostics it returns, and when to choose it. [Virtual
+populations](glossary.md#virtual-population) and the [calibration](glossary.md#calibration) of individuals come last.
 
 ## The data and the model
 
 The records and the model are those of the [build tutorial](build_a_custom_system/index.md). The counts are the pelts
-of 1900 to 1920, in thousands, as distributed with the case study of Carpenter (2018, *Predator-Prey Population
-Dynamics: the Lotka-Volterra model in Stan*) in the file `knitr/lotka-volterra/hudson-bay-lynx-hare.csv` of the Stan
-example models. That file cites the lecture notes of Howard (2009) at Texas A&M University, which trace the numbers
-through the notes of Mahaffy (Math 636, San Diego State University) to Purves, Sadava, Orians, and Heller, *Life: The
-Science of Biology*.
+of 1900 to 1920, in thousands, from the source that [Simulate](simulate.md#the-first-run) gives.
 
 ```python
 import numpy as np
@@ -69,22 +65,22 @@ len(times), sorted(data)
 
 The data map the path of a [state](glossary.md#state), `prey.x` or `predators.x`, to its observed times and values, here
 21 years counted from 1900. They take any type of [data](glossary.md#data) that `prepare` takes, such as a pandas
-DataFrame indexed by year or the `to_dataset()` of a trajectory. The bounds map each [model
-constant](glossary.md#model-constant) of the [system](glossary.md#system) to a pair `(low, high)`, and name it by the
-label of its interaction, such as `predation__r`. The rates are `r`, the growth rate of the hares, `a`, the rate at
+DataFrame indexed by year or the `to_dataset()` of a trajectory. The bounds map each
+[param](glossary.md#param) of the [system](glossary.md#system) to a pair `(low, high)`, and name it by the label of its
+interaction, such as `predation__r`. The rates are `r`, the growth rate of the hares, `a`, the rate at
 which hunting removes hares, `b`, the rate at which it feeds the lynx, and `d`, the death rate of the lynx. Every run
 starts from the records of 1900, so the fits below estimate the four rates and keep the initial populations fixed.
 
-The [posterior](glossary.md#posterior) methods run thousands of simulations, so their sections below each start a new block that repeats the
-records. Each section then runs on its own.
+The [posterior](glossary.md#posterior) methods run thousands of simulations, so each of their sections below starts a
+new block that repeats the records and runs on its own.
 
 ## The losses
 
 A loss scores how far a candidate set of rates lies from the data, and `loss` picks it. `'squares'` sums the squared
-[residuals](glossary.md#residual), the differences between the run and the records. `'likelihood'` is the Gaussian [likelihood](glossary.md#likelihood) of the residuals
-with an unknown variance. `'events'` is the log-probability of the random draws of a recorded [stochastic](glossary.md#stochastic) run, which
-the page [Simulate](simulate.md) shows. Each method takes some of the losses and raises a `ValidationError` for the
-others.
+[residuals](glossary.md#residual), the differences between the run and the records. `'likelihood'` is the Gaussian
+[likelihood](glossary.md#likelihood) of the residuals with an unknown variance. `'events'` is the log-probability of the
+random draws of a recorded [stochastic](glossary.md#stochastic) run, which the page [Simulate](simulate.md) shows. Each
+method takes some of the losses and raises a `ValidationError` for the others.
 
 ```python continuation
 from skcomplex.errors import ValidationError
@@ -113,12 +109,12 @@ estimates = {name: round(value, 3) for name, value in fit.estimates.items()}
 estimates, bool(abs(by_likelihood.estimates['predation__d'] - fit.estimates['predation__d']) < 0.001)
 ```
 
-The fit gives `r = 0.548`, `a = 0.028`, `b = 0.027`, and `d = 0.843` per year. They lie close to the posterior means
+The fit gives $r = 0.548$, $a = 0.028$, $b = 0.027$, and $d = 0.843$ per year. They lie close to the posterior means
 of Carpenter, `0.55`, `0.028`, `0.024`, and `0.80`, who also fitted the initial populations. The Gaussian likelihood
 reaches the same rates as least squares on these data.
 
-Every evaluation prepares the candidate system with the data and simulates it at the data times. The states observed
-over time compare, so they score the run, and a constant given over time, such as a forcing, drives it. The constant
+Every evaluation prepares the candidate system with the data and simulates it at the data times. Observed states are
+compared with the run to score it, and a constant given over time, such as a forcing, drives the run. The argument
 `bindings` of the system maps a data variable whose name differs to its system variable, as for `prepare`. The
 result is a [CalibrationResult][skcomplex.experiments.CalibrationResult]. It holds the fitted system, the
 scores of the fit, and the covariance of the estimates, taken from the Jacobian of the residuals. `scores` holds every
@@ -136,15 +132,15 @@ The optimiser converged, and the fit explains 95.5% of the variance of the count
 thousand pelts. `fit.system` is a copy of the system with the fitted rates, ready for `simulate`. The standard errors,
 the square roots of the diagonal of the covariance, are 0.023 for `r` and 0.037 for `d`.
 
-A local fit takes a few seconds here. It finds the minimum nearest its start, which the setting `initial` of
+A local fit takes a few seconds here. It finds the minimum nearest its start, which `initial` in
 `method_params` sets, and it can stop in a poor local minimum when the loss is rough.
 
 ## A global search
 
 A global search scores candidates spread over the whole box of the bounds and keeps the best. The method `'global'`
 draws them with the tree-structured Parzen estimator of Optuna, which learns from the scores so far where good
-candidates lie. Every method takes its settings in `method_params`, as a solver takes those of its method. The setting
-`n_trials` of `'global'` sets the number of evaluations, and `random_state` the seed.
+candidates lie. Every method takes its own arguments in `method_params`, as a solver takes `solver_params`. `n_trials`
+of `'global'` sets the number of evaluations, and `random_state` the seed.
 
 ```python continuation fixture:extra_inference
 searched = calibrate(system, data, bounds, method='global', method_params={'n_trials': 100}, random_state=0)
@@ -155,22 +151,22 @@ close, searched.scores['r2'] > 0.9
 
 A hundred evaluations land within 0.05 of the growth rate 0.55 and within 0.1 of the death rate 0.80, with an R²
 above 0.9. The search does not refine its best candidate, so its fit is a little worse than the local one. The default
-budget is 200 evaluations, and a study with four rates would use several hundred. A global search suits rough losses,
+budget is 200 evaluations. A global search suits rough losses,
 such as those of stochastic runs, and its best candidate can start a local fit through `initial`. Optuna logs every
 trial through its own logger, which `optuna.logging.set_verbosity` quietens.
 
 ## Approximate Bayesian computation
 
-The point fits above return one value per rate. The three posterior methods below return samples of the posterior,
-the distribution of the rates given the data and the [prior](glossary.md#prior). A bound `(low, high)` is read as a uniform prior, and a
-SciPy distribution such as `scipy.stats.norm(0.55, 0.1)` sets the prior itself.
+The point fits above return one value per rate. The three posterior methods below return samples of the posterior, the
+distribution of the rates given the data and the [prior](glossary.md#prior). A bound `(low, high)` is read as a uniform
+prior, and a SciPy distribution such as `scipy.stats.norm(0.55, 0.1)` sets the prior itself.
 
-[Approximate Bayesian computation](glossary.md#approximate-bayesian-computation), `'abc_smc'`, needs no likelihood. It draws rates from the prior, runs the system,
-and keeps the draws whose summaries lie close to the observed ones. Sequential Monte Carlo repeats this in
-generations with a smaller tolerance each time. The setting `summary` maps the series by path to summary statistics. Over a cycle
-the mean of the hares of the model equals `d / b` and the mean of the lynx `r / a`, so the two means carry information
-on all four rates. Every run here costs about 20 milliseconds, so this example fits only `r` and `d`, with `a` and `b`
-fixed at their values in the system.
+[Approximate Bayesian computation](glossary.md#approximate-bayesian-computation), `'abc_smc'`, needs no likelihood. It
+draws rates from the prior, runs the system, and keeps the draws whose summaries lie close to the observed ones.
+Sequential Monte Carlo repeats this in generations with a smaller tolerance each time. `summary` maps the series by path
+to summary statistics. Over a cycle the mean of the hares of the model equals $d / b$ and the mean of the lynx $r / a$,
+so the two means carry information on all four rates. The example fits only `r` and `d`, with `a` and `b` fixed at their
+values in the system.
 
 ```python fixture:extra_inference
 import numpy as np
@@ -231,22 +227,22 @@ close = bool(abs(estimates['predation__r'] - 0.55) < 0.1), bool(abs(estimates['p
 close, approximate.samples['predation__r'].shape, len(diagnostics['epsilons']), diagnostics['simulations'] > 200
 ```
 
-The posterior medians, which are the estimates of a posterior method, lie within 0.1 of `r = 0.55` and `d = 0.80`.
+The posterior medians, which are the estimates of a posterior method, lie within 0.1 of $r = 0.55$ and $d = 0.80$.
 `samples` holds the 40 samples of every rate and `weights` their normalised weights. The diagnostics hold the tolerance
 `epsilons` and the acceptance rate `acceptance_rates` of every generation, here three generations, and the number of
 their simulations, more than 200. The distance between summaries is rescaled at every generation, so the tolerances of
 two generations do not compare directly. `max_simulations` stops the sampler after about 300 simulations, those that set
-the first tolerance included. The default is 20000, and a real study would draw thousands of samples. Without `summary`,
+the first tolerance included. The default is 20000. Without `summary`,
 the method compares the whole series point by point, which needs more simulations. pyabc draws its particles from the
 global random state of NumPy, which the library leaves alone, so a run of ABC-SMC repeats only after `np.random.seed`.
 
 ## Markov chain Monte Carlo
 
-[Markov chain Monte Carlo](glossary.md#markov-chain-monte-carlo), `'mcmc'`, draws samples from the posterior of a likelihood with numpyro. For a [deterministic](glossary.md#deterministic)
-system with the [tag](glossary.md#tag) `differentiable`, whose runs JAX can differentiate, it runs the No-U-Turn Sampler (NUTS), which
-follows the gradient of the likelihood. Other systems run a gradient-free ensemble sampler, which is slower.
-The setting `n_samples` sets the number of draws per chain, after as many warm-up draws, and `n_chains` the number
-of chains.
+[Markov chain Monte Carlo](glossary.md#markov-chain-monte-carlo), `'mcmc'`, draws samples from the posterior of a
+likelihood with numpyro. For a [deterministic](glossary.md#deterministic) system with the [tag](glossary.md#tag)
+`differentiable`, whose runs JAX can differentiate, it runs the No-U-Turn Sampler (NUTS), which follows the gradient of
+the likelihood. Other systems run a gradient-free ensemble sampler, which is slower. `n_samples` sets the number of
+draws per chain, after as many warm-up draws, and `n_chains` the number of chains.
 
 ```python fixture:extra_inference
 import numpy as np
@@ -317,14 +313,13 @@ chain.success, all(value < 1.05 for value in rhat.values()), all(value > 10 for 
 The split R-hat compares the halves of every chain with each other and with the other chain, and is close to 1 when
 they agree. `success` holds when every R-hat lies below 1.05. Here every R-hat lies within 0.02 of 1, so `success` is
 true and the two chains have settled on one posterior. The effective sample size counts the independent draws the
-correlated chains are worth, above 70 for every rate out of 400 draws. Two chains of 200 draws keep the demonstration
-short. A study would run four chains, the default, of 1000 draws each.
+correlated chains are worth, above 70 for every rate out of 400 draws. The default is four chains of 1000 draws each.
 
 ## Variational inference
 
-[Variational inference](glossary.md#variational-inference), `'variational'`, fits a multivariate normal distribution to the posterior instead of sampling
-it. It runs stochastic variational inference with numpyro over `n_steps` steps of the Adam optimiser and then draws
-`n_samples` samples from the fitted distribution. It needs the tag `differentiable`.
+[Variational inference](glossary.md#variational-inference), `'variational'`, fits a multivariate normal distribution to
+the posterior instead of sampling it. It runs stochastic variational inference with numpyro over `n_steps` steps of the
+Adam optimiser and then draws `n_samples` samples from the fitted distribution. It needs the tag `differentiable`.
 
 ```python fixture:extra_inference
 import numpy as np
@@ -386,37 +381,29 @@ close = bool(abs(estimates['predation__r'] - 0.55) < 0.05), bool(abs(estimates['
 close, losses.shape, bool(losses[-1] < losses[0])
 ```
 
-The medians lie within 0.05 of `r = 0.55` and `d = 0.80`. The diagnostics hold the loss of every step, 500 of them,
+The medians lie within 0.05 of $r = 0.55$ and $d = 0.80$. The diagnostics hold the loss of every step, 500 of them,
 and the last is lower than the first. A flat end of the loss history shows that the fit has converged. The default
 is 2000 steps. With the loss `'squares'` the method fits the generalised posterior of the sum of squares.
 
 ## Choosing a method
 
-The choice turns on what the study needs from the fit and what the system allows. The table lists what each method
-takes and returns.
+The table lists what each method takes and returns, and when it fits best.
 
-| Method | Losses | Returns | Diagnostics |
-| --- | --- | --- | --- |
-| `'local'` | `'squares'`, `'likelihood'`, `'events'` | one estimate and its covariance | `success` of the optimiser |
-| `'global'` | `'squares'`, `'likelihood'`, `'events'` | the best of `n_trials` candidates | none |
-| `'abc_smc'` | `'squares'` | weighted samples | `epsilons`, `acceptance_rates`, `simulations` |
-| `'mcmc'` | `'likelihood'`, `'events'` | samples of every chain | `rhat`, `ess`, `sampler` |
-| `'variational'` | `'likelihood'`, `'squares'` | draws of a fitted normal | `losses` |
+| Method | Losses | Returns | Diagnostics | Suits |
+| --- | --- | --- | --- | --- |
+| `'local'` | `'squares'`, `'likelihood'`, `'events'` | One estimate and its covariance | `success` of the optimiser | A smooth loss and a good start, in seconds |
+| `'global'` | `'squares'`, `'likelihood'`, `'events'` | The best of `n_trials` candidates | None | A rough loss or an unknown start, as for a stochastic system |
+| `'abc_smc'` | `'squares'` | Weighted samples | `epsilons`, `acceptance_rates`, `simulations` | No likelihood, or data compared through summaries, at the most runs |
+| `'mcmc'` | `'likelihood'`, `'events'` | Samples of every chain | `rhat`, `ess`, `sampler` | The posterior of a likelihood itself, fast with NUTS on a differentiable system |
+| `'variational'` | `'likelihood'`, `'squares'` | Draws of a fitted normal | `losses` | A normal approximation of the posterior of a differentiable system, at a cost set by `n_steps` |
 
-- `'local'` gives a point estimate in seconds when a good start is known and the loss is smooth.
-- `'global'` gives a point estimate when the start is unknown or the loss is rough, as for a stochastic system.
-- `'abc_smc'` gives a posterior when no likelihood is available or the data are best compared through summaries. It
-  costs the most runs.
-- `'mcmc'` gives samples of the posterior of a likelihood itself, with diagnostics of convergence. It is fast with
-  NUTS on a differentiable system.
-- `'variational'` gives a normal approximation of the posterior of a differentiable system. Its cost is set by the
-  steps of `n_steps`, not by a number of draws, but its normal shape can miss a skewed or multimodal posterior.
+The normal shape of `'variational'` can miss a skewed or multimodal posterior.
 
 The page [Evaluate](evaluate.md) checks these fits against the records and asks whether the data determine the rates.
 
 ## Virtual populations
 
-A virtual population is a set of constant rows whose runs look like real observations.
+A virtual population is a set of rows of constants whose runs look like real observations.
 [virtual_population][skcomplex.experiments.virtual_population] draws `n` rows from the priors, runs the system
 once per row, and keeps the rows whose scores lie in plausible ranges. `scoring` names every scorer, as for a sweep:
 a state path, whose last value counts, or a function of a [trajectory](glossary.md#trajectory).
@@ -478,13 +465,13 @@ round(population.acceptance, 2), population.plausible.columns.tolist()
 Of 60 pairs of `r` and `d` drawn from the bounds, 18% give peaks of hares and lynx within the ranges of the records
 over twenty years. `plausible` is a pandas data frame with one row per plausible pair and one column per constant and
 scorer. With `target`, the observed values of one scorer, the function also selects the rows whose scores follow the
-observed distribution (Allen et al. 2016). A study draws thousands of rows, the default being 1000.
+observed distribution (Allen et al. 2016). The default `n` is 1000.
 
 ## The calibration of individuals
 
-[calibrate_individuals][skcomplex.experiments.calibrate_individuals] calls `calibrate` once per individual, with
-the known model constants of each. Here the two decades of the records are the individuals, each started from its
-own first counts.
+[calibrate_individuals][skcomplex.experiments.calibrate_individuals] calls `calibrate` once per individual, with the
+params known for each, such as its start values. The two decades of the records are the individuals, each started from
+its own first counts.
 
 ```python
 import numpy as np
@@ -544,6 +531,6 @@ twins = calibrate_individuals(system, decades, bounds, known=known)
 twins.estimates.round(2).to_dict('index')
 ```
 
-The first decade gives `r = 0.55` and `d = 0.97`, the second `r = 0.65` and `d = 0.70`. One cycle alone pins the
+The first decade gives $r = 0.55$ and $d = 0.97$, the second $r = 0.65$ and $d = 0.70$. One cycle alone pins the
 rates less well than the two together. `estimates` is a data frame with one row per individual, and `calibrations`
 holds the [CalibrationResult][skcomplex.experiments.CalibrationResult] of every individual.

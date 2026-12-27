@@ -1,14 +1,15 @@
 # Run experiments
 
-This tutorial runs the hare and lynx model many times and reads what the runs say together. It [sweeps](glossary.md#sweep) the rates,
-repeats a [stochastic](glossary.md#stochastic) version, compares an intervention with the baseline, ranks the rates by their effect, measures how
-often the lynx fall to a dangerous level, and finds where the cycles settle. Every experiment is a function of
-[`skcomplex.experiments`][skcomplex.experiments] that takes a [system](glossary.md#system) and returns a dict of arrays, as
-`cross_validate` of scikit-learn does, or a frozen result, as the model selection functions of scikit-learn take an
-estimator. As `cross_val_score` fits clones of an estimator, an experiment
-clones the system, sets the values of a run with `set_params`, prepares the clone, and simulates it, so the system you
-pass in never changes. As `cross_validate` routes the arguments of `fit`, an experiment routes its `data` to `prepare`
-and its `horizon` to `simulate`, the end time or the frame times of every run.
+The functions of [`skcomplex.experiments`][skcomplex.experiments] run a [system](glossary.md#system) many times with
+different params, as `sklearn.model_selection` does for a model. Each returns a dict of arrays, as `cross_validate`
+does, or a result object. As `cross_val_score` fits clones of an estimator, an experiment clones the system, sets the
+values of a run with `set_params`, prepares the clone, and simulates it, so the system you pass in never changes. As
+`cross_validate` routes the arguments of `fit`, an experiment routes its `data` to `prepare` and its `horizon` to
+`simulate`, the end time or the frame times of every run.
+
+The hare and lynx model runs through every experiment below. It [sweeps](glossary.md#sweep) the rates, repeats a
+[stochastic](glossary.md#stochastic) version, compares an intervention with the baseline, ranks the rates by their
+effect, measures how often the lynx fall to a dangerous level, and finds where the cycles settle.
 
 ## The running example
 
@@ -56,8 +57,8 @@ system.prepare().constants_
 
 The system has the populations `prey` and `predators`, each with the [state](glossary.md#state) `x`, and the
 [interaction](glossary.md#interaction) `predation`, which holds the four rates. An experiment names a value in two ways.
-A name without a dot is a name that `set_params` takes, such as `predation__r`, the label of a component and the name of
-its constant joined by two underscores. It is set on a clone, which is prepared again. A dotted path, such as
+A name without a dot is a param that `set_params` takes, such as `predation__r`, the label of a component and the name
+of one of its values joined by two underscores. It is set on a clone, which is prepared again. A dotted path, such as
 `predation.r` or `prey.x`, is a constant or an initial state of a component, which keeps its value for the whole run of
 a clone prepared once.
 
@@ -85,8 +86,8 @@ swept = sweep(system, {'predation__r': [0.45, 0.55, 0.65]}, scoring=scoring, hor
 swept['param_predation__r'].tolist(), swept['score_peak'].round(1).tolist()
 ```
 
-The highest count of hares over twenty years rises with their growth rate, from 69.8 thousand at `r = 0.45` through
-81.2 thousand at the estimate of Carpenter to 85.8 thousand at `r = 0.65`. The result is a dict with one entry per run
+The highest count of hares over twenty years rises with their growth rate, from 69.8 thousand at $r = 0.45$ through
+81.2 thousand at the estimate of Carpenter to 85.8 thousand at $r = 0.65$. The result is a dict with one entry per run
 in every value, as `cross_validate` returns. `params` holds the row of every run, `param_<name>` the value of every
 name of the rows, `scenario`, `replicate`, and `random_state` the [scenario](glossary.md#scenario), the replicate, and
 the seed of every run, and `score_<name>` the score of every scorer. Series of one length are stacked with one row per
@@ -118,16 +119,18 @@ frame[['param_predation.r', 'param_predation.d', 'score_peak']].round(2).head(3)
 ```
 
 The first three rows pair a growth rate and a death rate with the peak of the hares they produce, such as 0.53 and 0.79
-with a peak of 77.85 thousand. The designs are these:
+with a peak of 77.85 thousand.
 
-- `'grid'`, the default, runs every combination of a sequence of values per name, the last name varying fastest.
-- `'random'` draws `n` rows uniformly within a pair `(low, high)`, or from a SciPy distribution given per name.
-- `'latin_hypercube'` draws `n` rows with one in every stratum of every name.
-- `'sobol'` takes `n` points of a scrambled Sobol sequence, best with `n` a power of 2.
+| `design` | Rows |
+| --- | --- |
+| `'grid'`, the default | Every combination of a sequence of values per name, the last name varying fastest |
+| `'random'` | `n` rows drawn uniformly within a pair `(low, high)`, or from a SciPy distribution given per name |
+| `'latin_hypercube'` | `n` rows with one in every stratum of every name |
+| `'sobol'` | `n` points of a scrambled Sobol sequence, best with `n` a power of 2 |
 
 The sweep prepared the model once for all eight rows. Runs that change only dotted paths or initial states simulate one
-prepared clone, while each new value of a [model constant](glossary.md#model-constant) such as `predation__r` clones
-and prepares the system again. A study of thousands of rows should therefore sweep dotted paths.
+prepared clone, while each new value of a [param](glossary.md#param) such as `predation__r` clones and prepares the
+system again. So a sweep of thousands of rows runs faster over dotted paths.
 
 A sequence of mappings is a design of given rows, which run as they are. The first argument may also be a factory of
 systems, a function that takes the values of a row as keyword arguments and returns the system of that row.
@@ -174,7 +177,7 @@ since every run sets `pelts__predation__r` on a clone.
 
 An analysis function runs on every trajectory of an experiment inside a scorer, which keeps only what the study needs.
 Here [`spectrum`][skcomplex.analysis.spectrum] computes the power spectrum of the hares, and the frequency of the
-highest power gives the period of the cycle. The setting `dt` gives the spectrum the time between frames, so its
+highest power gives the period of the cycle. `dt` in `kind_params` gives the spectrum the time between frames, so its
 frequencies are per year.
 
 ```python continuation
@@ -191,15 +194,16 @@ cycles = sweep(system, rates, scoring={'period': period}, horizon=np.arange(121)
 cycles['score_period'].round(1).tolist()
 ```
 
-The cycle lasts about 12.1 years at `r = 0.45` and 10.1 years at `r = 0.65`, so faster growth of the hares shortens
-it, towards the cycle of about ten years in the records. Sixty years give a coarse spectrum. The times between the
-peaks of the same runs are 11.4 and 10.0 years, and a study of the period would run longer or measure those times.
+The cycle lasts about 12.1 years at $r = 0.45$ and 10.1 years at $r = 0.65$, so faster growth of the hares shortens
+it, towards the cycle of about ten years in the records. Sixty years give a coarse spectrum, and the times between the
+peaks of the same runs, 11.4 and 10.0 years, measure the period more finely.
 
 ## Ensembles
 
-An [ensemble](glossary.md#ensemble) repeats the runs of a stochastic system with independent seeds, to show the spread of its
-outcomes. Every run gets its own seed, which becomes the param `random_state` of a clone of the system. [`ensemble`][skcomplex.experiments.ensemble] refuses the [deterministic](glossary.md#deterministic) model, because its runs repeat one
-another.
+An [ensemble](glossary.md#ensemble) repeats the runs of a stochastic system with independent seeds, to show the spread
+of its outcomes. Every run gets its own seed, which becomes the param `random_state` of a clone of the system.
+[`ensemble`][skcomplex.experiments.ensemble] refuses the [deterministic](glossary.md#deterministic) model, because its
+runs repeat one another.
 
 ```python continuation
 from skcomplex.errors import TagError
@@ -263,28 +267,27 @@ round(float(last.mean()), 1), round(float(np.quantile(last, 0.05)), 1), round(fl
 ```
 
 After ten years the island holds 3.9 lynx on average, with 0.0 at the 5% quantile and 10.2 at the 95%
-quantile. A study of the risk of extinction would run hundreds or thousands of replicates.
+quantile.
 
 Every replicate gets its own seed, spawned from `random_state` in a fixed order, and every row and scenario of a
 replicate shares it, so they differ only through their values. The seed becomes the param `random_state` of a
-system that takes one, which seeds what it draws when it is built and its run. The results are therefore the same
-whether the runs go one after another, on threads, or on processes, which the argument `executor` chooses with
-`'serial'`, `'thread'`, or `'process'`, in the role of `n_jobs` of scikit-learn. A sweep with `replicates` greater than
+system that takes one, which seeds every random draw of that run. The results are therefore the same whether the runs
+go one after another, on threads, or on processes, which the argument `executor` chooses with `'serial'`, `'thread'`,
+or `'process'`, as `n_jobs` does in scikit-learn. A sweep with `replicates` greater than
 one repeats every row in the same way.
 
-Every experiment takes `verbose`, as the experiments of scikit-learn do. It sets the level of the logger `skcomplex`
-for the call and restores it afterwards: 0, the default, keeps warnings only, 1 logs progress, such as the runs done
-out of the total, and 2 logs details too. When the logger has no handler, the call adds one that writes to standard
-error, so `ensemble(system, horizon=20, replicates=50, verbose=1)` prints `1 of 50 calls done.` and so on as the runs
-finish.
+Every experiment takes `verbose`, as the functions of `sklearn.model_selection` do. It sets the level of the logger
+`skcomplex` for the call and restores it afterwards: 0, the default, keeps warnings only, 1 logs progress, such as the
+runs done out of the total, and 2 logs details too. When the logger has no handler, the call adds one that writes to
+standard error, so `ensemble(system, horizon=20, replicates=50, verbose=1)` prints `1 of 50 calls done.` and so on as
+the runs finish.
 
 ## Scenarios
 
 A scenario is a named variant of a system, such as an intervention, compared with the baseline under the same random
-draws. The settings of a scenario, a dict in the dict `scenarios` keyed by its name, change values before the
-run with `overrides`, drive constants during the run with `data`, or replace the system with `system` for a change
-of structure. Here trappers raise the death rate of the lynx from 0.80 to 1.0 from year 10 on, and
-[`compare_scenarios`][skcomplex.experiments.compare_scenarios] runs both scenarios.
+draws. `scenarios` maps each name to its settings. `overrides` changes values before the run, `data` drives constants
+during it, and `system` replaces the system. Here trappers raise the death rate of the lynx from 0.80 to 1.0 from year
+10 on, and [`compare_scenarios`][skcomplex.experiments.compare_scenarios] runs both scenarios.
 
 ```python continuation
 from skcomplex.experiments import compare_scenarios
@@ -301,18 +304,17 @@ compared['scenario'].tolist(), compared['score_hares'].round(1).tolist()
 ```
 
 The scorer averages the hares over the frames from year 10 on, so the means cover the years after the trapping starts.
-The hares average 34.4 thousand without trapping and 41.6 thousand with it. This is the principle of Volterra: the
-average of the prey over a cycle is `d / b`, which is 33.3 at `d = 0.80` and 41.7 at `d = 1.0`, so killing the
+The hares average 34.4 thousand without trapping and 41.6 thousand with it. This is the principle of Volterra. The
+average of the prey over a cycle is $d / b$, which is 33.3 at $d = 0.80$ and 41.7 at $d = 1.0$, so killing the
 predators raises the average of their prey. A scenario with `overrides={'predators.x': 8.0}` would start from more lynx
-instead. Every scenario of a replicate shares one seed, so the scenarios of a stochastic system differ only
-through what they change.
+instead.
 
 ## Sensitivity
 
-[Sensitivity analysis](glossary.md#sensitivity-analysis) ranks the inputs of a model by their effect on one output. Here the output is the count of hares
-in 1903, the year of the first peak, and each of the four rates varies by a tenth to a fifth around its estimate.
-[`sensitivity`][skcomplex.experiments.sensitivity] reads one score per run, here the last value of the state
-path given as `scoring`, so the runs stop at year 3.
+[Sensitivity analysis](glossary.md#sensitivity-analysis) ranks the inputs of a model by their effect on one output. Here
+the output is the count of hares in 1903, the year of the first peak, and each of the four rates varies by a tenth to a
+fifth around its estimate. [`sensitivity`][skcomplex.experiments.sensitivity] reads one score per run, here the last
+value of the state path given as `scoring`, so the runs stop at year 3.
 
 ```python continuation
 from skcomplex.experiments import sensitivity
@@ -328,34 +330,34 @@ one_at_a_time.ranking, {name: round(effect, 1) for name, effect in one_at_a_time
 ```
 
 The method `'oat'` moves one input at a time from its lower to its upper bound, with the others at their midpoints, and
-gives the change of the output. The feeding rate `b` matters most: raising it lowers the peak by 41.0 thousand hares,
+gives the change of the output. The feeding rate `b` matters most. Raising it lowers the peak by 41.0 thousand hares,
 because fed lynx multiply faster and eat the hares sooner. The growth rate `r` raises the peak by 16.1 thousand, the
 death rate `d` by 15.9 thousand, and the hunting rate `a` lowers it by 11.4 thousand.
 
 One move per input misses interactions between inputs. The method `'morris'` takes random paths through a grid of
 four levels per input and averages the absolute effects of the steps, and `'sobol'` splits the variance of the output
-into shares, with SALib. A method takes its settings in `method_params`, as a solver does: the number of paths
-`n_trajectories` for Morris and the number of base points `n_samples` for Sobol.
+into shares, with SALib. A method takes its own arguments in `method_params`, as a solver takes `solver_params`, such
+as the number of paths `n_trajectories` for Morris and the number of base points `n_samples` for Sobol.
 
 ```python continuation fixture:extra_inference
-settings = {'scoring': 'prey.x', 'horizon': np.arange(4.0), 'random_state': 0}
-screening = sensitivity(system, rates, method='morris', method_params={'n_trajectories': 10}, **settings)
-variance = sensitivity(system, rates, method='sobol', method_params={'n_samples': 64}, **settings)
+common = {'scoring': 'prey.x', 'horizon': np.arange(4.0), 'random_state': 0}
+screening = sensitivity(system, rates, method='morris', method_params={'n_trajectories': 10}, **common)
+variance = sensitivity(system, rates, method='sobol', method_params={'n_samples': 64}, **common)
 screening.ranking, {name: round(index, 2) for name, index in variance.total_order.items()}
 ```
 
 Both methods agree on the ranking `b`, `r`, `d`, `a`. The total Sobol index of `b` is 0.95, so the feeding rate alone
 drives most of the variance of the peak, and the index of `r` is 0.2. The Morris screening ran 50 runs, 10 paths of 5
 steps each. The Sobol analysis ran 384 runs, six for each of the 64 base points, and its indices carry confidence
-intervals in `first_order_conf` and `total_order_conf`. A study would run at least 1024 base points, the default.
+intervals in `first_order_conf` and `total_order_conf`. The default is 1024 base points.
 
 ## Basin stability
 
-[Basin stability](glossary.md#basin-stability) draws many initial states and asks which final behaviour each one ends in. The share of initial states
-that reach a behaviour measures how stable it is against large disturbances. The cycles of Lotka and Volterra are
-neutral: every initial state runs on a cycle of its own and no cycle attracts the others. So the classifier below
-labels an outcome rather than an [attractor](glossary.md#attractor), whether the lynx fall below one thousand animals during twenty years, a
-level at which a real population risks dying out.
+[Basin stability](glossary.md#basin-stability) draws many initial states and asks which final behaviour each one ends
+in. The share of initial states that reach a behaviour measures how stable it is against large disturbances. The cycles
+of Lotka and Volterra are neutral. Every initial state runs on a cycle of its own and no cycle attracts the others. So
+the classifier below labels an outcome rather than an [attractor](glossary.md#attractor), whether the lynx fall below
+one thousand animals during twenty years, a level at which a real population risks dying out.
 [`basin_stability`][skcomplex.experiments.basin_stability] draws the initial states uniformly within the bounds.
 
 ```python continuation fixture:extra_inference
@@ -373,17 +375,17 @@ basins = basin_stability(system, starts, lynx_fate, n=100, random_state=0, horiz
 ```
 
 Of 100 initial states, 96 keep the lynx above one thousand and 4 drive them below, with a standard error of 0.02 on
-each share. The initial states sit in `rows` and their labels in `labels`. With `vectorized=True` all initial states run
-as the [members](glossary.md#member) of one simulation, which is faster for many small runs. A study would draw thousands of initial states.
+each share. The initial states sit in `rows` and their labels in `labels`. With `vectorized=True` all initial states
+run as the [members](glossary.md#member) of one simulation, which is faster for many small runs.
 
-A state that is not a scalar, such as a vector or the states of the nodes of a network, is drawn one component at a
-time, so the initial states fill the whole box and not only its diagonal. Every row records one entry per component,
-named by an indexed path such as `elements.x[0]`. An indexed path also gives one component bounds of its own, and a
-component that no path names keeps the initial value of the system. Every experiment that takes dotted paths, a sweep
-included, takes indexed paths. Below, two tipping elements in a chain start with the first anywhere in its range and
-the second already tipped. Each element has a lower and an upper stable state and is pushed up by its tipped neighbours,
-as in the gallery script of the
-[tipping cascade](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/climate/plot_tipping_cascade_network.py).
+A state that is not a scalar, such as a vector or the states of the nodes of a network, is drawn one entry at a time, so
+the initial states fill the whole box and not only its diagonal. Every row records one value per entry, named by an
+indexed path such as `elements.x[0]`. An indexed path also gives one entry bounds of its own, and an entry that no path
+names keeps the initial value of the system. Every experiment that takes dotted paths, a sweep included, takes indexed
+paths. Below, two tipping elements in a chain start with the first anywhere in its range and the second already tipped.
+Each element has a lower and an upper stable state and is pushed up by its tipped neighbours, as in the gallery script
+of the [tipping
+cascade](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/physics/climate/plot_tipping_cascade_network.py).
 
 ```python continuation fixture:extra_inference
 import networkx as nx
@@ -394,7 +396,7 @@ from skcomplex.components.spaces import NetworkSpace
 
 def get_folds(s):
     x = s.target.x
-    return [DynamicLaw(target=x, rate=x - x**3 + neighbors(0.2 * (s.target.other.x + 1)))]
+    return [DynamicLaw(target=x.diff(s.t), rate=x - x**3 + neighbors(0.2 * (s.target.other.x + 1)))]
 
 
 tipping = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(2)))
@@ -411,10 +413,11 @@ before any run. A classifier may return any hashable label, a string, a number, 
 
 ## Orbit diagrams
 
-An [orbit diagram](glossary.md#orbit-diagram) shows the values a state visits after a transient, for every value of a constant. A single value
-means the run settles at a [steady state](glossary.md#steady-state), a few values a periodic cycle, and many values a cycle that does not repeat
-at the sampled times. With a carrying capacity `K` the hares grow logistically, and the cycles of the model damp
-towards a steady state. The interaction `crowding` below adds the missing term of the logistic growth, `-r x^2 / K`.
+An [orbit diagram](glossary.md#orbit-diagram) shows the values a state visits after a transient, for every value of a
+constant. A single value means the run settles at a [steady state](glossary.md#steady-state), a few values a periodic
+cycle, and many values a cycle that does not repeat at the sampled times. With a carrying capacity `K` the hares grow
+logistically, and the cycles of the model damp towards a steady state. The interaction `crowding` below adds the
+missing term of the logistic growth, $-r x^2 / K$.
 [`orbit_diagram`][skcomplex.experiments.orbit_diagram] runs three capacities for 200 years
 and keeps the next 20 yearly values of the lynx.
 
@@ -425,7 +428,7 @@ crowding = Interaction(
     'crowding',
     roles={'target': 'prey'},
     constants={'r': 0.55, 'K': 200.0},
-    laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.r * s.target.x**2 / s.K)],
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.r * s.target.x**2 / s.K)],
 )
 crowded = System(elements=system.elements, interactions=[*system.interactions, crowding])
 diagram = orbit_diagram(
@@ -441,19 +444,21 @@ diagram = orbit_diagram(
 diagram.periods.tolist(), [round(float(points.max() - points.min()), 1) for points in diagram.points]
 ```
 
-`periods` holds the period of every orbit, the smallest shift after which the kept values, rounded to `decimals`,
-here one decimal, repeat in full, or 0 when they never do, and `points` holds the kept values. A capacity of 40 or 200
-thousand hares settles the lynx at one value, a period of 1, while at 2000 thousand the lynx do not repeat within the
-20 kept years, a period of 0, and still swing over a range of 19.3 thousand after 200 years. A richer habitat damps the cycles more slowly. The same
-function shows the period doubling of a map, such as the logistic map in the page [Analyse](analyse.md).
+`periods` holds the period of every orbit, the smallest shift after which the kept values, rounded to `decimals`, here
+one decimal, repeat in full, or 0 when they never do, and `points` holds the kept values. A capacity of 40 or 200
+thousand hares settles the lynx at one value, a period of 1, while at 2000 thousand the lynx do not repeat within the 20
+kept years, a period of 0, and still swing over a range of 19.3 thousand after 200 years. A richer habitat damps the
+cycles more slowly. The same function shows the period doubling of a map, such as the logistic map in the page
+[Analyse](analyse.md).
 
 ## Calibration and evaluation
 
 Fitting the rates to the pelt records is the subject of the page [Calibrate](calibrate.md), which runs every method of
-`calibrate`, from a local least squares fit to [Markov chain Monte Carlo](glossary.md#markov-chain-monte-carlo). The same page samples
+`calibrate`, from a local least squares fit to [Markov chain Monte Carlo](glossary.md#markov-chain-monte-carlo). The
+same page samples
 [virtual populations and fits every individual](calibrate.md#virtual-populations) of a data set on its
 own, with `virtual_population` and `calibrate_individuals`.
 
 Whether a fit can be trusted is the subject of the page [Evaluate](evaluate.md). It compares the fit with the records,
-checks the [credible intervals](glossary.md#credible-interval) of a [posterior](glossary.md#posterior) method with `posterior_coverage`, and asks with `identifiability` which
-rates the records determine.
+checks the [credible intervals](glossary.md#credible-interval) of a [posterior](glossary.md#posterior) method with
+`posterior_coverage`, and asks with `identifiability` which rates the records determine.

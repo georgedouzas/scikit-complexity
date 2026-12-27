@@ -1,19 +1,18 @@
 # Change it
 
-This page changes the constants, the run settings, the data, and the components of a system, and nests it inside a
-larger system. The running example is the predator and prey model of Lotka (1925) and Volterra (1926). Its [gallery
+You can change the params, the data, and the components of a system, and nest it inside a larger system. The running
+example is the predator and prey model of Lotka (1925) and Volterra (1926). Its [gallery
 script](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py)
-holds it as a class of its own, and this page writes the same model from the components of the library.
+holds it as a class of its own, and the blocks below write the same model from the components of the library.
 
 ## Changing a system
 
-A system changes in three places. The constants of its components change the model, the settings of the system and the
-arguments of `simulate` change how it runs, and its components can be replaced by others.
+You can change a system in three ways: its params, the arguments of `prepare` and `simulate`, and its components.
 
-### Model constants
+### Params
 
-This section changes the constants of a model. An interaction owns the constants of its laws, each an argument with a
-default, and an element holds the start values.
+`get_params` returns the start values of the states, the constants, and the other arguments of every component. An
+interaction owns the constants of its laws, each an argument with a default, and an element holds the start values.
 
 ```python
 import numpy as np
@@ -33,7 +32,7 @@ class Growth(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)]
+        self.laws_ = [DynamicLaw(target=s.target.x.diff(s.t), rate=s.r * s.target.x)]
 
 
 class Predation(Interaction):
@@ -48,7 +47,10 @@ class Predation(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
-        self.laws_ = [DynamicLaw(target=x, rate=-s.a * x * y), DynamicLaw(target=y, rate=s.b * x * y - s.d * y)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.t), rate=-s.a * x * y),
+            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+        ]
 
 
 system = System(
@@ -70,13 +72,12 @@ trajectory = faster.prepare().simulate(horizon=np.arange(501) * 0.1)
 trajectory.get_values('prey.x').max().round(), system.get_params()['growth__r']
 ```
 
-With a faster growth and fewer predators at the start, the prey peak at 41, and the first system still grows its prey
-at 1.1.
+With a faster growth and fewer predators at the start, the prey peak at 41, and the first system still grows its prey at
+1.1.
 
 ### Components
 
-This section changes a system by more than a number. The param `interactions` takes new components, here a
-growth of the prey that is logistic with the capacity `K`.
+The param `interactions` takes new components, such as a growth of the prey that is logistic with the capacity `K`.
 
 ```python continuation
 class LogisticGrowth(Growth):
@@ -87,7 +88,7 @@ class LogisticGrowth(Growth):
     def _prepare(self, s):
         super()._prepare(s)
         x = s.target.x
-        self.laws_ = [DynamicLaw(target=x, rate=s.r * x * (1 - x / s.K))]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=s.r * x * (1 - x / s.K))]
 
 
 growth, predation = system.interactions
@@ -95,9 +96,10 @@ logistic = clone(system).set_params(interactions=[LogisticGrowth('growth', targe
 [type(interaction).__name__ for interaction in logistic.prepare().interactions]
 ```
 
-The system now holds a `LogisticGrowth` in the place of the `Growth`, and the predation is unchanged. A change of the
-kind of a law changes the problem too. The same epidemic runs as differential equations with the
-`rate` of a [`DynamicLaw`](core_components/laws.md#dynamiclaw) and as random jumps of whole people with its `jumps`.
+The system now holds a `LogisticGrowth` in the place of the `Growth`, and the predation is unchanged. Changing the kind
+of law changes the problem. Customers reach a help desk twice a minute, and each is served at the rate 0.25 a minute.
+The same queue runs as random jumps of whole customers with the `jumps` of a
+[`DynamicLaw`](core_components/laws.md#dynamiclaw), and as the rate equation of its mean with an ODE solver.
 
 ```python
 import numpy as np
@@ -107,40 +109,35 @@ from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
-compartments = {'S': 990, 'I': 10, 'R': 0}
-infection = Interaction(
-    'infection',
-    roles={'healthy': 'S', 'sick': 'I'},
-    laws=lambda s: [
-        DynamicLaw(
-            jumps={'jump': {'frequency': 0.0003 * s.healthy.x * s.sick.x, 'change': {s.healthy.x: -1, s.sick.x: +1}}}
-        )
-    ],
+arrivals = Interaction(
+    'arrivals',
+    roles={'queue': 'desk'},
+    constants={'rate': 2.0},
+    laws=lambda s: [DynamicLaw(jumps={'arrival': {'frequency': s.rate, 'change': {s.queue.n: +1}}})],
 )
-recovery = Interaction(
-    'recovery',
-    roles={'sick': 'I', 'immune': 'R'},
-    laws=lambda s: [
-        DynamicLaw(jumps={'jump': {'frequency': 0.1 * s.sick.x, 'change': {s.sick.x: -1, s.immune.x: +1}}})
-    ],
+service = Interaction(
+    'service',
+    roles={'queue': 'desk'},
+    constants={'rate': 0.25},
+    laws=lambda s: [DynamicLaw(jumps={'departure': {'frequency': s.rate * s.queue.n, 'change': {s.queue.n: -1}}})],
 )
-people = [Element(name, values={'x': count}) for name, count in compartments.items()]
-epidemic = System(elements=people, interactions=[infection, recovery], random_state=0)
-mean = System(elements=people, interactions=[infection, recovery], solver='scipy_ode')
-days = np.arange(161.0)
-peaks = [run.prepare().simulate(horizon=days).get_values('I.x').max().round() for run in (epidemic, mean)]
-epidemic.prepare().get_tags().system_tags.randomness, peaks
+desk = Element('desk', values={'n': 0})
+counted = System(elements=[desk], interactions=[arrivals, service], random_state=0)
+mean = System(elements=[desk], interactions=[arrivals, service], solver='scipy_ode')
+minutes = np.arange(61.0)
+runs = [system.prepare().simulate(horizon=minutes).get_values('desk.n')[[10, 30, 60]] for system in (counted, mean)]
+counted.prepare().get_tags().system_tags.randomness, runs[0].tolist(), runs[1].round(1).tolist()
 ```
 
-The epidemic of jumps is `'stochastic'`, and its run with the seed 0 peaks at 252 infected people. The mean of the
-jumps, which an ODE solver runs, peaks at 304.
+The queue of jumps is `'stochastic'`, and its run with the seed 0 holds 6, 12, and 6 customers after 10, 30, and 60
+minutes. The mean, which an ODE solver runs, holds 7.3, 8.0, and 8.0, as $8 (1 - e^{-t / 4})$ gives. The queue settles
+around 8 customers, the arrival rate over the service rate, and a single run wanders around that mean.
 
-### Run settings of a system
+### Horizon and start values
 
-This section sets the horizon and the start values of one run. A system keeps no horizon: every call to `simulate`
-gives one, an end time or the frame times, as `predict` takes the rows. The data of `prepare` override the start
-values. The seed, the solver, and the backend are settings of the system itself, as the next section shows. The blocks
-use the prey and predators written as one interaction.
+A system keeps no horizon. Every call to `simulate` gives one, an end time or the frame times, as `predict` takes the
+rows. The data of `prepare` override the start values. The seed, the solver, and the backend are params of the system
+itself, as the next section shows. The prey and the predators now share one interaction.
 
 ```python
 import numpy as np
@@ -153,7 +150,10 @@ from skcomplex.systems import System
 
 def hunting(s):
     x, y = s.prey.x, s.predators.x
-    return [DynamicLaw(target=x, rate=1.1 * x - 0.4 * x * y), DynamicLaw(target=y, rate=0.1 * x * y - 0.4 * y)]
+    return [
+        DynamicLaw(target=x.diff(s.t), rate=1.1 * x - 0.4 * x * y),
+        DynamicLaw(target=y.diff(s.t), rate=0.1 * x * y - 0.4 * y),
+    ]
 
 
 predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunting)
@@ -174,14 +174,13 @@ trajectory = system.prepare({'prey.x': 20.0}).simulate(horizon=np.arange(41) * 0
 trajectory.times[-1], trajectory.get_values('prey.x')[0]
 ```
 
-The run ends at 20.0 and starts from 20.0 prey. Start data replace only the values they name, and the system keeps
-its other start values.
+The run ends at 20.0 and starts from 20.0 prey. Start data replace only the values they name, and the system keeps its
+other start values.
 
-### Simulating the system your own way
+### Choosing the solver
 
-This section picks every setting of a run yourself, such as a fixed-step [solver](glossary.md#solver), which
-`set_params(solver=...)` gives the system before it is prepared. `RungeKuttaSolver` integrates ordinary differential
-equations by the classical Runge-Kutta method with a fixed step.
+The [solver](glossary.md#solver) is a param too, which `set_params(solver=...)` gives the system before it is prepared.
+`RungeKuttaSolver` integrates ordinary differential equations by the classical Runge-Kutta method with a fixed step.
 
 ```python continuation
 from skcomplex.engine.solvers import RungeKuttaSolver
@@ -191,17 +190,16 @@ trajectory = fixed.prepare().simulate(horizon=np.arange(61) * 0.5)
 trajectory.get_values('predators.x')[-1].round(3)
 ```
 
-The predators end at 0.48 at time 30. States and constants are named by their dotted path, such as `prey.x`. The
-section [Run settings](simulate.md#run-settings) of the simulation tutorial lists every run setting.
+The predators end at 0.48 at time 30.
 
 ## Composing systems
 
-This section builds a larger system out of smaller ones, a landscape of a forest and a meadow, and couples their
-elements. A system holds nested systems in `systems`, and an [interaction](glossary.md#interaction) reaches an element
-of a nested system by a path separated by slashes. The [element](glossary.md#element) and the interaction below are
-written from the base classes [`Element`](core_components/elements.md#element) and
-[`Interaction`](core_components/interactions.md#interaction), as the page
-[Build a custom system](build_a_custom_system/index.md) explains.
+A larger system can be built out of smaller ones, such as a landscape of a forest and a meadow whose elements an
+interaction couples. A system holds nested systems in `systems`, and an [interaction](glossary.md#interaction) reaches
+an element of a nested system by a path separated by slashes. The [element](glossary.md#element) and the interaction
+below are written from the base classes [`Element`](core_components/elements.md#element) and
+[`Interaction`](core_components/interactions.md#interaction), as [Build a custom system](build_a_custom_system/index.md)
+explains.
 
 ```python
 import numpy as np
@@ -231,8 +229,8 @@ class Predation(Interaction):
         super()._prepare(s)
         contacts = s.predator.n * s.prey.n
         self.laws_ = [
-            DynamicLaw(target=s.prey.n, rate=-s.a * contacts),
-            DynamicLaw(target=s.predator.n, rate=s.b * contacts),
+            DynamicLaw(target=s.prey.n.diff(s.t), rate=-s.a * contacts),
+            DynamicLaw(target=s.predator.n.diff(s.t), rate=s.b * contacts),
         ]
 
 
@@ -248,8 +246,8 @@ trajectory.get_values('meadow/rabbits.n')[-1].round(3), landscape.get_params()['
 ```
 
 The rabbits fall from 50 to 0.735 in ten time units. The interaction `hunt` sits in the outer system and binds
-`forest/foxes` and `meadow/rabbits` to its roles, the names under which it reads and changes them. States are named
-by their path, such as `meadow/rabbits.n`, in the trajectory and in initial values. Constants are named with double
+`forest/foxes` and `meadow/rabbits` to its roles, the names under which it reads and changes them. States are named by
+their path, such as `meadow/rabbits.n`, in the trajectory and in initial values. Params are named with double
 underscores, such as `hunt__a`, in `get_params` and `set_params`, as in a scikit-learn `Pipeline`.
 
 A system nests in the same way when it holds interactions of its own. The label of each nested system starts the paths
@@ -258,7 +256,10 @@ of its states, so two islands with the same model stay apart.
 ```python continuation
 def hunting(s):
     x, y = s.prey.x, s.predators.x
-    return [DynamicLaw(target=x, rate=1.1 * x - 0.4 * x * y), DynamicLaw(target=y, rate=0.1 * x * y - 0.4 * y)]
+    return [
+        DynamicLaw(target=x.diff(s.t), rate=1.1 * x - 0.4 * x * y),
+        DynamicLaw(target=y.diff(s.t), rate=0.1 * x * y - 0.4 * y),
+    ]
 
 
 def build_island(label, prey):
@@ -272,6 +273,6 @@ trajectory = islands.prepare().simulate(horizon=np.arange(51) * 0.1)
 [float(trajectory.get_values(f'{island}/predators.x').max().round(1)) for island in ('north', 'south')]
 ```
 
-The predators peak at 17.5 on the northern island and at 9.8 on the southern one, which starts with fewer prey. To
-write a model as a class whose constants read like those of the model, subclass `BaseSystem`, as the section
+The predators peak at 17.5 on the northern island and at 9.8 on the southern one, which starts with fewer prey. To write
+a model as a class whose params read like those of the model, subclass `BaseSystem`, as the section
 [BaseSystem](core_components/systems.md#basesystem) shows.

@@ -46,6 +46,7 @@ nav:
         - Fields: overview/user_guide/build_a_custom_system/fields.md
         - Phase-space fields: overview/user_guide/build_a_custom_system/phase_space_fields.md
         - Kinetic systems of active particles: overview/user_guide/build_a_custom_system/kinetic_systems_of_active_particles.md
+        - Cellular automata on groups: overview/user_guide/build_a_custom_system/cellular_automata_on_groups.md
         - Agent-based systems: overview/user_guide/build_a_custom_system/agent_based_systems.md
         - Cell complexes and link fields: overview/user_guide/build_a_custom_system/cell_complexes_and_link_fields.md
         - Rewriting systems: overview/user_guide/build_a_custom_system/rewriting_systems.md
@@ -117,6 +118,8 @@ hooks:
 
 extra_javascript:
   - js/rerun_embed.js
+  - js/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 extra_css:
   - css/style.css
@@ -128,6 +131,8 @@ markdown_extensions:
   - attr_list
   - md_in_html
   - callouts
+  - pymdownx.arithmatex:
+      generic: true
   - pymdownx.details
   - pymdownx.emoji
   - pymdownx.magiclink

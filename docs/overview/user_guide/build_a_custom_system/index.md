@@ -1,18 +1,15 @@
 # Build a custom system
 
-This tutorial builds one model three ways: from the components of the core, from a table of reactions, and as a
-system class with model constants. The model is the predator and prey cycle of the snowshoe hare and the Canada lynx,
-and every later tutorial of the guide starts from it.
+The predator and prey cycle of the snowshoe hare and the Canada lynx is built below in three ways: from the components
+of the core, from a table of reactions, and as a system class with params. Every later tutorial of the guide starts
+from it.
 
 ## The data
 
 The Hudson's Bay Company bought the pelts of hares and lynx from trappers for two centuries, and the counts rise and
 fall in cycles of about ten years. Hewitt (1921, *The Conservation of the Wild Life of Canada*) analysed these records.
-The counts below are the pelts of 1900 to 1920, in thousands, as distributed with the case study of Carpenter (2018,
-*Predator-Prey Population Dynamics: the Lotka-Volterra model in Stan*) in the file
-`knitr/lotka-volterra/hudson-bay-lynx-hare.csv` of the Stan example models. That file cites the lecture notes of
-Howard (2009) at Texas A&M University, which trace the numbers through the notes of Mahaffy (Math 636,
-San Diego State University) to Purves, Sadava, Orians, and Heller, *Life: The Science of Biology*.
+The counts below are the pelts of 1900 to 1920, in thousands, from the case study of Carpenter (2018,
+*Predator-Prey Population Dynamics: the Lotka-Volterra model in Stan*).
 
 ```python
 import numpy as np
@@ -33,25 +30,20 @@ The hares peak in 1903 and the lynx a year later, in 1904. The predators follow 
 
 ## The model
 
-Lotka and Volterra wrote the cycle as two equations. Hares `H` are born at the rate `alpha H` and are hunted at the
-rate `beta H L`. Lynx `L` gain at the rate `delta H L` from the hares they eat and die at the rate `gamma L`:
+Lotka and Volterra wrote the cycle as two equations. Hares $H$ are born at the rate $\alpha H$ and are hunted at the
+rate $\beta H L$. Lynx $L$ gain at the rate $\delta H L$ from the hares they eat and die at the rate $\gamma L$.
 
-```text
-dH/dt = alpha H - beta H L
-dL/dt = delta H L - gamma L
-```
+$$\frac{dH}{dt} = \alpha H - \beta H L, \qquad \frac{dL}{dt} = \delta H L - \gamma L$$
 
-Carpenter estimated `alpha = 0.55`, `beta = 0.028`, `gamma = 0.80`, and `delta = 0.024` per year, the means of the
+Carpenter estimated $\alpha = 0.55$, $\beta = 0.028$, $\gamma = 0.80$, and $\delta = 0.024$ per year, the means of the
 posterior of a Bayesian fit. The sections below use these rates and start from the records of 1900, 30.0 thousand
 hares and 4.0 thousand lynx.
 
 ## From the components of the core
 
-Each population is an `Element` with one value `x`, such as `Element('hares', values={'x': 30.0})`. Each term of the
-equations is a one-off `Interaction` whose roles name the elements it reads and changes, whose `constants` hold its rate,
-and whose `laws` give the rate of change as a function of the namespace `s`, which reads the rate as `s.alpha`. A
-value that a law changes is a state, so `x` is a state of both populations.
-[How the components fit](../core_components/index.md) explains each component in turn.
+Each population is an `Element` with one value `x`, the number of animals in thousands. Each term of the equations is
+an `Interaction` of its own, with its rate as a constant. [How the components fit](../core_components/index.md)
+explains each component in turn.
 
 ```python continuation
 from skcomplex.components.elements import Element
@@ -61,19 +53,19 @@ from skcomplex.systems import System
 
 
 def grow(s):
-    return [DynamicLaw(target=s.target.x, rate=s.alpha * s.target.x)]
+    return [DynamicLaw(target=s.target.x.diff(s.t), rate=s.alpha * s.target.x)]
 
 
 def hunt(s):
-    return [DynamicLaw(target=s.prey.x, rate=-s.beta * s.prey.x * s.predator.x)]
+    return [DynamicLaw(target=s.prey.x.diff(s.t), rate=-s.beta * s.prey.x * s.predator.x)]
 
 
 def feed(s):
-    return [DynamicLaw(target=s.predator.x, rate=s.delta * s.prey.x * s.predator.x)]
+    return [DynamicLaw(target=s.predator.x.diff(s.t), rate=s.delta * s.prey.x * s.predator.x)]
 
 
 def die(s):
-    return [DynamicLaw(target=s.target.x, rate=-s.gamma * s.target.x)]
+    return [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.gamma * s.target.x)]
 
 
 hare_population = Element('hares', values={'x': 30.0})
@@ -106,8 +98,9 @@ pelts.get_params()['births__alpha'], pelts.get_params()['deaths__gamma']
 ## From a table of reactions
 
 The model is a set of reactions between two species. A function builds one element per species and one interaction per
-row of a table, with a propensity of mass action, the rate constant times the product of the reactant amounts. Each
-row holds the reactants, the products, and the rate constant `k`. The same function serves every model of this form.
+row of a table. Each row holds the reactants, the products, and the rate constant `k`. Each reaction fires at the rate
+constant `k` times the product of the amounts of its reactants, as mass action says. The same function serves every
+model of this form.
 
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
@@ -116,14 +109,14 @@ from skcomplex.components.laws import DynamicLaw
 def get_reaction_laws(reactants, products, mode):
     def laws(s):
         amounts = {name: getattr(s, name).x for name in {**reactants, **products}}
-        propensity = s.k
+        frequency = s.k
         for name, count in reactants.items():
-            propensity = propensity * amounts[name] ** count
+            frequency = frequency * amounts[name] ** count
         changes = {amounts[name]: products.get(name, 0) - reactants.get(name, 0) for name in amounts}
         changes = {amount: change for amount, change in changes.items() if change}
         if mode == 'jump':
-            return [DynamicLaw(jumps={'jump': {'frequency': propensity, 'change': changes}})]
-        return [DynamicLaw(target=amount, rate=change * propensity) for amount, change in changes.items()]
+            return [DynamicLaw(jumps={'jump': {'frequency': frequency, 'change': changes}})]
+        return [DynamicLaw(target=amount.diff(s.t), rate=change * frequency) for amount, change in changes.items()]
 
     return laws
 
@@ -157,12 +150,13 @@ sorted(jumps.get_tags().system_tags.laws), jumps.get_tags().system_tags.randomne
 ```
 
 The laws are `['jump']` and the randomness is `'stochastic'`. The scripts of the gallery share a class for such
-tables, the [reaction network][reactionnetworksystem] of its general realizations.
+tables, the [reaction network][reactionnetworksystem].
 
-## As a system class with model constants
+## As a system class
 
-A `BaseSystem` subclass returns its components from `_build_system`, built from its model constants, and `prepare`
-keeps them as `system_`, so `set_params`, `clone`, and the experiments of the library change them by name. The class
+A `BaseSystem` subclass takes its params as keyword arguments, here the start values `hares` and `lynx` and the four
+rates. It returns its components from `_build_system`, and `prepare` keeps them as `system_`, so `set_params`, `clone`,
+and the experiments of the library change them by name. The class
 keeps no horizon, so the caller passes the frame times to `simulate`, here one frame a year for twenty years.
 
 ```python continuation
@@ -238,8 +232,8 @@ round(float(faster.max()), 1)
 
 The [gallery][gallery] of the documentation holds many worked models, one script each. The script of the
 [Lotka-Volterra system][lotka-volterra] builds the same model as a system class, with rates of other names and other
-default values, draws its cycles, and checks its conserved quantity. A script is not part of the installed package, so
-copy what you need from it. The later tutorials write the model with one interaction that holds all four rates.
+default values, draws its cycles, and checks its conserved quantity. You copy what you need from it. The later
+tutorials write the model with one interaction that holds all four rates.
 
 ```python continuation
 from skcomplex.types import Role
@@ -259,8 +253,8 @@ class Predation(Interaction):
         super()._prepare(s)
         x, y = s.prey.x, s.predators.x
         self.laws_ = [
-            DynamicLaw(target=x, rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y, rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
+            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
         ]
 
 
@@ -290,6 +284,7 @@ The pages below build other kinds of system from the same components.
 - [Fields](fields.md)
 - [Phase-space fields](phase_space_fields.md)
 - [Kinetic systems of active particles](kinetic_systems_of_active_particles.md)
+- [Cellular automata on groups](cellular_automata_on_groups.md)
 - [Agent-based systems](agent_based_systems.md)
 - [Cell complexes and link fields](cell_complexes_and_link_fields.md)
 - [Rewriting systems](rewriting_systems.md)

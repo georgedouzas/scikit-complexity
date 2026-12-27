@@ -1,12 +1,14 @@
 # API policy
 
-This page states which names of scikit-complexity are public and how they may change from one release to the next.
+Some names of scikit-complexity are public and the rest are private, and each kind changes differently from one release
+to the next.
 
 ## The public surface
 
 The public surface is every name that the `__all__` of a package or a public module lists, such as `stability` in
-`skcomplex.analysis` or `System` in `skcomplex.systems`, together with the constructor parameters, the public methods, and the result fields of those names. The [API reference](../api/) documents
-exactly these names, and a check of the repository fails when the two differ.
+`skcomplex.analysis` or `System` in `skcomplex.systems`, together with the constructor parameters, the public methods,
+and the result fields of those names. The [API reference](../api/) documents exactly these names, and a check of the
+repository fails when the two differ.
 
 A name outside every `__all__` is private. That holds for every module or attribute whose name starts with an
 underscore, such as `skcomplex.engine._enums`, and for a name that a public module defines but does not export,

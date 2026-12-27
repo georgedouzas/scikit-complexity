@@ -1,8 +1,8 @@
 # Observe
 
-This tutorial records the quantities of a run that the states do not hold, watches a run in the
-[Rerun](https://rerun.io) viewer with a layout of its views, and plots trajectories and experiment results with
-matplotlib. It follows the hare and lynx model of the tutorial [Build a custom system](build_a_custom_system/index.md).
+An observable records a quantity of a run that the states do not hold. A run can also be watched in the
+[Rerun](https://rerun.io) viewer with a layout of its views, and its trajectories and experiment results plotted with
+matplotlib. The examples follow the hare and lynx model of [Build a custom system](build_a_custom_system/index.md).
 
 ## The running example
 
@@ -22,8 +22,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        DynamicLaw(target=prey, rate=s.r * prey - s.a * prey * predators),
-        DynamicLaw(target=predators, rate=s.b * prey * predators - s.d * predators),
+        DynamicLaw(target=prey.diff(s.t), rate=s.r * prey - s.a * prey * predators),
+        DynamicLaw(target=predators.diff(s.t), rate=s.b * prey * predators - s.d * predators),
     ]
 
 
@@ -49,8 +49,8 @@ An [`Observable`][skcomplex.types.Observable] pairs a label with an expression, 
 namespace `s` of the system that returns a symbolic expression. `simulate` takes the observables in `observables`,
 records them in the trajectory under their labels, and logs them to Rerun when an observer runs.
 
-The Lotka and Volterra model conserves a quantity along every cycle,
-`V = b H - d ln H + a L - r ln L` for hares `H` and lynx `L`. Recording it checks that the solver keeps it constant.
+The Lotka and Volterra model conserves a quantity along every cycle, $V = b H - d \ln H + a L - r \ln L$ for hares
+$H$ and lynx $L$. Recording it checks that the solver keeps it constant.
 
 ```python continuation
 import numpy as np
@@ -72,8 +72,8 @@ observed = system.set_params(observables=observables).prepare().simulate(horizon
 observed.get_values('total').round(1)[:4].tolist(), np.ptp(observed.get_values('V')) < 1e-4
 ```
 
-The two populations together grow from 34.0 to 103.7 thousand animals in 1903. The quantity `V` varies by less than
-0.0001 over the twenty years, so the solver keeps it constant up to its tolerance. A drift of `V` would show that the
+The two populations together grow from 34.0 to 103.7 thousand animals in 1903. The quantity $V$ varies by less than
+0.0001 over the twenty years, so the solver keeps it constant up to its tolerance. A drift of $V$ would show that the
 solver loses accuracy over long runs.
 
 An observable must pickle with its system, so its functions are module-level functions. A lambda raises an error.
@@ -94,7 +94,7 @@ The message says that the expression of the observable `'total'` cannot be pickl
 function or a symbolic expression instead of a lambda or a local function.
 
 An observable reads the derivatives of a state as a law does, with `x.diff(s.t)`. The damped oscillator below moves by
-`x'' = -x - x'`, so its speed `x'` is a state the observable can read.
+$x'' = -x - x'$, so its speed `x'` is a state the observable can read.
 
 ```python continuation
 def swing(s):
@@ -121,10 +121,11 @@ the third derivative of `x` here, raises an error that names it.
 ### Observables of a group
 
 A group holds many identical members, and an observable may reduce a variable of every member to one number. The
-reduction is the `kind` of `reduction`, `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, `'count'`, `'logsumexp'`, or a function. Here a group of 100 phase oscillators, each
-turning at its own frequency, records the mean of the phase vector `exp(i theta)` of the members, and the order
-constant, its modulus, is an expression that reads the earlier observable by its label as `s.z`. An order parameter
-near 1 means the phases sit together, and near 0 that they spread around the circle.
+argument `kind` names the reduction, `'sum'`, `'mean'`, `'max'`, `'min'`, `'var'`, `'count'`, `'logsumexp'`, or a
+function. Here a group of 100 phase oscillators, each turning at its own frequency, records the mean of the phase vector
+$e^{i\theta}$ of the members, and the order parameter, its modulus, is an expression that reads the earlier observable
+by its label as `s.z`. An order parameter near 1 means the phases sit together, and near 0 that they spread around the
+circle.
 
 ```python
 import numpy as np
@@ -138,7 +139,7 @@ from skcomplex.systems import System
 
 
 def turn(s):
-    return [DynamicLaw(target=s.target.theta, rate=s.target.omega)]
+    return [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.target.omega)]
 
 
 def phase_vector(member):
@@ -168,7 +169,7 @@ a speed that scales every frequency, and the mean angular velocity of the oscill
 
 ```python continuation
 def spin(s):
-    return [DynamicLaw(target=s.target.theta, rate=s.speed * s.target.omega)]
+    return [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.speed * s.target.omega)]
 
 
 def angular_velocity(member):
@@ -192,7 +193,7 @@ hides a component of the system of the same name.
 
 A law may react to a quantity of the whole system, such as the mean field of all oscillators. It reads an observable
 through a role bound to the label of the observable, as `s.<role>.value`. The interaction below pulls every oscillator
-towards the mean phase, with the means `X` of `cos theta` and `Y` of `sin theta` as its roles. The laws need the
+towards the mean phase, with the means `X` of $\cos\theta$ and `Y` of $\sin\theta$ as its roles. The laws need the
 observables when they are compiled, so `prepare(observables)` takes them before `simulate` records them.
 
 ```python continuation
@@ -212,7 +213,7 @@ class MeanField(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         theta = s.target.theta
-        self.laws_ = [DynamicLaw(target=theta, rate=s.K * (s.Y.value * cos(theta) - s.X.value * sin(theta)))]
+        self.laws_ = [DynamicLaw(target=theta.diff(s.t), rate=s.K * (s.Y.value * cos(theta) - s.X.value * sin(theta)))]
 
 
 def cosine(member):
@@ -238,22 +239,22 @@ round(float(np.hypot(X[0], Y[0])), 2), round(float(np.hypot(X[-1], Y[-1])), 2)
 ```
 
 The phases start spread over the whole circle, with an order parameter of 0.04, and the coupling gathers them, so the
-order parameter, the modulus of `(X, Y)`, ends at 1.0. When the law reads the value depends on where the observable and
-the law live:
+order parameter, the modulus of $(X, Y)$, ends at 1.0.
 
-- A symbolic observable is an expression, or a reduction with a string `reduce` over an element group. Laws of its own
-  partition read it at the current state. The compiled problem evaluates it before the law, so the value the law reads
-  equals the recorded value at every frame.
-- A law of another partition reads the observable as held at the last synchronisation point. This is how agents and
-  equations exchange macroscopic quantities in a co-simulation.
-- An observable with a Python function as `reduce`, or one over agents, is read only from another partition. Reading it
-  in its own partition raises an error.
+The moment a law reads the observable depends on whether both run in the same [partition](glossary.md#partition), the
+group of components that one solver advances. A law of the same partition reads a symbolic observable, an expression
+or a reduction over a group whose `kind` is a string, at the current state. The compiled problem evaluates the
+observable before the law, so the value the law reads equals the recorded value at every frame. A law of another
+partition reads the observable as it was at the last synchronisation point, which is how agents and equations exchange
+macroscopic quantities in a [co-simulation](simulate.md#co-simulation). An observable whose `kind` is a Python
+function, or one over agents, can only be read from another partition, and a law of its own partition that reads it
+raises an error.
 
 ## Watching a run with Rerun
 
 Rerun is a viewer for data that change in time. [`RerunObserver`][skcomplex.engine.viz.RerunObserver] logs the
 frames of a run to it, and `simulate` takes it in `observers`. It sends the frames to a viewer it spawns with
-`spawn=True`, to a running viewer with `connect=True`, or to a `.rrd` file with `save_path`. The blocks of this page
+`spawn=True`, to a running viewer with `connect=True`, or to a `.rrd` file with `save_path`. The examples below
 save to a temporary file, so they run without a viewer.
 
 ```python
@@ -272,8 +273,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        DynamicLaw(target=prey, rate=s.r * prey - s.a * prey * predators),
-        DynamicLaw(target=predators, rate=s.b * prey * predators - s.d * predators),
+        DynamicLaw(target=prey.diff(s.t), rate=s.r * prey - s.a * prey * predators),
+        DynamicLaw(target=predators.diff(s.t), rate=s.b * prey * predators - s.d * predators),
     ]
 
 
@@ -315,39 +316,36 @@ Both populations are drawn by a `ScalarsVisual`, one at the path `prey` and one 
 
 | Kind | Visual | What it draws |
 | --- | --- | --- |
-| `'scalars'` | `ScalarsVisual` | every state component of an element as a time series |
-| `'points'` | `PointsVisual` | a vector state as points, and other states as time series |
-| `'agents'` | `AgentsVisual` | the agents of a group as one batch per frame |
-| `'histograms'` | `HistogramVisual` | histograms of agents or of groups without a space |
-| `'image'` | `ImageVisual` | every state of a lattice group as an image coloured by value |
-| `'sites'` | `SiteVisual` | every state of a non-square lattice group as coloured sites |
-| `'mesh'` | `MeshVisual` | every state of a finite element field as a triangle mesh |
-| `'cell'` | `CellVisual` | a state on the edges or faces of a complex |
-| `'phase_ring'` | `PhaseRingVisual` | the wrapped phases of oscillators against their position |
-| `'axes'` | `AxisVisual` | the axes of a tensor state or the arrows of a vector state |
-| `'bodies'` | `BodiesVisual` | bodies at positions computed from the states of an element |
-| `'matrix'` | `MatrixVisual` | a matrix-valued state or constant as an image |
-| `'expectations'` | `ExpectationVisual` | the local expectations of operator elements and groups |
-| `'linear_program'` | `LinearProgramVisual` | the linear program of an element |
+| `'scalars'` | `ScalarsVisual` | Every state of an element as time series, one series per entry |
+| `'points'` | `PointsVisual` | A vector state as points, and other states as time series |
+| `'agents'` | `AgentsVisual` | The agents of a group as one batch per frame |
+| `'histograms'` | `HistogramVisual` | Histograms of agents or of groups without a space |
+| `'image'` | `ImageVisual` | Every state of a lattice group as an image coloured by value |
+| `'sites'` | `SiteVisual` | Every state of a non-square lattice group as coloured sites |
+| `'mesh'` | `MeshVisual` | Every state of a finite element field as a triangle mesh |
+| `'cell'` | `CellVisual` | A state on the edges or faces of a complex |
+| `'phase_ring'` | `PhaseRingVisual` | The wrapped phases of oscillators against their position |
+| `'axes'` | `AxisVisual` | The axes of a tensor state or the arrows of a vector state |
+| `'bodies'` | `BodiesVisual` | Bodies at positions computed from the states of an element |
+| `'matrix'` | `MatrixVisual` | A matrix-valued state or constant as an image |
+| `'expectations'` | `ExpectationVisual` | The local expectations of operator elements and groups |
+| `'linear_program'` | `LinearProgramVisual` | The linear program of an element |
 
 A visual of your own has no kind and is named by its class, as `(CayleyVisual, {})` does. The
 [`CayleyVisual`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/computer_science/automata/_cayley.py)
 of the gallery draws every state of a lattice group on the Cayley graph of a group, and a group on such a space takes it
 by default.
 
-The default visuals follow the kind of element:
+The default visuals follow the kind of element. Particles appear as 3D points and populations as time series. Agents
+on grids and in continuous spaces appear as points coloured by a state or a constant, and agents on networks as graph
+nodes. Reporters appear under `reporters/`, and a group is logged as one batch per state. Points and agents in a
+continuous space without a given `radius` take a share of the extent of the view, and a group of at most ten points
+draws the trail of its recent positions, which `trail=0` turns off. A one-dimensional lattice also logs a space-time
+image, one row per logged frame with the oldest at the top, holding at most `ImageVisual(history=...)` rows.
 
-- Particles appear as 3D points, and populations as time series.
-- Agents on grids and in continuous spaces appear as points coloured by a state or a constant, and agents on networks as graph nodes.
-- Reporters appear under `reporters/`.
-- A group is logged as one batch per state.
-- Points and agents in a continuous space without a given `radius` take a share of the extent of the view. A group of
-  at most ten points draws the trail of its recent positions, which `trail=0` turns off.
-- A one-dimensional lattice also logs a space-time image, one row per logged frame with the oldest at the top, holding
-  at most `ImageVisual(history=...)` rows.
-- A complex state of a lattice or a mesh appears as two images. Its modulus goes under `<path>/<state>/modulus`,
-  coloured over the range, and its phase under `<path>/<state>/phase`, coloured by a cyclic palette over `(-π, π]`. A
-  complex scalar appears as the series `<path>/<state>/real` and `<path>/<state>/imag`.
+A complex state of a lattice or a mesh appears as two images. Its modulus goes under `<path>/<state>/modulus`, coloured
+over its range, and its phase under `<path>/<state>/phase`, coloured by a cyclic palette over $(-\pi, \pi]$. A complex
+scalar appears as the series `<path>/<state>/real` and `<path>/<state>/imag`.
 
 An element class gives its default drawing in its private class attribute `_visual`, such as
 `_visual = ('points', {'position': 'x'})`. The observer draws chosen elements otherwise with `visuals`, a
@@ -386,18 +384,19 @@ a compiled problem and sets its views in `views_`, and `apply(frame)` logs the e
 `_views`, and is given as the first item of the tuple of a visual, in place of a kind.
 
 A visual reads the constants of the interactions that bind its element beside the values of the element, by their
-names, and lists the dotted name of each in `value_names_`. The positions a `BodiesVisual` computes, and an option
-written as an expression of constants, such as the radius `'R_0 / 2'` of a points visual, thus read the length of a pendulum or
-the radius of a disc from the interaction that holds it. A value of the element hides a constant of the same name, and
-a name that two interactions of the element give to different constants names neither.
+names, and lists the dotted name of each in `value_names_`. So the positions that a `BodiesVisual` computes can read the
+length of a pendulum from the interaction that holds it, and an option written as an expression of constants, such as
+the radius `'R_0 / 2'` of a points visual, can read the radius of a disc. A value of the element hides a constant of the
+same name. A name that two interactions of the element give to different constants is ambiguous, and the visual reads
+neither.
 
-As the displays of scikit-learn take their styling in the plotting call, the value that colours agents is an argument of
-the drawing, not of the element class. `AgentsVisual(color_by=...)` takes a state of the agents or the dotted name of a
-constant of an interaction. The residents of the [Schelling
+The value that colours agents is an argument of the visual, not of the element class. `AgentsVisual(color_by=...)`
+takes a state of the agents or the dotted name of a constant of an interaction. The residents of the [Schelling
 model](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/social/segregation/plot_schelling.py)
-of the gallery are thus coloured by the kind their relocation holds with
-`visuals={'residents': ('agents', {'color_by': 'relocation.kind'})}`. A constant per member gives every agent the value
-of its place among the members its group starts with, which a snapshot holds in `members`.
+of the gallery are coloured by the kind that their relocation holds, with
+`visuals={'residents': ('agents', {'color_by': 'relocation.kind'})}`. When the constant holds one entry per member,
+every agent takes the entry at its place among the members its group starts with, the place a snapshot holds in
+`members`.
 
 ### Layouts and blueprints
 
@@ -412,20 +411,14 @@ layout = RerunObserver(blueprint='default').prepare(problem)
 ```
 
 The populations are scalars of one type, so they share one time series view, a `TimeSeriesView` with the origin `/`.
-The views follow what is logged:
+The views follow what is logged. Scalars go in time series views, and points in 2D or 3D spatial views by their
+dimension. Lattices and fields go in one 2D view per state, after the 2D views of their space-time images in one
+dimension. Meshes go in 3D views. Agents go in a 2D view, or a graph view on a network, and agents without a space get
+no spatial view.
 
-- Scalars go in time series views.
-- Points go in 2D or 3D spatial views, by their dimension.
-- Lattices and fields go in one 2D view per state, after the 2D views of their space-time images in one dimension.
-- Meshes go in 3D views.
-- Agents go in a 2D view, or a graph view on a network. Agents without a space get no spatial view.
-
-The default blueprint arranges these views:
-
-- Spatial views come first and side by side, with time series views below them.
-- Scalar elements of one type share a time series view with at most six series.
-- Constants are left out unless `constants=True`.
-- The side panels are collapsed, the top panel is hidden, and the time panel follows the latest frame.
+The default blueprint puts the spatial views first and side by side, with the time series views below them. Scalar
+elements of one type share a time series view with at most six series. Constants are left out unless `constants=True`.
+The side panels are collapsed, the top panel is hidden, and the time panel follows the latest frame.
 
 `primary` names the view to put first, so the first view shows the behaviour that defines the system. The observer
 sends the blueprint, kept as `blueprint_`, with the recording, and writes it next to a saved recording as a `.rbl` file
@@ -445,11 +438,8 @@ The folder holds the recording `hares.rrd` and its blueprint `hares.rbl`. Open b
 
 ## Plots with matplotlib
 
-A figure for a paper or a report is drawn from the arrays of a trajectory or an experiment result. The blocks below use
-the backend `'Agg'` of matplotlib, which draws into files and opens no window. The data are the pelt records of 1900 to
-1920, in thousands, as distributed with the case study of Carpenter (2018, *Predator-Prey Population Dynamics: the
-Lotka-Volterra model in Stan*) in the file `knitr/lotka-volterra/hudson-bay-lynx-hare.csv` of the Stan example models.
-The tutorial [Build a custom system](build_a_custom_system/index.md) traces their source.
+A figure for a paper or a report is drawn from the arrays of a trajectory or an experiment result. The data are the
+pelt records of 1900 to 1920, in thousands, from the source that [Simulate](simulate.md#the-first-run) gives.
 
 ```python
 import tempfile
@@ -470,8 +460,8 @@ from skcomplex.systems import System
 def hunt(s):
     prey, predators = s.prey.x, s.predators.x
     return [
-        DynamicLaw(target=prey, rate=s.r * prey - s.a * prey * predators),
-        DynamicLaw(target=predators, rate=s.b * prey * predators - s.d * predators),
+        DynamicLaw(target=prey.diff(s.t), rate=s.r * prey - s.a * prey * predators),
+        DynamicLaw(target=predators.diff(s.t), rate=s.b * prey * predators - s.d * predators),
     ]
 
 
@@ -515,7 +505,7 @@ path.exists(), len(left.lines), len(right.lines)
 
 The left panel draws the model against the records over time, four lines with the two series of points. The right
 panel draws the phase plane, the lynx against the hares, where the model runs on a closed cycle and the records circle
-around it. `get_values` returns the series of a state path and `times` the times of the frames, which the block shifts
+around it. `get_values` returns the series of a state path and `times` the times of the frames, which the code shifts
 to calendar years.
 
 An experiment result gives its arrays in the same way. Below, a sweep of the growth rate of the hares is drawn with the
@@ -540,6 +530,6 @@ plt.close(figure)
 swept['score_peak'].round(1).tolist()
 ```
 
-The highest count of hares rises with their growth rate, from 65.0 thousand at `r = 0.4` to 98.6 thousand at
-`r = 0.7`. The page [Run experiments](run_experiments.md) runs the other experiments, whose results hold arrays to plot
+The highest count of hares rises with their growth rate, from 65.0 thousand at $r = 0.4$ to 98.6 thousand at
+$r = 0.7$. The page [Run experiments](run_experiments.md) runs the other experiments, whose results hold arrays to plot
 in the same way.

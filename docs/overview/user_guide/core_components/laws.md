@@ -1,18 +1,18 @@
 # Laws
 
-A law is one equation or rule by which states change, such as a rate, the next value at a step, a random jump, or an
-algebraic equation. Interactions set their laws when a system prepares them, and the compiler lowers the laws of a
-system to one problem that a solver runs. The kind of law decides the form of that problem: rate laws give ordinary
-differential equations, update laws give a map, and jump laws give a Markov chain in continuous time. [How the
-components fit](index.md) shows the families together, and the [laws page](../../../components/laws.md)
-compares the fields of the two laws and holds their fact sheets.
+A law is a rule that values follow, as the [overview](../../../index.md#overview) shows. A `DynamicLaw` says how values
+change over time. A `StaticLaw` gives a condition the values meet at every moment, either an equation or a quantity to
+minimise. Interactions set their laws when a system prepares them, and the kinds of law decide the form of the problem
+that a solver runs. Rate laws give ordinary differential equations, update laws give a map, and jump laws give a Markov
+chain in continuous time. The [laws page](../../../components/laws.md) compares the fields of the two laws and holds
+their fact sheets.
 
 ## DynamicLaw
 
 A `DynamicLaw` states how a value changes over time. Its fields name the terms of the change: a `rate` in continuous
 time, a `noise` added to it, an `update` or an `increment` at each step of discrete time, `jumps` at random times, and
-`events` that reset values when a condition crosses zero. It is written as a scikit-learn estimator, so every field is
-given by keyword and `get_params`, `set_params`, and `clone` work on it.
+`events` that reset values when a condition crosses zero. It is a scikit-learn estimator, so every field is given by
+keyword and `get_params`, `set_params`, and `clone` work on it.
 
 ```python
 from sage.all__sagemath_symbolics import var
@@ -30,8 +30,8 @@ The clone holds its own rate, `-n*r`, and the first law keeps `n*r`. A positiona
 `DynamicLaw(n, r * n)` raises `TypeError`, and the fields are checked when the interaction that states the law is
 prepared.
 
-The settings of the run name a law by its label. The solver takes the order in which the members of a law update, as
-in `IterationSolver(schedules={'growth': 'sequential'})`, and the phase a law runs in, as in
+A solver names a law by its label. It takes the order in which the members of a law update, as in
+`IterationSolver(schedules={'growth': 'sequential'})`, and the phase a law runs in, as in
 `IterationSolver(phases={'count': {'laws': ['growth']}})`. What belongs to the model stays on the law:
 `update_params={'activity': ...}` marks the active members of an update, and `update_params={'order': ...}` orders the
 members of a sequential schedule. A label the solver names that no law has is reported when the system is prepared.
@@ -40,8 +40,8 @@ See its [API entry][skcomplex.components.laws.DynamicLaw].
 
 ## StaticLaw
 
-A `StaticLaw` states which values are allowed or chosen. It holds a `constraint`, an equation or an inequality that
-must hold, or an `objective` that the values in `over` minimise or are sampled by, never both.
+A `StaticLaw` gives a condition the values meet at every moment. It holds either a `constraint`, an equation or an
+inequality that must hold, or an `objective`, a quantity that the values in `over` minimise or are sampled by.
 
 ```python
 from sage.all__sagemath_symbolics import var
@@ -53,46 +53,16 @@ law = StaticLaw(constraint=x + y == 1, over=[y])
 law.get_params()
 ```
 
-Its params are its six fields, and the ones it was not given are `None`, or the empty string for the label. A
-linear objective takes `objective_params`, with `infeasible`, what the run does when its constraints cannot all hold,
-and `duals`, whether it records the dual value of each constraint.
+Its params are its six fields, and the ones it was not given are `None`, or the empty string for the label. A linear
+objective takes `objective_params`, with `infeasible`, what the run does when its constraints cannot all hold, and
+`duals`, whether it records the dual value of each constraint.
 
 See its [API entry][skcomplex.components.laws.StaticLaw].
-
-## From the seven law classes
-
-The two laws replace the seven classes of earlier versions, `RateLaw`, `NoiseLaw`, `UpdateLaw`, `JumpLaw`, `EventLaw`,
-`ConstraintLaw`, and `ObjectiveLaw`, and the two operator laws `GeneratorLaw` and `DissipatorLaw`. Each old field has
-one place in a `DynamicLaw` or a `StaticLaw`, and every field is given by keyword.
-
-| Old | New |
-|---|---|
-| the target of `RateLaw`, `NoiseLaw`, and `UpdateLaw` | `DynamicLaw(target=...)` |
-| `RateLaw.value` | `DynamicLaw(rate=...)` |
-| `NoiseLaw.value` | `DynamicLaw(noise=...)` |
-| `convention`, `process`, `conserved`, and `hurst` of `NoiseLaw` | keys of `DynamicLaw(noise_params=...)` |
-| `UpdateLaw.value` | `DynamicLaw(update=...)` |
-| `UpdateLaw(increment=True)` | `DynamicLaw(increment=...)` |
-| the other fields of `UpdateLaw`, and `order` of its `schedule_params` | keys of `DynamicLaw(update_params=...)` |
-| the schedule and the phase of an `UpdateLaw` | `IterationSolver(schedules=..., phases=...)`, by the label of the law |
-| `JumpLaw` | an entry of `DynamicLaw(jumps={name: {...}})`, with `frequency`, `probability`, or `waiting`, and `change` or `reset` |
-| `EventLaw` | an entry of `DynamicLaw(events={name: {...}})`, with `when`, `reset`, `direction`, and `stop` |
-| `GeneratorLaw(H)` | `DynamicLaw(rate=H)` with an operator `H` |
-| `DissipatorLaw(L, rate)` | an entry of `DynamicLaw(jumps=...)` with `change=L` and `frequency=rate` |
-| `ConstraintLaw` | `StaticLaw(constraint=...)` |
-| `ConstraintLaw.target` | `StaticLaw(over=...)` |
-| `ObjectiveLaw.value` and `terminal` | `StaticLaw(objective=...)`, with `integral` and `final` |
-| `ObjectiveLaw.targets` and `controls` | `StaticLaw(over=...)` |
-| `ObjectiveLaw.active` | `StaticLaw(active=...)` |
-| `infeasible` and `duals` of `ObjectiveLaw` | keys of `StaticLaw(objective_params=...)` |
-
-Messages name the law and the field, such as `DynamicLaw rate` or `StaticLaw objective`. The terms that the compiler
-reads are internal, so a model states every law with the two classes.
 
 ## Rates
 
 The `rate` of a `DynamicLaw` adds a rate to a time derivative of a state, so that a system with only rate laws is a
-system of ordinary differential equations. A reactant consumed by a reaction of second order has the rate `-k c^2`.
+system of ordinary differential equations. A reactant consumed by a reaction of second order has the rate $-k c^2$.
 
 ```python
 import numpy as np
@@ -112,10 +82,10 @@ system = System(elements=[reactant], interactions=[reaction]).prepare()
 system.simulate(horizon=np.arange(3) * 2.0).get_values('reactant.c').round(3).tolist()
 ```
 
-The concentration falls to 0.5 and 0.333, which is `1 / (1 + 0.5 t)`.
+The concentration falls to 0.5 and 0.333, which is $1 / (1 + 0.5 t)$.
 
 The same law gives the acceleration of a mass on a spring. On the second derivative the rate is an acceleration, so
-`-k x` is Hooke's law for a unit mass.
+$-k x$ is Hooke's law for a unit mass.
 
 ```python continuation
 spring = Element('spring', values={'x': 1.0, 'k': 4.0})
@@ -128,17 +98,19 @@ system = System(elements=[spring], interactions=[hooke]).prepare()
 (system.simulate(horizon=np.arange(5) * (np.pi / 4)).get_values('spring.x').round(3) + 0.0).tolist()
 ```
 
-The position reads 1, 0, -1, 0, and 1 over one period, which is `cos(2 t)`.
+The position reads 1, 0, -1, 0, and 1 over one period, which is $\cos(2 t)$.
 
-**How the engine runs it.** The law needs continuous time. Rates on the same state add, and the compiler writes a
-state whose laws reach its derivative of order `k` as `k` states of order 1. `ScipyODESolver` integrates the result by
-default, and fixed step solvers such as `RungeKuttaSolver` take the same problem.
+The law needs continuous time. Rates on the same state add, and the compiler writes a state whose laws reach its
+derivative of order $k$ as $k$ states of order 1. `ScipyODESolver` integrates the result by default, and fixed step
+solvers such as `RungeKuttaSolver` take the same problem.
 
-**How it combines.** Every mechanism adds its own rate law, so a growth and a predation superpose on one state.
-Interactions of one element, of neighbours, and of pairs return rate laws. A `noise` adds a random part.
+Every mechanism adds its own rate law, so a growth and a predation superpose on one state. Interactions of one element,
+of neighbours, and of pairs return rate laws. A `noise` adds a random term.
 
-**Limits and errors.** A rate is deterministic, so a random draw in it raises an `IncompatibleLawsError`. NumPy builds
-an array when a NumPy scalar multiplies a symbolic vector, and preparing a system with it rejects that array.
+### Errors
+
+A rate is deterministic, so a random draw in it raises an `IncompatibleLawsError`. NumPy builds an array when a NumPy
+scalar multiplies a symbolic vector, and preparing a system with it rejects that array.
 
 ```python continuation
 from sage.all__sagemath_symbolics import vector
@@ -163,10 +135,12 @@ except ValidationError as error:
 message
 ```
 
-The message says that the value of the rate law is a NumPy array and asks to convert the NumPy scalar with
-`float(...)` first. The fix is `float(np.float64(0.5)) * vector([-y, x])`.
+The message says that the value of the rate law is a NumPy array and asks to convert the NumPy scalar with `float(...)`
+first. The fix is `float(np.float64(0.5)) * vector([-y, x])`.
 
-**A field realization.** A field names a rate in an interaction class of its own, such as the recovery of an epidemic.
+### In other fields
+
+A field names a rate in an interaction class of its own, such as the recovery of an epidemic.
 
 ```python continuation
 from skcomplex.types import Role
@@ -178,10 +152,10 @@ class RecoveryInteraction(Interaction):
         self.infected = infected
         self.gamma = gamma
 
-    def _prepare(self, context):
-        super()._prepare(context)
-        x = context.infected.x
-        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=-context.gamma * x)]
+    def _prepare(self, s):
+        super()._prepare(s)
+        x = s.infected.x
+        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=-s.gamma * x)]
 
 
 infected = Element('infected', values={'x': 100.0})
@@ -194,10 +168,10 @@ The infected fall from 100 to 36.8 in ten days.
 
 ## Noise
 
-The `noise` of a `DynamicLaw` adds the amplitude of a random drive, `value dW`, to the highest derivative of a state,
-where `dW` is the increment of a Wiener process, the random walk of continuous time. With a `rate` it forms a stochastic
-differential equation. A stock price that follows a geometric Brownian motion has the drift `0.05 S` and the amplitude
-`0.2 S`.
+The `noise` of a `DynamicLaw` adds the amplitude $g$ of a random drive, $g \, dW$, to the highest derivative of a state,
+where $dW$ is the increment of a Wiener process, the random walk of continuous time. With a `rate` it forms a stochastic
+differential equation. A stock price that follows a geometric Brownian motion has the drift $0.05 S$ and the amplitude
+$0.2 S$.
 
 ```python
 import numpy as np
@@ -223,11 +197,11 @@ prices = system.simulate(horizon=1).get_values('stocks.price')
 round(float(prices[-1].mean()), 1), round(float(np.log(prices[-1] / 100).std()), 2)
 ```
 
-Over 2000 paths the mean price after one year is 105, which is `100 exp(0.05)`, and the standard deviation of the log
+Over 2000 paths the mean price after one year is 105, which is $100 e^{0.05}$, and the standard deviation of the log
 return is 0.2, the volatility.
 
-The same law moves a particle that diffuses in a fluid. With the amplitude `sqrt(2 D)` alone, the variance of the
-position grows as `2 D t`.
+The same law moves a particle that diffuses in a fluid. With the amplitude $\sqrt{2 D}$ alone, the variance of the
+position grows as $2 D t$.
 
 ```python continuation
 particles = Element('particles', values={'x': 0.0, 'D': 0.5}, n_members=2000)
@@ -241,17 +215,19 @@ positions = system.simulate(horizon=np.arange(21) * 0.1).get_values('particles.x
 round(float(positions[-1].var()), 1)
 ```
 
-The variance at time 2 is 2.0, which is `2 D t` for `D = 0.5`.
+The variance at time 2 is 2.0, which is $2 D t$ for $D = 0.5$.
 
-**How the engine runs it.** The law needs continuous time. The compiler builds the stochastic form, and
-`SDESolver` draws one increment per process and step. The `convention`, Itô, Stratonovich, or anti-Itô, adds
-its drift correction at compile time, so every solver integrates the Itô form.
+The law needs continuous time. The compiler builds the stochastic form, and `SDESolver` draws one increment per process
+and step. The `convention`, Itô, Stratonovich, or anti-Itô, adds its drift correction at compile time, so every solver
+integrates the Itô form.
 
-**How it combines.** It adds to the rates of the same state. Every member and component gets its own process,
-unless laws name the same `process`, which correlates them. A `conserved` noise on a lattice field adds the divergence
-of a random flux, and `hurst` makes the process a fractional Brownian motion.
+It adds to the rates of the same state. Every member and component gets its own process, unless laws name the same
+`process`, which correlates them. A `conserved` noise on a lattice field adds the divergence of a random flux, and
+`hurst` makes the process a fractional Brownian motion.
 
-**Limits and errors.** A Hurst index lies strictly between 0 and 1, and an index of 1/2 gives the Wiener process.
+### Errors
+
+A Hurst index lies strictly between 0 and 1, and an index of 1/2 gives the Wiener process.
 
 ```python continuation
 from skcomplex.components.elements import Element
@@ -274,13 +250,15 @@ message
 
 The message reads "The Hurst index of the noise of x is 1.0. Give a number in (0, 1)."
 
-**A field realization.** The stock above is a realization of finance, and the particle one of physics. Biology writes
-the molecular noise of gene expression with the same law.
+### In other fields
+
+The stock above comes from finance and the particle from physics. Biology writes the molecular noise of gene expression
+with the same law.
 
 ## Updates
 
 The `update` of a `DynamicLaw` gives the next value of a state after one step of discrete time. The logistic map follows
-a population of insects from year to year, `x' = r x (1 - x)`.
+a population of insects from year to year, $x_{t+1} = r x_t (1 - x_t)$.
 
 ```python
 from skcomplex.components.elements import Element
@@ -298,7 +276,7 @@ system = System(elements=[insects], interactions=[breeding]).prepare()
 system.simulate(horizon=30).get_values('insects.x')[-3:].round(3).tolist()
 ```
 
-At `r = 2.5` the population settles at the fixed point `1 - 1 / r = 0.6`.
+At $r = 2.5$ the population settles at the fixed point $1 - 1 / r = 0.6$.
 
 The same law compounds interest monthly. A balance of 1000 at a yearly rate of 6 percent grows by half a percent each
 month.
@@ -314,21 +292,22 @@ system = System(elements=[account], interactions=[interest]).prepare()
 round(float(system.simulate(horizon=12).get_values('account.balance')[-1]), 2)
 ```
 
-After twelve months the balance is 1061.68, which is `1000 * 1.005^12`.
+After twelve months the balance is 1061.68, which is $1000 \cdot 1.005^{12}$.
 
-**How the engine runs it.** The law needs discrete time. `IterationSolver` computes every update from the states at
-the start of the step, so the order of the laws does not matter. With `order`, the members of a group update one after
-the other, and with `phase`, the law runs in a phase of the step. With `neighborhood`, the law is a local rule of the
-cells of a lattice or a network, such as
-`DynamicLaw(target=s.target.alive, update=life, update_params={'neighborhood': MOORE})` for the Game of Life,
+The law needs discrete time. `IterationSolver` computes every update from the states at the start of the step, so the
+order of the laws does not matter. With `order`, the members of a group update one after the other, and with `phase`,
+the law runs in a phase of the step. With `neighborhood`, the law is a local law of the cells of a lattice or a network,
+such as `DynamicLaw(target=s.target.alive, update=life, update_params={'neighborhood': MOORE})` for the Game of Life,
 which the lattice solver runs with lookup tables and fused loops.
 
-**How it combines.** A state takes one update law, unless each of its laws says how it combines: an `increment` law
-adds a change, and a law with a `source` changes only members that hold that value. Update laws take random draws,
-such as `draw('step', 'norm')`.
+A state takes one update law, unless each of its laws says how it combines: an `increment` law adds a change, and a law
+with a `source` changes only members that hold that value. Update laws take random draws, such as
+`draw('step', 'norm')`.
 
-**Limits and errors.** An increment changes every value, so it takes no source, and preparing a system with it
-raises a `ValidationError` for both.
+### Errors
+
+An increment changes every value, so it takes no source, and preparing a system with it raises a `ValidationError` for
+both.
 
 ```python continuation
 from skcomplex.components.elements import Element
@@ -351,14 +330,16 @@ message
 
 The message says that the update law is an increment with the source 0.0 and asks to give it no source.
 
-**A field realization.** The insects above are a realization of ecology, and the account one of finance.
+### In other fields
+
+The insects above come from ecology and the account from finance.
 
 ## Updates of a whole array
 
 An update with `'arrays': True`, `DynamicLaw(target=state, update=f, update_params={'arrays': True})`, takes a NumPy
 function of the whole array. It hands the array of the state to the function at every step and stores the array it
-returns. Without `arrays`, a function value is `f(t, values)` and gives the next value of one state. Here a sandpile of
-5 by 5 sites receives one grain at a random site per step.
+returns. Without `arrays`, a function value is `f(t, values)` and gives the next value of one state. A sandpile of 5 by
+5 sites receives one grain at a random site per step.
 
 ```python
 from skcomplex.components.elements import Element
@@ -415,22 +396,25 @@ int((bases[-1] != 0).sum())
 After 20 mutations, 9 sites differ from the first base. Some mutations hit a site twice or draw the base it already
 holds.
 
-**How the engine runs it.** The law needs discrete time and a lattice or a network. The lattice solver calls the
-function once per step with the array of the state, shaped like the lattice or with one row per edge, and the array it
-returns becomes the state. Every function of an update law receives the same keywords: the constants of the
-element, `time`, the time of the step, `space`, the space of the element, `degree`, which is `None` here, and `random`.
-A law with `stochastic=True` draws numbers, so `random` is the generator of the run, and a fixed `random_state` repeats
-the run. Without it `random` is `None`. The function takes `**kwargs` for the keywords it ignores.
+The law needs discrete time and a lattice or a network. The lattice solver calls the function once per step with the
+array of the state, shaped like the lattice or with one row per edge, and the array it returns becomes the state. Every
+function of an update law receives the same keywords: the constants of the element, `time`, the time of the step,
+`space`, the space of the element, `degree`, which is `None` here, and `random`. A law with `stochastic=True` draws
+numbers, so `random` is the generator of the run, and a fixed `random_state` repeats the run. Without it `random` is
+`None`. The function takes `**kwargs` for the keywords it ignores.
 
-**How it combines.** It is the drive of a relaxation, `relax(..., drive=...)`, which adds grains before the lattice
-relaxes, and it runs in the same step as the local rules of other states.
+It is the drive of a relaxation, `relax(..., drive=...)`, which adds grains before the lattice relaxes, and it runs in
+the same step as the local laws of other states.
 
-**Limits and errors.** The law changes one whole state at once, so it cannot read the ordered neighbourhood of a site
-the way a local rule does. The function takes the array as its only positional argument and everything else by
-keyword. A function `f(t, values)` of two positional arguments gives instead the next value of one state.
+### Errors
 
-**A field realization.** A field names the drive in an interaction class of its own, which binds the pile through a
-role.
+The law changes one whole state at once, so it cannot read the ordered neighbourhood of a site the way a local law does.
+The function takes the array as its only positional argument and everything else by keyword. A function `f(t, values)`
+of two positional arguments gives instead the next value of one state.
+
+### In other fields
+
+A field names the drive in an interaction class of its own, which binds the pile through a role.
 
 ```python continuation
 from skcomplex.types import Role
@@ -441,10 +425,10 @@ class GrainDropInteraction(Interaction):
         super().__init__(label)
         self.pile = pile
 
-    def _prepare(self, context):
-        super()._prepare(context)
+    def _prepare(self, s):
+        super()._prepare(s)
         self.laws_ = [
-            DynamicLaw(target=context.pile.height, update=drop, update_params={'arrays': True, 'stochastic': True})
+            DynamicLaw(target=s.pile.height, update=drop, update_params={'arrays': True, 'stochastic': True})
         ]
 
 
@@ -457,10 +441,10 @@ Four steps drop 4 grains on the table.
 
 ## relax
 
-The function `relax` of `skcomplex.components.laws.utils` is the operator of a relaxation. A `DynamicLaw` whose
-`update` is `relax(state, rules, stable, drive=...)` drives a lattice once per step and then relaxes it until it is
-stable, so one step holds a whole avalanche. In the sandpile of Bak, Tang, and Wiesenfeld, a site with 4 grains or more
-topples and passes one grain to each of its four neighbours, and grains that fall off the edge leave the pile.
+The function `relax` of `skcomplex.components.laws.utils` is the operator of a relaxation. A `DynamicLaw` whose `update`
+is `relax(state, rules, stable, drive=...)` drives a lattice once per step and then relaxes it until it is stable, so
+one step holds a whole avalanche. In the sandpile of Bak, Tang, and Wiesenfeld, a site with 4 grains or more topples and
+passes one grain to each of its four neighbours, and grains that fall off the edge leave the pile.
 
 ```python
 import numpy as np
@@ -535,8 +519,8 @@ len(quakes), max(event.size for event in quakes)
 
 Every step triggers one earthquake, so 200 steps record 200 events, and the largest updates 66 sites.
 
-In a forest, fire spreads in one step from a burning tree to the trees beside it. A tree is 1, a burning tree 2, and
-ash 0. Lightning strikes a random site, and the fire burns until no tree is alight.
+In a forest, fire spreads in one step from a burning tree to the trees beside it. A tree is 1, a burning tree 2, and ash
+0. Lightning strikes a random site, and the fire burns until no tree is alight.
 
 ```python continuation
 def strike(values, *, random, **kwargs):
@@ -598,17 +582,19 @@ len(bursts) > 0, all(event.size >= event.area for event in bursts)
 
 The line fires in bursts, and every burst fires at least as many times as it has distinct neurons.
 
-**How the engine runs it.** The relaxation needs discrete time and a lattice or a network. The lattice solver applies
-the drive laws once, then applies the rules again and again until `stable` holds. Each cascade that changes the lattice
-becomes an event in `trajectory.events`, named by the label of the update law, with its size, the number of site
-updates, its duration, the number of iterations, and its area, the number of distinct sites updated.
+The relaxation needs discrete time and a lattice or a network. The lattice solver applies the drive laws once, then
+applies the rules again and again until `stable` holds. Each cascade that changes the lattice becomes an event in
+`trajectory.events`, named by the label of the update law, with its size, the number of site updates, its duration, the
+number of iterations, and its area, the number of distinct sites updated.
 
-**How it combines.** Its drive laws are updates of a whole array or local rules, updates with a neighbourhood, and
-its rules are local rules, or updates of a whole array for a relaxation that sends parcels to random neighbours. The
-argument `activity` counts the sites that topple, in place of the sites that change.
+Its drive laws are updates of a whole array or local laws, updates with a neighbourhood, and its rules are local laws,
+or updates of a whole array for a relaxation that sends parcels to random neighbours. The argument `activity` counts the
+sites that topple, in place of the sites that change.
 
-**Limits and errors.** The relaxation must end. A condition `stable` that never holds stops the step after
-`max_iter` iterations with a `SolverError`.
+### Errors
+
+The relaxation must end. A condition `stable` that never holds stops the step after `max_iter` iterations with a
+`SolverError`.
 
 ```python continuation
 from skcomplex.errors import SolverError
@@ -632,19 +618,21 @@ message
 The message reads "The cascade stuck is not stable after 50 iterations. Check its stability condition or raise
 max_iter." The condition `z < 0` never holds for heights, and the fix is `z < 4`.
 
-**A field realization.** The interactions above are realizations of the sandpile, of seismology, of forest fires, and
-of neuronal avalanches. A field also wraps the drive and the relaxation in one interaction, with the threshold and the
-share as its arguments, as `TopplingInteraction` does for the physics packages.
+### In other fields
+
+The interactions above model the sandpile, earthquakes, forest fires, and neuronal avalanches. A field also wraps the
+drive and the relaxation in one interaction, with the threshold and the share as its arguments, as `TopplingInteraction`
+does for the physics packages.
 
 ## fractional
 
 The function `fractional` of `skcomplex.components.laws.utils` is the Caputo derivative of a fractional order. A
-`DynamicLaw` whose target is `fractional(x, alpha)` states `D^alpha x = f`, with the order `alpha` between 0 and 1. The
+`DynamicLaw` whose target is `fractional(x, alpha)` states $D^\alpha x = f$, with the order `alpha` between 0 and 1. The
 derivative weighs the whole past of the state, so a state it moves remembers its history. Charge in a dielectric, stress
 in a viscoelastic material, and a drug held in tissue relax this way, slower than any exponential.
 
-Here a state relaxes as `D^0.5 x = -k x` from 1.0. The exact solution is the Mittag-Leffler function
-`E_0.5(-k t^0.5)`, which equals `erfcx(k t^0.5)` for this order.
+A state relaxes as $D^{0.5} x = -k x$ from 1.0. The exact solution is the Mittag-Leffler function $E_{0.5}(-k t^{0.5})$,
+which equals $\operatorname{erfcx}(k t^{0.5})$ for this order.
 
 ```python
 import numpy as np
@@ -665,10 +653,10 @@ class AnomalousRelaxation(Interaction):
         self.k = k
         self.alpha = alpha
 
-    def _prepare(self, context):
-        super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(target=fractional(x, self.alpha), rate=-context.k * x)]
+    def _prepare(self, s):
+        super()._prepare(s)
+        x = s.target.x
+        self.laws_ = [DynamicLaw(target=fractional(x, self.alpha), rate=-s.k * x)]
 
 
 system = System(
@@ -680,23 +668,25 @@ error = np.abs(trajectory.get_values('charge.x') - erfcx(0.8 * np.sqrt(trajector
 system.form_, type(system.solver_).__name__, bool(error < 1e-4)
 ```
 
-The system prepares fractional differential equations, picks the predictor-corrector `FractionalSolver`, and
-follows the exact solution to within `1e-4`.
+The system prepares fractional differential equations, picks the predictor-corrector `FractionalSolver`, and follows the
+exact solution to within `1e-4`.
 
-**How the engine runs it.** Sage has no fractional derivative, so `fractional` carries the order and `prepare` reads it.
-The state gets the order of its derivative, and a system with such a state is solved by a Caputo solver on a fixed grid
-from the start of the run: `FractionalSolver` by default, or `FractionalSolver(method='l1')` and
-`FractionalSolver(method='grunwald-letnikov')` given as the system's `solver`. The order 1 is the ordinary first
-derivative, so a sweep over the order reaches the ordinary equation, solved by the default solver of ordinary equations.
+Sage has no fractional derivative, so `fractional` carries the order and `prepare` reads it. The state gets the order of
+its derivative, and a system with such a state is solved by a Caputo solver on a fixed grid from the start of the run:
+`FractionalSolver` by default, or `FractionalSolver(method='l1')` and `FractionalSolver(method='grunwald-letnikov')`
+given as the system's `solver`. The order 1 is the ordinary first derivative, so a sweep over the order reaches the
+ordinary equation, solved by the default solver of ordinary equations.
 
-**How it combines.** Several rate laws on one fractional derivative add up, as for any state, and other states of the
-same system keep their ordinary derivatives. The order is a number of the interaction, such as `self.alpha`, so
-`set_params(relax__alpha=0.7)` followed by `prepare()` changes it.
+Several rate laws on one fractional derivative add up, as for any state, and other states of the same system keep their
+ordinary derivatives. The order is a number of the interaction, such as `self.alpha`, so `set_params(relax__alpha=0.7)`
+followed by `prepare()` changes it.
 
-**Limits and errors.** An order that is no number in `(0, 1]`, or a derivative of anything but a state, raises a
-`ValidationError` when the law is written. Every rate law of a state takes the same order, so a state with a fractional
-and an ordinary rate law raises an error naming both orders, and so does a `noise` that targets a fractional
-derivative, since no solver integrates noise of a fractional order.
+### Errors
+
+An order that is not a number in $(0, 1]$, or a derivative of anything but a state, raises a `ValidationError` when the
+law is written. Every rate law of a state takes the same order, so a state with a fractional and an ordinary rate law
+raises an error naming both orders, and so does a `noise` that targets a fractional derivative, since no solver
+integrates noise of a fractional order.
 
 ```python continuation
 from sage.all__sagemath_symbolics import var
@@ -715,9 +705,9 @@ The message reads "The order of a fractional derivative is a number in (0, 1], b
 
 ## Jumps
 
-A jump, an entry of the `jumps` of a `DynamicLaw`, is a random event that changes states by whole
-amounts. With `frequency`, events arrive as a Poisson process of
-that propensity. Here a small colony of bacteria divides at a rate of 0.5 per cell and dies at a rate of 0.4 per cell.
+A jump, an entry of the `jumps` of a `DynamicLaw`, is a random event that changes states by whole amounts. With
+`frequency`, events arrive as a Poisson process of that propensity. A small colony of bacteria divides at a rate of 0.5
+per cell and dies at a rate of 0.4 per cell.
 
 ```python
 import numpy as np
@@ -742,7 +732,7 @@ colonies = System(elements=[colony], interactions=[life], random_state=0).prepar
 colonies.simulate(horizon=np.arange(3) * 5.0).get_values('colony.n').tolist()
 ```
 
-This run counts 10, 6, and 25 cells. The mean grows as `10 exp(0.1 t)`, but a small colony fluctuates far from it.
+This run counts 10, 6, and 25 cells. The mean grows as $10 e^{0.1 t}$, but a small colony fluctuates far from it.
 
 The same law runs a queue. Customers arrive at a rate of 2 per minute, and the desk serves them at a rate of 3 per
 minute while anyone waits.
@@ -768,15 +758,17 @@ round(float(lengths.get_values('desk.q').mean()), 1)
 The mean length of the queue over 1000 minutes is 2.1. Queueing theory gives 2 when customers arrive at 2/3 of the rate
 of service.
 
-**How the engine runs it.** The law needs continuous time. Jump laws give a Markov chain in continuous time, and
-`GillespieSolver` draws the time of the next event and which event fires, an exact stochastic simulation. With
-`waiting` in place of `frequency`, each firing waits a drawn time and applies `reset`, and `RenewalSolver` runs it.
+The law needs continuous time. Jump laws give a Markov chain in continuous time, and `GillespieSolver` draws the time of
+the next event and which event fires, an exact stochastic simulation. With `waiting` in place of `frequency`, each
+firing waits a drawn time and applies `reset`, and `RenewalSolver` runs it.
 
-**How it combines.** Rates and noises move the states between jumps. An interaction that binds several
-elements returns jump laws that change the states of all of them at once, as a reaction does.
+Rates and noises move the states between jumps. An interaction that binds several elements returns jump laws that change
+the states of all of them at once, as a reaction does.
 
-**Limits and errors.** The changes are fixed numbers or functions of the states. A symbol in a change would make its
-size unknown before the run, and preparing a system with it raises a `ValidationError`.
+### Errors
+
+The changes are fixed numbers or functions of the states. A symbol in a change would make its size unknown before the
+run, and preparing a system with it raises a `ValidationError`.
 
 ```python continuation
 from skcomplex.components.elements import Element
@@ -800,8 +792,10 @@ message
 The message says that the jump of `n` has the increment `k`, which holds a symbol, and asks for a number or a function
 `f(t, values)`.
 
-**A field realization.** The colony above is a realization of population biology, and the queue one of operations
-research. Chemistry writes each reaction as a jump law whose changes are the stoichiometric numbers.
+### In other fields
+
+The colony above comes from population biology and the queue from operations research. Chemistry writes each reaction as
+a jump law whose changes are the stoichiometric numbers.
 
 ## Events
 
@@ -833,17 +827,17 @@ trajectory = system.prepare().simulate(horizon=2)
 [round(event.time, 3) for event in trajectory.events]
 ```
 
-The ball hits the floor at 0.452, 1.174, and 1.752 seconds. The first time is `sqrt(2 / 9.81)`, and each flight after
-a bounce lasts 0.8 times the one before.
+The ball hits the floor at 0.452, 1.174, and 1.752 seconds. The first time is $\sqrt{2 / 9.81}$, and each flight after a
+bounce lasts 0.8 times the one before.
 
-The same law fires a neuron. The potential of a leaky integrate-and-fire neuron rises toward the input current, and
-when it reaches the threshold 1 it resets to 0.
+The same law fires a neuron. The potential of a leaky integrate-and-fire neuron rises toward the input current, and when
+it reaches the threshold 1 it resets to 0.
 
 ```python continuation
 def fire(s):
     v = s.target.v
     return [
-        DynamicLaw(target=v, rate=(s.target.current - v) / s.target.tau),
+        DynamicLaw(target=v.diff(s.t), rate=(s.target.current - v) / s.target.tau),
         DynamicLaw(events={'event': {'when': v - 1, 'reset': {v: 0}, 'direction': 1}}),
     ]
 
@@ -854,19 +848,20 @@ spikes = system.prepare().simulate(horizon=np.arange(501) * 0.1).events
 [round(event.time, 2) for event in spikes]
 ```
 
-The neuron fires at the times 10.99, 21.97, 32.96, and 43.94, once every `10 ln 3`.
+The neuron fires at the times 10.99, 21.97, 32.96, and 43.94, once every $10 \ln 3$.
 
-**How the engine runs it.** The law needs continuous time. The solver watches the sign of the guard, locates the
-crossing on its interpolant within its tolerance, applies every reset at once, and restarts the integration from
-there. The trajectory keeps each crossing with its time and the states before and after it, and a `terminal` crossing
-ends the run.
+The law needs continuous time. The solver watches the sign of the guard, locates the crossing on its interpolant within
+its tolerance, applies every reset at once, and restarts the integration from there. The trajectory keeps each crossing
+with its time and the states before and after it, and a `terminal` crossing ends the run.
 
-**How it combines.** It leaves the equations as they are, so it combines with rates and noises. An
-interaction returns it with its other laws, so a threshold can read the states of several elements.
+It leaves the equations as they are, so it combines with rates and noises. An interaction returns it with its other
+laws, so a threshold can read the states of several elements.
 
-**Limits and errors.** A guard that crosses zero again right after its reset raises an error that names the chattering
-event. The direction is `1` for upward crossings, `-1` for downward ones, or `0` for both, and preparing a system
-with it raises a `ValidationError` for any other value.
+### Errors
+
+A guard that crosses zero again right after its reset raises an error that names the chattering event. The direction is
+`1` for upward crossings, `-1` for downward ones, or `0` for both, and preparing a system with it raises a
+`ValidationError` for any other value.
 
 ```python continuation
 from skcomplex.components.elements import Element
@@ -889,17 +884,19 @@ message
 
 The message reads "The direction of a crossing is -1, 0, or 1, but got 2." The fix is `direction=-1` for a fall.
 
-**A field realization.** The neuron above is a realization of neuroscience, and a thermostat of engineering switches a
-heater with the same law when the temperature crosses a set point.
+### In other fields
+
+The neuron above comes from neuroscience, and a thermostat of engineering switches a heater with the same law when the
+temperature crosses a set point.
 
 ## Rates of an operator
 
-A `DynamicLaw` whose `rate` is an operator adds a Hermitian operator to the generator `H` of the linear evolution `dx/dt
-= -i H x`, which is the Schrödinger equation of a closed quantum system, with `ħ = 1`. Its operator is built with
-`local_operator` from the operators of the Hilbert space of an element. An element holds a state in a Hilbert space when
-one of its values gives the `dimension`, the `operators`, the `basis`, and the `display` of that space and names the
-compiler of operator dynamics. A field of strength 1 along `x` turns a two-level atom from up to down and back, a Rabi
-oscillation.
+A `DynamicLaw` whose `rate` is an operator adds a Hermitian operator to the generator $H$ of the linear evolution
+$dx/dt = -i H x$, which is the Schrödinger equation of a closed quantum system, with $\hbar = 1$. Its operator is built
+with `local_operator` from the operators of the Hilbert space of an element. An element holds a state in a Hilbert space
+when one of its values gives the `dimension`, the `operators`, the `basis`, and the `display` of that space and names
+the compiler of operator dynamics. A field of strength 1 along `x` turns a two-level atom from up to down and back, a
+Rabi oscillation.
 
 ```python fixture:extra_physics_quantum
 import numpy as np
@@ -936,19 +933,20 @@ system = System(elements=[atom], interactions=[drive], observables=[z]).prepare(
 (system.simulate(horizon=np.arange(5) * (np.pi / 2)).get_values('atom.z').round(3) + 0.0).tolist()
 ```
 
-The expectation of `z` reads 1, 0, -1, 0, and 1 over one period, which is `cos(t)`.
+The expectation of `z` reads 1, 0, -1, 0, and 1 over one period, which is $\cos t$.
 
-**How the engine runs it.** The law needs continuous time. Every element whose state lies in a Hilbert space names
-the `OperatorCompiler`, which builds the matrix of every operator on the tensor product of the spaces of the elements
-and adds the operator of every such rate into `H`. `LindbladSolver` runs the result by default, and
-`UnitarySolver` takes it as well, both through QuTiP from the extra `physics-quantum`.
+The law needs continuous time. Every element whose state lies in a Hilbert space names the `OperatorCompiler`, which
+builds the matrix of every operator on the tensor product of the spaces of the elements and adds the operator of every
+such rate into `H`. `LindbladSolver` runs the result by default, and `UnitarySolver` takes it as well, both through
+QuTiP from the extra `physics-quantum`.
 
-**How it combines.** Operator rates add up, so each coupling of a model writes its own law, such as a field on every
-spin and an exchange between neighbours. A jump whose `change` is an operator adds an irreversible part and makes the
-system open.
+Operator rates add up, so each coupling of a model writes its own law, such as a field on every spin and an exchange
+between neighbours. A jump whose `change` is an operator adds an irreversible term and makes the system open.
 
-**Limits and errors.** The generator must be Hermitian, so a law with a ladder operator alone raises a
-`ValidationError` when the system is prepared.
+### Errors
+
+The generator must be Hermitian, so a law with a ladder operator alone raises a `ValidationError` when the system is
+prepared.
 
 ```python continuation fixture:extra_physics_quantum
 from skcomplex.errors import ValidationError
@@ -970,10 +968,13 @@ every term that is not Hermitian, to the `rate`.
 
 ## Jumps of an operator
 
-A jump whose `change` is an operator, a collapse operator `L`, adds one Lindblad term with its `frequency` as the rate
-to the master equation of the density matrix `rho`, `rate * (L rho L^† - (L^† L rho + rho L^† L) / 2)`. It makes a
-system open, so that it loses energy or coherence to its surroundings. The atom of the operator rate above, left alone
-with the lowering operator `minus`, decays from up to down by spontaneous emission.
+A jump whose `change` is an operator, a collapse operator $L$, adds one Lindblad term with its `frequency` as the rate
+$\gamma$ to the master equation of the density matrix $\rho$,
+
+$$\gamma \left(L \rho L^\dagger - \tfrac{1}{2} (L^\dagger L \rho + \rho L^\dagger L)\right).$$
+
+It makes a system open, so that it loses energy or coherence to its surroundings. The atom of the operator rate above,
+left alone with the lowering operator `minus`, decays from up to down by spontaneous emission.
 
 ```python continuation fixture:extra_physics_quantum
 decay = Interaction(
@@ -985,7 +986,7 @@ system = System(elements=[atom], interactions=[decay], observables=[z]).prepare(
 ((1 + system.simulate(horizon=np.arange(3.0)).get_values('atom.z')) / 2).round(3).tolist()
 ```
 
-The probability of the up state falls to 0.368 and 0.135, which is `exp(-t)` at the rate 1.
+The probability of the up state falls to 0.368 and 0.135, which is $e^{-t}$ at the rate 1.
 
 A drive and a decay together give a damped Rabi oscillation, which settles toward a mixture.
 
@@ -1006,16 +1007,17 @@ system.simulate(horizon=np.arange(3) * np.pi).get_values('atom.z').round(3).toli
 
 The expectation of `z` swings from 1 to -0.657 and back to 0.378, less far each half period than the undamped -1 and 1.
 
-**How the engine runs it.** The law needs continuous time. The `OperatorCompiler` stores the state of a system with
-collapse jumps as a density matrix, and `LindbladSolver`, the default, solves the master equation with QuTiP from the
-extra `physics-quantum`. `JumpTrajectoriesSolver` samples the same equation by random jumps of a pure state, which
-costs less for large systems.
+The law needs continuous time. The `OperatorCompiler` stores the state of a system with collapse jumps as a density
+matrix, and `LindbladSolver`, the default, solves the master equation with QuTiP from the extra `physics-quantum`.
+`JumpTrajectoriesSolver` samples the same equation by random jumps of a pure state, which costs less for large systems.
 
-**How it combines.** Every collapse jump adds its own term, so a qubit that decays and loses its phase takes two jumps,
-one with `minus` and one with `z`. Operator rates give the reversible part of the same evolution.
+Every collapse jump adds its own term, so a qubit that decays and loses its phase takes two jumps, one with `minus` and
+one with `z`. Operator rates give the reversible term of the same evolution.
 
-**Limits and errors.** A rate is a non-negative number or a symbolic expression, so a negative rate raises a
-`ValidationError` when the system is prepared.
+### Errors
+
+A rate is a non-negative number or a symbolic expression, so a negative rate raises a `ValidationError` when the system
+is prepared.
 
 ```python continuation fixture:extra_physics_quantum
 gain = Interaction(
@@ -1034,9 +1036,9 @@ The message says that the collapse jump of `gain` has the frequency -1, which is
 
 ## Constraints
 
-The `constraint` of a `StaticLaw` states a relation that holds the highest time derivatives of its states linearly, as
-Newton's second law holds an acceleration. The pendulum `m l θ'' = -m g sin θ` is one such relation, written as it
-reads.
+The `constraint` of a `StaticLaw` gives an equation that is linear in the highest derivatives of its states, as Newton's
+second law is linear in the acceleration. The pendulum $m l \theta'' = -m g \sin \theta$ is one such equation, written
+as it reads.
 
 ```python
 import numpy as np
@@ -1061,10 +1063,10 @@ system.prepare().simulate(horizon=np.arange(3.0)).get_values('bob.theta').round(
 ```
 
 The angle swings from 0.1 to -0.1 after one second and back to 0.1 after two, close to the small period
-`2 pi sqrt(l / g)` of 2.006 seconds.
+$2 \pi \sqrt{l / g}$ of 2.006 seconds.
 
 The same law gives the charge `q` of a series circuit of an inductor, a resistor, and a capacitor,
-`L q'' + R q' + q / C = 0`.
+$L q'' + R q' + q / C = 0$.
 
 ```python continuation
 def discharge(s):
@@ -1080,17 +1082,17 @@ system.prepare().simulate(horizon=np.arange(4.0)).get_values('rlc.q').round(3).t
 
 The charge oscillates and decays: 1, -0.223, -0.467, and 0.428.
 
-**How the engine runs it.** The law needs continuous or static time. The compiler collects every equation of the
-system, solves them together for the highest derivatives, adds the rate laws on the same states, and reduces the
-result to first order. `ScipyODESolver` then integrates it. Equations that share a `target` add into one before the
-solve.
+The law needs continuous or static time. The compiler collects every equation of the system, solves them together for
+the highest derivatives, adds the rate laws on the same states, and reduces the result to first order. `ScipyODESolver`
+then integrates it. Equations that share a `target` add into one before the solve.
 
-**How it combines.** Equations of several components couple through their derivatives, as the two angles of a double
-pendulum do through a mass matrix. `EulerLagrangeInteraction` and the balances of circuits return equation laws, and a
-`DynamicLaw` with a `rate` on the same state adds a force.
+Equations of several components couple through their derivatives, as the two angles of a double pendulum do through a
+mass matrix. `EulerLagrangeInteraction` and the balances of circuits return equation laws, and a `DynamicLaw` with a
+`rate` on the same state adds a force.
 
-**Limits and errors.** The relation must be linear in the highest derivatives. It is solved symbolically, so neither
-side can be a function.
+### Errors
+
+The relation must be linear in the highest derivatives. It is solved symbolically, so neither side can be a function.
 
 ```python continuation
 from skcomplex.components.elements import Element
@@ -1114,14 +1116,16 @@ message
 The message says that equations are solved symbolically, so a side cannot be a function, and asks for a `DynamicLaw` on
 the highest derivative with the function as its `rate`.
 
-**A field realization.** The circuit above is a realization of electrical engineering, and the pendulum one of
-mechanics. A robot arm writes one equation per joint in the same way.
+### In other fields
+
+The circuit above comes from electrical engineering and the pendulum from mechanics. A robot arm writes one equation per
+joint in the same way.
 
 ## Objectives
 
-The `objective` of a `StaticLaw` gives a scalar function of states, `U(x)`, that a static system minimises over the
-states in `over`. A mass hung on a spring of stiffness `k` comes to rest where its potential energy `k x² / 2 - m g x`
-is least, at `x = m g / k`.
+The `objective` of a `StaticLaw` gives a scalar function of states, $U(x)$, that a static system minimises over the
+states in `over`. A mass hung on a spring of stiffness `k` comes to rest where its potential energy $k x^2 / 2 - m g x$
+is least, at $x = m g / k$.
 
 ```python
 from skcomplex.components.elements import Element
@@ -1138,10 +1142,10 @@ class HangingInteraction(Interaction):
         self.k = k
         self.m = m
 
-    def _prepare(self, context):
-        super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [StaticLaw(objective=context.k * x**2 / 2 - context.m * 9.81 * x, over=x)]
+    def _prepare(self, s):
+        super()._prepare(s)
+        x = s.target.x
+        self.laws_ = [StaticLaw(objective=s.k * x**2 / 2 - s.m * 9.81 * x, over=x)]
 
 
 mass = Element('mass', values={'x': 0.0})
@@ -1149,10 +1153,10 @@ hanging = System(elements=[mass], interactions=[HangingInteraction('spring')]).p
 round(float(hanging.simulate(horizon=1.0).get_values('mass.x')[0]), 4)
 ```
 
-The mass rests 0.3924 below the hook, which is `2 * 9.81 / 50`.
+The mass rests 0.3924 below the hook, which is $2 \cdot 9.81 / 50$.
 
 The same law allocates a budget. A household splits one unit of money between two goods to maximise the utility
-`log(a) + 2 log(b)`, which is the same as minimising its negative under the budget `a + b = 1`.
+$\log a + 2 \log b$, which is the same as minimising its negative under the budget $a + b = 1$.
 
 ```python continuation
 from sage.all__sagemath_symbolics import log
@@ -1171,16 +1175,17 @@ round(float(budget.get_values('a.x')[0]), 4), round(float(budget.get_values('b.x
 
 The household spends a third on the first good and two thirds on the second, in the ratio of the weights.
 
-**How the engine runs it.** An objective makes its system static, so the system needs no time of its own. The
-compiler adds the objectives of every component into one, and `MinimizeSolver`, the default solver of such a system,
-minimises it with `scipy.optimize.minimize` and the exact gradient. A constraint the compiler solves explicitly fixes
-its state from the others, and a constraint it cannot solve holds as an equality constraint of the minimisation.
+An objective makes its system static, so the system needs no time of its own. The compiler adds the objectives of every
+component into one, and `MinimizeSolver`, the default solver of such a system, minimises it with
+`scipy.optimize.minimize` and the exact gradient. A constraint the compiler solves explicitly fixes its state from the
+others, and a constraint it cannot solve holds as an equality constraint of the minimisation.
 
-**How it combines.** Objectives add up, so several interactions can each add a cost to the same states. Constraint
-laws hold at the minimum.
+Objectives add up, so several interactions can each add a cost to the same states. Constraint laws hold at the minimum.
 
-**Limits and errors.** The objective is minimised with its exact gradient, so it must be a symbolic expression, and
-it must name the states it varies.
+### Errors
+
+The objective is minimised with its exact gradient, so it must be a symbolic expression, and it must name the states it
+varies.
 
 ```python continuation
 from skcomplex.components.elements import Element
@@ -1201,21 +1206,23 @@ message
 
 The message says that an objective is minimised with its exact gradient, so its value is a symbolic expression.
 
-**A field realization.** The hanging mass is a realization of mechanics and the household one of economics. The loss of
-a statistical model, minimised over its weights, is another.
+### In other fields
+
+The hanging mass comes from mechanics and the household from economics. The loss of a statistical model, minimised over
+its weights, is another.
 
 ## RequirementsResult
 
-`get_requirements()` of an interaction returns a `RequirementsResult`, what it needs of the elements its roles bind:
-its roles, with the states each reads, and the law classes it returns when it declares them. An `Interaction` takes its
-laws as a function of its roles, so its law classes are known only once a system binds the roles and runs it.
+`get_requirements()` of an interaction returns a `RequirementsResult`, what it needs of the elements its roles bind: its
+roles, with the states each reads, and the law classes it returns when it declares them. An `Interaction` takes its laws
+as a function of its roles, so its law classes are known only once a system binds the roles and runs it.
 
 ```python
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import RequirementsResult
 
-growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=s.target.n, rate=1.0)])
+growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=1.0)])
 requirements = growth.get_requirements()
 isinstance(requirements, RequirementsResult), list(requirements.roles), requirements.laws
 ```
@@ -1223,3 +1230,32 @@ isinstance(requirements, RequirementsResult), list(requirements.roles), requirem
 The interaction reads the role `target`, and its laws are empty until a system runs it.
 
 See its [API entry][skcomplex.components.types.RequirementsResult].
+
+## Migrating from the seven law classes
+
+The two laws replace the seven classes of earlier versions, `RateLaw`, `NoiseLaw`, `UpdateLaw`, `JumpLaw`, `EventLaw`,
+`ConstraintLaw`, and `ObjectiveLaw`, and the two operator laws `GeneratorLaw` and `DissipatorLaw`. Each old field has
+one place in a `DynamicLaw` or a `StaticLaw`, and every field is given by keyword.
+
+| Old | New |
+|---|---|
+| the target of `RateLaw`, `NoiseLaw`, and `UpdateLaw` | `DynamicLaw(target=...)` |
+| `RateLaw.value` | `DynamicLaw(rate=...)` |
+| `NoiseLaw.value` | `DynamicLaw(noise=...)` |
+| `convention`, `process`, `conserved`, and `hurst` of `NoiseLaw` | keys of `DynamicLaw(noise_params=...)` |
+| `UpdateLaw.value` | `DynamicLaw(update=...)` |
+| `UpdateLaw(increment=True)` | `DynamicLaw(increment=...)` |
+| the other fields of `UpdateLaw`, and `order` of its `schedule_params` | keys of `DynamicLaw(update_params=...)` |
+| the schedule and the phase of an `UpdateLaw` | `IterationSolver(schedules=..., phases=...)`, by the label of the law |
+| `JumpLaw` | an entry of `DynamicLaw(jumps={name: {...}})`, with `frequency`, `probability`, or `waiting`, and `change` or `reset` |
+| `EventLaw` | an entry of `DynamicLaw(events={name: {...}})`, with `when`, `reset`, `direction`, and `stop` |
+| `GeneratorLaw(H)` | `DynamicLaw(rate=H)` with an operator `H` |
+| `DissipatorLaw(L, rate)` | an entry of `DynamicLaw(jumps=...)` with `change=L` and `frequency=rate` |
+| `ConstraintLaw` | `StaticLaw(constraint=...)` |
+| `ConstraintLaw.target` | `StaticLaw(over=...)` |
+| `ObjectiveLaw.value` and `terminal` | `StaticLaw(objective=...)`, with `integral` and `final` |
+| `ObjectiveLaw.targets` and `controls` | `StaticLaw(over=...)` |
+| `ObjectiveLaw.active` | `StaticLaw(active=...)` |
+| `infeasible` and `duals` of `ObjectiveLaw` | keys of `StaticLaw(objective_params=...)` |
+
+Messages name the law and the field, such as `DynamicLaw rate` or `StaticLaw objective`.

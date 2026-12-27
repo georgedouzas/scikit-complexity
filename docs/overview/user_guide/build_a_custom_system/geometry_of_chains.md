@@ -1,7 +1,7 @@
 # Geometry of chains
 
-This page measures the shape of a chain of points, such as a polymer or the backbone of a protein, frame by frame.
-The analysis function `chain_shape` reads an array of frames by points by dimensions, or the positions of a group of a
+The shape of a chain of points, such as a polymer or the backbone of a protein, changes from frame to frame. The
+analysis function `chain_shape` reads an array of frames by points by dimensions, or the positions of a group of a
 [trajectory](../glossary.md#trajectory), and returns one value per frame.
 
 ## The distance between the ends
@@ -23,13 +23,13 @@ The distance is 5.0, the hypotenuse of a right triangle with sides 3 and 4.
 
 ## The three kinds
 
-The argument `kind` picks the measure. The call is `chain_shape(source, kind='gyration', kind_params=None,
-group=None)`, and `kind_params` holds the `reference` of `'rmsd'`.
+The argument `kind` picks the measure, and `kind_params` holds the `reference` of `'rmsd'`.
 
-- `'gyration'` gives the radius of gyration per frame, the root mean square distance of the points from their centre.
-- `'end-to-end'` gives the distance between the first and the last point.
-- `'rmsd'` gives the root mean square deviation from `reference` after the rotation that brings the frame closest to
-  it.
+| `kind` | What it gives per frame |
+| --- | --- |
+| `'gyration'` | The radius of gyration, the root mean square distance of the points from their centre |
+| `'end-to-end'` | The distance between the first and the last point |
+| `'rmsd'` | The root mean square deviation from `reference`, after the rotation that brings the frame closest to it |
 
 The frames below hold a bent chain of four points, the same chain turned a quarter turn about the vertical axis, and a
 chain whose last point has moved. The deviation compares each frame with the first.

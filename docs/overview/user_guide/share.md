@@ -1,19 +1,17 @@
 # Share a system
 
-This tutorial turns the hare and lynx model into a system class of your own, checks it the way the gallery does, and
-writes the gallery script that shows it. It ends with the steps of a contribution to the repository. The library holds
-no system of a field, so a system is shared as a script that defines its class, runs it, and checks it. The page [Extend
-the library](extend_the_library.md) explains where a new component goes, and this page follows its placement rule.
+The library holds no system of a field, so a system is shared as a gallery script that defines its class, runs it, and
+checks it.
 
 ## The system class
 
 A system class is a subclass of [`BaseSystem`][skcomplex.systems.BaseSystem] whose name ends in `System`. It takes its
-model constants as arguments, stores each under its own name, and builds its components in `_build_system`, which
-returns the [`System`][skcomplex.systems.System] of its components and which `prepare` prepares as `system_`. Its
-docstring ends with a References section, which lists the works the model comes from, each an author and a year. The
-class keeps no horizon: the caller passes one to `simulate`, as the call of `predict` passes the rows.
+params as arguments, stores each under its own name, and builds its components in `_build_system`, which returns the
+[`System`][skcomplex.systems.System] of its components and which `prepare` prepares as `system_`. Its docstring ends
+with a References section, which lists the works the model comes from, each an author and a year. The class keeps no
+horizon. The caller passes one to `simulate`, as the call of `predict` passes the rows.
 
-The tutorial [Build a custom system](build_a_custom_system/index.md) wrote the model as `PeltSystem` from core
+[Build a custom system](build_a_custom_system/index.md) wrote the model as `PeltSystem` from core
 components. The class below builds it from the same components. Its defaults are the rates of Carpenter (2018) and the
 pelt records of 1900, and its docstring follows the style of the gallery: a summary, a paragraph on what the model
 shows, the arguments, and the references.
@@ -72,7 +70,7 @@ class HareLynxSystem(BaseSystem):
             What `prepare` learns from the history of its data, `None` for nothing, `'run'`, or `'nudging'`.
 
         learning_params:
-            The settings of the learning option, or `None` for its defaults.
+            The arguments of the learning method, or `None` for its defaults.
 
         solver:
             The solver of the problem, or `'auto'` for the one the system chooses.
@@ -132,8 +130,8 @@ class HareLynxSystem(BaseSystem):
         def predation(s):
             contacts = s.prey.x * s.predator.x
             return [
-                DynamicLaw(target=s.prey.x, rate=-beta * contacts),
-                DynamicLaw(target=s.predator.x, rate=delta * contacts),
+                DynamicLaw(target=s.prey.x.diff(s.t), rate=-beta * contacts),
+                DynamicLaw(target=s.predator.x.diff(s.t), rate=delta * contacts),
             ]
 
         elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
@@ -141,13 +139,13 @@ class HareLynxSystem(BaseSystem):
             Interaction(
                 'births',
                 roles={'target': 'hares'},
-                laws=lambda s: [DynamicLaw(target=s.target.x, rate=alpha * s.target.x)],
+                laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=alpha * s.target.x)],
             ),
             Interaction('predation', roles={'prey': 'hares', 'predator': 'lynx'}, laws=predation),
             Interaction(
                 'deaths',
                 roles={'target': 'lynx'},
-                laws=lambda s: [DynamicLaw(target=s.target.x, rate=-gamma * s.target.x)],
+                laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-gamma * s.target.x)],
             ),
         ]
         return System(self.label, elements=elements, interactions=interactions)
@@ -156,7 +154,7 @@ class HareLynxSystem(BaseSystem):
 HareLynxSystem().get_params()
 ```
 
-`get_params` returns the initial populations, the four rates, the label, and the run settings by name, as for any
+`get_params` returns the initial populations, the four rates, the label, and the other params by name, as for any
 estimator of scikit-learn, so `set_params`, `clone`, and the experiments of the library change them. The constructor
 only stores its arguments, which is what makes this work.
 
@@ -166,8 +164,8 @@ Every gallery script runs its system through one shared check, `check_system` of
 [`shared.checks`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/checks.py). It builds
 the class, simulates it for ten frames while a [`RerunObserver`][skcomplex.engine.viz.RerunObserver] saves the run, and
 requires a frame logged for every simulated frame. Then it clones the system and compiles the copy. The module `shared`
-is part of the repository and not of the installed package, so the block below runs the main steps of the check by hand,
-saving to a temporary file so that no viewer opens.
+belongs to the repository and not to the installed package, so the block below runs the main steps of the check by hand.
+It saves the run to a temporary file, so no viewer opens.
 
 ```python continuation
 import tempfile
@@ -185,8 +183,8 @@ hares = trajectory.get_values('hares.x').round(1)[:4].tolist()
 observer.logged_frames_ == len(trajectory.times), copy is not system, hares
 ```
 
-The observer logged all eleven frames, the clone is a new object, and the hares rise from 30.0 to 81.2 thousand in
-1903, as in the build tutorial. The horizon `np.arange(11.0)`, frames one year apart, gives the ten steps.
+The observer logged all eleven frames, the clone is a new object, and the hares rise from 30.0 to 81.2 thousand in 1903,
+as in [Simulate](simulate.md#the-first-run). The horizon `np.arange(11.0)`, frames one year apart, gives the ten steps.
 
 A system class must also run like the same components put together by hand, and its form must be the one the model has.
 The block below compares the states of a run with those of a `System` that holds the same equations in one interaction,
@@ -196,8 +194,8 @@ and reads the form of the prepared system.
 def hunt(s):
     hares, lynx = s.prey.x, s.predator.x
     return [
-        DynamicLaw(target=hares, rate=0.55 * hares - 0.028 * hares * lynx),
-        DynamicLaw(target=lynx, rate=0.024 * hares * lynx - 0.80 * lynx),
+        DynamicLaw(target=hares.diff(s.t), rate=0.55 * hares - 0.028 * hares * lynx),
+        DynamicLaw(target=lynx.diff(s.t), rate=0.024 * hares * lynx - 0.80 * lynx),
     ]
 
 
@@ -217,8 +215,7 @@ and the names, not a new model. The form says that the system is an ordinary dif
 
 A new system adds one file, its gallery script. The gallery already holds this model as the [Lotka-Volterra
 script](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/biology/ecology/plot_lotka_volterra.py),
-so the files below show the steps rather than a contribution the gallery needs. A real one adds a system the gallery
-lacks.
+so a contribution adds a system the gallery lacks. Its files look like these.
 
 ```text
 docs/examples/biology/ecology/
@@ -234,10 +231,10 @@ placement rule of [Extend the library](extend_the_library.md#where-a-new-compone
 
 ### The gallery example
 
-The script `docs/examples/<field>/<subfield>/plot_<name>.py` has four parts. Its docstring gives the title and a
-caption. Its first cell defines the class, sets `SYSTEM` to the gallery name, and runs the system with a `RerunObserver`
-and a blueprint. The next cell draws a figure of an analysis whose result its text predicts. The last cell, Checks,
-asserts what must hold. The class is the one above, shortened here.
+The script `docs/examples/<field>/<subfield>/plot_<name>.py` has a docstring and three cells. Its docstring gives the
+title and a caption. Its first cell defines the class, sets `SYSTEM` to the gallery name, and runs the system with a
+`RerunObserver` and a blueprint. The next cell draws a figure of an analysis whose result its text predicts. The last
+cell, Checks, asserts what must hold. The class is the one above, shortened here.
 
 ```text
 """

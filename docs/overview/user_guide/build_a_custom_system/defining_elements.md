@@ -1,14 +1,8 @@
 # Defining elements
 
-This page writes the element and interaction classes of a system of your own. An element class is a plain Python
-class whose arguments are its values. An interaction class names its [roles](../glossary.md#role) and constants as
-arguments of its `__init__`, and its `_prepare` sets its [laws](../glossary.md#law) in `laws_`. A value that some law
-changes is a state, a value that no law changes is a constant, and a role is a slot of an interaction that names the
-element it acts on.
-
-Here a deer population is a subclass of [`Element`](../core_components/elements.md#element) with one nonnegative value
-`n`, and births are a subclass of [`Interaction`](../core_components/interactions.md#interaction) that adds the rate
-`rate * n` through a [`DynamicLaw`](../core_components/laws.md#dynamiclaw).
+A deer population is a subclass of [`Element`](../core_components/elements.md#element) with one nonnegative value
+`n`. Births are a subclass of [`Interaction`](../core_components/interactions.md#interaction) that makes the deer grow
+at the rate $r n$ through a [`DynamicLaw`](../core_components/laws.md#dynamiclaw).
 
 ```python
 import numpy as np
@@ -49,24 +43,16 @@ birth = Birth('birth', target='deer', rate=0.2)
 deer.n, clone(birth).rate
 ```
 
-The deer start at 40.0, and the clone of the births keeps the rate 0.2. Every element class derives from `Element`,
-and every interaction class from `Interaction`. Both, like systems, derive from `BaseComponent`, which is a
-scikit-learn estimator. The classes follow these rules.
+The deer start at 40.0, and the clone of the births keeps the rate 0.2. Elements, interactions, and systems all derive
+from `BaseComponent`, which is a scikit-learn estimator, so `get_params`, `set_params`, `clone`, and `repr` work on
+each of them. The constructor takes the label first and every other argument by keyword, and it stores each argument
+unchanged under its own name. An argument typed `Role` is a role, and it has no default unless the element it names is
+fixed. `_prepare(s)` calls the method of its parent first and then sets `laws_`.
 
-- The constructor takes the label first and every other argument by keyword. It stores each value unmodified under its
-  own name.
-- An argument typed `Role` is a role of an interaction, and has no default unless the element it names is fixed.
-- The kind of a value comes from its type hint or its value: `float` is real, `int` an integer, `bool` a boolean, and
-  `str` a category. Its allowed values are written in `Annotated` only where they are needed, as a Sage set such as
-  `RealSet.closed_open(0, oo)` or a Python set of labels.
-- `_prepare(s)` calls the method of its parent first and then sets `laws_`.
-- `get_params`, `set_params`, `clone`, and `repr` follow the scikit-learn estimator contract, so every component clones
-  with its values.
-
-Inside `_prepare`, `s` is the namespace of symbols. `s.rate` is the symbol of the constant, `s.target.n` is the
-symbol of the value of the element bound to the role `target`, and `s.t` is the time. A value is a function of time,
-so `n.diff(s.t)` is its derivative. Preparing a system with a value outside its allowed values raises an error that
-names it.
+The type hint or the start value gives the kind of a value. A `float` is real, an `int` an integer, a `bool` a boolean,
+and a `str` a category. `Annotated` adds the allowed values where they matter, as a Sage set such as
+`RealSet.closed_open(0, oo)` or a Python set of labels. Preparing a system with a value outside its allowed values
+raises an error that names it.
 
 ```python continuation
 from skcomplex.errors import ValidationError
@@ -80,14 +66,14 @@ herd.states_, herd.constants_, message
 ```
 
 The count `deer.n` is the state, since the births change it, and the rate `birth.rate` is a constant. A negative rate
-raises "birth.rate = -1.0 is not in its domain [0, +oo)." Constants stay symbols, so drive data of `simulate` can
+raises "birth.rate = -1.0 is not in its domain [0, +oo)." Constants stay symbols, so data passed to `simulate` can
 change them during a run without compiling again.
 
-## Constructor settings
+## Other constructor arguments
 
-This section adds a setting to a class, an argument that is neither a value, a constant of a law, nor a role, such as a
-switch between two sets of laws, a radius, or a layer. Here a switch turns the births into random events, the jumps of a
-[`DynamicLaw`](../core_components/laws.md#dynamiclaw).
+A class can take arguments that are neither values nor roles, such as a switch between two sets of laws, a radius, or
+a layer. Each is a keyword-only argument with a default, stored unchanged like every other argument. Here a switch
+turns the births into random events, the jumps of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw).
 
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
@@ -108,91 +94,81 @@ class SwitchedBirth(Birth):
 clone(SwitchedBirth('birth', target='deer', stochastic=True))
 ```
 
-The clone shows `SwitchedBirth(label='birth', stochastic=True, target='deer')`, so `get_params` sees the setting
-beside the role. A setting follows these rules.
-
-- The setting is a keyword-only argument with a default.
-- `__init__` stores it unmodified under its own name, like every other argument.
-- A subclass that adds a setting repeats the arguments of its base in its own `__init__`, so that `get_params` sees them
-  all. An argument repeated without its annotation keeps the annotation of the base.
-- A setting that changes the laws changes the problem too. With `stochastic=True` the system is a jump process, solved
-  by Gillespie's method.
+The clone shows `SwitchedBirth(label='birth', stochastic=True, target='deer')`, so `get_params` sees the switch beside
+the role. A subclass repeats the arguments of its base in its own `__init__`, so that `get_params` sees them all, and an
+argument repeated without its annotation keeps the annotation of the base. With `stochastic=True` the laws change, and
+so does the problem: the system becomes a jump process, which Gillespie's method solves.
 
 ## Values from data
 
-This section builds an element whose values come from data, such as a fitted surrogate or a metabolic network. Such an
-element cannot name its values in a signature, so a plain `Element` takes them in one argument, `values`. Here two
-values `a` and `b` decay at the rate `k` of an interaction that reads them by name.
+Some elements cannot name their values in a signature, because the values come from data, such as the accounts of a
+bank or the metabolites of a network. A plain `Element` takes them in one argument, `values`, which keeps them in the
+order given. Here a savings account and a pension fund earn interest at the rate `rate` of an interaction that reads
+them by name, such as `getattr(s.target, 'pension')`.
 
 ```python continuation
-class Decay(Interaction):
-    def __init__(self, label, *, target: Role, names=('a', 'b'), k=0.5):
+class Interest(Interaction):
+    def __init__(self, label, *, target: Role, names=('savings', 'pension'), rate=0.05):
         super().__init__(label)
         self.target = target
         self.names = names
-        self.k = k
+        self.rate = rate
 
     def _prepare(self, s):
         super()._prepare(s)
-        values = [getattr(s.target, name) for name in self.names]
-        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=-s.k * x) for x in values]
+        balances = [getattr(s.target, name) for name in self.names]
+        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=s.rate * x) for x in balances]
 
 
-data = {'a': 1.0, 'b': 2.0}
-decay = System(
-    elements=[Element('decay', values=data)],
-    interactions=[Decay('decay_rate', target='decay')],
+data = {'savings': 1000.0, 'pension': 2000.0}
+bank = System(
+    elements=[Element('accounts', values=data)],
+    interactions=[Interest('interest', target='accounts')],
 )
-faster = clone(decay).set_params(decay_rate__k=1.0)
-decay.get_params()['decay_rate__k'], faster.get_params()['decay_rate__k']
+lower = clone(bank).set_params(interest__rate=0.03)
+bank.get_params()['interest__rate'], lower.get_params()['interest__rate']
 ```
 
-The system keeps the rate 0.5, and its clone takes the rate 1.0 under the nested name `decay_rate__k`. The system runs
-like any other.
+The system keeps the rate 0.05, and its clone takes the rate 0.03 under the nested name `interest__rate`.
+`set_params(accounts__values=...)` changes the values in the same way. The system runs like any other.
 
 ```python continuation
-round(float(decay.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('decay.b')[-1]), 3)
+round(float(bank.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('accounts.pension')[-1]), 2)
 ```
 
-The value `b` falls from 2.0 to 1.213 at time 1, which is `2 exp(-0.5)`. Values given as data follow these rules.
-
-- `values` maps every name to its starting value, and the values keep the order in which they are given.
-- A law reads a value from its namespace by name, such as `getattr(s.target, 'b')`.
-- `set_params` changes a value with the nested name `<element>__values`, and `clone` copies the values.
-- `n_members=N` gives one value per member as an array, and `space=` one per site of a space.
+The pension fund grows from 2000.0 to 2102.55 after one year, which is $2000 e^{0.05}$. An element given
+`n_members=N` holds one value per member as an array, and one given a `space` holds one per site of the space, as
+[groups of many elements](groups_of_many_elements.md) and [fields](fields.md) show.
 
 ## Writing laws
 
-This section looks at what the laws of a system change. A law says how the values it targets change, and the
-interaction that sets it in `laws_` binds it to its elements. After `prepare`, `equations_` gives one readable
-equation per state, summed over the laws.
+After `prepare`, `equations_` gives one readable equation per state, summed over the laws that change it.
 
 ```python continuation
-decay.equations_
+bank.equations_
 ```
 
-The equations read `'-decay.a*decay_rate.k'` for `decay.a` and `'-decay.b*decay_rate.k'` for `decay.b`. A law takes
-the values it changes and the expressions it reads as arguments, and an optional `label` by keyword. It has no
-constants of its own and no methods to call, since it is the mathematics an interaction states.
+The balances `accounts.savings` and `accounts.pension` each grow at `interest.rate` times themselves. A law takes the
+values it changes and the expressions it reads, and an optional `label` by keyword. It has no constants of its own,
+since it is the mathematics that an interaction states.
 
 Each kind of law implies a kind of time. The rates of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) flow in
 continuous time, its updates step in discrete time, and the objectives and constraints of a
 [`StaticLaw`](../core_components/laws.md#staticlaw) alone are static. `prepare` infers the time from the kinds present
-and raises an error that lists kinds that do not combine.
+and raises an error that lists the kinds that do not combine.
 
-A law of one value takes the value as its `target`. A local rule that updates several values together takes a tuple of
-them, and laws that name their values elsewhere, such as the changes of a jump, change the values they name.
+A law of one value takes the value as its `target`. A law that updates several values together takes a tuple of them,
+and a law that names its values elsewhere, such as the changes of a jump, changes the values it names.
 
-A system is defined by its elements, its interactions, and the laws they set in `laws_`, and by nothing else. Two kinds
-of value stay outside it.
+An expression that only combines values, such as `leverage = s.debt / s.equity`, is a Python variable inside the laws,
+not a value, and a function of the namespace shares it between laws. What a run records or checks is a param of the
+system. `System(observables=[...])` records named quantities, and `System(invariants={name: tolerance})` checks that
+the observables it names stay constant.
 
-- A value that only names an expression is a Python expression in the laws, such as `leverage = s.debt / s.equity`. A
-  function of the namespace shares it between laws.
-- What a run records or checks is a param of the system that runs. `System(observables=[...])` records named
-  values, and `System(invariants={name: tolerance})` checks that the observables it names stay constant.
+## Functions as laws
 
-A law can also be a Python function of time and the current values, which covers rules that have no closed form. The
-values are keyed by dotted name. Here a cull removes one deer a year while the herd holds more than 50.
+A law can be a Python function of the time and the current values, for laws that have no symbolic form. The values are
+keyed by their dotted names. Here a cull removes one deer a year while the herd holds more than 50.
 
 ```python
 import numpy as np
@@ -223,12 +199,9 @@ round(float(culled.prepare().simulate(horizon=np.arange(21.0)).get_values('deer.
 
 The herd falls from 60 to 50 and stays there, since the cull stops at 50.
 
-## Functions as laws
-
-This section writes laws as Python functions, for rules that have no symbolic form. Every law whose value the engine
-evaluates numerically takes a function, and `Call` sets how the function is called. Here a tank fills at a rate
-proportional to its level, and an event of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) resets the level to
-1.0 when it crosses 2.0 upward. One tank sits at the top of the system and one inside a nested system `plant`.
+`Call` sets how a function is called. Here a cattle herd grows at a rate proportional to its size, and an event of a
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) sells half of it when it crosses 200 head upward. One herd
+grazes at the top of the system and one inside a nested system `ranch`.
 
 ```python
 import numpy as np
@@ -243,7 +216,7 @@ from skcomplex.systems import System
 from skcomplex.types import Role
 
 
-class Fill(Interaction):
+class Ranching(Interaction):
     def __init__(self, label, *, target: Role, rate=0.5):
         super().__init__(label)
         self.target = target
@@ -251,53 +224,57 @@ class Fill(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        grow = Call(lambda t, values: values['rate'] * values['target.level'], relative=True)
-        full = Call(lambda t, values: values['target.level'] - 2.0, relative=True)
-        level = s.target.level
+        grow = Call(lambda t, values: values['rate'] * values['target.n'], relative=True)
+        full = Call(lambda t, values: values['target.n'] - 200.0, relative=True)
+        n = s.target.n
         self.laws_ = [
-            DynamicLaw(target=level.diff(s.t), rate=grow),
-            DynamicLaw(events={'event': {'when': full, 'reset': {level: lambda t, values: 1.0}, 'direction': 1}}),
+            DynamicLaw(target=n.diff(s.t), rate=grow),
+            DynamicLaw(events={'sale': {'when': full, 'reset': {n: lambda t, values: 100.0}, 'direction': 1}}),
         ]
 
 
-plant = System('plant', elements=[Element('b', values={'level': 1.0})], interactions=[Fill('fill', target='b')])
-tanks = System(
-    elements=[Element('a', values={'level': 1.0})],
-    interactions=[Fill('fill', target='a')],
-    systems=[plant],
+ranch = System(
+    'ranch',
+    elements=[Element('south', values={'n': 100.0})],
+    interactions=[Ranching('ranching', target='south')],
 )
-trajectory = tanks.prepare().simulate(horizon=2)
-len(trajectory.events), trajectory.get_values('a.level')[-1] == trajectory.get_values('plant/b.level')[-1]
+farm = System(
+    elements=[Element('north', values={'n': 100.0})],
+    interactions=[Ranching('ranching', target='north')],
+    systems=[ranch],
+)
+trajectory = farm.prepare().simulate(horizon=2)
+north, south = trajectory.get_values('north.n'), trajectory.get_values('ranch/south.n')
+len(trajectory.events), north[-1].round(1), south[-1].round(1)
 ```
 
-The run records two crossing events, one per tank, and the two tanks end at the same level, so one class works at
-either place. A function runs in Python, so on the Numba [backend](../glossary.md#backend) the laws of its kind fall
-back to Python with a `BackendWarning`. This table lists the laws that take a function, and the form the function
-takes.
+Each herd reaches 200 head after $\ln 2 / 0.5 \approx 1.39$ years and is sold down to 100, so the run records two
+sales. Both herds end at 135.9 head, so one class works at either place. A function runs in Python, so on the Numba
+[backend](../glossary.md#backend) the laws of its kind fall back to Python with a `BackendWarning`. The table lists the
+laws that take a function, and the form the function takes.
 
 | Law | Argument | Function |
 | --- | --- | --- |
 | `DynamicLaw` | `rate`, `noise`, `update`, and `increment` | `f(t, values)` or `Call` |
-| a jump of a `DynamicLaw` | `frequency`, and each value of `change` | `f(t, values)` or `Call` |
-| a jump on a clock of waiting times | `waiting` | `f(random_state, size=, t=, **values)` |
-| an event of a `DynamicLaw` | `when`, and each value of `reset` | `f(t, values)` or `Call(f, relative=True)` |
+| A jump of a `DynamicLaw` | `frequency`, and each value of `change` | `f(t, values)` or `Call` |
+| A jump on a clock of waiting times | `waiting` | `f(random_state, size=, t=, **values)` |
+| An event of a `DynamicLaw` | `when`, and each value of `reset` | `f(t, values)` or `Call(f, relative=True)` |
 | `LatticeSpace` | `scheme_params['speed']` | `f(t, values)`, which gives the wave speed of the Rusanov flux |
 | `reduction(expression, kind=function)` | `function` | `f(array)` of the values of the members |
 | `Observable` | `function` | `f(t, values)` |
 
-`Call(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Three options change that.
+`Call(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Its options change that.
 
-- `relative=True` calls `f(t, values)` with the names of the interaction of the law, such as `rate` for its own
-  constant and `target.level` for a value of the element bound to the role `target`. One interaction class then works
-  under any label and inside any system, as the tanks `a` and `plant/b` above show.
-- `random=True` passes the random stream of the run as the keyword `random_state`, so one seed repeats the run.
-- `vectorized=True` calls the function once per evaluation with one array per argument, instead of once per member.
+| Option | Effect |
+| --- | --- |
+| `relative=True` | Calls `f(t, values)` with names relative to the interaction, such as `rate` and `target.n` |
+| `random=True` | Passes the random stream of the run as the keyword `random_state` |
+| `vectorized=True` | Calls the function once per evaluation with one array per argument |
+| `arguments=None` | Calls `f(t, values)` with the dotted names, and still takes `random` and `vectorized` |
 
-`arguments=None` calls `f(t, values)` with the dotted names, like a plain function, and takes the options `random` and
-`vectorized`.
-
-A random function draws from `random_state`, so two runs with the same seed agree. Here a walker adds a normal step to its
-level on every step of discrete time, which its `update` implies.
+With `relative=True` one interaction class works under any label and inside any system, as the herds `north` and
+`ranch/south` show. A random function draws from `random_state`, so two runs with the same seed agree. Here a walker
+adds a normal step to its position on every step of discrete time, which its `update` implies.
 
 ```python continuation
 class Walk(Interaction):
@@ -307,62 +284,63 @@ class Walk(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        level = s.target.level
+        x = s.target.x
         self.laws_ = [
             DynamicLaw(
-                target=level,
-                update=Call(lambda t, level, random_state: level + random_state.normal(), (level,), random=True),
+                target=x,
+                update=Call(lambda t, x, random_state: x + random_state.normal(), (x,), random=True),
             )
         ]
 
 
 def walk(seed):
     system = System(
-        elements=[Element('a', values={'level': 1.0})],
-        interactions=[Walk('walk', target='a')],
+        elements=[Element('walker', values={'x': 0.0})],
+        interactions=[Walk('walk', target='walker')],
         random_state=seed,
     )
-    return system.prepare().simulate(horizon=5).get_values('a.level')
+    return system.prepare().simulate(horizon=5).get_values('walker.x')
 
 
 np.array_equal(walk(1), walk(1))
 ```
 
 The two runs with the seed 1 are equal. A vectorized function takes the arrays of a whole group at once, and
-`reduction` applies a function of an array to the values of the members. Here an element of three tanks, given with
-`n_members=3`, runs once with each.
+`reduction` applies a function of an array to the values of the members. Here three herds of 100, 200, and 400 head,
+given with `n_members=3`, either grow on their own or trade cattle until each holds the median size.
 
 ```python continuation
-class Herd(Interaction):
-    def __init__(self, label, *, target: Role, rate=0.5, median=False):
+class Trading(Interaction):
+    def __init__(self, label, *, target: Role, rate=0.5, even_out=False):
         super().__init__(label)
         self.target = target
         self.rate = rate
-        self.median = median
+        self.even_out = even_out
 
     def _prepare(self, s):
         super()._prepare(s)
-        level = s.target.level
-        if self.median:
-            value = reduction(level, kind=np.median) - level
+        n = s.target.n
+        if self.even_out:
+            change = reduction(n, kind=np.median) - n
         else:
-            value = Call(lambda t, level, rate: rate * level, (level, s.rate), vectorized=True)
-        self.laws_ = [DynamicLaw(target=level.diff(s.t), rate=value)]
+            change = Call(lambda t, n, rate: rate * n, (n, s.rate), vectorized=True)
+        self.laws_ = [DynamicLaw(target=n.diff(s.t), rate=change)]
 
 
-shapes = []
-for median in (False, True):
-    herd = Element('herd', values={'level': [1.0, 2.0, 4.0]}, n_members=3)
-    system = System(elements=[herd], interactions=[Herd('herding', target='herd', median=median)])
-    shapes.append(system.prepare().simulate(horizon=1).get_values('herd.level').shape)
-shapes
+sizes = []
+for even_out in (False, True):
+    herds = Element('herds', values={'n': [100.0, 200.0, 400.0]}, n_members=3)
+    system = System(elements=[herds], interactions=[Trading('trading', target='herds', even_out=even_out)])
+    sizes.append(system.prepare().simulate(horizon=1).get_values('herds.n')[-1].round(1).tolist())
+sizes
 ```
 
-Both runs return 101 frames of the three members. The change of a jump can be a function too. Here every jump doubles
-the level.
+Growing on their own, the herds hold 164.9, 329.7, and 659.5 head after a year, each $e^{0.5}$ times its start. Trading
+toward the median of 200, they hold 163.2, 200.0, and 273.6. The change of a jump can be a function too. Here every
+division doubles a colony of cells.
 
 ```python continuation
-class Double(Interaction):
+class Division(Interaction):
     def __init__(self, label, *, target: Role, rate=0.5):
         super().__init__(label)
         self.target = target
@@ -370,49 +348,48 @@ class Double(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        doubled = Call(lambda t, values: values['target.level'], relative=True)
-        self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': s.rate, 'change': {s.target.level: doubled}}})]
+        doubled = Call(lambda t, values: values['target.n'], relative=True)
+        self.laws_ = [DynamicLaw(jumps={'division': {'frequency': s.rate, 'change': {s.target.n: doubled}}})]
 
 
-doubler = System(
-    elements=[Element('a', values={'level': 1.0})],
-    interactions=[Double('double', target='a')],
+colony = System(
+    elements=[Element('colony', values={'n': 1.0})],
+    interactions=[Division('division', target='colony')],
     random_state=0,
 )
-doubling = doubler.prepare().simulate(horizon=10)
-float(np.log2(doubling.get_values('a.level')[-1])).is_integer()
+cells = colony.prepare().simulate(horizon=10).get_values('colony.n')[-1]
+float(np.log2(cells)).is_integer()
 ```
 
-The final level is a power of 2, so every change was a doubling. An observable can be a function of the time and the
-values too. The run records it at every frame. The function lives at module level, because the run pickles it.
+The final count is a power of 2, so every change was a doubling. An observable can be a function of the time and the
+values too, and the run records it at every frame. The function lives at module level, because the run pickles it.
+Here it gives the births per year of the herd `north`.
 
 ```python continuation
-def total_level(t, values):
-    return values['a.level'] + values['fill.rate']
+def births(t, values):
+    return values['ranching.rate'] * values['north.n']
 
 
-observables = [Observable('sum', function=total_level)]
-tank = System(elements=[Element('a', values={'level': 1.0})], interactions=[Fill('fill', target='a')])
-observed = tank.set_params(observables=observables).prepare().simulate(horizon=np.arange(3) * 0.5)
-observed.get_values('sum').shape
+observables = [Observable('births', function=births)]
+pasture = System(elements=[Element('north', values={'n': 100.0})], interactions=[Ranching('ranching', target='north')])
+observed = pasture.set_params(observables=observables).prepare().simulate(horizon=np.arange(3) * 0.5)
+observed.get_values('births').round(1).tolist()
 ```
 
-The observable holds three values, one per frame at the times 0, 0.5, and 1. Some laws need symbols by nature, and
-each says so when given a function.
+The herd has 50.0, 64.2, and 82.4 births a year at the times 0, 0.5, and 1, half its size at each time.
 
-- The `constraint` of a [`StaticLaw`](../core_components/laws.md#staticlaw) is solved symbolically, so a function goes
-  in the `rate` of the highest derivative.
-- The generator and the collapse operators of a [quantum system](quantum_systems.md) are built from symbols.
-- A conservation law `DynamicLaw(target=u, rate=-divergence(flux))` on a finite-volume field takes the derivative of its
-  flux, for the wave speeds and for the critical points of the Godunov flux, so a function goes in the `speed` of the
-  `scheme` and `scheme_params` of the lattice of the field.
-- A crossing and a jump change read no delays.
-- A reset of a renewal stays symbolic, because it shares its draws with the waiting time.
+Some laws need symbols by nature, and each says so when given a function. The `constraint` of a
+[`StaticLaw`](../core_components/laws.md#staticlaw) is solved symbolically, so a function goes in the `rate` of the
+highest derivative instead. The Hamiltonian and the collapse operators of a [quantum system](quantum_systems.md) are
+built from symbols. A conservation law `DynamicLaw(target=u.diff(s.t), rate=-divergence(flux))` on a finite-volume
+field differentiates its flux for the wave speeds and the Godunov flux, so a function goes in the `speed` of the
+`scheme_params` of the lattice instead. Crossings and the changes of jumps read no delays. The reset of a renewal, a
+jump on a clock of waiting times, stays symbolic, because it shares its draws with the waiting time.
 
 ## Symbolic expressions
 
-This section writes laws as Sage expressions, which the library can inspect, differentiate, and solve. Here crowding
-slows the growth of a herd below a capacity and shrinks it above, with a condition that picks the branch.
+A law written as a Sage expression can be inspected, differentiated, and solved. Here crowding slows the growth of a
+herd below a capacity and shrinks it above, with a condition that picks the branch.
 
 ```python
 from typing import Annotated
@@ -443,13 +420,13 @@ Crowding('crowding', target='deer')
 ```
 
 The interaction builds with the default capacity 100.0, and its representation lists only the label and the role.
-The symbols in `s` are Sage symbols that carry the allowed values of their values, vector values are Sage vectors, and
-mathematical functions come from Sage. Sage has no condition-based piecewise expression or symbolic remainder. So
-`skcomplex.components.laws.utils` adds `where`, `either`, `both`, and `mod`, which every backend lowers, LAMMPS
-included.
+The symbols in `s` are Sage symbols that carry the allowed values of what they stand for, vector values are Sage
+vectors, and mathematical functions come from Sage. Sage has no piecewise expression on conditions and no symbolic
+remainder, so `skcomplex.components.laws.utils` adds `where`, `either`, `both`, and `mod`, which every backend
+compiles, LAMMPS included.
 
-Systems written with SymPy move to Sage as the table below shows. A SymPy expression in a law raises a
-`ValidationError`, and `expression._sage_()` converts one that is already built.
+Systems written with SymPy move to Sage as the table shows. A SymPy expression in a law raises a `ValidationError`,
+and `expression._sage_()` converts one that is already built.
 
 | SymPy | Sage and `skcomplex` |
 | --- | --- |
@@ -464,9 +441,8 @@ Systems written with SymPy move to Sage as the table below shows. A SymPy expres
 
 ## Value domains
 
-This section gives a value labels or angles instead of plain numbers. Besides real, nonnegative, and integer values, a
-value takes the labels of a finite set, written as its allowed values in `Annotated`, or angles, written with
-[`Period`](../core_components/elements.md#period).
+Besides real, nonnegative, and integer numbers, a value can take the labels of a finite set, written as its allowed
+values in `Annotated`, or angles, written with [`Period`](../core_components/elements.md#period).
 
 ```python
 from typing import Annotated
@@ -494,14 +470,14 @@ class Rotor(Element):
 Person('ada').health, Rotor('rotor').theta
 ```
 
-The person starts as `'susceptible'` and the rotor at the angle 0.0. Values are stored as floats. Labels are stored as
-their index, and angles are wrapped into one turn after every step. Trajectories return labels, so
+The person starts as `'susceptible'` and the rotor at the angle 0.0. Numbers are stored as floats, labels as their
+index, and angles are wrapped into one turn after every step. Trajectories return labels, so
 `trajectory.get_values('ada.health')` gives the names of the health states over time.
 
 ## Complex values
 
-This section gives a value complex numbers, such as the amplitude of an oscillation. A value given as a complex
-number is complex. Here the amplitude turns around the unit circle at the angular frequency 2.
+A value given as a complex number is complex, such as the amplitude of an oscillation. Here the amplitude $z$ turns
+around the unit circle at the angular frequency 2, as $z' = 2 i z$ says.
 
 ```python
 import numpy as np
@@ -538,23 +514,19 @@ The trajectory is a complex array, and the modulus stays 1 to within `1e-4` over
 use the imaginary unit `I`, arithmetic, the elementary functions over the complex plane, and `real_part`,
 `imag_part`, `conjugate`, `abs`, and `arg`.
 
-- The compiler writes every complex law as the laws of its real and imaginary parts, which every solver, stepper, and
-  backend runs as a real system.
-- A real value takes only real numbers, so `abs(z)` or `real_part(z)` turns a complex value into one.
-- A condition compares the modulus or a part, since complex values have no order.
-- Trajectories and frames return complex arrays. Their `.real`, `.imag`, `np.abs`, and `np.angle` are the real views
-  that the analyses take.
-- Agent values stay real, and the LAMMPS solver raises an error naming a complex value.
+The compiler writes every complex law as the laws of its real and imaginary parts, so every solver and backend runs it
+as a real system. A real value takes only real numbers, so `abs(z)` or `real_part(z)` turns a complex value into one,
+and a condition compares the modulus or the real part, since complex numbers have no order. Trajectories return
+complex arrays, whose `.real`, `.imag`, `np.abs`, and `np.angle` are the real arrays that the analyses take. Agent
+values stay real, and the LAMMPS solver raises an error that names a complex value.
 
 ## Equations of any order
 
-This section writes an equation of motion as it reads, with second or higher derivatives. Newton's second law for a
-pendulum, `m l θ'' = -m g sin θ`, is the `constraint` of a [`StaticLaw`](../core_components/laws.md#staticlaw) on the
-second derivative `theta.diff(t, 2)`.
+An equation of motion can be written as it reads, with second or higher derivatives. A cart of mass $m$ on a spring
+that stiffens as it stretches follows $m x'' = -k x - b x^3$. The equation is the `constraint` of a
+[`StaticLaw`](../core_components/laws.md#staticlaw) on the second derivative `x.diff(s.t, 2)`.
 
 ```python
-from sage.all__sagemath_symbolics import sin
-
 from skcomplex.components.elements import Element
 from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
@@ -562,48 +534,46 @@ from skcomplex.systems import System
 from skcomplex.types import Role
 
 
-class Gravity(Interaction):
-    def __init__(self, label, *, target: Role, g=9.81, l=1.0):
+class Spring(Interaction):
+    def __init__(self, label, *, target: Role, k=4.0, b=1.0):
         super().__init__(label)
         self.target = target
-        self.g = g
-        self.l = l
+        self.k = k
+        self.b = b
 
     def _prepare(self, s):
         super()._prepare(s)
-        theta, m = s.target.theta, s.target.m
-        self.laws_ = [StaticLaw(constraint=m * s.l * theta.diff(s.t, 2) == -m * s.g * sin(theta))]
+        x, m = s.target.x, s.target.m
+        self.laws_ = [StaticLaw(constraint=m * x.diff(s.t, 2) == -s.k * x - s.b * x**3)]
 
 
-bob = Element('bob', values={'theta': 0.5, "theta'": 0.5, 'm': 1.0})
-pendulum = System(elements=[bob], interactions=[Gravity('gravity', target='bob')]).prepare()
-pendulum.states_, pendulum.constants_
+cart = Element('cart', values={'x': 0.5, "x'": 0.5, 'm': 2.0})
+spring = System(elements=[cart], interactions=[Spring('spring', target='cart')]).prepare()
+spring.states_, spring.constants_
 ```
 
-The states are `bob.theta` and its angular velocity `bob.theta'`, and the constants are `bob.m`, `gravity.g`, and
-`gravity.l`. The pendulum starts with the angular velocity 0.5. Laws give the highest time derivative of a value, and
-the compiler reads the order of every state from them and reduces the equation to first order for the solvers.
+The states are the position `cart.x` and the velocity `cart.x'`, and the constants are `cart.m`, `spring.k`, and
+`spring.b`. A derivative is named with primes, such as `"x'"` and `"x''"`, in the values, in start data, and in
+trajectories. Its start value defaults to zero, so `"x'": 0.5` starts the cart moving. The compiler reads the order of
+every state from the laws and reduces the equation to first order for the solvers.
 
 ```python continuation
-pendulum.equations_
+spring.equations_
 ```
 
-The equations read `"bob.theta'"` for `bob.theta` and `'-gravity.g*sin(bob.theta)/gravity.l'` for `bob.theta'`.
+The position changes at the velocity `cart.x'`, and the velocity at `-(spring.b*cart.x^3 + spring.k*cart.x)/cart.m`.
 
-- A derivative is named with primes, such as `"theta'"` and `"theta''"`, in the values, in start data, and in
-  trajectories. Its starting value defaults to zero, so `values={"theta'": 0.5}` starts the pendulum with an angular
-  velocity.
-- Rates and noises on the same derivative add up. So separate interactions supply separate forces, voltages, or growth
-  terms. `DynamicLaw(target=x.diff(t, 2), rate=-k * x / m)` from a spring and
-  `DynamicLaw(target=x.diff(t, 2), rate=-c * x.diff(t) / m)` from a damper superpose.
-- A law reads a lower derivative as `x.diff(t)`. The `constraint` of a `StaticLaw` may contain the highest derivative
-  linearly. The compiler solves all equations of a system jointly for those derivatives, which couples, for example, the
-  two angles of a double pendulum.
-- Any order works the same way, such as Sprott's chaotic jerk equation `x''' = -A x'' - x' + |x| - 1` with the third
-  derivative `x.diff(t, 3)`.
-- Difference equations read past values as `x(t=t - j)`, the value `j` steps before the current one, and an `update`
-  gives the next value. Past values are named with an index, such as `'x[-1]'`. So
-  `DynamicLaw(target=x, update=x + x(t=t - 1))` with `values={'x': 1, 'x[-1]': 0}` is the Fibonacci recurrence.
+Rates and noises on the same derivative add up, so separate interactions supply separate forces, voltages, or growth
+terms. A spring `DynamicLaw(target=x.diff(s.t, 2), rate=-k * x / m)` and a damper
+`DynamicLaw(target=x.diff(s.t, 2), rate=-c * x.diff(s.t) / m)` superpose. A law reads a lower derivative as
+`x.diff(s.t)`. The `constraint` of a `StaticLaw` may contain the highest derivative linearly, and the compiler solves
+all equations of a system jointly for those derivatives, which couples, for example, the two angles of a double
+pendulum. Any order works the same way, such as the chaotic jerk equation of Sprott, $x''' = -A x'' - x' + |x| - 1$,
+with the third derivative `x.diff(s.t, 3)`.
+
+Difference equations read past values as `x(t=s.t - j)`, the value `j` steps before the current one, and an `update`
+gives the next value. Past values are named with an index, such as `'x[-1]'`. So the Fibonacci recurrence
+$x_{n+1} = x_n + x_{n-1}$ starts from `values={'x': 1, 'x[-1]': 0}`.
 
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
@@ -620,5 +590,5 @@ numbers.simulate(horizon=6).get_values('fib.x').tolist()
 The recurrence gives 1, 1, 2, 3, 5, 8, and 13.
 
 `symbolic(system)` of `skcomplex.analysis` returns these equations in the order they were written.
-`symbolic(system, kind='solve', kind_params={'use_initial_state': True})` takes the initial values of every derivative
-and returns a solution only when it has a closed form.
+`symbolic(system, kind='solve', kind_params={'use_initial_state': True})` takes the start values of every derivative
+and returns a solution only when one exists in closed form.

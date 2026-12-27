@@ -51,6 +51,7 @@ FACTORY_KEYWORD = re.compile(r'\w+_func|latex_name')
 UTILS_MODULE = re.compile(r'\._utils$|\.utils\.')
 FENCE = re.compile(r'^\s*(```|~~~)')
 INLINE_CODE = re.compile('`[^`\n]*`')
+INLINE_MATH = re.compile(r'(?<!\\)\$[^$\n]+\$')
 CORE_COMPONENTS = USER_GUIDE / 'core_components'
 FAMILY_PAGES = {
     'elements.md': 'skcomplex.components.elements',
@@ -731,7 +732,7 @@ def _markdown_prose(text: str) -> list[tuple[int, str]]:
         if FENCE.match(line):
             in_fence = not in_fence
         elif not in_fence:
-            lines.append((number, INLINE_CODE.sub('', line)))
+            lines.append((number, INLINE_MATH.sub('', INLINE_CODE.sub('', line))))
     return lines
 
 

@@ -1,13 +1,12 @@
 # Contributing
 
-This guide explains how to set up the tasks of the project, add a system to the gallery, and
-send the work as a pull request. Contributions are welcome.
+Contributions are welcome. The tasks of the project, the gallery of systems, and the pull requests each have a section
+below.
 
 ## Tasks
 
-This section lists the commands of the development tasks. The project runs them with
-[nox](https://nox.thea.codes/en/stable/), and the file `noxfile.py` at the root of the project defines each session.
-PDM names the common ones as scripts.
+The project runs the development tasks with [nox](https://nox.thea.codes/en/stable/), and the file `noxfile.py` at the
+root of the project defines each session. PDM names the common ones as scripts.
 
 ### Documentation
 
@@ -67,9 +66,8 @@ The fast tier, `pdm tests`, installs the core with the test, check, and format t
 plain `pytest` runs the tests under `tests` without those marked `slow`, `benchmark`, or `network`, with no
 docstring examples, documentation blocks, gallery scripts, or coverage, which the gate leaves to `pdm tests-full`,
 `pdm checks`, and CI. Its budget is 60 seconds on a machine with 8 CPUs in everyday use, at a load average up
-to 10, with 2 test workers once its environment and caches exist. Three repeat runs took 52, 53, and 56 seconds on
-2026-12-15 at a load average of 8 to 9, of which the tests took 41 to 45 seconds. The first run after a change of
-`pdm.lock` or `pyproject.toml` also syncs the environment.
+to 10, with 2 test workers once its environment and caches exist. The first run after a change of `pdm.lock` or
+`pyproject.toml` also syncs the environment.
 
 - Mark a test under `tests` that takes more than 0.2 seconds `slow`, through `pytest.param` when only some of its
   parameters are slow, and keep a fast case in every module.
@@ -78,8 +76,8 @@ to 10, with 2 test workers once its environment and caches exist. Three repeat r
 
 The full run, `pytest -n 3 tests src/skcomplex README.md docs/overview/user_guide`, runs every test except those marked
 `slow`, `benchmark`, or `network`, plus the docstring examples, the README, and the user guide. In the core install,
-where the tests of the extras are skipped, its budget is 9 minutes on a machine with 8 CPUs and 3 workers. It took 8:04
-and 9:08 on 2026-12-14 at a load average of 4 to 7. Keep it within the budget:
+where the tests of the extras are skipped, its budget is 9 minutes on a machine with 8 CPUs and 3 workers. Keep it
+within the budget:
 
 - Mark a test that takes more than 10 seconds `slow`. `--slow` runs it, and so does `pdm tests-full`.
 - A test asserts no wall-clock limit unless it is marked `benchmark`, which runs only with `--benchmarks` on an idle
@@ -121,7 +119,7 @@ EOF
 
 ## Development
 
-This section gives the order of work on a change.
+A change goes through these steps.
 
 1. `git checkout -b new-branch-name` creates a branch for the change.
 2. `pdm formatting` formats the code and the docstrings.
@@ -131,33 +129,15 @@ This section gives the order of work on a change.
 
 ### Where a component goes
 
-This section decides where a new component belongs. One ordered test, the placement rule, decides where any component
-goes, and `openspec/scripts/check_conventions.py` checks it mechanically. The page [Extend the
+One ordered test, the placement rule, decides where any component goes, and `openspec/scripts/check_conventions.py`
+checks it mechanically. The page [Extend the
 library](https://georgedouzas.github.io/scikit-complexity/overview/user_guide/extend_the_library/#where-a-new-component-goes)
-of the user guide gives an example of each step.
-
-1. A structural base, such as a `Base` class, `Element`, `Interaction`, `System`, a space, or a neighbourhood, goes to
-   the core.
-2. A law kind, an operator generated from one function, such as `laplacian` or `relax`, and numerics the engine handles
-   by type, through a compile pass, a kernel, a solver, a backend lowering, or an analysis, go to the core. They are
-   named by their mathematics and must be cross-domain in principle. The engine keys only on the law kinds of the two
-   laws and never names a class of the gallery.
-3. Every other component is a recipe, written with core components, and a law of one field is first written as a
-   recipe of the two laws and the core operators. Its users place it. Several fields:
-   `docs/examples/shared/general/<concept>`. One field with several systems: `docs/examples/shared/<field>/<family>`.
-   One system: the gallery script of that system. A field with its own term names it, and `general` uses neutral names.
-4. A recipe that needs something the core cannot express reveals a missing core primitive, which enters by step 2.
-   Numerics that serve one field alone, such as the Lindblad equation or rewriting, come as a solver or a compiler
-   built on the public engine bases, in the shared code of that field, and its elements name it.
-5. The core never imports the gallery.
-
-Analyses follow the rule by their users too. An analysis that measures what systems of several fields share goes to
-`skcomplex.analysis`, and an analysis of one field goes to `docs/examples/shared/<field>/<family>`.
+of the user guide states the rule, with an example of each step.
 
 ### Module layout
 
-This section gives the order of a Python file. Every file holds the docstring, the licence header, the imports, the
-constants block, the type aliases, the other module statements, and then the definitions. The constitution in
+Every Python file holds, in this order, the docstring, the licence header, the imports, the constants block, the type
+aliases, the other module statements, and the definitions. The constitution in
 `openspec/constitution.md` states the rules, and `openspec/scripts/check_conventions.py` checks them. The checks cover
 the constants block and the values derived from it, the symbolic functions written as `BuiltinFunction` subclasses, the
 class that owns each helper, the action word that begins the name of every method, such as `get` or `check`, and the
@@ -165,7 +145,7 @@ three kinds of module functions that stay functions.
 
 ## Adding a system to the gallery
 
-This section adds a system. The library holds no system of a field: every system is one script of the gallery, which
+The library holds no system of a field. Every system is one script of the gallery, which
 defines it, runs it, streams it to Rerun, draws an analysis figure, and checks its results. The checks take the place of
 tests. The page [Share a system](https://georgedouzas.github.io/scikit-complexity/overview/user_guide/share/) of the
 user guide writes one script step by step, and `docs/examples/biology/ecology/plot_lotka_volterra.py` shows the finished
@@ -185,9 +165,10 @@ form.
 
 1. Write the docstring of the script: a title, and a caption of the behaviour the system is known for, which the
    thumbnail must show.
-2. Define the system as a subclass of `BaseSystem` whose name ends in `System`. Its `__init__` takes the constants of
-   the model and stores each under its own name, and its hook `_build_system` returns the `System` of its components.
-   Its docstring has a References section with the works the model comes from.
+2. Define the system as a subclass of `BaseSystem` whose name ends in `System`. Its `__init__` takes the params of
+   the model, such as its start values and constants, and stores each under its own name, and its hook
+   `_build_system` returns the `System` of its components. Its docstring has a References section with the works the
+   model comes from.
 3. Set `SYSTEM` to the name of the script without `plot_`, and run the system with
    `RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')`. A script may define an observer of its own
    beside it. Give a stochastic system a `random_state`.
@@ -239,15 +220,15 @@ documentation build captures only the stale screenshots.
 
 ### Reviewing the screenshots
 
-This section explains how a screenshot is accepted. Every screenshot is reviewed against its caption: at the size of
-the gallery grid, the thumbnail must show the behaviour the caption states. A screenshot that does not is fixed in the
-example, by its run, its primary view, or its caption, never by editing the image. Each review is one row of the list
-of its field, with the system, what the thumbnail shows, what the analysis checks, and the budget of the run. The lists
-of the first gallery are in `openspec/changes/archive/2026-10-21-add-model-gallery/reviews/<field>.md`.
+Every screenshot is reviewed against its caption. At the size of the gallery grid, the thumbnail must show the behaviour
+the caption states. A screenshot that does not is fixed in the example, by its run, its primary view, or its caption,
+never by editing the image. Each review is one row of the list of its field, with the system, what the thumbnail shows,
+what the analysis checks, and the budget of the run. The lists of the first gallery are in
+`openspec/changes/archive/2026-10-21-add-model-gallery/reviews/<field>.md`.
 
 ## Commit message convention
 
-This section gives the format of a commit message. Commit messages follow conventions based on the
+Commit messages follow conventions based on the
 [Angular style](https://gist.github.com/stephenparish/9941e89d80e2bc58a153#format-of-the-commit-message).
 
 ### Structure
@@ -277,7 +258,7 @@ Related to PR namespace/other-project#15: https://github.com/namespace/other-pro
 - The scope and the body are optional.
 - The subject and the body must be valid Markdown.
 - The body ends with trailers, such as references to issues and pull requests, or co-authors.
-- The subject starts with an uppercase letter where that makes sense.
+- The subject starts with an uppercase letter.
 - The subject has no full stop at the end and no punctuation.
 - The type is one of these:
   - `feat`: a new feature.
@@ -290,7 +271,7 @@ Related to PR namespace/other-project#15: https://github.com/namespace/other-pro
 
 ## Pull request guidelines
 
-This section explains how to send the work. Link every related issue in the message of the pull request. Fixup commits
+Link every related issue in the message of the pull request. Fixup commits
 keep the history readable during review.
 
 ```bash

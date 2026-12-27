@@ -1,11 +1,10 @@
 # Install
 
-This page says how to install the library, and which optional extra each feature needs.
-
 ## The core install
 
-The core install runs every core component, the NumPy, Numba, and SciPy backends and solvers, Mesa agents, and
-Rerun visualization.
+The core install runs every core component. It includes Sage through the
+[passagemath](https://github.com/passagemath/passagemath) distributions, the NumPy, Numba, and SciPy backends and
+solvers, Mesa agents, and Rerun visualization.
 
 ```bash
 pip install scikit-complexity
@@ -47,10 +46,8 @@ has_extra('physics-quantum')
 | `exchange` | PySD | The translator `SystemDynamicsTranslator` of Vensim and XMILE files. |
 | `all` | Every library above | Every feature. |
 
-Some libraries have install notes:
-
-- kEDM, of the extra `analysis`, has no wheel for Linux on aarch64, such as a container on Apple silicon. There the
-  extra leaves it out, and the kinds `'prediction'` and `'cross-mapping'` of `embedding` raise an error.
+kEDM, of the extra `analysis`, has no wheel for Linux on aarch64, such as a container on Apple silicon. There the extra
+leaves it out, and the kinds `'prediction'` and `'cross-mapping'` of `embedding` raise an error.
 
 ## Libraries of the gallery
 
@@ -62,8 +59,8 @@ needs the libraries it imports.
 ## Development
 
 For development, clone the repository and install the project with [PDM](https://github.com/pdm-project/pdm), which
-installs through [uv](https://github.com/astral-sh/uv), so both must be installed. `pdm install` installs the core
-and the development tools, and `-G all` adds every extra.
+installs through [uv](https://github.com/astral-sh/uv), so you need both. `pdm install` installs the core and
+ the development tools, and `-G all` adds every extra.
 
 ```bash
 git clone https://github.com/georgedouzas/scikit-complexity.git

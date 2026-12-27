@@ -1,9 +1,9 @@
 # Choosing components
 
-This guide leads from the features of a problem to the components of the core that model it. Four questions, asked in
-order, fix the element, the space, the interactions, and the kinds of their laws, and a
-[`System`](systems.md#system) then holds the components. [How the components fit](index.md) explains each family, and
-every leaf below links the reference section of its component.
+Four questions, asked in order, lead from the features of a problem to the components that model it. They fix the
+element, the space, the interactions, and the kinds of their laws, and a [`System`](systems.md#system) then holds the
+components. [How the components fit](index.md) explains each family, and each leaf links the reference section of its
+component.
 
 ```mermaid
 flowchart TD
@@ -45,15 +45,14 @@ flowchart TD
 
 A value says what it may be through `Annotated`, only where it matters. An amount that cannot be negative, such as a
 count or a sum of money, takes its allowed values, `Annotated[float, RealSet.closed_open(0, oo)]`, a category takes its
-names, `Annotated[str, {'S', 'I', 'R'}]`, and an angle wraps around with
-[`Period`](elements.md#period)`(2 * pi)`. [`Quantity`](elements.md#quantity) names what a value measures, such as an
-energy, [`Member`](elements.md#member) points at a member of another element, and [`Tensor`](elements.md#tensor) gives
-the symmetry of a matrix.
+names, `Annotated[str, {'S', 'I', 'R'}]`, and an angle wraps around with [`Period`](elements.md#period)`(2 * pi)`.
+[`Quantity`](elements.md#quantity) names what a value measures, such as an energy, [`Member`](elements.md#member) points
+at a member of another element, and [`Tensor`](elements.md#tensor) gives the symmetry of a matrix.
 
 ## Where do the members sit?
 
-This question fixes the space of an element, which places its members and says who neighbours whom. Members on a grid
-of cells sit on a lattice. Members joined by contacts, roads, or trades sit on the nodes of a network. Members that move
+This question fixes the space of an element, which places its members and says who neighbours whom. Members on a grid of
+cells sit on a lattice. Members joined by contacts, roads, or trades sit on the nodes of a network. Members that move
 freely, such as particles or animals, sit in continuous space.
 
 ```mermaid
@@ -76,15 +75,15 @@ flowchart TD
 | on an irregular domain | [`CellComplexSpace`](spaces.md#cellcomplexspace) of a mesh | the nodes that share a cell |
 | over a position and a trait | [`PhaseSpace`](spaces.md#phasespace) | the classes at the same position |
 
-An element takes the space as `space=...`. In a continuous space the values named after its axes, such as `x` and
-`y`, are the positions of the members.
+An element takes the space as `space=...`. In a continuous space the values named after its axes, such as `x` and `y`,
+are the positions of the members.
 
 ## Who acts with whom?
 
 This question fixes the interactions and how they bind elements. Every interaction is an
 [`Interaction`](interactions.md#interaction) that sets its laws, either a subclass whose `_prepare` sets `laws_` or a
-one-off rule, `Interaction('decay', roles={'target': 'atoms'}, laws=lambda s: [...])`. What changes is a matter of
-its binding.
+one-off interaction, `Interaction('decay', roles={'target': 'atoms'}, laws=lambda s: [...])`. The leaves below differ
+only in how the interaction binds elements.
 
 ```mermaid
 flowchart TD
@@ -121,9 +120,9 @@ The recipes are not installed with the package, so a model copies the one it nee
 ## Does the state flow or step?
 
 This question fixes the kind of each law, and the kinds fix the time of the system, which is never given. A state that
-changes at every instant, such as a temperature or the size of a large population, flows. A state that changes once
-per round, such as a yearly census or the move of a player, steps. A problem that asks for a balance or an optimum, and
-not for a path, has no time at all.
+changes at every instant, such as a temperature or the size of a large population, flows. A state that changes once per
+round, such as a yearly census or the move of a player, steps. A problem that asks for a balance or an optimum, and not
+for a path, has no time at all.
 
 ```mermaid
 flowchart TD
@@ -142,20 +141,19 @@ flowchart TD
 | a rate with a random term | the `noise` of a [`DynamicLaw`](laws.md#dynamiclaw) beside a rate | continuous |
 | random events | the `jumps` of a [`DynamicLaw`](laws.md#dynamiclaw), with a change of each state | continuous |
 | a threshold that is crossed | the `events` of a [`DynamicLaw`](laws.md#dynamiclaw) | continuous |
-| the next value at a step | the `update` of a [`DynamicLaw`](laws.md#dynamiclaw), also for agent rules and for the local rules of cells with a `neighborhood` | discrete |
+| the next value at a step | the `update` of a [`DynamicLaw`](laws.md#dynamiclaw), also for the update functions of agents and for the local laws of cells with a `neighborhood` | discrete |
 | a balance | the `constraint` of a [`StaticLaw`](laws.md#staticlaw) | none |
 | an optimum | the `objective` of a [`StaticLaw`](laws.md#staticlaw) | none |
 
 A flow that moves an amount from one stock to another is one `DynamicLaw` whose target maps each stock to the sign of
 its change, `DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths')`. An `update` beside rates corrects a
-value after every step, such as a wall that keeps `x` at `abs(x)`. `prepare` records the problem the kinds add up to in
+value after every step, such as a wall that keeps $x$ at $|x|$. `prepare` records the problem the kinds add up to in
 `form_`.
 
 ## A worked path
 
-This section follows the four questions for one problem and builds the components they lead to. A population of people
-lives on a friendship network, and each day every person moves their opinion halfway towards the mean opinion of their
-friends.
+The four questions lead one problem to its components. A population of people lives on a friendship network, and each
+day every person moves their opinion halfway towards the mean opinion of their friends.
 
 1. There are many alike people, each with an opinion `x`, so the element is an [`Element`](elements.md#element) with one
 opinion per person. 2. The people sit on the nodes of a network, so the space is a
@@ -195,8 +193,8 @@ trajectory = society.simulate(horizon=20)
 trajectory.get_values('people.x')[[0, 1, 20]].round(3).tolist()
 ```
 
-After one day the opinions read 1.5, 3.75, and 6.0, and after twenty days all three agree on 3.75. The middle person
-has two friends, so the consensus weighs each opinion by the number of friends, `(0 + 2 * 3 + 9) / 4`. The prepared
+After one day the opinions read 1.5, 3.75, and 6.0, and after twenty days all three agree on 3.75. The middle person has
+two friends, so the consensus weighs each opinion by the number of friends, $(0 + 2 \cdot 3 + 9) / 4$. The prepared
 system confirms the choices of the four questions.
 
 ```python continuation

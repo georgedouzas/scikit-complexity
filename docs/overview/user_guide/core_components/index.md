@@ -1,16 +1,13 @@
 # How the components fit
 
-This page explains the components that every [system](../glossary.md#system) is made of and how a run turns them into
-numbers. It ends with a predator and its prey on a lattice, built one component at a time.
-
 ## The components
 
-An [element](../glossary.md#element) holds values, such as the size of a population or the mass of a ball. An
-[interaction](../glossary.md#interaction) binds elements through its [roles](../glossary.md#role) and sets the
-[laws](../glossary.md#law) that change their values. A law is one piece of mathematics, such as a rate or the next
-value at a step. A value that some law changes is a [state](../glossary.md#state), and any other value is a constant.
-A [space](../glossary.md#space) places the [members](../glossary.md#member) of an element and says who neighbours whom.
-A `System` holds all of them, and the kinds of its laws decide whether it flows, steps, or is solved once.
+Every [system](../glossary.md#system) is made of the same few components, which the
+[overview](../../../index.md#overview) introduces. An [element](../glossary.md#element) is one of the entities a system
+is made of, and it holds values, the properties that describe it. An [interaction](../glossary.md#interaction) acts on
+elements and changes their values through its [laws](../glossary.md#law), the rules that values follow. A
+[space](../glossary.md#space) places the [members](../glossary.md#member) of an element and says who neighbours whom,
+and a `System` holds all of them.
 
 ```mermaid
 classDiagram
@@ -56,7 +53,7 @@ scikit-learn estimator to its predictions.
 ```mermaid
 flowchart LR
     A[System] -->|prepare checks the components and collects their laws| B[Laws]
-    B -->|the compiler lowers the laws| C[Problem]
+    B -->|the compiler turns the laws into equations| C[Problem]
     C -->|simulate advances it with a solver on a backend| D[Frames]
     D -->|observers record them| E[TrajectoryResult]
 ```
@@ -76,9 +73,9 @@ adds one component.
 
 ### The elements
 
-An element class takes its values as arguments of its `__init__`, and the default of each argument is its starting
-value. `Annotated` gives the values a value may take, here any amount from zero up. With `space=`, the element holds one
-member on every site, so a value may be one number per site.
+An element class takes its values as arguments of its `__init__`, and the default of each argument is its value.
+`Annotated` gives the range a value may take, here any amount from zero up. With `space=`, the element holds one member
+on every site, so a value may be one number per site.
 
 ```python
 from typing import Annotated
@@ -114,9 +111,8 @@ start[:3].round(2).tolist()
 ### The interactions
 
 An interaction sets its laws in `_prepare`, where `s` holds the elements its roles bind and `s.t` the time. Predation
-gives the local equations of Lotka and Volterra. Prey grow at rate one and are eaten in proportion to the predators,
-and predators grow in proportion to the prey and die at rate one. A rate law of the derivative `x.diff(t)` is the rate
-of change of `x`.
+gives the local equations of Lotka and Volterra. Prey grow at rate one and are eaten in proportion to the predators, and
+predators grow in proportion to the prey and die at rate one.
 
 ```python continuation
 from skcomplex.components.interactions import Interaction
@@ -174,7 +170,7 @@ grid.prepare().size_
 ### The system
 
 A `System` holds the components. `prepare` finds the states, the values that the laws change, and the form of the
-problem. The laws are rates, so the system flows in continuous time without naming it.
+problem. The laws are rates, so the system flows in continuous time without you naming it.
 
 ```python continuation
 from skcomplex.systems import System
@@ -184,8 +180,8 @@ ecosystem = System(elements=[habitats], interactions=[predation, dispersal]).pre
 ecosystem.states_, ecosystem.form_
 ```
 
-The states are the prey and the predators of every site, `habitats.prey[i]` and `habitats.predators[i]`, and the form
-is ordinary differential equations.
+The states are the prey and the predators of every site, `habitats.prey[i]` and `habitats.predators[i]`, and the form is
+ordinary differential equations.
 
 ### The run
 
@@ -202,8 +198,8 @@ trajectory.get_values('habitats.prey').mean(axis=1).round(2).tolist()
 Every component has the [main public method](../glossary.md#main-public-methods) `prepare`, which returns the component
 itself. It checks the component against what it works on, such as the space of its system, and an interaction sets its
 laws in `laws_` when it is prepared for the elements it binds. A `System` has a second one, `simulate`, which returns a
-trajectory, so one prepared system runs many times. Every component also has `get_params`, `set_params`, and
-`get_tags`, as scikit-learn estimators do.
+trajectory, so one prepared system runs many times. Every component also has `get_params`, `set_params`, and `get_tags`,
+as scikit-learn estimators do.
 
 A prepared system shows the equations its laws add up to, one per state, before it runs.
 
@@ -226,7 +222,7 @@ and the default solver.
 | events beside rates | ordinary differential equations with events | `ScipyODESolver` with root finding |
 | objectives | static solution | `MinimizeSolver` |
 
-The solver is a setting of the system, so the same laws can run another way. A system of jumps given `ScipyODESolver()`
+The solver is a param of the system, so the same laws can run another way. A system of jumps given `ScipyODESolver()`
 runs as the rate equations of its mean, and an objective given `MetropolisSolver()` is sampled instead of minimised, as
 the Ising model is. An unsuitable solver raises an error that names the solvers the problem supports.
 
@@ -245,6 +241,6 @@ checks the [invariants](../glossary.md#invariant) it is given.
 | Running and recording | `skcomplex.engine.runtime` | |
 
 The gallery adds recipes that systems of several fields share, such as movement and choice. They are not installed with
-the package, and the page [General
+the package, and [General
 realizations](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md)
 explains them.

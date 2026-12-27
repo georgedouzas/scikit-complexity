@@ -1,17 +1,14 @@
 # Stocks and flows
 
-This page builds stocks that change only through flows, as in system dynamics, checks that what flows is conserved, and
-finds the feedback loops that drive them. A stock is an amount that accumulates, such as the people of a town or the
-water in a bath, and a flow is a rate at which an amount enters or leaves a stock. In the library a stock is a value
-tagged with a quantity, such as `Annotated[float, Quantity('people')]`, and a flow is one law whose target maps each
-stock to the sign of its change, such as `DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths')`.
+In system dynamics a stock is an amount that accumulates, such as the people of a town or the water in a bath, and a
+flow is a rate at which an amount enters or leaves a stock. A stock is a value tagged with a quantity, such as
+`Annotated[float, Quantity('people')]`, and a flow is one law whose target maps each stock to the sign of its change.
 
 ## Stocks and their flows
 
-This section builds a population whose only changes are births and deaths. An
-[`Interaction`](../core_components/interactions.md#interaction) returns one
-[`DynamicLaw`](../core_components/laws.md#dynamiclaw) per flow, whose target maps each stock to the sign of its change and
-whose label names the flow. A flow from outside the system only enters a stock, and a flow out of it only leaves one.
+A population changes only through births and deaths. Each flow is one
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw), whose target maps each stock to the sign of its change and whose
+label names the flow. A flow from outside the system only enters a stock, and a flow out of it only leaves one.
 The population is an [`Element`](../core_components/elements.md#element) with ten people of the quantity `people`, and
 the interaction holds a birth rate of 3 percent a year and a death rate of 1 percent. The birth rate falls to zero
 between 100 and 200 people through `series(x, points, values)`, a table function that is piecewise linear between its
@@ -62,8 +59,8 @@ round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajecto
 After ten years the births run at 0.366 people a year and the deaths at 0.122. A flow between two stocks maps both, such
 as `DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths')`. The trajectory records every flow `f` under
 its label, after the element of its stocks, such as `crowd.births`, or after the interaction when its stocks belong to
-several elements. The gallery shares an interaction that takes the flows as a table, the [flow
-interaction][flowinteraction] of its general realizations.
+several elements. The gallery shares an interaction that takes the flows as a table, the
+[flow interaction][flowinteraction].
 
 An intermediate expression, such as the birth rate, is a function that the laws call. `Observable(label, function)`
 records it from the namespace of the system, which holds the values of every element under its label, such as
@@ -77,10 +74,9 @@ The observable `birth_rate` reads 0.366 at ten years, the same value as the flow
 
 ## Conservation
 
-This section checks that the stocks change only through flows and shows how much of each quantity enters from
-outside. A rate or update law outside flows that changes a tagged state raises `ConservationError` when the system
-compiles. The analysis `symbolic(system, kind='conservation')` returns the net inflow of every quantity from the
-environment, after checking that the internal flows cancel.
+Tagged stocks change only through flows. A rate or update law that changes a tagged state without being a flow raises
+`ConservationError` when the system is prepared. The analysis `symbolic(system, kind='conservation')` returns the net
+inflow of every quantity from the environment, after checking that the internal flows cancel.
 
 ```python continuation
 from skcomplex.analysis import loops, symbolic
@@ -112,7 +108,7 @@ start in equilibrium with their input. The `DELAY1` and `DELAY3` functions of sy
 
 ## Feedback loops
 
-This section finds the feedback loops of a system and ranks them over a run. A feedback loop is a closed chain of
+A feedback loop is a closed chain of
 dependencies, through which a change in a state comes back to it. It is reinforcing when the change returns with the
 same sign and balancing when it returns with the opposite sign. `loops(system)` derives the signed dependency graph of
 a system from its laws and lists its feedback loops with their polarity.
@@ -123,8 +119,7 @@ feedback = loops(crowd)
 ```
 
 The population has a reinforcing loop through its births, `crowd.n -> crowd.births`, and a balancing loop through
-its deaths.
-`loops(trajectory, kind='dominance')` ranks the loops by their gains at every frame of a trajectory.
+its deaths. `loops(trajectory, kind='dominance')` ranks the loops by their gains at every frame of a trajectory.
 
 ```python continuation
 dominance = loops(trajectory, kind='dominance')
@@ -145,7 +140,10 @@ through both populations.
 ```python continuation
 def hunt(s):
     x, y = s.prey.x, s.predators.x
-    return [DynamicLaw(target=x, rate=s.r * x - s.a * x * y), DynamicLaw(target=y, rate=s.b * x * y - s.d * y)]
+    return [
+        DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
+        DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+    ]
 
 
 rates = {'r': 1.1, 'a': 0.4, 'b': 0.1, 'd': 0.4}
@@ -159,14 +157,11 @@ The loops read `('prey.x',)` reinforcing, `('predators.x',)` balancing, and `('p
 
 ## Conserved quantities between agents
 
-This section moves money and claims between agents so that the totals stay constant, and lets the run check it. Agents
-move conserved quantities between each other inside rules. `transfer(source, sink, amount, state)` moves an amount
-between two agents at once. A negative holding is an amount owed, and the total holdings stay constant. Here three
-traders, an [`Element`](../core_components/elements.md#element) with `n_members=3`, each hold 10 units of cash, and at
-every step each one lends a unit to the first trader in exchange for a claim, through a rule, the `update` of a
-[`DynamicLaw`](../core_components/laws.md#dynamiclaw) whose value is a function. A run checks that an expression keeps
-its first value with the param `invariants={name: tolerance}` of the system, where the name is an observable of the
-run, here the total net worth.
+Agents move conserved quantities, such as money, between each other. `transfer(source, sink, amount, state)` takes an
+amount from one agent and gives it to another in one move, so the total holdings stay constant, and a negative holding
+is an amount owed. Three traders, an [`Element`](../core_components/elements.md#element) with `n_members=3`, each hold
+10 units of cash. At every step each one lends a unit to the first trader in exchange for a claim. The lending is the
+`update` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw), here an update function of each agent.
 
 ```python
 from typing import Annotated
@@ -207,21 +202,29 @@ class Trader(Element):
 
 
 lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s.target, update=lend)])
-balance = Observable('net_worth', net_worth, group='traders', kind='sum')
 market = System(elements=[Trader('traders', n_members=3)], interactions=[lending]).prepare()
-traders = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}).prepare().simulate(horizon=3)
+traders = market.simulate(horizon=3)
 float(traders.get_agents('traders', 3).values['cash'].sum())
 ```
 
-The cash of the three traders still sums to 30.0 after three steps, and the net worth keeps its first value within
-`1e-9`. At every frame the run compares the observable with its value at the first frame. It raises
-`ConservationError`, naming the observable and the first frame that breaks it. Removing an agent that still holds a
-tagged state also raises `ConservationError`, until its holdings are settled with transfers.
+The cash of the three traders still sums to 30.0 after three steps. The param `invariants={name: tolerance}` of a
+system makes the run check that an observable keeps its first value, here the total net worth of the traders.
+
+```python continuation
+balance = Observable('net_worth', net_worth, group='traders', kind='sum')
+checked = market.set_params(observables=[balance], invariants={'net_worth': 1e-9}).prepare().simulate(horizon=3)
+float(checked.get_values('net_worth')[-1])
+```
+
+Each trader starts with a net worth of $10 + 0 - 10 = 0$, cash plus claims less equity, and the total stays 0.0, its
+first value, within `1e-9`. At every frame the run compares the observable with its value at the first frame, and it
+raises `ConservationError` with the observable and the first frame that breaks it. Removing an agent that still holds
+a tagged state also raises `ConservationError`, until its holdings are settled with transfers.
 
 ## Translating systems
 
-This section turns a Vensim or Stella file into a system that runs and that the analyses read.
-`SystemDynamicsTranslator(path)` reads a Vensim (`.mdl`) or XMILE (`.xmile`, `.xml`, `.stmx`) file and writes the
+A Vensim or Stella file turns into a system that runs and that the analyses read. `SystemDynamicsTranslator(path)`
+reads a Vensim (`.mdl`) or XMILE (`.xmile`, `.xml`, `.stmx`) file and writes the
 source of a system module. PySD reads the file. The translator writes `source_` from the abstract model of PySD, and
 `settings_` from the control section of the file. The source is saved and imported like any module. The file below
 holds a population with births and deaths.
@@ -259,17 +262,15 @@ module = importlib.import_module('translated_people')
 translator.settings_.until, module.DT
 ```
 
-The run lasts 100 years with steps of 0.25 years, as the control section of the file says. The births and deaths of
-the population are its only flows, so the module defines two things.
+The run lasts 100 years with steps of 0.25 years, as the control section of the file says. The module defines the
+system class `PeopleSystem`, named after the file, a subclass of
+[`BaseSystem`](../core_components/systems.md#basesystem). Its keyword arguments are the constants of the file, with the
+values of the file as defaults. It builds an element that holds the stocks and the constants, and an interaction
+`flows` with one labelled rate law per flow, here the births and the deaths. Its default observables are one per
+auxiliary. The module also defines `START`, `UNTIL`, `DT`, `SAVE_EVERY`, and `HORIZON`, the frame times of the run of
+the file at its saving interval.
 
-- The system class `PeopleSystem`, named after the file, a subclass of
-  [`BaseSystem`](../core_components/systems.md#basesystem). Its keyword arguments are the constants, with the values
-  of the file as defaults. It builds an element that holds the stocks and the constants, and an interaction `flows`
-  with one labelled rate law per flow. Its default observables are one per auxiliary.
-- The constants `START`, `UNTIL`, `DT`, `SAVE_EVERY`, and `HORIZON`, the frame times of the run of the file, which
-  span its length in frames of the saving interval.
-
-The class runs like any system, with its arguments as model constants, to the horizon of the file.
+The class runs like any system, here with a higher birth fraction, to the horizon of the file.
 
 ```python continuation fixture:extra_exchange
 system = module.PeopleSystem(birth_fraction=0.04)
@@ -284,8 +285,8 @@ With a birth fraction of 0.04, the births start at 4.0 people a year and the dou
 loops(system).polarities
 ```
 
-The block returns `['reinforcing', 'balancing']`, the births and the deaths. The model constants of the class are the
-constants of the file.
+The births close a reinforcing loop and the deaths a balancing one. The params of the class are the constants of the
+file.
 
 ```python continuation fixture:extra_exchange
 from skcomplex.systems import BaseSystem
@@ -293,31 +294,26 @@ from skcomplex.systems import BaseSystem
 issubclass(module.PeopleSystem, BaseSystem), list(system.get_params())
 ```
 
-The block returns `True` and the constants `birth_fraction`, `label`, and `lifetime`, with settings such as `backend`
-and `solver`. A file whose stocks also change outside flow variables gets one more interaction per remaining rate.
+The class is a `BaseSystem`, and its params are `birth_fraction`, `label`, and `lifetime`, with others such as
+`backend` and `solver`. A file whose stocks also change outside flow variables gets one more interaction per remaining
+rate.
 
-Time in the module runs from zero, and `Time` in the file becomes `t + START`. The variables of the file become these.
+Time in the module runs from zero, and `Time` in the file becomes `t + START`. The variables of the file translate as
+the table shows, and the trajectory reports each flow as `<element>.<flow>`.
 
-- A flow variable that leaves one stock and enters another is a flow between them, named after the variable, in the
-  one interaction of the flows, labelled `flows`, whose laws follow the table `FLOWS` of the module. A flow
-  variable of one stock is a flow with the environment, with only the stock it enters or leaves. The trajectory
-  reports each flow as `<element>.<flow>`.
-- The rest of the net rate of a stock is the `rate` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) of an
-  interaction. When it has the form `(goal - stock) / time` or `(goal - stock) * rate`, its rate is
-  `(goal - stock) / time` of a goal function and a time function.
-- An auxiliary is a private function `_name(s, t)` of the module that the laws call, and an `Observable` under its
-  snake-case name. The observable reads the element, and the trajectory records it under the element, such as
-  `people.doubling_share`.
-- A lookup is a `series` of its input through its points. The built-in functions are `where`, `step`, `ramp`, `pulse`,
-  `pulse_train`, `distributed_delay` for the delays and smoothings, `delayed`, `minimum`, `maximum`, `clip`, and the
-  uniform and normal draws of `draw`.
-- A system whose stocks are all subscripted over one range is an `Element` with `n_members=`, one member per
-  subscript. `SUM` over the range is `reduction`, and a read of one subscript is a `reduction` over that member.
+| In the file | In the module |
+| --- | --- |
+| A flow variable between two stocks | A flow between them, named after the variable, in the interaction `flows`, whose laws follow the table `FLOWS` of the module |
+| A flow variable of one stock | A flow with the environment |
+| The rest of the net rate of a stock | The `rate` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw), as `(goal - stock) / time` of a goal function and a time function when it has the form `(goal - stock) / time` or `(goal - stock) * rate` |
+| An auxiliary | A private function `_name(s, t)` that the laws call, and an `Observable` under its snake-case name, such as `people.doubling_share` |
+| A lookup | A `series` of its input through its points |
+| A built-in function | `where`, `step`, `ramp`, `pulse`, `pulse_train`, `distributed_delay`, `delayed`, `minimum`, `maximum`, `clip`, or `draw` |
+| Stocks all subscripted over one range | An `Element` with `n_members=`, one member per subscript, with `reduction` for `SUM` and for a read of one subscript |
 
 The default solver finds the exact solution. Vensim and Stella integrate with Euler steps by default. A run with
 `solver=RungeKuttaSolver(method='euler', dt=module.DT)` and frames at every step of `module.DT` reproduces their run
-step by step. A run with the default solver
-differs from it by the Euler error of the time step of the file.
+step by step. A run with the default solver differs from it by the Euler error of the time step of the file.
 
 ```python continuation fixture:extra_exchange
 steps = np.arange(round(module.UNTIL / module.DT) + 1) * module.DT
@@ -333,14 +329,11 @@ the vector functions, `TREND`, `FORECAST`, `SAMPLE IF TRUE`, data read from spre
 over more than one range, systems that mix subscripted and unsubscripted stocks, delays and smoothings whose initial
 value differs from their input, and `DELAY FIXED` of anything other than a stock.
 
-The library sets these limits on what a translated module does.
-
-- The core takes random draws only in update and renewal laws. A module with a random function translates, but raises
-  `IncompatibleLawsError` when its system is prepared.
-- A run cannot record an auxiliary that reads `DELAY FIXED`, or a delay that no law reads, so `observables` leaves it
-  out.
-- A trajectory records the flow of one member from the values of that member. So in a group, a flow variable that
-  reads `SUM` or one named subscript stays in the rate of its stock, without a flow, and its value stays an observable.
+Random draws happen only in update laws and in jumps on a clock of waiting times, so a module with a random function
+translates but raises `IncompatibleLawsError` when its system is prepared. An auxiliary that reads `DELAY FIXED`, and a
+delay that no law reads, are left out of `observables`, since a run cannot record them. A trajectory records the flow
+of one member from the values of that member, so in a group a flow variable that reads `SUM` or one named subscript
+stays in the rate of its stock, and its value stays an observable.
 
 These scripts of the gallery build systems on flows.
 
