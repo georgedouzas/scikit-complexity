@@ -61,27 +61,47 @@ The strength of a synapse, the memory of a contact, or the caution of a populati
 of cells each state has one value per cell. An element on cells stays the way to hold a value that outlives the
 interactions that read it.
 
-### Laws name values by path
+### Laws are functions of the system view
 
-`Value(path, *, order=0, lag=0, member=None, offset=0, at=None)` is the one way a law names a value. The path is
-`<component>.<value>` with nested systems as more segments, `<value>` alone for the component that holds the law, or
-`time`. `order` gives a derivative in time, `lag` a past step, `member` one member of a group, `offset` the member at
-an offset along a chain or a lattice, and `at` a position in the cell a law runs over. The positions are those the
-namespace has today: `'source'` and `'target'` for the ends of an edge, `'first'` and `'second'` for a pair,
-`'created'` for the member a jump creates, and `'other'` for the partner of a pair rule. `Value(...).shape` gives the
-shape of a tensor value.
+`laws` is always a function that takes the system view and returns the laws, and the view names every value by path
+with `system.get_value(path, *, order=0, lag=0, member=None, offset=0, at=None)`. The path is `<component>.<value>`
+with nested systems as more segments, `<value>` alone for the component that holds the law, `<component>` alone for a
+component that a helper such as `edge` or `transfer` takes, or `time`. `order` gives a derivative in time, `lag` a past
+step, `member` one member of a group, `offset` the member at an offset along a chain or a lattice, and `at` a position
+in the cell a law runs over. The positions are those the namespace has today: `'source'` and `'target'` for the ends of
+an edge, `'first'` and `'second'` for a pair, `'created'` for the member a jump creates, and `'other'` for the partner
+of a pair rule. A path resolves among the components of the innermost system that holds the law, then outwards, so a
+nested system reads its own components by short paths.
 
-A `Value` produces the same symbolic expression that `s.<role>.<value>` produces today, so `mean`, `where`,
-`laplacian`, `reduction`, `draw`, `neighbors`, `edge`, `degree`, the operators, the agent rules, and the functions of
-whole arrays read it unchanged. A path resolves among the components of the innermost system that holds the law, then
-outwards, so a nested system reads its own components by short paths.
+`get_value` returns the real value of the place the law runs in, the same object that `s.<role>.<value>` gives today: a
+symbol, a vector of the dimension of the space, a matrix of a tensor state, or a sequence for a group. So vector
+algebra, norms, loops over members, `mean`, `where`, `laplacian`, `reduction`, `draw`, `neighbors`, `edge`, `degree`,
+the operators, and any Python, NumPy, or Sage function work while the laws are built, with no shape stated twice.
+
+The function is the only form, so there is one way to write laws. A list written ahead of time could not know the shape
+of what it names, and a deferred expression would limit the operations a user may call to those the library defines.
+The view is `SystemViewProtocol`, which the agent rules already receive, so a law and a rule read the system the same
+way.
+
+### Paths resolve in the compiler in two steps
+
+The compiler builds a namespace for every place a law runs, every member, edge, pair, hyperedge, and cell, and calls the
+law function there. In the first step, `prepare` calls each law function once with a view that records the paths it
+reads, as the probe of validation does today, and so finds the participants. The compiler builds its private bindings
+from them as it builds them from `roles` today, and the view of each place resolves a path to the value of its
+namespace. The simulation and its kernels do not change.
+
+In the second step, once the gallery runs on `get_value`, the private bindings are removed one kind of model at a time,
+groups, edges, pairs, hyperedges, partitions, agents, and fields, and the compiler resolves paths itself, with the
+gallery and the tests checking each kind. The public API is the same after both steps.
 
 ### Roles become constructor arguments
 
 `roles` and `s` are removed. A class that reuses its laws takes labels as constructor arguments annotated `Role`, so
 `set_params(gravity__body='stone')`, grid searches, and the component finder work on them, and `get_requirements()`
 still names the values each such argument reads. A variadic role is an argument that holds a sequence of labels. A
-one-off component writes its paths directly, and a plain function that returns laws reuses them without a class.
+one-off component writes its paths directly, and a law function that takes the labels as arguments, wrapped in a small
+function of the view, reuses them without a class.
 
 ### States and constants are declared
 
@@ -115,9 +135,9 @@ subclasses write in `Annotated`, since the shape of an array cannot tell a vecto
 ### Migration
 
 A script under `openspec/scripts` rewrites the gallery. It prepares each system with the code before the change, reads
-the paths the census resolves for every law, `states_`, and `constants_`, and rewrites each law into `Value` paths,
-each `Element(values=...)` into `states=` and `constants=`, each binding into a `space` view, and each composite into
-`components=`. It reports every law it cannot express, and the change is done only when that report is empty.
+the paths the census resolves for every law, `states_`, and `constants_`, and rewrites each law into a function of the
+view, each `Element(values=...)` into `states=` and `constants=`, each binding into a `space` view, and each composite
+into `components=`. It reports every law it cannot express, and the change is done only when that report is empty.
 
 ## Risks / Trade-offs
 

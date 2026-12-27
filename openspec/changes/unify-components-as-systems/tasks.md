@@ -3,18 +3,19 @@
 Each group is one commit, and the breaking commits carry changelog trailers that map every removed argument to its
 replacement. After each group, the tests of the packages it touched, ruff, black, mypy, and the conventions check pass.
 
-## 1. Values by path
+## 1. Laws as functions of the system view
 
-- [ ] 1.1 Add `Value(path, *, order, lag, member, offset, at)` to `skcomplex.components.laws`, resolve its paths in the
-  census in the innermost system that holds the law and then outwards, and produce the expressions the namespace
-  produces today, and verify the scenarios "The falling ball", "Time in a law", "Helpers read values", "Nested system
-  reads its own components", "Path to an unknown element", and "Member past the end"
+- [ ] 1.1 Add `get_value(path, *, order, lag, member, offset, at)` to the system view, call every law function with a
+  view that resolves its paths in the namespace of each place, in the innermost system that holds the law and then
+  outwards, accept a law function in place of a list or a function of `s`, and verify the scenarios "The falling ball",
+  "Vector algebra while building laws", "Time in a law", "Helpers read values", "Nested system reads its own
+  components", "Path to an unknown element", and "Member past the end"
 
 ## 2. Views of a space
 
 - [ ] 2.1 Add `get_cells(kind, **params)` to the spaces for `'sites'`, `'edges'`, `'hyperedges'`, a layer name,
-  `'neighborhoods'`, and `'partition'`, make the neighbourhoods views, resolve the positions of `Value(..., at=...)` in
-  each kind of cell, and verify the scenarios "Edges outside a network", "Hyperedges need a network that has them",
+  `'neighborhoods'`, and `'partition'`, make the neighbourhoods views, resolve the positions of `get_value(..., at=...)`
+  in each kind of cell, and verify the scenarios "Edges outside a network", "Hyperedges need a network that has them",
   "Neighbour coupling", "Pairs within a cutoff", "Laws along a layer", and "Partition drawn each step"
 
 ## 3. One class with three named uses
@@ -27,8 +28,8 @@ replacement. After each group, the tests of the packages it touched, ruff, black
   interaction inside an element", "An element inside an interaction", and "Mixed kinds"
 - [ ] 3.3 Replace `elements`, `interactions`, and `systems` of `System` by `components`, keep `_build_system` of the
   ready-made classes returning the components, and verify the scenario "Generic composite" and the co-simulation tests
-- [ ] 3.4 Let elements and interactions hold any law and interactions hold states, and verify the scenarios
-  "Radioactive decay", "An element reads its surroundings", and "Synapse strength"
+- [ ] 3.4 Let elements and interactions hold any law and interactions hold states, and verify the scenarios "Radioactive
+  decay", "An element reads its surroundings", and "Synapse strength"
 - [ ] 3.5 Compose elements of elements and interactions of interactions, with paths through their labels and short paths
   resolved in the composite first, and verify the scenarios "A molecule" and "A force field"
 - [ ] 3.6 Read the participants of each interaction from its paths into `participants_`, end an interaction with a
@@ -74,3 +75,11 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 - [ ] 7.4 Write the changelog entries under "Breaking changes", reword the other specs that say "role" or `s.target` at
   sync, reword the active changes that build components, among them `name-the-missing-value-in-role-fixes`, and post
   them again to their issues
+
+## 8. Paths resolved by the compiler
+
+- [ ] 8.1 Remove the private bindings that the paths lower to, one kind of model at a time, groups, edges, pairs,
+  hyperedges, partitions, agents, and fields, so the compiler resolves `get_value` paths itself, and verify after each
+  kind the tests of `engine` and the gallery scripts of that kind
+- [ ] 8.2 Remove the private namespace form and the copy of an interaction per place, and verify the full test suite,
+  the markdown tests, and the fast gallery session pass, leaving the full gallery to CI

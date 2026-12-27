@@ -26,11 +26,14 @@ places to know what a law acts on, and the binding is a second concept beside th
   - A system holds components of every kind.
 - Every named use can be prepared and simulated on its own. A lone element gives the trajectory of its own laws, and a
   lone interaction with no element to act on gives a static run of its constants.
-- **BREAKING** Laws name the values they read and change by path with `Value`, such as `Value('ball.x')`, its second
-  derivative `Value('ball.x', order=2)`, a constant `Value('gravity.g')`, the time `Value('time')`, and a value of the
-  component that holds the law `Value('g')`. `Value` takes `order`, `lag`, `member`, `offset`, and `at`, the position
-  of a member in the cell a law runs over, such as `'source'`, `'target'`, `'first'`, `'second'`, `'created'`, or
-  `'other'`. Every helper, operator, and Python function of today reads `Value` unchanged.
+- **BREAKING** `laws` is always a function of the system view that returns the laws, such as `def fall(system): return
+  [DynamicLaw(target=system.get_value('ball.x', order=2), rate=-system.get_value('gravity.g'))]`. The view names every
+  value by path: `system.get_value('ball.x')`, a constant `system.get_value('gravity.g')`, the time
+  `system.get_value('time')`, and a value of the component that holds the law `system.get_value('g')`. `get_value` takes
+  `order`, `lag`, `member`, `offset`, and `at`, the position of a member in the cell a law runs over, such as
+  `'source'`, `'target'`, `'first'`, `'second'`, `'created'`, or `'other'`, and returns the real value of that place, a
+  symbol, a vector, or a matrix, so every helper, operator, and Python, NumPy, or Sage function reads it. The view is
+  the one that agent rules already receive.
 - **BREAKING** `roles` and the namespace `s` are removed. A class that reuses its laws takes the label of a component as
   a constructor argument annotated `Role`, such as `Gravity(body='stone')`, and builds its paths from it. Inside a
   nested system, a path resolves among the components of that system first.
@@ -46,7 +49,7 @@ places to know what a law acts on, and the binding is a second concept beside th
 - **BREAKING** `System(elements=..., interactions=..., systems=...)` becomes `System(components=...)`.
 - Docstrings that still say "model constants", "settings", or "part" use the vocabulary of the user guide.
 - The README, the user guide, every gallery script and shared gallery module, and the tests move to the new API, the
-  gallery through a migration script that reports every law it cannot express with `Value`.
+  gallery through a migration script that reports every law it cannot express with `get_value`.
 - The active changes that build components are reworded and posted again to their issues, among them
   `name-the-missing-value-in-role-fixes`, whose fix of the role error becomes a fix of an unknown path.
 
@@ -70,7 +73,8 @@ rename of parameters to constants was.
 
 - `src/skcomplex/systems`, `src/skcomplex/components/elements`, `src/skcomplex/components/interactions`, and
   `src/skcomplex/components/base.py`: the class hierarchy and the constructors.
-- `src/skcomplex/components/laws`: `Value`, and the laws read paths instead of a namespace.
+- `src/skcomplex/components/types.py` and `src/skcomplex/engine/compile`: `get_value` of the system view, which the
+  compiler resolves in each place a law runs, instead of a namespace.
 - `src/skcomplex/components/spaces`: the views of cells, `get_cells`, and the neighbourhoods as views.
 - `src/skcomplex/engine/compile`: the census resolves paths instead of roles, reads states and constants as declared,
   bindings from space views, and components from one list. The layout no longer turns a changed constant into an

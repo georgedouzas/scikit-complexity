@@ -16,11 +16,11 @@ from its Python type hint or its value, and a constraint SHALL be written as the
 - **THEN** a named validation error is raised that names the element, the variable, and the domain
 
 #### Scenario: Velocity as a derivative
-- **WHEN** a ball with the state `x` falls under an interaction whose law changes `Value('ball.x', order=2)`
+- **WHEN** a ball with the state `x` falls under an interaction whose law changes `get_value('ball.x', order=2)`
 - **THEN** a run moves `x` with the acceleration `-g`, and the trajectory holds `ball.x` and `ball.x'`
 
 #### Scenario: A law changes a constant
-- **WHEN** an interaction's law changes `Value('ball.m')`, which the element gives in `constants`
+- **WHEN** an interaction's law changes `get_value('ball.m')`, which the element gives in `constants`
 - **THEN** `prepare` raises `ParamError` that names the law, `ball.m`, and the fix of moving `m` into `states`
 
 ### Requirement: Groups have a fixed or variable size and live on parts of the space
@@ -53,7 +53,7 @@ class that reuses its laws SHALL take the label of each component as a construct
 sequence of labels for a variadic one, and build its paths from it. An unknown path SHALL raise a named error.
 
 #### Scenario: Path to an unknown element
-- **WHEN** a system holds an interaction whose law reads `Value('stone.x')` and no component in reach is `stone`
+- **WHEN** a system holds an interaction whose law reads `get_value('stone.x')` and no component in reach is `stone`
 - **THEN** compiling raises a named error that names the interaction, the law, and the path
 
 #### Scenario: Rebinding a class
@@ -61,28 +61,28 @@ sequence of labels for a variadic one, and build its paths from it. An unknown p
 - **THEN** the next run moves `stone.x` and leaves `ball.x` at its start value
 
 #### Scenario: Member past the end
-- **WHEN** a law reads `Value('nodes.x', member=12)` and the group `nodes` has 10 members
+- **WHEN** a law reads `get_value('nodes.x', member=12)` and the group `nodes` has 10 members
 - **THEN** compiling raises a named error that names the law, the path, the member, and the group size
 
 ### Requirement: Interactions run over the cells of their space
 An interaction SHALL take the cells its laws run over as its `space`, a view of cells or a `Neighborhood`, and its laws
-SHALL read the members of a cell with `Value(path, at=position)`. A partition view SHALL be drawn again at every step.
-A constant per member of a group SHALL be a `PerMember(group, value)` entry of `constants`. No interaction class SHALL
-exist only to fix a binding.
+SHALL read the members of a cell with `get_value(path, at=position)`. A partition view SHALL be drawn again at every
+step. A constant per member of a group SHALL be a `PerMember(group, value)` entry of `constants`. No interaction class
+SHALL exist only to fix a binding.
 
 #### Scenario: Neighbour coupling
 - **WHEN** an interaction takes the space `LatticeNeighborhood()` of a lattice element `field` and its law reads
-  `Value('field.u', at='other')`
+  `get_value('field.u', at='other')`
 - **THEN** its laws run once per pair of adjacent sites
 
 #### Scenario: Pairs within a cutoff
-- **WHEN** an interaction takes the space `RadiusNeighborhood(2.5)` and its law reads `Value('gas.x', at='first')` and
-  `Value('gas.x', at='second')`
+- **WHEN** an interaction takes the space `RadiusNeighborhood(2.5)` and its law reads `get_value('gas.x', at='first')`
+  and `get_value('gas.x', at='second')`
 - **THEN** its laws run once per pair of members of `gas` closer than 2.5
 
 #### Scenario: Laws along a layer
 - **WHEN** an interaction takes the space `network.get_cells('edges', layer='contacts')` and reads
-  `Value('people.i', at='source')`
+  `get_value('people.i', at='source')`
 - **THEN** its laws run once per edge of the layer `contacts`, reading the member at the source of each edge
 
 #### Scenario: Hyperedges need a network that has them
@@ -95,28 +95,35 @@ exist only to fix a binding.
 
 #### Scenario: Constant per member
 - **WHEN** an interaction takes `constants={'e': PerMember('consumers', [0.1, 0.2, 0.3])}` over a group of 3 members
-- **THEN** each member's law reads its own value of `e` as `Value('e')`
+- **THEN** each member's law reads its own value of `e` as `get_value('e')`
 
-### Requirement: Laws name values by path
-`Value(path, *, order, lag, member, offset, at)` SHALL name a value for a law, with the path `<component>.<value>`, a
-value of the component that holds the law, or `time`. A path SHALL resolve in the innermost system that holds the law,
-then outwards. A `Value` SHALL give the expression that every helper, operator, and rule reads.
+### Requirement: Laws are functions of the system view
+The `laws` of a component SHALL be a function that takes the system view and returns the laws, and
+`system.get_value(path, *, order, lag, member, offset, at)` SHALL return the real value of the place the law runs in,
+with the path `<component>.<value>`, a value of the component that holds the law, or `time`. A path SHALL resolve in
+the innermost system that holds the law, then outwards.
 
 #### Scenario: The falling ball
-- **WHEN** an interaction `gravity` with the constant `g = 9.81` holds
-  `DynamicLaw(target=Value('ball.x', order=2), rate=-Value('gravity.g'))` and the ball starts at rest at 10
+- **WHEN** an interaction `gravity` with the constant `g = 9.81` holds the laws
+  `lambda system: [DynamicLaw(target=system.get_value('ball.x', order=2), rate=-system.get_value('gravity.g'))]` and the
+  ball starts at rest at 10
 - **THEN** after one second the ball is at 5.095
 
+#### Scenario: Vector algebra while building laws
+- **WHEN** a law function computes `gap = system.get_value('a.x') - system.get_value('b.x')` for two particles in a
+  space of dimension 3 and divides by `gap.norm() ** 3`
+- **THEN** `gap` is a vector of 3 components, and the law compiles to the inverse square attraction
+
 #### Scenario: Time in a law
-- **WHEN** a contact rate is `Value('flu.beta') * (1 + cos(Value('time')))`
+- **WHEN** a contact rate is `get_value('flu.beta') * (1 + cos(get_value('time')))`
 - **THEN** the rate at time 0 is twice `beta`
 
 #### Scenario: Helpers read values
-- **WHEN** a law reads `mean(Value('gas.x'))` and `laplacian(Value('field.u'))`
+- **WHEN** a law reads `mean(get_value('gas.x'))` and `laplacian(get_value('field.u'))`
 - **THEN** they compile to the same terms as the namespace form they replace
 
 #### Scenario: Nested system reads its own components
-- **WHEN** a nested system `module` holds `rabbits` and a law that reads `Value('rabbits.n')`, and the outer system
+- **WHEN** a nested system `module` holds `rabbits` and a law that reads `get_value('rabbits.n')`, and the outer system
   holds another `rabbits`
 - **THEN** the law reads `module.rabbits.n`
 
@@ -125,12 +132,13 @@ An element and an interaction SHALL each hold laws that read and change any valu
 named use that holds them.
 
 #### Scenario: Radioactive decay
-- **WHEN** `Element('atoms', states={'n': 1000.0}, constants={'k': 0.1}, laws=[DynamicLaw(target=Value('n', order=1),
-  rate=-Value('k') * Value('n'))])` runs alone for 10 time units
+- **WHEN** `Element('atoms', states={'n': 1000.0}, constants={'k': 0.1}, laws=decay)` runs alone for 10 time units,
+  where `decay` returns `DynamicLaw(target=system.get_value('n', order=1), rate=-system.get_value('k') *
+  system.get_value('n'))`
 - **THEN** `atoms.n` ends near 367.9
 
 #### Scenario: An element reads its surroundings
-- **WHEN** an element `plant` holds a law whose rate of `Value('plant.size')` reads `Value('weather.light')`
+- **WHEN** an element `plant` holds a law whose rate of `get_value('plant.size')` reads `get_value('weather.light')`
 - **THEN** preparing accepts it, and the plant grows faster in the frames where the light is higher
 ### Requirement: Interactions hold states of their own
 An interaction SHALL hold states, with one value per cell when its space is a view of cells, and the trajectory SHALL
@@ -149,11 +157,11 @@ composite through its labels, and a law inside a composite SHALL resolve a short
 #### Scenario: A molecule
 - **WHEN** `Element('water', components=[o, h1, h2])` holds three atom elements and a class takes `body: Role` bound to
   `water`
-- **THEN** the class accepts `water` as an element, and `Value('water.h1.x')` reads the position of `h1`
+- **THEN** the class accepts `water` as an element, and `get_value('water.h1.x')` reads the position of `h1`
 
 #### Scenario: A force field
 - **WHEN** `Interaction('force_field', constants={'cutoff': 1.2}, components=[bonds, lennard_jones])` holds two
-  interactions and `lennard_jones` reads `Value('cutoff')`
+  interactions and `lennard_jones` reads `get_value('cutoff')`
 - **THEN** the law reads `force_field.cutoff`
 
 #### Scenario: Mixed kinds
@@ -167,7 +175,7 @@ an interaction per cell SHALL end with a member at its ends, while an element SH
 is removed.
 
 #### Scenario: Participants from the paths
-- **WHEN** an interaction `predation` reads `Value('rabbits.n')` and changes `Value('foxes.n')`
+- **WHEN** an interaction `predation` reads `get_value('rabbits.n')` and changes `get_value('foxes.n')`
 - **THEN** after preparing, `predation.participants_` is `('foxes', 'rabbits')`
 
 #### Scenario: A contact ends with a person
@@ -182,11 +190,12 @@ is removed.
 - **WHEN** an interaction holds constants and no law that names another component
 - **THEN** its `participants_` is empty, and it never ends during a run
 ### Requirement: Every law of today has a value form
-Every gallery law SHALL be written with `Value` paths, and the migration script SHALL report no law it cannot express.
+Every gallery law SHALL be written as a function of the system view, and the migration script SHALL report no law it
+cannot express.
 
 #### Scenario: Migration report
 - **WHEN** the migration script runs over the gallery before the change is archived
-- **THEN** it reports no law that it cannot express with `Value`
+- **THEN** it reports no law that it cannot express with `get_value`
 
 ## REMOVED Requirements
 
@@ -196,12 +205,11 @@ Every gallery law SHALL be written with `Value` paths, and the migration script 
 
 ### Requirement: Interactions bind elements through roles
 **Reason**: Laws name the components they act on by path, so the dictionary of roles is a second place for the same
-fact.
-**Migration**: Write `Value('<label>.<value>')` in the laws, or take the label as a constructor argument annotated
-`Role`. See "Laws name the components they act on".
+fact. **Migration**: Read `system.get_value('<label>.<value>')` in the law function, or take the label as a constructor
+argument annotated `Role`. See "Laws name the components they act on".
 
 ### Requirement: Interactions bind roles with an arity and a binding
-**Reason**: The cells a law runs over are a view of the space, and the members of a cell are positions of `Value`, so
-`among`, `along`, `along_params`, and `within` leave the interaction. Interactions may hold states of their own.
+**Reason**: The cells a law runs over are a view of the space, and the members of a cell are positions of `get_value`,
+so `among`, `along`, `along_params`, and `within` leave the interaction. Interactions may hold states of their own.
 **Migration**: Give the interaction `space=network.get_cells(...)` or a `Neighborhood`, and read the members with
-`Value(path, at=position)`. See "Interactions run over the cells of their space".
+`get_value(path, at=position)`. See "Interactions run over the cells of their space".
