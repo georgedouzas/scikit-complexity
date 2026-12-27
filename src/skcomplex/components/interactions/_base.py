@@ -24,14 +24,15 @@ from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
 from ..._tags import Tags
-from ...errors import ConstantShapeError, LabelError, RoleError, SpaceError, ValidationError
-from ...types import Declaration
+from ...errors import ConstantShapeError, LabelError, RoleError, SkcomplexError, SpaceError, ValidationError
+from ...types import VALUE_READER, Declaration
 from ..base import BaseComponent, _Constant, _RoleBinding, _State
 from ..laws import DynamicLaw, StaticLaw
 from ..laws.terms import BaseTerm, JumpTerm, ObjectiveTerm, RateTerm, UpdateTerm
 from ..laws.utils import relax
 from ..laws.utils._counts import _Count, _Created, _Drawn, _Links, _Placeholder
 from ..laws.utils._history import _RealFunction, delayed, derivative, lag
+from ..laws.utils._reductions import shift_member
 from ..laws.utils._relaxations import relaxation_of
 from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
 from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
@@ -39,6 +40,17 @@ from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 WIENER_SIZE = 3
 CACHE_ATTRIBUTES = frozenset({'_declared_from', '_declared_fields'})
+PROBE_ERRORS = (
+    AttributeError,
+    IndexError,
+    KeyError,
+    TypeError,
+    ValueError,
+    ArithmeticError,
+    RuntimeError,
+    SkcomplexError,
+)
+TIME_PATH = 'time'
 
 
 class BaseInteraction(BaseComponent[SimpleNamespace]):
@@ -193,7 +205,108 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 'tensor': tensor,
             }
             declared[name] = (self._get_matrix_entries(value, tensor), fields)
+        for label in self._get_participants():
+            declared[self._get_participant_role(label)] = (label, {'kind': 'role'})
         return declared
+
+    def _get_participants(self) -> tuple[str, ...]:
+        """Return the labels of the participants that no role binds."""
+        return tuple(getattr(self, 'participants_', ()))
+
+    @staticmethod
+    def _get_participant_role(label: str) -> str:
+        """Return the private role of a participant, `'nodes_12'` for `'nodes[12]'`."""
+        return ''.join(character if character.isalnum() else '_' for character in label).strip('_')
+
+    def _set_participants(self, participants: Sequence[str]) -> None:
+        """Set the participants that no role binds, as the system finds them."""
+        self.participants_ = tuple(participants)
+
+    def _get_read_labels(self) -> tuple[str, ...]:
+        """Return the labels of the components the laws read by path.
+
+        A probe of the law function finds them before any namespace exists. It reads the paths that `get_value` names
+        and gives a fresh symbol for every value, so the arithmetic of a law runs, until it meets a value it cannot
+        give, so a law function written against the namespace of its roles reads none. A member reads as
+        `'nodes[12]'`.
+        """
+        labels: list[str] = []
+
+        def record(path: str, *, member: int | None = None, at: str | None = None, **_: object) -> Expression:
+            head, _, rest = path.partition('.')
+            if at is None and rest:
+                labels.append(head if member is None else f'{head}[{member}]')
+            return SR.var(f'read_{len(labels)}')
+
+        names = {name: SR.var(name) for name, fields in self.get_declarations().items() if fields['kind'] != 'role'}
+        probe = SimpleNamespace(**names, t=SR.var('t'), **{VALUE_READER: record})
+        try:
+            copy.copy(self).prepare(probe)
+        except PROBE_ERRORS:
+            return tuple(dict.fromkeys(labels))
+        return tuple(dict.fromkeys(labels))
+
+    def _get_role_bound_to(self, label: str) -> str | None:
+        """Return the role that binds a label, its own or that of a participant."""
+        for name, fields in self.get_declarations().items():
+            if fields['kind'] == 'role' and self._get_binding(name) == label:
+                return name
+        return None
+
+    def _get_holder_of(
+        self,
+        namespace: SimpleNamespace,
+        path: str,
+        member: int | None,
+        at: str | None,
+    ) -> tuple[object, tuple[str, ...]]:
+        """Return what holds the value of a path and the names that lead to it."""
+        head, _, rest = path.partition('.')
+        names = tuple(rest.split('.')) if rest else ()
+        if at is not None:
+            return getattr(namespace, at), names
+        if not rest:
+            return namespace, (head,)
+        if head == self.label:
+            return namespace, names
+        role = self._get_role_bound_to(head if member is None else f'{head}[{member}]')
+        if role is not None:
+            return getattr(namespace, role), names
+        if isinstance(getattr(namespace, head, None), SimpleNamespace):
+            return getattr(namespace, head), names
+        error_msg = (
+            f'The laws of {self.label} read the path {path!r}, but no component in reach is {head!r}. Name an '
+            "element or an interaction of the system by its label, such as `system.get_value('ball.x')`."
+        )
+        raise LabelError(error_msg)
+
+    def _get_value_of(
+        self,
+        namespace: SimpleNamespace,
+        path: str,
+        *,
+        order: int = 0,
+        lag: int = 0,
+        member: int | None = None,
+        offset: int = 0,
+        at: str | None = None,
+    ) -> object:
+        """Return the value a law reads by path in the namespace of the place it runs in.
+
+        A path is `<component>.<value>`, a value of the interaction itself, or `time`. `order` gives a derivative in
+        time, `lag` the value that many steps back, `member` one member of a group, `offset` the member that many places
+        further along the group, and `at` the member at a position of the cell the law runs over, such as `'created'`.
+        """
+        time = namespace.t
+        if path == TIME_PATH:
+            return time
+        holder, names = self._get_holder_of(namespace, path, member, at)
+        value = cast(Expression | FreeModuleElement, functools.reduce(getattr, names, holder))
+        if lag:
+            value = value.subs({time: time - lag})
+        if order:
+            value = value.diff(time, order)
+        return shift_member(cast(Expression, value), offset) if offset else value
 
     @classmethod
     def _get_roles(cls, *, single: bool = False) -> tuple[str, ...]:
@@ -480,6 +593,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             for name, item in vars(inputs).items()
         }
         functional = SimpleNamespace(**roles)
+        setattr(functional, VALUE_READER, functools.partial(self._get_value_of, functional))
         prepared = copy.copy(self)
         try:
             prepared.prepare(functional)
@@ -774,6 +888,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             binding:
                 The label, labels, or entries the role binds, or `None` when it binds nothing.
         """
+        participants = {self._get_participant_role(label): label for label in self._get_participants()}
+        if role in participants:
+            return participants[role]
         return self.get_params(deep=False).get(role)
 
     def _get_role(self, role: str) -> str:

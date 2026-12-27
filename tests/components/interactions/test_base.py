@@ -15,12 +15,12 @@ from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction, Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm, RateTerm
-from skcomplex.components.laws.utils import clip
+from skcomplex.components.laws.utils import clip, reduction
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import RungeKuttaSolver, SymplecticSolver
-from skcomplex.errors import ConstantShapeError, LabelError, SpaceError, ValidationError
+from skcomplex.errors import ConstantShapeError, LabelError, RoleError, SpaceError, ValidationError
 from skcomplex.systems import System
 from skcomplex.types import Call, Role, WienerProcess
 
@@ -856,3 +856,118 @@ def test_read_constant_raises_label_error_at_prepare(gravity, message):
     """Test that a path that is no `<interaction>.<name>`, or names no constant, raises a `LabelError`."""
     with pytest.raises(LabelError, match=message):
         _falling(gravity).prepare()
+
+
+def _fall(system):
+    """Return the law of a ball that falls under the constant `g` of gravity."""
+    return [DynamicLaw(target=system.get_value('ball.x', order=2), rate=-system.get_value('gravity.g'))]
+
+
+def test_get_value_reads_the_falling_ball_by_path():
+    """Test that a law function reads the values of a ball and a constant by path, and the ball is a participant."""
+    gravity = Interaction('gravity', constants={'g': 9.81}, laws=_fall)
+    system = System(elements=[Element('ball', values={'x': 10.0})], interactions=[gravity]).prepare()
+    assert float(system.simulate(horizon=1.0).get_values('ball.x')[-1]) == pytest.approx(5.095, abs=1e-3)
+    assert gravity.participants_ == ('ball',)
+
+
+def test_get_value_gives_vectors_while_the_laws_are_built():
+    """Test that a path to a vector value gives a vector, so the law runs vector algebra and norms."""
+
+    def pull(system):
+        gap = system.get_value('b.x') - system.get_value('a.x')
+        return [DynamicLaw(target=system.get_value('a.x', order=2), rate=gap / gap.norm() ** 3)]
+
+    a, b = Element('a', values={'x': [0.0, 0.0, 0.0]}), Element('b', values={'x': [1.0, 0.0, 0.0]})
+    run = System(elements=[a, b], interactions=[Interaction('pull', laws=pull)]).prepare().simulate(horizon=0.1)
+    assert np.asarray(run.get_values('a.x')[-1]).tolist() == pytest.approx([0.005, 0.0, 0.0], abs=1e-4)
+
+
+def test_get_value_reads_the_time():
+    """Test that the path `time` is the time of the run."""
+
+    def fill(system):
+        return [DynamicLaw(target=system.get_value('tank.v', order=1), rate=1 + system.get_value('time'))]
+
+    system = System(elements=[Element('tank', values={'v': 0.0})], interactions=[Interaction('fill', laws=fill)])
+    assert float(system.prepare().simulate(horizon=2.0).get_values('tank.v')[-1]) == pytest.approx(4.0)
+
+
+def test_get_value_reads_values_that_helpers_take():
+    """Test that a reduction over a group read by path compiles as the namespace form does."""
+
+    def by_path(system):
+        x = system.get_value('gas.x')
+        return [DynamicLaw(target=system.get_value('gas.x', order=1), rate=reduction(x, kind='mean') - x)]
+
+    def by_role(s):
+        return [DynamicLaw(target=s.target.x.diff(s.t), rate=reduction(s.target.x, kind='mean') - s.target.x)]
+
+    runs = [
+        System(elements=[Element('gas', values={'x': [0.0, 1.0, 2.0, 3.0]}, n_members=4)], interactions=[relax])
+        .prepare()
+        .simulate(horizon=5.0)
+        .get_values('gas.x')[-1]
+        for relax in (Interaction('relax', laws=by_path), Interaction('relax', roles={'target': 'gas'}, laws=by_role))
+    ]
+    assert np.asarray(runs[0]).tolist() == pytest.approx(np.asarray(runs[1]).tolist())
+
+
+def test_get_value_reads_a_member_and_a_member_further_along():
+    """Test that `member` reads one member of a group and `offset` the member further along it."""
+
+    def hub(system):
+        return [DynamicLaw(target=system.get_value('hub.y', order=1), rate=system.get_value('sites.x', member=3))]
+
+    sites = Element('sites', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, n_members=5)
+    system = System(elements=[sites, Element('hub', values={'y': 0.0})], interactions=[Interaction('read', laws=hub)])
+    assert float(system.prepare().simulate(horizon=1.0).get_values('hub.y')[-1]) == pytest.approx(3.0)
+
+    def ring(system):
+        x = system.get_value('chain.x')
+        return [DynamicLaw(target=system.get_value('chain.x', order=1), rate=system.get_value('chain.x', offset=1) - x)]
+
+    chain = Element('chain', values={'x': [1.0, 0.0, 0.0, 0.0]}, n_members=4)
+    run = System(elements=[chain], interactions=[Interaction('ring', laws=ring)]).prepare().simulate(horizon=0.5)
+    assert float(run.get_values('chain.x')[-1][3]) > float(run.get_values('chain.x')[-1][1])
+
+
+def test_get_value_reads_the_nested_system_first_and_then_outwards():
+    """Test that a path resolves in the innermost system that holds the law, then in the systems around it."""
+
+    def grow(system):
+        return [DynamicLaw(target=system.get_value('rabbits.n', order=1), rate=system.get_value('grass.g'))]
+
+    module = System(
+        'module', elements=[Element('rabbits', values={'n': 1.0})], interactions=[Interaction('g', laws=grow)],
+    )
+    outer = System(
+        elements=[Element('rabbits', values={'n': 100.0}), Element('grass', values={'g': 2.0})],
+        systems=[module],
+    )
+    run = outer.prepare().simulate(horizon=1.0)
+    assert float(run.get_values('module/rabbits.n')[-1]) == pytest.approx(3.0)
+    assert float(run.get_values('rabbits.n')[-1]) == pytest.approx(100.0)
+
+
+def test_get_value_of_an_unknown_component_raises_a_label_error():
+    """Test that a path to no component in reach raises a `LabelError` that names the interaction and the path."""
+
+    def throw(system):
+        return [DynamicLaw(target=system.get_value('stone.x', order=2), rate=-1.0)]
+
+    system = System(elements=[Element('ball', values={'x': 1.0})], interactions=[Interaction('throw', laws=throw)])
+    with pytest.raises(LabelError, match=r"throw read the path 'stone\.x'"):
+        system.prepare()
+
+
+def test_get_value_of_a_member_past_the_end_raises_a_role_error():
+    """Test that a member past the end of a group raises an error that names the member and the group size."""
+
+    def hub(system):
+        return [DynamicLaw(target=system.get_value('hub.y', order=1), rate=system.get_value('sites.x', member=12))]
+
+    sites = Element('sites', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, n_members=5)
+    system = System(elements=[sites, Element('hub', values={'y': 0.0})], interactions=[Interaction('read', laws=hub)])
+    with pytest.raises(RoleError, match=r"'sites\[12\]'.*holds 5 members"):
+        system.prepare()

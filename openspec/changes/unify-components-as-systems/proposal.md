@@ -32,8 +32,8 @@ places to know what a law acts on, and the binding is a second concept beside th
   `system.get_value('time')`, and a value of the component that holds the law `system.get_value('g')`. `get_value` takes
   `order`, `lag`, `member`, `offset`, and `at`, the position of a member in the cell a law runs over, such as
   `'source'`, `'target'`, `'first'`, `'second'`, `'created'`, or `'other'`, and returns the real value of that place, a
-  symbol, a vector, or a matrix, so every helper, operator, and Python, NumPy, or Sage function reads it. The view is
-  the one that agent rules already receive.
+  symbol, a vector, or a matrix, so every helper, operator, and Python, NumPy, or Sage function reads it. Agent rules
+  read values at run time with the same method of their view.
 - **BREAKING** `roles` and the namespace `s` are removed. A class that reuses its laws takes the label of a component as
   a constructor argument annotated `Role`, such as `Gravity(body='stone')`, and builds its paths from it. Inside a
   nested system, a path resolves among the components of that system first.

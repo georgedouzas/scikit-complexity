@@ -14,7 +14,7 @@ from ...components.interactions import BaseInteraction
 from ...components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ...enums import VariableKind
 from ...errors import LabelError, RoleError, SkcomplexError, ValidationError
-from .._utils import _WienerProcess, binding_of, declarations_of, own_declarations, probe_laws
+from .._utils import _WienerProcess, binding_of, bound_labels, declarations_of, own_declarations, probe_laws
 from ..problems._composite_system import CompositeSystem
 from ..problems._declared_element import DeclaredElement
 from ..problems._group_element import GroupElement
@@ -357,13 +357,40 @@ class FlattenPass(BasePass):
         return replaced
 
     @staticmethod
+    def _is_reached(label: str, labels: frozenset[str]) -> bool:
+        """Return whether a label that a law reads names an element in reach."""
+        return '/' in label or label.partition('[')[0] in labels
+
+    @staticmethod
+    def _set_participants(interaction: BaseInteraction, labels: frozenset[str]) -> None:
+        """Set the elements the laws of an interaction name by path and no role binds.
+
+        A participant is an element of the same system or of one that encloses it, a member of one, such as
+        `'nodes[12]'`, or an element of a nested system by its path, such as `'module/rabbits'`.
+        """
+        interaction._set_participants(())
+        bound = {
+            label
+            for role in declarations_of(interaction, VariableKind.ROLE)
+            for label in bound_labels(binding_of(interaction, role))
+        }
+        read = interaction._get_read_labels()
+        interaction._set_participants(
+            [label for label in read if FlattenPass._is_reached(label, labels) and label not in bound],
+        )
+
+    @staticmethod
     def _flatten(
         system: CompositeSystem,
         scope: str,
         space: BaseSpace | None,
         seen: list[BaseSpace] | None = None,
+        outer: frozenset[str] = frozenset(),
     ) -> list[_Node]:
-        """Return the nodes of a system tree in tree order."""
+        """Return the nodes of a system tree in tree order.
+
+        `outer` holds the labels of the elements of the enclosing systems.
+        """
         if not isinstance(system, CompositeSystem):
             error_msg = f'{system!r} is not a system.'
             raise ValidationError(error_msg)
@@ -385,6 +412,9 @@ class FlattenPass(BasePass):
             FlattenPass._get_element_node(element, scope, space, place)
             for element, place in zip(system.elements, places, strict=True)
         ]
+        labels = outer | {element.label for element in system.elements}
+        for interaction in system.interactions:
+            FlattenPass._set_participants(interaction, labels)
         nodes += [
             _Node(
                 f'{scope}{interaction.label}',
@@ -397,7 +427,7 @@ class FlattenPass(BasePass):
             for interaction in system.interactions
         ]
         for child in system.systems:
-            nodes += FlattenPass._flatten(child, f'{scope}{child.label}/', space, seen)
+            nodes += FlattenPass._flatten(child, f'{scope}{child.label}/', space, seen, labels)
         return nodes
 
     @staticmethod

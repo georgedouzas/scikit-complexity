@@ -277,10 +277,23 @@ class ScopesPass(BasePass):
         return symbols
 
     @staticmethod
+    def _get_reached_path(scope: str, name: str, elements: Mapping[str, _Block]) -> str:
+        """Return the path of a label in the innermost system that holds it.
+
+        A nested system reads its own components first, so its `rabbits` hides one of the same label further out.
+        """
+        parts = scope.rstrip('/').split('/') if scope else []
+        for depth in range(len(parts), -1, -1):
+            prefix = ''.join(f'{part}/' for part in parts[:depth])
+            if f'{prefix}{name}' in elements:
+                return f'{prefix}{name}'
+        return f'{scope}{name}'
+
+    @staticmethod
     def _resolve_path(node: _Node, role: str, label: object, elements: dict[str, _Block]) -> _Block:
         """Return the block a role of an interaction binds to by label."""
         name = label.label if isinstance(label, _WienerProcess) else label
-        path = f'{node.scope}{name}' if isinstance(name, str) else None
+        path = ScopesPass._get_reached_path(node.scope, name, elements) if isinstance(name, str) else None
         if path not in elements:
             where = node.scope.rstrip('/') or 'the root system'
             error_msg = (

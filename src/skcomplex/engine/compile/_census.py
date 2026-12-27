@@ -42,7 +42,7 @@ from ...errors import (
     TensorSymmetryError,
     ValidationError,
 )
-from ...types import Call, ProcessKey
+from ...types import VALUE_READER, Call, ProcessKey
 from .._enums import ReadKind
 from .._utils import components_of, declarations_of, symbol, symbols_of, vector
 from ..compile._laws import _BilinearLaw
@@ -784,9 +784,13 @@ class CensusPass(BasePass):
             holder = error.obj
             if not isinstance(component, BaseInteraction) or not isinstance(holder, SimpleNamespace):
                 raise
-            names = [name for name, value in vars(holder).items() if not isinstance(value, SimpleNamespace | tuple)]
+            names = [
+                name
+                for name, value in vars(holder).items()
+                if not isinstance(value, SimpleNamespace | tuple) and name != VALUE_READER
+            ]
             carried = ', '.join(sorted(names)) or 'nothing'
-            if vars(holder).keys() == vars(scope.namespace).keys():
+            if vars(holder).keys() - {VALUE_READER} == vars(scope.namespace).keys():
                 carried = ', '.join(sorted(name for name in names if name != 't')) or 'none'
                 labels = [name for name, value in vars(holder).items() if isinstance(value, SimpleNamespace)]
                 error_msg = (

@@ -125,7 +125,7 @@ the innermost system that holds the law, then outwards.
 #### Scenario: Nested system reads its own components
 - **WHEN** a nested system `module` holds `rabbits` and a law that reads `get_value('rabbits.n')`, and the outer system
   holds another `rabbits`
-- **THEN** the law reads `module.rabbits.n`
+- **THEN** the law reads `module/rabbits.n`
 
 ### Requirement: Elements and interactions hold any law
 An element and an interaction SHALL each hold laws that read and change any value in reach, with no restriction by the

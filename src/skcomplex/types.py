@@ -42,6 +42,7 @@ from .errors import ValidationError
 MATRIX_GROUPS = ('SU', 'U')
 PARTS = 2
 TENSOR_DIMENSIONS = (2, 3)
+VALUE_READER = 'get_value'
 
 __all__: list[str] = [
     'AnyArray',

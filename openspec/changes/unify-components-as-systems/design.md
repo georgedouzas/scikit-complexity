@@ -63,15 +63,15 @@ interactions that read it.
 
 ### Laws are functions of the system view
 
-`laws` is always a function that takes the system view and returns the laws, and the view names every value by path
-with `system.get_value(path, *, order=0, lag=0, member=None, offset=0, at=None)`. The path is `<component>.<value>`
-with nested systems as more segments, `<value>` alone for the component that holds the law, `<component>` alone for a
-component that a helper such as `edge` or `transfer` takes, or `time`. `order` gives a derivative in time, `lag` a past
-step, `member` one member of a group, `offset` the member at an offset along a chain or a lattice, and `at` a position
-in the cell a law runs over. The positions are those the namespace has today: `'source'` and `'target'` for the ends of
-an edge, `'first'` and `'second'` for a pair, `'created'` for the member a jump creates, and `'other'` for the partner
-of a pair rule. A path resolves among the components of the innermost system that holds the law, then outwards, so a
-nested system reads its own components by short paths.
+`laws` is always a function that takes the system view and returns the laws, and the view names every value by path with
+`system.get_value(path, *, order=0, lag=0, member=None, offset=0, at=None)`. The path is `<component>.<value>` with a
+component of a nested system as `<system>/<component>.<value>`, as a trajectory names it, `<value>` alone for the
+component that holds the law, `<component>` alone for a component that a helper such as `edge` or `transfer` takes, or
+`time`. `order` gives a derivative in time, `lag` a past step, `member` one member of a group, `offset` the member at an
+offset along a chain or a lattice, and `at` a position in the cell a law runs over. The positions are those the
+namespace has today: `'source'` and `'target'` for the ends of an edge, `'first'` and `'second'` for a pair, `'created'`
+for the member a jump creates, and `'other'` for the partner of a pair rule. A path resolves among the components of the
+innermost system that holds the law, then outwards, so a nested system reads its own components by short paths.
 
 `get_value` returns the real value of the place the law runs in, the same object that `s.<role>.<value>` gives today: a
 symbol, a vector of the dimension of the space, a matrix of a tensor state, or a sequence for a group. So vector
@@ -80,8 +80,8 @@ the operators, and any Python, NumPy, or Sage function work while the laws are b
 
 The function is the only form, so there is one way to write laws. A list written ahead of time could not know the shape
 of what it names, and a deferred expression would limit the operations a user may call to those the library defines.
-The view is `SystemViewProtocol`, which the agent rules already receive, so a law and a rule read the system the same
-way.
+The view of the laws is built while compiling and gives symbols, and the view that agent rules receive gives numbers
+while running. Both name a value with `get_value`, so a law and a rule read the system the same way.
 
 ### Paths resolve in the compiler in two steps
 

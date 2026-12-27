@@ -5,7 +5,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 
 ## 1. Laws as functions of the system view
 
-- [ ] 1.1 Add `get_value(path, *, order, lag, member, offset, at)` to the system view, call every law function with a
+- [x] 1.1 Add `get_value(path, *, order, lag, member, offset, at)` to the system view, call every law function with a
   view that resolves its paths in the namespace of each place, in the innermost system that holds the law and then
   outwards, accept a law function in place of a list or a function of `s`, and verify the scenarios "The falling ball",
   "Vector algebra while building laws", "Time in a law", "Helpers read values", "Nested system reads its own
@@ -49,8 +49,9 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 
 ## 5. Removed arguments
 
-- [ ] 5.1 Remove `roles` and the namespace `s`, keep `Role` as the annotation of constructor arguments that hold labels
-  with `get_requirements()` reading the values each one names, and verify the scenario "Rebinding a class"
+- [ ] 5.1 Remove `roles`, laws given as a list, and the namespace `s`, give the view that agent rules receive a
+  `get_value` that reads numbers by path, keep `Role` as the annotation of constructor arguments that hold labels with
+  `get_requirements()` reading the values each one names, and verify the scenario "Rebinding a class"
 - [ ] 5.2 Replace `on` of an element by a view in `space`, and `among`, `along`, `along_params`, and `within` of an
   interaction by a view or a `Neighborhood` in `space`, and verify the scenario "State on edges"
 - [ ] 5.3 Replace `per_member` by `PerMember(group, value)` entries of `constants`, and verify the scenario "Constant
