@@ -34,17 +34,17 @@ states of Euclidean spaces SHALL be drawable as points.
 - **WHEN** a population element is logged
 - **THEN** its count is logged as a scalar time series
 
-### Requirement: Parameters are visible
-The Rerun observer SHALL log the value of each parameter at the first logged frame and then at every logged frame
+### Requirement: Constants are visible
+The Rerun observer SHALL log the value of each constant at the first logged frame and then at every logged frame
 where the value differs from the one it last logged, so live changes appear next to their effects without rewriting
 values that did not change.
 
 #### Scenario: Parameter series
-- **WHEN** a parameter changes during a run
+- **WHEN** a constant changes during a run
 - **THEN** its logged series shows the new value from the frame after the change
 
 #### Scenario: Constant parameter
-- **WHEN** a parameter keeps its value through a run of many logged frames
+- **WHEN** a constant keeps its value through a run of many logged frames
 - **THEN** it is logged once, at the first logged frame
 
 ### Requirement: Logging can be thinned
@@ -168,11 +168,11 @@ no spatial view.
 ### Requirement: Systems get a default blueprint
 `default_blueprint(system)` SHALL return a Rerun blueprint built from the views of the system's visuals, ordered with
 the primary view first, which `primary_view(system)` returns, unless `primary` names another view. Its scalar views SHALL be grouped by element, its
-parameters left out unless asked for, its side panels collapsed, and its time panel following the latest frame.
+constants left out unless asked for, its side panels collapsed, and its time panel following the latest frame.
 
 #### Scenario: Blueprint of an ODE system
 - **WHEN** the default blueprint of `LotkaVolterraSystem` is built
-- **THEN** it holds one time series view with the prey and predator populations, no parameter view, collapsed side
+- **THEN** it holds one time series view with the prey and predator populations, no constant view, collapsed side
   panels, and a time panel that follows the latest frame
 
 #### Scenario: Blueprint of a field system
@@ -189,8 +189,8 @@ parameters left out unless asked for, its side panels collapsed, and its time pa
 - **THEN** its first view is the 2D view of the `v` field
 
 #### Scenario: Parameters on request
-- **WHEN** the default blueprint is built with `parameters=True`
-- **THEN** it also holds a time series view of the parameters
+- **WHEN** the default blueprint is built with `constants=True`
+- **THEN** it also holds a time series view of the constants
 
 ### Requirement: The observer sends and saves blueprints
 `RerunObserver` SHALL accept a `blueprint` argument: `None` for today's behaviour, `'default'` for the default
@@ -295,7 +295,7 @@ element, so a view of an observed expression is not blank.
 - **THEN** the recording holds the series `hilsa/adult_weight`
 
 ### Requirement: Matrix-valued states are drawn as heat maps
-`MatrixVisual`, chosen by the visual `('matrix', {})`, SHALL log a matrix-valued state or parameter as an image colored by
+`MatrixVisual`, chosen by the visual `('matrix', {})`, SHALL log a matrix-valued state or constant as an image colored by
 value, one image per frame under `<path>/<variable>`, with a fixed color range when one is given and the range of the
 frame otherwise.
 
@@ -304,7 +304,7 @@ frame otherwise.
 - **THEN** `net/recurrence/A` is a 4 by 4 image at every frame, and its pixels change between the first and the
   last frame
 
-### Requirement: Systems that train stream their loss and parameters
+### Requirement: Systems that train stream their loss and constants
 A system holding a gradient-step law SHALL stream the loss and metrics the law records as time series over epochs and
 its trained matrices as heat maps. The first view of the default blueprint of `RerunObserver` SHALL be the time series
 view of the loss and metrics, with the heat maps of the trained matrices next to it.

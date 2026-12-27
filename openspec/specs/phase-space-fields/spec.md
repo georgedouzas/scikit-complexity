@@ -159,7 +159,7 @@ simplex as a `law-space` issue.
 ### Requirement: Collision integrals carry their kernel
 The collision integral SHALL be written as a call of the density and of its kernel `B(speed, cosine)`, so a rate law
 that reads it needs no other argument. The kernel SHALL be a function that returns an expression of the relative speed,
-the cosine of the deflection angle, and numbers, and a kernel that reads a state or a parameter SHALL raise a
+the cosine of the deflection angle, and numbers, and a kernel that reads a state or a constant SHALL raise a
 `ValidationError` at compile time.
 
 #### Scenario: Maxwell molecules
@@ -168,5 +168,5 @@ the cosine of the deflection angle, and numbers, and a kernel that reads a state
 - **THEN** the run gives the fast spectral integral that the cross-section of a rate law gave before, within 1e-12
 
 #### Scenario: Kernel that reads a parameter
-- **WHEN** the kernel of a collision integral returns an expression of a parameter
-- **THEN** compiling raises a `ValidationError` that names the law and the parameter
+- **WHEN** the kernel of a collision integral returns an expression of a constant
+- **THEN** compiling raises a `ValidationError` that names the law and the constant

@@ -98,7 +98,7 @@ issue that names the law.
 
 #### Scenario: Unknown key
 - **WHEN** a law holds `update_params={'schedule': 'random'}`
-- **THEN** validation reports an issue that names the law, the key `schedule`, and the solver parameter `schedules`
+- **THEN** validation reports an issue that names the law, the key `schedule`, and the solver param `schedules`
 
 ### Requirement: A static law states what holds or is chosen
 `StaticLaw` SHALL take `constraint`, `objective`, `over`, `active`, `objective_params`, and `label`. `constraint` SHALL
@@ -138,7 +138,7 @@ system, and objectives alone a static problem, as the seven classes decided befo
 seed
 
 ### Requirement: Run settings belong to the solver
-The order of updates SHALL be solver parameters that name laws by label: `schedules` keyed by label for
+The order of updates SHALL be solver params that name laws by label: `schedules` keyed by label for
 `IterationSolver` and `LatticeSolver`, and the `laws` of each phase in the `phases` of `IterationSolver` and
 `MesaSolver`. A label that a solver names and no law has SHALL be a validation issue `law-unknown`.
 

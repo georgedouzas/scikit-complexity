@@ -198,7 +198,7 @@ unchanged and import nothing from `shared`.
 ### Requirement: Each family has generated fact sheets and a comparison table
 The family page of each family SHALL be generated from the code. It SHALL hold a comparison table with one row per
 public class, giving what it adds, when to choose it, and its typical uses from its docstring, and a fact sheet per
-class with its states, roles, parameters, law kinds, the times, solvers, and backends that accept it from its tags,
+class with its states, roles, constants, law kinds, the times, solvers, and backends that accept it from its tags,
 and links to its reference section, its API entry, and the gallery examples that use or subclass it.
 
 #### Scenario: The fact sheet of an element
@@ -229,7 +229,7 @@ where they apply, and SHALL NOT describe how the code stores or processes it.
 
 #### Scenario: An argument with units
 - **WHEN** a reader reads the argument `values` of `Element`
-- **THEN** it says the value gives the initial value of each state and parameter by name, such as a state
+- **THEN** it says the value gives the initial value of each state and constant by name, such as a state
   `x` in `[0, oo)` in the units of the system, such as people or moles
 
 ### Requirement: Jargon is defined where it appears
@@ -251,7 +251,7 @@ kinds of thing the package holds.
 
 #### Scenario: A private module
 - **WHEN** a reader opens the module that defines `Element`
-- **THEN** its docstring is the single line "Define the element whose states and parameters its subclass declares."
+- **THEN** its docstring is the single line "Define the element whose states and constants its subclass declares."
 
 ### Requirement: Documents show every concept in runnable code
 The README, the user guide, the generated family pages, and the gallery examples SHALL show every concept

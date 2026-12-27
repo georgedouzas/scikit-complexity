@@ -58,7 +58,7 @@ synchronisation interval shrinks, with an error that shrinks at least linearly w
   the interval, as first-order convergence requires
 
 ### Requirement: One runtime covers every partition
-A co-simulation SHALL produce frames, trajectories, live parameter updates, reproducible random runs, and Rerun logs
+A co-simulation SHALL produce frames, trajectories, live constant updates, reproducible random runs, and Rerun logs
 with the same dotted names as a single-form simulation.
 
 #### Scenario: Mixed trajectory

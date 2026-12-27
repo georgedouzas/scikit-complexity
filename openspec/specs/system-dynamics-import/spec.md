@@ -19,10 +19,10 @@ generates.
 
 #### Scenario: XMILE reads like Vensim
 - **WHEN** the same SIR system is translated from a Vensim file and from an XMILE file
-- **THEN** the two systems have the same states, parameters, and interactions
+- **THEN** the two systems have the same states, constants, and interactions
 
 ### Requirement: Translated modules have one shape
-A translated module SHALL hold one element class whose states are the stocks and whose parameters are the constants, one
+A translated module SHALL hold one element class whose states are the stocks and whose constants are the constants, one
 system class, the flow table `FLOWS`, one observable per auxiliary under the element, and the run settings as module
 constants, and SHALL import only public names of the library.
 

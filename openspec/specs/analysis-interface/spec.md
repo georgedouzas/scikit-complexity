@@ -75,7 +75,7 @@ experiment accepts.
 - **THEN** it returns the exponents, with no object to prepare or run
 
 #### Scenario: Reusing settings
-- **WHEN** a user binds an analysis with fixed settings and passes it to a parameter sweep
+- **WHEN** a user binds an analysis with fixed settings and passes it to a sweep
 - **THEN** the sweep applies it to the trajectory of every run
 
 ### Requirement: An analysis of a trajectory reports times in its units

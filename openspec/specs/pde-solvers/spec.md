@@ -60,7 +60,7 @@ Boussinesq buoyancy.
 
 ### Requirement: SSPRK steps respect diffusion
 The strong-stability-preserving Runge-Kutta stepper SHALL limit its step by the diffusive stability limit of the
-Laplacian rates of finite-volume fields, for the current parameter values, as well as by the CFL condition of their
+Laplacian rates of finite-volume fields, for the current constant values, as well as by the CFL condition of their
 fluxes.
 
 #### Scenario: Viscous Burgers

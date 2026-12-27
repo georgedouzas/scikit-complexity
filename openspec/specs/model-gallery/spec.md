@@ -32,7 +32,7 @@ at the size the gallery displays it.
 
 #### Scenario: Primary view of a time series system
 - **WHEN** the `LotkaVolterraSystem` thumbnail is captured
-- **THEN** it shows one time series view of the prey and predator populations, with no parameter views and no panels
+- **THEN** it shows one time series view of the prey and predator populations, with no constant views and no panels
 
 #### Scenario: No placeholder thumbnails
 - **WHEN** the gallery is built

@@ -9,7 +9,7 @@ correlations.
 
 ### Requirement: Draws come from any named distribution
 The modelling layer SHALL provide a named draw from any distribution that SciPy names, with arguments that MAY be
-expressions of states and parameters, alongside the uniform, normal, Bernoulli, and categorical draws. An unknown
+expressions of states and constants, alongside the uniform, normal, Bernoulli, and categorical draws. An unknown
 distribution name or an argument the distribution does not accept SHALL be rejected at compile time.
 
 #### Scenario: Draw statistics

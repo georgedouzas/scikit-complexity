@@ -92,9 +92,9 @@ functions of time, and SHALL otherwise raise the named error that suggests numer
 - **WHEN** a user solves the pendulum with `sin θ`
 - **THEN** a named error says that no closed form was found, instead of returning unevaluated transforms
 
-### Requirement: Parameter signs reach the solver
-Parameters SHALL give the symbolic solver their sign from their domain or, for real domains, from their current value.
-A sign question that remains SHALL raise a named error that names the parameters and suggests declaring their domain.
+### Requirement: Constant signs reach the solver
+Constants SHALL give the symbolic solver their sign from their domain or, for real domains, from their current value.
+A sign question that remains SHALL raise a named error that names the constants and suggests declaring their domain.
 
 #### Scenario: Plain positive numbers
 - **WHEN** a user solves the small-angle pendulum with `g` and `l` given as plain positive numbers
@@ -151,10 +151,10 @@ method decided.
 - **WHEN** a user asks for the Poisson brackets of a system with no `HamiltonianInteraction`
 - **THEN** `AnalysisError` is raised that names `HamiltonianInteraction`
 
-### Requirement: Fixed points keep per-member interaction parameters
-The fixed-point analysis SHALL give every member of a group its own value of each parameter that an interaction bound
+### Requirement: Fixed points keep per-member interaction constants
+The fixed-point analysis SHALL give every member of a group its own value of each constant that an interaction bound
 to the group declares with one value per member, in the equations, the Jacobian, the fixed points, and the
-eigenvalues, as it does for the parameters of the group's element. It MUST NOT replace the values of the members by
+eigenvalues, as it does for the constants of the group's element. It MUST NOT replace the values of the members by
 that of the first member.
 
 #### Scenario: One species of generalized Lotka-Volterra
@@ -185,7 +185,7 @@ points that differ by whole periods once.
   `7π/6` at these values, classified as a stable node
 
 #### Scenario: Substituted parameters
-- **WHEN** a user analyses the same system with its parameters substituted before solving
+- **WHEN** a user analyses the same system with its constants substituted before solving
 - **THEN** the fixed points are `-π/6` and `7π/6`, with the same classifications
 
 #### Scenario: Outside the locking range
@@ -193,7 +193,7 @@ points that differ by whole periods once.
 - **THEN** no fixed point is returned
 
 ### Requirement: Found fixed points are real
-The fixed points that the analysis finds SHALL be real at the parameter values: a root whose value has an imaginary
+The fixed points that the analysis finds SHALL be real at the constant values: a root whose value has an imaginary
 part above a relative tolerance of 1e-9 SHALL be dropped, and a real root written with complex numbers SHALL be kept.
 Points given by the user MUST be analysed as given.
 

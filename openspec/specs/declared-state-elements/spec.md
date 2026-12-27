@@ -8,8 +8,8 @@ Let a system declare the states and parameters of an element from data, so that 
 
 ### Requirement: An element declares its variables from data
 
-An element SHALL accept its states and parameters as data at construction, each with its spec, and the compiler SHALL treat
-them as it treats annotated constructor arguments.
+An element SHALL accept its states and constants as data at construction, each with its spec, and the compiler SHALL
+treat them as it treats annotated constructor arguments.
 
 #### Scenario: Same results as annotated states
 
@@ -19,7 +19,7 @@ them as it treats annotated constructor arguments.
 #### Scenario: Cloning
 
 - **WHEN** a user clones an element declared from data
-- **THEN** the clone has the same states and specs, and a change to the clone's parameters leaves the original unchanged
+- **THEN** the clone has the same states and specs, and a change to the clone's constants leaves the original unchanged
 
 ### Requirement: The library generates no component classes
 

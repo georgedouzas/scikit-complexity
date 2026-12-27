@@ -6,18 +6,18 @@ controllability.
 
 ## Requirements
 
-### Requirement: Controls are bounded adaptive parameters
-A parameter declared adaptive SHALL accept bounds, so it is a control input that laws use like a parameter, supplied by
+### Requirement: Controls are bounded adaptive constants
+A constant declared adaptive SHALL accept bounds, so it is a control input that laws use like a constant, supplied by
 a schedule, an optimal solution, or a controller, and recorded in trajectories. Validation SHALL report an initial value
 outside the bounds.
 
 #### Scenario: Scheduled control
-- **WHEN** a bounded adaptive parameter follows a schedule of values over time
+- **WHEN** a bounded adaptive constant follows a schedule of values over time
 - **THEN** the laws read the scheduled value at every step, and the trajectory records it
 
 #### Scenario: Control outside its bounds
-- **WHEN** an adaptive parameter with bounds `(0, 1)` is given the initial value 2
-- **THEN** `validate()` reports one error whose path is the parameter and whose fix names its bounds
+- **WHEN** an adaptive constant with bounds `(0, 1)` is given the initial value 2
+- **THEN** `validate()` reports one error whose path is the constant and whose fix names its bounds
 
 ### Requirement: Optimal control solvers minimise costs
 The solvers `Pontryagin` and `Collocation` SHALL compute the controls that minimise a `StaticLaw` objective written
@@ -47,7 +47,7 @@ time, rates, run objectives, and boundary laws, and validation SHALL report a sy
 
 ### Requirement: Linearisations are analysed for control
 The analysis layer SHALL linearise systems into state-space matrices with the controls named by their adaptive
-parameters, report controllability and observability ranks, and compute linear-quadratic regulator gains.
+constants, report controllability and observability ranks, and compute linear-quadratic regulator gains.
 
 #### Scenario: Uncontrollable mode
 - **WHEN** a user linearises two oscillators of which only one receives the control

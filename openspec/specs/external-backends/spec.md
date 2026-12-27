@@ -50,8 +50,8 @@ The LAMMPS backend and the native solver SHALL produce the same trajectory for t
 - **WHEN** a 100-atom Lennard-Jones gas runs for 0.1 time units with the same time step on both solvers
 - **THEN** the positions agree within 1e-6
 
-### Requirement: Parameters change live in LAMMPS
-A running LAMMPS simulation SHALL apply parameter changes before the next frame by reissuing the affected LAMMPS
+### Requirement: Constants change live in LAMMPS
+A running LAMMPS simulation SHALL apply constant changes before the next frame by reissuing the affected LAMMPS
 commands.
 
 #### Scenario: Thermostat temperature change

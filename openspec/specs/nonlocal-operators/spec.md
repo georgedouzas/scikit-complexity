@@ -10,7 +10,7 @@ neighbours of a field lower on the field.
 
 ### Requirement: Fields convolve with kernels
 Laws of a field, an `Element` given a lattice as its `space`, SHALL convolve an expression of the field's states with a kernel written as a
-symbolic function of the displacement, whose free symbols are the displacement and parameters of the system. The
+symbolic function of the displacement, whose free symbols are the displacement and constants of the system. The
 convolution SHALL approximate the integral over the domain by the sum over sites weighted by the cell volume, and a
 kernel MAY declare a radius beyond which it is zero.
 
@@ -32,12 +32,12 @@ only, with the field read as its fixed value or its mirror image outside.
 - **WHEN** a field with fixed zero edges on a 2D lattice of 64 × 48 sites is convolved with a kernel of radius 5 sites
 - **THEN** the result equals the direct sum over the sites within the radius, times the cell area, within 1e-12
 
-### Requirement: Kernels follow parameter changes
-A convolution SHALL use the current values of the kernel's parameters, so a changed parameter between runs or across
+### Requirement: Kernels follow constant changes
+A convolution SHALL use the current values of the kernel's constants, so a changed constant between runs or across
 the members of an experiment changes the convolution without the user resampling the kernel.
 
 #### Scenario: Wider kernel
-- **WHEN** a system is run twice with the kernel width parameter set to 1 and then to 2
+- **WHEN** a system is run twice with the kernel width constant set to 1 and then to 2
 - **THEN** the second convolution of the same field equals a direct convolution with the kernel of width 2
 
 ### Requirement: Laws read fields at shifted positions
@@ -64,7 +64,7 @@ wrap, zero-flux edges mirror, and fixed edges read the fixed value.
 
 ### Requirement: Fields invert modified-Helmholtz operators
 Laws SHALL use the solution `psi` of `(laplacian - screening²) psi = expression` of an expression of a field's
-states, where the screening is a non-negative expression of the system's parameters. With zero screening the operator
+states, where the screening is a non-negative expression of the system's constants. With zero screening the operator
 SHALL equal the inverse Laplacian.
 
 #### Scenario: Single Fourier mode
@@ -137,7 +137,7 @@ times the difference of the ends to `laplacian`.
 
 ### Requirement: Fields integrate against two-point kernels
 A law SHALL integrate an expression of a field on a phase space over named class axes against a kernel `K(c, c')`
-written in the coordinates of the point it updates, the coordinates of the point integrated over, and the parameters,
+written in the coordinates of the point it updates, the coordinates of the point integrated over, and the constants,
 so the kernel need not be a function of the displacement `c - c'`. The integral SHALL use the cell widths and the cell
 volumes of the space as weights, and the kernel SHALL be sampled at the cell centres when the problem is compiled.
 

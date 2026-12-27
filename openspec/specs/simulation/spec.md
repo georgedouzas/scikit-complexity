@@ -48,7 +48,7 @@ SHALL choose a method whose storage fits the size of the state.
 
 ### Requirement: Simulations advance frame by frame
 A simulation SHALL advance from frame to frame through the times its horizon gives, handing each frame, with its time,
-state, and parameters, to every observer. An array horizon SHALL give the frame times after the start frame. A number
+state, and constants, to every observer. An array horizon SHALL give the frame times after the start frame. A number
 SHALL give the end time, with frames 1 apart for discrete forms and, for continuous forms, 0.01 apart, raised to the
 smallest 1, 2, or 5 times a power of ten that keeps a bounded run at most 1000 frames.
 
@@ -161,7 +161,7 @@ alongside the states.
 
 ### Requirement: SciPy integrators persist across frames
 The SciPy ODE solver SHALL keep one integrator across the frames of a run, and SHALL restart it only when the
-parameters change, when the state handed to it is not the state it returned, or at a breakpoint, event, or boundary.
+constants change, when the state handed to it is not the state it returned, or at a breakpoint, event, or boundary.
 
 #### Scenario: Many frames
 - **WHEN** exponential decay runs with `ScipyODESolver` until time 10 with 1000 frames
@@ -270,8 +270,8 @@ real time with `RealTimeClock()`, to watch a run in Rerun as it goes.
 ### Requirement: Simulating checks states and scheduled values
 With `checked=True`, `simulate` SHALL raise a `ValidationError` naming the state and the time when a state leaves its
 domain, and `checked` SHALL default to `False`. A value that drive data sets SHALL be checked against the domain of its
-parameter, as an initial value is, and against the transition and emission matrices it enters, and a failure SHALL
-raise a `ValidationError`, or a `ParameterError`, which derives from it, naming the parameter and the time.
+constant, as an initial value is, and against the transition and emission matrices it enters, and a failure SHALL
+raise a `ValidationError`, or a `ParamError`, which derives from it, naming the constant and the time.
 
 #### Scenario: Checked run
 - **WHEN** a law moves a state of an alphabet of labels outside the alphabet in a run with `checked=True`
@@ -279,7 +279,7 @@ raise a `ValidationError`, or a `ParameterError`, which derives from it, naming 
 
 #### Scenario: Scheduled probability above one
 - **WHEN** drive data sets the probability of staying in a two-state chain to 1.5 at time 3
-- **THEN** a `ParameterError`, caught by `except ValidationError`, names the parameter, the time 3, and the negative
+- **THEN** a `ParamError`, caught by `except ValidationError`, names the constant, the time 3, and the negative
   entry of the transition matrix
 
 ### Requirement: Runs record their draws on request
@@ -302,11 +302,11 @@ Draws of laws and draws that agent rules make through the named draw of the syst
 
 ### Requirement: Runs replay recorded draws with their log-probability
 `simulate` SHALL take `replay`, a trajectory recorded with its draws, and SHALL force every named draw and every jump
-firing to its recorded value while it computes the arguments of each distribution from the current parameters and
+firing to its recorded value while it computes the arguments of each distribution from the current constants and
 states. The replayed trajectory SHALL hold the total log-probability of the forced draws as `log_probability`.
 
 #### Scenario: Replay at the recording parameters
-- **WHEN** a recorded run of the stochastic Deffuant system is replayed with the same parameters
+- **WHEN** a recorded run of the stochastic Deffuant system is replayed with the same constants
 - **THEN** the replayed states equal the recorded states, and `log_probability` equals the sum of the log-probabilities
   of the recorded draws
 

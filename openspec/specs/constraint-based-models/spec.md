@@ -11,7 +11,7 @@ lattices, and communities, and enumerate the elementary modes and extreme pathwa
 A `StaticLaw` whose `objective` is linear in the values of its `over` SHALL set them, algebraic states, to an optimal
 solution of the linear program whose constraints are the relations of the `StaticLaw` constraints that read them and
 whose objectives are its costs, solved in order with each optimum kept within a relative 1e-9. Relations SHALL be
-linear in the variables with constant coefficients, and their other terms MAY read states, parameters, and the time.
+linear in the variables with constant coefficients, and their other terms MAY read states, constants, and the time.
 
 #### Scenario: Toy network optimum
 - **WHEN** Raman's toy network of Table 8.2 is solved for its growth objective with every bound at 1000
@@ -43,9 +43,9 @@ constraints add, and at most one of them SHALL hold objectives.
 - **WHEN** two interactions give one variable the upper bounds 8 and 6
 - **THEN** the solve uses the upper bound 6
 
-### Requirement: Switches gate variables through adaptive parameters
-A bound SHALL be able to read adaptive parameters with the domain `{0, 1}` through `either` and `both`, so that a
-knock-out sets a parameter to 0 at construction, between runs, or by the `update` of a `DynamicLaw` of another
+### Requirement: Switches gate variables through adaptive constants
+A bound SHALL be able to read adaptive constants with the domain `{0, 1}` through `either` and `both`, so that a
+knock-out sets a constant to 0 at construction, between runs, or by the `update` of a `DynamicLaw` of another
 component.
 
 #### Scenario: Isozymes
@@ -87,7 +87,7 @@ program alone under static time SHALL solve once per frame in the static form of
 
 #### Scenario: Static program
 - **WHEN** a system under static time holds only a program
-- **THEN** each frame solves it once from the current parameters
+- **THEN** each frame solves it once from the current constants
 
 ### Requirement: Co-simulated programs hold their values between synchronisation points
 A program in a discrete-time nested system beside a sibling with rate laws SHALL solve at every synchronisation point,

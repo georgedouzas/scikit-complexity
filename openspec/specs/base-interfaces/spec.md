@@ -22,7 +22,7 @@ attribute SHALL end in `_` and be set only by `prepare` or `run`, and the checks
 ### Requirement: Values carry fields and validate when prepared
 A public value outside the systems SHALL be a class only when it has behaviour, is a law or a law operand, belongs
 to the contract of solvers, backends and observers, or is a returned result. A variant SHALL be a string option of
-its owner, a group of values SHALL be plain parameters, a tuple or a dict, and the owner SHALL check them in `_check`
+its owner, a group of values SHALL be plain params, a tuple or a dict, and the owner SHALL check them in `_check`
 when it is prepared. A remaining value SHALL be a frozen `BaseSpec` named with the suffix `Spec`.
 
 #### Scenario: Invalid law
@@ -101,7 +101,7 @@ protocol SHALL end in `Protocol`.
   outside a `types` module defines a protocol
 
 ### Requirement: Running needs preparing
-`simulate` SHALL raise `NotPreparedError` on a system that was not prepared or whose parameters changed since it was
+`simulate` SHALL raise `NotPreparedError` on a system that was not prepared or whose params changed since it was
 prepared, and `run` SHALL raise it on an engine object that was not prepared. No main public method SHALL prepare an
 object on its own.
 
@@ -119,7 +119,7 @@ object on its own.
 
 #### Scenario: Parameters changed after preparing
 - **WHEN** a user prepares a system, calls `set_params(gravity__g=1.62)`, and then `simulate`
-- **THEN** it raises `NotPreparedError`, which names the changed parameter
+- **THEN** it raises `NotPreparedError`, which names the changed param
 
 ### Requirement: The root base holds only the main public methods and hooks
 `BaseConfig` SHALL define only the main public methods `prepare` and `run` and their hooks. Loading generated source
@@ -146,7 +146,7 @@ with no `run` and no `simulate`. Experiments and calibration SHALL be functions.
 
 ### Requirement: Systems form a class hierarchy
 `BaseSystem` SHALL be the base of every system: it SHALL hold `prepare`, `run`, `get_tags()` derived from the
-components, nesting, and the passing of model parameters down to the components. `System(BaseSystem)` SHALL
+components, nesting, and the passing of model constants down to the components. `System(BaseSystem)` SHALL
 be the generic composite of elements, interactions, and nested systems. A class SHALL NOT be chosen by mathematical
 form, which the tags give.
 
@@ -154,12 +154,12 @@ form, which the tags give.
 - **WHEN** a user builds `System(elements=[...], interactions=[...])`
 - **THEN** it is a `BaseSystem`, and its tags come from its components
 
-### Requirement: Ready-made systems are classes with model parameters
+### Requirement: Ready-made systems are classes with model constants
 Every system class besides `System` SHALL derive from `BaseSystem`, whose constructor only stores the model's own
-parameters and its settings, and whose private `_build_system` returns the `System` of its components.
+constants and its settings, and whose private `_build_system` returns the `System` of its components.
 `BaseSystem._prepare` SHALL build, configure, and prepare that `System` and set `system_` and the attributes it
 derives, so no system class writes `prepare` or sets `system_` itself. `get_params`, `set_params`, and `clone`
-SHALL work on the model parameters and the settings.
+SHALL work on the model constants and the settings.
 
 #### Scenario: Changing a model parameter
 - **WHEN** a user builds an SIR system class from three elements and jump laws with `beta=0.3`, and calls
@@ -169,7 +169,7 @@ SHALL work on the model parameters and the settings.
 #### Scenario: Preparing a ready-made system
 - **WHEN** a user calls `prepare` on an instance of a system class
 - **THEN** `BaseSystem._prepare` calls `_build_system`, applies the observables, the solver, and the backend of the
-  system class to the built `System`, prepares it, and sets `system_`, `states_`, `parameters_`, `equations_`,
+  system class to the built `System`, prepares it, and sets `system_`, `states_`, `constants_`, `equations_`,
   `form_`, `solver_`, and `backend_`
 
 #### Scenario: A user system class
@@ -185,7 +185,7 @@ and `run`, which the system calls. Elements, interactions, spaces, and neighbour
 #### Scenario: Listing the verbs
 - **WHEN** a test lists the public methods of the public classes of `skcomplex`
 - **THEN** systems have `prepare` and `simulate`, engine classes have `prepare` and `run`, and the other components
-  have `prepare` and the parameter methods
+  have `prepare` and the param methods
 
 ### Requirement: Public methods call the hooks subclasses implement
 A base SHALL define each public method once, and a subclass SHALL implement the private hook the method calls, as
@@ -199,7 +199,7 @@ and a system class SHALL implement `_build_system`, which returns the `System` t
 ### Requirement: Engine bases share prepare and run
 Every base of an engine class SHALL derive from `BaseConfig` in `skcomplex.base`, which defines `prepare(context)`
 and `run(input, final=False)` and calls the abstract hooks `_prepare` and `_run`. `BaseSystem` SHALL define `prepare`
-and `simulate`. `BaseComponent` SHALL give parameters, cloning, tags, and `prepare`, and no `run`. No public `check`
+and `simulate`. `BaseComponent` SHALL give params, cloning, tags, and `prepare`, and no `run`. No public `check`
 SHALL exist.
 
 #### Scenario: One vocabulary in the engine
@@ -214,7 +214,7 @@ SHALL exist.
 No specs package SHALL exist. A value that users build or read SHALL live in the package of the class that uses it, the
 only declaration SHALL be `RoleSpec`, exported from `skcomplex.components`, with the role type `Role` of
 `skcomplex.types`, and no class SHALL declare
-the states or parameters of an element, which its laws decide. Engine records SHALL be private dataclasses beside the
+the states or constants of an element, which its laws decide. Engine records SHALL be private dataclasses beside the
 code that uses them.
 
 #### Scenario: The declarations
@@ -306,7 +306,7 @@ values.
 
 #### Scenario: Settings of a system
 - **WHEN** a user calls `get_params()` on an instance of a system class
-- **THEN** it holds the model parameters, `random_state`, `observables`, `invariants`, `bindings`, `learning`,
+- **THEN** it holds the model constants, `random_state`, `observables`, `invariants`, `bindings`, `learning`,
   `learning_params`, `solver`, `solver_params`, `backend`, and `backend_params`, and neither `until` nor `dt`
 
 #### Scenario: A value in the wrong place
@@ -323,8 +323,8 @@ fault. A bad setting SHALL be reported before a missing or wrong context.
 - **THEN** the error names the setting, not the missing system
 
 #### Scenario: Changing a setting
-- **WHEN** a user prepares an object, sets a parameter to an invalid value with `set_params`, and prepares it again
-- **THEN** the second `prepare` raises an error that names the parameter
+- **WHEN** a user prepares an object, sets a param to an invalid value with `set_params`, and prepares it again
+- **THEN** the second `prepare` raises an error that names the param
 
 #### Scenario: Removed names
 - **WHEN** a user lists the attributes of `BaseConfig`, `BaseSpec`, and `BaseComponent`, and the names in

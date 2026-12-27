@@ -57,14 +57,14 @@ use of "parameter" is classed by its sense as the design says before it changes,
 
 ## 6. Gallery
 
-- [ ] 6.1 Rename the names of groups 1 to 5 in `docs/examples`, say "model constant" where a script says "model
+- [x] 6.1 Rename the names of groups 1 to 5 in `docs/examples`, say "model constant" where a script says "model
   parameter", keep the physics terms such as "order parameter", and verify the scripts that read a renamed attribute
   or pass `constants=` to a class of their own with
   `cd docs && ../.venv/bin/python -m gallery_tools run --all --no-capture <system>`, leaving the full gallery to CI
 
 ## 7. User guide and README
 
-- [ ] 7.1 Reword the user guide by sense, with the vocabulary of the design on the pages of elements and interactions,
+- [x] 7.1 Reword the user guide by sense, with the vocabulary of the design on the pages of elements and interactions,
   update `docs/generate_components.py` for the renamed names, and verify `nox -s docs -- build` passes with no
   warning
 - [x] 7.2 Rewrite the Overview of `README.md` with the vocabulary: a value is a property of an element or an
@@ -74,9 +74,9 @@ use of "parameter" is classed by its sense as the design says before it changes,
 
 ## 8. Active changes and checks
 
-- [ ] 8.1 Reword the artifacts of the active changes that say parameter in the constant sense, and verify
+- [x] 8.1 Reword the artifacts of the active changes that say parameter in the constant sense, and verify
   `openspec validate --all --strict` passes
-- [ ] 8.2 Verify `nox -s fast-3.14`, the conventions check on `src`, ruff, black, and mypy pass, and that a search for
+- [x] 8.2 Verify `nox -s fast-3.14`, the conventions check on `src`, ruff, black, and mypy pass, and that a search for
   `parameters_`, `VariableKind.PARAMETER`, and the keyword `params` of an interaction finds no use in `src`, `tests`,
   and `docs`
 

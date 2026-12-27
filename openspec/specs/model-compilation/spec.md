@@ -7,21 +7,21 @@ fast numeric functions that solvers evaluate.
 
 ## Requirements
 
-### Requirement: State and parameters are addressed by path
-The compiled problem SHALL give every state variable and parameter a unique dotted name built from its element or
-interaction path, and SHALL map each name to its position in the flat state or parameter vector.
+### Requirement: State and constants are addressed by path
+The compiled problem SHALL give every state variable and constant a unique dotted name built from its element or
+interaction path, and SHALL map each name to its position in the flat state or constant vector.
 
 #### Scenario: Name of a nested state
 - **WHEN** the element `rabbits` inside the subsystem `meadow` has the state `n`
 - **THEN** the problem names that state `meadow/rabbits.n`
 
-### Requirement: Parameters stay symbolic until run time
-The compiled numeric functions SHALL take the parameter vector as an argument, so changing a parameter value does not
+### Requirement: Constants stay symbolic until run time
+The compiled numeric functions SHALL take the constant vector as an argument, so changing a constant value does not
 require compiling again.
 
 #### Scenario: Same problem with new parameters
-- **WHEN** the drift function of a compiled problem is evaluated twice with two parameter vectors
-- **THEN** the two results reflect the two parameter values
+- **WHEN** the drift function of a compiled problem is evaluated twice with two constant vectors
+- **THEN** the two results reflect the two constant values
 
 ### Requirement: The compiled problem keeps its equations
 The compiled problem SHALL keep the symbolic equations of every symbolic law, so they can be displayed and analysed.

@@ -66,7 +66,7 @@ SHALL never be passive agents.
 - **THEN** the stalls are agents that the shoppers' rules read and change
 
 ### Requirement: Agent names avoid the names Mesa reads
-The states and parameters of agents SHALL NOT take the names of the agent view or of the attributes Mesa reads from
+The states and constants of agents SHALL NOT take the names of the agent view or of the attributes Mesa reads from
 agents, and compiling a system SHALL report any that do.
 
 #### Scenario: Reserved names
@@ -89,15 +89,15 @@ length is the number of agents alive at that frame, with their agent ids.
 - **WHEN** a user asks the trajectory of a wealth system for the agent variable `wealth` at frame 5
 - **THEN** it returns one value per agent alive at frame 5 with the matching agent ids
 
-### Requirement: Rules read their owner's parameters and roles
+### Requirement: Rules read their owner's constants and roles
 A rule SHALL receive a system view scoped to the interaction or agent group that owns it, from which it reads the
-owner's parameters by name and the agents of a group by role or by relative path, so the rule works unchanged when its
+owner's constants by name and the agents of a group by role or by relative path, so the rule works unchanged when its
 system is nested in another, and an agent view SHALL report its group's label as well as its path.
 
 #### Scenario: Parameter of a nested interaction
-- **WHEN** an interaction with the parameter `threshold` sits in the subsystem `farm` and its rule reads
-  `system.parameter('threshold')`
-- **THEN** the rule gets the value of `farm/herding.threshold`, also after a live update of that parameter
+- **WHEN** an interaction with the constant `threshold` sits in the subsystem `farm` and its rule reads
+  `system.constant('threshold')`
+- **THEN** the rule gets the value of `farm/herding.threshold`, also after a live update of that constant
 
 #### Scenario: Group by role
 - **WHEN** an interaction binds its role `pasture` to the group `farm/patches` and its rule reads
@@ -176,8 +176,8 @@ keep it in snapshots, count it in compositions, and record it in observable hist
 - **WHEN** an analysis that needs numbers reads an object state
 - **THEN** it raises an error naming the state and saying it holds objects
 
-### Requirement: Rules set a parameter per member of one agent
-The system view SHALL set the value of one agent of a parameter per member during a run, given the agent, as it reads
+### Requirement: Rules set a constant per member of one agent
+The system view SHALL set the value of one agent of a constant per member during a run, given the agent, as it reads
 that value given the agent, and the trajectory SHALL record the changed value. Setting a value per member for an agent
 created during the run SHALL raise a named simulation error.
 
@@ -186,5 +186,5 @@ created during the run SHALL raise a named simulation error.
 - **THEN** the forager reads its vision as 4 from the next step, and the other foragers keep theirs
 
 #### Scenario: Agent created during the run
-- **WHEN** a rule sets a parameter per member of an agent created during the run
+- **WHEN** a rule sets a constant per member of an agent created during the run
 - **THEN** a `SimulationError` states that the agent has no entry among the starting members of its group

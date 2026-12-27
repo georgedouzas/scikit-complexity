@@ -7,8 +7,8 @@ systems.
 
 ## Requirements
 
-### Requirement: States and parameters take a complex domain
-The modelling layer SHALL accept a complex domain for states and parameters of single elements, groups, and fields.
+### Requirement: States and constants take a complex domain
+The modelling layer SHALL accept a complex domain for states and constants of single elements, groups, and fields.
 Their values SHALL be any finite complex number, and real values SHALL be accepted and stored with a zero imaginary
 part. A real domain SHALL reject a value with a nonzero imaginary part.
 
@@ -22,7 +22,7 @@ part. A real domain SHALL reject a value with a nonzero imaginary part.
   declare instead
 
 #### Scenario: Complex parameter per site
-- **WHEN** a field on a 4 × 4 lattice takes a complex parameter `c` with one value per site
+- **WHEN** a field on a 4 × 4 lattice takes a complex constant `c` with one value per site
 - **THEN** every site reads its own value of `c`, and changing `c` while running changes the next step
 
 ### Requirement: Laws use complex arithmetic and functions

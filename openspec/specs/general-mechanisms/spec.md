@@ -22,8 +22,8 @@ velocity, a mass, a price, an infection, an energy, or a harvest.
   derivative of `x` is `F / m`
 
 ### Requirement: Divisors, Hurst indices, and summed Lagrangians
-A divisor SHALL be the name of a state or parameter of the moving member or an expression of them, and a gradient SHALL
-take one divisor per moving state. The Hurst index of a fractional noise SHALL be a number or a parameter. The equations
+A divisor SHALL be the name of a state or constant of the moving member or an expression of them, and a gradient SHALL
+take one divisor per moving state. The Hurst index of a fractional noise SHALL be a number or a constant. The equations
 of one coordinate from several `EulerLagrangeInteraction`s of `shared.general.mechanics` SHALL add, so that their
 Lagrangians sum.
 
@@ -50,7 +50,7 @@ diffusion class.
 
 ### Requirement: Coupled conservation laws
 The conservation laws of several states of one field, from any interactions, SHALL form one system whose numerical flux
-reads the wave speeds of all of them, and a flux SHALL read parameters and states that vary across the cells.
+reads the wave speeds of all of them, and a flux SHALL read constants and states that vary across the cells.
 
 #### Scenario: Coupled conservation laws
 - **WHEN** the depth and the discharge of shallow water are conserved by two interactions whose `DynamicLaw`s have the
@@ -407,7 +407,7 @@ their ordered neighbourhoods by a table, a totalistic rule, or a function.
 ### Requirement: Coupling along structures
 An `Interaction` with `among` and `along` SHALL give every member a reduction, by sum, mean, maximum, minimum,
 normalized mean, or circular mean, over its neighbours, its group, a separate group, or the next member, of a function
-of both members, the edge, the parameters, and the time, weighted, lagged, and delayed, added to a rate or combined
+of both members, the edge, the constants, and the time, weighted, lagged, and delayed, added to a rate or combined
 into the next value.
 
 #### Scenario: Kuramoto synchronization
@@ -428,7 +428,7 @@ into the next value.
 - **THEN** every next value equals the direct mean of the members within the distance
 
 #### Scenario: Map reading parameters and time
-- **WHEN** the map form combines the member's state, a parameter, and the time with the mean of its neighbours
+- **WHEN** the map form combines the member's state, a constant, and the time with the mean of its neighbours
 - **THEN** every next value equals the direct evaluation of the combination
 
 ### Requirement: Agent rules run member by member

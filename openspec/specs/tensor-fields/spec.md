@@ -54,7 +54,7 @@ that the compiler reports with the code `law-domain`.
 
 ### Requirement: Objective derivatives transport tensors with the flow
 The law utilities SHALL give the co-rotational derivative of a symmetric tensor or a vector with a flow-alignment
-parameter, which advects it, rotates it with the vorticity, and aligns it with the strain rate, and the upper-convected
+constant, which advects it, rotates it with the vorticity, and aligns it with the strain rate, and the upper-convected
 derivative of a rank-2 tensor.
 
 #### Scenario: Upper-convected derivative of the identity
