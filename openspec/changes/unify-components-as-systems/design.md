@@ -24,9 +24,8 @@ neighbourhoods stay components, not systems.
 
 `BaseSystem` takes `label, *, states, constants, laws, components, space` and the arguments of a run, and each defaults
 to `None`, read as empty. `Element`, `Interaction`, and `System` derive from it and add no argument. Each overrides
-`_check` to reject components of another kind, with an error that names the component, its kind, and the named use
-that holds it.
-The ready-made system classes keep `_build_system`, which returns the components.
+`_check` to reject components of another kind, with an error that names the component, its kind, and the named use that
+holds it. The ready-made system classes keep `_build_system`, which returns the components.
 
 A named use rather than one class with a `kind` argument keeps the words of the user guide, the default drawings, and
 `isinstance` checks, and the checks stay in one method per use.
@@ -69,9 +68,10 @@ component of a nested system as `<system>/<component>.<value>`, as a trajectory 
 component that holds the law, `<component>` alone for a component that a helper such as `edge` or `transfer` takes, or
 `time`. `order` gives a derivative in time, `lag` a past step, `member` one member of a group, `offset` the member at an
 offset along a chain or a lattice, and `at` a position in the cell a law runs over. The positions are those the
-namespace has today: `'source'` and `'target'` for the ends of an edge, `'first'` and `'second'` for a pair, `'created'`
-for the member a jump creates, and `'other'` for the partner of a pair rule. A path resolves among the components of the
-innermost system that holds the law, then outwards, so a nested system reads its own components by short paths.
+namespace has today: `'source'` and `'target'` for the ends of an edge, `'first'` and `'second'` for a pair, `'member'`,
+`'others'`, and `'members'` for a hyperedge, a neighbourhood, or a group of a partition, and `'created'` for the member
+a jump creates. A path resolves among the components of the innermost system that holds the law, then outwards, so a
+nested system reads its own components by short paths.
 
 `get_value` returns the real value of the place the law runs in, the same object that `s.<role>.<value>` gives today: a
 symbol, a vector of the dimension of the space, a matrix of a tensor state, or a sequence for a group. So vector
@@ -120,12 +120,13 @@ raise an error that names them. The trajectory reads it as `<label>.n_members`, 
 ### Where a component lives is a view of its space
 
 A space gains `get_cells(kind, **params)`, which returns a view that holds the space it comes from, the kind of cells,
-and their params. The kinds are `'sites'`, `'edges'`, `'hyperedges'`, a layer name, `'neighborhoods'`, and
-`'partition'`. A `Neighborhood` is a view of the neighbourhoods. An element whose `space` is a view holds one member per
-cell, which replaces `on`. An interaction whose `space` is a view runs its laws once per cell, which replaces `along`,
-`along_params`, `within`, and `among`, since the group whose members sit at the ends of a cell is the one its paths
-name. The partition view draws its groups again at every step. A component with no `space` uses the space of the
-system that holds it.
+and their params. The view is a `CellSpace`, a space itself, so a component takes it where it takes a space. The kinds
+are `'sites'`, `'edges'`, `'hyperedges'`, a layer name, `'neighborhoods'`, `'partition'`, and `'pairs'`, the pairs of
+nodes that a jump may join. A `Neighborhood` is a view of the neighbourhoods. An element whose `space` is a view holds
+one member per cell, which replaces `on`. An interaction whose `space` is a view runs its laws once per cell, which
+replaces `along`, `along_params`, `within`, and `among`, since the group whose members sit at the ends of a cell is the
+one its paths name. The partition view draws its groups again at every step. A component with no `space` uses the space
+of the system that holds it.
 
 ### Constants per member
 

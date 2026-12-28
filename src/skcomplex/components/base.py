@@ -404,6 +404,14 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         held = replace(held, reparameterized=True) if self._reparameterized else held
         return replace(tags, system_tags=held)
 
+    def _get_compiled(self) -> BaseComponent:
+        """Return the component the engine compiles, the component itself by default.
+
+        A component whose space is a space of cells returns a copy that states the cells in the arguments the engine
+        reads.
+        """
+        return self
+
     def _get_law_params(self) -> dict[str, object]:
         """Return the arguments the laws may read as constants, by name.
 

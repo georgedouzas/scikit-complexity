@@ -939,7 +939,9 @@ def test_get_value_reads_the_nested_system_first_and_then_outwards():
         return [DynamicLaw(target=system.get_value('rabbits.n', order=1), rate=system.get_value('grass.g'))]
 
     module = System(
-        'module', elements=[Element('rabbits', values={'n': 1.0})], interactions=[Interaction('g', laws=grow)],
+        'module',
+        elements=[Element('rabbits', values={'n': 1.0})],
+        interactions=[Interaction('g', laws=grow)],
     )
     outer = System(
         elements=[Element('rabbits', values={'n': 100.0}), Element('grass', values={'g': 2.0})],

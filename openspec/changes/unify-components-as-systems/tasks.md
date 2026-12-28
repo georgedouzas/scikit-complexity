@@ -13,7 +13,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 
 ## 2. Views of a space
 
-- [ ] 2.1 Add `get_cells(kind, **params)` to the spaces for `'sites'`, `'edges'`, `'hyperedges'`, a layer name,
+- [x] 2.1 Add `get_cells(kind, **params)` to the spaces for `'sites'`, `'edges'`, `'hyperedges'`, a layer name,
   `'neighborhoods'`, and `'partition'`, make the neighbourhoods views, resolve the positions of `get_value(..., at=...)`
   in each kind of cell, and verify the scenarios "Edges outside a network", "Hyperedges need a network that has them",
   "Neighbour coupling", "Pairs within a cutoff", "Laws along a layer", and "Partition drawn each step"

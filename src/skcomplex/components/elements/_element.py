@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import copy
 import inspect
 import numbers
 from collections.abc import Mapping
@@ -19,8 +20,8 @@ from sklearn.base import clone
 from ..._tags import Tags
 from ...errors import ValidationError
 from ...types import MatrixGroup, PowerSeries, Subshift
-from ..base import _Constant, _State
-from ..spaces import BaseSpace, NetworkSpace
+from ..base import BaseComponent, _Constant, _State
+from ..spaces import BaseSpace, CellSpace, NetworkSpace
 from ._base import BaseElement
 
 RESERVED = ('label', 'n_members', 'space', 'values', 'on')
@@ -162,6 +163,15 @@ class Element(BaseElement):
         """Return the entries of `values` whose names are Python identifiers."""
         values = self.values if isinstance(self.values, Mapping) else {}
         return {name: value for name, value in values.items() if name.isidentifier()}
+
+    def _get_compiled(self) -> BaseComponent:
+        """Return the element the engine compiles, on the cells of its space."""
+        if not isinstance(self.space, CellSpace):
+            return self
+        clone(self.space).prepare()
+        compiled = copy.copy(self)
+        compiled.space, compiled.on = self.space.space, self.space._get_on()
+        return compiled
 
     def _check(self) -> None:
         """Raise an error for a reserved name that holds a value of another kind.

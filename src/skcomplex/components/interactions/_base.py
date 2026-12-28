@@ -222,29 +222,45 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """Set the participants that no role binds, as the system finds them."""
         self.participants_ = tuple(participants)
 
-    def _get_read_labels(self) -> tuple[str, ...]:
-        """Return the labels of the components the laws read by path.
+    def _get_read_paths(self) -> tuple[tuple[str, int | None, str | None], ...]:
+        """Return the head, the member, and the position of every path the laws read.
 
         A probe of the law function finds them before any namespace exists. It reads the paths that `get_value` names
         and gives a fresh symbol for every value, so the arithmetic of a law runs, until it meets a value it cannot
-        give, so a law function written against the namespace of its roles reads none. A member reads as
-        `'nodes[12]'`.
+        give, so a law function written against the namespace of its roles reads none.
         """
-        labels: list[str] = []
+        paths: list[tuple[str, int | None, str | None]] = []
 
         def record(path: str, *, member: int | None = None, at: str | None = None, **_: object) -> Expression:
-            head, _, rest = path.partition('.')
-            if at is None and rest:
-                labels.append(head if member is None else f'{head}[{member}]')
-            return SR.var(f'read_{len(labels)}')
+            head, rest = path.partition('.')[::2]
+            if rest:
+                paths.append((head, member, at))
+            return SR.var(f'read_{len(paths)}')
 
         names = {name: SR.var(name) for name, fields in self.get_declarations().items() if fields['kind'] != 'role'}
         probe = SimpleNamespace(**names, t=SR.var('t'), **{VALUE_READER: record})
         try:
             copy.copy(self).prepare(probe)
         except PROBE_ERRORS:
-            return tuple(dict.fromkeys(labels))
-        return tuple(dict.fromkeys(labels))
+            return tuple(dict.fromkeys(paths))
+        return tuple(dict.fromkeys(paths))
+
+    def _get_read_labels(self) -> tuple[str, ...]:
+        """Return the labels of the components the laws read outside their cells.
+
+        A member reads as `'nodes[12]'`.
+        """
+        return tuple(
+            dict.fromkeys(
+                head if member is None else f'{head}[{member}]'
+                for head, member, at in self._get_read_paths()
+                if at is None
+            ),
+        )
+
+    def _get_cell_groups(self) -> tuple[str, ...]:
+        """Return the labels of the groups the laws read at a position of a cell."""
+        return tuple(dict.fromkeys(head for head, _, at in self._get_read_paths() if at is not None))
 
     def _get_role_bound_to(self, label: str) -> str | None:
         """Return the role that binds a label, its own or that of a participant."""

@@ -189,8 +189,8 @@ class System(BaseSystem):
         systems = [system._get_composite() if isinstance(system, BaseSystem) else system for system in self.systems]
         return CompositeSystem(
             self.label,
-            elements=list(self.elements),
-            interactions=list(self.interactions),
+            elements=[element._get_compiled() for element in self.elements],
+            interactions=[interaction._get_compiled() for interaction in self.interactions],
             systems=systems,
             space=self.space,
             solver=self._get_chosen_solver(),

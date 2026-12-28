@@ -556,6 +556,60 @@ VelocitySpace(8, 16).prepare().shape_
 See its [fact sheet](../../../components/spaces.md#phasespace) and its [API
 entry][skcomplex.components.spaces.PhaseSpace].
 
+## CellSpace
+
+A `CellSpace` is the space of the cells of another space, such as the edges of a network. A space gives its cells with
+`get_cells`, and a component takes them as its `space`. An element on cells holds one member per cell, and an interaction
+on cells runs its laws once per cell and reads the members at the positions of the cell with `get_value(path, at=...)`.
+A flow of heat runs along the four edges of a ring of four rooms, from the warm room to its neighbours.
+
+```python
+import networkx as nx
+
+from skcomplex.components.elements import Element
+from skcomplex.components.interactions import Interaction
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import System
+
+
+def conduct(system):
+    source, target = system.get_value('rooms.u', at='source'), system.get_value('rooms.u', at='target')
+    return [
+        DynamicLaw(target=system.get_value('rooms.u', at='source', order=1), rate=target - source),
+        DynamicLaw(target=system.get_value('rooms.u', at='target', order=1), rate=source - target),
+    ]
+
+
+ring = NetworkSpace(nx.cycle_graph(4))
+rooms = Element('rooms', values={'u': [20.0, 10.0, 10.0, 10.0]}, n_members=4)
+heat = Interaction('heat', space=ring.get_cells('edges'), laws=conduct)
+system = System(elements=[rooms], interactions=[heat], space=ring).prepare()
+system.simulate(horizon=5.0).get_values('rooms.u')[-1].round(2).tolist()
+```
+
+The four rooms end at 12.5 degrees, the mean of their start. The kinds of cells are `'sites'`, `'edges'`,
+`'hyperedges'`, the name of a layer, `'neighborhoods'`, `'partition'`, and `'pairs'`.
+
+### Errors
+
+Edges, hyperedges, and layers need a network space, and `prepare` raises a `SpaceError` for the edges of a lattice.
+
+```python continuation
+from skcomplex.components.spaces import LatticeSpace
+from skcomplex.errors import SpaceError
+
+links = Element('links', values={'w': 1.0}, space=LatticeSpace((3, 3)).get_cells('edges'))
+try:
+    System(elements=[links]).prepare()
+except SpaceError as error:
+    message = str(error)
+message
+```
+
+The message reads "The cells 'edges' of a LatticeSpace need a network space, which has edges." The fix is a
+`NetworkSpace` built on the graph of the lattice, such as `NetworkSpace(nx.grid_2d_graph(3, 3)).get_cells('edges')`.
+
 ## BaseSpace
 
 `BaseSpace` is the base of every space. A new kind of structure that members sit on, beyond lattices, networks,

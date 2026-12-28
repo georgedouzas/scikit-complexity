@@ -5,16 +5,28 @@
 
 from __future__ import annotations
 
-from collections.abc import Hashable, Sequence
+from collections.abc import Hashable, Mapping, Sequence
 from typing import ClassVar
 
 import numpy as np
 import numpy.typing as npt
+from sklearn.base import clone
 
 from ..._tags import SystemTags, Tags
-from ...errors import SpaceError
+from ...errors import SpaceError, ValidationError
 from ...types import IntTuple
 from ..base import BaseComponent
+
+CELL_PARAMS = {
+    'sites': (),
+    'edges': ('layer',),
+    'hyperedges': ('size',),
+    'neighborhoods': (),
+    'partition': ('size',),
+    'pairs': ('layer',),
+}
+LINK_KINDS = ('edges', 'hyperedges', 'pairs')
+MIN_SIZE = 2
 
 
 class BaseNeighborhood(BaseComponent[None]):
@@ -201,6 +213,30 @@ class BaseSpace(BaseComponent[None]):
         """Return the tags of the space: the space tag its class declares, and no laws."""
         return Tags('space', system_tags=SystemTags(space=frozenset({self._space_tag} - {''})))
 
+    def get_cells(self, kind: str = 'sites', **params: object) -> CellSpace:
+        """Return the space of the cells of a kind, such as the edges of a network.
+
+        An element on the cells holds one member per cell, and an interaction on them runs its laws once per cell.
+
+        Args:
+            kind:
+                `'sites'`, `'edges'`, `'hyperedges'`, the name of a layer, `'neighborhoods'`, `'partition'`, or
+                `'pairs'`.
+
+            **params:
+                The settings of the kind, `layer` for edges and pairs, and `size` for hyperedges and partitions.
+
+        Returns:
+            cells:
+                The space of the cells, which checks when it is prepared that the space has them.
+
+        Examples:
+            >>> from skcomplex.components.spaces import LatticeSpace
+            >>> LatticeSpace((4, 4)).get_cells('partition', size=2).params
+            {'size': 2}
+        """
+        return CellSpace(self, kind=kind, params=params or None)
+
     def _get_lacks(self) -> frozenset[str]:
         """Return the options lattices offer that the space does not.
 
@@ -356,3 +392,166 @@ class BaseSpace(BaseComponent[None]):
         reads = self._get_default_neighborhood() if neighborhood is None else neighborhood
         row = self._get_index_table(reads)[site]
         return row[row < self.size_]
+
+
+class CellSpace(BaseSpace):
+    """A space of the cells of another space, such as the edges of a network.
+
+    A component whose space is a cell space lives on or runs over those cells. An element holds one member per cell,
+    such as one weight per edge in `Element('links', states={'w': 1.0}, space=network.get_cells('edges'))`, and an
+    interaction runs its laws once per cell and reads the members of a cell with `get_value(path, at=position)`. The
+    kinds are `'sites'`, `'edges'`, `'hyperedges'`, the name of a layer of a network, `'neighborhoods'`, `'partition'`,
+    and `'pairs'`. A space gives its cells with `get_cells`, which is the usual way to make one.
+
+    Read more in the user guide, under Spaces.
+
+    Args:
+        space:
+            The space the cells come from, such as a network.
+
+        kind:
+            The kind of the cells: `'sites'` for every site, `'edges'` for every edge, `'hyperedges'` for every
+            hyperedge, the name of a layer for every edge of that layer, `'neighborhoods'` for every site with the
+            sites around it, `'partition'` for every member of random groups drawn again at every step, or `'pairs'`
+            for every pair of nodes that a jump may join.
+
+        params:
+            The settings of the kind, or `None` for none: `layer` for `'edges'` and `'pairs'`, and `size` for
+            `'hyperedges'` and `'partition'`.
+
+        label:
+            The name of the space in its system.
+
+    See Also:
+        NetworkSpace: Places the members on the nodes of a graph, with edges and hyperedges.
+        Neighborhood: Picks the members around a member, or the pairs within a radius.
+
+    Examples:
+        >>> import networkx as nx
+        >>> from skcomplex.components.spaces import NetworkSpace
+        >>> edges = NetworkSpace(nx.cycle_graph(5)).get_cells('edges')
+        >>> edges.kind, edges.prepare().size_
+        ('edges', 5)
+    """
+
+    def __init__(
+        self,
+        space: BaseSpace,
+        *,
+        kind: str = 'sites',
+        params: Mapping[str, object] | None = None,
+        label: str = 'space',
+    ) -> None:
+        super().__init__(label)
+        self.space = space
+        self.kind = kind
+        self.params = params
+
+    def _get_tags(self) -> Tags:
+        """Return the tags of the space the cells come from."""
+        return self.space.get_tags() if isinstance(self.space, BaseSpace) else super()._get_tags()
+
+    def _get_kind(self) -> str:
+        """Return the kind of the cells, `'edges'` for the name of a layer."""
+        return self.kind if self.kind in CELL_PARAMS else 'edges'
+
+    def _get_layer(self) -> str | None:
+        """Return the layer of the edges, or `None` for the graph of the network."""
+        if self.kind not in CELL_PARAMS:
+            return self.kind
+        layer = (self.params or {}).get('layer')
+        return None if layer is None else str(layer)
+
+    def _get_size(self) -> int | None:
+        """Return the size of the hyperedges or of the groups of a partition, or `None`."""
+        size = (self.params or {}).get('size')
+        return None if size is None else int(str(size))
+
+    def _get_on(self) -> str | None:
+        """Return the part of the space that holds one member each, as `on` names it."""
+        kind = self._get_kind()
+        if kind == 'edges':
+            return self._get_layer() or 'edges'
+        return 'hyperedges' if kind == 'hyperedges' else None
+
+    def _get_along(self) -> tuple[str | None, dict[str, object]]:
+        """Return what the laws of an interaction run along, and its settings."""
+        kind = self._get_kind()
+        if kind == 'sites':
+            return None, {}
+        settings = {'layer': self._get_layer()} if kind in ('edges', 'pairs') else {'size': self._get_size()}
+        if kind == 'neighborhoods':
+            settings = {}
+        return kind, {name: value for name, value in settings.items() if value is not None}
+
+    def _check(self) -> None:
+        """Raise an error for a kind or a setting the cells cannot take.
+
+        Raises:
+            ValidationError:
+                The space is no space, a setting is unknown, or a size is no whole number of at least two.
+        """
+        super()._check()
+        if not isinstance(self.space, BaseSpace) or isinstance(self.space, CellSpace):
+            error_msg = (
+                f'The cells take the space they come from, not {self.space!r}. Ask a space for them, such as '
+                "network.get_cells('edges')."
+            )
+            raise ValidationError(error_msg)
+        if self.params is not None and not isinstance(self.params, Mapping):
+            error_msg = f"The params of the cells are {self.params!r}. Give a dict, such as {{'size': 3}}."
+            raise ValidationError(error_msg)
+        kind = self._get_kind()
+        unknown = sorted(set(self.params or {}) - set(CELL_PARAMS[kind]))
+        if unknown:
+            accepted = ', '.join(CELL_PARAMS[kind]) or 'no settings'
+            error_msg = f'The cells {self.kind!r} have the unknown setting {unknown[0]!r}. They take {accepted}.'
+            raise ValidationError(error_msg)
+        size = (self.params or {}).get('size')
+        sized = isinstance(size, int) and not isinstance(size, bool) and size >= MIN_SIZE
+        if (kind == 'partition' or size is not None) and not sized:
+            error_msg = (
+                f'The cells {self.kind!r} have the size {size!r}. Give a whole number of 2 or more, such as '
+                f"get_cells({self.kind!r}, size=3)."
+            )
+            raise ValidationError(error_msg)
+
+    def _prepare(self, context: None = None) -> None:
+        """Check that the space has the cells, and set the size and the shape of the cells.
+
+        Args:
+            context:
+                Nothing: the cells prepare on the space they come from.
+
+        Raises:
+            SpaceError:
+                The cells are edges, hyperedges, a layer, or pairs of a space that is no network, hyperedges of a
+                network that has none, or a layer that the network does not have.
+        """
+        space = clone(self.space).prepare()
+        kind = self._get_kind()
+        graphs = getattr(space, 'graphs_', None)
+        if kind in LINK_KINDS and graphs is None:
+            error_msg = (
+                f'The cells {self.kind!r} of a {type(self.space).__name__} need a network space, which has edges. '
+                "Give the component a NetworkSpace, such as NetworkSpace(graph).get_cells('edges')."
+            )
+            raise SpaceError(error_msg)
+        if kind == 'hyperedges' and not getattr(space, 'hyperedges_', ()):
+            error_msg = (
+                'The cells hyperedges need a network space with hyperedges. Give the network its hyperedges, such as '
+                'NetworkSpace(graph, hyperedges=[(0, 1, 2)]).'
+            )
+            raise SpaceError(error_msg)
+        layer = self._get_layer()
+        if layer is not None and layer not in (graphs or {}):
+            error_msg = (
+                f'The cells name the layer {layer!r}, which the network does not have. Its layers are '
+                f'{", ".join(map(repr, graphs or {})) or "none"}.'
+            )
+            raise SpaceError(error_msg)
+        part = {None: 'sites', 'hyperedges': 'hyperedges'}.get(self._get_on(), 'edges')
+        self.size_ = space.size_ if part == 'sites' else space._count_parts(part, layer)
+        self.n_dim_, self.periodic_ = space.n_dim_, space.periodic_
+        self.shape_, self.default_visual_ = (self.size_,), space.default_visual_
+        self.positions_ = space.positions_ if kind in ('sites', 'neighborhoods', 'partition') else space.positions_[:0]

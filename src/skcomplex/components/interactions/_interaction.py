@@ -5,20 +5,22 @@
 
 from __future__ import annotations
 
+import copy
 import inspect
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Any, Self
 
 import numpy as np
+from sklearn.base import clone
 
 from ...errors import ValidationError
 from ...types import Declaration
-from ..base import _RoleBinding
+from ..base import BaseComponent, _RoleBinding
 from ..laws import DynamicLaw
 from ..laws.terms import BaseTerm
 from ..laws.utils._counts import _Count, _Links
-from ..spaces import Neighborhood
+from ..spaces import BaseNeighborhood, BaseSpace, CellSpace, Neighborhood
 from ._base import BaseInteraction
 
 ALONG_PARAMS = {
@@ -97,6 +99,14 @@ class Interaction(BaseInteraction):
             of the hyperedges to run along, or `None` for every size. `'partition'` takes `size`, the number of members
             of every group, a whole number of at least 2, and the members left over form one smaller group.
 
+        space:
+            The cells the laws run over, or `None` for the members of the groups their paths name. A space of cells,
+            such as `network.get_cells('edges', layer='contacts')`, runs them once per cell, and the laws read the
+            members of a cell with `get_value(path, at=position)`: `'source'` and `'target'` on edges, and `'member'`,
+            `'others'`, and `'members'` on hyperedges, neighbourhoods, and partitions. A
+            `Neighborhood('radius', {'radius': r})` runs them once per pair of members closer than `r`, read at
+            `'first'` and `'second'`. The group at a position is the one the path names.
+
         within:
             A `Neighborhood('radius', {'radius': r})` for laws that run once for every pair of members of the roles
             `first` and `second` closer than `r`, which read `s.first` and `s.second` and give the laws of both, such as
@@ -126,6 +136,7 @@ class Interaction(BaseInteraction):
         along: str | None = None,
         along_params: Mapping[str, object] | None = None,
         within: Neighborhood | None = None,
+        space: BaseSpace | BaseNeighborhood | None = None,
     ) -> None:
         super().__init__(label)
         self.roles = roles
@@ -136,6 +147,7 @@ class Interaction(BaseInteraction):
         self.along = along
         self.along_params = along_params
         self.within = within
+        self.space = space
 
     def get_params(self, deep: bool = True) -> dict[str, Any]:
         """Return the params of the interaction, with each entry of `constants` when deep.
@@ -265,6 +277,28 @@ class Interaction(BaseInteraction):
             return self.among
         return super()._get_binding(role)
 
+    def _get_compiled(self) -> BaseComponent:
+        """Return the interaction the engine compiles, its cells as bindings.
+
+        A space of cells or a neighbourhood binds the group that the laws read at the positions of a cell, so the
+        engine runs the laws along the cells as it runs those of `along` and `within`.
+        """
+        space = self.space
+        if not isinstance(space, CellSpace | BaseNeighborhood):
+            return self
+        compiled = copy.copy(self)
+        compiled.space = None
+        groups = self._get_cell_groups()
+        if compiled.among is None and groups:
+            compiled.among = groups[0]
+        if isinstance(space, BaseNeighborhood):
+            compiled.within = space
+            return compiled
+        clone(space).prepare()
+        along, settings = space._get_along()
+        compiled.along, compiled.along_params = along, settings or None
+        return compiled
+
     def _check(self) -> None:
         """Raise an error for roles, laws, or groups the interaction cannot take.
 
@@ -274,7 +308,7 @@ class Interaction(BaseInteraction):
                 `along` or a key of `along_params` is unknown, a size is no whole number of at least two, or groups
                 come without `among`.
         """
-        arguments = {'label', 'roles', 'laws', 'constants', 'per_member', 'among', 'along', 'along_params'}
+        arguments = {'label', 'roles', 'laws', 'constants', 'per_member', 'among', 'along', 'along_params', 'space'}
         clashes = sorted(set(self.roles or {}) & arguments)
         if clashes:
             error_msg = f'The role {clashes[0]!r} of {self.label!r} takes the name of an argument. Rename the role.'
@@ -286,10 +320,28 @@ class Interaction(BaseInteraction):
                 '`laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n)]`.'
             )
             raise ValidationError(error_msg)
+        self._check_cells()
         self._check_constants()
         self._check_per_member()
         self._check_along()
         super()._check()
+
+    def _check_cells(self) -> None:
+        """Raise an error for a space that gives no cells, or cells of several groups."""
+        space = self.space
+        if space is None or isinstance(space, BaseSpace | BaseNeighborhood):
+            if isinstance(space, CellSpace | BaseNeighborhood) and len(set(self._get_cell_groups())) > 1:
+                error_msg = (
+                    f'The laws of {self.label!r} read the cells of {", ".join(map(repr, self._get_cell_groups()))}. '
+                    'A space of cells holds the members of one group, so read every position of the same group.'
+                )
+                raise ValidationError(error_msg)
+            return
+        error_msg = (
+            f'Interaction {self.label!r} has space = {space!r}. Give the cells its laws run over, such as '
+            "network.get_cells('edges'), or a Neighborhood."
+        )
+        raise ValidationError(error_msg)
 
     def _check_constants(self) -> None:
         """Raise an error for `constants` that is no mapping, or a bad name or value."""

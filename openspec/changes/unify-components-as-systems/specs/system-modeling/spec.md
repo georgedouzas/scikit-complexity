@@ -71,13 +71,13 @@ step. A constant per member of a group SHALL be a `PerMember(group, value)` entr
 SHALL exist only to fix a binding.
 
 #### Scenario: Neighbour coupling
-- **WHEN** an interaction takes the space `LatticeNeighborhood()` of a lattice element `field` and its law reads
-  `get_value('field.u', at='other')`
-- **THEN** its laws run once per pair of adjacent sites
+- **WHEN** an interaction takes the space `lattice.get_cells('neighborhoods')` of a lattice element `field` and its law
+  reads `get_value('field.u', at='members')`
+- **THEN** its laws run once per site, with the sites around it
 
 #### Scenario: Pairs within a cutoff
-- **WHEN** an interaction takes the space `RadiusNeighborhood(2.5)` and its law reads `get_value('gas.x', at='first')`
-  and `get_value('gas.x', at='second')`
+- **WHEN** an interaction takes the space `Neighborhood('radius', {'radius': 2.5})` and its law reads
+  `get_value('gas.x', at='first')` and `get_value('gas.x', at='second')`
 - **THEN** its laws run once per pair of members of `gas` closer than 2.5
 
 #### Scenario: Laws along a layer
@@ -104,9 +104,9 @@ with the path `<component>.<value>`, a value of the component that holds the law
 the innermost system that holds the law, then outwards.
 
 #### Scenario: The falling ball
-- **WHEN** an interaction `gravity` with the constant `g = 9.81` holds the laws
-  `lambda system: [DynamicLaw(target=system.get_value('ball.x', order=2), rate=-system.get_value('gravity.g'))]` and the
-  ball starts at rest at 10
+- **WHEN** an interaction `gravity` with the constant `g = 9.81` holds the laws `lambda system:
+  [DynamicLaw(target=system.get_value('ball.x', order=2), rate=-system.get_value('gravity.g'))]` and the ball starts at
+  rest at 10
 - **THEN** after one second the ball is at 5.095
 
 #### Scenario: Vector algebra while building laws

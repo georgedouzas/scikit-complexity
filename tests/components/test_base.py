@@ -155,7 +155,7 @@ def _get_public_methods(klass):
         (BaseComponent, set()),
         (BaseElement, {'get_states'}),
         (BaseInteraction, {'get_requirements'}),
-        (BaseSpace, set()),
+        (BaseSpace, {'get_cells'}),
         (BaseNeighborhood, set()),
         (BaseSystem, {'simulate'}),
     ],
