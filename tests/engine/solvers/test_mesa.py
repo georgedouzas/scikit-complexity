@@ -1886,3 +1886,22 @@ def test_created_agents_of_a_plain_element_name_every_value_they_lack():
     system = System(elements=[people], interactions=[Arrive('arrive')]).prepare()
     with pytest.raises(SimulationError, match="needs a value of 'kind', 'height', which its group gives per member"):
         system.simulate(horizon=1)
+
+
+def test_rules_read_values_by_path():
+    """Test that a rule reads a value of an agent, a constant of its owner, and the time by path, as a law does."""
+    read = []
+
+    def record(agent, system):
+        wealth, rate = system.get_value('traders.wealth', agent=agent), system.get_value('rate')
+        read.append((wealth, rate, system.get_value('time')))
+
+    traders = Element('traders', values={'wealth': 2.0}, n_members=2)
+    rule = Interaction(
+        'record',
+        roles={'target': 'traders'},
+        constants={'rate': 0.5},
+        laws=lambda s: [DynamicLaw(target=s.target, update=record)],
+    )
+    System(components=[traders, rule], random_state=0).prepare().simulate(horizon=1)
+    assert read[0] == (2.0, 0.5, 1.0)

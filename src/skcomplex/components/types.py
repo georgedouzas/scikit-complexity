@@ -264,6 +264,13 @@ class SystemViewProtocol(Protocol):
     def get_region(self, layer: str, index: int) -> Polygon:
         """Return the polygon of a region of a layer of the continuous space."""
 
+    def get_value(self, path: str, *, member: int | None = None, agent: AgentViewProtocol | None = None) -> object:
+        """Return a value by path as a number, as a law reads it.
+
+        The path is `<group>.<value>` of a member of a group, `<label>.<constant>`, a constant of the owner by its name,
+        or `time`.
+        """
+
     def get_constant(self, name: str, agent: AgentViewProtocol | None = None) -> float:
         """Return the current value of a constant of the owner or of another interaction.
 

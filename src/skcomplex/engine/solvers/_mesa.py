@@ -53,6 +53,7 @@ HISTORY_LENGTH = 10_000
 CONTINUOUS_SIDES = (2, 3)
 MIN_CONTINUOUS_ROOM = 2
 MEMBERS = 'n_members'
+TIME_PATH = 'time'
 
 
 @dataclass(frozen=True)
@@ -145,6 +146,61 @@ class SystemView:
             roles, owner = ', '.join(self._roles) or 'none', self._owner or 'the system'
             error_msg = f'No role or agent group named {name!r} for {owner}. Its roles are: {roles}. {error}'
             raise SimulationError(error_msg) from error
+
+    def get_value(self, path: str, *, member: int | None = None, agent: AgentViewProtocol | None = None) -> object:
+        """Return a value by path, as a law reads it, but as a number of the current step.
+
+        The path is `<group>.<value>` for a value of a member of a group, given by its place among the agents of the
+        group or as the agent itself, `<label>.<constant>` for a constant of another interaction, a constant of the
+        owner by its name alone, or `time`. A rule reads the system the same way a law does, such as
+        `system.get_value('traders.wealth', member=0)` or `system.get_value('quotes.fundamental')`.
+
+        Args:
+            path:
+                The path of the value, such as `'traders.wealth'`, `'fundamental'`, or `'time'`.
+
+            member:
+                The place of a member among the agents of its group, or `None`.
+
+            agent:
+                The agent whose value to read, or whose value of a constant per member to read, or `None`.
+
+        Returns:
+            value:
+                The value.
+
+        Raises:
+            SimulationError:
+                The path names no group, constant, or value of the system, named in the message.
+
+        Examples:
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
+            >>> from skcomplex.components.laws import DynamicLaw
+            >>> from skcomplex.engine.solvers import MesaSolver, SystemView
+            >>> from skcomplex.systems import System
+            >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
+            ...     update=lambda system: None)])
+            >>> traders = Element('traders', values={'wealth': 1.0}, n_members=5)
+            >>> problem = System(elements=[traders], interactions=[idle]).prepare().simulate(horizon=0).problem
+            >>> SystemView(MesaSolver().prepare(problem), 'traders').get_value('traders.wealth', member=2)
+            1.0
+        """
+        if path == TIME_PATH:
+            return self.time
+        head, dot, name = path.partition('.')
+        groups = {compiled.path for compiled in self._stepper.problem_.agents}
+        if dot and (member is not None or agent is not None) and self._get_group_path(head) in groups:
+            chosen = agent if agent is not None else self.get_agents(head)[cast(int, member)]
+            return cast(AgentView, chosen).get_value(name)
+        return self.get_constant(path, agent)
+
+    def _get_group_path(self, name: str) -> str | None:
+        """Return the path of the agent group a role or a label names, or `None`."""
+        try:
+            return self._stepper._resolve_group(name, self._owner)
+        except SimulationError:
+            return None
 
     def get_constant(self, name: str, agent: AgentViewProtocol | None = None) -> float:
         """Return the current value of a constant of the owner or of another interaction.
