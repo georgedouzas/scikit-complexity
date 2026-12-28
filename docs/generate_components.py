@@ -337,7 +337,7 @@ decay = Interaction(
     'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
 )
 sorted(tank.get_tags().system_tags.domains)
-trajectory = System(elements=[tank], interactions=[decay]).prepare().simulate(horizon=2)
+trajectory = System(components=[tank, decay]).prepare().simulate(horizon=2)
 round(trajectory.get_values('tank.x')[-1], 2)
 ```
 
@@ -368,7 +368,7 @@ switch = SwitchElement('switch')
 sorted(switch.get_tags().system_tags.domains)
 flip = Interaction('flip', roles={'target': 'switch'}, laws=lambda s: [DynamicLaw(target=s.target.lit, rate=1)])
 try:
-    System(elements=[switch], interactions=[flip]).prepare()
+    System(components=[switch, flip]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -426,7 +426,7 @@ tank = Element('tank', values={'x': 10.0})
 decay = Interaction(
     'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
 )
-system = System(elements=[tank], interactions=[decay]).prepare()
+system = System(components=[tank, decay]).prepare()
 sorted(system.get_tags().system_tags.laws), sorted(system.get_tags().system_tags.time)
 round(system.simulate(horizon=2).get_values('tank.x')[-1], 2)
 ```
@@ -451,7 +451,7 @@ decay = Interaction(
     'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
 )
 try:
-    System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
+    System(components=[tank, decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
     message = str(error)
 message
@@ -506,7 +506,7 @@ arrive = Interaction(
     roles={'target': 'queue'},
     laws=lambda s: [DynamicLaw(jumps={'arrive': {'frequency': 2.0, 'change': {s.target.x: 1}}})],
 )
-system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
+system = System(components=[queue, arrive], solver=GillespieSolver(), random_state=0).prepare()
 sorted(system.get_tags().system_tags.laws)
 system.simulate(horizon=5).get_values('queue.x')[-1]
 ```
@@ -534,13 +534,13 @@ arrive = Interaction(
     laws=lambda s: [DynamicLaw(jumps={'arrive': {'frequency': 2.0, 'change': {s.target.x: 1}}})],
 )
 try:
-    System(elements=[queue], interactions=[arrive], solver=RungeKuttaSolver()).prepare()
+    System(components=[queue, arrive], solver=RungeKuttaSolver()).prepare()
 except TagError as error:
     message = str(error)
 message
 assert 'jump process' in message
 mean = Interaction('arrive', roles={'target': 'queue'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=2.0)])
-system = System(elements=[queue], interactions=[mean], solver=RungeKuttaSolver())
+system = System(components=[queue, mean], solver=RungeKuttaSolver())
 round(float(system.prepare().simulate(horizon=5).get_values('queue.x')[-1]), 2)
 ```
 
@@ -565,7 +565,7 @@ decay = Interaction(
     'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
 )
 try:
-    System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
+    System(components=[tank, decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
     message = str(error)
 message
@@ -672,7 +672,7 @@ from skcomplex.systems import System
 tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x, noise=0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
-system = System(elements=[tank], interactions=[decay], solver=SDESolver(), random_state=0).prepare()
+system = System(components=[tank, decay], solver=SDESolver(), random_state=0).prepare()
 system.form_, sorted(SDESolver().get_tags().solver_tags.law_forms)
 round(system.simulate(horizon=1).get_values('tank.x')[-1], 2)
 ```
@@ -697,7 +697,7 @@ tank = Element('tank', values={'x': 10.0})
 laws = lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x, noise=0.1)]
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
 try:
-    System(elements=[tank], interactions=[decay], solver=RungeKuttaSolver()).prepare()
+    System(components=[tank, decay], solver=RungeKuttaSolver()).prepare()
 except TagError as error:
     message = str(error)
 message
@@ -736,7 +736,7 @@ tank = Element('tank', values={'x': 10.0})
 decay = Interaction(
     'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
 )
-system = System(elements=[tank], interactions=[decay], backend=NumbaBackend()).prepare()
+system = System(components=[tank, decay], backend=NumbaBackend()).prepare()
 round(system.simulate(horizon=1).get_values('tank.x')[-1], 2)
 ```
 
@@ -759,7 +759,7 @@ laws = lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x, noise=0.
 decay = Interaction('decay', roles={'target': 'tank'}, laws=laws)
 sorted(JaxBackend().get_tags().backend_tags.law_forms)
 try:
-    System(elements=[tank], interactions=[decay], backend=JaxBackend()).prepare()
+    System(components=[tank, decay], backend=JaxBackend()).prepare()
 except TagError as error:
     message = str(error)
 message
@@ -842,7 +842,7 @@ logistic = Interaction(
     roles={'target': 'map'},
     laws=lambda s: [DynamicLaw(target=s.target.x, update=4 * s.target.x * (1 - s.target.x))],
 )
-system = System(elements=[Element('map', values={'x': 0.2})], interactions=[logistic])
+system = System(components=[Element('map', values={'x': 0.2}), logistic])
 system.prepare().get_tags().system_tags.randomness
 round(float(lyapunov(system, kind_params={'until': 20000}).exponents[0]), 2)
 ```
@@ -872,7 +872,7 @@ def epidemic(s):
 
 
 people = Element('people', values={'S': 990, 'I': 10, 'R': 0})
-system = System(elements=[people], interactions=[Interaction('epidemic', roles={'target': 'people'}, laws=epidemic)])
+system = System(components=[people, Interaction('epidemic', roles={'target': 'people'}, laws=epidemic)])
 system.prepare().get_tags().system_tags.randomness
 try:
     lyapunov(system)
@@ -908,7 +908,7 @@ def epidemic(s):
 
 
 people = Element('people', values={'S': 990.0, 'I': 10.0, 'R': 0.0})
-system = System(elements=[people], interactions=[Interaction('epidemic', roles={'target': 'people'}, laws=epidemic)])
+system = System(components=[people, Interaction('epidemic', roles={'target': 'people'}, laws=epidemic)])
 trajectory = system.prepare().simulate(horizon=10)
 try:
     network_measures(trajectory)
@@ -965,7 +965,7 @@ def epidemic(s):
 
 
 people = Element('people', values={'S': 990, 'I': 10, 'R': 0})
-system = System(elements=[people], interactions=[Interaction('epidemic', roles={'target': 'people'}, laws=epidemic)])
+system = System(components=[people, Interaction('epidemic', roles={'target': 'people'}, laws=epidemic)])
 result = ensemble(system, replicates=3, horizon=10, random_state=0)
 result['replicate'].tolist()
 ```
@@ -997,7 +997,7 @@ def epidemic(s):
 
 
 people = Element('people', values={'S': 990.0, 'I': 10.0, 'R': 0.0})
-system = System(elements=[people], interactions=[Interaction('epidemic', roles={'target': 'people'}, laws=epidemic)])
+system = System(components=[people, Interaction('epidemic', roles={'target': 'people'}, laws=epidemic)])
 try:
     ensemble(system, replicates=3, horizon=10)
 except TagError as error:
@@ -1025,7 +1025,7 @@ from skcomplex.systems import System
 
 growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 150.0},
     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+system = System(components=[Element('population', values={'x': 10.0}), growth])
 
 times = np.arange(0, 21.0)
 values = 100 / (1 + 9 * np.exp(-0.5 * times))
@@ -1053,7 +1053,7 @@ from skcomplex.systems import System
 
 growth = Interaction('growth', roles={'target': 'population'}, params={'r': 1.0, 'K': 150.0},
     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+system = System(components=[Element('population', values={'x': 10.0}), growth])
 
 times = np.arange(0, 21.0)
 values = 100 / (1 + 9 * np.exp(-0.5 * times))
@@ -1111,7 +1111,7 @@ arrive = Interaction(
     roles={'target': 'queue'},
     laws=lambda s: [DynamicLaw(jumps={'arrive': {'frequency': 2.0, 'change': {s.target.x: 1}}})],
 )
-system = System(elements=[queue], interactions=[arrive], solver=GillespieSolver(), random_state=0).prepare()
+system = System(components=[queue, arrive], solver=GillespieSolver(), random_state=0).prepare()
 system.form_
 system.simulate(horizon=5).get_values('queue.x')[-1]
 ```
@@ -1136,7 +1136,7 @@ decay = Interaction(
     'decay', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x)]
 )
 try:
-    System(elements=[tank], interactions=[decay], solver=GillespieSolver(), random_state=0).prepare()
+    System(components=[tank, decay], solver=GillespieSolver(), random_state=0).prepare()
 except TagError as error:
     message = str(error)
 message
