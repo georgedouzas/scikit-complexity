@@ -121,7 +121,7 @@ class BaseSystem(BaseComponent[None]):
     drivers, observations, and training data. `simulate(horizon, data)` then solves the problem from the prepared start
     through the frame times of the horizon, with drivers over them, and returns the trajectory, so one prepared system
     runs many times, such as `LotkaVolterraSystem().prepare().simulate(horizon=5.0)`. The call states the horizon, as
-    `predict(X)` states `X`, and only a static system runs without one. Its `_check` checks the model constants first,
+    `predict(X)` states `X`, and only a static system runs without one. Its `_check` checks its constants first,
     with an error that names the system and the constant, and then its `_build_system` returns the `System` of its
     components, which `prepare` prepares as `system_`. A solver or a backend is a name, such as `solver='runge_kutta'`
     with `solver_params={'dt': 0.01}`, or an object, as `LogisticRegression` takes `solver`. It is the base of the
@@ -571,17 +571,17 @@ class BaseSystem(BaseComponent[None]):
 
     @abstractmethod
     def _build_system(self) -> BaseSystem:
-        """Return the `System` of the components, built from the constants of the model.
+        """Return the `System` of the components, built from the constants of the system.
 
-        `_check` has checked the label and the model constants before. A system whose observables depend on its model
-        constants, such as the energy of a lattice of spins, gives them to the `System` it returns, and they follow the
+        `_check` has checked the label and the constants before. A system whose observables depend on its constants,
+        such as the energy of a lattice of spins, gives them to the `System` it returns, and they follow the
         observables of the param `observables`.
         """
 
     def _prepare(self, context: None = None) -> None:
         """Set what the system derives once its `System` is prepared, nothing by default.
 
-        A subclass whose starting values depend on its model constants sets `initial_state_` after
+        A subclass whose starting values depend on its constants sets `initial_state_` after
         `super()._prepare(context)`.
 
         Args:

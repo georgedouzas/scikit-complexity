@@ -308,7 +308,7 @@ class GenericInteraction(BaseInteraction):
             return
         if not isinstance(self.constants, Mapping):
             error_msg = (
-                f'Interaction {self.label!r} has constants = {self.constants!r}. Give a dict of its model constants by '
+                f'Interaction {self.label!r} has constants = {self.constants!r}. Give a dict of its constants by '
                 "name, such as constants={'r': 0.5}."
             )
             raise ValidationError(error_msg)
