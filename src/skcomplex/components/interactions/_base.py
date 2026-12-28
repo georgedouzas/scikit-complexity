@@ -39,6 +39,7 @@ from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 CELL_POSITIONS = ('edge', 'hyperedge')
+COMPOSITE_SEPARATOR = '__'
 WIENER_SIZE = 3
 CACHE_ATTRIBUTES = frozenset({'_declared_from', '_declared_fields'})
 PROBE_ERRORS = (
@@ -251,7 +252,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         paths: list[tuple[str, int | None, str | None]] = []
 
         def record(path: str, *, member: int | None = None, at: str | None = None, **_: object) -> Expression:
-            head, rest = path.partition('.')[::2]
+            head, rest = BaseInteraction._get_flat_path(path).partition('.')[::2]
             if rest:
                 paths.append((head, member, at))
             return SR.var(f'read_{len(paths)}')
@@ -263,6 +264,15 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         except PROBE_ERRORS:
             return tuple(dict.fromkeys(paths))
         return tuple(dict.fromkeys(paths))
+
+    @staticmethod
+    def _get_flat_path(path: str) -> str:
+        """Return the path of a value inside a composite through the labels of the system.
+
+        A component of a composite takes the label `<composite>__<component>`, so `water.h1.x` reads `water__h1.x`.
+        """
+        *labels, name = path.split('.')
+        return f'{COMPOSITE_SEPARATOR.join(labels)}.{name}' if len(labels) > 1 else path
 
     def _get_read_labels(self) -> tuple[str, ...]:
         """Return the labels of the components the laws read outside their cells.
@@ -340,7 +350,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         time = namespace.t
         if path == TIME_PATH:
             return time
-        holder, names = self._get_holder_of(namespace, path, member, at)
+        holder, names = self._get_holder_of(namespace, self._get_flat_path(path), member, at)
         value = cast(Expression | FreeModuleElement, functools.reduce(getattr, names, holder))
         if lag:
             value = value.subs({time: time - lag})

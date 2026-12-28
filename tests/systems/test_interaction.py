@@ -132,3 +132,23 @@ def test_interaction_with_a_state_runs_alone():
 
     trajectory = Interaction('decay', states={'n': 1.0}, laws=decay).prepare().simulate(horizon=1.0)
     np.testing.assert_allclose(trajectory.get_values('decay.n')[-1], np.exp(-1.0), rtol=1e-3)
+
+
+def test_a_force_field():
+    """Test that an interaction of interactions gives its constants to the laws of its components by name alone."""
+
+    def attract(system):
+        return [
+            DynamicLaw(
+                target=system.get_value('gas.x', order=1),
+                rate=-system.get_value('cutoff') * system.get_value('gas.x'),
+            ),
+        ]
+
+    field = Interaction(
+        'force_field',
+        constants={'cutoff': 1.2},
+        components=[Interaction('lennard_jones', laws=attract)],
+    )
+    trajectory = System(components=[Element('gas', states={'x': 1.0}), field]).prepare().simulate(horizon=1.0)
+    np.testing.assert_allclose(trajectory.get_values('gas.x')[-1], np.exp(-1.2), rtol=1e-3)

@@ -18,6 +18,7 @@ from sklearn.base import clone
 
 from .._tags import Tags
 from ..components.base import BaseComponent
+from ..components.interactions._base import COMPOSITE_SEPARATOR
 from ..components.interactions._interaction import GenericInteraction
 from ..components.laws import DynamicLaw
 from ..components.laws.terms import BaseTerm
@@ -358,6 +359,27 @@ class BaseSystem(BaseComponent[None]):
             return laws(SimpleNamespace(**{**vars(view), VALUE_READER: get_value}))
 
         return get_owned_laws
+
+    def _get_value_names(self) -> set[str]:
+        """Return the names of the states and constants the system declares."""
+        return {*(self.states or {}), *(self.constants or {})}
+
+    def _get_child_components(self) -> list[BaseComponent]:
+        """Return the components of a composite, labelled `<composite>__<component>`.
+
+        A law of a component reads a short path of its own first, then one of the composite, such as `cutoff` for
+        `force_field.cutoff`.
+        """
+        names = self._get_value_names()
+        compiled: list[BaseComponent] = []
+        for component in self.components or ():
+            child = clone(component)
+            child.label = f'{self.label}{COMPOSITE_SEPARATOR}{component.label}'
+            if isinstance(child, BaseSystem) and callable(child.laws):
+                shared = names - child._get_value_names()
+                child.laws = self._get_owned_laws(child.laws, self.label, shared)
+            compiled.extend(child._get_compiled_components())
+        return compiled
 
     def _check_components(self, kind: type[BaseComponent], held: str) -> None:
         """Raise an error for a component of another kind than the named use holds.

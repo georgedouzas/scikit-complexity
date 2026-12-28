@@ -203,8 +203,9 @@ class Interaction(GenericInteraction, BaseSystem):
         a space of cells, so the trajectory names them `<interaction>.<state>`. Its laws run in an interaction of
         their own, whose short paths and paths through its label read that element, at the cell they run on.
         """
+        children = self._get_child_components()
         if not self.states:
-            return super()._get_compiled_components()
+            return [*super()._get_compiled_components(), *children]
         space = self.space if isinstance(self.space, CellSpace) else None
         values = Element(self.label, states=self.states, constants=self.constants, space=space)
         laws = copy.copy(self._get_compiled())
@@ -213,7 +214,7 @@ class Interaction(GenericInteraction, BaseSystem):
         names = {*(self.states or {}), *(self.constants or {})}
         if callable(self.laws):
             laws.laws = self._get_owned_laws(self.laws, self.label, names, at)
-        return [*values._get_compiled_components(), laws]
+        return [*values._get_compiled_components(), laws, *children]
 
     def _build_system(self) -> BaseSystem:
         """Return the `System` that holds the interaction alone."""

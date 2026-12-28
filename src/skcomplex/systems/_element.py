@@ -183,7 +183,7 @@ class Element(GenericElement, BaseSystem):
 
     def _get_compiled_components(self) -> list[BaseComponent]:
         """Return the compiled element, and the interaction that runs its laws if any."""
-        compiled = [self._get_compiled()]
+        compiled = [self._get_compiled(), *self._get_child_components()]
         if self.laws is None:
             return compiled
         laws = self.laws

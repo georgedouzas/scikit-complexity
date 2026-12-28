@@ -30,7 +30,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
   ready-made classes returning the components, and verify the scenario "Generic composite" and the co-simulation tests
 - [x] 3.4 Let elements and interactions hold any law and interactions hold states, and verify the scenarios "Radioactive
   decay", "An element reads its surroundings", and "Synapse strength"
-- [ ] 3.5 Compose elements of elements and interactions of interactions, with paths through their labels and short paths
+- [x] 3.5 Compose elements of elements and interactions of interactions, with paths through their labels and short paths
   resolved in the composite first, and verify the scenarios "A molecule" and "A force field"
 - [ ] 3.6 Read the participants of each interaction from its paths into `participants_`, end an interaction with a
   removed participant and an instance per cell with a member at its ends, and verify the scenarios "Participants from

@@ -129,3 +129,17 @@ def test_element_reads_its_surroundings():
     trajectory = System(components=[weather, Element('sun', laws=brighten), plant]).prepare().simulate(horizon=2.0)
     size = np.asarray(trajectory.get_values('plant.size'), dtype=float)
     assert np.all(np.diff(np.diff(size)) > 0)
+
+
+def test_a_molecule():
+    """Test that an element of atom elements binds a role as an element, and a path reads an atom through it."""
+    atoms = [Element(name, states={'x': float(place)}) for place, name in enumerate(('o', 'h1', 'h2'))]
+    water = Element('water', components=atoms)
+
+    def pull(system):
+        return [DynamicLaw(target=system.get_value('water.h1.x', order=1), rate=-system.get_value('water.h1.x'))]
+
+    system = System(components=[water, Interaction('pull', roles={'body': 'water'}, laws=pull)]).prepare()
+    assert set(system.states_) == {'water__o.x', 'water__h1.x', 'water__h2.x'}
+    trajectory = system.simulate(horizon=1.0)
+    np.testing.assert_allclose(trajectory.get_values('water__h1.x')[-1], np.exp(-1.0), rtol=1e-3)

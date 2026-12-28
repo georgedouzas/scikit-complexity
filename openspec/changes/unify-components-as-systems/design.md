@@ -56,6 +56,11 @@ both kinds. A path reaches inside a composite through its labels, such as `water
 resolves a short path there first. Groups whose members are composites, such as 1000 molecules of 3 atoms each, are
 left to a later change, since each member then holds a tree of values.
 
+A composite compiles flat. Each of its components takes the label `<composite>__<component>` in the system, and a path
+through the labels, such as `water.h1.x`, reads `water__h1.x`. A law of a component reads a short path of its own first,
+then one of the composite, such as `cutoff` for `force_field.cutoff`. The composite itself stays an element or an
+interaction of its label, so a role bound to `water` still binds an element.
+
 ### An interaction belongs to its participants
 
 The participants of an interaction are the components its laws name outside itself, read from the paths at `prepare`
