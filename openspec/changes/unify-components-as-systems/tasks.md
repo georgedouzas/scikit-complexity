@@ -43,9 +43,9 @@ replacement. After each group, the tests of the packages it touched, ruff, black
   derivative"
 - [ ] 4.2 Raise `ParamError` at `prepare` for a law that changes a constant, remove the adaptive flag of the layout and
   of the declarations, and verify the scenario "A law changes a constant"
-- [ ] 4.3 Make `n_members` a reserved value, a constant or a state, read from the length of the per-member lists when it
-  is absent, rename the trajectory value `<label>.count` to `<label>.n_members`, and verify the scenarios "Births and
-  deaths" and "Number from the lists"
+- [x] 4.3 Make `n_members` a reserved value, a constant or a state, read from the sites of the space when it is absent,
+  rename the trajectory value `<label>.count` to `<label>.n_members`, and verify the scenarios "Births and deaths" and
+  "Number from the sites"
 
 ## 5. Removed arguments
 

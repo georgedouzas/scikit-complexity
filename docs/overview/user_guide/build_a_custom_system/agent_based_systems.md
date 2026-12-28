@@ -53,7 +53,7 @@ without `n_members` whose interaction gives it an update function is a group of 
 
 `prepare` picks `MesaSolver` for a system with update functions. Mesa is the Python library of agent-based modelling
 that runs the steps, one per unit of time. `trajectory.get_agents(group, frame)` returns the ids and values of the
-agents of a group at a frame, and the trajectory records the number of members of every group as `<group>.count`.
+agents of a group at a frame, and the trajectory records the number of members of every group as `<group>.n_members`.
 
 ## Births and deaths
 
@@ -87,7 +87,7 @@ class Branching(Interaction):
 
 population = Element('population', values={'generation': 0}, n_members=20)
 system = System(elements=[population], interactions=[Branching('branching', m=1.5)], random_state=0).prepare()
-system.simulate(horizon=4).get_values('population.count').tolist()
+system.simulate(horizon=4).get_values('population.n_members').tolist()
 ```
 
 The generations have 20, 25, 36, 47, and 64 individuals, against the mean sizes 20, 30, 45, 68, and 101. One run of a
@@ -144,7 +144,7 @@ system = System(
     space=LatticeSpace((30, 30), boundary='periodic'),
     random_state=0,
 )
-int(system.prepare().simulate(horizon=20).get_values('foragers.count')[-1])
+int(system.prepare().simulate(horizon=20).get_values('foragers.n_members')[-1])
 ```
 
 Of the 50 foragers, 17 are alive after 20 steps, since most of them lose more food than they find.

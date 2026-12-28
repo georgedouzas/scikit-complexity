@@ -499,7 +499,7 @@ whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRa
 blueprint = rrb.Blueprint(
     rrb.TimeSeriesView(
         origin='/reporters',
-        contents=['/reporters/cars.count'],
+        contents=['/reporters/cars.n_members'],
         name='cars on the forecourt',
         axis_x=rrb.TimeAxis(view_range=whole_run),
     ),
@@ -535,7 +535,7 @@ labour.plot(workers, earned / workers, 'o-', label='revenue per worker')
 labour.axhline(expected * DAY, color='grey', linestyle=':', label='expected daily revenue')
 labour.plot(workers, earned, 's-', label='daily revenue')
 cars = labour.twinx()
-cars.plot(workers, [day.get_values('cars.count').mean() for day in days], '^--', color='C3')
+cars.plot(workers, [day.get_values('cars.n_members').mean() for day in days], '^--', color='C3')
 cars.set_ylabel('mean cars on the forecourt', color='C3')
 labour.set_xlabel('number of workers')
 labour.set_ylabel('revenue')

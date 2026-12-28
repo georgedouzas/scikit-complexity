@@ -678,13 +678,19 @@ class PerMember:
     the constant once, with one entry per member, so `set_params` and a calibration move it as one constant. A role
     that binds a single element makes it a plain constant of one value, so `replicate` can give every replica its own
     value. The allowed values may be complex, `CC`, such as the constant `c` of `z**2 + c` at every point of a plane.
-    It holds the growth rate of every species, the mortality of every consumer, and the threshold of every neuron.
+    In the `constants` of an interaction it also holds the values, such as `constants={'m': PerMember('consumers', [0.1,
+    0.2])}`, and the group is then the label of the group that its laws read, or a role. It holds the growth rate of
+    every species, the mortality of every consumer, and the threshold of every neuron.
 
     Read more in the user guide, under Interactions.
 
     Args:
         role:
-            The name of the role that binds the group, such as `'consumers'`.
+            The name of the role or the label of the group, such as `'consumers'`.
+
+        value:
+            The values, one per member or one for every member, in the `constants` of an interaction, or `None` in
+            `Annotated`.
 
     See Also:
         Member: Marks a value that names a member of another group.
@@ -696,6 +702,7 @@ class PerMember:
     """
 
     role: str
+    value: object = None
 
     def _check(self) -> None:
         """Raise an error for a role that is not a nonempty string.

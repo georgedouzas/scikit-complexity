@@ -889,7 +889,7 @@ without = StigmergicPredatorPreySystem(emotions=False, random_state=0).prepare()
 fig, axes = plt.subplots(1, 2, figsize=(11, 4), sharey=True)
 for ax, run, title in zip(axes, [trajectory, without], ['with emotions', 'without'], strict=True):
     for kind in ['plants', 'prey', 'predators']:
-        ax.plot(run.times, run.get_values(f'life/{kind}.count'), label=kind)
+        ax.plot(run.times, run.get_values(f'life/{kind}.n_members'), label=kind)
     ax.set_xlabel('step')
     ax.set_title(title)
 axes[0].set_ylabel('organisms')
@@ -946,7 +946,7 @@ for emotions in (True, False):
     )
     trajectory = _run_until(system, 10, random_state=0)
     marks[emotions] = trajectory.get_values('ground/marks.prey_happiness')[-1].sum()
-    assert trajectory.get_values('life/prey.count')[-1] > 0
+    assert trajectory.get_values('life/prey.n_members')[-1] > 0
 assert marks[True] > 0
 assert marks[False] == 0
 

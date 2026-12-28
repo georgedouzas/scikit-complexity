@@ -658,8 +658,8 @@ trajectory = TumourAngiogenesisSystem(random_state=0).prepare().simulate(horizon
 frames = range(len(trajectory.times))
 hypoxic = [np.mean(trajectory.get_agents('cells/tumour', frame).values['hypoxic']) for frame in frames]
 fig, (counts, share) = plt.subplots(1, 2, figsize=(11, 4))
-counts.plot(trajectory.times, trajectory.get_values('cells/tumour.count'), label='tumour cells')
-counts.plot(trajectory.times, trajectory.get_values('cells/vessels.count'), label='vessel cells')
+counts.plot(trajectory.times, trajectory.get_values('cells/tumour.n_members'), label='tumour cells')
+counts.plot(trajectory.times, trajectory.get_values('cells/vessels.n_members'), label='vessel cells')
 counts.set_xlabel('step')
 counts.set_ylabel('cells')
 counts.set_title('New vessels feed the tumour')

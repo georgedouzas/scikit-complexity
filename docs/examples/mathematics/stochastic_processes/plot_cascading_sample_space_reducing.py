@@ -270,4 +270,4 @@ for mu, n_cascades in [(0.5, 3000), (1.0, 1000), (2.0, 50)]:
     states = np.arange(2, 31)
     slope = np.polyfit(np.log(states), np.log(counts[states]), 1)[0]
     np.testing.assert_allclose(slope, -mu, rtol=0.0, atol=0.15)
-    assert trajectory.get_values('balls.count')[-1] == 0
+    assert trajectory.get_values('balls.n_members')[-1] == 0

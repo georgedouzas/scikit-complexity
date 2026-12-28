@@ -127,8 +127,9 @@ removed, and the control inputs that a feedback law updates are states, as the c
 ### The number of members is a value
 
 `n_members` is a reserved value name. A user gives it in `constants` for a fixed group and in `states` for a group that
-laws grow or shrink. When it is absent, the length of the per-member lists gives it, and lists of different lengths
-raise an error that names them. The trajectory reads it as `<label>.n_members`, which replaces `<label>.count`, since
+laws grow or shrink. When it is absent, the sites of the space give it, and a value whose length is not the number of
+members raises an error that names it. A list on an element with neither stays a vector value, since the length of a
+list cannot tell a position in the plane from two members. The trajectory reads it as `<label>.n_members`, which replaces `<label>.count`, since
 `count` is a common name of a user value.
 
 ### Where a component lives is a view of its space

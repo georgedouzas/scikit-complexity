@@ -443,7 +443,7 @@ trajectory = MeadowCapacitySystem(cows=80, random_state=0).prepare().simulate(ho
 fig, ax = plt.subplots(figsize=(8, 4))
 for herd in [40, 80, 160, 320]:
     trajectory = MeadowCapacitySystem(cows=herd, random_state=0).prepare().simulate(horizon=25)
-    ax.plot(trajectory.times, trajectory.get_values('cows.count'), 'o-', markersize=3, label=f'{herd} cows')
+    ax.plot(trajectory.times, trajectory.get_values('cows.n_members'), 'o-', markersize=3, label=f'{herd} cows')
 ax.axhline(64, color='black', linestyle='--', label='capacity without regrowth')
 ax.set_xlabel('week')
 ax.set_ylabel('cows alive')
@@ -488,14 +488,14 @@ for growth in [0.0, 0.2]:
     root = _run_until(MeadowCapacitySystem(growth=growth, random_state=0), 25, random_state=0)
     nested = MeadowCapacitySystem(growth=growth, random_state=0).prepare().system_.set_params(label='farm')
     farm = _run_until(System(systems=[nested]), 25, random_state=0)
-    assert farm.get_values('farm/cows.count').tolist() == root.get_values('cows.count').tolist()
+    assert farm.get_values('farm/cows.n_members').tolist() == root.get_values('cows.n_members').tolist()
     assert {interaction.pasture for interaction in nested.interactions} == {'pasture'}
 
 # Check that a meadow without regrowth starves its cows within the summer, and regrowth feeds them.
 barren = _run_until(MeadowCapacitySystem(cows=80, growth=0.0, random_state=0), 25, random_state=0)
 growing = _run_until(MeadowCapacitySystem(cows=80, growth=0.2, random_state=0), 25, random_state=0)
-assert barren.get_values('cows.count')[-1] == 0
-assert growing.get_values('cows.count')[-1] == 80
+assert barren.get_values('cows.n_members')[-1] == 0
+assert growing.get_values('cows.n_members')[-1] == 80
 
 
 # Check that a meadow of 1600 patches carries 61 cows without regrowth and 80 with it, and loses larger herds.

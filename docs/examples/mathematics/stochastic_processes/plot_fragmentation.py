@@ -305,4 +305,4 @@ check_system(FragmentationSystem(size=10**6, random_state=0))
 trajectory = _run(FragmentationSystem(size=500), 20)
 lengths = trajectory.get_agents('fragments', 20).values['length']
 assert lengths.sum() == 500
-assert trajectory.get_values('fragments.count')[-1] > trajectory.get_values('fragments.count')[5] > 1
+assert trajectory.get_values('fragments.n_members')[-1] > trajectory.get_values('fragments.n_members')[5] > 1

@@ -15,7 +15,7 @@ import numpy as np
 from sklearn.base import clone
 
 from ...errors import ValidationError
-from ...types import Declaration
+from ...types import Declaration, PerMember
 from ..base import BaseComponent, _RoleBinding
 from ..laws import DynamicLaw
 from ..laws.terms import BaseTerm
@@ -139,17 +139,34 @@ class GenericInteraction(BaseInteraction):
         arguments = super().get_params(deep=True)
         if 'constants' in params:
             super().set_params(constants=params['constants'])
-        entries = self._get_constant_entries()
-        changed = {name: value for name, value in params.items() if name in entries and name not in arguments}
+        given = dict(self.constants) if isinstance(self.constants, Mapping) else {}
+        changed = {name: value for name, value in params.items() if name in given and name not in arguments}
         rest = {name: value for name, value in params.items() if name not in changed and name != 'constants'}
         super().set_params(**rest)
         if changed:
-            self.constants = {**entries, **changed}
+            kept = {name: self._get_kept_entry(given[name], value) for name, value in changed.items()}
+            self.constants = {**given, **kept}
         return self
 
+    @staticmethod
+    def _get_kept_entry(given: object, value: object) -> object:
+        """Return a new value of an entry of `constants`, per member if the entry was."""
+        return PerMember(given.role, value) if isinstance(given, PerMember) else value
+
+    def _get_per_member_roles(self) -> dict[str, str]:
+        """Return the role of every constant per member, by the name of the constant."""
+        per_member = dict(self.per_member) if isinstance(self.per_member, Mapping) else {}
+        given = self.constants if isinstance(self.constants, Mapping) else {}
+        roles = {*(self.roles or {}), *self._get_roles()}
+        for name, marker in given.items():
+            if isinstance(marker, PerMember):
+                per_member[name] = marker.role if marker.role in roles else self._get_participant_role(marker.role)
+        return per_member
+
     def _get_constant_entries(self) -> dict[str, object]:
-        """Return the entries of `constants`, or none when it is no mapping."""
-        return dict(self.constants) if isinstance(self.constants, Mapping) else {}
+        """Return the entries of `constants`, a constant per member by its values."""
+        given = self.constants if isinstance(self.constants, Mapping) else {}
+        return {name: value.value if isinstance(value, PerMember) else value for name, value in given.items()}
 
     def _get_law_params(self) -> dict[str, object]:
         """Return the arguments of the constructor, then the entries of `constants`."""
@@ -157,8 +174,8 @@ class GenericInteraction(BaseInteraction):
 
     def _get_law_param(self, name: str) -> object:
         """Return an entry of `constants`, or else the constructor argument of a name."""
-        constants = self.constants
-        return constants[name] if isinstance(constants, Mapping) and name in constants else super()._get_law_param(name)
+        entries = self._get_constant_entries()
+        return entries[name] if name in entries else super()._get_law_param(name)
 
     def _find_declared(self) -> Mapping[str, tuple[object, Declaration]]:
         """Return the numeric arguments and `constants` as constants, and the roles.
@@ -169,8 +186,7 @@ class GenericInteraction(BaseInteraction):
         """
         declared = dict(super()._find_declared())
         entries = self._get_constant_entries()
-        per_member = self.per_member if isinstance(self.per_member, Mapping) else {}
-        for name, role in per_member.items():
+        for name, role in self._get_per_member_roles().items():
             if name in entries:
                 declared[name] = (entries[name], self._get_per_member_fields(entries[name], role))
         for name, binding in (self.roles or {}).items():
@@ -297,7 +313,7 @@ class GenericInteraction(BaseInteraction):
             )
             raise ValidationError(error_msg)
         taken = {*inspect.signature(type(self)).parameters, *(self.roles or {}), TIME}
-        for name, value in self.constants.items():
+        for name, value in self._get_constant_entries().items():
             if not isinstance(name, str) or not name.isidentifier():
                 error_msg = (
                     f'Interaction {self.label!r} has the constant {name!r} in constants. Name it by a Python '

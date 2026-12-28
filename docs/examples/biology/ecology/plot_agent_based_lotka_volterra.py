@@ -367,7 +367,7 @@ trajectory = (
 # The predators should peak after the prey, so the cross-correlation of the two counts should be largest at a
 # positive lag of the predators, and the orbit in the phase plane should circle counterclockwise.
 
-prey, predators = trajectory.get_values('prey.count'), trajectory.get_values('predators.count')
+prey, predators = trajectory.get_values('prey.n_members'), trajectory.get_values('predators.n_members')
 lags = np.arange(0, 40)
 correlation = [np.corrcoef(prey[: len(prey) - lag], predators[lag:])[0, 1] for lag in lags]
 fig, (orbit, cross) = plt.subplots(1, 2, figsize=(11, 4))
@@ -417,7 +417,7 @@ check_system(AgentBasedLotkaVolterraSystem(prey=300, predators=60, random_state=
 
 # Check that agent-based prey and predators persist and cycle.
 trajectory = _run_until(AgentBasedLotkaVolterraSystem(random_state=0), 100, random_state=0)
-prey = trajectory.get_values('prey.count')
-assert trajectory.get_values('predators.count').min() > 0
+prey = trajectory.get_values('prey.n_members')
+assert trajectory.get_values('predators.n_members').min() > 0
 assert prey.max() > 2 * prey[30:].min()
 assert '\nReferences:\n' in str(AgentBasedLotkaVolterraSystem.__doc__)

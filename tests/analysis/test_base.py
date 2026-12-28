@@ -592,5 +592,5 @@ def test_series_of_a_growing_group_read_its_reported_size():
     """Test that the default series of a growing vocabulary is its reported number of words, one per frame."""
     trajectory = _vocabulary(random_state=0).prepare().simulate(horizon=20)
     series = _read_series(trajectory)
-    assert series.labels == ['words.count']
-    assert series.values[:, 0].tolist() == [frame['words.count'] for frame in trajectory.reporters]
+    assert series.labels == ['words.n_members']
+    assert series.values[:, 0].tolist() == [frame['words.n_members'] for frame in trajectory.reporters]

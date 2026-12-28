@@ -492,7 +492,7 @@ def test_rules_mixed_with_rates_raise_error():
 def test_agents_are_born_every_step():
     """Test that one offspring per agent per step gives 10, 20, 40, and 80 agents."""
     trajectory = _breeders(10).prepare().simulate(horizon=3)
-    assert trajectory.get_values('herd.count').tolist() == [10.0, 20.0, 40.0, 80.0]
+    assert trajectory.get_values('herd.n_members').tolist() == [10.0, 20.0, 40.0, 80.0]
     assert len(trajectory.get_agents('herd', 3).ids) == 80
 
 
@@ -501,7 +501,7 @@ def test_system_rules_remove_agents():
     walkers, wander = _walkers(5, LatticeSpace((5, 5), boundary='fixed'))
     system = System(elements=[walkers], interactions=[wander, Culler('cull', target='walkers')], random_state=0)
     trajectory = system.prepare().simulate(horizon=3)
-    assert trajectory.get_values('walkers.count').tolist() == [5.0, 4.0, 3.0, 2.0]
+    assert trajectory.get_values('walkers.n_members').tolist() == [5.0, 4.0, 3.0, 2.0]
     assert 1 not in trajectory.get_agents('walkers', 1).ids.tolist()
 
 
@@ -799,7 +799,7 @@ def test_mesa_solver_run_sets_agents_and_snapshot():
     assert len(solver.agents_['herd']) == 2
     solver.apply(Step(0.0, problem.initial_state, problem.initial_constants, 2.0))
     assert len(solver.agents_['herd']) == 8
-    assert solver.snapshot_.reporters['herd.count'] == 8.0
+    assert solver.snapshot_.reporters['herd.n_members'] == 8.0
     for name in ('agents_of', 'snapshot', 'create_agent', 'resolve_group', 'spec_of', 'group_agents'):
         assert not hasattr(solver, name)
 
@@ -1637,7 +1637,7 @@ def test_galton_watson_process_grows_by_the_mean_number_of_offspring():
     sizes = []
     for seed in range(40):
         trajectory = system.set_params(random_state=seed).prepare().simulate(horizon=3)
-        sizes.append(trajectory.get_values('population.count')[-1])
+        sizes.append(trajectory.get_values('population.n_members')[-1])
         assert set(trajectory.get_agents('population', 3).values['generation'].tolist()) <= {3}
     assert np.mean(sizes) == pytest.approx(20 * 1.5**3, rel=0.1)
 
@@ -1651,7 +1651,7 @@ def test_galton_watson_process_without_offspring_dies_out():
         random_state=0,
     )
     trajectory = system.prepare().simulate(horizon=2)
-    assert trajectory.get_values('population.count').tolist() == [10.0, 0.0, 0.0]
+    assert trajectory.get_values('population.n_members').tolist() == [10.0, 0.0, 0.0]
 
 
 def test_birth_and_death_are_rules_that_add_and_remove_members():
@@ -1670,7 +1670,7 @@ def test_birth_and_death_are_rules_that_add_and_remove_members():
     trajectory = division.prepare().simulate(horizon=2)
     assert trajectory.get_agents('cells', 2).values['mass'].tolist() == [2.0, 2.0, 2.0, 2.0]
     death = System(elements=[cells], interactions=[AgentRule('death', target='cells', rule=lambda a, s: a.remove())])
-    assert death.prepare().simulate(horizon=1).get_values('cells.count').tolist() == [1.0, 0.0]
+    assert death.prepare().simulate(horizon=1).get_values('cells.n_members').tolist() == [1.0, 0.0]
 
 
 def test_single_element_with_a_rule_is_one_agent():

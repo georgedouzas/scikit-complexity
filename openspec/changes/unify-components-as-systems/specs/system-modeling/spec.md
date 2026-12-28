@@ -25,17 +25,18 @@ from its Python type hint or its value, and a constraint SHALL be written as the
 
 ### Requirement: Groups have a fixed or variable size and live on parts of the space
 A group SHALL hold identical members as arrays, and the reserved value `n_members` SHALL give their number: a constant
-for a fixed group, a state for a group whose laws add and remove members, and the length of the per-member lists when
-it is not given. With a `space` that is a view of cells, such as `network.get_cells('edges')`, the group SHALL hold one
+for a fixed group, a state for a group whose laws add and remove members, and the number of sites of its space when it
+is not given. Elsewhere a list is a vector value. With a `space` that is a view of cells, such as `network.get_cells('edges')`, the group SHALL hold one
 member per cell, and validation SHALL report a view of cells that its space does not have.
 
 #### Scenario: Births and deaths
 - **WHEN** a group with the state `n_members` of 10 has a rule that duplicates a member with probability one each step
 - **THEN** the trajectory value `<label>.n_members` is 20, 40, and 80 after one, two, and three steps
 
-#### Scenario: Number from the lists
-- **WHEN** an element gives the states `{'node': [0, 1, 2, 3, 4]}` and no `n_members`
-- **THEN** it has 5 members, and lists of two different lengths raise an error that names both values and lengths
+#### Scenario: Number from the sites
+- **WHEN** an element on a lattice of five sites gives the states `{'u': [0, 1, 2, 3, 4]}` and no `n_members`
+- **THEN** it has 5 members, and a value whose length is not `n_members` raises an error that names the value and both
+  numbers
 
 #### Scenario: State on edges
 - **WHEN** a group of weights has the space `network.get_cells('edges')` of a network with 30 edges

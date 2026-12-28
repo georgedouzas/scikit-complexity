@@ -52,6 +52,7 @@ MAX_SEED = 2**31 - 1
 HISTORY_LENGTH = 10_000
 CONTINUOUS_SIDES = (2, 3)
 MIN_CONTINUOUS_ROOM = 2
+MEMBERS = 'n_members'
 
 
 @dataclass(frozen=True)
@@ -2091,7 +2092,7 @@ class MesaSolver(ExternalSolver):
                 {name: operator.attrgetter(name) for name in compiled.states},
                 compiled,
             )
-        reporters = {f'{path}.count': float(len(snapshot.ids)) for path, snapshot in groups.items()}
+        reporters = {f'{path}.{MEMBERS}': float(len(snapshot.ids)) for path, snapshot in groups.items()}
         super()._collect()
         self.snapshot_ = _AgentState(groups, {**reporters, **cast(dict[str, float], self.reports_)})
         self.agents_ = {path: [self._get_view_of(agent) for agent in members] for path, members in agents.items()}

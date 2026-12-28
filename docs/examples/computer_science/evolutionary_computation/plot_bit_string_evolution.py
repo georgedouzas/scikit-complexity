@@ -373,4 +373,4 @@ check_system(BitStringEvolutionSystem(random_state=0))
 trajectory = _run(BitStringEvolutionSystem(random_state=0), 100)
 fitness = [trajectory.get_agents('genomes', frame).values['fitness'].mean() for frame in (0, 100)]
 assert fitness[1] > fitness[0] + 0.05
-assert trajectory.get_values('genomes.count')[-1] == 100
+assert trajectory.get_values('genomes.n_members')[-1] == 100

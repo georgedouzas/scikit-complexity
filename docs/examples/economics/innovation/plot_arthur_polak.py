@@ -220,7 +220,7 @@ class ArthurPolakSystem(BaseSystem):
     wires a random circuit from the pool and keeps it when it computes a wanted function, negation, two-input and, or,
     exclusive or, nor, equivalence, and implication, or three-input and, or, parity, and majority, so simple inventions
     become the building blocks of complex ones. The system has the pool `technologies`, whose size is the reporter
-    `technologies.count`.
+    `technologies.n_members`.
 
     Args:
         max_components:
@@ -331,7 +331,7 @@ whole_run = rrb.TimeRange(start=rrb.TimeRangeBoundary.infinite(), end=rrb.TimeRa
 blueprint = rrb.Blueprint(
     rrb.TimeSeriesView(
         origin='/reporters',
-        contents=['/reporters/technologies.count'],
+        contents=['/reporters/technologies.n_members'],
         name='technologies',
         axis_x=rrb.TimeAxis(view_range=whole_run),
     ),
@@ -352,7 +352,7 @@ trajectory = ArthurPolakSystem(random_state=0).prepare().simulate(observers=[obs
 fig, (pools, invention) = plt.subplots(1, 2, figsize=(10, 4))
 for seed in range(SEEDS):
     trajectory = ArthurPolakSystem(random_state=seed).prepare().simulate(horizon=STEPS)
-    count = trajectory.get_values('technologies.count')
+    count = trajectory.get_values('technologies.n_members')
     pools.step(trajectory.times, count, where='post', color='C0', alpha=0.4)
     costs = trajectory.get_agents('technologies', len(trajectory.times) - 1).values['cost']
     found = [int(np.argmax(count > index)) for index in range(3, int(count[-1]))]
@@ -435,4 +435,4 @@ wanted = {
 inventions = set(zip(pool['arity'][3:].astype(int).tolist(), pool['table'][3:].astype(int).tolist(), strict=True))
 assert len(inventions) == len(pool['arity']) - 3 > 0
 assert inventions <= wanted
-assert np.all(np.diff(trajectory.get_values('technologies.count')) >= 0)
+assert np.all(np.diff(trajectory.get_values('technologies.n_members')) >= 0)

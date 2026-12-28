@@ -389,5 +389,5 @@ def _run_until(system, until, dt=None, solver=None, random_state=None):
 check_system(TangledNatureSystem(random_state=0))
 assert '\nReferences:\n' in str(TangledNatureSystem.__doc__)
 run = _run_until(TangledNatureSystem(random_state=1), 20, random_state=0)
-assert run.get_values('organisms.count').min() > 0
+assert run.get_values('organisms.n_members').min() > 0
 assert len(np.unique(run.get_agents('organisms', 20).values['trait'])) > 3

@@ -12,6 +12,7 @@ from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
+from skcomplex.types import PerMember
 
 
 def test_lone_interaction_runs():
@@ -70,3 +71,20 @@ def test_contacts_end_with_a_person_and_the_people_go_on():
     edges = np.asarray(trajectory.get_values('contacts._active')).sum(axis=1)
     assert alive[-1] < alive[0]
     np.testing.assert_array_equal(edges, alive * (alive - 1) / 2)
+
+
+def _logistic(system):
+    """Return the logistic map of every member of the group `map` at its own rate `r`."""
+    x = system.get_value('map.x')
+    return [DynamicLaw(target=x, update=system.get_value('r') * x * (1 - x))]
+
+
+def test_constant_per_member_holds_one_value_per_member():
+    """Test that a `PerMember` entry of `constants` gives each member its own value and stays one under `set_params`."""
+    logistic = Interaction('logistic', constants={'r': PerMember('map', [2.5, 3.2, 3.9])}, laws=_logistic)
+    maps = Element('map', states={'x': [0.2] * 3}, constants={'n_members': 3})
+    system = System(components=[maps, logistic]).prepare()
+    end = system.simulate(horizon=1).get_values('map.x')[-1]
+    np.testing.assert_allclose(end, [r * 0.2 * 0.8 for r in (2.5, 3.2, 3.9)])
+    system.set_params(logistic__r=[3.0, 3.0, 3.0])
+    assert logistic.constants == {'r': PerMember('map', [3.0, 3.0, 3.0])}

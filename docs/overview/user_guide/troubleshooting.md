@@ -588,7 +588,7 @@ try:
     run(extent=[10.0, 10.0, 10.0])
 except SpaceError as error:
     message = str(error)
-message, int(run(extent=[10.0, 10.0]).get_values('agents.count')[-1])
+message, int(run(extent=[10.0, 10.0]).get_values('agents.n_members')[-1])
 ```
 
 The message reads "The layers park in `regions` of ContinuousSpace 'space' hold regions of a map, and the space has

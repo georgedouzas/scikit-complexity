@@ -491,12 +491,12 @@ agents = rrb.Spatial2DView(
 )
 counts = rrb.TimeSeriesView(
     origin='/reporters',
-    contents=['/reporters/sheep.count', '/reporters/wolves.count'],
+    contents=['/reporters/sheep.n_members', '/reporters/wolves.n_members'],
     name='sheep and wolves',
     defaults=[rr.SeriesLines.from_fields(widths=2.5)],
     overrides={
-        'reporters/sheep.count': rr.SeriesLines.from_fields(colors=[240, 240, 240]).visualizer(),
-        'reporters/wolves.count': rr.SeriesLines.from_fields(colors=[230, 50, 50]).visualizer(),
+        'reporters/sheep.n_members': rr.SeriesLines.from_fields(colors=[240, 240, 240]).visualizer(),
+        'reporters/wolves.n_members': rr.SeriesLines.from_fields(colors=[230, 50, 50]).visualizer(),
     },
     axis_x=rrb.TimeAxis(view_range=rrb.TimeRange(start=whole, end=whole)),
 )
@@ -522,8 +522,8 @@ trajectory = (
 
 times = trajectory.times
 fig, ax = plt.subplots(figsize=(7, 4))
-ax.plot(times, trajectory.get_values('sheep.count'), label='sheep')
-ax.plot(times, trajectory.get_values('wolves.count'), label='wolves', color='tab:red')
+ax.plot(times, trajectory.get_values('sheep.n_members'), label='sheep')
+ax.plot(times, trajectory.get_values('wolves.n_members'), label='wolves', color='tab:red')
 ax.set_xlabel('step')
 ax.set_ylabel('number of agents')
 ax.set_title('Sheep and wolves oscillate in turn')
@@ -542,17 +542,17 @@ check_system(WolfSheepSystem(shape=(30, 30), sheep=200, wolves=20, regrowth=20.0
 # Check that the wolf and sheep counts change over 100 steps and are reported every frame.
 trajectory = WolfSheepSystem(shape=(20, 20), random_state=0).prepare().simulate(horizon=100)
 for group in ('sheep', 'wolves'):
-    counts = trajectory.get_values(f'{group}.count')
+    counts = trajectory.get_values(f'{group}.n_members')
     assert len(counts) == 101
     assert len(set(counts.tolist())) > 1
-assert set(trajectory.get_values('grass.count').tolist()) == {400.0}
+assert set(trajectory.get_values('grass.n_members').tolist()) == {400.0}
 
 # Check that with no reproduction, held by the lives of the animals, neither count ever grows.
 system = WolfSheepSystem(shape=(10, 10), sheep_reproduction=0.0, wolf_reproduction=0.0, random_state=0)
 assert system.prepare().system_.get_params()['wolves_life__reproduction'] == 0.0
 trajectory = system.simulate(horizon=30)
 for group in ('sheep', 'wolves'):
-    assert (trajectory.get_values(f'{group}.count')[1:] <= trajectory.get_values(f'{group}.count')[:-1]).all()
+    assert (trajectory.get_values(f'{group}.n_members')[1:] <= trajectory.get_values(f'{group}.n_members')[:-1]).all()
 
 # The birth and death of agents behaves as it must: births, deaths, offspring, and the checks of its arguments.
 

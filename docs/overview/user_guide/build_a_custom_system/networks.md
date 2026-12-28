@@ -1092,7 +1092,7 @@ space = NetworkSpace(nx.path_graph(5))
 villages = Element('villages', values={'node': list(range(5))}, n_members=5, space=space)
 stories = Element('stories', values={'node': [0, 4], 'topic': [1.0, 2.0]}, n_members=2, space=space)
 system = System(elements=[villages, stories], interactions=[Gossip('gossip')], space=space, random_state=0)
-system.prepare().simulate(horizon=3).get_values('stories.count').tolist()
+system.prepare().simulate(horizon=3).get_values('stories.n_members').tolist()
 ```
 
 The road holds 2 stories at the start, then 6, 9, and 10, when every village knows both. The villages listen one after
