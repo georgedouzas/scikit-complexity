@@ -40,6 +40,7 @@ from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 CELL_POSITIONS = ('edge', 'hyperedge')
 COMPOSITE_SEPARATOR = '__'
+ACTIVE = '_active'
 WIENER_SIZE = 3
 CACHE_ATTRIBUTES = frozenset({'_declared_from', '_declared_fields'})
 PROBE_ERRORS = (
@@ -89,6 +90,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     """
 
     _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = ()
+    _ends_with_members: bool = True
+    _gate: Expression | None = None
     _unbound_participants: tuple[str, ...] = ()
     laws_: Sequence[BaseTerm | DynamicLaw | StaticLaw]
 
@@ -259,8 +262,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
         names = {name: SR.var(name) for name, fields in self.get_declarations().items() if fields['kind'] != 'role'}
         probe = SimpleNamespace(**names, t=SR.var('t'), **{VALUE_READER: record})
+        probed = copy.copy(self)
+        probed._ends_with_members = False
         try:
-            copy.copy(self)._prepare_in(probe)
+            probed._prepare_in(probe)
         except PROBE_ERRORS:
             return tuple(dict.fromkeys(paths))
         return tuple(dict.fromkeys(paths))
@@ -828,9 +833,41 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         if isinstance(context, SimpleNamespace):
             super()._prepare_in(context)
             self._check_laws(context)
+            self._gate = self._get_member_gate(context)
             return self
         self._prepare_on(context)
         return self
+
+    def _get_member_gate(self, namespace: SimpleNamespace) -> Expression | None:
+        """Return the product of the activities of the members the laws read, or `None`.
+
+        An interaction that reads one member of a group that can lose members, such as `nodes[12]`, ends when that
+        member is removed, so its laws hold only while every such member is active.
+        """
+        gate: Expression | None = None
+        if not self._ends_with_members:
+            return gate
+        for head, member, at in self._get_read_paths():
+            if member is None or at is not None:
+                continue
+            try:
+                active = self._get_value_of(namespace, f'{head}.{ACTIVE}', member=member)
+            except (AttributeError, LabelError):
+                continue
+            gate = cast(Expression, active) if gate is None else gate * active
+        return gate
+
+    def _get_gated_term(self, term: BaseTerm, gate: Expression) -> BaseTerm:
+        """Return a term that holds only while the gate is one, or else keeps still."""
+        if isinstance(term, RateTerm):
+            return replace(term, value=gate * term.value)
+        if isinstance(term, JumpTerm) and term.rate is not None:
+            return replace(term, rate=gate * term.rate)
+        if isinstance(term, UpdateTerm) and term.increment:
+            return replace(term, value=gate * term.value)
+        if isinstance(term, UpdateTerm) and isinstance(term.target, Expression):
+            return replace(term, value=gate * term.value + (1 - gate) * term.target)
+        return term
 
     def _get_stated_terms(self, settings: Mapping[str, Mapping[str, object]] | None = None) -> list[BaseTerm]:
         """Return the laws of a prepared interaction, each lowered into its terms."""
@@ -839,6 +876,9 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             for law in self.laws_
             for term in (law._get_terms() if isinstance(law, DynamicLaw | StaticLaw) else [law])
         ]
+        gate = self._gate
+        if gate is not None:
+            terms = [self._get_gated_term(term, gate) if isinstance(term, BaseTerm) else term for term in terms]
         if request := self._get_request_settings():
             terms = [self._get_requested_term(term, request) if isinstance(term, BaseTerm) else term for term in terms]
         if not settings:

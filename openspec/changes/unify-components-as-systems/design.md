@@ -71,6 +71,11 @@ element never ends because another component is gone. The model then forms a hyp
 and whose hyperedges are the interactions, which the viewer, `get_requirements()`, and the component finder read. An
 interaction with no participants, such as a field with no test masses, never ends.
 
+An interaction whose laws read one member of a group that can lose members, such as `nodes[12]`, holds its terms by
+the activity of that member, `nodes._active` at 12, so its rates and jumps stop and its updates keep their targets
+still once the member is removed. The laws an element holds never end this way, since an element outlives what it
+reads.
+
 ### Interactions hold states of their own
 
 The strength of a synapse, the memory of a contact, or the caution of a population belong to an interaction. On a view

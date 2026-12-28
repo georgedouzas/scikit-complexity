@@ -189,6 +189,7 @@ class Element(GenericElement, BaseSystem):
         laws = self.laws
         names = {*self._get_given_values(), *self.get_declarations(), MEMBERS}
         owned = GenericInteraction(f'{self.label}{OWN_LAWS}')
+        owned._ends_with_members = False
         owned.laws = self._get_owned_laws(laws, self.label, names) if callable(laws) else laws
         return [*compiled, owned]
 

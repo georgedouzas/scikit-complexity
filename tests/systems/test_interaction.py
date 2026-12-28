@@ -152,3 +152,35 @@ def test_a_force_field():
     )
     trajectory = System(components=[Element('gas', states={'x': 1.0}), field]).prepare().simulate(horizon=1.0)
     np.testing.assert_allclose(trajectory.get_values('gas.x')[-1], np.exp(-1.2), rtol=1e-3)
+
+
+def _count_while_present(system):
+    """Return a count that adds the value of the third person every step."""
+    n = system.get_value('watcher.n')
+    return [DynamicLaw(target=n, update=n + system.get_value('people.x', member=2))]
+
+
+def _remove_people(system):
+    """Return the removal of a random person with probability 0.3 every step."""
+    return [UpdateTerm(None, 0.3, request='remove-node')]
+
+
+def _count_steps(system):
+    """Return a count of the steps that reads the third person and adds one every step."""
+    n, person = system.get_value('n'), system.get_value('people.x', member=2)
+    return [DynamicLaw(target=n, update=n + 1 + 0 * person)]
+
+
+def test_interaction_ends_with_the_member_it_reads():
+    """Test that an interaction that reads one member stops when that member is removed, and an element goes on."""
+    people = Element('people', values={'x': [1.0] * 6}, space=NetworkSpace(nx.complete_graph(6)))
+    removal = Interaction('removal', roles={'target': 'people'}, laws=_remove_people)
+    watcher = Element('watcher', states={'n': 0.0})
+    keeper = Element('keeper', states={'n': 0.0}, laws=_count_steps)
+    watch = Interaction('watch', laws=_count_while_present)
+    system = System(components=[people, removal, watcher, keeper, watch], random_state=0).prepare()
+    trajectory = system.simulate(horizon=np.arange(12))
+    active = np.asarray(trajectory.get_values('people._active'))[:, 2]
+    assert active[-1] == 0.0
+    np.testing.assert_array_equal(np.diff(trajectory.get_values('watcher.n')), active[:-1])
+    np.testing.assert_array_equal(np.diff(trajectory.get_values('keeper.n')), np.ones(11))
