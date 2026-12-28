@@ -520,6 +520,22 @@ class CellSpace(BaseSpace):
             )
             raise ValidationError(error_msg)
 
+    def _check_hyperedges(self) -> None:
+        """Raise an error for laws that run on the hyperedges of a network that has none.
+
+        A group on hyperedges may start with none, since laws add them, but laws need cells to run on.
+
+        Raises:
+            SpaceError:
+                The cells are hyperedges of a network that has none.
+        """
+        if self._get_kind() == 'hyperedges' and not getattr(clone(self.space).prepare(), 'hyperedges_', ()):
+            error_msg = (
+                'The cells hyperedges need a network space with hyperedges. Give the network its hyperedges, such as '
+                'NetworkSpace(graph, hyperedges=[(0, 1, 2)]).'
+            )
+            raise SpaceError(error_msg)
+
     def _get_unlinked_error(self) -> SpaceError:
         """Return the error of cells of links on a space that is no network."""
         error_msg = (
@@ -539,20 +555,14 @@ class CellSpace(BaseSpace):
 
         Raises:
             SpaceError:
-                The cells are edges, hyperedges, a layer, or pairs of a space that is no network, hyperedges of a
-                network that has none, or a layer that the network does not have.
+                The cells are edges, hyperedges, a layer, or pairs of a space that is no network, or a layer that the
+                network does not have.
         """
         space = clone(self.space).prepare()
         kind = self._get_kind()
         graphs = getattr(space, 'graphs_', None)
         if kind in LINK_KINDS and graphs is None and not (kind == 'edges' and space._has_edges()):
             raise self._get_unlinked_error()
-        if kind == 'hyperedges' and not getattr(space, 'hyperedges_', ()):
-            error_msg = (
-                'The cells hyperedges need a network space with hyperedges. Give the network its hyperedges, such as '
-                'NetworkSpace(graph, hyperedges=[(0, 1, 2)]).'
-            )
-            raise SpaceError(error_msg)
         layer = self._get_layer()
         if layer is not None and layer not in (graphs or {}):
             error_msg = (
@@ -561,8 +571,14 @@ class CellSpace(BaseSpace):
             )
             raise SpaceError(error_msg)
         part = {None: 'sites', 'hyperedges': 'hyperedges'}.get(self._get_on(), 'edges')
-        unlinked = part != 'sites' and graphs is None
-        self.size_ = None if unlinked else space.size_ if part == 'sites' else space._count_parts(part, layer)
+        if part == 'sites':
+            self.size_ = space.size_
+        elif graphs is None:
+            self.size_ = None
+        elif part == 'hyperedges' and not getattr(space, 'hyperedges_', ()):
+            self.size_ = 0
+        else:
+            self.size_ = space._count_parts(part, layer)
         self.n_dim_, self.periodic_ = space.n_dim_, space.periodic_
         self.shape_, self.default_visual_ = (self.size_,), space.default_visual_
         self.positions_ = space.positions_ if kind in ('sites', 'neighborhoods', 'partition') else space.positions_[:0]

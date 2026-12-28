@@ -41,7 +41,7 @@ def _aging(label='nodes'):
 def _network(space, nodes=None, links=None):
     """Return the nodes with an age and a value, and the links with a weight, of a network space."""
     nodes = Element('nodes', values={'age': 0.0, 'x': 1.0} | (nodes or {}), space=space)
-    links = Element('links', values={'w': 1.0} | (links or {}), space=space, on='edges')
+    links = Element('links', values={'w': 1.0} | (links or {}), space=space.get_cells('edges'))
     return [nodes, links]
 
 
@@ -194,7 +194,7 @@ def _prevalence(w, seed):
         ]
 
     nodes = Element('nodes', values={'i': infected.astype(float), 'beta': 0.3, 'gamma': 1.0}, space=space)
-    links = Element('links', values={'w': 1.0}, space=space, on='edges')
+    links = Element('links', values={'w': 1.0}, space=space.get_cells('edges'))
     system = System(
         components=[
             nodes,

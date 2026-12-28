@@ -344,8 +344,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         links = MaxwellLinkElement(
             'links',
             A=wave,
-            space=space,
-            on='edges',
+            space=space.get_cells('edges'),
             values={"A'": -LatticeGaugeFieldsSystem._get_electric_field(space, self._get_density(space))},
         )
         maxwell = MaxwellInteraction('maxwell', target='links', charges=tuple(self._get_density(space)))
@@ -360,8 +359,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
         links = GaugeLinkElement(
             'links',
             theta=drawn if self.angles is None else np.asarray(self.angles, dtype=float),
-            space=space,
-            on='edges',
+            space=space.get_cells('edges'),
         )
         sampling = WilsonSamplingInteraction('wilson', target='links', beta=self.beta)
         if self.n is None:

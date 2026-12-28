@@ -256,7 +256,7 @@ class HypergraphConsensusSystem(BaseSystem):
         ]
         space = NetworkSpace(nx.complete_graph(self.n_nodes), hyperedges=triads)
         nodes = OpinionElement('nodes', x=rng.uniform(-1.0, 1.0, self.n_nodes), space=space)
-        schedules = Element('triangles', space=space, on='hyperedges')
+        schedules = Element('triangles', space=space.get_cells('hyperedges'))
         consensus = ThreeBodyConsensusInteraction(
             'consensus',
             among='nodes',

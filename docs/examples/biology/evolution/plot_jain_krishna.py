@@ -346,7 +346,7 @@ class JainKrishnaSystem(BaseSystem):
             fresh=np.zeros(self.n_species),
             space=space,
         )
-        links = CatalyticLinkElement('links', space=space, on='edges')
+        links = CatalyticLinkElement('links', space=space.get_cells('edges'))
         growth = AutocatalyticGrowthInteraction(
             'growth',
             target='species',

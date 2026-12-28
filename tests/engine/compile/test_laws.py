@@ -227,7 +227,7 @@ class RotationInteraction(Interaction):
 def test_drive_of_a_matrix_state_receives_the_components_on_a_last_axis_and_the_space():
     """Test that a drive changes all components of every link, read with the space of the group."""
     space = CellComplexSpace(LatticeSpace((3, 3), boundary='fixed'))
-    links = PairElement('links', U=np.tile((1.0, 0.0), (12, 1)), space=space, on='edges')
+    links = PairElement('links', U=np.tile((1.0, 0.0), (12, 1)), space=space.get_cells('edges'))
     system = System(
         components=[links, RotationInteraction('turn', target='links')],
         random_state=0,

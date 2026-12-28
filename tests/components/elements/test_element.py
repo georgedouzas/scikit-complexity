@@ -260,7 +260,7 @@ def test_prepare_rejects_an_on_that_names_no_links_of_a_network(on, space):
 def test_prepare_accepts_an_on_that_names_a_layer_of_a_network():
     """Test that `on` may name a layer of a network space, whose edges hold one member each."""
     space = NetworkSpace(nx.path_graph(3), layers={'roads': nx.complete_graph(3)})
-    assert Element('links', values={'sign': 1}, space=space, on='roads').prepare().on == 'roads'
+    assert Element('links', values={'sign': 1}, space=space.get_cells('roads'))._get_compiled().on == 'roads'
 
 
 def test_prepare_reads_on_against_the_space_of_its_system():

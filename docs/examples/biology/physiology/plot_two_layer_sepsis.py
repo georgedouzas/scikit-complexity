@@ -427,8 +427,12 @@ class TwoLayerSepsisSystem(BaseSystem):
         edges = n * (n - 1)
         kappa = rng.uniform(-1, 1, edges)
         connectivity = (rng.random(edges) < self.connectivity).astype(float)
-        parenchymal_links = CytokineLinkElement('parenchymal_links', kappa=kappa, space=space, on='edges')
-        immune_links = CytokineLinkElement('immune_links', kappa=rng.uniform(-1, 1, edges), space=space, on='immune')
+        parenchymal_links = CytokineLinkElement('parenchymal_links', kappa=kappa, space=space.get_cells('edges'))
+        immune_links = CytokineLinkElement(
+            'immune_links',
+            kappa=rng.uniform(-1, 1, edges),
+            space=space.get_cells('immune'),
+        )
         return System(
             self.label,
             components=[

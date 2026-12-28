@@ -262,8 +262,7 @@ class AdaptiveKuramotoSystem(BaseSystem):
         links = AdaptiveLinkElement(
             'links',
             kappa=rng.uniform(-1.0, 1.0, graph.number_of_edges()),
-            space=space,
-            on='edges',
+            space=space.get_cells('edges'),
         )
         interactions = [
             PhaseRotationInteraction('rotation', target='nodes', omega=self.omega),

@@ -87,7 +87,7 @@ class Hebbian(Interaction):
 
 space = NetworkSpace(nx.cycle_graph(6))
 neurons = Element('neurons', values={'a': [1.0, 1.0, 1.0, 0.0, 0.0, 0.0]}, space=space)
-synapses = Element('synapses', values={'w': 0.1}, space=space, on='edges')
+synapses = Element('synapses', values={'w': 0.1}, space=space.get_cells('edges'))
 system = System(components=[neurons, synapses, Hebbian('hebb')]).prepare()
 trajectory = system.simulate(horizon=np.arange(3) * 0.5)
 np.round(trajectory.get_values('synapses.w')[-1], 3).tolist()
@@ -481,7 +481,7 @@ class BondExchange(Interaction):
 
 space = NetworkSpace(nx.path_graph(3))
 nodes = Element('nodes', values={'u': [0.0, 1.0, 4.0]}, space=space)
-links = Element('links', values={'w': [1.0, 10.0]}, space=space, on='edges')
+links = Element('links', values={'w': [1.0, 10.0]}, space=space.get_cells('edges'))
 system = System(components=[nodes, links, BondExchange('seepage')])
 problem = system.prepare().simulate(horizon=0.0).problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -602,7 +602,7 @@ capacity = [1.2 * loads[node] for node in graph.nodes]
 capacity[max(loads, key=loads.get)] = -1.0
 space = NetworkSpace(graph)
 nodes = Element('nodes', values={'capacity': capacity}, space=space)
-links = Element('links', space=space, on='edges')
+links = Element('links', space=space.get_cells('edges'))
 cascade = Interaction('overload', laws=overload)
 trajectory = System(components=[nodes, links, cascade], space=space).prepare().simulate(horizon=10)
 [len(trajectory.get_network(frame).nodes) for frame in range(4)]
@@ -680,7 +680,7 @@ def arrive(s):
 
 
 space = NetworkSpace(nx.complete_graph(3))
-nodes, links = Element('nodes', values={'age': 0.0}, space=space), Element('links', space=space, on='edges')
+nodes, links = Element('nodes', values={'age': 0.0}, space=space), Element('links', space=space.get_cells('edges'))
 growth = Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=arrive)
 system = System(components=[nodes, links, growth], space=space, random_state=1)
 network = system.prepare().simulate(horizon=np.arange(5) * 50.0).get_network(-1)
@@ -722,7 +722,7 @@ def rewire(s):
 
 ring = nx.watts_strogatz_graph(20, 4, 0.0)
 space = NetworkSpace(ring)
-nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
+nodes, links = Element('nodes', space=space), Element('links', space=space.get_cells('edges'))
 rewiring = Interaction('rewiring', space=space.get_cells('edges'), laws=rewire)
 system = System(components=[nodes, links, rewiring], space=space, random_state=0)
 network = system.prepare().simulate(horizon=1).get_network(-1)
@@ -749,7 +749,7 @@ def arrive(s):
 
 
 space = NetworkSpace(nx.complete_graph(3))
-nodes, links = Element('nodes', values={'age': 0.0}, space=space), Element('links', space=space, on='edges')
+nodes, links = Element('nodes', values={'age': 0.0}, space=space), Element('links', space=space.get_cells('edges'))
 growth = Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=arrive)
 system = System(components=[nodes, links, growth], space=space, random_state=0)
 network = system.prepare().simulate(horizon=200).get_network(-1)
@@ -785,7 +785,7 @@ def offspring(s):
 
 
 space = NetworkSpace(nx.empty_graph(1))
-nodes, links = Element('nodes', values={'trait': 0.0}, space=space), Element('links', space=space, on='edges')
+nodes, links = Element('nodes', values={'trait': 0.0}, space=space), Element('links', space=space.get_cells('edges'))
 birth = Interaction('birth', space=space.get_cells('pairs'), roles={'created': 'nodes'}, laws=offspring)
 system = System(components=[nodes, links, birth], space=space, random_state=0)
 trajectory = system.prepare().simulate(horizon=30)
@@ -838,7 +838,7 @@ def arrive(s):
 
 space = NetworkSpace(nx.empty_graph(80))
 nodes = Element('nodes', values={'angle': np.linspace(0.0, 6.0, 80)}, space=space)
-links = Element('links', space=space, on='edges')
+links = Element('links', space=space.get_cells('edges'))
 growth = Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=arrive)
 system = System(components=[nodes, links, growth], space=space, random_state=0)
 trajectory = system.prepare().simulate(horizon=50)
@@ -880,8 +880,8 @@ from skcomplex.systems import System
 space = NetworkSpace(nx.complete_graph(3), hyperedges=[[0, 1, 2]])
 elements = [
     Element('nodes', space=space),
-    Element('links', space=space, on='edges'),
-    Element('triangles', space=space, on='hyperedges'),
+    Element('links', space=space.get_cells('edges')),
+    Element('triangles', space=space.get_cells('hyperedges')),
 ]
 glue = lambda s: {hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1}
 arrive = lambda s: [DynamicLaw(jumps={'arrive': {'probability': 1, 'change': glue(s)}})]
@@ -942,8 +942,8 @@ def join(size):
 space = NetworkSpace(nx.empty_graph(10))
 elements = [
     Element('nodes', space=space),
-    Element('links', space=space, on='edges'),
-    Element('groups', space=space, on='hyperedges'),
+    Element('links', space=space.get_cells('edges')),
+    Element('groups', space=space.get_cells('hyperedges')),
 ]
 dissolve = lambda s: [DynamicLaw(jumps={'dissolve': {'probability': 0.2, 'change': {hyperedge(s.target): -1}}})]
 interactions = [
@@ -1005,7 +1005,7 @@ def link(s):
 
 space = NetworkSpace(nx.empty_graph(500))
 nodes = Element('nodes', values={'cluster_size': 1.0}, space=space)
-links = Element('links', space=space, on='edges')
+links = Element('links', space=space.get_cells('edges'))
 size = Interaction(
     'size',
     laws=lambda s: [DynamicLaw(target=s.get_value('nodes.cluster_size'), update=components(1, kind='size'))],
@@ -1080,7 +1080,7 @@ interactions = [
     Interaction('closure', space=space.get_cells('pairs'), laws=closure),
     Interaction('turnover', space=space.get_cells('pairs'), roles={'created': 'nodes'}, laws=turnover),
 ]
-elements = [Element('nodes', space=space), Element('links', space=space, on='edges')]
+elements = [Element('nodes', space=space), Element('links', space=space.get_cells('edges'))]
 system = System(components=[*elements, *interactions], space=space, random_state=0)
 trajectory = system.prepare().simulate(horizon=500)
 len(trajectory.get_network(-1).nodes)

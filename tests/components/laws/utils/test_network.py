@@ -634,7 +634,7 @@ def _get_run(interaction: Interaction, backend: str, graph: nx.Graph | None = No
     """Return the run of a network of nodes with an age under one interaction that changes it."""
     space = NetworkSpace(nx.complete_graph(3) if graph is None else graph)
     nodes = Element('nodes', values={'age': 0.0}, space=space)
-    links = Element('links', space=space, on='edges')
+    links = Element('links', space=space.get_cells('edges'))
     system = System(components=[nodes, links, interaction], space=space, random_state=1, backend=backend)
     return system.prepare().simulate(horizon=HORIZON)
 
@@ -650,7 +650,7 @@ def _get_edges(interaction: Interaction, backend: str, graph: nx.Graph, horizon:
     """Return the edges of a network at every frame of a run."""
     space = NetworkSpace(graph)
     nodes = Element('nodes', values={'age': 0.0}, space=space)
-    links = Element('links', space=space, on='edges')
+    links = Element('links', space=space.get_cells('edges'))
     system = System(components=[nodes, links, interaction], space=space, random_state=1, backend=backend)
     trajectory = system.prepare().simulate(horizon=horizon)
     networks = [trajectory.get_network(frame) for frame in range(len(trajectory.times))]
@@ -662,8 +662,8 @@ def _get_frames(interaction: Interaction, backend: str, graph: nx.Graph) -> list
     space = NetworkSpace(graph, hyperedges=[(0, 1, 2)])
     elements = [
         Element('nodes', values={'age': 0.0}, space=space),
-        Element('links', values={'added': 0.0}, space=space, on='edges'),
-        Element('groups', space=space, on='hyperedges'),
+        Element('links', values={'added': 0.0}, space=space.get_cells('edges')),
+        Element('groups', space=space.get_cells('hyperedges')),
     ]
     system = System(components=[*elements, interaction], space=space, random_state=1, backend=backend)
     trajectory = system.prepare().simulate(horizon=np.arange(4.0) * 3)
@@ -686,7 +686,7 @@ def _get_trajectory(
     """Return the run of a network whose nodes hold an age and the given values."""
     space = NetworkSpace(graph)
     nodes = Element('nodes', values={'age': 0.0, **(values or {})}, space=space)
-    links = Element('links', space=space, on='edges')
+    links = Element('links', space=space.get_cells('edges'))
     system = System(components=[nodes, links, *interactions], space=space, random_state=random_state)
     return system.prepare().simulate(horizon=horizon)
 
@@ -745,7 +745,7 @@ def _get_traits(backend: str, scale: float, reset: object = None) -> list[float]
 
     space = NetworkSpace(nx.empty_graph(3))
     nodes = Element('nodes', values={'trait': [1.0, 5.0, 9.0]}, space=space)
-    links = Element('links', space=space, on='edges')
+    links = Element('links', space=space.get_cells('edges'))
     birth = Interaction('birth', among='nodes', roles={'created': 'nodes'}, along='pairs', laws=_get_pair_laws(jumps))
     system = System(components=[nodes, links, birth], space=space, random_state=1, backend=backend)
     traits = system.prepare().simulate(horizon=1).get_values('nodes.trait')[-1]
@@ -787,7 +787,7 @@ def test_weight_reads_the_start_of_the_edge():
     graph = nx.empty_graph(4)
     space = NetworkSpace(graph)
     nodes = Element('nodes', values={'age': [0.0, 1.0, 2.0, 3.0]}, space=space)
-    links = Element('links', space=space, on='edges')
+    links = Element('links', space=space.get_cells('edges'))
 
     def laws(s):
         weight = (s.j.age - s.i.age) ** 2
@@ -889,7 +889,7 @@ def test_weight_reads_the_start_values_of_a_created_node(backend):
     """Test that the weight of an edge of a created node reads the start values its `reset` sets."""
     space = NetworkSpace(nx.empty_graph(4))
     nodes = Element('nodes', values={'age': [0.0, 1.0, 2.0, 9.0]}, space=space)
-    links = Element('links', space=space, on='edges')
+    links = Element('links', space=space.get_cells('edges'))
 
     def laws(s):
         weight = 1 / (1 + (s.j.age - s.created.age) ** 2) ** 4
@@ -1163,7 +1163,7 @@ def test_one_member_draws_whole_pairs_among_candidates():
 def test_jump_removes_the_hyperedge_it_binds():
     """Test that a jump of an interaction on the hyperedges removes the hyperedge it binds."""
     space = NetworkSpace(nx.cycle_graph(6), hyperedges=[(0, 1, 2), (3, 4, 5)])
-    elements = [Element('nodes', space=space), Element('groups', space=space, on='hyperedges')]
+    elements = [Element('nodes', space=space), Element('groups', space=space.get_cells('hyperedges'))]
     dissolve = Interaction(
         'dissolve',
         laws=lambda s: [

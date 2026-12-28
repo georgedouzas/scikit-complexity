@@ -62,8 +62,8 @@ def _groups(space, sites=None, links=None, faces=None):
     """Return groups on the sites, the links, and the faces of a prepared complex with given values."""
     return [
         SiteElement('sites', space=space, **(sites or {})),
-        LinkElement('links', space=space, on='edges', **(links or {})),
-        FaceElement('faces', space=space, on='hyperedges', **(faces or {})),
+        LinkElement('links', space=space.get_cells('edges'), **(links or {})),
+        FaceElement('faces', space=space.get_cells('hyperedges'), **(faces or {})),
     ]
 
 
@@ -316,7 +316,7 @@ def test_gauss_law_holds_for_rate_laws_of_a_first_order_pair():
     space, field, density = _maxwell(8, {0: 1.0, 27: -1.0})
     potential = np.random.default_rng(7).normal(size=field.size)
     values = {'a': potential, 'e': field}
-    links = PairLinkElement('links', space=space, on='edges', **values)
+    links = PairLinkElement('links', space=space.get_cells('edges'), **values)
     interactions = [
         _rate('potential', 'links', 'a', lambda n: -n.target.e),
         _rate(
@@ -336,7 +336,7 @@ def test_gauss_law_holds_for_rate_laws_of_a_first_order_pair():
 def test_gauss_law_holds_for_velocity_verlet():
     """Test the Gauss law of 1000 steps of velocity Verlet on a periodic 32 by 32 lattice with a static charge pair."""
     space, field, density = _maxwell(32, {0: 1.0, 500: -1.0})
-    links = Element('links', values={'a': 0.0, "a'": -field}, space=space, on='edges')
+    links = Element('links', values={'a': 0.0, "a'": -field}, space=space.get_cells('edges'))
     rate = Interaction('field', roles={'target': 'links'}, laws=_wave)
     system = System(components=[links, rate], solver=SymplecticSolver(dt=0.05))
     trajectory = system.prepare().simulate(horizon=50.0)
@@ -356,7 +356,7 @@ def test_lattice_dispersion_follows_the_lattice_laplacian(spacing):
     along_second = np.arange(sources.size) >= size * size
     positions = np.unravel_index(sources, (size, size))[0] * spacing
     amplitude = np.where(along_second, np.cos(wave_number * positions), 0.0)
-    links = Element('links', values={'a': amplitude}, space=space, on='edges')
+    links = Element('links', values={'a': amplitude}, space=space.get_cells('edges'))
     rate = Interaction('field', roles={'target': 'links'}, laws=_wave)
     expected = (2 / spacing) * np.sin(wave_number * spacing / 2)
     period = 2 * np.pi / expected

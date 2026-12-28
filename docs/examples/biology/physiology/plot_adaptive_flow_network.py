@@ -283,7 +283,7 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
         h = np.full(n_nodes, -supply / (n_nodes - 1))
         h[0] = supply
         rng = check_random_state(self.random_state)
-        vessels = VesselSegmentElement('vessels', C=rng.uniform(0.5, 1.5, n_edges), space=space, on='edges')
+        vessels = VesselSegmentElement('vessels', C=rng.uniform(0.5, 1.5, n_edges), space=space.get_cells('edges'))
         adaptation = FlowAdaptationInteraction(
             'adaptation',
             vessels='vessels',

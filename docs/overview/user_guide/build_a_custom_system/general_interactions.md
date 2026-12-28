@@ -958,7 +958,7 @@ from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
 space = NetworkSpace(nx.cycle_graph(5))
-nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
+nodes, links = Element('nodes', space=space), Element('links', space=space.get_cells('edges'))
 expire = lambda s: [DynamicLaw(jumps={'expire': {'probability': 1.0, 'change': {edge(s.source, s.target): -1}}})]
 expiry = Interaction('expiry', among='nodes', along='edges', laws=expire)
 system = System(components=[nodes, links, expiry], space=space, random_state=0).prepare()

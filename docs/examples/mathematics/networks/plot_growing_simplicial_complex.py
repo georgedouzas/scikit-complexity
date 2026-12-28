@@ -197,7 +197,7 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         """Return a simplicial complex that grows by gluing one triangle per step along an edge."""
         space = NetworkSpace(nx.complete_graph(3), hyperedges=[[0, 1, 2]])
         nodes = VertexElement('nodes', age=1.0, space=space)
-        links = Element('links', space=space, on='edges')
+        links = Element('links', space=space.get_cells('edges'))
         triangles = SimplexElement('triangles', space=space)
         growth = Interaction(
             'growth',
@@ -332,5 +332,6 @@ assert abs(fit.exponent - 3) < 0.4
 
 # Check that the system holds groups on the nodes, the edges, and the triangles of its network.
 system = GrowingSimplicialComplexSystem().prepare().system_
-assert [element.on for element in system.components[:3]] == [None, 'edges', 'hyperedges']
-assert all(element.space is system.space for element in system.components[:3])
+nodes, links, triangles = system.components[:3]
+assert (nodes.on, links.space.kind, triangles.on) == (None, 'edges', 'hyperedges')
+assert nodes.space is links.space.space is triangles.space is system.space

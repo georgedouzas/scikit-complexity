@@ -52,7 +52,7 @@ def _paths(space, weights, reduce='betweenness', backend='auto'):
     return System(
         components=[
             Element('nodes', values={'a': 0.0}, space=space),
-            Element('links', values={'a': weights}, space=space, on='edges'),
+            Element('links', values={'a': weights}, space=space.get_cells('edges')),
             PathsInteraction('paths', nodes='nodes', links='links', reduce=reduce),
         ],
         backend=backend,

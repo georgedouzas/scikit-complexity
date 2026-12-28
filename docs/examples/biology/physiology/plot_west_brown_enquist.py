@@ -264,8 +264,7 @@ class WestBrownEnquistSystem(BaseSystem):
         vessels = BranchingVesselElement(
             'vessels',
             level=np.array([levels[int(child)] for child in children], dtype=float),
-            space=space,
-            on='edges',
+            space=space.get_cells('edges'),
         )
         sizing = VesselSizingInteraction(
             'sizing',

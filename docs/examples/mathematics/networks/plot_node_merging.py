@@ -182,7 +182,7 @@ class NodeMergingSystem(BaseSystem):
         )
         space = NetworkSpace(graph)
         nodes = MergingNodeElement('nodes', space=space)
-        edges = Element('links', space=space, on='edges')
+        edges = Element('links', space=space.get_cells('edges'))
         degree = Interaction(
             'degree',
             laws=lambda s: [DynamicLaw(target=s.get_value('nodes.degree'), update=neighbors(1))],

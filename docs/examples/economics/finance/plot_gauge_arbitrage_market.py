@@ -343,7 +343,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         density = 1.0 + self.bump * check_random_state(self.random_state).random(int(np.prod(self.shape)))
         field = self._get_initial_field(space.incidences_[0], density - density.mean())
         sites = GoodSiteElement('sites', rho=density, space=space)
-        links = ExchangeLinkElement('links', E=field, space=space, on='edges')
+        links = ExchangeLinkElement('links', E=field, space=space.get_cells('edges'))
         interactions = [
             Interaction(
                 'potential',

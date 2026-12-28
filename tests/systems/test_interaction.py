@@ -59,7 +59,7 @@ def test_contacts_end_with_a_person_and_the_people_go_on():
     """Test that the contacts at the edges of a removed person end in the same step, and the others go on."""
     space = NetworkSpace(nx.complete_graph(6))
     people = Element('people', values={'x': [1.0] * 6}, space=space)
-    contacts = Element('contacts', space=space, on='edges')
+    contacts = Element('contacts', space=space.get_cells('edges'))
     removal = Interaction(
         'removal',
         roles={'target': 'people'},

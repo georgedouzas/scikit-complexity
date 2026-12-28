@@ -253,6 +253,7 @@ class GenericInteraction(BaseInteraction):
             compiled.within = space
             return compiled
         clone(space).prepare()
+        space._check_hyperedges()
         along, settings = space._get_along()
         compiled.along, compiled.along_params = along, settings or None
         return compiled

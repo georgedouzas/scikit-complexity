@@ -48,7 +48,7 @@ def _barabasi_albert(*, edges: int = 2, seed_nodes: int = 3, offset: float = 0.0
     """Return a network that grows by preferential attachment from a complete seed graph, with its nodes and links."""
     space = NetworkSpace(nx.complete_graph(seed_nodes))
     nodes = Element('nodes', values={'age': 1.0, 'degree': 0.0}, space=space)
-    links = Element('links', space=space, on='edges')
+    links = Element('links', space=space.get_cells('edges'))
     interactions = [
         Interaction('growth', constants={'offset': offset}, laws=partial(_growth_laws, edges)),
         Interaction('ageing', laws=_ageing_laws),

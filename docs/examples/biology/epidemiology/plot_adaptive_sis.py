@@ -174,7 +174,7 @@ class AdaptiveSISSystem(BaseSystem):
         space = get_random_network(self.n_nodes, self.k, self.random_state)
         initial = (check_random_state(self.random_state).random(self.n_nodes) < self.infected).astype(float)
         hosts = AdaptiveHostElement('hosts', i=initial, space=space)
-        contacts = ContactEdgeElement('contacts', space=space, on='edges')
+        contacts = ContactEdgeElement('contacts', space=space.get_cells('edges'))
         spreading = SpreadingInteraction('spreading', target='hosts', state='i', beta=self.beta, gamma=self.gamma)
         return System(
             self.label,
@@ -250,7 +250,7 @@ def _weights(noise, fresh, until=3):
     graph = nx.cycle_graph(6, create_using=nx.DiGraph)
     space = NetworkSpace(graph)
     nodes = Element('nodes', space=space)
-    edges = WeightedEdgeElement('edges', w=np.full(6, 5.0), fresh=fresh, space=space, on='edges')
+    edges = WeightedEdgeElement('edges', w=np.full(6, 5.0), fresh=fresh, space=space.get_cells('edges'))
     draw = EdgeDrawInteraction('draw', among='nodes', noise=noise)
     system = System(components=[nodes, edges, draw], random_state=0).prepare()
     trajectory = system.simulate(until)
@@ -308,8 +308,8 @@ for arguments, match in [({'form': 'power'}, 'form of spreading'), ({'removed': 
 weighted = WeightedEdgeElement('edge', w=0.5)
 assert (weighted.w, weighted.fresh) == (0.5, 1.0)
 cycle = NetworkSpace(nx.cycle_graph(4))
-edges = WeightedEdgeElement('edges', space=cycle, on='edges')
-assert (edges.space, edges.on) == (cycle, 'edges')
+edges = WeightedEdgeElement('edges', space=cycle.get_cells('edges'))
+assert (edges.space.space, edges.space.kind) == (cycle, 'edges')
 
 # Fresh edges draw their weight once in [-1, 1] and keep it without noise, and older edges drift with noise.
 weights = _weights(0.0, fresh=1.0)

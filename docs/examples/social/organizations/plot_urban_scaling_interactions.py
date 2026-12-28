@@ -263,7 +263,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         ages = np.arange(seed_nodes - 1, -1, -1, dtype=float)
         space = NetworkSpace(nx.complete_graph(seed_nodes))
         residents = CityDwellerElement('residents', age=ages.tolist(), angle=angles.tolist(), space=space)
-        links = Element('links', space=space, on='edges')
+        links = Element('links', space=space.get_cells('edges'))
 
         def arrive(s: SimpleNamespace) -> dict:
             return {

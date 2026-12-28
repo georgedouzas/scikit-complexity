@@ -114,7 +114,7 @@ def test_prepare_reads_the_last_frame_of_a_trajectory_with_its_node_states():
     """Test that a growing network gives the graph of its last frame with the values of its group on the nodes."""
     space = NetworkSpace(nx.complete_graph(2))
     nodes = Element('nodes', values={'angle': [0.0, 0.0]}, space=space)
-    links = Element('links', space=space, on='edges')
+    links = Element('links', space=space.get_cells('edges'))
     request = {'values': (('angle', lambda rng: rng.uniform(0.0, 6.0)),)}
     growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params=request)])
     system = System(components=[nodes, links, growth], random_state=0)

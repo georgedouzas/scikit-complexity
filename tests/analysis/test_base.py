@@ -181,7 +181,7 @@ def _species_network(request: str) -> System:
     """Return the group `species` of the nodes of a network, which grows or loses nodes by the request `request`."""
     space = NetworkSpace(nx.complete_graph(4))
     species = Element('species', values={'x': [0.25] * 4}, space=space)
-    links = Element('links', space=space, on='edges')
+    links = Element('links', space=space.get_cells('edges'))
     if request == 'add-node':
         values = {'values': (('x', _draw_abundance),)}
         change = Interaction('change', laws=[UpdateTerm(None, 1, request=request, request_params=values)])

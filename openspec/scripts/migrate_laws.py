@@ -454,6 +454,28 @@ def _get_roles_of(call: ast.Call) -> dict[str, str] | None:
     return {}
 
 
+def _get_element_edits(module: _Module) -> list[tuple[int, int, str]]:
+    """Return the edits that replace the literal `on` of an element and its space by a view of the cells."""
+    if not module.cells:
+        return []
+    edits: list[tuple[int, int, str]] = []
+    for node in ast.walk(module.tree):
+        if not isinstance(node, ast.Call) or not ast.unparse(node.func).endswith(('Element', '__init__')):
+            continue
+        keywords = {item.arg: item for item in node.keywords}
+        on, space = keywords.get('on'), keywords.get('space')
+        literal = on is not None and isinstance(on.value, ast.Constant) and isinstance(on.value.value, str)
+        named = space is not None and isinstance(space.value, ast.Name | ast.Attribute)
+        if not (literal and named and on is not None and space is not None) or on.value.value == 'sites':
+            continue
+        items = sorted([*node.args, *node.keywords], key=lambda item: (item.lineno, item.col_offset))
+        view = f'space={ast.unparse(space.value)}.get_cells({on.value.value!r})'
+        edits.append((*_get_span(module.code, module.offsets, space), view))
+        start = _get_span(module.code, module.offsets, items[items.index(on) - 1])[1]
+        edits.append((start, _get_span(module.code, module.offsets, on)[1], ''))
+    return edits
+
+
 def _get_one_off_edits(module: _Module) -> list[tuple[int, int, str]]:
     """Return the edits of the law functions of one-off interactions."""
     functions = {node.name: node for node in module.tree.body if isinstance(node, ast.FunctionDef)}
@@ -705,7 +727,7 @@ def rewrite_code(
         mode in {'drop', 'cells'},
         mode == 'cells',
     )
-    edits = _get_class_edits(module) + _get_one_off_edits(module)
+    edits = _get_class_edits(module) + _get_one_off_edits(module) + _get_element_edits(module)
     for start, end, text in sorted(set(edits), reverse=True):
         code = code[:start] + text + code[end:]
     return code

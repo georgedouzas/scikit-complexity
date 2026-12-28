@@ -255,7 +255,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
     @staticmethod
     def _get_variable_network(space: NetworkSpace) -> list[Element]:
         """Return the groups on the nodes and the edges of a network, which grow and shrink with it."""
-        return [EnsembleNodeElement('nodes', space=space), Element('links', space=space, on='edges')]
+        return [EnsembleNodeElement('nodes', space=space), Element('links', space=space.get_cells('edges'))]
 
     def _check_ensemble(self) -> None:
         """Raise an error for an unknown ensemble, a directed ensemble other than Erdős-Rényi, or too few steps.

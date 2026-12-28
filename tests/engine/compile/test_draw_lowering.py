@@ -333,7 +333,7 @@ def test_compiler_agrees_across_backends_on_draws_of_hyperedges_of_several_sizes
         return System(
             components=[
                 Element('nodes', values={'x': np.arange(1.0, 7.0)}, space=space),
-                Element('links', values={'x': 0.0}, space=space, on='edges'),
+                Element('links', values={'x': 0.0}, space=space.get_cells('edges')),
                 KeptRegulationInteraction('regulation', part=part),
             ],
             backend=backend,

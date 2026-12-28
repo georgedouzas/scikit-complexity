@@ -178,8 +178,8 @@ class TapCatalysisSystem(BaseSystem):
             self.label,
             components=[
                 Element('goods', space=space),
-                Element('catalysis', space=space, on='edges'),
-                Element('functions', space=space, on='hyperedges'),
+                Element('catalysis', space=space.get_cells('edges')),
+                Element('functions', space=space.get_cells('hyperedges')),
                 *growth,
             ],
             space=space,

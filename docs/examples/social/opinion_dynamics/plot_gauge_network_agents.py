@@ -316,7 +316,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
             connection = np.zeros(faces.shape[1])
         phases = check_random_state(self.random_state).uniform(-self.spread, self.spread, space.size_)
         agents = PhaseAgentElement('agents', theta=phases, space=space)
-        links = Element('links', space=space, on='edges')
+        links = Element('links', space=space.get_cells('edges'))
         coupling = TransportedCouplingInteraction('coupling', among='agents', links='links', K=self.K, A=connection)
         system = System(self.label, components=[agents, links, coupling])
         if self.observables:
@@ -367,7 +367,7 @@ assert abs(frustrated.get_values('twist')[-1] - np.pi) <= 1e-6
 # Test the curvature of the connection and the Betti numbers of the ring with its one face.
 for flux, curved in ((0.0, 0.0), (np.pi, 1.0)):
     system = GaugeNetworkAgentsSystem(flux=flux, random_state=0).prepare().system_
-    space = system.components[1].space
+    space = system.components[1].space.space
     curvature = cell_complex(system.get_params()['coupling__A'], kind='curvature', space=space)
     assert curvature.share[0] == curved
 assert cell_complex(None, kind='betti', space=space).betti == (1, 0, 0)

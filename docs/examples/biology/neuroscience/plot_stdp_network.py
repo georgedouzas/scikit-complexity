@@ -374,7 +374,7 @@ class STDPNetworkSystem(BaseSystem):
             space=space,
         )
         excitabilities = self.eta + rng.uniform(-self.spread, self.spread, self.n_neurons)
-        synapses = SynapseElement('synapses', kappa=self.kappa, space=space, on='edges')
+        synapses = SynapseElement('synapses', kappa=self.kappa, space=space.get_cells('edges'))
         plasticity = SpikeTimingPlasticityInteraction(
             'stdp',
             among='neurons',

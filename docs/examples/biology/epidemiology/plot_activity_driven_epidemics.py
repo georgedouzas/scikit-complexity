@@ -260,7 +260,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         initial = (rng.random(self.n_nodes) < self.infected).astype(float)
         space = NetworkSpace(nx.empty_graph(self.n_nodes))
         hosts = ActiveHostElement('hosts', i=initial, space=space)
-        contacts = ContactEdgeElement('contacts', space=space, on='edges')
+        contacts = ContactEdgeElement('contacts', space=space.get_cells('edges'))
         return System(
             self.label,
             components=[

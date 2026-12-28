@@ -956,7 +956,7 @@ def test_get_declared_puts_one_member_on_every_edge():
     graph = nx.path_graph(3)
     space = NetworkSpace(graph)
     nodes = Element('nodes', values={'x': np.array([1.0, 0.0, 0.0])}, space=space)
-    links = Element('links', values={'w': np.array([2.0, 0.5])}, space=space, on='edges')
+    links = Element('links', values={'w': np.array([2.0, 0.5])}, space=space.get_cells('edges'))
     system = System(components=[nodes, links, WeightedExchange('exchange')]).prepare()
     assert 'links.w[i]' in system.constants_
     last = system.simulate(horizon=_horizon(0.5, 0.01)).get_values('nodes.x')[-1]
@@ -1022,7 +1022,7 @@ def test_get_declared_gives_the_signed_links_of_triadic_percolation():
     )
     expected = declared.prepare().simulate(horizon=10).get_values('nodes.active')
     nodes = Element('nodes', values={'active': 1}, space=space)
-    links = Element('links', values={'active': 1, 'sign': signs}, space=space, on='edges')
+    links = Element('links', values={'active': 1, 'sign': signs}, space=space.get_cells('edges'))
     system = System(
         components=[nodes, links, Regulation('regulation', p=0.5), Percolation('percolation')],
         random_state=0,
@@ -1057,7 +1057,7 @@ def test_get_declared_puts_one_member_on_every_hyperedge():
     """Test that a group of three, whose hyperedge holds its rate, pulls its members to their mean, and others not."""
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[(0, 1, 2)])
     nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
-    groups = Element('groups', values={'k': 2.0}, space=space, on='hyperedges')
+    groups = Element('groups', values={'k': 2.0}, space=space.get_cells('hyperedges'))
     system = System(components=[nodes, groups, Majority('majority')]).prepare()
     last = system.simulate(horizon=_horizon(0.5, 0.01)).get_values('nodes.x')[-1]
     assert last == pytest.approx([1.0 + 2.0 * np.exp(-1.0), 1.0 - np.exp(-1.0), 1.0 - np.exp(-1.0), 5.0], abs=1e-5)
@@ -1545,7 +1545,7 @@ def test_get_declared_grows_a_group_on_the_hyperedges_the_laws_add():
     """Test that elements with no values on the nodes and hyperedges of a network grow with the hyperedges added."""
     space = NetworkSpace(nx.empty_graph(3))
     goods = Element('goods', space=space)
-    functions = Element('functions', space=space, on='hyperedges')
+    functions = Element('functions', space=space.get_cells('hyperedges'))
     trajectory = (
         System(components=[goods, functions, Combination('combination')], random_state=0)
         .prepare()
@@ -1727,7 +1727,7 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
     immune.add_nodes_from(range(3))
     space = NetworkSpace(nx.path_graph(3, create_using=nx.DiGraph), layers={'immune': immune})
     cells = Element('cells', values={'x': np.array([1.0, 0.0, 0.0])}, space=space)
-    links = Element('links', values={'w': np.array([2.0, 3.0])}, space=space, on='immune')
+    links = Element('links', values={'w': np.array([2.0, 3.0])}, space=space.get_cells('immune'))
     flow = Interaction(
         'flow',
         among='cells',

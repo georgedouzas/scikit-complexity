@@ -233,7 +233,12 @@ class SoleManrubiaSystem(BaseSystem):
         sources, _ = space.edges_[None]
         fields = np.bincount(sources, weights=couplings, minlength=self.n_species)
         species = TaxonElement('species', h=fields, space=space)
-        edge_group = CouplingEdgeElement('couplings', w=couplings, fresh=np.zeros(edges), space=space, on='edges')
+        edge_group = CouplingEdgeElement(
+            'couplings',
+            w=couplings,
+            fresh=np.zeros(edges),
+            space=space.get_cells('edges'),
+        )
         return System(
             self.label,
             components=[

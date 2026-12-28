@@ -172,7 +172,7 @@ class ExplosivePercolationSystem(BaseSystem):
         """Return explosive percolation, whose product rule delays and sharpens the giant component."""
         space = NetworkSpace(nx.empty_graph(self.n_nodes))
         nodes = ClusterNodeElement('nodes', space=space)
-        links = Element('links', space=space, on='edges')
+        links = Element('links', space=space.get_cells('edges'))
         interactions = [
             Interaction(
                 'size',

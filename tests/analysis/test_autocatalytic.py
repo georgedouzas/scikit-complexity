@@ -49,8 +49,8 @@ def test_reads_the_frames_of_a_trajectory_and_rejects_other_sources():
     """Test that the analysis reads chosen frames of a growing hypergraph, and rejects a graph."""
     space = NetworkSpace(nx.empty_graph(3, create_using=nx.DiGraph))
     nodes = Element('nodes', space=space)
-    links = Element('links', space=space, on='edges')
-    groups = Element('functions', space=space, on='hyperedges')
+    links = Element('links', space=space.get_cells('edges'))
+    groups = Element('functions', space=space.get_cells('hyperedges'))
     request = {'hyperedge': 3, 'independent': True, 'direction': 'both', 'toward': lambda node: 0.5}
     growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params=request)])
     system = System(components=[nodes, links, groups, growth], random_state=0)

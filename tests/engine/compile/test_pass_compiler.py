@@ -937,8 +937,8 @@ def _cell_groups():
     space = CellComplexSpace(LatticeSpace((4, 4)))
     return [
         Element('sites', values={'u': 0.0}, space=space),
-        Element('links', values={'a': 0.0}, space=space, on='edges'),
-        Element('faces', values={'f': 0.0}, space=space, on='hyperedges'),
+        Element('links', values={'a': 0.0}, space=space.get_cells('edges')),
+        Element('faces', values={'f': 0.0}, space=space.get_cells('hyperedges')),
     ]
 
 

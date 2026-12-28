@@ -248,8 +248,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
             'influences',
             w=rng.uniform(-1, 1, edges),
             fresh=np.zeros(edges),
-            space=space,
-            on='edges',
+            space=space.get_cells('edges'),
         )
         return System(
             self.label,

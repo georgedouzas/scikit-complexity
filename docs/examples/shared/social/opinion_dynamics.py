@@ -341,7 +341,7 @@ def get_coevolving(
     """
     degrees = np.asarray([degree for _, degree in sorted(space.graph.degree())], dtype=float)
     agents = element('voters', opinion=opinions, degree=degrees, space=space)
-    ties = Element('ties', space=space, on='edges')
+    ties = Element('ties', space=space.get_cells('edges'))
     interactions = [
         Interaction(
             'degree',

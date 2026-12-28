@@ -184,7 +184,7 @@ class BarabasiAlbertSystem(BaseSystem):
         The groups on the nodes and the edges grow with the network, and the maps age the nodes and read their degrees.
         """
         space = nodes.space
-        links = Element('links', space=space, on='edges')
+        links = Element('links', space=space.get_cells('edges'))
         return System(
             label,
             components=[nodes, links, growth, *BarabasiAlbertSystem._get_bookkeeping(), *interactions],

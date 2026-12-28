@@ -174,7 +174,7 @@ class PairFormationSISSystem(BaseSystem):
         space = NetworkSpace(nx.random_regular_graph(self.k, self.n_people, seed=self.random_state))
         initial = (check_random_state(self.random_state).random(self.n_people) < self.infected).astype(float)
         people = PersonElement('people', i=initial, space=space)
-        partnerships = PartnershipEdgeElement('partnerships', space=space, on='edges')
+        partnerships = PartnershipEdgeElement('partnerships', space=space.get_cells('edges'))
         return System(
             self.label,
             components=[

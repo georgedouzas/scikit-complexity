@@ -145,7 +145,7 @@ class Exchange(Interaction):
 
 roads = NetworkSpace(nx.path_graph(3))
 cities = Element('cities', values={'x': [90.0, 0.0, 0.0]}, space=roads)
-links = Element('links', values={'w': [2.0, 0.5]}, space=roads, on='edges')
+links = Element('links', values={'w': [2.0, 0.5]}, space=roads.get_cells('edges'))
 system = System(components=[cities, links, Exchange('exchange')]).prepare()
 system.simulate(horizon=np.arange(3) * 0.5).get_values('cities.x')[-1].round(1).tolist()
 ```

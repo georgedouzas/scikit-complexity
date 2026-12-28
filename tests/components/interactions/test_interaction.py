@@ -322,7 +322,7 @@ def test_edge_states_weigh_neighbourhood_reductions(backend):
     system = System(
         components=[
             StockElement('nodes', n=[1.0, 2.0, 3.0, 4.0], space=space),
-            StockElement('links', n=[10.0, 100.0, 1000.0], space=space, on='edges'),
+            StockElement('links', n=[10.0, 100.0, 1000.0], space=space.get_cells('edges')),
             WeightedInteraction('weighted', nodes='nodes', links='links'),
         ],
     )
@@ -509,7 +509,7 @@ def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
     system = System(
         components=[
             Element('nodes', space=space),
-            Element('triangles', values={'age': 0.0}, space=space, on='hyperedges'),
+            Element('triangles', values={'age': 0.0}, space=space.get_cells('hyperedges')),
             growth,
             _TriangleGrowthInteraction('ageing'),
         ],

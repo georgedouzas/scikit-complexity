@@ -20,7 +20,7 @@ class AngleLinkElement(Element):
     """Links with an angle `theta`, one on every edge of a space."""
 
     def __init__(self, label, *, theta: Annotated[float, Period(2 * np.pi)] = 0.0, space: BaseSpace | None = None):
-        super().__init__(label, space=space, on='edges')
+        super().__init__(label, space=space.get_cells('edges'))
         self.theta = theta
 
 

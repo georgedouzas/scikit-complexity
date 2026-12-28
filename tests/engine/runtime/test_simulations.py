@@ -846,7 +846,7 @@ def _get_growing():
     """Return a network of two nodes that age by one at every step and gain one node per step, and its links."""
     space = NetworkSpace(nx.path_graph(2))
     nodes = Element('nodes', values={'age': 0.0}, space=space)
-    links = Element('links', values={'w': 1.0}, space=space, on='edges')
+    links = Element('links', values={'w': 1.0}, space=space.get_cells('edges'))
     aging = Interaction(
         'aging',
         laws=lambda s: [DynamicLaw(target=s.get_value('nodes.age'), update=s.get_value('nodes.age') + 1)],

@@ -377,8 +377,7 @@ class TopologicalKuramotoSystem(BaseSystem):
         links = LinkOscillatorElement(
             'links',
             theta=link_phases,
-            space=space,
-            on='edges',
+            space=space.get_cells('edges'),
         )
         elements: list[Element] = [nodes, links]
         triangles = None
