@@ -25,19 +25,19 @@ SCHEMES = ['grunwald-letnikov', 'l1', 'abm']
 
 def _relaxation(s, alpha):
     """Return the relaxation `-x` of the value `x` of the target, with a Caputo derivative of an order below 1."""
-    x = s.target.x
-    return DynamicLaw(target=fractional(x, alpha) if alpha < 1 else x.diff(s.t), rate=-x)
+    x = s.get_value('a.x')
+    return DynamicLaw(target=fractional(x, alpha) if alpha < 1 else x.diff(s.get_value('time')), rate=-x)
 
 
 def _relaxing(label: str = 'a') -> System:
     """Return a value that relaxes with a Caputo derivative of order 0.6."""
-    relax = Interaction('relax', roles={'target': 'a'}, laws=lambda s: [_relaxation(s, 0.6)])
+    relax = Interaction('relax', laws=lambda s: [_relaxation(s, 0.6)])
     return System(label, components=[Element('a', values={'x': 1.0}), relax])
 
 
 def _decaying() -> System:
     """Return a value that decays exponentially."""
-    decay = Interaction('decay', roles={'target': 'a'}, laws=lambda s: [_relaxation(s, 1)])
+    decay = Interaction('decay', laws=lambda s: [_relaxation(s, 1)])
     return System(components=[Element('a', values={'x': 1.0}), decay])
 
 
@@ -45,8 +45,10 @@ def _mixed() -> System:
     """Return a fractional value of order 0.5 and an ordinary value that both relax."""
     relax = Interaction(
         'relax',
-        roles={'target': 'a'},
-        laws=lambda s: [_relaxation(s, 0.5), DynamicLaw(target=s.target.y.diff(s.t), rate=-s.target.y)],
+        laws=lambda s: [
+            _relaxation(s, 0.5),
+            DynamicLaw(target=s.get_value('a.y').diff(s.get_value('time')), rate=-s.get_value('a.y')),
+        ],
     )
     return System(components=[Element('a', values={'x': 1.0, 'y': 1.0}), relax])
 

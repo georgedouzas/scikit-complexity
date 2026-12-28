@@ -246,16 +246,18 @@ class RiceFoodBalanceSystem(BaseSystem):
 
         It is `MAX((total_land_available - area_cultivated) / planning_time, 0)`.
         """
-        gap = (s.total_land_available - s.target.area_cultivated) / s.planning_time
+        gap = (s.get_value('total_land_available') - s.get_value('region.area_cultivated')) / s.get_value(
+            'planning_time',
+        )
         return where(gap > 0, gap, 0)
 
     @staticmethod
     def _get_land_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the increase of the area cultivated and the land lost to housing, roads, and industry."""
-        area = s.target.area_cultivated
+        area = s.get_value('region.area_cultivated')
         return [
             DynamicLaw(target={area: +1}, rate=RiceFoodBalanceSystem._get_area_increase(s), label='area_increase_rate'),
-            DynamicLaw(target={area: -1}, rate=area * s.land_fraction_lost, label='land_lost'),
+            DynamicLaw(target={area: -1}, rate=area * s.get_value('land_fraction_lost'), label='land_lost'),
         ]
 
     @staticmethod
@@ -272,7 +274,6 @@ class RiceFoodBalanceSystem(BaseSystem):
         region = RiceBalanceElement('region', area_cultivated=self.area_cultivated, population=self.population)
         land = Interaction(
             'land',
-            roles={'target': 'region'},
             constants={
                 'total_land_available': self.total_land_available,
                 'planning_time': self.planning_time,

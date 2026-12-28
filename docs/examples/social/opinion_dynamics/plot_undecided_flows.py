@@ -185,27 +185,39 @@ class UndecidedFlowsSystem(BaseSystem):
     @staticmethod
     def _get_joining_against(s: SimpleNamespace) -> Expression:
         """Return the flow of undecided agents against, `omega C`."""
-        return s.omega * s.target.undecided
+        return s.get_value('omega') * s.get_value('population.undecided')
 
     @staticmethod
     def _get_joining_support(s: SimpleNamespace) -> Expression:
         """Return the flow of undecided agents for, `omega C`."""
-        return s.omega * s.target.undecided
+        return s.get_value('omega') * s.get_value('population.undecided')
 
     @staticmethod
     def _get_doubting_against(s: SimpleNamespace) -> Expression:
         """Return the flow of agents against into the undecided, `gamma A C^drive`."""
-        return s.gamma * s.target.against * s.target.undecided**s.drive
+        return (
+            s.get_value('gamma')
+            * s.get_value('population.against')
+            * s.get_value('population.undecided') ** s.get_value('drive')
+        )
 
     @staticmethod
     def _get_doubting_support(s: SimpleNamespace) -> Expression:
         """Return the flow of agents for into the undecided, `eta B C^drive`."""
-        return s.eta * s.target.support * s.target.undecided**s.drive
+        return (
+            s.get_value('eta')
+            * s.get_value('population.support')
+            * s.get_value('population.undecided') ** s.get_value('drive')
+        )
 
     @staticmethod
     def _get_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the flows of undecided agents to both sides and back."""
-        undecided, against, support = s.target.undecided, s.target.against, s.target.support
+        undecided, against, support = (
+            s.get_value('population.undecided'),
+            s.get_value('population.against'),
+            s.get_value('population.support'),
+        )
         return [
             DynamicLaw(
                 target={undecided: -1, against: +1},
@@ -237,7 +249,6 @@ class UndecidedFlowsSystem(BaseSystem):
         )
         flows = Interaction(
             'flows',
-            roles={'target': 'population'},
             constants={'omega': self.omega, 'gamma': self.gamma, 'eta': self.eta, 'drive': 1.0 if self.driven else 0.0},
             laws=self._get_flows,
         )

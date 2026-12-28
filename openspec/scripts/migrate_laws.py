@@ -57,6 +57,7 @@ POSITIONS = frozenset(
 CELL_ARGUMENTS = ('among', 'along', 'within')
 CREATED = frozenset({'created'})
 CELL_NAMES = frozenset({'edge', 'hyperedge'})
+GETATTR_ARGUMENTS = 2
 KEPT_CALLS = frozenset({'_prepare', '_get_constant_symbol', '_get_member'})
 
 
@@ -292,6 +293,8 @@ class _LawRewriter:
                 continue
             if isinstance(parent, ast.Call) and self._is_helper_call(parent, node):
                 continue
+            if isinstance(parent, ast.Call) and self._rewrite_getattr(parent, node, parents):
+                continue
             if isinstance(parent, ast.Attribute) and parent.value is node:
                 self._rewrite_attribute(parent, parents)
                 continue
@@ -318,14 +321,36 @@ class _LawRewriter:
 
     def _is_helper_call(self, call: ast.Call, node: ast.Name) -> bool:
         """Return whether a call passes the namespace to a helper method of the class, and note its position."""
-        func = call.func
-        if not (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == 'self'):
+        key = _get_helper_key(call.func)
+        if key not in self.helpers or node not in call.args:
             return False
-        if func.attr not in self.helpers or node not in call.args:
-            return False
-        self.called[func.attr] = call.args.index(node)
-        self.calls[func.attr] += 1
+        self.called[key] = call.args.index(node)
+        self.calls[key] += 1
         return True
+
+    def _rewrite_getattr(self, call: ast.Call, node: ast.Name, parents: dict[int, ast.AST]) -> bool:
+        """Rewrite `getattr(s, name)` into a read of the view, and `getattr(s, name).<value>` into one path."""
+        if not self._is_getattr(call, node):
+            return False
+        name = call.args[1]
+        if isinstance(name, ast.Constant) and name.value == TIME:
+            text = repr('time')
+        else:
+            text = repr(name.value) if isinstance(name, ast.Constant) else ast.unparse(name)
+        target: ast.AST = call
+        outer = parents.get(id(call))
+        quoted = "'" in text or '"' in text
+        if isinstance(outer, ast.Attribute) and outer.value is call and not isinstance(name, ast.Constant):
+            text, target = (text, call) if quoted else (f"f'{{{text}}}.{outer.attr}'", outer)
+        start, end = _get_span(self.code, self.offsets, target)
+        self.edits.append((start, end, f'{node.id}.get_value({text})'))
+        return True
+
+    @staticmethod
+    def _is_getattr(call: ast.Call, node: ast.AST) -> bool:
+        """Return whether a call is `getattr(<node>, <name>)`, with no default."""
+        named = isinstance(call.func, ast.Name) and call.func.id == 'getattr'
+        return named and len(call.args) == GETATTR_ARGUMENTS and not call.keywords and call.args[0] is node
 
     def _is_kept_call(self, call: ast.Call) -> bool:
         """Return whether a call takes the namespace and stays, such as `super()._prepare(s)`."""
@@ -335,6 +360,16 @@ class _LawRewriter:
         """Rewrite a read of a role or of a position of a cell, whole or of one value."""
         name = node.attr
         parent = parents.get(id(node))
+        if isinstance(parent, ast.Call) and self._is_getattr(parent, node) and name in self.roles:
+            label = self.roles[name]
+            prefix = f'{{self.{name}}}' if label is None else label
+            value_name = parent.args[1]
+            suffix = str(value_name.value) if isinstance(value_name, ast.Constant) else f'{{{ast.unparse(value_name)}}}'
+            if name not in self.variadic and "'" not in suffix and '"' not in suffix:
+                start, end = _get_span(self.code, self.offsets, parent)
+                root = cast(ast.Name, node.value)
+                self.edits.append((start, end, f"{root.id}.get_value(f'{prefix}.{suffix}')"))
+                return
         value = parent.attr if isinstance(parent, ast.Attribute) and parent.value is node else None
         read = cast(ast.Attribute, parent) if value is not None else node
         if name in self.roles and name in self.variadic:
@@ -604,7 +639,8 @@ def _rewrite_one_off(module: _Module, call: ast.Call, parameter: str, result: _O
             The reason the function stays, or `None`.
     """
     methods = _get_enclosing_methods(module, call)
-    helpers = frozenset(name for name in methods if name != '__init__')
+    table = _get_helper_table(module, methods)
+    helpers = frozenset(table)
     pending: list[tuple[ast.AST, str]] = [(result.target, parameter)]
     while pending:
         function, name = pending.pop()
@@ -624,15 +660,47 @@ def _rewrite_one_off(module: _Module, call: ast.Call, parameter: str, result: _O
         result.edits.extend(rewriter.edits)
         result.calls.update(rewriter.calls)
         for called, position in rewriter.called.items():
-            method = methods[called]
-            static = any(ast.unparse(item) == 'staticmethod' for item in method.decorator_list)
-            arguments = method.args.args[0 if static else 1 :]
-            if position >= len(arguments) or _is_called_elsewhere(module, called):
+            method, skip = table[called]
+            arguments = method.args.args[skip:]
+            elsewhere = called in methods and _is_called_elsewhere(module, called)
+            if position >= len(arguments) or elsewhere:
                 return f'passes the namespace to `{called}`, which other code calls too'
             if called not in result.helpers:
                 result.helpers.add(called)
                 pending.append((method, arguments[position].arg))
     return None
+
+
+def _get_helper_key(func: ast.expr) -> str:
+    """Return the name a helper call goes by: `<method>` for `self.<method>`, or the source of the callee."""
+    if isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == 'self':
+        return func.attr
+    return ast.unparse(func)
+
+
+def _get_helper_table(
+    module: _Module,
+    methods: dict[str, ast.FunctionDef],
+) -> dict[str, tuple[ast.FunctionDef, int]]:
+    """Return the helpers a one-off law may pass the view to, and the number of their arguments to skip.
+
+    They are the methods of the class around it, the functions of the module, and the static methods of its classes.
+    """
+    static = 'staticmethod'
+    table: dict[str, tuple[ast.FunctionDef, int]] = {}
+    functions = Counter(node.name for node in ast.walk(module.tree) if isinstance(node, ast.FunctionDef))
+    for node in ast.walk(module.tree):
+        if isinstance(node, ast.FunctionDef) and functions[node.name] == 1:
+            table[node.name] = (node, 0)
+        if isinstance(node, ast.ClassDef):
+            for item in node.body:
+                decorators = [ast.unparse(name) for name in getattr(item, 'decorator_list', [])]
+                if isinstance(item, ast.FunctionDef) and static in decorators:
+                    table[f'{node.name}.{item.name}'] = (item, 0)
+    for name, method in methods.items():
+        if name != '__init__':
+            table[name] = (method, 0 if any(ast.unparse(item) == static for item in method.decorator_list) else 1)
+    return table
 
 
 def _get_agreed_edits(module: _Module, results: list[_OneOff]) -> list[tuple[int, int, str]]:
@@ -648,12 +716,9 @@ def _get_agreed_edits(module: _Module, results: list[_OneOff]) -> list[tuple[int
             roles.setdefault(name, set()).add(repr(sorted(result.roles.items())) + repr(result.positions))
         calls.update(result.calls)
     sites = Counter(
-        node.func.attr
+        _get_helper_key(node)
         for node in ast.walk(module.tree)
-        if isinstance(node, ast.Call)
-        and isinstance(node.func, ast.Attribute)
-        and isinstance(node.func.value, ast.Name)
-        and node.func.value.id == 'self'
+        if isinstance(node, ast.Attribute) or (isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load))
     )
     edits: dict[tuple[int, int, str], None] = {}
     for result in results:

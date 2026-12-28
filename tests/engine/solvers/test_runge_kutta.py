@@ -31,17 +31,24 @@ HANG_TIMEOUT = 300
 
 def _swing_up_control(s: SimpleNamespace) -> Expression:
     """Return the bang-bang control `-mu sign(theta' cos theta) sign(omega^2 - E)` of the energy of a pendulum."""
-    theta = s.target.theta
-    energy = theta.diff(s.t) ** 2 / 2 - s.omega**2 * cos(theta)
-    return -s.mu * sign(theta.diff(s.t) * cos(theta)) * sign(s.omega**2 - energy)
+    theta = s.get_value('pendulum.theta')
+    energy = theta.diff(s.get_value('time')) ** 2 / 2 - s.get_value('omega') ** 2 * cos(theta)
+    return (
+        -s.get_value('mu')
+        * sign(theta.diff(s.get_value('time')) * cos(theta))
+        * sign(s.get_value('omega') ** 2 - energy)
+    )
 
 
 def _swing_up_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the pendulum `theta'' = -omega^2 sin theta - u cos theta` and its pivot `f'' = u` under the control."""
-    theta, f, control = s.target.theta, s.target.f, _swing_up_control(s)
+    theta, f, control = s.get_value('pendulum.theta'), s.get_value('pendulum.f'), _swing_up_control(s)
     return [
-        DynamicLaw(target=theta.diff(s.t, 2), rate=-(s.omega**2) * sin(theta) - control * cos(theta)),
-        DynamicLaw(target=f.diff(s.t, 2), rate=control),
+        DynamicLaw(
+            target=theta.diff(s.get_value('time'), 2),
+            rate=-(s.get_value('omega') ** 2) * sin(theta) - control * cos(theta),
+        ),
+        DynamicLaw(target=f.diff(s.get_value('time'), 2), rate=control),
     ]
 
 
@@ -50,7 +57,6 @@ def _swing_up(solver: BaseSolver) -> System:
     pendulum = Element('pendulum', values={'theta': 0.0, "theta'": 0.5, 'f': 0.0, "f'": 0.0})
     equations = Interaction(
         'equations',
-        roles={'target': 'pendulum'},
         constants={'omega': 1.5652475842498528, 'mu': 0.1},
         laws=_swing_up_laws,
     )

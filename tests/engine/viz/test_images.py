@@ -142,13 +142,13 @@ def _xy_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _poisson_drift(s: SimpleNamespace) -> list[Expression]:
     """Return the velocity along position and the force of the potential of the density along velocity."""
-    density = moment(s.target.x, 0, axes=('v',))
+    density = moment(s.get_value('gas.x'), 0, axes=('v',))
     return [coordinate('v'), -gradient(inverse_helmholtz(1 - density), 1)[0]]
 
 
 def _advection_laws(drift: list[Expression], s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rate of the density, the negative divergence of its flux along a drift."""
-    u = s.target.x
+    u = s.get_value('gas.x')
     return [DynamicLaw(target=u, rate=-divergence([SR(component) * u for component in drift]))]
 
 
@@ -164,7 +164,7 @@ def _two_stream(positions: int, velocities: int) -> System:
     v = space.coordinates_['v']
     profile = (np.exp(-2 * (v - 1.5) ** 2) + np.exp(-2 * (v + 1.5) ** 2)) * np.sqrt(2 / np.pi) / 2
     gas = GasDensityElement('gas', x=np.outer(1.0 + 0.01 * np.cos(0.5 * x), profile).ravel(), space=space)
-    vlasov = Interaction('vlasov', roles={'target': 'gas'}, laws=lambda s: _advection_laws(_poisson_drift(s), s))
+    vlasov = Interaction('vlasov', laws=lambda s: _advection_laws(_poisson_drift(s), s))
     return System(components=[gas, vlasov], solver=TWO_STREAM_SOLVER)
 
 
@@ -178,7 +178,7 @@ def _plane_gas(positions: int, velocities: int) -> System:
     x = np.arange(positions) * length / positions
     values = np.multiply.outer(1.0 + 0.2 * np.sin(x), np.exp(-(vx**2 + vy**2) / 2) / (2 * np.pi))
     gas = GasDensityElement('gas', x=values.ravel(), space=space)
-    stream = Interaction('stream', roles={'target': 'gas'}, laws=lambda s: _advection_laws([coordinate('vx'), 0, 0], s))
+    stream = Interaction('stream', laws=lambda s: _advection_laws([coordinate('vx'), 0, 0], s))
     return System(components=[gas, stream])
 
 

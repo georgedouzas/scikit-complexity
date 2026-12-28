@@ -46,15 +46,19 @@ def _transport(label: str, target: str, flux: Callable[[SimpleNamespace], list[o
 
 def equilibrium(namespace: SimpleNamespace) -> object:
     """Return the maximum-entropy equilibrium of the field."""
-    return maximum_entropy(namespace.target.x, axes=('v',))
+    return maximum_entropy(namespace.get_value('gas.x'), axes=('v',))
 
 
 def _relaxation() -> Interaction:
     """Return the relaxation of the gas towards its equilibrium at the time scale 0.5."""
     return Interaction(
         'r',
-        roles={'target': 'gas'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=(equilibrium(s) - s.target.x) / 0.5)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('gas.x').diff(s.get_value('time')),
+                rate=(equilibrium(s) - s.get_value('gas.x')) / 0.5,
+            ),
+        ],
     )
 
 

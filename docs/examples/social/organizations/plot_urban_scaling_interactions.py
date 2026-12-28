@@ -256,7 +256,12 @@ class UrbanScalingInteractionsSystem(BaseSystem):
 
         def closeness(s: SimpleNamespace, start: SimpleNamespace) -> object:
             source = SimpleNamespace(age=start.age, angle=start.angle)
-            candidate = SimpleNamespace(t=s.t, age=s.j.age, angle=s.j.angle, source=source)
+            candidate = SimpleNamespace(
+                t=s.get_value('time'),
+                age=s.get_value('residents.age', at='j'),
+                angle=s.get_value('residents.angle', at='j'),
+                source=source,
+            )
             return self._get_closeness(candidate, arrivals, self.edges, fading, self.temperature)
 
         angles = check_random_state(self.random_state).uniform(0.0, 2 * np.pi, seed_nodes)
@@ -267,30 +272,35 @@ class UrbanScalingInteractionsSystem(BaseSystem):
 
         def arrive(s: SimpleNamespace) -> dict:
             return {
-                'probability': where(s.t < s.population - seed_nodes, 1, 0),
-                'change': {edge(s.created, s.j): self.edges},
-                'weight': closeness(s, s.created),
-                'reset': {s.created.angle: draw('angle', 'uniform', loc=0.0, scale=2 * np.pi)},
+                'probability': where(s.get_value('time') < s.get_value('population') - seed_nodes, 1, 0),
+                'change': {edge(s.get_value('residents', at='created'), s.get_value('residents', at='j')): self.edges},
+                'weight': closeness(s, s.get_value('residents', at='created')),
+                'reset': {
+                    s.get_value('residents.angle', at='created'): draw('angle', 'uniform', loc=0.0, scale=2 * np.pi),
+                },
             }
 
         def bridge(s: SimpleNamespace) -> dict:
             return {
-                'probability': where(s.t < s.growth.population - seed_nodes, s.internal, 0),
-                'change': {edge(s.i, s.j): 1},
-                'weight': closeness(s, s.i),
+                'probability': where(
+                    s.get_value('time') < s.get_value('growth').population - seed_nodes,
+                    s.get_value('internal'),
+                    0,
+                ),
+                'change': {edge(s.get_value('residents', at='i'), s.get_value('residents', at='j')): 1},
+                'weight': closeness(s, s.get_value('residents', at='i')),
             }
 
         growth = Interaction(
             'growth',
             roles={'created': 'residents'},
-            along='pairs',
+            space=space.get_cells('pairs'),
             constants={'population': self.population},
             laws=lambda s: [DynamicLaw(jumps={'arrive': arrive(s)})],
         )
         bridging = Interaction(
             'bridging',
-            among='residents',
-            along='pairs',
+            space=space.get_cells('pairs'),
             constants={'internal': self.internal},
             laws=lambda s: [DynamicLaw(jumps={'bridge': bridge(s)})],
         )

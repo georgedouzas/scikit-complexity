@@ -540,9 +540,11 @@ for solver in (RungeKuttaSolver(dt=0.01), RungeKuttaSolver(method='ssprk', dt=0.
     groups = AmountElement('groups', x=start, space=simplex)
     flow = Interaction(
         'flow',
-        roles={'target': 'groups'},
         laws=lambda s: [
-            DynamicLaw(target=s.target.x, rate=-divergence([item * s.target.x for item in _replicator_drift(s)])),
+            DynamicLaw(
+                target=s.get_value('groups.x'),
+                rate=-divergence([item * s.get_value('groups.x') for item in _replicator_drift(s)]),
+            ),
         ],
     )
     run = System(components=[groups, flow], solver=solver).prepare().simulate(horizon=_horizon(2, 0.5))

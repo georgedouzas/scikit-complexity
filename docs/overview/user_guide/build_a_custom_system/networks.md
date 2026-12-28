@@ -347,7 +347,7 @@ from skcomplex.systems import System
 
 
 def flank(s):
-    member, others = s.target, s.target.others
+    member, others = s.get_value('gliders'), s.get_value('gliders.others')
     first, second = others[0].x - member.x, others[1].x - member.x
     cosine = first * second / sqrt((first * first) * (second * second))
     return (1 - cosine) / 2 * ((others[0].u - member.u) + (others[1].u - member.u)) / 2
@@ -356,8 +356,8 @@ def flank(s):
 def glide(s):
     alignment = hyperedges(flank(s), size=3, neighborhood=Neighborhood('radius', {'radius': 1.0}))
     return [
-        DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.u),
-        DynamicLaw(target=s.target.u.diff(s.t), rate=alignment),
+        DynamicLaw(target=s.get_value('gliders.x').diff(s.get_value('time')), rate=s.get_value('gliders.u')),
+        DynamicLaw(target=s.get_value('gliders.u').diff(s.get_value('time')), rate=alignment),
     ]
 
 
@@ -366,7 +366,7 @@ x = np.array([[5.0, 5.0], [4.5, 5.0], [5.5, 5.0], [8.0, 8.0]])
 u = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0]])
 gliders = Element('gliders', values={'x': x, 'u': u}, n_members=4, space=plane)
 system = System(
-    components=[gliders, Interaction('glide', roles={'target': 'gliders'}, laws=glide)])
+    components=[gliders, Interaction('glide', laws=glide)])
 problem = system.prepare().simulate(horizon=0.0).problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 problem.states.read(drift, 'gliders.u').round(3).tolist()

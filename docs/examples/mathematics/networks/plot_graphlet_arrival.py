@@ -36,7 +36,11 @@ JOINING_AGE = 0.5
 
 def arrive(s: SimpleNamespace) -> dict:
     """Return the arrival of a node of age 0 that joins one node a weight draws."""
-    return {'probability': 1, 'change': {edge(s.created, s.j): 1}, 'reset': {s.created.age: 0}}
+    return {
+        'probability': 1,
+        'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1},
+        'reset': {s.get_value('nodes.age', at='created'): 0},
+    }
 
 
 class GraphletArrivalSystem(BaseSystem):
@@ -153,8 +157,8 @@ class GraphletArrivalSystem(BaseSystem):
         growth = Interaction(
             'growth',
             roles={'created': 'nodes'},
-            along='pairs',
-            laws=lambda s: [DynamicLaw(jumps={'arrive': {**arrive(s), 'weight': s.j.degree}})],
+            space=CellSpace(kind='pairs'),
+            laws=lambda s: [DynamicLaw(jumps={'arrive': {**arrive(s), 'weight': s.get_value('nodes.degree', at='j')}})],
         )
         graphlet = Interaction(
             'graphlet',

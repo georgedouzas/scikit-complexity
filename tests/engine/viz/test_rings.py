@@ -41,9 +41,9 @@ class RingOscillatorElement(Element):
 
 def _coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the lagged coupling of every phase to the phases within its neighbourhood, itself included."""
-    theta, other = s.target.theta, s.target.other.theta
-    summed = neighbors(sin(other - theta - s.alpha), neighborhood=neighborhood) - sin(s.alpha)
-    return [DynamicLaw(target=theta.diff(s.t), rate=s.K * summed)]
+    theta, other = s.get_value('ring.theta'), s.get_value('ring.other').theta
+    summed = neighbors(sin(other - theta - s.get_value('alpha')), neighborhood=neighborhood) - sin(s.get_value('alpha'))
+    return [DynamicLaw(target=theta.diff(s.get_value('time')), rate=s.get_value('K') * summed)]
 
 
 def _chimera_ring(n_oscillators: int, R: int, random_state: int | None = None) -> System:
@@ -58,7 +58,6 @@ def _chimera_ring(n_oscillators: int, R: int, random_state: int | None = None) -
     neighborhood = Neighborhood('radius', {'radius': R + 0.5})
     coupling = Interaction(
         'coupling',
-        roles={'target': 'ring'},
         constants={'K': 1 / (2 * R), 'alpha': LAG},
         laws=lambda s: _coupling_laws(neighborhood, s),
     )

@@ -181,7 +181,9 @@ class GktTrafficSystem(BaseSystem):
 
         It is `A0 + dA (tanh((rho - rho_c) / d_rho) + 1)`.
         """
-        prefactor: Expression = s.A0 + s.dA * (tanh((rho - s.rho_c) / s.d_rho) + 1)
+        prefactor: Expression = s.get_value('A0') + s.get_value('dA') * (
+            tanh((rho - s.get_value('rho_c')) / s.get_value('d_rho')) + 1
+        )
         return prefactor
 
     def __init__(
@@ -262,7 +264,7 @@ class GktTrafficSystem(BaseSystem):
 
         It is `Q**2 / rho` plus the traffic pressure `rho A(rho) V**2`.
         """
-        road = s.target
+        road = s.get_value('road')
         flux: Expression = (1 + GktTrafficSystem._get_variance_prefactor(s, road.rho)) * road.Q**2 / road.rho
         return flux
 
@@ -274,9 +276,9 @@ class GktTrafficSystem(BaseSystem):
         interaction point `x + gamma (1 / rho_max + T V)`, and the braking term grows with the variances
         `theta = A(rho) V**2` of both points and with the Boltzmann factor of their dimensionless speed difference.
         """
-        road = s.target
+        road = s.get_value('road')
         speed = road.Q / road.rho
-        ahead = [s.gamma * (1 / s.rho_max + s.T * speed)]
+        ahead = [s.get_value('gamma') * (1 / s.get_value('rho_max') + s.get_value('T') * speed)]
         density_ahead = shifted(road.rho, ahead)
         speed_ahead = shifted(road.Q / road.rho, ahead)
         variances = GktTrafficSystem._get_variance_prefactor(
@@ -288,9 +290,11 @@ class GktTrafficSystem(BaseSystem):
             difference * exp(-(difference**2) / 2) / sqrt(2 * pi)
             + (1 + difference**2) * (1 + erf(difference / sqrt(2))) / 2
         )
-        gap = density_ahead * s.T / (1 - density_ahead / s.rho_max)
-        braking = variances / (2 * GktTrafficSystem._get_variance_prefactor(s, s.rho_max)) * gap**2 * boltzmann
-        relaxation: Expression = road.rho * (s.V0 * (1 - braking) - speed) / s.tau
+        gap = density_ahead * s.get_value('T') / (1 - density_ahead / s.get_value('rho_max'))
+        braking = (
+            variances / (2 * GktTrafficSystem._get_variance_prefactor(s, s.get_value('rho_max'))) * gap**2 * boltzmann
+        )
+        relaxation: Expression = road.rho * (s.get_value('V0') * (1 - braking) - speed) / s.get_value('tau')
         return relaxation
 
     def _get_gkt_equilibrium_speed(self, rho: np.ndarray) -> np.ndarray:
@@ -323,7 +327,6 @@ class GktTrafficSystem(BaseSystem):
         )
         momentum = Interaction(
             'flow',
-            roles={'target': 'road'},
             constants={
                 'V0': self.V0,
                 'T': self.T,
@@ -336,8 +339,8 @@ class GktTrafficSystem(BaseSystem):
                 'd_rho': self.d_rho,
             },
             laws=lambda s: [
-                DynamicLaw(target=s.target.Q, rate=-divergence([self._get_gkt_momentum_flux(s)])),
-                DynamicLaw(target=s.target.Q, rate=self._get_gkt_relaxation(s)),
+                DynamicLaw(target=s.get_value('road.Q'), rate=-divergence([self._get_gkt_momentum_flux(s)])),
+                DynamicLaw(target=s.get_value('road.Q'), rate=self._get_gkt_relaxation(s)),
             ],
         )
         return System(

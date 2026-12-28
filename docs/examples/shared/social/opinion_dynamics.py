@@ -345,8 +345,7 @@ def get_coevolving(
     interactions = [
         Interaction(
             'degree',
-            roles={'target': 'voters'},
-            laws=lambda s: [DynamicLaw(target=s.target.degree, update=count_neighbors(s))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('voters.degree'), update=count_neighbors(s))],
         ),
         choice,
         *(

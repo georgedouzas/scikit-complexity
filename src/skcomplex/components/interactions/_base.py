@@ -258,7 +258,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     def _get_read_paths(self) -> tuple[tuple[str, int | None, str | None], ...]:
         """Return the head, the member, and the position of every path the laws read.
 
-        A probe of the law function finds them before any namespace exists. It reads the paths that `get_value` names
+        A probe of the law function finds them before any namespace exists, on a copy with no space, since checking
+        the cells of a space reads the paths again. It reads the paths that `get_value` names
         and gives a fresh symbol for every value, so the arithmetic of a law runs, until it meets a value it cannot
         give, so a law function written against the namespace of its roles reads none. A component read whole gives a
         namespace, and a value the laws read of it joins the namespace before the probe runs again. The paths the
@@ -315,6 +316,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         probe = SimpleNamespace(**names, t=SR.var('t'), **{VALUE_READER: record})
         probed = copy.copy(self)
         probed._ends_with_members = False
+        probed.space = None
         try:
             probed._prepare_in(probe)
         except AttributeError as error:
