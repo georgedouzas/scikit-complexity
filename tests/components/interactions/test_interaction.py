@@ -431,14 +431,12 @@ def test_interaction_along_hyperedges_of_one_size_skips_the_others():
     nodes = Element('nodes', values={'x': np.zeros(4)}, space=space)
     push = Interaction(
         'push',
-        among='nodes',
-        along='hyperedges',
-        along_params={'size': 3},
-        laws=lambda s: [DynamicLaw(target=s.member.x.diff(s.t), rate=1.0)],
+        space=space.get_cells('hyperedges', size=3),
+        laws=lambda s: [DynamicLaw(target=s.get_value('nodes.x', at='member').diff(s.get_value('time')), rate=1.0)],
     )
     trajectory = System(components=[nodes, push]).prepare().simulate(horizon=_horizon(1, 0.5))
     assert trajectory.get_values('nodes.x')[-1] == pytest.approx([1.0, 1.0, 1.0, 0.0])
-    assert push._get_hyperedge_size() == 3
+    assert push._get_compiled()._get_hyperedge_size() == 3
 
 
 @pytest.mark.parametrize(
@@ -467,9 +465,14 @@ def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
     voters = Element('voters', values={'s': values}, space=space)
     weighted = Interaction(
         'weighted',
-        among='voters',
-        along='neighborhoods',
-        laws=lambda s: [DynamicLaw(target=s.member.s, update=s.member.s * reduction(s.members.s, over=s.members))],
+        space=space.get_cells('neighborhoods'),
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('voters.s', at='member'),
+                update=s.get_value('voters.s', at='member')
+                * reduction(s.get_value('voters.s', at='members'), over=s.get_value('voters', at='members')),
+            ),
+        ],
     )
     result = System(components=[voters, weighted]).prepare().simulate(horizon=1).get_values('voters.s')[1]
     rows, columns = np.divmod(np.arange(16), 4)

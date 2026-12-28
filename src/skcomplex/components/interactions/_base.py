@@ -230,7 +230,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         return ''.join(character if character.isalnum() else '_' for character in label).strip('_')
 
     def _get_participant_label(self, role: str) -> str | None:
-        """Return the label of the participant a private role binds, or `None` for a role of its own."""
+        """Return the label of the participant a private role binds, or `None`."""
         participants = getattr(self, '_unbound_participants', ())
         return next((label for label in participants if self._get_participant_role(label) == role), None)
 

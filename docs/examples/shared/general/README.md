@@ -470,7 +470,7 @@ The same class fits the two weights of a model by descending its loss, the squar
 
 ```python continuation
 loss = lambda s: (s.target.a - 1) ** 2 + (s.target.b + 2) ** 2
-descent = GradientInteraction('descent', target='model', states=('a', 'b'), potential=loss)
+descent = GradientInteraction('descent', target='model', coordinates=('a', 'b'), potential=loss)
 model = Element('model', values={'a': 0.0, 'b': 0.0})
 trajectory = System(components=[model, descent]).prepare().simulate(horizon=np.arange(2) * 5.0)
 round(float(trajectory.get_values('model.a')[-1]), 3), round(float(trajectory.get_values('model.b')[-1]), 3)
@@ -538,7 +538,7 @@ from skcomplex.systems import System
 from shared.general.mechanics import EulerLagrangeInteraction
 
 lagrangian = lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q)
-swing = EulerLagrangeInteraction('swing', target='bob', states='q', lagrangian=lagrangian)
+swing = EulerLagrangeInteraction('swing', target='bob', coordinates='q', lagrangian=lagrangian)
 pendulum = System(components=[Element('bob', values={'q': 0.1}), swing]).prepare()
 pendulum.simulate(horizon=np.arange(3) * 1.6).get_values('bob.q').round(3).tolist()
 ```
@@ -551,7 +551,7 @@ coordinate, the coil of inductance 2 stores `L q'^2 / 2`, and the capacitor of c
 
 ```python continuation
 energy = lambda s: 2.0 * s.target.q.diff(s.t) ** 2 / 2 - s.target.q**2 / (2 * 0.5)
-oscillation = EulerLagrangeInteraction('oscillation', target='circuit', states='q', lagrangian=energy)
+oscillation = EulerLagrangeInteraction('oscillation', target='circuit', coordinates='q', lagrangian=energy)
 circuit = System(
     components=[Element('circuit', values={'q': 1.0}), oscillation]).prepare()
 circuit.simulate(horizon=np.arange(3) * 1.570795).get_values('circuit.q').round(3).tolist()
@@ -577,7 +577,7 @@ a `ValidationError` for a Lagrangian that is not one.
 from skcomplex.errors import ValidationError
 
 try:
-    EulerLagrangeInteraction('swing', target='bob', states='q', lagrangian=0.5).prepare()
+    EulerLagrangeInteraction('swing', target='bob', coordinates='q', lagrangian=0.5).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -593,7 +593,7 @@ gravity `g`.
 class PendulumInteraction(EulerLagrangeInteraction):
     def __init__(self, label, *, target, g=9.81, l=1.0):
         lagrangian = lambda s: s.l**2 * s.target.q.diff(s.t) ** 2 / 2 + s.g * s.l * cos(s.target.q)
-        super().__init__(label, target=target, states='q', lagrangian=lagrangian)
+        super().__init__(label, target=target, coordinates='q', lagrangian=lagrangian)
         self.g = g
         self.l = l
 
@@ -1496,7 +1496,7 @@ def score(agent, system):
 initial = np.random.default_rng(0).integers(0, 2, size=(40, 20)).astype(float)
 agents = Element('agents', values={'strategy': initial, 'fitness': 0.0}, n_members=40)
 scoring = Interaction(
-    'scoring', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target, update=score, label='scoring')]
+    'scoring', laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=score, label='scoring')]
 )
 evolution = EvolutionInteraction('evolution', target='agents', phase='evolution')
 solver = MesaSolver(phases={'scoring': {}, 'evolution': {}})
@@ -1884,7 +1884,7 @@ class QuoteInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.quote, label='quote')]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.quote, label='quote')]
 
     def quote(self, agent, system):
         agent.bid = system.random_state.uniform(0, agent.value) if agent.demand else 0.0

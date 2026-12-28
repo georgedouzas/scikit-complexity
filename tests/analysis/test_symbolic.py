@@ -136,13 +136,13 @@ def _geometric_brownian_motion_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the XXZ exchange of a pair of neighbouring spins."""
-    first, second = s.source.psi, s.target.psi
+    first, second = s.get_value('chain.psi', at='source'), s.get_value('chain.psi', at='target')
     exchange = (
         local_operator(first, 'x') * local_operator(second, 'x')
         + local_operator(first, 'y') * local_operator(second, 'y')
-        + s.delta * local_operator(first, 'z') * local_operator(second, 'z')
+        + s.get_value('delta') * local_operator(first, 'z') * local_operator(second, 'z')
     )
-    return [DynamicLaw(rate=s.J * exchange)]
+    return [DynamicLaw(rate=s.get_value('J') * exchange)]
 
 
 def _field_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -158,8 +158,7 @@ def _heisenberg_chain() -> System:
     chain = Element('chain', values={'psi': ['down', 'up'], 'hilbert': SpinHalfSpace()}, space=space)
     exchange = Interaction(
         'exchange',
-        among='chain',
-        along='edges',
+        space=space.get_cells('edges'),
         constants={'J': 1.0, 'delta': 1.0},
         laws=_exchange_laws,
     )

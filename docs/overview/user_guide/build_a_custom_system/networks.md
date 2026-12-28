@@ -211,7 +211,10 @@ group with its four neighbours, contributes its strategy `s`, and sums its payof
 def goods(s):
     return [
         DynamicLaw(
-            target=s.member.payoff, update=4.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s
+            target=s.get_value('players.payoff', at='member'),
+            update=4.5
+            * reduction(s.get_value('players.s', at='members'), kind='mean', over=s.get_value('players', at='members'))
+            - s.get_value('players.s', at='member'),
         )
     ]
 
@@ -219,7 +222,7 @@ def goods(s):
 strategies = (np.random.default_rng(1).random(100) < 0.5).astype(float)
 lattice = LatticeSpace((10, 10), metric='manhattan')
 players = Element('players', values={'s': strategies, 'payoff': 0.0}, space=lattice)
-game = Interaction('goods', among='players', along='neighborhoods', laws=goods)
+game = Interaction('goods', space=lattice.get_cells('neighborhoods'), laws=goods)
 run = System(components=[players, game]).prepare().simulate(horizon=1)
 run.get_values('players.payoff')[-1][:5].round(2).tolist()
 ```
@@ -399,8 +402,10 @@ from skcomplex.systems import System
 def play(s):
     return [
         DynamicLaw(
-            target=s.member.payoff,
-            update=5.5 * reduction(s.members.s, kind='mean', over=s.members) - s.member.s,
+            target=s.get_value('players.payoff', at='member'),
+            update=5.5
+            * reduction(s.get_value('players.s', at='members'), kind='mean', over=s.get_value('players', at='members'))
+            - s.get_value('players.s', at='member'),
             label='play',
         )
     ]
@@ -417,7 +422,7 @@ strategies = (np.random.default_rng(0).random(400) < 0.5).astype(float)
 lattice = LatticeSpace((20, 20), metric='manhattan')
 players = Element('players', values={'s': strategies, 'payoff': 0.0}, space=lattice)
 interactions = [
-    Interaction('play', among='players', along='neighborhoods', laws=play),
+    Interaction('play', space=lattice.get_cells('neighborhoods'), laws=play),
     Interaction('imitation', laws=imitate),
 ]
 solver = IterationSolver(phases={'play': {'laws': ['play']}, 'imitate': {'laws': ['imitate']}})
@@ -704,14 +709,21 @@ from skcomplex.systems import System
 
 
 def rewire(s):
-    jump = {'probability': 0.2, 'change': {edge(s.source, s.target): -1, edge(s.source, s.j): 1}, 'weight': 1}
+    jump = {
+        'probability': 0.2,
+        'change': {
+            edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='target')): -1,
+            edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='j')): 1,
+        },
+        'weight': 1,
+    }
     return [DynamicLaw(jumps={'rewire': jump})]
 
 
 ring = nx.watts_strogatz_graph(20, 4, 0.0)
 space = NetworkSpace(ring)
 nodes, links = Element('nodes', space=space), Element('links', space=space, on='edges')
-rewiring = Interaction('rewiring', among='nodes', along='edges', laws=rewire)
+rewiring = Interaction('rewiring', space=space.get_cells('edges'), laws=rewire)
 system = System(components=[nodes, links, rewiring], space=space, random_state=0)
 network = system.prepare().simulate(horizon=1).get_network(-1)
 moved = {tuple(sorted(pair)) for pair in zip(network.sources.tolist(), network.targets.tolist())}
@@ -761,20 +773,20 @@ from skcomplex.components.laws.utils import draw
 
 
 def offspring(s):
-    mutated = s.i.trait + draw('mutation', 'norm', scale=0.1)
+    mutated = s.get_value('nodes.trait', at='i') + draw('mutation', 'norm', scale=0.1)
     jump = {
         'probability': 1,
-        'change': {edge(s.created, s.j): 1},
+        'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1},
         'weight': 1,
         'fire': 'one',
-        'reset': {s.created.trait: mutated},
+        'reset': {s.get_value('nodes.trait', at='created'): mutated},
     }
     return [DynamicLaw(jumps={'birth': jump})]
 
 
 space = NetworkSpace(nx.empty_graph(1))
 nodes, links = Element('nodes', values={'trait': 0.0}, space=space), Element('links', space=space, on='edges')
-birth = Interaction('birth', among='nodes', roles={'created': 'nodes'}, along='pairs', laws=offspring)
+birth = Interaction('birth', space=space.get_cells('pairs'), roles={'created': 'nodes'}, laws=offspring)
 system = System(components=[nodes, links, birth], space=space, random_state=0)
 trajectory = system.prepare().simulate(horizon=30)
 traits = trajectory.get_values('nodes.trait')[-1]
@@ -910,7 +922,16 @@ from skcomplex.systems import System
 
 
 def form(s):
-    return [DynamicLaw(jumps={'form': {'probability': 0.1, 'change': {hyperedge(s.i, s.j, size=3): 1}}})]
+    return [
+        DynamicLaw(
+            jumps={
+                'form': {
+                    'probability': 0.1,
+                    'change': {hyperedge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j'), size=3): 1},
+                }
+            }
+        )
+    ]
 
 
 def join(size):
@@ -926,12 +947,9 @@ elements = [
 ]
 dissolve = lambda s: [DynamicLaw(jumps={'dissolve': {'probability': 0.2, 'change': {hyperedge(s.target): -1}}})]
 interactions = [
-    Interaction('form', among='nodes', along='pairs', laws=form),
+    Interaction('form', space=space.get_cells('pairs'), laws=form),
     Interaction('dissolve', roles={'target': 'groups'}, laws=dissolve),
-    *(
-        Interaction(f'join_{size}', roles={'created': 'nodes'}, along='pairs', laws=join(size))
-        for size in (2, 3, 4)
-    ),
+    *(Interaction(f'join_{size}', roles={'created': 'nodes'}, along='pairs', laws=join(size)) for size in (2, 3, 4)),
 ]
 system = System(components=[*elements, *interactions], space=space, random_state=0)
 trajectory = system.prepare().simulate(horizon=10)
@@ -974,8 +992,14 @@ from skcomplex.systems import System
 
 
 def link(s):
-    score = s.i.cluster_size * s.j.cluster_size
-    jump = {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'fire': 'one', 'candidates': 2, 'score': score}
+    score = s.get_value('nodes.cluster_size', at='i') * s.get_value('nodes.cluster_size', at='j')
+    jump = {
+        'probability': 1,
+        'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+        'fire': 'one',
+        'candidates': 2,
+        'score': score,
+    }
     return [DynamicLaw(jumps={'link': jump})]
 
 
@@ -986,7 +1010,7 @@ size = Interaction(
     'size',
     laws=lambda s: [DynamicLaw(target=s.get_value('nodes.cluster_size'), update=components(1, kind='size'))],
 )
-linking = Interaction('linking', among='nodes', along='pairs', laws=link)
+linking = Interaction('linking', space=space.get_cells('pairs'), laws=link)
 system = System(components=[nodes, links, size, linking], space=space, random_state=0)
 trajectory = system.prepare().simulate(horizon=400)
 largest = int(trajectory.get_values('nodes.cluster_size')[-1].max())
@@ -1030,19 +1054,31 @@ from skcomplex.systems import System
 
 
 def closure(s):
-    jump = {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {edge(s.i, s.j): 1}, 'fire': 'one'}
+    jump = {
+        'probability': 1,
+        'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='k')): 1},
+        'otherwise': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+        'fire': 'one',
+    }
     return [DynamicLaw(jumps={'close': jump})]
 
 
 def turnover(s):
-    jump = {'probability': 0.2, 'change': {node(s.i): -1, edge(s.created, s.j): 1}, 'fire': 'one'}
+    jump = {
+        'probability': 0.2,
+        'change': {
+            node(s.get_value('nodes', at='i')): -1,
+            edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1,
+        },
+        'fire': 'one',
+    }
     return [DynamicLaw(jumps={'replace': jump})]
 
 
 space = NetworkSpace(nx.gnm_random_graph(50, 50, seed=0))
 interactions = [
-    Interaction('closure', among='nodes', along='pairs', laws=closure),
-    Interaction('turnover', among='nodes', roles={'created': 'nodes'}, along='pairs', laws=turnover),
+    Interaction('closure', space=space.get_cells('pairs'), laws=closure),
+    Interaction('turnover', space=space.get_cells('pairs'), roles={'created': 'nodes'}, laws=turnover),
 ]
 elements = [Element('nodes', space=space), Element('links', space=space, on='edges')]
 system = System(components=[*elements, *interactions], space=space, random_state=0)

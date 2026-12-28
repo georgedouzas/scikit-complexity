@@ -2302,9 +2302,17 @@ def _hypergraph_variance() -> System:
     space = NetworkSpace(nx.complete_graph(4), hyperedges=[(0, 1, 2), (1, 2, 3)])
     rule = Interaction(
         'spread',
-        among='nodes',
-        along='hyperedges',
-        laws=lambda s: [DynamicLaw(target=s.member.x, rate=reduction(s.members.x, kind='var', over=s.members))],
+        space=space.get_cells('hyperedges'),
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('nodes.x', at='member'),
+                rate=reduction(
+                    s.get_value('nodes.x', at='members'),
+                    kind='var',
+                    over=s.get_value('nodes', at='members'),
+                ),
+            ),
+        ],
     )
     return System(components=[Element('nodes', values={'x': np.zeros(4)}, space=space), rule])
 

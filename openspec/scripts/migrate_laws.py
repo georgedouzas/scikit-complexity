@@ -6,7 +6,9 @@ of a role, `s.<role>.<value>`, reads `s.get_value(f'{self.<role>}.<value>')` in 
 `s.get_value('<label>.<value>')` in a one-off interaction. A role read whole, as `edge` takes it, reads
 `s.get_value(self.<role>)`, a constant `s.<name>` reads `s.get_value('<name>')`, and the time `s.t` reads
 `s.get_value('time')`. The positions of a cell stay as they are. The mode `drop` also drops `roles` of a one-off
-interaction whose laws read only paths, naming a group by its label in `PerMember`. A function the script cannot
+interaction whose laws read only paths, naming a group by its label in `PerMember`, and the mode `cells` also reads a
+position of a cell as `s.get_value('<group>.<value>', at='<position>')` and replaces `among`, `along`, `along_params`,
+and `within` by a space view. A function the script cannot
 rewrite whole, such as one that passes the namespace to a function of another module, stays as it is and is listed in
 the report, with the reason. Run it from the root of the repository:
 
@@ -25,9 +27,10 @@ import sys
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import cast
 
 MIN_ARGUMENTS = 3
-MODES = ('rewrite', 'report', 'drop')
+MODES = ('rewrite', 'report', 'drop', 'cells')
 SUFFIXES = ('.py', '.md')
 BLOCK_SEPARATOR = '\n# migrate-laws block\n'
 FENCE = re.compile(r'^```python[^\n]*\n(?P<code>.*?)^```', re.MULTILINE | re.DOTALL)
@@ -53,6 +56,7 @@ POSITIONS = frozenset(
 )
 CELL_ARGUMENTS = ('among', 'along', 'within')
 CREATED = frozenset({'created'})
+CELL_NAMES = frozenset({'edge', 'hyperedge'})
 KEPT_CALLS = frozenset({'_prepare', '_get_constant_symbol', '_get_member'})
 
 
@@ -89,6 +93,7 @@ class _Module:
     shared: frozenset[str]
     offsets: list[int] = field(default_factory=list)
     drop: bool = False
+    cells: bool = False
 
 
 def _get_offsets(code: str) -> list[int]:
@@ -147,7 +152,26 @@ def index_classes(files: list[Path]) -> dict[str, _Class]:
                         if variadic:
                             known.variadic.add(argument.arg)
             classes.setdefault(node.name, known)
+    for path in files:
+        _add_listed_roles(path, classes)
     return classes
+
+
+def _add_listed_roles(path: Path, classes: dict[str, _Class]) -> None:
+    """Mark as variadic a role that a call of its class gives a list or a tuple of labels."""
+    try:
+        tree = ast.parse(_get_code(path))
+    except SyntaxError:
+        return
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        known = classes.get(ast.unparse(node.func).split('.')[-1])
+        if known is None:
+            continue
+        for keyword in node.keywords:
+            if keyword.arg in known.roles and isinstance(keyword.value, ast.List | ast.Tuple | ast.ListComp):
+                known.variadic.add(keyword.arg)
 
 
 def _get_inherited(name: str, classes: dict[str, _Class], seen: frozenset[str] = frozenset()) -> _Class | None:
@@ -184,6 +208,7 @@ class _LawRewriter:
         roles: dict[str, str | None],
         variadic: set[str],
         helpers: frozenset[str] = frozenset(),
+        positions: dict[str, str] | None = None,
     ) -> None:
         self.code = module.code
         self.offsets = module.offsets
@@ -192,6 +217,7 @@ class _LawRewriter:
         self.helpers = helpers
         self.called: dict[str, int] = {}
         self.roles = roles
+        self.positions = positions or {}
         self.variadic = variadic
         self.edits: list[tuple[int, int, str]] = []
         self.reason: str | None = None
@@ -282,6 +308,23 @@ class _LawRewriter:
         """Return whether a call takes the namespace and stays, such as `super()._prepare(s)`."""
         return isinstance(call.func, ast.Attribute) and call.func.attr in KEPT_CALLS
 
+    def _rewrite_bound(self, node: ast.Attribute, parents: dict[int, ast.AST]) -> None:
+        """Rewrite a read of a role or of a position of a cell, whole or of one value."""
+        name = node.attr
+        parent = parents.get(id(node))
+        value = parent.attr if isinstance(parent, ast.Attribute) and parent.value is node else None
+        read = cast(ast.Attribute, parent) if value is not None else node
+        if name in self.roles and name in self.variadic:
+            self.reason = f'reads the variadic role `{name}`'
+        elif name in self.roles and value is not None:
+            self._read(read, self._get_path(name, value))
+        elif name in self.roles:
+            label = self.roles[name]
+            self._read(node, f'self.{name}' if label is None else repr(label))
+        else:
+            group = self.positions[name]
+            self._read(read, f'{group if value is None else f"{group}.{value}"!r}, at={name!r}')
+
     def _rewrite_attribute(self, node: ast.Attribute, parents: dict[int, ast.AST]) -> None:
         """Rewrite `s.<name>` or `s.<role>.<value>`."""
         name = node.attr
@@ -290,15 +333,8 @@ class _LawRewriter:
         if name == TIME:
             self._read(node, repr('time'))
             return
-        if name in self.roles:
-            parent = parents.get(id(node))
-            if name in self.variadic:
-                self.reason = f'reads the variadic role `{name}`'
-            elif isinstance(parent, ast.Attribute) and parent.value is node:
-                self._read(parent, self._get_path(name, parent.attr))
-            else:
-                label = self.roles[name]
-                self._read(node, f'self.{name}' if label is None else repr(label))
+        if name in self.roles or name in self.positions:
+            self._rewrite_bound(node, parents)
             return
         if name in POSITIONS:
             self.reason = f'reads the position `{name}` of a cell'
@@ -434,16 +470,124 @@ def _get_one_off_edits(module: _Module) -> list[tuple[int, int, str]]:
             continue
         cells = any(keyword.arg in CELL_ARGUMENTS for keyword in node.keywords)
         kept = {name: label for name, label in roles.items() if name not in (POSITIONS if cells else CREATED)}
-        rewriter = _LawRewriter(module, parameter, roles=dict(kept), variadic=set())
+        view = _get_cell_view(module, node) if module.cells and cells else None
+        if module.cells and cells and view is None:
+            module.report.add(
+                module.path,
+                node.lineno,
+                'Interaction',
+                'runs on cells of a space the script cannot name',
+            )
+        positions = dict.fromkeys(set(POSITIONS) - CELL_NAMES, view[0]) if view is not None else None
+        rewriter = _LawRewriter(module, parameter, roles=dict(kept), variadic=set(), positions=positions)
         rewriter.run(target)
         if rewriter.reason is not None:
             module.report.add(module.path, target.lineno, getattr(target, 'name', 'lambda'), rewriter.reason)
             continue
         edits.extend(rewriter.edits)
+        if view is not None:
+            edits.extend(_get_view_edits(module, node, view[1]))
         source = ast.unparse(target) + ''.join(text for *_, text in rewriter.edits)
         named = all(f"'{label}" in source or f'"{label}' in source for label in roles.values())
         if module.drop and not cells and kept == roles and named:
             edits.extend(_get_dropped_roles(module, node, roles))
+    return edits
+
+
+def _get_literal(call: ast.Call, name: str) -> object:
+    """Return the literal value of a keyword of a call, or `None` when it is missing or not literal."""
+    keyword = next((item for item in call.keywords if item.arg == name), None)
+    if keyword is None:
+        return None
+    try:
+        return ast.literal_eval(keyword.value)
+    except ValueError:
+        return None
+
+
+def _get_scope(module: _Module, call: ast.Call) -> ast.AST | None:
+    """Return the innermost function that holds a call, the module, or `None` for a call inside a lambda."""
+    scope: ast.AST = module.tree
+    for node in ast.walk(module.tree):
+        if isinstance(node, ast.FunctionDef | ast.Lambda) and node.lineno <= call.lineno <= (node.end_lineno or 0):
+            inner = scope is module.tree or node.lineno >= getattr(scope, 'lineno', 0)
+            scope = node if inner and node is not call else scope
+    return None if isinstance(scope, ast.Lambda) else scope
+
+
+def _walk_scope(scope: ast.AST) -> list[ast.AST]:
+    """Return the nodes of a scope, without those of the functions it defines."""
+    found: list[ast.AST] = []
+    pending = list(ast.iter_child_nodes(scope))
+    while pending:
+        node = pending.pop()
+        found.append(node)
+        if not isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef | ast.Lambda | ast.ClassDef):
+            pending.extend(ast.iter_child_nodes(node))
+    return found
+
+
+def _is_bound_before(scope: ast.AST, name: str, line: int) -> bool:
+    """Return whether a scope binds a name, as an argument or before a line."""
+    if isinstance(scope, ast.FunctionDef) and name in {item.arg for item in [*scope.args.args, *scope.args.kwonlyargs]}:
+        return True
+    return any(
+        isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Store) and node.lineno < line
+        for node in _walk_scope(scope)
+    )
+
+
+def _get_space_of(module: _Module, call: ast.Call, label: str) -> str | None:
+    """Return the source of the space a group lives in, a name bound before the call, or `None`."""
+    scope = _get_scope(module, call)
+    if scope is None:
+        return None
+    found: set[str] = set()
+    for node in _walk_scope(scope):
+        if not isinstance(node, ast.Call):
+            continue
+        name = ast.unparse(node.func).split('.')[-1]
+        space = next((item.value for item in node.keywords if item.arg == 'space'), None)
+        first = node.args[0] if node.args else None
+        if name == 'Element' and isinstance(first, ast.Constant) and first.value == label:
+            named = isinstance(space, ast.Name) and _is_bound_before(scope, space.id, call.lineno)
+            return space.id if named and isinstance(space, ast.Name) else None
+        if name == 'System' and isinstance(space, ast.Name) and _is_bound_before(scope, space.id, call.lineno):
+            found.add(space.id)
+    return found.pop() if len(found) == 1 else None
+
+
+def _get_cell_view(module: _Module, call: ast.Call) -> tuple[str, str] | None:
+    """Return the group at the ends of the cells of a call and the source of its space view, or `None`."""
+    among, along, settings = (
+        _get_literal(call, 'among'),
+        _get_literal(call, 'along'),
+        _get_literal(call, 'along_params'),
+    )
+    within = next((item.value for item in call.keywords if item.arg == 'within'), None)
+    if not isinstance(among, str) or (along is None) == (within is None):
+        return None
+    if within is not None:
+        return among, ast.unparse(within)
+    space = _get_space_of(module, call, among)
+    if not isinstance(along, str) or space is None or not isinstance(settings or {}, dict):
+        return None
+    params = ''.join(f', {key}={value!r}' for key, value in dict(settings or {}).items())
+    return among, f'{space}.get_cells({along!r}{params})'
+
+
+def _get_view_edits(module: _Module, call: ast.Call, view: str) -> list[tuple[int, int, str]]:
+    """Return the edits that replace `among`, `along`, `along_params`, and `within` of a call by a space view."""
+    if any(item.arg == 'space' for item in call.keywords):
+        return []
+    items = sorted([*call.args, *call.keywords], key=lambda item: (item.lineno, item.col_offset))
+    removed = [item for item in call.keywords if item.arg in (*CELL_ARGUMENTS, 'along_params')]
+    first = removed[0]
+    edits = [(*_get_span(module.code, module.offsets, first), f'space={view}')]
+    for keyword in removed[1:]:
+        start, end = _get_span(module.code, module.offsets, keyword)
+        start = _get_span(module.code, module.offsets, items[items.index(keyword) - 1])[1]
+        edits.append((start, end, ''))
     return edits
 
 
@@ -518,20 +662,20 @@ def rewrite_file(
     report: _Report,
     shared: frozenset[str],
     *,
-    drop: bool = False,
+    mode: str = 'rewrite',
 ) -> str:
     """Return the text of a file with its law functions rewritten, the blocks of a Markdown page as one module."""
     text = path.read_text()
     if path.suffix == '.md':
         blocks = list(FENCE.finditer(text))
         joined = BLOCK_SEPARATOR.join(block.group('code') for block in blocks)
-        rewritten = rewrite_code(path, joined, classes, report, shared, drop=drop).split(BLOCK_SEPARATOR)
+        rewritten = rewrite_code(path, joined, classes, report, shared, mode=mode).split(BLOCK_SEPARATOR)
         if len(rewritten) != len(blocks):
             return text
         for block, code in reversed(list(zip(blocks, rewritten, strict=True))):
             text = text[: block.start('code')] + code + text[block.end('code') :]
         return text
-    return rewrite_code(path, text, classes, report, shared, drop=drop)
+    return rewrite_code(path, text, classes, report, shared, mode=mode)
 
 
 def rewrite_code(
@@ -541,7 +685,7 @@ def rewrite_code(
     report: _Report,
     shared: frozenset[str],
     *,
-    drop: bool = False,
+    mode: str = 'rewrite',
 ) -> str:
     """Return a code with its law functions rewritten."""
     if HOOK not in code and 'laws=' not in code:
@@ -550,7 +694,17 @@ def rewrite_code(
         tree = ast.parse(code)
     except SyntaxError:
         return code
-    module = _Module(path, code, tree, report, classes, shared, _get_offsets(code), drop)
+    module = _Module(
+        path,
+        code,
+        tree,
+        report,
+        classes,
+        shared,
+        _get_offsets(code),
+        mode in {'drop', 'cells'},
+        mode == 'cells',
+    )
     edits = _get_class_edits(module) + _get_one_off_edits(module)
     for start, end, text in sorted(set(edits), reverse=True):
         code = code[:start] + text + code[end:]
@@ -577,7 +731,7 @@ def main() -> int:
     report = _Report()
     changed = 0
     for path in files:
-        code = rewrite_file(path, classes, report, shared, drop=sys.argv[1] == 'drop')
+        code = rewrite_file(path, classes, report, shared, mode=sys.argv[1])
         if code != path.read_text():
             changed += 1
             if sys.argv[1] != 'report':

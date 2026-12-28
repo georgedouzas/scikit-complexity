@@ -156,6 +156,10 @@ class LatticeSpace(BaseSpace):
         self.metric = metric
         self.capacity = capacity
 
+    def _has_edges(self) -> bool:
+        """Return that a lattice links neighbouring sites by edges."""
+        return True
+
     def _check(self) -> None:
         """Raise an error for an invalid shape, geometry, boundary, field, or metric.
 

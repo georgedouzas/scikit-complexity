@@ -293,10 +293,18 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             groups = RandomGraphEnsemblesSystem._get_variable_network(space)
             linking = Interaction(
                 'linking',
-                among='nodes',
-                along='pairs',
+                space=space.get_cells('pairs'),
                 constants={'rate': rate},
-                laws=lambda s: [DynamicLaw(jumps={'link': {'probability': s.rate, 'change': {edge(s.i, s.j): 1}}})],
+                laws=lambda s: [
+                    DynamicLaw(
+                        jumps={
+                            'link': {
+                                'probability': s.get_value('rate'),
+                                'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                            },
+                        },
+                    ),
+                ],
             )
             return System(
                 self.label,

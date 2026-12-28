@@ -159,16 +159,16 @@ from sage.all__sagemath_symbolics import sin
 
 
 def pull(s):
-    gap = sin(s.source.theta - s.target.theta)
+    gap = sin(s.get_value('generators.theta', at='source') - s.get_value('generators.theta', at='target'))
     return [
-        DynamicLaw(target=s.target.theta.diff(s.t), rate=gap),
-        DynamicLaw(target=s.source.theta.diff(s.t), rate=-gap),
+        DynamicLaw(target=s.get_value('generators.theta', at='target').diff(s.get_value('time')), rate=gap),
+        DynamicLaw(target=s.get_value('generators.theta', at='source').diff(s.get_value('time')), rate=-gap),
     ]
 
 
 grid = NetworkSpace(nx.cycle_graph(4))
 generators = Element('generators', values={'theta': [0.0, 0.4, 0.8, 1.2]}, space=grid)
-sync = Interaction('sync', among='generators', laws=pull, along='edges')
+sync = Interaction('sync', space=grid.get_cells('edges'), laws=pull)
 system = System(components=[generators, sync]).prepare()
 system.simulate(horizon=np.arange(3) * 3.0).get_values('generators.theta').round(2).tolist()
 ```

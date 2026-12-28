@@ -237,6 +237,10 @@ class BaseSpace(BaseComponent[None]):
         """
         return CellSpace(self, kind=kind, params=params or None)
 
+    def _has_edges(self) -> bool:
+        """Return whether the prepared space links its sites by edges, as a network does."""
+        return getattr(self, 'graphs_', None) is not None
+
     def _get_lacks(self) -> frozenset[str]:
         """Return the options lattices offer that the space does not.
 
@@ -516,8 +520,18 @@ class CellSpace(BaseSpace):
             )
             raise ValidationError(error_msg)
 
+    def _get_unlinked_error(self) -> SpaceError:
+        """Return the error of cells of links on a space that is no network."""
+        error_msg = (
+            f'The cells {self.kind!r} of a {type(self.space).__name__} need a network space, which has edges. '
+            "Give the component a NetworkSpace, such as NetworkSpace(graph).get_cells('edges')."
+        )
+        return SpaceError(error_msg)
+
     def _prepare(self, context: None = None) -> None:
         """Check that the space has the cells, and set the size and the shape of the cells.
+
+        The edges of a lattice join its neighbouring sites, so laws run on them, but no group lives on them.
 
         Args:
             context:
@@ -531,12 +545,8 @@ class CellSpace(BaseSpace):
         space = clone(self.space).prepare()
         kind = self._get_kind()
         graphs = getattr(space, 'graphs_', None)
-        if kind in LINK_KINDS and graphs is None:
-            error_msg = (
-                f'The cells {self.kind!r} of a {type(self.space).__name__} need a network space, which has edges. '
-                "Give the component a NetworkSpace, such as NetworkSpace(graph).get_cells('edges')."
-            )
-            raise SpaceError(error_msg)
+        if kind in LINK_KINDS and graphs is None and not (kind == 'edges' and space._has_edges()):
+            raise self._get_unlinked_error()
         if kind == 'hyperedges' and not getattr(space, 'hyperedges_', ()):
             error_msg = (
                 'The cells hyperedges need a network space with hyperedges. Give the network its hyperedges, such as '
@@ -551,7 +561,8 @@ class CellSpace(BaseSpace):
             )
             raise SpaceError(error_msg)
         part = {None: 'sites', 'hyperedges': 'hyperedges'}.get(self._get_on(), 'edges')
-        self.size_ = space.size_ if part == 'sites' else space._count_parts(part, layer)
+        unlinked = part != 'sites' and graphs is None
+        self.size_ = None if unlinked else space.size_ if part == 'sites' else space._count_parts(part, layer)
         self.n_dim_, self.periodic_ = space.n_dim_, space.periodic_
         self.shape_, self.default_visual_ = (self.size_,), space.default_visual_
         self.positions_ = space.positions_ if kind in ('sites', 'neighborhoods', 'partition') else space.positions_[:0]
