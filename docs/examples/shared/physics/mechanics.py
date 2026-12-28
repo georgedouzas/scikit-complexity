@@ -369,7 +369,7 @@ def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteract
 
 def _get_hamiltonians(system: System) -> list[HamiltonianInteraction]:
     """Return the Hamiltonian interactions of the system."""
-    return [item for item in system.interactions if isinstance(item, HamiltonianInteraction)]
+    return [item for item in system.components if isinstance(item, HamiltonianInteraction)]
 
 
 def _get_pairs(base: InvariantsResult, system: System) -> list[tuple[Expression, Expression]]:
@@ -435,7 +435,7 @@ def _get_lagrangian(base: InvariantsResult, system: System) -> tuple[Expression,
     """
     lagrangian, velocities = SR(0), {}
     first_order = base.derivatives
-    for interaction in system.interactions:
+    for interaction in system.components:
         if not isinstance(interaction, EulerLagrangeInteraction):
             continue
         own = _get_interaction_namespace(base, interaction)

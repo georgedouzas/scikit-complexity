@@ -306,7 +306,7 @@ with expect_error(RuntimeError, '_FailingObserver'):
     check_system(SitePercolationSystem(shape=(16, 16), random_state=0), observers=[_FailingObserver()])
 for p, spans in [(0.45, False), (0.75, True)]:
     sample = SitePercolationSystem(shape=(40, 40), p=p, random_state=1).prepare()
-    occupied = np.reshape(sample.system_.elements[0].cover, (40, 40)) > 0
+    occupied = np.reshape(sample.system_.components[0].cover, (40, 40)) > 0
     burnt = sample.simulate(horizon=200).get_lattice('lattice.cover')[-1] == 3
     labels, _ = ndimage.label(occupied)
     lit = np.isin(labels, np.setdiff1d(labels[0], [0]))

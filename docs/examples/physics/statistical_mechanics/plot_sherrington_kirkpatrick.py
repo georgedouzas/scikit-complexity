@@ -170,7 +170,7 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(2
 # second half of each run, rises from near zero. The simulated energies of the same 200-spin sample should follow
 # `-J^2 / (2 T)` above `T_c`, and `q` should grow below it.
 
-couplings = system.prepare().system_.interactions[0].couplings
+couplings = system.prepare().system_.components[1].couplings
 temperatures = np.linspace(0.2, 2.0, 7)
 energies, frozen = [], []
 for temperature in temperatures:
@@ -207,7 +207,7 @@ check_system(SherringtonKirkpatrickSystem(n_spins=200, temperature=0.3, random_s
 frozen = []
 for temperature in (2.0, 0.3):
     sample = SherringtonKirkpatrickSystem(n_spins=200, temperature=temperature, random_state=0).prepare()
-    couplings = sample.system_.interactions[0].couplings
+    couplings = sample.system_.components[1].couplings
     spins = sample.simulate(horizon=np.arange(101.0)).get_values('spins.spin')[50:]
     energy = -0.5 * np.einsum('ti,ij,tj->t', spins, couplings, spins).mean() / 200
     frozen.append(np.mean(spins.mean(axis=0) ** 2))

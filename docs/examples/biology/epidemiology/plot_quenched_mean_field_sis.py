@@ -165,7 +165,7 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
 
 SYSTEM = 'quenched_mean_field_sis'
 
-graph = QuenchedMeanFieldSISSystem(random_state=1).prepare().system_.elements[0].space.graph
+graph = QuenchedMeanFieldSISSystem(random_state=1).prepare().system_.components[0].space.graph
 threshold = 1 / max(np.linalg.eigvalsh(nx.to_numpy_array(graph)))
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=1)
 trajectory = (
@@ -224,7 +224,7 @@ def _run(system, until, dt):
 
 check_system(QuenchedMeanFieldSISSystem(lam=2 * threshold, random_state=1))
 assert '\nReferences:\n' in str(QuenchedMeanFieldSISSystem.__doc__)
-graph = QuenchedMeanFieldSISSystem(random_state=1).prepare().system_.elements[0].space.graph
+graph = QuenchedMeanFieldSISSystem(random_state=1).prepare().system_.components[0].space.graph
 threshold = 1 / max(np.linalg.eigvalsh(nx.to_numpy_array(graph)))
 below = _run(QuenchedMeanFieldSISSystem(lam=0.5 * threshold, random_state=1), 40, 0.5).get_values('nodes.p')[-1]
 above = _run(QuenchedMeanFieldSISSystem(lam=2 * threshold, random_state=1), 40, 0.5).get_values('nodes.p')[-1]

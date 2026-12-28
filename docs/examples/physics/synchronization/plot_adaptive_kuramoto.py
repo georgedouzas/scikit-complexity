@@ -295,7 +295,7 @@ trajectory = system.prepare().simulate(horizon=np.arange(2001), observers=[obser
 theta = np.asarray(trajectory.get_values('nodes.theta'))
 frequencies = (theta[-1] - theta[-201]) / 200
 order = np.argsort(frequencies)
-sources, targets = system.prepare().system_.elements[0].space.prepare().edges_[None]
+sources, targets = system.prepare().system_.components[0].space.prepare().edges_[None]
 weights = np.zeros((len(order), len(order)))
 weights[targets, sources] = np.asarray(trajectory.get_values('links.kappa'))[-1]
 fig, axes = plt.subplots(1, 2, figsize=(10, 4))
@@ -328,7 +328,7 @@ phases = np.unwrap(np.asarray(run.get_values('nodes.theta')), axis=0)
 kappa = np.asarray(run.get_values('links.kappa'))[-1]
 frequencies = (phases[-1] - phases[-201]) / 200
 cluster = set(np.flatnonzero(np.abs(frequencies - np.median(frequencies)) < 0.01))
-sources, targets = prepared.system_.elements[0].space.prepare().edges_[None]
+sources, targets = prepared.system_.components[0].space.prepare().edges_[None]
 inside = [index for index, (j, i) in enumerate(zip(sources, targets, strict=True)) if i in cluster and j in cluster]
 expected = -np.sin(phases[-1, targets[inside]] - phases[-1, sources[inside]] + 0.23 * math.pi)
 assert len(inside) > 0

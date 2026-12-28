@@ -282,7 +282,7 @@ class DcMotorSystem(BaseSystem):
                 EulerLagrangeInteraction(
                     'rotation',
                     target='rotor',
-                    states='phi',
+                    coordinates='phi',
                     lagrangian=self._get_rotor_lagrangian,
                     dissipation=self._get_rotor_dissipation,
                     constants={'J': self.J, 'b': self.b},
@@ -371,7 +371,7 @@ class SpringInteraction(EulerLagrangeInteraction):
     """Spring between the angles of two elements, whose Lagrangian holds only the energy of the spring."""
 
     def __init__(self, label: str, *, first: Role, second: Role) -> None:
-        super().__init__(label, target=first, states='q')
+        super().__init__(label, target=first, coordinates='q')
         self.first = first
         self.second = second
 
@@ -392,7 +392,7 @@ def _check_simulate_matches_the_equation_of_a_damped_driven_pendulum() -> None:
     pendulum = EulerLagrangeInteraction(
         'pendulum',
         target='bob',
-        states='q',
+        coordinates='q',
         lagrangian=lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q),
         dissipation=lambda s: DAMPING * s.target.q.diff(s.t) ** 2 / 2,
         forcing=lambda s: FORCE * cos(OMEGA * s.t),
@@ -414,7 +414,7 @@ def _check_simulate_holds_an_inertia_of_the_element_fixed_beside_a_constraint() 
     rotor = EulerLagrangeInteraction(
         'rotor',
         target='wheel',
-        states='q',
+        coordinates='q',
         lagrangian=lambda s: s.target.J * s.target.q.diff(s.t) ** 2 / 2,
         dissipation=lambda s: s.target.b * s.target.q.diff(s.t) ** 2 / 2,
     )
@@ -433,7 +433,7 @@ def _check_simulate_solves_a_mass_matrix_of_several_coordinates() -> None:
     coupled = EulerLagrangeInteraction(
         'coupled',
         target='pair',
-        states=('a', 'b'),
+        coordinates=('a', 'b'),
         lagrangian=lambda s: (
             s.target.a.diff(s.t) ** 2 / 2
             + s.target.b.diff(s.t) ** 2 / 2
@@ -456,7 +456,7 @@ def _check_prepare_rejects_a_forcing_of_another_size() -> None:
     interaction = EulerLagrangeInteraction(
         'swing',
         target='bob',
-        states='q',
+        coordinates='q',
         lagrangian=lambda s: s.target.q**2,
         forcing=lambda s: [1, 2],
     )
@@ -476,7 +476,7 @@ def _check_simulate_adds_the_equations_of_one_coordinate_from_several_interactio
         EulerLagrangeInteraction(
             f'free_{label}',
             target=label,
-            states='q',
+            coordinates='q',
             lagrangian=lambda s: s.target.q.diff(s.t) ** 2 / 2 - s.target.q**2 / 2,
         )
         for label in ('left', 'right')

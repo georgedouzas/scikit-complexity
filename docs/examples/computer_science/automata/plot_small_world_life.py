@@ -270,7 +270,7 @@ alive = network.get_values('cells.alive')
 lattice = _life(alive[0].reshape(50, 50), 40)
 assert np.array_equal(lattice.get_lattice('cells.alive')[-1].ravel(), alive[-1])
 
-graph = SmallWorldLifeSystem(shape=(20, 20), p=0.5, random_state=0).prepare().system_.elements[0].space.graph
+graph = SmallWorldLifeSystem(shape=(20, 20), p=0.5, random_state=0).prepare().system_.components[0].space.graph
 assert {degree for _, degree in graph.degree()} == {8}
 densities = [
     SmallWorldLifeSystem(p=p, random_state=0).prepare().simulate(horizon=150).get_values('cells.alive')[-50:].mean()

@@ -82,7 +82,7 @@ class LandauEnergyInteraction(GradientInteraction):
         kappa: Annotated[float, RealSet.open(0, oo)] = 1.0,
         conserved: bool = False,
     ) -> None:
-        super().__init__(label, target=target, states=state, variational=True, conserved=conserved)
+        super().__init__(label, target=target, coordinates=state, variational=True, conserved=conserved)
         self.state = state
         self.kappa = kappa
 

@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
@@ -15,12 +16,16 @@ from ..components.base import BaseComponent
 from ..components.interactions import BaseInteraction
 from ..components.interactions._interaction import GenericInteraction
 from ..components.laws.terms import BaseTerm
-from ..components.spaces import BaseNeighborhood, BaseSpace, Neighborhood
+from ..components.spaces import BaseNeighborhood, BaseSpace, CellSpace, Neighborhood
 from ..engine.backends import BaseBackend
 from ..engine.solvers import BaseSolver
 from ..types import Observable
 from ._base import AUTO, BaseSystem
+from ._element import OWN_LAWS, Element
 from ._system import System
+
+CELL_POSITIONS = {'hyperedges': 'hyperedge'}
+EDGE_POSITION = 'edge'
 
 
 class Interaction(GenericInteraction, BaseSystem):
@@ -190,6 +195,25 @@ class Interaction(GenericInteraction, BaseSystem):
         """
         super()._check()
         self._check_components(BaseInteraction, 'interactions')
+
+    def _get_compiled_components(self) -> list[BaseComponent]:
+        """Return the compiled interaction, or the element of its states and its laws.
+
+        An interaction with states keeps them and its constants in an element of its own label, one value per cell on
+        a space of cells, so the trajectory names them `<interaction>.<state>`. Its laws run in an interaction of
+        their own, whose short paths and paths through its label read that element, at the cell they run on.
+        """
+        if not self.states:
+            return super()._get_compiled_components()
+        space = self.space if isinstance(self.space, CellSpace) else None
+        values = Element(self.label, states=self.states, constants=self.constants, space=space)
+        laws = copy.copy(self._get_compiled())
+        laws.label, laws.states, laws.constants = f'{self.label}{OWN_LAWS}', None, None
+        at = None if space is None else CELL_POSITIONS.get(space._get_kind(), EDGE_POSITION)
+        names = {*(self.states or {}), *(self.constants or {})}
+        if callable(self.laws):
+            laws.laws = self._get_owned_laws(self.laws, self.label, names, at)
+        return [*values._get_compiled_components(), laws]
 
     def _build_system(self) -> BaseSystem:
         """Return the `System` that holds the interaction alone."""

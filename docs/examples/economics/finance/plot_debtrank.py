@@ -370,7 +370,7 @@ def direct(impact, values, bank):
     return h @ values - values[bank]
 
 
-impact = np.asarray(system.prepare().system_.interactions[0].impact)
+impact = np.asarray(system.prepare().system_.components[1].impact)
 values = np.asarray(trajectory.get_values('cascade.value')[0])
 fig, (check, importance) = plt.subplots(1, 2, figsize=(10, 4))
 check.plot(ranks, [direct(impact, values, bank) for bank in range(N_BANKS)], 'o')

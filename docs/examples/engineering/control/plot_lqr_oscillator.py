@@ -104,7 +104,7 @@ class StateFeedbackInteraction(Interaction):
         control:
             The name of the adaptive constant of the plant that the controller sets.
 
-        states:
+        measured:
             The names of the fed back states of the plant, with a prime for a derivative, such as `('x', "x'")` for a
             position and its velocity.
 
@@ -121,14 +121,14 @@ class StateFeedbackInteraction(Interaction):
         *,
         plant: Role,
         control: str = 'u',
-        states: Sequence[str] = (),
+        measured: Sequence[str] = (),
         gain: Sequence[float] = (),
         limits: tuple[float, float] | None = None,
     ) -> None:
         super().__init__(label)
         self.plant = plant
         self.control = control
-        self.states = states
+        self.measured = measured
         self.gain = gain
         self.limits = limits
 
@@ -141,7 +141,7 @@ class StateFeedbackInteraction(Interaction):
         """
         super()._prepare(context)
         plant, t = context.plant, context.t
-        read = [getattr(plant, name.rstrip("'")).diff(t, name.count("'")) for name in self.states]
+        read = [getattr(plant, name.rstrip("'")).diff(t, name.count("'")) for name in self.measured]
         feedback = -sum((float(gain) * value for value, gain in zip(read, self.gain, strict=True)), 0)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=getattr(plant, self.control), update=clip(feedback, *(self.limits or (None, None)))),
@@ -281,7 +281,7 @@ class LqrOscillatorSystem(BaseSystem):
             'regulator',
             plant='oscillator',
             control='force',
-            states=states,
+            measured=states,
             gain=tuple(float(value) for value in gain[0]),
             limits=(-FORCE_LIMIT, FORCE_LIMIT),
         )

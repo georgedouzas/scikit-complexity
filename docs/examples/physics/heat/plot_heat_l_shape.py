@@ -178,7 +178,7 @@ trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1, observers=[o
 # reaches the discretization error of the mesh, and at the last frame the temperature at every node should lie on the
 # line of the exact solution.
 
-nodes = system.prepare().system_.elements[0].space.prepare().positions_
+nodes = system.prepare().system_.components[0].space.prepare().positions_
 exact = HeatLShapeSystem().temperature(nodes[:, 0], nodes[:, 1])
 temperature = trajectory.get_values('plate.u')
 fig, (agreement, decay) = plt.subplots(1, 2, figsize=(10, 4))
@@ -204,5 +204,5 @@ plt.show()
 check_system(HeatLShapeSystem())
 refined = HeatLShapeSystem(refine=2).prepare()
 run = refined.simulate(horizon=np.array([0.0, 4.0]))
-nodes = refined.system_.elements[0].space.prepare().positions_
+nodes = refined.system_.components[0].space.prepare().positions_
 assert np.abs(run.get_values('plate.u')[-1] - harmonic(nodes[:, 0], nodes[:, 1])).max() < 0.05

@@ -83,7 +83,7 @@ class ThermocapillaryInteraction(GradientInteraction):
         r: float = 0.1,
         g: float = 1.0,
     ) -> None:
-        super().__init__(label, target=target, states='u', variational=True)
+        super().__init__(label, target=target, coordinates='u', variational=True)
         self.r = r
         self.g = g
 

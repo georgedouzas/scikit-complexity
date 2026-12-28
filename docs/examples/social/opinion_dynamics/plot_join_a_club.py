@@ -261,7 +261,7 @@ assert nx.number_connected_components(graph) >= 2
 assert 0 < members.mean() < 1
 
 # The coevolving network builds its components with its default constants.
-assert JoinAClubSystem().prepare().system_.elements
+assert JoinAClubSystem().prepare().system_.components[:2]
 
 # The coupling, the appeal, and the deciding share are constants of the choice.
 club = JoinAClubSystem(n_agents=20, beta=2.0, random_state=0).prepare().system_.get_params()

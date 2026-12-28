@@ -88,3 +88,47 @@ def test_constant_per_member_holds_one_value_per_member():
     np.testing.assert_allclose(end, [r * 0.2 * 0.8 for r in (2.5, 3.2, 3.9)])
     system.set_params(logistic__r=[3.0, 3.0, 3.0])
     assert logistic.constants == {'r': PerMember('map', [3.0, 3.0, 3.0])}
+
+
+def _hebb(system):
+    """Return the growth of a synapse by the product of the activities at its two ends."""
+    activity = system.get_value('neurons.x', at='source') * system.get_value('neurons.x', at='target')
+    return [DynamicLaw(target=system.get_value('w', order=1), rate=activity)]
+
+
+def test_synapse_strength():
+    """Test that an interaction on the edges of a network holds one state per edge, named through its label."""
+    network = NetworkSpace(nx.path_graph(4))
+    neurons = Element('neurons', states={'x': [1.0, 1.0, 0.0, 0.0]}, space=network)
+    synapse = Interaction('synapse', states={'w': 0.0}, space=network.get_cells('edges'), laws=_hebb)
+    trajectory = System(components=[neurons, synapse]).prepare().simulate(horizon=1.0)
+    np.testing.assert_allclose(trajectory.get_values('synapse.w')[-1], [1.0, 0.0, 0.0])
+
+
+def _caution(system):
+    """Return the caution that rises with the infected and the infection that it slows."""
+    infected, caution = system.get_value('people.i'), system.get_value('caution')
+    return [
+        DynamicLaw(target=system.get_value('caution', order=1), rate=system.get_value('rise') * infected),
+        DynamicLaw(target=system.get_value('people.i', order=1), rate=infected / (1 + caution)),
+    ]
+
+
+def test_interaction_holds_a_state_and_a_constant():
+    """Test that an interaction holds one state and one constant, read by their names alone or through its label."""
+    behaviour = Interaction('behaviour', states={'caution': 0.0}, constants={'rise': 2.0}, laws=_caution)
+    system = System(components=[Element('people', states={'i': 1.0}), behaviour]).prepare()
+    assert 'behaviour.caution' in system.states_
+    trajectory = system.simulate(horizon=1.0)
+    assert trajectory.get_values('behaviour.caution')[-1] > 0.0
+    assert trajectory.get_values('people.i')[-1] < np.exp(1.0)
+
+
+def test_interaction_with_a_state_runs_alone():
+    """Test that an interaction that holds its own state simulates with no other component."""
+
+    def decay(system):
+        return [DynamicLaw(target=system.get_value('n', order=1), rate=-system.get_value('n'))]
+
+    trajectory = Interaction('decay', states={'n': 1.0}, laws=decay).prepare().simulate(horizon=1.0)
+    np.testing.assert_allclose(trajectory.get_values('decay.n')[-1], np.exp(-1.0), rtol=1e-3)

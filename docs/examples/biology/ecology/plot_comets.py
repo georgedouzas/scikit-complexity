@@ -398,8 +398,12 @@ np.testing.assert_allclose(float(terms['glucose.c'].coefficient) / 0.02**2, 45.0
 np.testing.assert_allclose(float(terms['biomass.x'].coefficient) / 0.02**2, 0.0027, rtol=1e-06, atol=1e-12)
 
 # Check that the central box holds 3e-7 g, with the volume under a box from the glucose of the medium.
-biomass = next(item for item in CometsSystem(shape=(5, 5)).prepare().system_.elements if item.label == 'biomass').x
-glucose = next(item for item in CometsSystem(shape=(5, 5)).prepare().system_.elements if item.label == 'glucose').c
+biomass = next(
+    item for item in CometsSystem(shape=(5, 5)).prepare().system_.components[:3] if item.label == 'biomass'
+).x
+glucose = next(
+    item for item in CometsSystem(shape=(5, 5)).prepare().system_.components[:3] if item.label == 'glucose'
+).c
 volume = 0.0088 * 0.02**2 / glucose[0, 0]
 np.testing.assert_allclose(glucose[0, 0], 27.753, rtol=0.0, atol=0.001)
 np.testing.assert_allclose(biomass[2, 2] * volume, 3e-07, rtol=1e-06, atol=1e-12)

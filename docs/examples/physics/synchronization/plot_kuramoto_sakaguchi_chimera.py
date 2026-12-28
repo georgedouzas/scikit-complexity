@@ -276,7 +276,7 @@ def _run(system, until, dt, solver=ACCURATE, schedule=None):
 
 check_system(KuramotoSakaguchiChimeraSystem())
 chimera = KuramotoSakaguchiChimeraSystem(random_state=0)
-assert {(item.target, item.source) for item in chimera.prepare().system_.interactions} == {
+assert {(item.target, item.source) for item in chimera.prepare().system_.components[2:6]} == {
     (target, source) for target in ('first', 'second') for source in ('first', 'second')
 }
 run = _run(chimera, 200.0, 5.0, solver=ScipyODESolver())

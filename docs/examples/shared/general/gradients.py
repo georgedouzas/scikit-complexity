@@ -51,7 +51,7 @@ class GradientInteraction(Interaction):
         target:
             The path of the element or group whose states move.
 
-        states:
+        coordinates:
             The name of the state that moves, or the names of several states.
 
         potential:
@@ -91,7 +91,7 @@ class GradientInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        states: str | tuple[str, ...] = 'x',
+        coordinates: str | tuple[str, ...] = 'x',
         potential: Callable[[SimpleNamespace], object] | None = None,
         sources: tuple[Role, ...] = (),
         variational: bool = False,
@@ -102,7 +102,7 @@ class GradientInteraction(Interaction):
     ) -> None:
         super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
-        self.states = states
+        self.coordinates = coordinates
         self.potential = potential
         self.sources = sources
         self.variational = variational
@@ -111,7 +111,7 @@ class GradientInteraction(Interaction):
 
     def _get_names(self) -> tuple[str, ...]:
         """Return the names of the states the interaction moves."""
-        return (self.states,) if isinstance(self.states, str) else tuple(self.states)
+        return (self.coordinates,) if isinstance(self.coordinates, str) else tuple(self.coordinates)
 
     def _check(self) -> None:
         """Raise an error for a state that is not a name, or a bad potential.
@@ -123,7 +123,10 @@ class GradientInteraction(Interaction):
         super()._check()
         names = self._get_names()
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
-            error_msg = f'{type(self).__name__} {self.label!r} moves the states {self.states!r}. Give names of states.'
+            error_msg = (
+                f'{type(self).__name__} {self.label!r} moves the coordinates {self.coordinates!r}. '
+                'Give names of states.'
+            )
             raise ValidationError(error_msg)
         if self.potential is not None and not callable(self.potential):
             error_msg = f'The potential of {self.label!r} is {self.potential!r}. Give a function of the namespace.'

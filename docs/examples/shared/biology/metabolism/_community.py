@@ -119,7 +119,7 @@ def _get_members(system: System) -> list[Member]:
     """
     growth = {
         member: interaction.growth
-        for interaction in system.interactions
+        for interaction in system.components
         if isinstance(interaction, CommunityInteraction)
         for member in interaction.members
     }

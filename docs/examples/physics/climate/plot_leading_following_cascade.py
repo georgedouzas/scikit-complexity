@@ -456,6 +456,6 @@ leader, y, z = (np.ravel(hopf.get_values(name)) for name in ('leader.x', 'follow
 radius = np.hypot(y, z)
 assert radius[np.asarray(hopf.times) < 50].max() < 0.15
 assert abs(radius[-50:].mean() - math.sqrt(0.4 * leader[-50:].mean())) <= 0.03
-assert LeadingFollowingCascadeSystem(phi0=0.2, phi1=0.2).prepare().system_.interactions[0].phi1 == 0.2
+assert LeadingFollowingCascadeSystem(phi0=0.2, phi1=0.2).prepare().system_.components[2].phi1 == 0.2
 with expect_error(ValidationError, 'The follower of'):
     LeadingFollowingCascadeSystem(follower='saddle').prepare()

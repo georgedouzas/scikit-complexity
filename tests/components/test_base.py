@@ -209,14 +209,14 @@ class ReactionInteraction(Interaction):
         reactants: tuple[Role, ...] = (),
         amounts: Mapping[tuple[Role, str] | Role, float] | None = None,
         catalyst: Role | None = None,
-        states: tuple[str, ...] = ('x',),
+        coordinates: tuple[str, ...] = ('x',),
         k: float = 1.0,
     ) -> None:
         super().__init__(label)
         self.reactants = reactants
         self.amounts = amounts
         self.catalyst = catalyst
-        self.states = states
+        self.coordinates = coordinates
         self.k = k
 
 

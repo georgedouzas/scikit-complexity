@@ -409,10 +409,10 @@ def _check_choice(analysis: str, name: str, value: object, choices: tuple[object
 
 def _networks_of(system: System) -> list[tuple[FluxBalanceInteraction, Element]]:
     """Return the flux balances of a system and its nested systems, each with its cell."""
-    cells = {item.label: item for item in system.components[:1] if isinstance(item, BaseElement)}
+    cells = {item.label: item for item in system.components if isinstance(item, BaseElement)}
     found = [
         (item, cells[item.cell])
-        for item in system.components[1:2]
+        for item in system.components
         if isinstance(item, FluxBalanceInteraction) and isinstance(cells.get(item.cell), Element)
     ]
     for nested in system.components:

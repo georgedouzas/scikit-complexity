@@ -332,7 +332,7 @@ for name in PROTEINS:
     )
     assert abs(bound[name][-1] / equilibrium - 1) < 1e-3
 
-elements = NanoparticleCoronaSystem().prepare().system_.elements
+elements = NanoparticleCoronaSystem().prepare().system_.components[:7]
 assert all(isinstance(element, SpeciesElement) for element in elements)
 assert all(isinstance(element, NonnegativeElement) for element in elements)
 assert [element.label for element in elements][:3] == ['nanoparticle', 'albumin', 'albumin_corona']

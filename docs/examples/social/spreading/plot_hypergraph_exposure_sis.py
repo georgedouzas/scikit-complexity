@@ -369,7 +369,7 @@ for backend in (NumpyBackend(), NumbaBackend()):
         random_state=2,
         backend=backend,
     ).prepare()
-    participants = drawn.system_.elements[0]
+    participants = drawn.system_.components[0]
     infected = participants.infected
     doses = np.zeros(60)
     for hyperedge in participants.space.prepare().hyperedges_:

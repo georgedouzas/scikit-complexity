@@ -224,7 +224,7 @@ class QuarterCarSystem(BaseSystem):
         suspension = SpringDamperInteraction(
             'suspension',
             target='car',
-            states=('y1', 'y2'),
+            coordinates=('y1', 'y2'),
             m1=self.m1,
             m2=self.m2,
             k=self.k,

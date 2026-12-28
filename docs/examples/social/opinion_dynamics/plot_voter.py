@@ -664,7 +664,7 @@ sizes = {trajectory.get_network(frame).sources.size for frame in range(len(traje
 assert len(sizes) == 1
 
 # The coevolving network builds its components with its default constants.
-assert VoterSystem(network='coevolving').prepare().system_.elements
+assert VoterSystem(network='coevolving').prepare().system_.components[:2]
 
 # An unknown network, a share out of range, and a setting of the other network raise errors.
 for settings, message in [
@@ -679,7 +679,7 @@ for settings, message in [
 # The first frame holds the degrees of the initial network, twice its number of edges in sum.
 system = VoterSystem(n_voters=200, mean_degree=4, network='coevolving', rewiring=0.6, random_state=0).prepare()
 degrees = system.simulate(horizon=3).get_values('voters.degree')
-edges = system.system_.elements[0].space.graph.number_of_edges()
+edges = system.system_.components[0].space.graph.number_of_edges()
 assert float(np.sum(degrees[0])) == 2 * edges
 
 # The activity and the rewiring are constants of the copying and of every separation.

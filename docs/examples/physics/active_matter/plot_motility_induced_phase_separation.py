@@ -123,7 +123,7 @@ for pair_solver in (SymplecticSolver(dt=0.001), LammpsSolver(dt=0.001, pairs=LAM
 np.testing.assert_allclose(_separation(50.0, {'m': 2.0}), _separation(25.0, None))
 
 swimmers = MotilityInducedPhaseSeparationSystem(n_particles=200, solver=SDESolver(dt=0.005), random_state=0).prepare()
-size = swimmers.system_.elements[0].space.prepare().extent_[0]
+size = swimmers.system_.components[0].space.prepare().extent_[0]
 positions = swimmers.simulate(horizon=_horizon(5, 0.5)).get_values('swimmers.x')
 assert _mean_neighbors(positions[-1], size, 1.1) > 3 * _mean_neighbors(positions[0], size, 1.1)
 distances = np.linalg.norm(positions[-1][:, None] - positions[-1][None], axis=-1)

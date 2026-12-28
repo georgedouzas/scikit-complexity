@@ -88,7 +88,7 @@ class SwiftHohenbergEnergyInteraction(GradientInteraction):
         r: float = 0.3,
         g: float = 0.0,
     ) -> None:
-        super().__init__(label, target=target, states=state, variational=True)
+        super().__init__(label, target=target, coordinates=state, variational=True)
         self.state = state
         self.r = r
         self.g = g
@@ -399,11 +399,11 @@ def test_prepare_gives_the_functional_derivative_of_a_density() -> None:
     """Test that the Laplacian and the gradient forms of a density give one functional derivative."""
     phi = var('phi')
     target = SimpleNamespace(phi=phi)
-    by_gradient = GradientInteraction('a', target='f', states='phi', potential=_density, variational=True)
+    by_gradient = GradientInteraction('a', target='f', coordinates='phi', potential=_density, variational=True)
     by_laplacian = GradientInteraction(
         'b',
         target='f',
-        states='phi',
+        coordinates='phi',
         potential=lambda s: s.target.phi**4 / 4
         - s.target.phi**2 / 2
         - KAPPA * s.target.phi * laplacian(s.target.phi) / 2,
@@ -416,7 +416,13 @@ def test_prepare_gives_the_functional_derivative_of_a_density() -> None:
 
 def test_simulate_matches_the_allen_cahn_equation() -> None:
     """Test that the variational gradient of the Ginzburg-Landau density gives the Allen-Cahn trajectory."""
-    allen_cahn = GradientInteraction('ordering', target='mixture', states='phi', potential=_density, variational=True)
+    allen_cahn = GradientInteraction(
+        'ordering',
+        target='mixture',
+        coordinates='phi',
+        potential=_density,
+        variational=True,
+    )
     by_hand = OrderRateInteraction('ordering', target='mixture', rate=_allen_cahn)
     np.testing.assert_allclose(_field(2.0, allen_cahn), _field(2.0, by_hand), atol=1e-10)
 
@@ -426,7 +432,7 @@ def test_simulate_matches_the_cahn_hilliard_equation_and_conserves_the_total() -
     cahn_hilliard = GradientInteraction(
         'ordering',
         target='mixture',
-        states='phi',
+        coordinates='phi',
         potential=_density,
         variational=True,
         conserved=True,
@@ -440,7 +446,7 @@ def test_simulate_matches_the_cahn_hilliard_equation_and_conserves_the_total() -
 def test_prepare_rejects_invalid_arguments() -> None:
     """Test that `prepare` rejects a state that is not a name, or a potential that is not callable."""
     for arguments, message in [
-        ({'states': ('x', '2y')}, 'Give names of states'),
+        ({'coordinates': ('x', '2y')}, 'Give names of states'),
         ({'potential': 'quadratic'}, 'function of the namespace'),
     ]:
         with expect_error(ValidationError, message):

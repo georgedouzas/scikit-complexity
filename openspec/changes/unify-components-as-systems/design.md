@@ -72,6 +72,13 @@ The strength of a synapse, the memory of a contact, or the caution of a populati
 of cells each state has one value per cell. An element on cells stays the way to hold a value that outlives the
 interactions that read it.
 
+An interaction with states compiles the way an element with laws does. An element of its label holds its states and
+its constants, on its space of cells if it has one, so the trajectory names them `<interaction>.<state>`, and its laws
+run in an interaction labelled `<interaction>__laws`. A short path and a path through its label read that element, at
+the cell the laws run on, `edge` or `hyperedge`, when the path gives no position. The laws on the cells run among the
+groups they read at the ends of a cell, never among a group that lives on the cells themselves, such as the weights of
+the edges.
+
 ### Laws are functions of the system view
 
 `laws` is always a function that takes the system view and returns the laws, and the view names every value by path with

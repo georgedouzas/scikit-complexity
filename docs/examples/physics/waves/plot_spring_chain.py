@@ -55,7 +55,7 @@ class PotentialEnergyInteraction(GradientInteraction):
         potential:
             A function of the namespace that returns the energy, or `None` for a subclass that returns it.
 
-        states:
+        coordinates:
             The name of the vector state that holds the position of every particle.
 
         inertia:
@@ -69,10 +69,10 @@ class PotentialEnergyInteraction(GradientInteraction):
         *,
         target: Role,
         potential: Callable[[SimpleNamespace], object] | None = None,
-        states: str | tuple[str, ...] = 'x',
+        coordinates: str | tuple[str, ...] = 'x',
         inertia: str | tuple[str, str] = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, states=states, potential=potential, inertia=inertia)
+        super().__init__(label, target=target, coordinates=coordinates, potential=potential, inertia=inertia)
 
 
 class HarmonicPotentialInteraction(PotentialEnergyInteraction):
@@ -93,7 +93,7 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
         center:
             The center. A number applies to every component.
 
-        states:
+        coordinates:
             The name of the vector state that holds the position of the particle.
 
         inertia:
@@ -107,10 +107,10 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
         target: Role,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         center: npt.ArrayLike = 0.0,
-        states: str = 'x',
+        coordinates: str = 'x',
         inertia: str = 'inertia',
     ) -> None:
-        super().__init__(label, target=target, states=states, inertia=inertia)
+        super().__init__(label, target=target, coordinates=coordinates, inertia=inertia)
         self.k = k
         self.center = center
 
@@ -157,7 +157,7 @@ class SpringInteraction(PotentialEnergyInteraction):
         length:
             The rest length.
 
-        states:
+        coordinates:
             The name of the vector state that holds the positions of the particles.
 
         inertia:
@@ -172,10 +172,10 @@ class SpringInteraction(PotentialEnergyInteraction):
         second: Role,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         length: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        states: str = 'x',
+        coordinates: str = 'x',
         inertia: tuple[str, str] = ('inertia', 'inertia'),
     ) -> None:
-        super().__init__(label, target=first, states=states, inertia=inertia)
+        super().__init__(label, target=first, coordinates=coordinates, inertia=inertia)
         self.first = first
         self.second = second
         self.k = k

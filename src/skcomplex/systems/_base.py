@@ -323,6 +323,7 @@ class BaseSystem(BaseComponent[None]):
         laws: Callable[[SimpleNamespace], Sequence[BaseTerm]],
         label: str,
         names: Collection[str],
+        at: str | None = None,
     ) -> Callable[[SimpleNamespace], Sequence[BaseTerm]]:
         """Return the law function whose short paths name the values of its component.
 
@@ -336,6 +337,10 @@ class BaseSystem(BaseComponent[None]):
             names:
                 The names of the values of that component, which a path may give alone.
 
+            at:
+                The position of the cell that holds the values of that component, such as `'edge'`, read when a
+                path to them gives none, or `None` for none.
+
         Returns:
             owned:
                 The function that reads `get_value('n')` as `get_value('<label>.n')`.
@@ -345,7 +350,10 @@ class BaseSystem(BaseComponent[None]):
             read = getattr(view, VALUE_READER)
 
             def get_value(path: str, **options: object) -> object:
-                return read(f'{label}.{path}' if path in names else path, **options)
+                full = f'{label}.{path}' if path in names else path
+                if at is not None and full.partition('.')[0] == label and options.get('at') is None:
+                    options = {**options, 'at': at}
+                return read(full, **options)
 
             return laws(SimpleNamespace(**{**vars(view), VALUE_READER: get_value}))
 

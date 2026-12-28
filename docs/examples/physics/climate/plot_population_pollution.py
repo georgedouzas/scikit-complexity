@@ -381,8 +381,8 @@ def test_reaction_diffusion_takes_boundaries_per_field_and_its_own_kinetics() ->
     """Test that a subclass gives the boundary of a field and its kinetics as interactions."""
     system = ReactionDiffusionDecaySystem(states={'u': 1.0}, diffusivities={'u': 1.0}, shape=8)
     system.prepare()
-    assert system.system_.elements[0].space.boundary == {'u': 'zero-flux'}
-    assert [interaction.label for interaction in system.system_.interactions] == ['decay', 'equations']
+    assert system.system_.components[0].space.boundary == {'u': 'zero-flux'}
+    assert [interaction.label for interaction in system.system_.components[1:3]] == ['decay', 'equations']
     values = system.prepare().simulate(horizon=np.arange(2.0)).get_values('medium.u')
     np.testing.assert_allclose(values[-1], np.exp(-1.0), rtol=1e-5)
 

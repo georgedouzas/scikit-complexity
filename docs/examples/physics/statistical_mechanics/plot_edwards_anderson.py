@@ -37,7 +37,7 @@ temperatures = np.linspace(0.3, 3.5, 9)
 energies, magnetizations, frozen = [], [], []
 for temperature in temperatures:
     sample = EdwardsAndersonSystem(shape=32, temperature=temperature, random_state=0).prepare()
-    sampling = sample.system_.interactions[0]
+    sampling = sample.system_.components[1]
     right, down = sampling.J_right.reshape(32, 32), sampling.J_down.reshape(32, 32)
     trajectory = sample.simulate(horizon=np.arange(201) * 10.0)
     spins = trajectory.get_lattice('spins.spin')[-50:]
@@ -80,7 +80,7 @@ def _lattice_bond_energy(spins, right, down):
 check_system(EdwardsAndersonSystem(shape=48, temperature=0.5, random_state=0))
 for temperature in (3.0, 0.5):
     glass = EdwardsAndersonSystem(shape=32, temperature=temperature, random_state=0).prepare()
-    sampling = glass.system_.interactions[0]
+    sampling = glass.system_.components[1]
     right, down = sampling.J_right.reshape(32, 32), sampling.J_down.reshape(32, 32)
     run = glass.simulate(horizon=np.arange(201) * 10)
     spins = run.get_lattice('spins.spin')[-50:]

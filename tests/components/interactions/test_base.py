@@ -334,7 +334,7 @@ def _interaction_classes() -> list[type[BaseInteraction]]:
 
 def test_get_requirements_reads_the_names_of_a_tuple_of_states():
     """Test that an argument typed `tuple[str, ...]` names the states its role reads, and a mapping names none."""
-    gradient = DescentInteraction('flow', target='a', states=('x', 'y'), potential=lambda s: 0.0)
+    gradient = DescentInteraction('flow', target='a', coordinates=('x', 'y'), potential=lambda s: 0.0)
     assert gradient.get_requirements().roles['target']['states'] == ('x', 'y')
     reaction = ConversionInteraction('r', target='a', reactants={'S': 1, ('b', 'n'): 1}, products={'P': 1})
     assert reaction.get_requirements().roles['target']['states'] == ()

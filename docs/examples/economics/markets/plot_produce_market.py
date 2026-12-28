@@ -425,7 +425,7 @@ assert complete.get_values('items_left')[-1] == 0
 initial = (
     ProduceMarketSystem(n_shoppers=30, n_stalls=5, n_items_stocked=12, random_state=1)
     .prepare()
-    .system_.elements[1]
+    .system_.components[1]
     .wanted
 )
 listed = (0.6, 0.5, 0.7, 0.9, 1.2, 1.5, 0.8, 0.4, 0.5, 0.3, 0.6, 1.0)

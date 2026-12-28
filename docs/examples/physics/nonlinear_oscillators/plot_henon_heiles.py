@@ -386,7 +386,7 @@ def _rotating_lagrangian(s):
 
 def _lagrangian_three_body():
     """Return the restricted three-body problem written with an Euler-Lagrange interaction."""
-    motion = EulerLagrangeInteraction('motion', target='body', states=('x', 'y'), lagrangian=_rotating_lagrangian)
+    motion = EulerLagrangeInteraction('motion', target='body', coordinates=('x', 'y'), lagrangian=_rotating_lagrangian)
     return System(components=[Element('body', values={'x': 0.5, 'y': 0.0}), motion])
 
 

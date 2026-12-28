@@ -208,7 +208,7 @@ trajectory = system.prepare().simulate(
 # `beta max(tau)` of a single system.
 
 beta, gamma = 0.1, 2.0
-sigma = float(np.std(system.prepare().system_.interactions[0].tau))
+sigma = float(np.std(system.prepare().system_.components[1].tau))
 nu = complex(beta, gamma)
 grid = np.linspace(0.01, 16.0, 400)
 leading = [max((nu - k / 2 + sign * np.sqrt(k**2 / 4 + sigma**2 * nu**2)).real for sign in (1, -1)) for k in grid]
@@ -262,7 +262,7 @@ assert amplitudes[0.0] > 0.1
 assert amplitudes[2.0] < 1e-3
 assert amplitudes[15.0] > 0.01
 prepared = HeterogeneousGlobalCouplingSystem(n_systems=100, k=4.0, random_state=0).prepare()
-taus = prepared.system_.interactions[0].tau
+taus = prepared.system_.components[1].tau
 nu, variance = complex(0.1, 2.0), float(np.var(taus))
 predicted = max((nu - 2.0 + sign * np.sqrt(4.0 + variance * nu**2)).real for sign in (1, -1))
 run = prepared.simulate(horizon=_horizon(60, 0.5))

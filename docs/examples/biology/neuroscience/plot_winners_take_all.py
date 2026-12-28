@@ -304,7 +304,7 @@ plt.show()
 check_system(WinnersTakeAllSystem(inputs=inputs, beta=2.0))
 
 for test_inputs in ((1.0, 1.1, 0.9), (1.0, 1.1, 0.9, 1.05, 0.95)):
-    interactions = WinnersTakeAllSystem(inputs=test_inputs).prepare().system_.interactions
+    interactions = WinnersTakeAllSystem(inputs=test_inputs).prepare().system_.components
     assert [type(interaction) for interaction in interactions].count(MutualInhibitionInteraction) == 1
 state = WinnersTakeAllSystem(beta=2.0).prepare().system_.simulate(horizon=np.arange(201.0)).states[-1]
 assert np.argmax(state) == 1

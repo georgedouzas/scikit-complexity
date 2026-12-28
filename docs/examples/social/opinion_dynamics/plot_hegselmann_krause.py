@@ -282,7 +282,7 @@ close = np.abs(opinions[None, :] - opinions[:, None]) < 0.2
 np.testing.assert_allclose(values, (close * opinions).sum(1) / close.sum(1), atol=1e-12)
 
 # The system builds its components with its default constants.
-assert HegselmannKrauseSystem().prepare().system_.elements
+assert HegselmannKrauseSystem().prepare().system_.components[:1]
 
 # The coupling holds the confidence, and a tiny confidence freezes the opinions.
 coupling = HegselmannKrauseSystem(n_agents=30, random_state=0).prepare().system_

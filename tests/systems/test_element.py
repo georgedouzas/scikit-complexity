@@ -112,3 +112,20 @@ def test_number_of_members_comes_from_the_sites():
     group = Element('group', states={'a': [0.0, 1.0, 2.0], 'b': [1.0, 2.0]}, constants={'n_members': 3})
     with pytest.raises(ValidationError, match="has 3 members but its value 'b' has 2 entries"):
         group.prepare()
+
+
+def test_element_reads_its_surroundings():
+    """Test that an element grows by a law that reads the light of another element, faster where the light is higher."""
+
+    def grow(system):
+        return [DynamicLaw(target=system.get_value('plant.size', order=1), rate=system.get_value('weather.light'))]
+
+    weather = Element('weather', states={'light': 0.0})
+
+    def brighten(system):
+        return [DynamicLaw(target=system.get_value('weather.light', order=1), rate=1.0)]
+
+    plant = Element('plant', states={'size': 0.0}, laws=grow)
+    trajectory = System(components=[weather, Element('sun', laws=brighten), plant]).prepare().simulate(horizon=2.0)
+    size = np.asarray(trajectory.get_values('plant.size'), dtype=float)
+    assert np.all(np.diff(np.diff(size)) > 0)

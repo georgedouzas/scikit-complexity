@@ -308,7 +308,7 @@ class WheelRailContactSystem(BaseSystem):
         pad = SpringDamperInteraction(
             'pad',
             target='rail',
-            states=('z', 'zs'),
+            coordinates=('z', 'zs'),
             m1=self.Mr,
             m2=self.Ms,
             k=6000.0,

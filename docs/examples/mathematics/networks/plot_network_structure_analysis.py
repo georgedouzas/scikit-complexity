@@ -371,7 +371,7 @@ check_system(NetworkStructureAnalysisSystem(null_samples=0, random_state=0))
 # Check that a planted partition of 4 blocks of 100 nodes is recorded with its measures and its blocks found.
 system = NetworkStructureAnalysisSystem(null_samples=5, random_state=0)
 trajectory = _run(system, 1)
-nodes = system.system_.elements[0]
+nodes = system.system_.components[0]
 assert nodes.degree.size == 400
 for name in ('clustering', 'path_length', 'assortativity', 'modularity', 'triangle_zscore'):
     assert np.isfinite(trajectory.get_values(name)[-1])
@@ -389,6 +389,6 @@ np.testing.assert_allclose(
     rtol=0.0,
     atol=1e-12,
 )
-assert len(np.unique(system.system_.elements[0].community)) >= 2
+assert len(np.unique(system.system_.components[0].community)) >= 2
 assert trajectory.get_values('modularity')[-1] > 0.35
 assert trajectory.get_values('triangle_zscore')[-1] == 0.0

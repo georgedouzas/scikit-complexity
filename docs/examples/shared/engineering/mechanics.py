@@ -41,7 +41,7 @@ class SpringDamperInteraction(Interaction):
         target:
             The path of the element with the two coordinates.
 
-        states:
+        coordinates:
             The names of the two coordinates.
 
         m1:
@@ -70,7 +70,7 @@ class SpringDamperInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        states: Sequence[str] = ('x1', 'x2'),
+        coordinates: Sequence[str] = ('x1', 'x2'),
         m1: Annotated[float, RealSet.open(0, oo)] = 1.0,
         m2: Annotated[float, RealSet.open(0, oo)] = 1.0,
         k: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
@@ -79,7 +79,7 @@ class SpringDamperInteraction(Interaction):
     ) -> None:
         super().__init__(label, constants=constants)
         self.target = target
-        self.states = states
+        self.coordinates = coordinates
         self.m1 = m1
         self.m2 = m2
         self.k = k
@@ -92,9 +92,11 @@ class SpringDamperInteraction(Interaction):
             ValidationError:
                 The states are not two names.
         """
-        names = [self.states] if isinstance(self.states, str) else list(self.states)
+        names = [self.coordinates] if isinstance(self.coordinates, str) else list(self.coordinates)
         if len(names) != N_STATES or not all(isinstance(item, str) and item.isidentifier() for item in names):
-            error_msg = f'{self.label!r} has the states {self.states!r}. Give two names, such as ("y1", "y2").'
+            error_msg = (
+                f'{self.label!r} has the coordinates {self.coordinates!r}. Give two names, such as ("y1", "y2").'
+            )
             raise ValidationError(error_msg)
 
     def _check(self) -> None:
@@ -116,7 +118,7 @@ class SpringDamperInteraction(Interaction):
         """
         super()._prepare(context)
         member, t = context.target, context.t
-        first, second = (getattr(member, name) for name in self.states)
+        first, second = (getattr(member, name) for name in self.coordinates)
         spring = -context.k * (first - second)
         damper = -context.b * (first.diff(t) - second.diff(t))
         laws: list[DynamicLaw] = []

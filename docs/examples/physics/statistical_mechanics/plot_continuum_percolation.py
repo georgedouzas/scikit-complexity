@@ -241,5 +241,5 @@ check_system(ContinuumPercolationSystem())
 small, large = _spanning_shares(20.0), _spanning_shares(60.0)
 assert large[1] < small[1]
 assert large[2] > small[2]
-disks = ContinuumPercolationSystem(filling=1.2, side=60.0, radius=1.0, random_state=0).prepare().system_.elements[0]
+disks = ContinuumPercolationSystem(filling=1.2, side=60.0, radius=1.0, random_state=0).prepare().system_.components[0]
 assert abs(disks.n_members * np.pi / 60.0**2 - 1.2) < 1e-3

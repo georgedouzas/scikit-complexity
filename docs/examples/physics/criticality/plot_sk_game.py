@@ -284,7 +284,7 @@ temperatures = np.geomspace(0.05, 5.0, 12)
 rewards, flips = [], []
 for temperature in temperatures:
     run = SKGameSystem(temperature=temperature, random_state=0).prepare()
-    couplings = run.system_.interactions[0].couplings
+    couplings = run.system_.components[1].couplings
     actions = np.asarray(run.simulate(horizon=np.arange(151.0)).get_values('agents.sigma'))[-50:]
     rewards.append(np.einsum('ti,ij,tj->t', actions, couplings, actions).mean() / actions.shape[1])
     flips.append((actions[1:] != actions[:-1]).mean())
@@ -310,7 +310,7 @@ check_system(SKGameSystem(temperature=0.2, random_state=0))
 outcomes = []
 for temperature in (0.05, 3.0):
     game = SKGameSystem(n_agents=128, temperature=temperature, random_state=0).prepare()
-    couplings = game.system_.interactions[0].couplings
+    couplings = game.system_.components[1].couplings
     actions = np.asarray(game.simulate(horizon=np.arange(151.0)).get_values('agents.sigma'))[-50:]
     reward = np.einsum('ti,ij,tj->t', actions, couplings, actions).mean() / actions.shape[1]
     outcomes.append((reward, (actions[1:] != actions[:-1]).mean()))

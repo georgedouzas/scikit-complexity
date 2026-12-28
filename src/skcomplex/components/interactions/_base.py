@@ -38,6 +38,7 @@ from ..spaces import BaseNeighborhood, BaseSpace, ContinuousSpace
 from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
+CELL_POSITIONS = ('edge', 'hyperedge')
 WIENER_SIZE = 3
 CACHE_ATTRIBUTES = frozenset({'_declared_from', '_declared_fields'})
 PROBE_ERRORS = (
@@ -277,8 +278,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         )
 
     def _get_cell_groups(self) -> tuple[str, ...]:
-        """Return the labels of the groups the laws read at a position of a cell."""
-        return tuple(dict.fromkeys(head for head, _, at in self._get_read_paths() if at is not None))
+        """Return the labels of the groups the laws read at the ends of a cell.
+
+        A group read at `edge` or `hyperedge` lives on the cells, such as a weight per edge, so the laws run among the
+        group at the ends of the cell instead.
+        """
+        reads = [(head, at) for head, _, at in self._get_read_paths() if at is not None]
+        return tuple(dict.fromkeys(head for head, at in reads if at not in CELL_POSITIONS))
 
     def _get_role_bound_to(self, label: str) -> str | None:
         """Return the role that binds a label, its own or that of a participant."""

@@ -180,7 +180,7 @@ orders = [
 assert orders[1] > 0.9
 assert orders[1] > orders[0] + 0.3
 
-positions = VicsekSystem(n_particles=100, size=100.0, neighbors=1).prepare().system_.elements[0].x
+positions = VicsekSystem(n_particles=100, size=100.0, neighbors=1).prepare().system_.components[0].x
 gaps = np.abs(positions[:, None, :] - positions[None, :, :])
 distances = np.hypot(*np.moveaxis(np.minimum(gaps, 100.0 - gaps), -1, 0))
 np.fill_diagonal(distances, np.inf)

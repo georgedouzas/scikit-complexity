@@ -48,7 +48,7 @@ class EulerLagrangeInteraction(Interaction):
         target:
             The path of the element or group whose states are the coordinates.
 
-        states:
+        coordinates:
             The name of the state that is a coordinate, or the names of several states.
 
         lagrangian:
@@ -79,7 +79,7 @@ class EulerLagrangeInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        states: str | Sequence[str] = 'x',
+        coordinates: str | Sequence[str] = 'x',
         lagrangian: Callable[[SimpleNamespace], object] | None = None,
         dissipation: Callable[[SimpleNamespace], object] | None = None,
         forcing: Callable[[SimpleNamespace], object] | None = None,
@@ -88,14 +88,14 @@ class EulerLagrangeInteraction(Interaction):
     ) -> None:
         super().__init__(label, constants=constants, per_member=per_member)
         self.target = target
-        self.states = states
+        self.coordinates = coordinates
         self.lagrangian = lagrangian
         self.dissipation = dissipation
         self.forcing = forcing
 
     def _get_names(self) -> tuple[str, ...]:
         """Return the names of the states that are coordinates."""
-        return (self.states,) if isinstance(self.states, str) else tuple(self.states)
+        return (self.coordinates,) if isinstance(self.coordinates, str) else tuple(self.coordinates)
 
     def _check(self) -> None:
         """Raise an error for a state that is not a name, or an uncallable function.
@@ -107,7 +107,10 @@ class EulerLagrangeInteraction(Interaction):
         super()._check()
         names = self._get_names()
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
-            error_msg = f'{type(self).__name__} {self.label!r} reads the states {self.states!r}. Give names of states.'
+            error_msg = (
+                f'{type(self).__name__} {self.label!r} reads the coordinates {self.coordinates!r}. '
+                'Give names of states.'
+            )
             raise ValidationError(error_msg)
         for name, value in {
             'lagrangian': self.lagrangian,

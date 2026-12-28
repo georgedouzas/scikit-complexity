@@ -453,10 +453,10 @@ assert populated[-1] >= 35
 assert links[1] > links[0]
 
 system = JainKrishnaSystem(n_species=10, p=0.2, network='fixed', random_state=0)
-links = sorted(system.prepare().system_.elements[0].space.graph.edges)
+links = sorted(system.prepare().system_.components[0].space.graph.edges)
 run = _run(system, 100, 1.0)
 assert run.problem.topology is None
-assert sorted(system.system_.elements[0].space.graph.edges) == links
+assert sorted(system.system_.components[0].space.graph.edges) == links
 assert not np.isnan(run.get_values('species.x')).any()
 assert run.get_values('species.x').shape == (101, 10)
 
@@ -466,7 +466,7 @@ eigenvalues, eigenvectors = np.linalg.eig(CATALYSIS)
 perron = np.abs(np.real(eigenvectors[:, np.argmax(np.real(eigenvalues))]))
 assert np.abs(run.get_values('species.x')[-1] - perron / perron.sum()).max() < 1e-3
 assert run.problem.topology is None
-assert sorted(system.prepare().system_.elements[0].space.graph.edges) == [(0, 1), (1, 0), (2, 1)]
+assert sorted(system.prepare().system_.components[0].space.graph.edges) == [(0, 1), (1, 0), (2, 1)]
 
 run = _run(JainKrishnaSystem(n_species=4, matrix=CATALYSIS, random_state=0), 30, 1.0)
 assert _links(run, 0) == [(0, 1), (1, 0), (2, 1)]

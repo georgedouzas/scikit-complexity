@@ -177,6 +177,30 @@ field.prepare().constants_
 
 The constants are `('field.g',)`. The [interactions page](interactions.md) shows laws that act on elements.
 
+An interaction may also hold states of its own, such as the strength of a synapse. On the edges of a network it holds
+one value per edge, and its laws read it by its name alone.
+
+```python
+import networkx as nx
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import Element, System
+
+
+def strengthen(system):
+    activity = system.get_value('neurons.x', at='source') * system.get_value('neurons.x', at='target')
+    return [DynamicLaw(target=system.get_value('w', order=1), rate=activity)]
+
+
+network = NetworkSpace(nx.path_graph(4))
+neurons = Element('neurons', states={'x': [1.0, 1.0, 0.0, 0.0]}, space=network)
+synapse = Interaction('synapse', states={'w': 0.0}, space=network.get_cells('edges'), laws=strengthen)
+trajectory = System(components=[neurons, synapse]).prepare().simulate(horizon=1.0)
+[round(float(w), 2) for w in trajectory.get_values('synapse.w')[-1]]
+```
+
+The trajectory names the strength `synapse.w`, and only the edge between the two active neurons grows, to 1.
+
 ### Errors
 
 An interaction holds interactions only, and `prepare` raises a `ValidationError` for an element among its components.

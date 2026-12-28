@@ -419,7 +419,7 @@ for params, until, final in [
     assert abs(temperatures[-1] - final) <= 5.0
 tipped = SuteraFraedrichTippingSystem(tipping='bifurcation')
 temperatures, controls = _temperatures(tipped, np.arange(401) * 2.0)
-balance = tipped.prepare().system_.interactions[0]
+balance = tipped.prepare().system_.components[1]
 assert np.isfinite(temperatures).all()
 assert temperatures.min() > 100
 assert abs(temperatures[-1] - (balance.c1 * controls[-1] * balance.ice_coalbedo) ** 0.25) <= 5.0
@@ -428,6 +428,6 @@ for params, floor in [
     ({'tipping': 'rate'}, 0.4),
     ({'tipping': 'rate', 'ice_coalbedo': 0.3}, 0.3),
 ]:
-    assert SuteraFraedrichTippingSystem(**params).prepare().system_.interactions[0].ice_coalbedo == floor
+    assert SuteraFraedrichTippingSystem(**params).prepare().system_.components[1].ice_coalbedo == floor
 warm = SuteraFraedrichTippingSystem(tipping='rate').prepare()
-assert round(warm.system_.elements[0].values['T'], 1) == 291.6
+assert round(warm.system_.components[0].values['T'], 1) == 291.6

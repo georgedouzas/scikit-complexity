@@ -253,7 +253,7 @@ simulation = system.prepare().simulate(observers=[observer], horizon=np.arange(2
 # the spins look disordered and the gauge variables form one domain.
 
 lattice = simulation.get_lattice('spins.spin')[-1]
-pattern = system.prepare().system_.interactions[0].pattern.reshape(lattice.shape)
+pattern = system.prepare().system_.components[1].pattern.reshape(lattice.shape)
 temperatures = np.linspace(1.0, 3.5, 11)
 overlaps, magnetizations = [], []
 for temperature in temperatures:

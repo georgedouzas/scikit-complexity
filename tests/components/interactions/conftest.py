@@ -163,10 +163,10 @@ class DescentInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        states: tuple[str, ...],
+        coordinates: tuple[str, ...],
         potential: Callable[[SimpleNamespace], object],
     ) -> None:
         super().__init__(label)
         self.target = target
-        self.states = states
+        self.coordinates = coordinates
         self.potential = potential

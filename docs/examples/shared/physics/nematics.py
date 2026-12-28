@@ -65,7 +65,7 @@ class LandauDeGennesEnergyInteraction(GradientInteraction):
         gamma: Annotated[float, RealSet.open(0, oo)] = 1.0,
         quadratic: Callable[[SimpleNamespace], object] | None = None,
     ) -> None:
-        super().__init__(label, target=target, states=state, variational=True)
+        super().__init__(label, target=target, coordinates=state, variational=True)
         self.state = state
         self.a = a
         self.c = c
