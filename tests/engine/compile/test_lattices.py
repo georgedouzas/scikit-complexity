@@ -37,7 +37,13 @@ def _local(label, state, function, neighborhood, space, *, rule=None, schedule=N
         'rule',
         roles={'target': label},
         laws=lambda s: [
-            UpdateTerm(getattr(s.target, state), function, neighborhood=neighborhood, rule=rule, schedule=schedule),
+            UpdateTerm(
+                s.get_value(f'{label}.{state}'),
+                function,
+                neighborhood=neighborhood,
+                rule=rule,
+                schedule=schedule,
+            ),
         ],
     )
     return System(components=[Element(label, values={state: 0.0} | values, space=space), local])

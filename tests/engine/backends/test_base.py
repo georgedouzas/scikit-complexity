@@ -59,7 +59,7 @@ def _still(label):
     return Interaction(
         f'{label}_still',
         roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.x'), rate=0)],
     )
 
 
@@ -68,7 +68,7 @@ def _inertia(label):
     return Interaction(
         f'{label}_inertia',
         roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0)],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.x').diff(s.get_value('time'), 2), rate=0)],
     )
 
 
@@ -77,7 +77,9 @@ def _trap(label):
     return Interaction(
         f'{label}_trap',
         roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.x)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value(f'{label}.x').diff(s.get_value('time'), 2), rate=-s.get_value(f'{label}.x')),
+        ],
     )
 
 

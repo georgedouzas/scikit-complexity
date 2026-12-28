@@ -562,7 +562,9 @@ def _growth(label: str, target: str) -> Interaction:
     return Interaction(
         label,
         roles={'target': target},
-        laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value(f'{target}.n').diff(s.get_value('time')), rate=s.get_value(f'{target}.n')),
+        ],
     )
 
 

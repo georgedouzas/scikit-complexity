@@ -122,7 +122,9 @@ def _exponential_growth(label: str, target: Role, r: float = 1.0) -> Interaction
         label,
         roles={'target': target},
         constants={'r': r},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value(f'{target}.x'), rate=s.get_value('r') * s.get_value(f'{target}.x')),
+        ],
     )
 
 
@@ -132,7 +134,14 @@ def _logistic_growth(label: str, target: Role, r: float = 1.0, K: float = 100.0)
         label,
         roles={'target': target},
         constants={'r': r, 'K': K},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value(f'{target}.x'),
+                rate=s.get_value('r')
+                * s.get_value(f'{target}.x')
+                * (1 - s.get_value(f'{target}.x') / s.get_value('K')),
+            ),
+        ],
     )
 
 
@@ -212,7 +221,12 @@ def _cobweb(label: str, target: Role, a: float = 10.0, b: float = 0.5) -> Intera
         label,
         roles={'target': target},
         constants={'a': a, 'b': b},
-        laws=lambda s: [DynamicLaw(target=s.target.price, update=s.a - s.b * s.target.price)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value(f'{target}.price'),
+                update=s.get_value('a') - s.get_value('b') * s.get_value(f'{target}.price'),
+            ),
+        ],
     )
 
 
@@ -1084,7 +1098,7 @@ def _site_drive(site):
     return Interaction(
         'link',
         roles={'hub': 'hub', 'site': site},
-        laws=lambda s: [DynamicLaw(target=s.hub.y, rate=s.site.x)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('hub.y'), rate=s.get_value(f'{site}.x'))],
     )
 
 

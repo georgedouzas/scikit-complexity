@@ -109,6 +109,11 @@ def quadratic_system(element: Element, **settings: object) -> System:
     square = Interaction(
         'square',
         roles={'target': element.label},
-        laws=lambda s: [DynamicLaw(target=s.target.z, update=s.target.z**2 + s.target.c)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value(f'{element.label}.z'),
+                update=s.get_value(f'{element.label}.z') ** 2 + s.get_value(f'{element.label}.c'),
+            ),
+        ],
     )
     return System(components=[element, square], **settings)

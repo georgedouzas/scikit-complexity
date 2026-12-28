@@ -25,7 +25,12 @@ def _bodies(label, size, n_dim, values=None):
     inertia = Interaction(
         'inertia',
         roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0 * s.target.x)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value(f'{label}.x').diff(s.get_value('time'), 2),
+                rate=0 * s.get_value(f'{label}.x'),
+            ),
+        ],
     )
     element = Element(label, values=values, n_members=size)
     return System(components=[element, inertia], space=ContinuousSpace(n_dim=n_dim))

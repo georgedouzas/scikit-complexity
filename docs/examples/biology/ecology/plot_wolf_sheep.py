@@ -429,7 +429,7 @@ class WolfSheepSystem(BaseSystem):
         eating = Interaction(
             f'{group}_eating',
             roles={'target': group},
-            laws=lambda s: [DynamicLaw(target=s.target, update=eat)],
+            laws=lambda s: [DynamicLaw(target=s.get_value(group), update=eat)],
             constants={'gain': gain},
         )
         return [

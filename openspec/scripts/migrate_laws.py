@@ -57,6 +57,7 @@ POSITIONS = frozenset(
 CELL_ARGUMENTS = ('among', 'along', 'within')
 CREATED = frozenset({'created'})
 CELL_NAMES = frozenset({'edge', 'hyperedge'})
+EXPRESSION = '\x00'
 GETATTR_ARGUMENTS = 2
 KEPT_CALLS = frozenset({'_prepare', '_get_constant_symbol', '_get_member'})
 
@@ -243,7 +244,11 @@ class _LawRewriter:
     def _get_path(self, role: str, name: str) -> str:
         """Return the source of the path of a value of a role."""
         label = self.roles[role]
-        return f"f'{{self.{role}}}.{name}'" if label is None else repr(f'{label}.{name}')
+        if label is None:
+            return f"f'{{self.{role}}}.{name}'"
+        if label.startswith(EXPRESSION):
+            return f"f'{{{label[1:]}}}.{name}'"
+        return repr(f'{label}.{name}')
 
     def _read(self, node: ast.Attribute, text: str) -> None:
         """Replace a node by a read of the view."""
@@ -363,6 +368,7 @@ class _LawRewriter:
         if isinstance(parent, ast.Call) and self._is_getattr(parent, node) and name in self.roles:
             label = self.roles[name]
             prefix = f'{{self.{name}}}' if label is None else label
+            prefix = f'{{{label[1:]}}}' if label is not None and label.startswith(EXPRESSION) else prefix
             value_name = parent.args[1]
             suffix = str(value_name.value) if isinstance(value_name, ast.Constant) else f'{{{ast.unparse(value_name)}}}'
             if name not in self.variadic and "'" not in suffix and '"' not in suffix:
@@ -378,10 +384,15 @@ class _LawRewriter:
             self._read(read, self._get_path(name, value))
         elif name in self.roles:
             label = self.roles[name]
-            self._read(node, f'self.{name}' if label is None else repr(label))
+            whole = label[1:] if label is not None and label.startswith(EXPRESSION) else repr(label)
+            self._read(node, f'self.{name}' if label is None else whole)
         else:
             group = self.positions[name]
-            self._read(read, f'{group if value is None else f"{group}.{value}"!r}, at={name!r}')
+            if group.startswith(EXPRESSION):
+                path = group[1:] if value is None else f"f'{{{group[1:]}}}.{value}'"
+            else:
+                path = repr(group if value is None else f'{group}.{value}')
+            self._read(read, f'{path}, at={name!r}')
 
     def _rewrite_attribute(self, node: ast.Attribute, parents: dict[int, ast.AST]) -> None:
         """Rewrite `s.<name>` or `s.<role>.<value>`."""
@@ -506,21 +517,51 @@ def _get_unstatic(module: _Module, method: ast.FunctionDef) -> list[tuple[int, i
     return [(line_start, line_end, ''), (at, at, 'self, ')]
 
 
-def _get_roles_of(call: ast.Call) -> dict[str, str] | None:
-    """Return the labels a literal `roles=` of a call binds, or `None` when they are not literal strings."""
+def _get_roles_of(module: _Module, call: ast.Call) -> dict[str, str] | None:
+    """Return the labels `roles=` of a call binds, or `None` when they are not known.
+
+    A label is a literal string, or for laws written inline as a lambda, a name or an attribute of a name that the
+    scope around the call binds once and outside any loop, kept as its source after `EXPRESSION`, since the lambda
+    reads the name when it runs.
+    """
+    laws = next((item.value for item in call.keywords if item.arg == 'laws'), None)
     for keyword in call.keywords:
         if keyword.arg == 'roles':
             if not isinstance(keyword.value, ast.Dict):
                 return None
             roles: dict[str, str] = {}
             for key, value in zip(keyword.value.keys, keyword.value.values, strict=True):
-                if not (isinstance(key, ast.Constant) and isinstance(value, ast.Constant)):
+                if not isinstance(key, ast.Constant):
                     return None
-                if not isinstance(value.value, str):
+                if isinstance(value, ast.Constant) and isinstance(value.value, str):
+                    roles[str(key.value)] = value.value
+                elif isinstance(laws, ast.Lambda) and _is_stable(module, call, value):
+                    roles[str(key.value)] = EXPRESSION + ast.unparse(value)
+                else:
                     return None
-                roles[str(key.value)] = value.value
             return roles
     return {}
+
+
+def _is_stable(module: _Module, call: ast.Call, value: ast.expr) -> bool:
+    """Return whether an expression names a value bound once in the scope of a call and outside any loop."""
+    base = value
+    while isinstance(base, ast.Attribute):
+        base = base.value
+    scope = _get_scope(module, call)
+    if not isinstance(base, ast.Name) or scope is None:
+        return False
+    loops = (ast.For, ast.While, ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+    looped = any(
+        isinstance(node, loops) and node.lineno <= call.lineno <= (node.end_lineno or 0) for node in _walk_scope(scope)
+    )
+    arguments = scope.args if isinstance(scope, ast.FunctionDef) else None
+    given = {item.arg for item in [*arguments.args, *arguments.kwonlyargs]} if arguments is not None else set()
+    stores = sum(
+        isinstance(node, ast.Name) and node.id == base.id and isinstance(node.ctx, ast.Store)
+        for node in _walk_scope(scope)
+    )
+    return not looped and stores + (base.id in given) == 1
 
 
 def _get_list_edits(module: _Module) -> list[tuple[int, int, str]]:
@@ -879,7 +920,7 @@ def _get_law_function(
 ) -> tuple[ast.FunctionDef | ast.Lambda | None, dict[str, str] | None]:
     """Return the law function of a call of `Interaction` and its roles, or `None` for one the script leaves."""
     laws = next((keyword for keyword in call.keywords if keyword.arg == 'laws'), None)
-    roles = _get_roles_of(call)
+    roles = _get_roles_of(module, call)
     if laws is None:
         return None, None
     if roles is None:

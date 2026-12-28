@@ -553,7 +553,7 @@ class TumourAngiogenesisSystem(BaseSystem):
         return Interaction(
             label,
             roles={'target': group},
-            laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
+            laws=lambda s: [DynamicLaw(target=s.get_value(group), update=rule)],
             constants=params,
         )
 

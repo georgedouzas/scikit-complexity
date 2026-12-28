@@ -27,7 +27,12 @@ def _decay(label: str = 'decay', target: str = 'tank', k: float = 1.0) -> Intera
     return Interaction(
         label,
         roles={'target': target},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-k * s.target.x)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value(f'{target}.x').diff(s.get_value('time')),
+                rate=-k * s.get_value(f'{target}.x'),
+            ),
+        ],
     )
 
 
@@ -217,7 +222,11 @@ def _kicked(deviation: float, label: str = 'walker') -> System:
         'kick',
         roles={'target': label},
         laws=lambda s: [
-            DynamicLaw(target=s.target.x, update=s.target.x + draw(f'{label}_kick', 'norm', loc=0, scale=s.target.s)),
+            DynamicLaw(
+                target=s.get_value(f'{label}.x'),
+                update=s.get_value(f'{label}.x')
+                + draw(f'{label}_kick', 'norm', loc=0, scale=s.get_value(f'{label}.s')),
+            ),
         ],
     )
     return System(components=[Element(label, values={'x': 0.0, 's': deviation}), kick]).prepare()

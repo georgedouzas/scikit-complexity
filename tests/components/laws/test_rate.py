@@ -132,7 +132,7 @@ def _decay(label: str, state: str, rate: float) -> Interaction:
     return Interaction(
         f'{label}_decay',
         roles={'target': label},
-        laws=lambda s: [RateTerm(getattr(s.target, state), rate * getattr(s.target, state))],
+        laws=lambda s: [RateTerm(s.get_value(f'{label}.{state}'), rate * s.get_value(f'{label}.{state}'))],
     )
 
 

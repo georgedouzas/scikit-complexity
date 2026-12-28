@@ -83,7 +83,7 @@ def _staying(label: str) -> Interaction:
     return Interaction(
         f'{label}_rule',
         roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_stay)],
+        laws=lambda s: [DynamicLaw(target=s.get_value(label), update=_stay)],
     )
 
 
@@ -192,7 +192,7 @@ def _still(label):
     return Interaction(
         f'{label}_still',
         roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.x'), rate=0)],
     )
 
 
@@ -565,7 +565,7 @@ def _turning(label, z=1.0 + 0.0j, space=None):
     turning = Interaction(
         'turning',
         roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=s.target.z, rate=I * s.target.z)],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.z'), rate=I * s.get_value(f'{label}.z'))],
     )
     return System(components=[Element(label, values={'z': z}, space=space), turning])
 

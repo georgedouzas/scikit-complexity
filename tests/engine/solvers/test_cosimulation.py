@@ -129,7 +129,9 @@ def _counting(label, target, source):
     return Interaction(
         label,
         roles={'target': target, 'source': source},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=reduction(1, kind='count', over=s.source))],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value(f'{target}.x'), rate=reduction(1, kind='count', over=s.get_value(source))),
+        ],
     )
 
 
@@ -138,7 +140,9 @@ def _wealth(label, target, source, kind='sum'):
     return Interaction(
         label,
         roles={'target': target, 'source': source},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=reduction(s.source.wealth, kind))],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value(f'{target}.x'), rate=reduction(s.get_value(f'{source}.wealth'), kind)),
+        ],
     )
 
 

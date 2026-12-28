@@ -34,7 +34,7 @@ def _aging(label='nodes'):
     return Interaction(
         'aging',
         roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.age'), update=s.get_value(f'{label}.age') + 1)],
     )
 
 

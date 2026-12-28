@@ -110,7 +110,7 @@ def _staying(label: str) -> Interaction:
     return Interaction(
         f'{label}_rule',
         roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_stay)],
+        laws=lambda s: [DynamicLaw(target=s.get_value(label), update=_stay)],
     )
 
 
