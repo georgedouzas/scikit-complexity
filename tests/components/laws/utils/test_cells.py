@@ -294,8 +294,8 @@ def test_coface_reduction_of_a_site_runs_over_its_edges():
 
 def _wave(n):
     """Return the second-order rate of a link potential, minus the codifferential of its exterior derivative."""
-    a = n.target.a
-    return [DynamicLaw(target=a.diff(n.t, 2), rate=-codifferential(exterior_derivative(a)))]
+    a = n.get_value('links.a')
+    return [DynamicLaw(target=a.diff(n.get_value('time'), 2), rate=-codifferential(exterior_derivative(a)))]
 
 
 def _maxwell(size, charges):
@@ -337,7 +337,7 @@ def test_gauss_law_holds_for_velocity_verlet():
     """Test the Gauss law of 1000 steps of velocity Verlet on a periodic 32 by 32 lattice with a static charge pair."""
     space, field, density = _maxwell(32, {0: 1.0, 500: -1.0})
     links = Element('links', values={'a': 0.0, "a'": -field}, space=space.get_cells('edges'))
-    rate = Interaction('field', roles={'target': 'links'}, laws=_wave)
+    rate = Interaction('field', laws=_wave)
     system = System(components=[links, rate], solver=SymplecticSolver(dt=0.05))
     trajectory = system.prepare().simulate(horizon=50.0)
     electric = -trajectory.get_values("links.a'")
@@ -357,7 +357,7 @@ def test_lattice_dispersion_follows_the_lattice_laplacian(spacing):
     positions = np.unravel_index(sources, (size, size))[0] * spacing
     amplitude = np.where(along_second, np.cos(wave_number * positions), 0.0)
     links = Element('links', values={'a': amplitude}, space=space.get_cells('edges'))
-    rate = Interaction('field', roles={'target': 'links'}, laws=_wave)
+    rate = Interaction('field', laws=_wave)
     expected = (2 / spacing) * np.sin(wave_number * spacing / 2)
     period = 2 * np.pi / expected
     until = 4 * period

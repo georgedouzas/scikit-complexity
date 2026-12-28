@@ -140,7 +140,7 @@ from skcomplex.systems import System
 
 
 def turn(s):
-    return [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.target.omega)]
+    return [DynamicLaw(target=s.get_value('phases.theta').diff(s.get_value('time')), rate=s.get_value('phases.omega'))]
 
 
 def phase_vector(member):
@@ -155,7 +155,7 @@ values = {'theta': np.linspace(0, 1, 100), 'omega': np.linspace(0.9, 1.1, 100)}
 oscillators = System(
     components=[
         Element('phases', values=values, n_members=100),
-        Interaction('turn', roles={'target': 'phases'}, laws=turn),
+        Interaction('turn', laws=turn),
     ],
 ).prepare()
 observables = [Observable('z', phase_vector, group='phases'), Observable('order', order_parameter)]
@@ -244,7 +244,7 @@ values = {'theta': np.linspace(0, 6, 100), 'omega': np.linspace(0.9, 1.1, 100)}
 coupled = System(
     components=[
         Element('phases', values=values, n_members=100),
-        Interaction('turn', roles={'target': 'phases'}, laws=turn),
+        Interaction('turn', laws=turn),
         MeanField('coupling', target='phases', X='X', Y='Y', K=2.0),
     ],
 )

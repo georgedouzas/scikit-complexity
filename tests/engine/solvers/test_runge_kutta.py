@@ -154,14 +154,14 @@ def test_ode_solvers_derive_from_the_solver_base():
 
 def _shock_laws(s):
     """Return the Burgers flux of the line."""
-    u = s.target.u
-    return [DynamicLaw(target=u.diff(s.t), rate=-divergence([u**2 / 2]))]
+    u = s.get_value('line.u')
+    return [DynamicLaw(target=u.diff(s.get_value('time')), rate=-divergence([u**2 / 2]))]
 
 
 def _viscous_burgers_laws(s):
     """Return the Burgers flux and its viscous Laplacian."""
-    u = s.target.u
-    return [*_shock_laws(s), DynamicLaw(target=u.diff(s.t), rate=s.target.nu * laplacian(u))]
+    u = s.get_value('line.u')
+    return [*_shock_laws(s), DynamicLaw(target=u.diff(s.get_value('time')), rate=s.get_value('line.nu') * laplacian(u))]
 
 
 @pytest.mark.parametrize('riemann', ['rusanov', pytest.param('godunov', marks=pytest.mark.slow)])
@@ -175,7 +175,7 @@ def test_numerical_fluxes_conserve(riemann):
         scheme=riemann,
     )
     line = Element('line', values={'u': initial}, space=space)
-    flux = Interaction('flux', roles={'target': 'line'}, laws=_shock_laws)
+    flux = Interaction('flux', laws=_shock_laws)
     system = System(components=[line, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
     values = system.simulate(horizon=_horizon(2, 2)).states[-1]
     assert values.sum() == pytest.approx(initial.sum(), rel=1e-12)
@@ -190,7 +190,7 @@ def test_viscous_burgers_respects_diffusive_limit():
     initial = 1.5 + np.sin((np.arange(n) + 0.5) * spacing)
     space = LatticeSpace(n, spacing=spacing, discretization='finite-volume')
     line = Element('line', values={'u': initial, 'nu': 0.5}, space=space)
-    flux = Interaction('flux', roles={'target': 'line'}, laws=_viscous_burgers_laws)
+    flux = Interaction('flux', laws=_viscous_burgers_laws)
     system = System(components=[line, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
     with warnings.catch_warnings():
         warnings.simplefilter('error')

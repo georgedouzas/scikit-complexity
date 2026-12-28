@@ -647,6 +647,9 @@ def _get_one_off(
     keys = given.keys if isinstance(given, ast.Dict) else []
     names = frozenset(key.value for key in keys if isinstance(key, ast.Constant) and isinstance(key.value, str))
     result = _OneOff(target, roles=dict(kept), positions=positions, constants=names)
+    if isinstance(target, ast.FunctionDef):
+        result.helpers.add(target.name)
+        result.calls[target.name] += 1
     reason = _rewrite_one_off(module, node, parameter, result)
     if reason is not None:
         module.report.add(module.path, target.lineno, getattr(target, 'name', 'lambda'), reason)
@@ -655,7 +658,9 @@ def _get_one_off(
         result.edits.extend(_get_view_edits(module, node, view[1]))
     source = ast.unparse(target) + ''.join(text for *_, text in result.edits)
     named = all(f"'{label}" in source or f'"{label}' in source for label in roles.values())
-    if module.drop and not cells and kept == roles and named:
+    given = next((item.value for item in node.keywords if item.arg == 'constants'), None)
+    written = (given is None or isinstance(given, ast.Dict)) and all(item.arg is not None for item in node.keywords)
+    if module.drop and not cells and kept == roles and named and written:
         result.edits.extend(_get_dropped_roles(module, node, roles))
     return result
 
@@ -955,7 +960,10 @@ def _find_law_target(
 
 
 def _get_local_function(module: _Module, call: ast.Call, name: str) -> ast.FunctionDef | None:
-    """Return the function of a name that the innermost scope around a call defines and reads once, or `None`."""
+    """Return the function of a name that the innermost scope around a call defines once, or `None`.
+
+    Interactions may share it, and their roles must then agree, as for a helper.
+    """
     scopes = [
         node
         for node in ast.walk(module.tree)
@@ -967,12 +975,7 @@ def _get_local_function(module: _Module, call: ast.Call, name: str) -> ast.Funct
         defined = [node for node in nodes if isinstance(node, ast.FunctionDef) and node.name == name]
         if not defined:
             continue
-        reads = [
-            node
-            for node in ast.walk(scope)
-            if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Load)
-        ]
-        return defined[0] if len(defined) == 1 and len(reads) == 1 else None
+        return defined[0] if len(defined) == 1 else None
     return None
 
 

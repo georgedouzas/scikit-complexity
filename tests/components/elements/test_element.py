@@ -324,13 +324,13 @@ def test_element_gives_the_hints_of_its_value_arguments():
 
 def _held(s):
     """Return a rate of zero of the value `n`, which holds it."""
-    return [DynamicLaw(target=s.target.n.diff(s.t), rate=0)]
+    return [DynamicLaw(target=s.get_value('cells.n').diff(s.get_value('time')), rate=0)]
 
 
 def test_element_on_a_lattice_reads_values_of_the_lattice_shape_row_by_row():
     """Test that values of the shape of a lattice give one member per site, in row-major order."""
     cells = Element('cells', values={'n': np.arange(6.0).reshape(2, 3)}, space=LatticeSpace((2, 3)))
-    hold = Interaction('hold', roles={'target': 'cells'}, laws=_held)
+    hold = Interaction('hold', laws=_held)
     system = System(components=[cells, hold]).prepare()
     assert system.simulate(horizon=np.arange(2.0)).get_values('cells.n')[0].tolist() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
 
@@ -338,6 +338,6 @@ def test_element_on_a_lattice_reads_values_of_the_lattice_shape_row_by_row():
 def test_element_on_a_lattice_rejects_values_of_another_count():
     """Test that values neither shared nor one per site name the element, the value, and both counts."""
     cells = Element('cells', values={'n': np.arange(5.0)}, space=LatticeSpace((2, 3)))
-    hold = Interaction('hold', roles={'target': 'cells'}, laws=_held)
+    hold = Interaction('hold', laws=_held)
     with pytest.raises(ValidationError, match=r"'cells' has 6 members but its value 'n' has 5 entries"):
         System(components=[cells, hold]).prepare()

@@ -42,8 +42,10 @@ hares and 4.0 thousand lynx.
 ## From the components of the core
 
 Each population is an `Element` with one value `x`, the number of animals in thousands. Each term of the equations is
-an `Interaction` of its own, with its rate as a constant. [How the components fit](../core_components/index.md)
-explains each component in turn.
+an `Interaction` of its own, with its rate as a constant. Its laws are a function of the system, `s`, that reads each
+value by its path, such as `s.get_value('hares.x')` for the hares, `s.get_value('alpha')` for the rate of the
+interaction, and `s.get_value('time')` for the time. [How the components fit](../core_components/index.md) explains
+each component in turn.
 
 ```python continuation
 from skcomplex.systems import Element
@@ -53,27 +55,31 @@ from skcomplex.systems import System
 
 
 def grow(s):
-    return [DynamicLaw(target=s.target.x.diff(s.t), rate=s.alpha * s.target.x)]
+    hares = s.get_value('hares.x')
+    return [DynamicLaw(target=hares.diff(s.get_value('time')), rate=s.get_value('alpha') * hares)]
 
 
 def hunt(s):
-    return [DynamicLaw(target=s.prey.x.diff(s.t), rate=-s.beta * s.prey.x * s.predator.x)]
+    hares, lynx = s.get_value('hares.x'), s.get_value('lynx.x')
+    return [DynamicLaw(target=hares.diff(s.get_value('time')), rate=-s.get_value('beta') * hares * lynx)]
 
 
 def feed(s):
-    return [DynamicLaw(target=s.predator.x.diff(s.t), rate=s.delta * s.prey.x * s.predator.x)]
+    hares, lynx = s.get_value('hares.x'), s.get_value('lynx.x')
+    return [DynamicLaw(target=lynx.diff(s.get_value('time')), rate=s.get_value('delta') * hares * lynx)]
 
 
 def die(s):
-    return [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.gamma * s.target.x)]
+    lynx = s.get_value('lynx.x')
+    return [DynamicLaw(target=lynx.diff(s.get_value('time')), rate=-s.get_value('gamma') * lynx)]
 
 
 hare_population = Element('hares', values={'x': 30.0})
 lynx_population = Element('lynx', values={'x': 4.0})
-births = Interaction('births', roles={'target': 'hares'}, constants={'alpha': 0.55}, laws=grow)
-hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, constants={'beta': 0.028}, laws=hunt)
-feeding = Interaction('feeding', roles={'prey': 'hares', 'predator': 'lynx'}, constants={'delta': 0.024}, laws=feed)
-deaths = Interaction('deaths', roles={'target': 'lynx'}, constants={'gamma': 0.80}, laws=die)
+births = Interaction('births', constants={'alpha': 0.55}, laws=grow)
+hunting = Interaction('hunting', constants={'beta': 0.028}, laws=hunt)
+feeding = Interaction('feeding', constants={'delta': 0.024}, laws=feed)
+deaths = Interaction('deaths', constants={'gamma': 0.80}, laws=die)
 pelts = System(
     components=[hare_population, lynx_population, births, hunting, feeding, deaths])
 trajectory = pelts.prepare().simulate(horizon=np.arange(21.0))
@@ -108,15 +114,16 @@ from skcomplex.components.laws import DynamicLaw
 
 def get_reaction_laws(reactants, products, mode):
     def laws(s):
-        amounts = {name: getattr(s, name).x for name in {**reactants, **products}}
-        frequency = s.k
+        amounts = {name: s.get_value(f'{name}.x') for name in {**reactants, **products}}
+        frequency = s.get_value('k')
         for name, count in reactants.items():
             frequency = frequency * amounts[name] ** count
         changes = {amounts[name]: products.get(name, 0) - reactants.get(name, 0) for name in amounts}
         changes = {amount: change for amount, change in changes.items() if change}
         if mode == 'jump':
             return [DynamicLaw(jumps={'jump': {'frequency': frequency, 'change': changes}})]
-        return [DynamicLaw(target=amount.diff(s.t), rate=change * frequency) for amount, change in changes.items()]
+        time = s.get_value('time')
+        return [DynamicLaw(target=amount.diff(time), rate=change * frequency) for amount, change in changes.items()]
 
     return laws
 
@@ -124,9 +131,8 @@ def get_reaction_laws(reactants, products, mode):
 def build_reactions(species, reactions, mode='rate'):
     interactions = []
     for label, (reactants, products, k) in reactions.items():
-        roles = {name: name for name in {**reactants, **products}}
         laws = get_reaction_laws(reactants, products, mode)
-        interactions.append(Interaction(label, roles=roles, constants={'k': k}, laws=laws))
+        interactions.append(Interaction(label, constants={'k': k}, laws=laws))
     elements = [Element(name, values={'x': amount}) for name, amount in species.items()]
     return System(components=[*elements, *interactions])
 
@@ -206,12 +212,11 @@ class PeltSystem(BaseSystem):
         self.delta = delta
 
     def _build_system(self):
-        predators = {'prey': 'hares', 'predator': 'lynx'}
         interactions = [
-            Interaction('births', roles={'target': 'hares'}, constants={'alpha': self.alpha}, laws=grow),
-            Interaction('hunting', roles=predators, constants={'beta': self.beta}, laws=hunt),
-            Interaction('feeding', roles=predators, constants={'delta': self.delta}, laws=feed),
-            Interaction('deaths', roles={'target': 'lynx'}, constants={'gamma': self.gamma}, laws=die),
+            Interaction('births', constants={'alpha': self.alpha}, laws=grow),
+            Interaction('hunting', constants={'beta': self.beta}, laws=hunt),
+            Interaction('feeding', constants={'delta': self.delta}, laws=feed),
+            Interaction('deaths', constants={'gamma': self.gamma}, laws=die),
         ]
         elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
         return System(self.label, components=[*elements, *interactions])

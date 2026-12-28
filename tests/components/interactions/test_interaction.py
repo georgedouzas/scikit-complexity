@@ -628,12 +628,17 @@ def test_an_interaction_without_a_class_rejects_wrong_arguments(arguments, match
 
 def _grow(s):
     """Return the growth of the fish at the rate `r` of the interaction."""
-    return [DynamicLaw(target=s.target.n.diff(s.t), rate=s.r * s.target.n)]
+    return [
+        DynamicLaw(
+            target=s.get_value('fish.n').diff(s.get_value('time')),
+            rate=s.get_value('r') * s.get_value('fish.n'),
+        ),
+    ]
 
 
 def test_an_interaction_without_a_class_declares_its_constants():
     """Test that the laws read an entry of `constants` as a constant, which the system lists and sets by nested name."""
-    growth = Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5}, laws=_grow)
+    growth = Interaction('growth', constants={'r': 0.5}, laws=_grow)
     system = System(components=[Element('fish', values={'n': 1.0}), growth])
     assert system.prepare().equations_ == {'fish.n': 'fish.n*growth.r'}
     assert system.get_params()['growth__r'] == 0.5
