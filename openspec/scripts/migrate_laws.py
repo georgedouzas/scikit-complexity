@@ -3,9 +3,10 @@
 The change `unify-components-as-systems` makes laws name the values they read by path. This script rewrites, in place,
 the hook `_prepare(self, s)` of an interaction class and the function a one-off interaction gives as `laws=`. A value
 of a role, `s.<role>.<value>`, reads `s.get_value(f'{self.<role>}.<value>')` in a class and
-`s.get_value('<label>.<value>')` in a one-off interaction, which keeps its `roles` until they are removed. A role read
-whole, as `edge` takes it, reads `s.get_value(self.<role>)`, a constant `s.<name>` reads `s.get_value('<name>')`, and
-the time `s.t` reads `s.get_value('time')`. The positions of a cell stay as they are. A function the script cannot
+`s.get_value('<label>.<value>')` in a one-off interaction. A role read whole, as `edge` takes it, reads
+`s.get_value(self.<role>)`, a constant `s.<name>` reads `s.get_value('<name>')`, and the time `s.t` reads
+`s.get_value('time')`. The positions of a cell stay as they are. The mode `drop` also drops `roles` of a one-off
+interaction whose laws read only paths, naming a group by its label in `PerMember`. A function the script cannot
 rewrite whole, such as one that passes the namespace to a function of another module, stays as it is and is listed in
 the report, with the reason. Run it from the root of the repository:
 
@@ -25,6 +26,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 MIN_ARGUMENTS = 3
+MODES = ('rewrite', 'report', 'drop')
 TIME = 't'
 HOOK = '_prepare'
 COMPONENT_ROOTS = frozenset({'Interaction', 'BaseInteraction', 'GenericInteraction'})
@@ -82,6 +84,7 @@ class _Module:
     classes: dict[str, _Class]
     shared: frozenset[str]
     offsets: list[int] = field(default_factory=list)
+    drop: bool = False
 
 
 def _get_offsets(code: str) -> list[int]:
@@ -425,7 +428,33 @@ def _get_one_off_edits(module: _Module) -> list[tuple[int, int, str]]:
             module.report.add(module.path, target.lineno, getattr(target, 'name', 'lambda'), rewriter.reason)
             continue
         edits.extend(rewriter.edits)
+        if module.drop and not cells and kept == roles:
+            edits.extend(_get_dropped_roles(module, node, roles))
     return edits
+
+
+def _get_dropped_roles(module: _Module, call: ast.Call, roles: dict[str, str]) -> list[tuple[int, int, str]]:
+    """Return the edits that drop `roles` of a call whose laws read paths, naming groups in `PerMember` by label."""
+    keyword = next((item for item in call.keywords if item.arg == 'roles'), None)
+    if keyword is None:
+        return []
+    edits: list[tuple[int, int, str]] = []
+    for node in ast.walk(call):
+        if not (isinstance(node, ast.Call) and ast.unparse(node.func).split('.')[-1] == 'PerMember' and node.args):
+            continue
+        first = node.args[0]
+        if not (isinstance(first, ast.Constant) and first.value in roles):
+            return []
+        start, end = _get_span(module.code, module.offsets, first)
+        edits.append((start, end, repr(roles[first.value])))
+    items = sorted([*call.args, *call.keywords], key=lambda item: (item.lineno, item.col_offset))
+    index = items.index(keyword)
+    start, end = _get_span(module.code, module.offsets, keyword)
+    if index > 0:
+        start = _get_span(module.code, module.offsets, items[index - 1])[1]
+    elif len(items) > 1:
+        end = _get_span(module.code, module.offsets, items[1])[0]
+    return [*edits, (start, end, '')]
 
 
 def _get_law_function(
@@ -469,7 +498,14 @@ def index_imports(files: list[Path]) -> frozenset[str]:
     return frozenset(names)
 
 
-def rewrite_file(path: Path, classes: dict[str, _Class], report: _Report, shared: frozenset[str]) -> str:
+def rewrite_file(
+    path: Path,
+    classes: dict[str, _Class],
+    report: _Report,
+    shared: frozenset[str],
+    *,
+    drop: bool = False,
+) -> str:
     """Return the code of a file with its law functions rewritten."""
     code = path.read_text()
     if HOOK not in code and 'laws=' not in code:
@@ -478,7 +514,7 @@ def rewrite_file(path: Path, classes: dict[str, _Class], report: _Report, shared
         tree = ast.parse(code)
     except SyntaxError:
         return code
-    module = _Module(path, code, tree, report, classes, shared, _get_offsets(code))
+    module = _Module(path, code, tree, report, classes, shared, _get_offsets(code), drop)
     edits = _get_class_edits(module) + _get_one_off_edits(module)
     for start, end, text in sorted(set(edits), reverse=True):
         code = code[:start] + text + code[end:]
@@ -496,8 +532,8 @@ def get_files(paths: list[str]) -> list[Path]:
 
 def main() -> int:
     """Rewrite or report the files of the paths given after the mode, `rewrite` or `report`."""
-    if len(sys.argv) < MIN_ARGUMENTS or sys.argv[1] not in ('rewrite', 'report'):
-        sys.stdout.write('Usage: python openspec/scripts/migrate_laws.py rewrite|report <paths>\n')
+    if len(sys.argv) < MIN_ARGUMENTS or sys.argv[1] not in MODES:
+        sys.stdout.write('Usage: python openspec/scripts/migrate_laws.py rewrite|report|drop <paths>\n')
         return 1
     files = get_files(sys.argv[2:])
     classes = index_classes(files)
@@ -505,15 +541,15 @@ def main() -> int:
     report = _Report()
     changed = 0
     for path in files:
-        code = rewrite_file(path, classes, report, shared)
+        code = rewrite_file(path, classes, report, shared, drop=sys.argv[1] == 'drop')
         if code != path.read_text():
             changed += 1
-            if sys.argv[1] == 'rewrite':
+            if sys.argv[1] != 'report':
                 path.write_text(code)
     reasons = Counter(reason.split('`')[0].strip() for *_, reason in report.entries)
     for path, line, name, reason in report.entries:
         sys.stdout.write(f'{path}:{line}: {name} {reason}\n')
-    sys.stdout.write(f'{changed} files {"changed" if sys.argv[1] == "rewrite" else "to change"}.\n')
+    sys.stdout.write(f'{changed} files {"to change" if sys.argv[1] == "report" else "changed"}.\n')
     sys.stdout.write(f'{len(report.entries)} functions left as they were: {dict(reasons.most_common())}\n')
     return 0
 
