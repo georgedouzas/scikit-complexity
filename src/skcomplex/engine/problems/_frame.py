@@ -67,7 +67,7 @@ class Frame:
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
         >>> recorder = RecorderObserver()
         >>> _ = system.prepare().simulate(observers=[recorder], horizon=[0.0, 1.0])
         >>> recorder.frames_[0].time, recorder.frames_[0].state.tolist()

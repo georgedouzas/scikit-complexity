@@ -151,8 +151,7 @@ class SherringtonKirkpatrickSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[FullyConnectedSpinElement('spins', spin=spins, space=LatticeSpace(self.n_spins))],
-            interactions=[flips],
+            components=[FullyConnectedSpinElement('spins', spin=spins, space=LatticeSpace(self.n_spins)), flips],
         )
 
 

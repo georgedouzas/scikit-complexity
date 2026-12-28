@@ -254,8 +254,7 @@ class BGKEquationSystem(BaseSystem):
         relax = BhatnagarGrossKrookInteraction('relax', target='gas', axes=('v',), time=self.knudsen)
         return System(
             self.label,
-            elements=[gas],
-            interactions=[stream, relax],
+            components=[gas, stream, relax],
         )
 
 
@@ -372,7 +371,7 @@ def _advect(*interactions, discretization='finite-volume', label='tube'):
     values = {'u': np.exp(-(((centers - 0.5) / 0.1) ** 2)), 'v': 1.0 + 0.5 * np.sin(2 * np.pi * centers)}
     space = LatticeSpace((CELLS,), spacing=spacing, boundary='periodic', discretization=discretization)
     field = Element(label, values=values, space=space)
-    system = System(elements=[field], interactions=list(interactions)).prepare()
+    system = System(components=[field, *list(interactions)]).prepare()
     return system.simulate(horizon=_horizon(0.2, 0.05)).get_values(f'{label}.u')
 
 
@@ -390,8 +389,7 @@ assert issubclass(RelaxationTimeInteraction, RelaxationInteraction)
 theta, sigma = 2.0, 0.6
 process = RelaxationTimeInteraction('ou', target='walkers', state='n', goal=0.0, time=1 / theta, noise=sigma)
 walkers = System(
-    elements=[Element('walkers', values={'n': np.zeros(20_000)}, n_members=20_000)],
-    interactions=[process],
+    components=[Element('walkers', values={'n': np.zeros(20_000)}, n_members=20_000), process],
     solver=SDESolver(dt=0.005),
     random_state=0,
 )
@@ -399,16 +397,20 @@ values = walkers.prepare().simulate(horizon=_horizon(6, 0.5)).get_values('walker
 assert math.isclose(values.var(axis=1).mean(), sigma**2 / (2 * theta), rel_tol=0.05)
 assert abs(values.mean()) <= 0.01
 belief = System(
-    elements=[Element('belief', values={'x': 0.0})],
-    interactions=[RelaxationTimeInteraction('adaptation', target='belief', goal=lambda s: s.t, time=2.0)],
+    components=[
+        Element('belief', values={'x': 0.0}),
+        RelaxationTimeInteraction('adaptation', target='belief', goal=lambda s: s.t, time=2.0),
+    ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
 )
 adapted = belief.prepare().simulate(horizon=_horizon(3, 0.5))
 expected = adapted.times - 2.0 * (1 - np.exp(-adapted.times / 2.0))
 np.testing.assert_allclose(adapted.get_values('belief.x'), expected, rtol=1e-7, atol=1e-9)
 point = System(
-    elements=[Element('point', values={'x': np.array([0.0, 2.0])})],
-    interactions=[RelaxationTimeInteraction('relaxation', target='point', goal=1.0, time=0.1)],
+    components=[
+        Element('point', values={'x': np.array([0.0, 2.0])}),
+        RelaxationTimeInteraction('relaxation', target='point', goal=1.0, time=0.1),
+    ],
 )
 np.testing.assert_allclose(
     point.prepare().simulate(horizon=_horizon(5, 5)).get_values('point.x')[-1],
@@ -440,7 +442,7 @@ np.testing.assert_allclose(_advect(renamed, label='pipe'), _advect(advection))
 
 phase_space = PhaseSpace(LatticeSpace(4, discretization='finite-volume'), [('v', 3, -1.0, 1.0, False)])
 density = np.linspace(0.1, 1.2, 12)
-held = System(elements=[PhaseSpaceDensityElement('gas', x=density, space=phase_space)]).prepare()
+held = System(components=[PhaseSpaceDensityElement('gas', x=density, space=phase_space)]).prepare()
 np.testing.assert_allclose(held.simulate(horizon=np.arange(2.0)).get_values('gas.x')[-1], density)
 with expect_error(ValidationError):
-    System(elements=[PhaseSpaceDensityElement('a', x=-1.0)]).prepare()
+    System(components=[PhaseSpaceDensityElement('a', x=-1.0)]).prepare()

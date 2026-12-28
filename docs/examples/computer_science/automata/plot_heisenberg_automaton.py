@@ -155,8 +155,10 @@ class HeisenbergAutomatonSystem(BaseSystem):
         neighborhood = GeneratorNeighborhood(space.prepare().generators_)
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
-            interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
+            components=[
+                BinaryCellElement('cells', alive=self._get_cells(space), space=space),
+                MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood),
+            ],
         )
 
 
@@ -173,7 +175,7 @@ trajectory = system.prepare().simulate(horizon=np.arange(21), observers=[observe
 # formula. The local log-log slope of the ball sizes should rise towards 4 from below, and the fraction of cells that
 # change at each step should fall to 0 as the majority rule freezes.
 
-space = system.prepare().system_.elements[0].space
+space = system.prepare().system_.components[0].space
 sizes = np.asarray(space.ball_sizes_, dtype=float)
 alive = trajectory.get_values('cells.alive')
 changed = (np.diff(alive, axis=0) != 0).mean(axis=1)
@@ -216,7 +218,7 @@ def _majority_holds(space, memory, before, after):
 
 check_system(HeisenbergAutomatonSystem(radius=5, density=0.5, random_state=0))
 composite, trajectory = _run(HeisenbergAutomatonSystem(radius=2), 1)
-space = composite.elements[0].space
+space = composite.components[0].space
 alive = trajectory.get_values('cells.alive')
 assert space.size_ == 17
 assert _majority_holds(space, GeneratorNeighborhood(space.generators_), alive[0], alive[1])

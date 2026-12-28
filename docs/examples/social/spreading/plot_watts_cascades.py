@@ -276,8 +276,7 @@ class WattsCascadesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[nodes],
-            interactions=[activation],
+            components=[nodes, activation],
             space=NetworkSpace(graph),
         )
 

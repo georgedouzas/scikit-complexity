@@ -90,12 +90,10 @@ def _elman(
     bits = _temporal_xor(n_bits, rng)
     net = System(
         'net',
-        elements=[
+        components=[
             Element('inputs', values={'x': 0.0}, n_members=1),
             Element('hidden', values={'s': 0.5, 'u': 0.0, 'b': 0.0}, n_members=n_hidden),
             Element('outputs', values={'y': 0.5, 'c': 0.0, 'target': 0.0}, n_members=1),
-        ],
-        interactions=[
             Interaction(
                 'input',
                 roles={'target': 'hidden', 'source': 'inputs'},
@@ -128,7 +126,7 @@ def _elman(
             Observable('random_error', group='outputs', kind='sum', expression=_output_error),
         ),
     )
-    return System(systems=[net], solver=solver), _xor_data(bits, window)
+    return System(components=[net], solver=solver), _xor_data(bits, window)
 
 
 def _solver(**arguments):
@@ -252,8 +250,8 @@ def _fitting(learning_rate=0.05, optimizer='adam'):
     )
     system = System(
         'lv',
-        elements=[PairElement('pair', **{name: 1.3 * value for name, value in RATES.items()})],
-        interactions=[
+        components=[
+            PairElement('pair', **{name: 1.3 * value for name, value in RATES.items()}),
             Interaction('prey_rate', roles={'target': 'pair'}, laws=_prey_rate),
             Interaction('predator_rate', roles={'target': 'pair'}, laws=_predator_rate),
         ],
@@ -271,7 +269,7 @@ def _fitting(learning_rate=0.05, optimizer='adam'):
         optimizer_params={'learning_rate': learning_rate},
         batch_size=1,
     )
-    return System('fitting', systems=[system], solver=solver), data
+    return System('fitting', components=[system], solver=solver), data
 
 
 def _trajectory(system, training, until, **arguments):
@@ -358,7 +356,7 @@ def test_learning_solver_runs_on_jax():
 def test_epochs_as_frames():
     """Test that every frame is one epoch and frame 0 holds the initial weights of the inner system."""
     system, data = _elman(n_bits=60)
-    weights = system.systems[0].interactions[2].constants['W']
+    weights = system._get_systems()[0]._get_interactions()[2].constants['W']
     trajectory = _trajectory(system, data, 5)
     assert trajectory.times.tolist() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
     assert trajectory.get_values('net/readout.W').shape == (6, 1, 4)
@@ -376,7 +374,7 @@ def test_time_between_frames():
 def test_loss_at_the_start():
     """Test that the loss at frame 0 is the mean of the loss over NumPy runs of the inner system on every sequence."""
     system, data = _elman(n_bits=30)
-    net = system.systems[0]
+    net = system._get_systems()[0]
     trajectory = _trajectory(system, data, 1)
     error = Observable('error', group='outputs', kind='sum', expression=_output_error)
     losses = []
@@ -506,13 +504,15 @@ def test_tensor_trains():
     tensor = rng.normal(0.0, 0.3, (4, 4, 4))
     inner = System(
         'community',
-        elements=[Element('species', values={'x': np.full(4, 0.5), 'target': np.zeros(4)}, n_members=4)],
-        interactions=[CubicInteraction('cubic', target='species', T=tensor)],
+        components=[
+            Element('species', values={'x': np.full(4, 0.5), 'target': np.zeros(4)}, n_members=4),
+            CubicInteraction('cubic', target='species', T=tensor),
+        ],
     )
     data = _training('community', {'species.target': rng.uniform(0.4, 0.8, (1, 5, 4))}, np.linspace(0.2, 1.0, 5))
     loss = Observable('error', group='species', kind='sum', expression=_node_error)
     solver = GradientDescentSolver(system='community', trained=['cubic.T'], loss=loss)
-    system = System('fitting', systems=[inner], solver=solver)
+    system = System('fitting', components=[inner], solver=solver)
     gradient = _gradient(system, data, rate=1e-6)['community/cubic.T']
     step = 1e-6
     for index in [(0, 0, 0), (1, 2, 3), (3, 1, 0)]:
@@ -526,17 +526,17 @@ def test_tensor_trains():
 def test_trained_system_agrees_with_training():
     """Test that the inner system with the trained values of the last frame records the loss the law evaluates."""
     system, data = _elman(n_bits=30)
-    net = system.systems[0]
+    net = system._get_systems()[0]
     trajectory = _trajectory(system, data, 3)
     trained = {name: trajectory.get_values(name)[-1] for name in trajectory.problem.states.names}
     single, _ = _elman(n_bits=30)
     first = {name: data[name][:1] for name in ('net.inputs.x', 'net.outputs.target')}
     single.solver.set_params(metrics=())
     expected = _loss(single, first, trained)
-    for interaction, name in zip(net.interactions, ('D', 'A', 'W'), strict=True):
+    for interaction, name in zip(net._get_interactions(), ('D', 'A', 'W'), strict=True):
         interaction.set_params(**{name: trained[f'net/{interaction.label}.{name}']})
-    net.elements[1].set_params(b=trained['net/hidden.b'])
-    net.elements[2].set_params(c=trained['net/outputs.c'])
+    net._get_elements()[1].set_params(b=trained['net/hidden.b'])
+    net._get_elements()[2].set_params(c=trained['net/outputs.c'])
     times, drive = _drive(data['net.inputs.x'].values[0], data['net.outputs.target'].values[0])
     error = Observable('error', group='outputs', kind='sum', expression=_output_error)
     run = net.set_params(backend=NumpyBackend()).set_params(observables=[error]).prepare().simulate(times, data=drive)

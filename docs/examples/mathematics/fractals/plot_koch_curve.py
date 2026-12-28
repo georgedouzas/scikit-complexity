@@ -151,7 +151,7 @@ class KochCurveSystem(BaseSystem):
             contraction=1 / 3,
             bounds=(-0.03, -0.05, 1.03, 0.35),
         )
-        return System(self.label, elements=[word], interactions=[bend])
+        return System(self.label, components=[word, bend])
 
 
 SYSTEM = 'koch_curve'
@@ -275,7 +275,7 @@ def test_word_is_drawn_as_its_geometry() -> None:
 def test_word_is_rewritten_in_parallel() -> None:
     """Test that a word is rewritten by its productions at every step, its size growing as the Fibonacci numbers."""
     growth = RewritingInteraction('growth', target='algae', rules=[Production('A', 'AB'), Production('B', 'A')])
-    system = System(elements=[WordElement('algae', axiom='A')], interactions=[growth])
+    system = System(components=[WordElement('algae', axiom='A'), growth])
     trajectory = system.prepare().simulate(horizon=4)
     assert trajectory.get_values('algae.size').tolist() == [1.0, 2.0, 3.0, 5.0, 8.0]
 
@@ -284,7 +284,7 @@ def test_word_reads_modules_and_declared_names() -> None:
     """Test that a word mixes plain symbols and modules, keeping declared names of several characters whole."""
     alphabet = {'stem': 0, 'A': 1, '+': 0, '-': 0}
     word = WordElement('plant', axiom=['stem', ('A', (1.0,)), '+-'], alphabet=alphabet)
-    structure = System(elements=[word]).prepare().simulate(horizon=0).get_structure('plant', 0)
+    structure = System(components=[word]).prepare().simulate(horizon=0).get_structure('plant', 0)
     assert structure.get_modules() == [('stem', ()), ('A', (1.0,)), ('+', ()), ('-', ())]
 
 
@@ -324,8 +324,9 @@ def test_prepare_rejects_a_rule_that_rewrites_nothing() -> None:
 def test_simulate_rewrites_two_words_by_their_own_interactions() -> None:
     """Test that each word is rewritten only by the interaction that binds it."""
     system = System(
-        elements=[WordElement('algae', axiom='A'), WordElement('morse', axiom='0')],
-        interactions=[
+        components=[
+            WordElement('algae', axiom='A'),
+            WordElement('morse', axiom='0'),
             RewritingInteraction('growth', target='algae', rules=[Production('A', 'AB'), Production('B', 'A')]),
             RewritingInteraction('doubling', target='morse', rules=[Production('0', '01'), Production('1', '10')]),
         ],
@@ -353,11 +354,10 @@ def test_views_and_logs_of_word_geometries() -> None:
         tmp_path = Path(folder)
         branching = RewritingInteraction('branching', target='tree', rules=[Production('F', 'F[&F][/^F]')])
         tree = System(
-            elements=[WordElement('tree', axiom='F', angle=30.0, dimension=3)],
-            interactions=[branching],
+            components=[WordElement('tree', axiom='F', angle=30.0, dimension=3), branching],
         )
-        plain = System(elements=[WordElement('word', axiom='F', angle=90.0)])
-        bare = System(elements=[WordElement('bare', axiom='F')])
+        plain = System(components=[WordElement('word', axiom='F', angle=90.0)])
+        bare = System(components=[WordElement('bare', axiom='F')])
         assert _views(tree) == [rrb.Spatial3DView, rrb.TimeSeriesView]
         assert _views(plain) == [rrb.Spatial2DView, rrb.TimeSeriesView]
         assert _views(bare) == [rrb.TimeSeriesView]
@@ -392,7 +392,7 @@ class GrowthInteraction(Interaction):
 def _rewritten(element, rules=()):
     """Return the system of a word or a patch rewritten by the given rules."""
     rewriting = RewritingInteraction('rules', target=element.label, rules=list(rules))
-    return System(elements=[element], interactions=[rewriting])
+    return System(components=[element, rewriting])
 
 
 def _algae(label='algae', axiom='A'):
@@ -488,7 +488,7 @@ def test_context_takes_precedence() -> None:
 def test_parametric_growth() -> None:
     """Test parametric productions with a condition and successor parameters of a system parameter."""
     word = WordElement('plant', axiom=[('A', (1.0,))], alphabet={'A': 1, 'F': 1})
-    system = System(elements=[word], interactions=[GrowthInteraction('growth', target='plant')])
+    system = System(components=[word, GrowthInteraction('growth', target='plant')])
     trajectory = _simulate(system, horizon=6)
     assert trajectory.get_structure('plant', 5).text == 'F(1) F(0.5) F(0.25) F(0.125) A(0.0625)'
     assert trajectory.get_structure('plant', 6).text == trajectory.get_structure('plant', 5).text
@@ -499,7 +499,7 @@ def test_parametric_growth() -> None:
 def test_constant_change_between_generations() -> None:
     """Test that a production parameter changed by a schedule applies from the next generation."""
     word = WordElement('plant', axiom=[('A', (1.0,))], alphabet={'A': 1, 'F': 1})
-    system = System(elements=[word], interactions=[GrowthInteraction('growth', target='plant')])
+    system = System(components=[word, GrowthInteraction('growth', target='plant')])
     trajectory = _simulate(system, 1, data={'growth.R': 0.25})
     assert trajectory.get_structure('plant', 1).text == 'F(1) A(0.25)'
 
@@ -542,12 +542,11 @@ def test_malformed_systems() -> None:
     )
     with expect_error(RewritingError, 'neither a parameter'):
         RewritingCompiler().prepare(system).apply()
-    system = System(elements=[WordElement('word', axiom='A'), NonnegativeElement('rabbits')])
+    system = System(components=[WordElement('word', axiom='A'), NonnegativeElement('rabbits')])
     with expect_error(IncompatibleLawsError, 'takes no part in rewriting'):
         RewritingCompiler().prepare(system).apply()
     system = System(
-        elements=[WordElement('word', axiom='A')],
-        interactions=[RewritingInteraction('rules', target='plant')],
+        components=[WordElement('word', axiom='A'), RewritingInteraction('rules', target='plant')],
     )
     with expect_error(IncompatibleLawsError, 'binds plant'):
         RewritingCompiler().prepare(system).apply()
@@ -574,7 +573,7 @@ def test_koch_curve_length() -> None:
 
 def test_branches_return() -> None:
     """Test that a popped branch returns the cursor to where the branch began."""
-    curve = _simulate(System(elements=[WordElement('plant', axiom='F[+F]F', angle=90.0)]), horizon=0)
+    curve = _simulate(System(components=[WordElement('plant', axiom='F[+F]F', angle=90.0)]), horizon=0)
     segments = curve.get_structure('plant', 0).get_segments()
     assert len(segments) == 3
     assert np.allclose(segments[2, 0], segments[1, 0])
@@ -585,7 +584,7 @@ def test_branches_return() -> None:
 def test_three_dimensional_word_geometry() -> None:
     """Test that pitching up and rolling move the cursor out of the plane."""
     word = WordElement('plant', axiom='F&F/+F', angle=90.0, dimension=3)
-    curve = _simulate(System(elements=[word]), horizon=0)
+    curve = _simulate(System(components=[word]), horizon=0)
     segments = curve.get_structure('plant', 0).get_segments()
     assert segments.shape == (3, 2, 3)
     assert np.allclose(segments[1, 1], [1, 0, -1])
@@ -599,7 +598,7 @@ def test_module_parameters_override_the_word_geometry() -> None:
         axiom=[('F', (2.0,)), ('+', (90.0,)), ('F', (1.0,))],
         angle=10.0,
     )
-    segments = _simulate(System(elements=[word]), horizon=0).get_structure('plant', 0).get_segments()
+    segments = _simulate(System(components=[word]), horizon=0).get_structure('plant', 0).get_segments()
     assert np.allclose(segments[1], [[2, 0], [2, 1]])
 
 
@@ -731,13 +730,13 @@ def test_unsubstituted_tiles_are_kept_and_named_errors() -> None:
 def test_rewriting_compiler_reports_a_classical_system() -> None:
     """Test that the rewriting compiler accepts a system of words and reports a classical one."""
     compiler = RewritingCompiler()
-    assert compiler.prepare(System(elements=[WordElement('algae', axiom='A')])).report_.ok
-    assert not compiler.prepare(System(elements=[NonnegativeElement('rabbits', x=10)])).report_.ok
+    assert compiler.prepare(System(components=[WordElement('algae', axiom='A')])).report_.ok
+    assert not compiler.prepare(System(components=[NonnegativeElement('rabbits', x=10)])).report_.ok
 
 
 def test_rewriting_compiler_runs_the_problem() -> None:
     """Test that the prepared rewriting compiler sets the rewriting problem when run."""
-    words = System(elements=[WordElement('algae', axiom='A')])
+    words = System(components=[WordElement('algae', axiom='A')])
     problem = RewritingCompiler().prepare(words).apply().problem_
     assert problem.form == FormKind.REWRITING
 

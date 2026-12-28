@@ -338,7 +338,7 @@ class ExchangeRatesSystem(BaseSystem):
             PH=self.home_price,
         )
 
-        return System(self.label, elements=[home], interactions=self._get_adjustments(rate))
+        return System(self.label, components=[home, *self._get_adjustments(rate)])
 
 
 SYSTEM = 'exchange_rates'

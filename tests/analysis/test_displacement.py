@@ -95,7 +95,7 @@ def _gaussian_step(agent: AgentView, system: SystemView) -> None:
 def _walkers(label: str, space: BaseSpace, step: Callable[[AgentView, SystemView], None]) -> System:
     """Return 300 walkers on a space that take a step at every step."""
     walking = Interaction('walking', roles={'target': label}, laws=lambda s: [DynamicLaw(target=s.target, update=step)])
-    return System(elements=[WalkerElement(label, n_members=300, space=space)], interactions=[walking])
+    return System(components=[WalkerElement(label, n_members=300, space=space), walking])
 
 
 def _active_brownian(rng: np.random.Generator, particles: int, speed: float, rotation: float) -> np.ndarray:

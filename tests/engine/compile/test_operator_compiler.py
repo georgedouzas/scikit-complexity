@@ -146,7 +146,7 @@ class RuleInteraction(Interaction):
 
 def _qubit(laws):
     """Return one qubit `q` whose laws are a function of its namespace."""
-    return System(elements=[QubitElement('q')], interactions=[RuleInteraction('rule', rule=laws)])
+    return System(components=[QubitElement('q'), RuleInteraction('rule', rule=laws)])
 
 
 def _fixed(q):
@@ -157,7 +157,7 @@ def _fixed(q):
 def _chain(size, psi='up', interactions=()):
     """Return a chain of spins one half on a periodic lattice."""
     chain = SubsystemElement('chain', psi=psi, **SPIN_HALF, space=LatticeSpace(size))
-    return System(elements=[chain], interactions=list(interactions))
+    return System(components=[chain, *list(interactions)])
 
 
 def local_z(member):
@@ -205,7 +205,9 @@ def test_compiler_rejects_classical_symbols_in_coefficients():
 def test_compiler_rejects_classical_elements_and_laws():
     """Test that operator systems hold neither classical elements nor classical laws."""
     with pytest.raises(IncompatibleLawsError, match='rabbits'):
-        OperatorCompiler().prepare(System(elements=[QubitElement('q'), Element('rabbits', values={'x': 1.0})])).apply()
+        OperatorCompiler().prepare(
+            System(components=[QubitElement('q'), Element('rabbits', values={'x': 1.0})]),
+        ).apply()
     with pytest.raises(IncompatibleLawsError, match='with `rate`, which OperatorCompiler cannot compile'):
         OperatorCompiler().prepare(_qubit(lambda q: [DynamicLaw(target=symbol('x'), rate=1)])).apply()
 
@@ -248,16 +250,16 @@ def test_compiler_stores_neel_states():
 def test_compiler_rejects_invalid_initial_states(initial, message):
     """Test that an unnormalised vector or an unknown name raises an error that names the system."""
     with pytest.raises(ValidationError, match=message):
-        OperatorCompiler().prepare(System('box', elements=[QubitElement('q')])).apply({'box.state': initial})
+        OperatorCompiler().prepare(System('box', components=[QubitElement('q')])).apply({'box.state': initial})
 
 
 def test_compiler_stores_density_matrices_of_open_systems():
     """Test that an open system and a mixed initial state compile to density matrices."""
-    system = System(elements=[QubitElement('q')], interactions=[DecayInteraction('decay')])
+    system = System(components=[QubitElement('q'), DecayInteraction('decay')])
     problem = OperatorCompiler().prepare(system).apply().problem_
     assert not problem.pure
     assert problem._get_state_of(problem.initial_state).shape == (2, 2)
-    system = System(elements=[QubitElement('q')])
+    system = System(components=[QubitElement('q')])
     mixed = OperatorCompiler().prepare(system).apply({'system.state': np.eye(2) / 2}).problem_
     assert not mixed.pure
 
@@ -287,7 +289,7 @@ def test_observable_evaluator_reads_local_magnetization():
 
 def test_observable_evaluator_rejects_non_operators():
     """Test that an operator observable must give an operator."""
-    system = System(elements=[QubitElement('q')])
+    system = System(components=[QubitElement('q')])
     with pytest.raises(ValidationError, match='must give an operator'):
         ObservableEvaluator(
             OperatorCompiler(observables=[Observable('label', attrgetter('t'))]).prepare(system).apply().problem_,
@@ -298,7 +300,7 @@ def test_operator_compiler_reports_a_classical_system():
     """Test that the operator compiler accepts an operator system and reports a classical one."""
     compiler = OperatorCompiler()
     assert compiler.prepare(_chain(2)).report_.ok
-    assert not compiler.prepare(System(elements=[Element('rabbits', values={'x': 10.0})])).report_.ok
+    assert not compiler.prepare(System(components=[Element('rabbits', values={'x': 10.0})])).report_.ok
 
 
 def test_operator_compiler_is_a_system_compiler_and_not_a_pass():
@@ -321,7 +323,7 @@ def test_dimension_rejects_an_element_without_a_hilbert_space():
 def test_compiler_gives_the_dimensions_of_a_chain_and_a_mode():
     """Test that a chain of spins and a mode compile to the tensor product of their spaces."""
     system = System(
-        elements=[
+        components=[
             SubsystemElement('chain', **SPIN_HALF, space=LatticeSpace(10)),
             SubsystemElement('cavity', 0, **MODE_SPACE),
         ],
@@ -335,7 +337,7 @@ def test_compiler_gives_the_dimensions_of_a_chain_and_a_mode():
 
 def test_operator_compiler_adds_generator_laws_and_rejects_other_laws():
     """Test that the operator compiler compiles elements without laws, adds generator laws, and rejects a rate law."""
-    problem = OperatorCompiler().prepare(System(elements=[QubitElement('q')])).apply().problem_
+    problem = OperatorCompiler().prepare(System(components=[QubitElement('q')])).apply().problem_
     assert problem.dimensions == (2,)
     assert OperatorCompiler().prepare(_qubit(_fixed)).apply().problem_.generator
     with pytest.raises(IncompatibleLawsError, match='with `rate`, which OperatorCompiler cannot compile'):
@@ -359,8 +361,10 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
     """
     states = ['up'] * 5 + ['down']
     plain = System(
-        elements=[Element('chain', values={'psi': states, 'hilbert': QubitSpace()}, space=LatticeSpace(6))],
-        interactions=[ExchangeInteraction('h', among='chain', J=0.7)],
+        components=[
+            Element('chain', values={'psi': states, 'hilbert': QubitSpace()}, space=LatticeSpace(6)),
+            ExchangeInteraction('h', among='chain', J=0.7),
+        ],
     )
     spins = _chain(6, states, [ExchangeInteraction('h', among='chain', J=4 * 0.7)])
     problems = [OperatorCompiler().prepare(system).apply().problem_ for system in (plain, spins)]
@@ -378,7 +382,7 @@ def test_compiler_reads_the_complex_value_of_a_plain_element_as_its_state():
 
 def test_system_runs_a_plain_quantum_element_with_the_compiler_its_hilbert_space_names():
     """Test that a system of a plain element that takes a Hilbert space prepares the quantum problem by itself."""
-    system = System(elements=[Element('qubit', values={'psi': 'up', 'hilbert': QubitSpace()})]).prepare()
+    system = System(components=[Element('qubit', values={'psi': 'up', 'hilbert': QubitSpace()})]).prepare()
     assert isinstance(system.solver_, ExpmSolver)
 
 
@@ -389,7 +393,7 @@ def test_system_runs_a_one_off_interaction_of_a_qubit():
         roles={'target': 'q'},
         laws=lambda s: [DynamicLaw(rate=2 * local_operator(s.target.psi, 'x'))],
     )
-    system = System(elements=[QubitElement('q')], interactions=[flip]).prepare()
+    system = System(components=[QubitElement('q'), flip]).prepare()
     observable = Observable('sz', local_z, group='q', kind='sum')
     trajectory = (
         system.set_params(observables=[observable])

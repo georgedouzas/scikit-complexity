@@ -285,7 +285,7 @@ class CarDealerSystem(BaseSystem):
             },
             laws=self._get_flows,
         )
-        return System(self.label, elements=[dealer], interactions=[cars])
+        return System(self.label, components=[dealer, cars])
 
 
 SYSTEM = 'car_dealer'

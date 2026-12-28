@@ -181,8 +181,10 @@ class SelfIndexedShiftSystem(BaseSystem):
             values = np.asarray(self.initial, dtype=float)
         return System(
             self.label,
-            elements=[GroupCellElement('cells', value=values, space=space)],
-            interactions=[SelfIndexedShiftInteraction('translation', target='cells')],
+            components=[
+                GroupCellElement('cells', value=values, space=space),
+                SelfIndexedShiftInteraction('translation', target='cells'),
+            ],
         )
 
 
@@ -205,13 +207,13 @@ trajectory = (
 values = trajectory.get_values('cells.value')
 lost = (values == -1).mean(axis=1)
 finite = SelfIndexedShiftSystem(group=SymmetricGroup(4), radius=None, random_state=1)
-space = finite.prepare().system_.elements[0].space.prepare()
+space = finite.prepare().system_.components[0].space.prepare()
 products = np.zeros((space.size_, space.size_), dtype=int)
 products[:, 0] = np.arange(space.size_)
 for site in range(1, space.size_):
     parent, letter = np.argwhere(space.generator_table_[:site] == site)[0]
     products[:, site] = space.generator_table_[products[:, parent], letter]
-start = finite.prepare().system_.elements[0].value
+start = finite.prepare().system_.components[0].value
 image = finite.prepare().simulate(horizon=1).get_values('cells.value')[-1]
 gaps = []
 for element in range(space.size_):
@@ -259,7 +261,7 @@ system = (
     .prepare()
     .system_
 )
-space = system.elements[0].space.prepare()
+space = system.components[0].space.prepare()
 products = space._get_translation_table(StateTranslationNeighborhood())[:, :, 0]
 values = _run(system, 2).get_values('cells.value').astype(int)
 sites = np.arange(space.size_)

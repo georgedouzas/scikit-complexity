@@ -48,7 +48,7 @@ def spin_chain(n_sites, observables=()):
     values = {'psi': ['up', 'down'] * (n_sites // 2), 'hilbert': SpinHalf()}
     spins = Element('chain', values=values, space=LatticeSpace(n_sites))
     exchange = Interaction('exchange', among='chain', along='edges', constants={'J': 1.0}, laws=heisenberg)
-    return System(elements=[spins], interactions=[exchange], observables=observables)
+    return System(components=[spins, exchange], observables=observables)
 
 
 problem = spin_chain(4).prepare().simulate(horizon=1.0).problem
@@ -140,7 +140,7 @@ def dephasing(s):
 
 noise = Interaction('noise', roles={'target': 'chain'}, laws=dephasing)
 closed = spin_chain(4)
-dephased = System(elements=closed.elements, interactions=[*closed.interactions, noise]).prepare()
+dephased = System(components=[*closed.elements, *closed.interactions, noise]).prepare()
 dephased.simulate(horizon=np.arange(3.0)).get_values('purity').round(3).tolist()
 ```
 

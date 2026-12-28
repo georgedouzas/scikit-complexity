@@ -125,7 +125,7 @@ class LatticeProblemPass(BasePass):
         ...     laws=lambda s: [StaticLaw(
         ...         objective=-s.target.spin * neighbors(s.target.other.spin) / s.T, over=s.target.spin)])
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
-        >>> system = System(elements=[spins], interactions=[sampling], solver=solver)
+        >>> system = System(components=[spins, sampling], solver=solver)
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [type(step).__name__ for step in compilation.problem.lattice]
         ['MonteCarloKernel']

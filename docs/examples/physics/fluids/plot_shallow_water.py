@@ -201,8 +201,7 @@ class ShallowWaterSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[channel],
-            interactions=[mass, momentum],
+            components=[channel, mass, momentum],
         )
 
 

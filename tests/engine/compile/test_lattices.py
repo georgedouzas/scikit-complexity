@@ -40,7 +40,7 @@ def _local(label, state, function, neighborhood, space, *, rule=None, schedule=N
             UpdateTerm(getattr(s.target, state), function, neighborhood=neighborhood, rule=rule, schedule=schedule),
         ],
     )
-    return System(elements=[Element(label, values={state: 0.0} | values, space=space)], interactions=[local])
+    return System(components=[Element(label, values={state: 0.0} | values, space=space), local])
 
 
 def _forest_fire() -> System:
@@ -209,8 +209,7 @@ def test_neighbor_sum_ignores_padding():
     xy = Element('xy', values={'theta': angles, 'J': 1.3}, space=NetworkSpace(graph))
     solver = MetropolisSolver(moves={'xy.theta': 'rotate'}, schedule='colored', neighborhood=Neighborhood('adjacency'))
     system = System(
-        elements=[xy],
-        interactions=[Interaction('energy', roles={'target': 'xy'}, laws=laws)],
+        components=[xy, Interaction('energy', roles={'target': 'xy'}, laws=laws)],
         solver=solver,
     )
     (sampling,) = system.prepare()._problem.lattice
@@ -264,8 +263,7 @@ def _hexagonal_spins(space):
     spins = Element('spins', values={'spin': 1.0, 'temperature': 2.0}, space=space)
     solver = MetropolisSolver(moves={'spins.spin': 'flip'}, schedule='colored', neighborhood=hexagonal)
     return System(
-        elements=[spins],
-        interactions=[Interaction('ising', roles={'target': 'spins'}, laws=laws)],
+        components=[spins, Interaction('ising', roles={'target': 'spins'}, laws=laws)],
         solver=solver,
     )
 
@@ -403,7 +401,7 @@ def test_update_with_a_neighborhood_lowers_to_the_kernel_of_a_local_rule():
     """Test that Life as an update with a neighbourhood compiles to a fused outer totalistic lookup and runs Life."""
     start = (np.random.default_rng(0).random(1600) < 0.3).astype(float)
     space = LatticeSpace((40, 40))
-    new = System(elements=[CellElement('cells', alive=start, space=space)], interactions=[LifeInteraction('life')])
+    new = System(components=[CellElement('cells', alive=start, space=space), LifeInteraction('life')])
     (rule,) = new.prepare()._problem.lattice
     assert (rule.lookup.kind, rule.fused) == ('outer', True)
     expected = [start.reshape(40, 40)]
@@ -453,6 +451,6 @@ def test_local_rule_reads_a_constant_per_member_of_its_interaction_at_the_neighb
     """Test that a function rule receives a constant per member of its interaction at every neighbour."""
     weight = np.arange(5.0)
     ring = Element('ring', values={'x': 0.0}, space=LatticeSpace(5))
-    system = System(elements=[ring], interactions=[CarryInteraction('carry', weight=weight)])
+    system = System(components=[ring, CarryInteraction('carry', weight=weight)])
     final = system.prepare().simulate(horizon=np.arange(2.0)).get_values('ring.x')[-1]
     np.testing.assert_array_equal(final, np.roll(weight, 1))

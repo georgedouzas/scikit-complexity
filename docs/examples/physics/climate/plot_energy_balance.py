@@ -236,7 +236,7 @@ class EnergyBalanceSystem(BaseSystem):
             T_ice=self.T_ice,
             width=self.width,
         )
-        return System(self.label, elements=[Element('earth', values={'T': self.T})], interactions=[balance])
+        return System(self.label, components=[Element('earth', values={'T': self.T}), balance])
 
 
 SYSTEM = 'energy_balance'

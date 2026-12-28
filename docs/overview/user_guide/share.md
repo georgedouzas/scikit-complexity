@@ -148,7 +148,7 @@ class HareLynxSystem(BaseSystem):
                 laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-gamma * s.target.x)],
             ),
         ]
-        return System(self.label, elements=elements, interactions=interactions)
+        return System(self.label, components=[*elements, *interactions])
 
 
 HareLynxSystem().get_params()
@@ -200,8 +200,11 @@ def hunt(s):
 
 
 reference = System(
-    elements=[Element('hares', values={'x': 30.0}), Element('lynx', values={'x': 4.0})],
-    interactions=[Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, laws=hunt)],
+    components=[
+        Element('hares', values={'x': 30.0}),
+        Element('lynx', values={'x': 4.0}),
+        Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, laws=hunt),
+    ],
 )
 years = np.arange(21.0)
 difference = HareLynxSystem().prepare().simulate(years).states - reference.prepare().simulate(years).states

@@ -232,8 +232,7 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
         beads = Element('beads', values={'x': positions}, n_members=self.n_particles)
         return System(
             self.label,
-            elements=[beads],
-            interactions=[speckle, FrictionNoiseInteraction('bath', target='beads', temperature=self.D)],
+            components=[beads, speckle, FrictionNoiseInteraction('bath', target='beads', temperature=self.D)],
             space=ContinuousSpace(n_dim=2),
         )
 

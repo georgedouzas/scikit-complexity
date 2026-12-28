@@ -213,7 +213,7 @@ class ThreeStateOpinionSystem(BaseSystem):
             constants={'sensitivity': self.sensitivity},
             laws=lambda s: [DynamicLaw(target=s, update=self._vote)],
         )
-        return System(self.label, elements=[voters], interactions=[redraw], space=NetworkSpace(graph))
+        return System(self.label, components=[voters, redraw], space=NetworkSpace(graph))
 
 
 SYSTEM = 'three_state_opinion'

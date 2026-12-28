@@ -44,7 +44,7 @@ class ConservedNoisePass(BasePass):
         >>> mixture = Element('mixture', values={'phi': 0.0}, space=LatticeSpace((4, 4)))
         >>> noise = Interaction('noise', roles={'target': 'mixture'}, laws=lambda s: [DynamicLaw(target=s.target.phi,
         ...     noise=0.1, noise_params={'conserved': True})])
-        >>> system = System(elements=[mixture], interactions=[noise])
+        >>> system = System(components=[mixture, noise])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> len(compilation.outputs)
         1

@@ -54,7 +54,7 @@ def express(namespace: SimpleNamespace, expression: Observable | str) -> Express
         ...     DynamicLaw(target=s.S.x, rate=-s.beta * s.S.x * s.I.x), DynamicLaw(target=s.I.x,
         ...     rate=s.beta * s.S.x * s.I.x)])
         >>> elements = [Element('S', values={'x': 990.0}), Element('I', values={'x': 10.0})]
-        >>> namespace = invariants(System(elements=elements, interactions=[infection])).namespace
+        >>> namespace = invariants(System(components=[*elements, infection])).namespace
         >>> express(namespace, Observable('total', lambda s: s.S.x + s.I.x)), express(namespace, 'I.x')
         (x_I + x_S, x_I)
     """

@@ -230,8 +230,8 @@ class OregonatorSystem(BaseSystem):
         reactor = OregonatorElement('reactor', x=self.x, y=self.y, z=self.z)
         return System(
             self.label,
-            elements=[reactor],
-            interactions=[
+            components=[
+                reactor,
                 Interaction(
                     'scales',
                     roles={'target': 'reactor'},

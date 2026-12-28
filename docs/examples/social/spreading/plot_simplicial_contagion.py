@@ -340,8 +340,7 @@ class SimplicialContagionSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[nodes],
-            interactions=[RecoveryInteraction('recovery', target='nodes', recovery=self.recovery), infection],
+            components=[nodes, RecoveryInteraction('recovery', target='nodes', recovery=self.recovery), infection],
         )
 
 

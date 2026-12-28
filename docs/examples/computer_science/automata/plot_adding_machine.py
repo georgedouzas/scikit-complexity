@@ -228,8 +228,10 @@ class AddingMachineSystem(BaseSystem):
         space = LatticeSpace(self.n_digits, boundary='fixed', fill=self.base - 1)
         return System(
             self.label,
-            elements=[DigitCellElement('cells', digit=values, space=space)],
-            interactions=[CarryInteraction('carry', target='cells', base=self.base, n_digits=self.n_digits)],
+            components=[
+                DigitCellElement('cells', digit=values, space=space),
+                CarryInteraction('carry', target='cells', base=self.base, n_digits=self.n_digits),
+            ],
         )
 
 

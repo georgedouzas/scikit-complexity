@@ -244,8 +244,8 @@ class HypergraphPublicGoodsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[players],
-            interactions=[
+            components=[
+                players,
                 HyperedgeGoodsInteraction('play', target='players', synergy=self.synergy, phase='play'),
                 imitation,
             ],
@@ -318,7 +318,7 @@ def _first_payoffs(system, backend):
 check_system(HypergraphPublicGoodsSystem(random_state=0))
 for backend in (NumpyBackend(), NumbaBackend()):
     built = HypergraphPublicGoodsSystem(n_nodes=60, synergy=3.5, random_state=2).prepare().system_
-    players = built.elements[0]
+    players = built.components[0]
     strategies = players.strategy
     expected = np.zeros(60)
     for hyperedge in players.space.prepare().hyperedges_:

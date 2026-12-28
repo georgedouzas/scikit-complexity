@@ -165,16 +165,16 @@ def _summed(inputs: tuple[Role, ...], weights: float | Sequence[float] = 1.0) ->
         NodeElement('nodes', x=np.arange(10.0), n_members=10),
     ]
     return System(
-        elements=elements,
-        interactions=[WeightedSumInteraction('sum', target='target', inputs=inputs, weights=weights)],
+        components=[*elements, WeightedSumInteraction('sum', target='target', inputs=inputs, weights=weights)],
     )
 
 
 def _correlated(covariance: npt.ArrayLike | None) -> System:
     """Return two holdings driven by Wiener processes of a covariance."""
     return System(
-        elements=[HoldingElement('a'), HoldingElement('b')],
-        interactions=[
+        components=[
+            HoldingElement('a'),
+            HoldingElement('b'),
             DriveInteraction(
                 'drive',
                 first='a',
@@ -283,12 +283,12 @@ def _weighted(
     matrix, values = np.asarray(weights, dtype=float), np.asarray(inputs, dtype=float)
     return System(
         'net',
-        elements=[
+        components=[
             NodeElement('hidden', n_members=matrix.shape[0]),
             NodeElement('inputs', x=values, n_members=len(values)),
             NodeElement('single'),
+            WeightedInputInteraction('input', target='hidden', source=source, W=matrix, reduce=reduce),
         ],
-        interactions=[WeightedInputInteraction('input', target='hidden', source=source, W=matrix, reduce=reduce)],
     )
 
 
@@ -314,8 +314,12 @@ def _total(s: SimpleNamespace) -> object:
 def _two_populations() -> System:
     """Return two populations, the first growing at rate 1."""
     return System(
-        elements=[HoldingElement('a', n=2.0), HoldingElement('b', n=6.0)],
-        interactions=[GrowthInteraction('growth_a', target='a', r=1.0), GrowthInteraction('growth_b', target='b')],
+        components=[
+            HoldingElement('a', n=2.0),
+            HoldingElement('b', n=6.0),
+            GrowthInteraction('growth_a', target='a', r=1.0),
+            GrowthInteraction('growth_b', target='b'),
+        ],
     )
 
 
@@ -345,7 +349,7 @@ def _queue_run(until: int = 3) -> TrajectoryResult:
     orders = np.empty(2, dtype=object)
     orders[:] = [(), (7,)]
     queues = Element('queues', values={'orders': orders}, n_members=2)
-    system = System(elements=[queues], interactions=[QueueInteraction('queue', target='queues')], random_state=0)
+    system = System(components=[queues, QueueInteraction('queue', target='queues')], random_state=0)
     return system.prepare().simulate(horizon=until)
 
 
@@ -671,8 +675,8 @@ def _logistic_growth(
     """Return a population `population` that grows logistically towards its carrying capacity."""
     return System(
         label,
-        elements=[Element('population', values={'x': n})],
-        interactions=[
+        components=[
+            Element('population', values={'x': n}),
             Interaction(
                 'growth',
                 roles={'target': 'population'},
@@ -709,8 +713,9 @@ def _lotka_volterra(
     )
     return System(
         label,
-        elements=[Element('prey', values={'x': prey}), Element('predators', values={'x': predators})],
-        interactions=[
+        components=[
+            Element('prey', values={'x': prey}),
+            Element('predators', values={'x': predators}),
             growth,
             Interaction(
                 'predation',
@@ -742,8 +747,7 @@ def _logistic_map(
     )
     return System(
         label,
-        elements=[Element('map', values={'x': x}, n_members=size)],
-        interactions=[logistic],
+        components=[Element('map', values={'x': x}, n_members=size), logistic],
         **system_params,
     )
 
@@ -775,8 +779,11 @@ def _sir(
     )
     return System(
         label,
-        elements=[Element(name, values={'x': float(amount)}) for name, amount in species.items()],
-        interactions=[infection, recovery],
+        components=[
+            *[Element(name, values={'x': float(amount)}) for name, amount in species.items()],
+            infection,
+            recovery,
+        ],
         **system_params,
     )
 
@@ -795,8 +802,8 @@ def _lorenz(
     """Return the Lorenz flow of the element `lorenz`."""
     return System(
         label,
-        elements=[Element('lorenz', values={'x': x, 'y': y, 'z': z})],
-        interactions=[
+        components=[
+            Element('lorenz', values={'x': x, 'y': y, 'z': z}),
             Interaction(
                 'flow',
                 roles={'target': 'lorenz'},
@@ -818,8 +825,8 @@ def _poisson_process(
     """Return the group `counters` of Poisson processes, each counting events at the rate `rate`."""
     return System(
         label,
-        elements=[Element('counters', values={'count': 0}, n_members=n_processes)],
-        interactions=[
+        components=[
+            Element('counters', values={'count': 0}, n_members=n_processes),
             Interaction('events', roles={'target': 'counters'}, constants={'rate': rate}, laws=_poisson_laws),
         ],
         **system_params,
@@ -870,8 +877,7 @@ def _ising(
     )
     return System(
         label,
-        elements=[Element('spins', values={'spin': spins}, space=space)],
-        interactions=[sampling],
+        components=[Element('spins', values={'spin': spins}, space=space), sampling],
         **system_params,
     )
 
@@ -900,7 +906,7 @@ def _ideal_gas(
         per_member={'mass': 'target'},
         laws=[],
     )
-    return System(label, elements=[molecules], interactions=[inertia], space=box, **system_params)
+    return System(label, components=[molecules, inertia], space=box, **system_params)
 
 
 def _boids(
@@ -948,7 +954,7 @@ def _boids(
         constants={'width': float(size), 'height': float(size), 'probability': 1.0},
         laws=_flight_laws,
     )
-    return System(label, elements=[flock], interactions=[flocking, flight], space=space, **system_params)
+    return System(label, components=[flock, flocking, flight], space=space, **system_params)
 
 
 def _schelling(
@@ -980,8 +986,7 @@ def _schelling(
     )
     return System(
         label,
-        elements=[Element('residents', n_members=size)],
-        interactions=[relocation],
+        components=[Element('residents', n_members=size), relocation],
         space=LatticeSpace((width, height), boundary='fixed', capacity=1),
         **system_params,
     )
@@ -1030,7 +1035,7 @@ def _vicsek(
         per_member={'eta': 'target'},
         laws=partial(_alignment_laws, neighborhood),
     )
-    return System(label, elements=[flock], interactions=[propulsion, alignment], **system_params)
+    return System(label, components=[flock, propulsion, alignment], **system_params)
 
 
 def _gray_scott(
@@ -1054,8 +1059,8 @@ def _gray_scott(
     target = {'target': 'cells'}
     return System(
         label,
-        elements=[cells],
-        interactions=[
+        components=[
+            cells,
             Interaction('autocatalysis', roles=target, constants={'k': 1.0}, laws=_autocatalysis_laws),
             Interaction('flow', roles=target, constants={'F': F}, laws=_flow_laws),
             Interaction('decay', roles=target, constants={'k': k}, laws=_decay_laws),

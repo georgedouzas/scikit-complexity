@@ -275,7 +275,7 @@ class WestBrownEnquistSystem(BaseSystem):
             r_c=self.r_c,
             l_c=self.l_c,
         )
-        return System(self.label, elements=[vessels], interactions=[sizing], space=space)
+        return System(self.label, components=[vessels, sizing], space=space)
 
 
 SYSTEM = 'west_brown_enquist'

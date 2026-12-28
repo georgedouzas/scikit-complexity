@@ -197,8 +197,10 @@ class CreativePhaseTransitionSystem(BaseSystem):
         """Return the system of the combinatorial system and its combinations."""
         return System(
             self.label,
-            elements=[AdjacentPossibleElement('system', x=self.x, d=self.r * self.x**2 * (1 - self.x))],
-            interactions=[CombinationInteraction('combination', target='system', r=self.r)],
+            components=[
+                AdjacentPossibleElement('system', x=self.x, d=self.r * self.x**2 * (1 - self.x)),
+                CombinationInteraction('combination', target='system', r=self.r),
+            ],
         )
 
 

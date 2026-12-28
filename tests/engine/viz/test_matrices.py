@@ -74,12 +74,10 @@ def _elman(n_bits: int, random_state: int | None = None) -> System:
     data = _temporal_xor(n_bits, rng)
     net = System(
         'net',
-        elements=[
+        components=[
             Element('inputs', values={'x': 0.0}, n_members=1),
             Element('hidden', values={'s': 0.5, 'u': 0.0, 'b': 0.0}, n_members=N_HIDDEN),
             Element('outputs', values={'y': 0.5, 'c': 0.0, 'target': 0.0}, n_members=1),
-        ],
-        interactions=[
             Interaction(
                 'input',
                 roles={'target': 'hidden', 'source': 'inputs'},
@@ -111,7 +109,7 @@ def _elman(n_bits: int, random_state: int | None = None) -> System:
             Observable('random_error', group='outputs', kind='sum', expression=_squared_error),
         ),
     )
-    return System(systems=[net], solver=solver, random_state=random_state).prepare(data)
+    return System(components=[net], solver=solver, random_state=random_state).prepare(data)
 
 
 def _views(blueprint):

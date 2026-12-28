@@ -237,10 +237,8 @@ class AdaptiveClimbingSystem(BaseSystem):
         fitness = AdaptiveClimbingInteraction._get_random_fitness(0, self.landscape_seed)
         return System(
             self.label,
-            elements=[
+            components=[
                 ClimbingIndividualElement('population', trait=0.0, fitness=fitness, n_members=self.n_individuals),
-            ],
-            interactions=[
                 AdaptiveClimbingInteraction(
                     'climbing',
                     target='population',

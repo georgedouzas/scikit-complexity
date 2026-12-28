@@ -1043,7 +1043,7 @@ class Compilation:
         >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
         ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
         ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
-        >>> system = System(elements=[prey, predators], interactions=[growth, predation])
+        >>> system = System(components=[prey, predators, growth, predation])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [entry.name for entry in compilation.layout.states]
         ['prey.x', 'predators.x']
@@ -1201,7 +1201,7 @@ class Compilation:
         or by having no laws at all. An objective law with controls steers a run in time, and a linear program beside
         rate or update laws is solved at every time of the run.
 
-        A system with no laws and no time of its own, such as `System(elements=[Element('ball', values={'x': 1.0})])`
+        A system with no laws and no time of its own, such as `System(components=[Element('ball', values={'x': 1.0})])`
         or disks placed in a square, changes nothing, so it is static and records one frame. A point given a starting
         velocity moves at it without a law, so its system is not static. A system whose laws
         are all constraints and that has no time of its own, such as the best responses of the firms of a Cournot game,

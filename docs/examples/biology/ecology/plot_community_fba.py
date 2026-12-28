@@ -175,8 +175,7 @@ class CommunityFBASystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[*members, Element('medium', values=joint.get_values())],
-            interactions=[*networks, joint],
+            components=[*members, Element('medium', values=joint.get_values()), *networks, joint],
         )
 
 

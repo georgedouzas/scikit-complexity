@@ -177,8 +177,9 @@ class PairFormationSISSystem(BaseSystem):
         partnerships = PartnershipEdgeElement('partnerships', space=space, on='edges')
         return System(
             self.label,
-            elements=[people, partnerships],
-            interactions=[
+            components=[
+                people,
+                partnerships,
                 SpreadingInteraction('spreading', target='people', state='i', beta=beta, gamma=self.gamma),
                 Interaction(
                     'dissolution',

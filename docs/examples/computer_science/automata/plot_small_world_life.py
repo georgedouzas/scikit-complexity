@@ -206,8 +206,10 @@ class SmallWorldLifeSystem(BaseSystem):
         alive = (rng.random(graph.number_of_nodes()) < self.density).astype(float)
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=alive, space=NetworkSpace(graph))],
-            interactions=[NetworkLifeInteraction('life', target='cells')],
+            components=[
+                BinaryCellElement('cells', alive=alive, space=NetworkSpace(graph)),
+                NetworkLifeInteraction('life', target='cells'),
+            ],
         )
 
 
@@ -258,7 +260,7 @@ def _life(cells, until):
     """Return the run of Conway's Life from given cells, built from the shared cells and life rule."""
     board = BinaryCellElement('cells', alive=np.asarray(cells, dtype=float).ravel(), space=LatticeSpace(cells.shape))
     rule = LifeRuleInteraction('rule', target='cells', born=(3,), survive=(2, 3))
-    return System(elements=[board], interactions=[rule]).prepare().simulate(horizon=np.arange(until + 1.0))
+    return System(components=[board, rule]).prepare().simulate(horizon=np.arange(until + 1.0))
 
 
 check_system(SmallWorldLifeSystem(random_state=0))

@@ -52,7 +52,7 @@ def _sandpile(shape: tuple[int, int], random_state: int) -> System:
     heights = check_random_state(random_state).integers(0, TOPPLING_THRESHOLD, size=shape).astype(float)
     pile = Element('pile', values={'height': heights.ravel()}, space=LatticeSpace(shape, boundary='fixed'))
     avalanche = DrawingInteraction('avalanche', roles={'target': 'pile'}, laws=_avalanche_laws)
-    return System(elements=[pile], interactions=[avalanche], random_state=random_state)
+    return System(components=[pile, avalanche], random_state=random_state)
 
 
 def _events(kind: str, source: object, variables: list[str] | None = None, **settings: object) -> EventsResult:
@@ -241,7 +241,7 @@ def _two_avalanches() -> list[object]:
         return [DynamicLaw(target=n, update=n + 1, update_params={'activity': level}, label='avalanche')]
 
     rule = Interaction('count', roles={'target': 'counter'}, laws=laws)
-    system = System(elements=[Element('counter', values={'n': 0.0})], interactions=[rule])
+    system = System(components=[Element('counter', values={'n': 0.0}), rule])
     return system.prepare().simulate(horizon=np.arange(6.0)).events
 
 

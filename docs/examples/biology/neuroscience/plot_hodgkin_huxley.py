@@ -241,7 +241,7 @@ class HodgkinHuxleySystem(BaseSystem):
         gates = self._get_resting_gates(self.v)
         return System(
             self.label,
-            elements=[
+            components=[
                 HodgkinHuxleyElement(
                     'neuron',
                     v=self.v,
@@ -249,8 +249,6 @@ class HodgkinHuxleySystem(BaseSystem):
                     m=gates['m'],
                     h=gates['h'],
                 ),
-            ],
-            interactions=[
                 Interaction(
                     'applied_current',
                     roles={'target': 'neuron'},

@@ -309,8 +309,7 @@ class ToyFirmInvestmentSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[firms],
-            interactions=[investment],
+            components=[firms, investment],
             solver=MesaSolver(activation='sequential'),
         )
 

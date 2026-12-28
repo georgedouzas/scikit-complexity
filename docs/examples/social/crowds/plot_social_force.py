@@ -326,8 +326,7 @@ class SocialForceSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=walkers,
-            interactions=interactions,
+            components=[*walkers, *interactions],
             space=corridor,
         )
 

@@ -392,7 +392,7 @@ class KeplerianDumbbellSystem(BaseSystem):
             epsilon=self.epsilon,
             mu=self.mu,
         )
-        return System(self.label, elements=[dumbbell], interactions=[motion])
+        return System(self.label, components=[dumbbell, motion])
 
 
 SYSTEM = 'keplerian_dumbbell'

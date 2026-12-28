@@ -541,8 +541,7 @@ class VicsekSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[flock],
-            interactions=[PropulsionStepInteraction('propulsion', target='flock', speed=self.v0), alignment],
+            components=[flock, PropulsionStepInteraction('propulsion', target='flock', speed=self.v0), alignment],
         )
 
 
@@ -681,8 +680,7 @@ class GregoireChateSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[flock],
-            interactions=[PropulsionStepInteraction('propulsion', target='flock', speed=self.v0), cohesion],
+            components=[flock, PropulsionStepInteraction('propulsion', target='flock', speed=self.v0), cohesion],
         )
 
     @staticmethod

@@ -210,8 +210,8 @@ class FractionalLorenzSystem(BaseSystem):
         """Return the system of the flow."""
         return System(
             self.label,
-            elements=[Element('lorenz', values={'x': self.x, 'y': self.y, 'z': self.z})],
-            interactions=[
+            components=[
+                Element('lorenz', values={'x': self.x, 'y': self.y, 'z': self.z}),
                 FractionalLorenzInteraction(
                     'flow',
                     target='lorenz',

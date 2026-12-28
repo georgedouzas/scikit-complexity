@@ -47,7 +47,7 @@ def _linear_quadratic(solver: BaseSolver | str = 'auto', *, terminal: float = 0.
         return laws
 
     regulator = Interaction('regulator', roles={'target': 'plant'}, laws=regulate)
-    return System(elements=[IntegratorElement('plant')], interactions=[regulator], solver=solver).prepare()
+    return System(components=[IntegratorElement('plant'), regulator], solver=solver).prepare()
 
 
 @pytest.fixture

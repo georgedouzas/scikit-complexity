@@ -303,8 +303,8 @@ class SocialImpactSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[people],
-            interactions=[
+            components=[
+                people,
                 SocialImpactInteraction(
                     'impact',
                     target='people',
@@ -397,7 +397,7 @@ assert all((_values(trajectory, 'people', 'opinion', frame) == -1).all() for fra
 system = SocialImpactSystem(shape=(5, 5), share=0.0, random_state=0).prepare().system_
 opinions = np.full(25, -1.0)
 opinions[12] = 1.0
-system.elements[0].set_params(opinion=opinions)
+system.components[0].set_params(opinion=opinions)
 trajectory = _run(system, 1)
 assert (_values(trajectory, 'people', 'opinion', 1) == -1).all()
 
@@ -412,6 +412,6 @@ system = SocialImpactSystem(shape=(5, 5), share=0.0, random_state=0).prepare().s
 assert np.shape(system.get_params()['impact__persuasiveness']) == (25,)
 opinions = np.full(25, -1.0)
 opinions[12] = 1.0
-system.elements[0].set_params(opinion=opinions)
+system.components[0].set_params(opinion=opinions)
 trajectory = _run(system.set_params(impact__persuasiveness=0.0, impact__supportiveness=1.0), 1)
 assert _values(trajectory, 'people', 'opinion', 1)[12] == 1

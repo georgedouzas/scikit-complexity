@@ -345,8 +345,9 @@ class SocialForestDiebackSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[ForestCoverElement('forest', v=self.v), MitigatorsElement('people', x=self.x)],
-            interactions=[
+            components=[
+                ForestCoverElement('forest', v=self.v),
+                MitigatorsElement('people', x=self.x),
                 MitigatedForestGrowthInteraction('growth', target='forest', mitigators='people', Tv=self.Tv),
                 mitigation,
             ],

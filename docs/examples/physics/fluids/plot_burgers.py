@@ -158,8 +158,8 @@ class BurgersSystem(BaseSystem):
         space = LatticeSpace(self.n_cells, spacing=spacing, discretization='finite-volume')
         return System(
             self.label,
-            elements=[BurgersElement('line', u=self.mean + self.amplitude * np.sin(centers), space=space)],
-            interactions=[
+            components=[
+                BurgersElement('line', u=self.mean + self.amplitude * np.sin(centers), space=space),
                 Interaction(
                     'transport',
                     roles={'target': 'line'},

@@ -446,7 +446,7 @@ class HilsaFisherySystem(BaseSystem):
                 self.migration_loss,
             ),
         )
-        return System(self.label, elements=[hilsa], interactions=self._get_birth_death())
+        return System(self.label, components=[hilsa, *self._get_birth_death()])
 
 
 SYSTEM = 'hilsa_fishery'

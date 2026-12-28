@@ -342,8 +342,7 @@ class IsingSystem(systems.BaseSystem):
         )
         return systems.System(
             self.label,
-            elements=[IsingSpinElement('spins', spin=spins, space=space)],
-            interactions=[sampling],
+            components=[IsingSpinElement('spins', spin=spins, space=space), sampling],
             solver=solver,
             observables=() if self.observables else (energy,),
         )

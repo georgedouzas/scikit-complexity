@@ -350,8 +350,7 @@ class ImpulsiveOscillatorSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[oscillator],
-            interactions=[restoring, pull, push],
+            components=[oscillator, restoring, pull, push],
         )
 
 

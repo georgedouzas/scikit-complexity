@@ -201,8 +201,8 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
         movers = {'c': self.c, 'kappa': self.kappa}
         return System(
             self.label,
-            elements=[gas],
-            interactions=[
+            components=[
+                gas,
                 Interaction(
                     'right_movers',
                     roles={'target': 'gas'},

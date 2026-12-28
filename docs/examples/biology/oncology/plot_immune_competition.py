@@ -217,7 +217,7 @@ class ImmuneCompetitionSystem(BaseSystem):
 
         It is the size of its tumour distribution.
         """
-        return int(np.size(next(item.x for item in system.elements if item.label == 'tumour')))
+        return int(np.size(next(item.x for item in system.components[:3] if item.label == 'tumour')))
 
     def __init__(
         self,
@@ -274,7 +274,7 @@ class ImmuneCompetitionSystem(BaseSystem):
         immune_density[int(np.argmin(np.abs(activities - self.activation)))] = self.immune
         system = System(
             self.label,
-            elements=[
+            components=[
                 PopulationDensityElement(
                     'tumour',
                     x=tumour_density,
@@ -286,8 +286,6 @@ class ImmuneCompetitionSystem(BaseSystem):
                     space=LatticeSpace(self.classes, boundary='fixed'),
                 ),
                 PopulationDensityElement('host', x=[1.0], n_members=1),
-            ],
-            interactions=[
                 EncounterInteraction(
                     'proliferation',
                     candidate='tumour',

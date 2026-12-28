@@ -423,8 +423,7 @@ class ShepherdingSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[sheep, dogs],
-            interactions=[herding],
+            components=[sheep, dogs, herding],
             space=space,
         )
 

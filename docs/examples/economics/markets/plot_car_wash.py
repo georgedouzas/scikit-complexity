@@ -483,12 +483,13 @@ class CarWashSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[
+            components=[
                 WasherElement('workers', n_members=self.n_workers),
                 CarElement('cars', work=self.wash_work, n_members=self.n_cars),
                 TillElement('till', n_members=1),
+                WashingInteraction('washing', target='workers', cars='cars'),
+                operation,
             ],
-            interactions=[WashingInteraction('washing', target='workers', cars='cars'), operation],
         )
 
 

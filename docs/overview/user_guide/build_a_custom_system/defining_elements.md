@@ -57,9 +57,9 @@ raises an error that names it.
 ```python continuation
 from skcomplex.errors import ValidationError
 
-herd = System(elements=[deer], interactions=[birth]).prepare()
+herd = System(components=[deer, birth]).prepare()
 try:
-    System(elements=[deer], interactions=[Birth('birth', target='deer', rate=-1.0)]).prepare()
+    System(components=[deer, Birth('birth', target='deer', rate=-1.0)]).prepare()
 except ValidationError as error:
     message = str(error)
 herd.states_, herd.constants_, message
@@ -122,8 +122,7 @@ class Interest(Interaction):
 
 data = {'savings': 1000.0, 'pension': 2000.0}
 bank = System(
-    elements=[Element('accounts', values=data)],
-    interactions=[Interest('interest', target='accounts')],
+    components=[Element('accounts', values=data), Interest('interest', target='accounts')],
 )
 lower = clone(bank).set_params(interest__rate=0.03)
 bank.get_params()['interest__rate'], lower.get_params()['interest__rate']
@@ -193,7 +192,7 @@ class Cull(Interaction):
         ]
 
 
-culled = System(elements=[Element('deer', values={'n': 60.0})], interactions=[Cull('cull', target='deer')])
+culled = System(components=[Element('deer', values={'n': 60.0}), Cull('cull', target='deer')])
 round(float(culled.prepare().simulate(horizon=np.arange(21.0)).get_values('deer.n')[-1]))
 ```
 
@@ -235,13 +234,10 @@ class Ranching(Interaction):
 
 ranch = System(
     'ranch',
-    elements=[Element('south', values={'n': 100.0})],
-    interactions=[Ranching('ranching', target='south')],
+    components=[Element('south', values={'n': 100.0}), Ranching('ranching', target='south')],
 )
 farm = System(
-    elements=[Element('north', values={'n': 100.0})],
-    interactions=[Ranching('ranching', target='north')],
-    systems=[ranch],
+    components=[Element('north', values={'n': 100.0}), Ranching('ranching', target='north'), ranch],
 )
 trajectory = farm.prepare().simulate(horizon=2)
 north, south = trajectory.get_values('north.n'), trajectory.get_values('ranch/south.n')
@@ -295,8 +291,7 @@ class Walk(Interaction):
 
 def walk(seed):
     system = System(
-        elements=[Element('walker', values={'x': 0.0})],
-        interactions=[Walk('walk', target='walker')],
+        components=[Element('walker', values={'x': 0.0}), Walk('walk', target='walker')],
         random_state=seed,
     )
     return system.prepare().simulate(horizon=5).get_values('walker.x')
@@ -330,7 +325,7 @@ class Trading(Interaction):
 sizes = []
 for even_out in (False, True):
     herds = Element('herds', values={'n': [100.0, 200.0, 400.0]}, n_members=3)
-    system = System(elements=[herds], interactions=[Trading('trading', target='herds', even_out=even_out)])
+    system = System(components=[herds, Trading('trading', target='herds', even_out=even_out)])
     sizes.append(system.prepare().simulate(horizon=1).get_values('herds.n')[-1].round(1).tolist())
 sizes
 ```
@@ -353,8 +348,7 @@ class Division(Interaction):
 
 
 colony = System(
-    elements=[Element('colony', values={'n': 1.0})],
-    interactions=[Division('division', target='colony')],
+    components=[Element('colony', values={'n': 1.0}), Division('division', target='colony')],
     random_state=0,
 )
 cells = colony.prepare().simulate(horizon=10).get_values('colony.n')[-1]
@@ -371,7 +365,7 @@ def births(t, values):
 
 
 observables = [Observable('births', function=births)]
-pasture = System(elements=[Element('north', values={'n': 100.0})], interactions=[Ranching('ranching', target='north')])
+pasture = System(components=[Element('north', values={'n': 100.0}), Ranching('ranching', target='north')])
 observed = pasture.set_params(observables=observables).prepare().simulate(horizon=np.arange(3) * 0.5)
 observed.get_values('births').round(1).tolist()
 ```
@@ -503,8 +497,7 @@ class Rotation(Interaction):
 
 
 phase = System(
-    elements=[Element('osc', values={'z': 1.0 + 0j})],
-    interactions=[Rotation('rotation', target='osc')],
+    components=[Element('osc', values={'z': 1.0 + 0j}), Rotation('rotation', target='osc')],
 )
 z = phase.prepare().simulate(horizon=np.arange(21) * 0.5).get_values('osc.z')
 z.dtype == np.complex128, bool(np.allclose(np.abs(z), 1.0, atol=1e-4))
@@ -548,7 +541,7 @@ class Spring(Interaction):
 
 
 cart = Element('cart', values={'x': 0.5, "x'": 0.5, 'm': 2.0})
-spring = System(elements=[cart], interactions=[Spring('spring', target='cart')]).prepare()
+spring = System(components=[cart, Spring('spring', target='cart')]).prepare()
 spring.states_, spring.constants_
 ```
 
@@ -583,7 +576,7 @@ fibonacci = Interaction(
     roles={'target': 'fib'},
     laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.x + s.target.x(t=s.t - 1))],
 )
-numbers = System(elements=[Element('fib', values={'x': 1, 'x[-1]': 0})], interactions=[fibonacci]).prepare()
+numbers = System(components=[Element('fib', values={'x': 1, 'x[-1]': 0}), fibonacci]).prepare()
 numbers.simulate(horizon=6).get_values('fib.x').tolist()
 ```
 

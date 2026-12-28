@@ -39,7 +39,7 @@ class BoundaryLawsPass(BasePass):
         >>> drift = Interaction('drift', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=1.0)])
         >>> gas = Element('gas', values={'x': [1.0, 2.0]}, n_members=2, space=box)
-        >>> system = System(elements=[gas], interactions=[drift], space=box)
+        >>> system = System(components=[gas, drift], space=box)
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [str(law.value) for _, laws, _ in compilation.collected for law in laws][0]
         'mod(x_gas, 10.0)'

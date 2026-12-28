@@ -47,7 +47,7 @@ def _film():
             DynamicLaw(target=s.target.p, rate=0.0 * s.target.p),
         ],
     )
-    return System(elements=[field], interactions=[decay])
+    return System(components=[field, decay])
 
 
 class _Recording:

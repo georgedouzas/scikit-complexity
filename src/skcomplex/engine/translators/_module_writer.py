@@ -102,10 +102,8 @@ SYSTEM_CLASS = '''class {name}(BaseSystem):
         """Return the element of the stocks and the constants and the interactions of the flows and rates."""
         return System(
             self.label,
-            elements=[
+            components=[
 {element}
-            ],
-            interactions=[
 {interactions}
             ],
         )'''

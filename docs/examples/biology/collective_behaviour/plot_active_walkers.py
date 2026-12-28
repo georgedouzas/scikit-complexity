@@ -402,41 +402,7 @@ class ActiveWalkersSystem(BaseSystem):
         ground = GroundElement('ground', space=LatticeSpace((self.shape, self.shape), boundary='reflecting'))
         return System(
             self.label,
-            systems=[
-                System('people', elements=[walkers], space=grid),
-                System(
-                    'land',
-                    elements=[ground],
-                    interactions=[
-                        Interaction(
-                            'fading',
-                            roles={'target': 'ground'},
-                            constants={'T': self.T},
-                            laws=lambda s: [DynamicLaw(target=s.target.G, rate=-s.target.G / self._get_durability(s))],
-                        ),
-                        Interaction(
-                            'spreading',
-                            roles={'target': 'ground'},
-                            constants={'D': self.D},
-                            laws=lambda s: [
-                                DynamicLaw(target=s.target.V, rate=self._get_diffusion(s) * laplacian(s.target.V)),
-                            ],
-                        ),
-                        Interaction(
-                            'smoothing',
-                            roles={'target': 'ground'},
-                            constants={'tau': self.tau},
-                            laws=lambda s: [
-                                DynamicLaw(
-                                    target=s.target.V,
-                                    rate=(self._get_structure(s) - s.target.V) / self._get_relaxation(s),
-                                ),
-                            ],
-                        ),
-                    ],
-                ),
-            ],
-            interactions=[
+            components=[
                 MovementInteraction(
                     'walk',
                     target='people/walkers',
@@ -463,6 +429,38 @@ class ActiveWalkersSystem(BaseSystem):
                     'arrival',
                     roles={'target': 'people/walkers'},
                     laws=lambda s: [DynamicLaw(target=s.target, update=self._arrive)],
+                ),
+                System('people', components=[walkers], space=grid),
+                System(
+                    'land',
+                    components=[
+                        ground,
+                        Interaction(
+                            'fading',
+                            roles={'target': 'ground'},
+                            constants={'T': self.T},
+                            laws=lambda s: [DynamicLaw(target=s.target.G, rate=-s.target.G / self._get_durability(s))],
+                        ),
+                        Interaction(
+                            'spreading',
+                            roles={'target': 'ground'},
+                            constants={'D': self.D},
+                            laws=lambda s: [
+                                DynamicLaw(target=s.target.V, rate=self._get_diffusion(s) * laplacian(s.target.V)),
+                            ],
+                        ),
+                        Interaction(
+                            'smoothing',
+                            roles={'target': 'ground'},
+                            constants={'tau': self.tau},
+                            laws=lambda s: [
+                                DynamicLaw(
+                                    target=s.target.V,
+                                    rate=(self._get_structure(s) - s.target.V) / self._get_relaxation(s),
+                                ),
+                            ],
+                        ),
+                    ],
                 ),
             ],
         )

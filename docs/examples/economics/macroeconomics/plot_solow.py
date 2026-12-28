@@ -201,8 +201,8 @@ class SolowSystem(BaseSystem):
         """Return the system of the components built from the model constants."""
         return System(
             self.label,
-            elements=[EconomyElement('economy', k=self.k)],
-            interactions=[
+            components=[
+                EconomyElement('economy', k=self.k),
                 SolowGrowthInteraction('growth', target='economy', s=self.s, alpha=self.alpha, delta=self.delta),
             ],
         )
@@ -270,8 +270,10 @@ check_system(SolowSystem(k=1.0, s=0.2))
 
 s, alpha, delta = 0.3, 0.4, 0.1
 country = System(
-    elements=[EconomyElement('country', k=1.0)],
-    interactions=[SolowGrowthInteraction('solow', target='country', s=s, alpha=alpha, delta=delta)],
+    components=[
+        EconomyElement('country', k=1.0),
+        SolowGrowthInteraction('solow', target='country', s=s, alpha=alpha, delta=delta),
+    ],
 )
 capital = country.prepare().simulate(horizon=np.arange(31) * 10.0).get_values('country.k')[-1]
 assert math.isclose(capital, (s / delta) ** (1 / (1 - alpha)), rel_tol=1e-3)

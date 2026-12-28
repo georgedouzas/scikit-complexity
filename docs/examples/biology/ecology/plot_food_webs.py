@@ -170,8 +170,7 @@ class FoodWebsSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[PopulationElement(name, x=n) for name, n in populations.items()],
-            interactions=interactions,
+            components=[*[PopulationElement(name, x=n) for name, n in populations.items()], *interactions],
         )
 
 

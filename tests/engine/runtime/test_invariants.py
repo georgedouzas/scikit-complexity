@@ -32,7 +32,7 @@ def _print(agent, system):
 def _traders(rule):
     """Return a prepared system of four traders who hold wealth and follow a rule at every step."""
     gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s.target, update=rule)])
-    return System(elements=[Element('traders', values={'wealth': 10.0}, n_members=4)], interactions=[gifts]).prepare()
+    return System(components=[Element('traders', values={'wealth': 10.0}, n_members=4), gifts]).prepare()
 
 
 def test_invariant_observer_passes_when_the_laws_conserve_the_invariant():
@@ -63,7 +63,7 @@ def test_invariant_observer_checks_continuous_runs():
     """Test that a rate law that changes an invariant state raises a conservation error at the first breaking frame."""
     filling = Interaction('filling', roles={'target': 'tank'}, laws=lambda s: [DynamicLaw(target=s.target.a, rate=1.0)])
     level = Observable('level', group='tank', variable='a', kind='sum')
-    system = System(elements=[Element('tank', values={'a': 1.0})], interactions=[filling]).prepare()
+    system = System(components=[Element('tank', values={'a': 1.0}), filling]).prepare()
     with pytest.raises(ConservationError, match=r'invariant level .* at frame 1'):
         system.set_params(observables=[level], invariants={'level': 0.1}).prepare().simulate(horizon=_horizon(2, 0.5))
 

@@ -39,7 +39,7 @@ class SplitRequestsPass(BasePass):
         >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
         >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
-        >>> system = System(elements=[nodes], interactions=[growth], space=space)
+        >>> system = System(components=[nodes, growth], space=space)
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [scope.owner for scope, _ in compilation.apart]
         ['growth']
@@ -93,7 +93,7 @@ class MaskRequestsPass(BasePass):
         >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
         >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
-        >>> system = System(elements=[nodes], interactions=[growth], space=space)
+        >>> system = System(components=[nodes, growth], space=space)
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [scope.owner for scope, _ in compilation.drawn_apart]
         ['growth', 'nodes']
@@ -193,7 +193,7 @@ class RequestJumpsPass(BasePass):
         >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
         >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
-        >>> system = System(elements=[nodes], interactions=[growth], space=space)
+        >>> system = System(components=[nodes, growth], space=space)
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.request_jumps
         {}

@@ -281,8 +281,10 @@ class BonabeauHierarchiesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[contenders],
-            interactions=[WanderInteraction('wander', target='contenders', eta=self.eta, relaxation=self.relaxation)],
+            components=[
+                contenders,
+                WanderInteraction('wander', target='contenders', eta=self.eta, relaxation=self.relaxation),
+            ],
         )
 
 

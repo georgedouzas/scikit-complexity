@@ -186,7 +186,7 @@ class CantorSetSystem(BaseSystem):
         interval = [(0.0, 0.0), (1.0, 0.0)]
         cantor = PatchElement('cantor', prototiles={'interval': interval}, bounds=(-0.03, -0.1, 1.03, 0.1))
         removal = CantorInteraction('removal', target='cantor', ratio=self.ratio)
-        return System(self.label, elements=[cantor], interactions=[removal])
+        return System(self.label, components=[cantor, removal])
 
 
 SYSTEM = 'cantor_set'

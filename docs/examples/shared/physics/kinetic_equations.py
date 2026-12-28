@@ -198,6 +198,5 @@ class BoltzmannEquationSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[gas],
-            interactions=[stream, collide],
+            components=[gas, stream, collide],
         )

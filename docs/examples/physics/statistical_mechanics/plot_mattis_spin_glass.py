@@ -235,7 +235,7 @@ class MattisSpinGlassSystem(systems.BaseSystem):
             pattern=pattern.ravel(),
             **bonds,
         )
-        return systems.System(self.label, elements=[group], interactions=[sampling])
+        return systems.System(self.label, components=[group, sampling])
 
 
 SYSTEM = 'mattis_spin_glass'

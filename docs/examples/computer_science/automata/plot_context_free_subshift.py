@@ -257,8 +257,10 @@ class ContextFreeSubshiftSystem(BaseSystem):
             raise ParamError(error_msg)
         return System(
             self.label,
-            elements=[TernaryCellElement('cells', symbol=symbols, space=LatticeSpace(self.n_cells))],
-            interactions=[ContextFreeMoveInteraction('moves', target='cells', n_cells=self.n_cells)],
+            components=[
+                TernaryCellElement('cells', symbol=symbols, space=LatticeSpace(self.n_cells)),
+                ContextFreeMoveInteraction('moves', target='cells', n_cells=self.n_cells),
+            ],
             solver=LatticeSolver(schedules={'moves': 'random-sequential'}),
         )
 

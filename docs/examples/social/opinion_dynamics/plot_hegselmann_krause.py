@@ -218,7 +218,7 @@ class HegselmannKrauseSystem(BaseSystem):
         people = ConfidentElement('people', opinion=opinions, space=space)
         coupling = ConfidenceCouplingInteraction('compromise', target='people', confidence=self.confidence)
 
-        return System(self.label, elements=[people], interactions=[coupling])
+        return System(self.label, components=[people, coupling])
 
 
 SYSTEM = 'hegselmann_krause'
@@ -275,8 +275,7 @@ for confidence, clusters in [(0.3, 1), (0.15, 3), (0.08, 6)]:
 opinions = np.array([0.1, 0.2, 0.35, 0.9, 0.95])
 people = ConfidentElement('people', opinion=opinions, space=NetworkSpace(nx.complete_graph(5)))
 system = System(
-    elements=[people],
-    interactions=[ConfidenceCouplingInteraction('compromise', target='people', confidence=0.2)],
+    components=[people, ConfidenceCouplingInteraction('compromise', target='people', confidence=0.2)],
 )
 values = system.prepare().simulate(horizon=1).get_values('people.opinion')[-1]
 close = np.abs(opinions[None, :] - opinions[:, None]) < 0.2

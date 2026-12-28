@@ -55,7 +55,7 @@ class SDESolver(Solver):
         ...     noise=s.sigma * s.target.price)])
         >>> asset = Element('asset', values={'price': 100.0})
         >>> solver = SDESolver('heun', dt=0.01)
-        >>> system = System(elements=[asset], interactions=[gbm], solver=solver, random_state=0).prepare()
+        >>> system = System(components=[asset, gbm], solver=solver, random_state=0).prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('asset.price').round(2).tolist()
         [100.0, 131.01]
     """

@@ -245,7 +245,7 @@ class DeffuantSystem(BaseSystem):
             confidence=self.confidence,
             convergence=self.convergence,
         )
-        return System(self.label, elements=[people], interactions=[encounters])
+        return System(self.label, components=[people, encounters])
 
 
 SYSTEM = 'deffuant'
@@ -427,8 +427,7 @@ assert np.allclose(opinions[-1], opinions[0])
 # A step draws as many pairs of distinct agents as there are agents.
 people = DiscussantElement('people', opinion=0.0, n_members=10)
 system = System(
-    elements=[people],
-    interactions=[_CountingPairsInteraction('meetings', target='people')],
+    components=[people, _CountingPairsInteraction('meetings', target='people')],
     random_state=0,
 )
 trajectory = system.prepare().simulate(horizon=3)
@@ -437,8 +436,7 @@ assert trajectory.get_agents('people', 3).values['opinion'].sum() == 3 * 2 * 10
 # Every agent of a path meets the agents on the nodes next to it.
 people = DiscussantElement('people', opinion=0.0, n_members=4)
 system = System(
-    elements=[people],
-    interactions=[_CountingNeighborsInteraction('meetings', target='people')],
+    components=[people, _CountingNeighborsInteraction('meetings', target='people')],
     space=NetworkSpace(nx.path_graph(4)),
     random_state=0,
 )
@@ -448,8 +446,7 @@ assert sorted(trajectory.get_agents('people', 1).values['opinion'].tolist()) == 
 # Meetings without their own `_act_on` name the missing action.
 people = DiscussantElement('people', opinion=0.0, n_members=2)
 system = System(
-    elements=[people],
-    interactions=[MeetingsInteraction('meetings', target='people')],
+    components=[people, MeetingsInteraction('meetings', target='people')],
     random_state=0,
 ).prepare()
 with expect_error(ValidationError, 'has no action'):

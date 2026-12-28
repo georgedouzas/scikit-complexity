@@ -383,7 +383,7 @@ class CellCycleInvasionSystem(BaseSystem):
             My=self.My,
             Mg=self.Mg,
         )
-        return System(self.label, elements=[cells], interactions=[cycle])
+        return System(self.label, components=[cells, cycle])
 
 
 SYSTEM = 'cell_cycle_invasion'

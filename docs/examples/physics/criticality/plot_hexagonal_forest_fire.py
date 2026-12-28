@@ -165,7 +165,7 @@ class HexagonalForestFireSystem(BaseSystem):
             lightning=self.lightning,
             neighborhood=SITE_NEIGHBORHOODS['triangular' if self.graph is None else 'graph'],
         )
-        return System(self.label, elements=[forest], interactions=[fire])
+        return System(self.label, components=[forest, fire])
 
 
 SYSTEM = 'hexagonal_forest_fire'

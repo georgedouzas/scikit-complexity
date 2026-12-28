@@ -255,7 +255,7 @@ class MotterLaiOverloadSystem(BaseSystem):
             giant=float(len(loads)),
             space=NetworkSpace(graph),
         )
-        return System(self.label, elements=[nodes], interactions=[OverloadInteraction('overload', capacity=capacities)])
+        return System(self.label, components=[nodes, OverloadInteraction('overload', capacity=capacities)])
 
 
 SYSTEM = 'motter_lai_overload'

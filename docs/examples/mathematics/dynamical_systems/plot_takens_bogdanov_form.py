@@ -190,8 +190,8 @@ class TakensBogdanovFormSystem(BaseSystem):
         """Return the system of the flow and its laws."""
         return System(
             self.label,
-            elements=[Element('form', values={'x': self.x, 'y': self.y})],
-            interactions=[
+            components=[
+                Element('form', values={'x': self.x, 'y': self.y}),
                 TakensBogdanovFormInteraction(
                     'takens_bogdanov_form',
                     target='form',

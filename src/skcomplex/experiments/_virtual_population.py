@@ -197,7 +197,7 @@ def virtual_population(
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
         >>> scoring, run = {'size': 'population.x'}, {'n': 20, 'horizon': 5.0, 'random_state': 0}
         >>> result = virtual_population(system, {'growth__r': (0.1, 1.0)}, scoring, {'size': (50, 100)}, **run)
         >>> result.acceptance

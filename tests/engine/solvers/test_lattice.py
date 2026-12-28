@@ -44,7 +44,7 @@ class AngleElement(Element):
 def _cells(space, laws, label='cells', **values):
     """Return cells at the sites of a lattice whose laws are a function of the namespace of the role `target`."""
     rule = Interaction('rule', roles={'target': label}, laws=laws)
-    return System(elements=[Element(label, values=values, space=space)], interactions=[rule])
+    return System(components=[Element(label, values=values, space=space), rule])
 
 
 def _symbolic(s):
@@ -165,8 +165,7 @@ def _xy(shape, random_state=None):
         laws=_xy_laws,
     )
     return System(
-        elements=[AngleElement('spins', theta=angles.ravel(), space=LatticeSpace((shape, shape)))],
-        interactions=[sampling],
+        components=[AngleElement('spins', theta=angles.ravel(), space=LatticeSpace((shape, shape))), sampling],
         solver=MetropolisSolver(moves={'spins.theta': 'rotate'}, width=1.0),
         random_state=random_state,
     )
@@ -524,7 +523,7 @@ def test_relaxation_without_end_raises():
 def test_local_rule_needs_lattice_group():
     """Test that a local rule on a state outside a lattice group is rejected."""
     cells = Element('cells', values={'value': [0.0, 0.0, 0.0]}, n_members=3)
-    system = System(elements=[cells], interactions=[Interaction('rule', roles={'target': 'cells'}, laws=_copy)])
+    system = System(components=[cells, Interaction('rule', roles={'target': 'cells'}, laws=_copy)])
     with pytest.raises(ValidationError, match='DynamicLaw update of rule needs a space among cell complex'):
         system.prepare()
 
@@ -542,8 +541,7 @@ def test_monte_carlo_energy_change_is_symbolic():
     spins = Element('spins', values={'spin': 1, 'J': 1.0, 'T': 1.0}, space=LatticeSpace((4, 4)))
     solver = MetropolisSolver(moves={'spins.spin': 'flip'})
     system = System(
-        elements=[spins],
-        interactions=[Interaction('ising', roles={'target': 'spins'}, laws=laws)],
+        components=[spins, Interaction('ising', roles={'target': 'spins'}, laws=laws)],
         solver=solver,
     )
     problem = system.prepare()._problem

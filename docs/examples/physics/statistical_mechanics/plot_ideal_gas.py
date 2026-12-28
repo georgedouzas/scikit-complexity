@@ -162,7 +162,7 @@ class IdealGasSystem(BaseSystem):
             space=box,
         )
         inertia = InertiaInteraction('inertia', target='gas', mass=self.mass)
-        return System(self.label, elements=[molecules], interactions=[inertia], space=box)
+        return System(self.label, components=[molecules, inertia], space=box)
 
 
 SNAPSHOT_DIMENSIONS = 2
@@ -413,7 +413,7 @@ def _flight(**members):
         roles={'target': 'ball'},
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=vector([0, -1]))],
     )
-    return System(elements=[PointElement('ball', **members)], interactions=[gravity], space=ContinuousSpace(n_dim=2))
+    return System(components=[PointElement('ball', **members), gravity], space=ContinuousSpace(n_dim=2))
 
 
 check_system(IdealGasSystem(n_molecules=800, random_state=0))
@@ -430,7 +430,7 @@ assert np.all((positions >= 0) & (positions <= 1))
 speeds = np.linalg.norm(velocities, axis=2)
 assert np.allclose(speeds, speeds[0])
 gas = IdealGasSystem(n_molecules=20_000, kT=2.0, mass=4.0, n_dim=3, random_state=3).prepare().system_
-velocities = gas.elements[0].values["x'"]
+velocities = gas.components[0].values["x'"]
 assert np.allclose(velocities.sum(axis=0), 0.0)
 assert math.isclose(4.0 * float((velocities**2).mean()), 2.0, rel_tol=0.02)
 seeded = IdealGasSystem(random_state=0).prepare().simulate(horizon=np.arange(201) * 0.01).get_values("gas.x'")
@@ -473,8 +473,11 @@ assert math.isclose(fit.parameters['scale'] ** 2, test.temperature[0], rel_tol=0
 gas = IdealGasSystem(n_molecules=2000, kT=0.5, size=40.0, random_state=0).prepare().system_
 for solver in (SDESolver(dt=0.005), LammpsSolver(dt=0.01, pairs=LAMMPS_PAIRS, fixes=LAMMPS_FIXES)):
     bath = System(
-        elements=gas.elements,
-        interactions=[*gas.interactions, LangevinThermostatInteraction('bath', target='gas', temperature=2.0)],
+        components=[
+            *gas.components[:1],
+            *gas.components[1:2],
+            LangevinThermostatInteraction('bath', target='gas', temperature=2.0),
+        ],
         space=gas.space,
         solver=solver,
         random_state=0,

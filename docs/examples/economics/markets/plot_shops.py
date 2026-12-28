@@ -693,8 +693,7 @@ class ShopsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[shoppers, stores],
-            interactions=[*plan, shopping, *settlement],
+            components=[shoppers, stores, *plan, shopping, *settlement],
             space=space,
             solver=MesaSolver(phases={'market': {'laws': ['market']}, 'accounts': {'laws': ['accounts']}}),
         )
@@ -834,7 +833,7 @@ class _QuoteElement(Element):
 
 def _adjusted(element, adjustment, until):
     """Return the trajectory of an element whose quote a price adjustment steps."""
-    return System(elements=[element], interactions=[adjustment], random_state=0).prepare().simulate(horizon=until)
+    return System(components=[element, adjustment], random_state=0).prepare().simulate(horizon=until)
 
 
 def _crowded(agent, system):
@@ -843,8 +842,11 @@ def _crowded(agent, system):
 
 
 banked = System(
-    elements=[_ShopElement('shops', n_members=20)],
-    interactions=[_InflationInteraction('pricing', target='shops'), _CentralBankInteraction('bank', phase='policy')],
+    components=[
+        _ShopElement('shops', n_members=20),
+        _InflationInteraction('pricing', target='shops'),
+        _CentralBankInteraction('bank', phase='policy'),
+    ],
     solver=MesaSolver(phases={'policy': {'laws': ['policy']}}),
 )
 level = [Observable('price_level', group='shops', variable='price')]

@@ -321,7 +321,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
             nu=values['nu'] if self.nu is None else self.nu,
             ice_coalbedo=values['ice_coalbedo'] if self.ice_coalbedo is None else self.ice_coalbedo,
         )
-        return System(self.label, elements=[earth], interactions=[balance])
+        return System(self.label, components=[earth, balance])
 
 
 SYSTEM = 'sutera_fraedrich_tipping'

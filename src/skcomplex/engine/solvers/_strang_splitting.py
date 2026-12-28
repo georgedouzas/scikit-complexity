@@ -64,7 +64,7 @@ class StrangSplittingSolver(Solver):
         ...     rate=-divergence([coordinate('v') * s.target.x, 0]))])
         >>> relax = Interaction('relax', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=maximum_entropy(s.target.x, axes=('v',)) - s.target.x)])
-        >>> system = System(elements=[gas], interactions=[stream, relax], solver=StrangSplittingSolver(dt=0.005))
+        >>> system = System(components=[gas, stream, relax], solver=StrangSplittingSolver(dt=0.005))
         >>> run = system.prepare().simulate([0.0, 0.1])
         >>> round(float(run.get_values('gas.x')[-1].sum() / run.get_values('gas.x')[0].sum()), 4)
         1.0

@@ -168,7 +168,7 @@ class ForestFireSystem(BaseSystem):
             space=LatticeSpace(tuple(self.shape), boundary=self.boundary),
         )
         fire = FireInteraction('fire', target='forest', growth=self.growth, lightning=self.lightning)
-        return System(self.label, elements=[forest], interactions=[fire])
+        return System(self.label, components=[forest, fire])
 
 
 SYSTEM = 'forest_fire'

@@ -57,7 +57,7 @@ class FieldFunctionsPass(BasePass):
         >>> plate = Element('plate', values={'u': 0.0}, space=LatticeSpace((8, 8)))
         >>> conduction = Interaction('conduction', roles={'target': 'plate'}, constants={'D': 1.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))])
-        >>> system = System(elements=[plate], interactions=[conduction])
+        >>> system = System(components=[plate, conduction])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.functions.equations
         {'plate.u[i]': D_conduction*laplacian(u_plate)}

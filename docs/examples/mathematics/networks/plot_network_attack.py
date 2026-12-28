@@ -431,7 +431,7 @@ class NetworkAttackSystem(BaseSystem):
             rate = cast(float, params.get('rate', REMOVALS['gradual']['rate']))
             removal = AttackInteraction('removal', target='nodes', strategy=self.strategy, rate=rate)
         nodes = FailingElement('nodes', space=NetworkSpace(graph))
-        return System(self.label, elements=[nodes], interactions=[removal])
+        return System(self.label, components=[nodes, removal])
 
 
 SYSTEM = 'network_attack'
@@ -643,7 +643,7 @@ keep = np.ones(10)
 keep[[2, 5, 7]] = 0.0
 nodes = FailingElement('nodes', space=NetworkSpace(nx.cycle_graph(10)))
 removal = AttackInteraction('removal', strategy='random', removal='once', keep=keep)
-system = System('attack', elements=[nodes], interactions=[removal], random_state=0)
+system = System('attack', components=[nodes, removal], random_state=0)
 trajectory = system.prepare().simulate(horizon=4)
 assert sorted(trajectory.get_network(1).get_graph().nodes) == [0, 1, 3, 4, 6, 8, 9]
 assert all(len(trajectory.get_network(frame).nodes) == 7 for frame in range(1, 5))

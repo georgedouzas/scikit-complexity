@@ -362,4 +362,4 @@ def get_coevolving(
             for opinion in (1.0, 0.0)
         ),
     ]
-    return System(label, elements=[agents, ties], interactions=interactions, space=space)
+    return System(label, components=[agents, ties, *interactions], space=space)

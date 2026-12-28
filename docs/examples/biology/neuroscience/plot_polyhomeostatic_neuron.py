@@ -238,7 +238,7 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 ],
             ),
         ]
-        return System(self.label, elements=[neuron], interactions=interactions)
+        return System(self.label, components=[neuron, *interactions])
 
 
 SYSTEM = 'polyhomeostatic_neuron'

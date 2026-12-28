@@ -246,15 +246,13 @@ class ThreeWayFateDecisionSystem(BaseSystem):
         start = rng.uniform(-self.spread, self.spread, (2, self.cells))
         return System(
             self.label,
-            elements=[
+            components=[
                 FateLandscapeElement(
                     'cells',
                     x=start[0],
                     y=start[1],
                     n_members=self.cells,
                 ),
-            ],
-            interactions=[
                 EllipticUmbilicInteraction(
                     'descent',
                     target='cells',

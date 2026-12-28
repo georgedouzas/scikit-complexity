@@ -301,8 +301,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
             )
             return System(
                 self.label,
-                elements=groups,
-                interactions=[RandomGraphEnsemblesSystem._get_degree(), linking],
+                components=[*groups, RandomGraphEnsemblesSystem._get_degree(), linking],
                 space=space,
             )
         ring = nx.watts_strogatz_graph(self.n_nodes, int(self.mean_degree), 0.0)
@@ -318,8 +317,7 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         change = Interaction(name, among='nodes', roles=roles, along='edges', laws=lambda s: get_laws(s, rate, reach))
         return System(
             self.label,
-            elements=[nodes, links],
-            interactions=[RandomGraphEnsemblesSystem._get_degree(), change],
+            components=[nodes, links, RandomGraphEnsemblesSystem._get_degree(), change],
             space=space,
         )
 

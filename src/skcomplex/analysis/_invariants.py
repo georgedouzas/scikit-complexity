@@ -67,7 +67,7 @@ class InvariantsResult:
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
         >>> position = Observable('position', lambda s: s.mass.x)
         >>> invariants(system, expressions=[position]).rates['position']
         x_d1_mass
@@ -136,7 +136,7 @@ def invariants(
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
         >>> energy = Observable('energy', lambda s: s.mass.x**2 + s.mass.x_d1**2)
         >>> invariants(system, expressions=[energy]).conserved
         {'energy': True}

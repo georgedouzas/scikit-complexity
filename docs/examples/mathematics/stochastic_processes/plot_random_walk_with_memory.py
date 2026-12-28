@@ -205,7 +205,7 @@ class RandomWalkWithMemorySystem(BaseSystem):
         """Return the system of the walkers on a line and their steps."""
         walkers = MemoryWalkerElement('walkers', n_members=self.n_walkers, space=ContinuousSpace(n_dim=1))
         step = MemoryStepInteraction('step', target='walkers', alpha=self.alpha, sigma=self.sigma)
-        return System(self.label, elements=[walkers], interactions=[step])
+        return System(self.label, components=[walkers, step])
 
 
 SYSTEM = 'random_walk_with_memory'

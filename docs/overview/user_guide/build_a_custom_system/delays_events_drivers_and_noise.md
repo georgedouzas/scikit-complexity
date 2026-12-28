@@ -31,8 +31,7 @@ class MackeyGlass(Interaction):
 
 
 cells = System(
-    elements=[Element('cells', values={'x': 0.5})],
-    interactions=[MackeyGlass('feedback', target='cells')],
+    components=[Element('cells', values={'x': 0.5}), MackeyGlass('feedback', target='cells')],
 )
 round(float(cells.prepare().simulate(horizon=300).get_values('cells.x')[-1]), 3)
 ```
@@ -65,7 +64,7 @@ def bounce(s):
 
 
 fall = Interaction('fall', roles={'target': 'ball'}, constants={'g': 9.81, 'e': 0.8}, laws=bounce)
-ball = System(elements=[Element('ball', values={'h': 1.0})], interactions=[fall])
+ball = System(components=[Element('ball', values={'h': 1.0}), fall])
 trajectory = ball.prepare().simulate(horizon=3)
 [round(event.time, 6) for event in trajectory.events]
 ```
@@ -97,7 +96,7 @@ membrane = Interaction(
     constants={'I': 1.5, 'tau': 10.0, 'threshold': 1.0},
     laws=fire,
 )
-neuron = System(elements=[Element('neuron', values={'v': 0.0})], interactions=[membrane])
+neuron = System(components=[Element('neuron', values={'v': 0.0}), membrane])
 spikes = neuron.prepare().simulate(horizon=50).events
 [round(event.time, 3) for event in spikes], spikes[0].before.tolist(), spikes[0].after.tolist()
 ```
@@ -128,7 +127,7 @@ def respond(s):
 
 
 response = Interaction('response', roles={'target': 'filter'}, constants={'k': 1.0}, laws=respond)
-system = System(elements=[Element('filter', values={'y': 0.0})], interactions=[response])
+system = System(components=[Element('filter', values={'y': 0.0}), response])
 filtered = system.prepare().simulate(horizon=np.arange(21) * 0.5)
 round(float(filtered.get_values('filter.y')[-1]), 4)
 ```
@@ -173,8 +172,7 @@ class ChannelNoise(Interaction):
 
 cells = Element('cells', values={'v': 0.0}, n_members=10000)
 tissue = System(
-    elements=[cells],
-    interactions=[ChannelNoise('channels', target='cells')],
+    components=[cells, ChannelNoise('channels', target='cells')],
     solver=SDESolver(method='milstein', dt=0.01),
     random_state=0,
 )
@@ -238,8 +236,11 @@ class SharedFlow(Interaction):
 
 flow = ('flow', 2, [[1.0, 0.8], [0.8, 1.0]])
 beads = System(
-    elements=[Element('left', values={'x': 0.0}), Element('right', values={'x': 0.0})],
-    interactions=[SharedFlow('fluid', first='left', second='right', flow=flow)],
+    components=[
+        Element('left', values={'x': 0.0}),
+        Element('right', values={'x': 0.0}),
+        SharedFlow('fluid', first='left', second='right', flow=flow),
+    ],
     solver=SDESolver(dt=1.0),
     random_state=0,
 )
@@ -291,7 +292,7 @@ def diffuse(s):
 
 gas = Element('gas', values={'rho': 1.0}, space=LatticeSpace((16, 16)))
 diffusion = Interaction('diffusion', roles={'target': 'gas'}, constants={'D': 1.0, 'T': 0.1}, laws=diffuse)
-system = System(elements=[gas], interactions=[diffusion], solver=SDESolver(dt=0.01), random_state=0)
+system = System(components=[gas, diffusion], solver=SDESolver(dt=0.01), random_state=0)
 density = system.prepare().simulate(horizon=5).get_values('gas.rho')
 round(float(density[-1].sum()), 6), bool(density[-1].std() > 0)
 ```

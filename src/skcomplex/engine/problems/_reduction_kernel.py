@@ -132,7 +132,7 @@ class ReductionKernel(BaseKernel):
         >>> pull = Interaction('pull', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=reduction(s.target.x) / reduction(1, kind='count') - s.target.x)])
         >>> agents = Element('agents', values={'x': [0.0, 1.0, 2.0]}, n_members=3)
-        >>> system = System(elements=[agents], interactions=[pull])
+        >>> system = System(components=[agents, pull])
         >>> kernel = system.prepare().simulate(horizon=0).problem.reductions[0]
         >>> kernel.kind, kernel.group
         ('sum', 'agents')

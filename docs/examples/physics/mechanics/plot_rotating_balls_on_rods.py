@@ -217,10 +217,13 @@ class RotatingBallsOnRodsSystem(BaseSystem):
         momentum = self.m * self.omega * self.r**2 * math.sin(self.beta) ** 2
         return System(
             self.label,
-            elements=[RotatingBallElement('right', theta=0.0), RotatingBallElement('left', theta=math.pi)],
-            interactions=[
-                RotationInteraction(f'{ball}_turn', target=ball, m=self.m, r=self.r, beta=self.beta, H=momentum)
-                for ball in ('right', 'left')
+            components=[
+                RotatingBallElement('right', theta=0.0),
+                RotatingBallElement('left', theta=math.pi),
+                *[
+                    RotationInteraction(f'{ball}_turn', target=ball, m=self.m, r=self.r, beta=self.beta, H=momentum)
+                    for ball in ('right', 'left')
+                ],
             ],
         )
 

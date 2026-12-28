@@ -46,7 +46,7 @@ def _system(phases: dict | None = None, count: str | None = 'count', copy: str |
     interaction = CountThenCopyInteraction('steps', counter='c', count=count, copy=copy)
     settings = {'solver': IterationSolver(phases=phases)} if phases else {}
     counter = Element('c', values={'count': 0.0, 'copy': 0.0})
-    return System(elements=[counter], interactions=[interaction], **settings)
+    return System(components=[counter, interaction], **settings)
 
 
 def _run(system: System, until: int, backend: NumpyBackend | NumbaBackend) -> np.ndarray:
@@ -114,5 +114,5 @@ def test_lower_rejects_undeclared_and_repeated_phases_of_update_laws(phases, mat
 def test_lower_reads_the_phases_of_a_nested_system():
     """Test that the phases of the schedule of a nested system order its update laws in a system without one."""
     nested = _system({'count': {}, 'copy': {}}).set_params(label='counter')
-    trajectory = System(systems=[nested]).prepare().simulate(horizon=1)
+    trajectory = System(components=[nested]).prepare().simulate(horizon=1)
     assert trajectory.get_values('counter/c.copy')[1] == 1.0

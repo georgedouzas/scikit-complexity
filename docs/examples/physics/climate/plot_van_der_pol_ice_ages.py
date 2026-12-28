@@ -212,8 +212,7 @@ class VanDerPolIceAgesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[Element('climate', values={'x': self.x, 'y': self.y})],
-            interactions=[relaxation],
+            components=[Element('climate', values={'x': self.x, 'y': self.y}), relaxation],
         )
 
 

@@ -544,8 +544,9 @@ class FractionalReserveBankingSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[depositors, lenders],
-            interactions=[
+            components=[
+                depositors,
+                lenders,
                 regulator,
                 PaymentsInteraction(
                     'payments',

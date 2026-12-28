@@ -354,8 +354,7 @@ class OptimalImmunotherapySystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[site],
-            interactions=[*interactions, cost],
+            components=[site, *interactions, cost],
         )
 
 

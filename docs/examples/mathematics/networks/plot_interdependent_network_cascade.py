@@ -216,7 +216,7 @@ class InterdependentNetworkCascadeSystem(BaseSystem):
             space=NetworkSpace(first, layers={'dependent': second}),
         )
         cascade = InterdependenceInteraction('cascade', target='nodes', layer='dependent')
-        return System(self.label, elements=[nodes], interactions=[cascade])
+        return System(self.label, components=[nodes, cascade])
 
 
 SYSTEM = 'interdependent_network_cascade'

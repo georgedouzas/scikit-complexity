@@ -213,8 +213,10 @@ class CobwebSystem(BaseSystem):
         """Return the system of the market and its cobweb."""
         return System(
             self.label,
-            elements=[MarketElement('market', price=self.price)],
-            interactions=[CobwebInteraction('cobweb', target='market', a=self.a, b=self.b, c=self.c, d=self.d)],
+            components=[
+                MarketElement('market', price=self.price),
+                CobwebInteraction('cobweb', target='market', a=self.a, b=self.b, c=self.c, d=self.d),
+            ],
         )
 
 
@@ -271,7 +273,6 @@ check_system(CobwebSystem(price=1.0, a=A, b=B, c=C, d=1.6))
 
 a, b, c, d = 10.0, 2.0, 1.0, 1.0
 converging = System(
-    elements=[MarketElement('m', price=1.0)],
-    interactions=[CobwebInteraction('c', target='m', a=a, b=b, c=c, d=d)],
+    components=[MarketElement('m', price=1.0), CobwebInteraction('c', target='m', a=a, b=b, c=c, d=d)],
 )
 assert np.isclose(converging.prepare().simulate(horizon=60).get_values('m.price')[-1], (a - c) / (b + d))

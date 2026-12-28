@@ -220,12 +220,10 @@ class MakiThompsonSystem(BaseSystem):
         """Return the components built from the model constants."""
         return System(
             self.label,
-            elements=[
+            components=[
                 ListenersElement('ignorants', n=self.n_people - 1),
                 ListenersElement('spreaders', n=1),
                 ListenersElement('stiflers', n=0),
-            ],
-            interactions=[
                 RumourContactsInteraction(
                     'contacts',
                     ignorants='ignorants',

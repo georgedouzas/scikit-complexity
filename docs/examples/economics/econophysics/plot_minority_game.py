@@ -425,8 +425,7 @@ class MinorityGameSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[players],
-            interactions=[choice, game, scoring, *([evolution] if self.evolutionary else [])],
+            components=[players, choice, game, scoring, *([evolution] if self.evolutionary else [])],
             solver=MesaSolver(
                 phases={'choose': {'laws': ['choose']}, 'play': {'laws': ['play']}, 'score': {'laws': ['score']}},
             ),
@@ -555,7 +554,7 @@ class PoolElement(Element):
 def _learn(interactions, values, size, until):
     """Return the trajectory of a group of learners bound to interactions."""
     group = LearnerElement('learners', n_members=size, **values)
-    return System(elements=[group], interactions=interactions, random_state=0).prepare().simulate(horizon=until)
+    return System(components=[group, *interactions], random_state=0).prepare().simulate(horizon=until)
 
 
 def _agent_payoff(agent, system, index):
@@ -622,7 +621,7 @@ reinforcement = PayoffLearningInteraction(
     schedule='synchronous',
 )
 pool = PoolElement('pool', scores=np.zeros((1, 4)), n_members=1)
-pool = System(elements=[pool], interactions=[reinforcement], random_state=0)
+pool = System(components=[pool, reinforcement], random_state=0)
 scores = np.array(pool.prepare().simulate(horizon=2).get_agents('pool', 2).values['scores'].tolist(), dtype=float)
 assert np.allclose(scores.ravel(), [0.0, 0.75, 1.5, 2.25], rtol=1e-6, atol=1e-12)
 

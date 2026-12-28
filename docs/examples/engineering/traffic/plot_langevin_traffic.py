@@ -164,7 +164,7 @@ class LangevinTrafficSystem(BaseSystem):
             D1=self.D1,
             road_length=self.length,
         )
-        return System(self.label, elements=[cars], interactions=[driving])
+        return System(self.label, components=[cars, driving])
 
 
 SYSTEM = 'langevin_traffic'

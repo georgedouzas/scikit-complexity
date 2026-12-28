@@ -70,8 +70,8 @@ def _harvesting() -> System:
     """Return a stock of the land that grows logistically and that the farmers harvest, the factory of the scenarios."""
     land = System(
         'land',
-        elements=[Element('stock', values={'n': 1000.0})],
-        interactions=[
+        components=[
+            Element('stock', values={'n': 1000.0}),
             Interaction(
                 'growth',
                 roles={'target': 'stock'},
@@ -81,7 +81,7 @@ def _harvesting() -> System:
         ],
     )
     harvest = Interaction('harvest', roles={'target': 'land/stock'}, constants={'effort': 0.05}, laws=_harvest_laws)
-    return System(interactions=[harvest], systems=[land])
+    return System(components=[harvest, land])
 
 
 @pytest.mark.slow

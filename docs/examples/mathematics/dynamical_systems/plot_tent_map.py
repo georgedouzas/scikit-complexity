@@ -280,7 +280,7 @@ def test_annotated_element_keeps_its_allowed_values_when_cloned() -> None:
     element = AnnotatedElement('tank', values={'level': 1.0}, allowed={'level': RealSet.closed_open(0, oo)})
     copy = clone(element)
     assert copy.allowed == element.allowed
-    system = System(elements=[copy]).prepare()
+    system = System(components=[copy]).prepare()
     assert 'tank.allowed' not in system.constants_
 
 
@@ -288,7 +288,7 @@ def test_annotated_element_rejects_a_category_it_does_not_allow() -> None:
     """Test that a categorical value outside its allowed set is rejected."""
     element = AnnotatedElement('herd', values={'status': 'X'}, allowed={'status': {'S', 'I'}})
     with expect_error(ValidationError, 'status'):
-        System(elements=[element]).prepare()
+        System(components=[element]).prepare()
 
 
 # ----------------------------------------------------------------------
@@ -514,7 +514,7 @@ def test_dynamical_system_equals_the_same_equations_as_an_interaction() -> None:
     """Test that the states follow the same trajectory as the same equations written as one interaction."""
     rebased = LorenzSystem().prepare().simulate(horizon=_horizon(5, 0.01))
     lorenz = Element('lorenz', values={'x': 1.0, 'y': 1.0, 'z': 1.0, 'sigma': 10.0, 'rho': 28.0, 'beta': 8.0 / 3.0})
-    original = System(elements=[lorenz], interactions=[LorenzInteraction('flow', target='lorenz')])
+    original = System(components=[lorenz, LorenzInteraction('flow', target='lorenz')])
     original = original.prepare().simulate(horizon=_horizon(5, 0.01))
     states = ['lorenz.x', 'lorenz.y', 'lorenz.z']
     for name in states:
@@ -534,7 +534,7 @@ def test_equations_of_several_states_share_their_constants() -> None:
         equations={'x': lambda s: -s.k * s.target.x, 'y': lambda s: -s.k * s.target.y},
         constants={'k': 0.5},
     )
-    system = System(elements=[Element('pair', values={'x': 1.0, 'y': 2.0})], interactions=[equations])
+    system = System(components=[Element('pair', values={'x': 1.0, 'y': 2.0}), equations])
     assert system.prepare().constants_ == ('equations.k',)
     trajectory = system.set_params(equations__k=1.0).prepare().simulate(horizon=np.arange(2.0))
     assert np.allclose(trajectory.get_values('pair.y')[-1], 2.0 * np.exp(-1.0), rtol=1e-5, atol=0)
@@ -544,10 +544,10 @@ def test_equations_take_a_noise_and_a_next_value() -> None:
     """Test that a noise makes the rates stochastic, and that a discrete equation is an update."""
     noisy = EquationInteraction('equations', target='bead', equations={'x': lambda s: -s.target.x}, noises={'x': 0.1})
     bead = Element('bead', values={'x': 1.0})
-    tags = System(elements=[bead], interactions=[noisy]).prepare().get_tags().system_tags
+    tags = System(components=[bead, noisy]).prepare().get_tags().system_tags
     assert tags.laws == frozenset({'rate', 'noise'})
     step = EquationInteraction('equations', target='bead', equations={'x': lambda s: s.target.x / 2}, time='discrete')
-    system = System(elements=[Element('bead', values={'x': 1.0})], interactions=[step])
+    system = System(components=[Element('bead', values={'x': 1.0}), step])
     assert system.prepare().simulate(horizon=2).get_values('bead.x').tolist() == [1.0, 0.5, 0.25]
 
 

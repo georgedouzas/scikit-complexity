@@ -361,7 +361,7 @@ class IrrigationSystem(BaseSystem):
             canal_loss=self.canal_loss,
             pump_capacity=self.pump_capacity,
         )
-        return System(self.label, elements=[IrrigationSchemeElement('scheme')], interactions=[flows])
+        return System(self.label, components=[IrrigationSchemeElement('scheme'), flows])
 
 
 SYSTEM = 'irrigation'

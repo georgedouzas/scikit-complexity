@@ -54,8 +54,12 @@ class Predation(Interaction):
 
 
 system = System(
-    elements=[Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})],
-    interactions=[Growth('growth', target='prey'), Predation('predation', prey='prey', predators='predators')],
+    components=[
+        Element('prey', values={'x': 40.0}),
+        Element('predators', values={'x': 9.0}),
+        Growth('growth', target='prey'),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
 )
 {name: value for name, value in system.get_params().items() if name in ('growth__r', 'predation__a', 'predators__x')}
 ```
@@ -77,7 +81,7 @@ With a faster growth and fewer predators at the start, the prey peak at 41, and 
 
 ### Components
 
-The param `interactions` takes new components, such as a growth of the prey that is logistic with the capacity `K`.
+The param `components` takes new components, such as a growth of the prey that is logistic with the capacity `K`.
 
 ```python continuation
 class LogisticGrowth(Growth):
@@ -91,9 +95,9 @@ class LogisticGrowth(Growth):
         self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=s.r * x * (1 - x / s.K))]
 
 
-growth, predation = system.interactions
-logistic = clone(system).set_params(interactions=[LogisticGrowth('growth', target='prey'), predation])
-[type(interaction).__name__ for interaction in logistic.prepare().interactions]
+prey, predators, growth, predation = system.components
+logistic = clone(system).set_params(components=[prey, predators, LogisticGrowth('growth', target='prey'), predation])
+[type(component).__name__ for component in logistic.prepare().components]
 ```
 
 The system now holds a `LogisticGrowth` in the place of the `Growth`, and the predation is unchanged. Changing the kind
@@ -122,8 +126,8 @@ service = Interaction(
     laws=lambda s: [DynamicLaw(jumps={'departure': {'frequency': s.rate * s.queue.n, 'change': {s.queue.n: -1}}})],
 )
 desk = Element('desk', values={'n': 0})
-counted = System(elements=[desk], interactions=[arrivals, service], random_state=0)
-mean = System(elements=[desk], interactions=[arrivals, service], solver='scipy_ode')
+counted = System(components=[desk, arrivals, service], random_state=0)
+mean = System(components=[desk, arrivals, service], solver='scipy_ode')
 minutes = np.arange(61.0)
 runs = [system.prepare().simulate(horizon=minutes).get_values('desk.n')[[10, 30, 60]] for system in (counted, mean)]
 counted.prepare().get_tags().system_tags.randomness, runs[0].tolist(), runs[1].round(1).tolist()
@@ -159,8 +163,7 @@ def hunting(s):
 predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunting)
 system = System(
     label='island',
-    elements=[Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})],
-    interactions=[predation],
+    components=[Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0}), predation],
 )
 times = system.prepare().simulate(horizon=50).times
 float(times[-1]), float(times[1] - times[0])
@@ -195,7 +198,7 @@ The predators end at 0.48 at time 30.
 ## Composing systems
 
 A larger system can be built out of smaller ones, such as a landscape of a forest and a meadow whose elements an
-interaction couples. A system holds nested systems in `systems`, and an [interaction](glossary.md#interaction) reaches
+interaction couples. A system holds nested systems in `components`, and an [interaction](glossary.md#interaction) reaches
 an element of a nested system by a path separated by slashes. The [element](glossary.md#element) and the interaction
 below are written from the base classes [`Element`](core_components/elements.md#element) and
 [`Interaction`](core_components/interactions.md#interaction), as [Build a custom system](build_a_custom_system/index.md)
@@ -235,11 +238,11 @@ class Predation(Interaction):
 
 
 landscape = System(
-    systems=[
-        System('forest', elements=[Population('foxes', n=5)]),
-        System('meadow', elements=[Population('rabbits', n=50)]),
+    components=[
+        Predation('hunt', predator='forest/foxes', prey='meadow/rabbits', a=0.02, b=0.01),
+        System('forest', components=[Population('foxes', n=5)]),
+        System('meadow', components=[Population('rabbits', n=50)]),
     ],
-    interactions=[Predation('hunt', predator='forest/foxes', prey='meadow/rabbits', a=0.02, b=0.01)],
 )
 trajectory = landscape.prepare().simulate(horizon=np.arange(101) * 0.1)
 trajectory.get_values('meadow/rabbits.n')[-1].round(3), landscape.get_params()['hunt__a']
@@ -265,10 +268,10 @@ def hunting(s):
 def build_island(label, prey):
     predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunting)
     populations = [Element('prey', values={'x': prey}), Element('predators', values={'x': 9.0})]
-    return System(label, elements=populations, interactions=[predation])
+    return System(label, components=[*populations, predation])
 
 
-islands = System(systems=[build_island('north', 40.0), build_island('south', 10.0)])
+islands = System(components=[build_island('north', 40.0), build_island('south', 10.0)])
 trajectory = islands.prepare().simulate(horizon=np.arange(51) * 0.1)
 [float(trajectory.get_values(f'{island}/predators.x').max().round(1)) for island in ('north', 'south')]
 ```

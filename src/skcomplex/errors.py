@@ -260,7 +260,7 @@ class LabelError(ValidationError):
     Examples:
         >>> from skcomplex.systems import Element
         >>> from skcomplex.systems import System
-        >>> System(elements=[Element('a', values={'x': 1.0}), Element('a', values={'x': 2.0})]).prepare()
+        >>> System(components=[Element('a', values={'x': 1.0}), Element('a', values={'x': 2.0})]).prepare()
         Traceback (most recent call last):
             ...
         skcomplex.errors.LabelError: Label 'a' is used by more than one child of the root system.

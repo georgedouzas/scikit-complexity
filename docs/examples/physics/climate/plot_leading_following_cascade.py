@@ -386,8 +386,7 @@ class LeadingFollowingCascadeSystem(BaseSystem):
             )
         return System(
             self.label,
-            elements=[leader, follows],
-            interactions=[ramped, forcing],
+            components=[leader, follows, ramped, forcing],
         )
 
 

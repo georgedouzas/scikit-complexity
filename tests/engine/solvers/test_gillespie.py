@@ -18,8 +18,9 @@ from ...conftest import _recovery_laws, _sir
 def test_gillespie_conserves_individuals():
     """Test that recoveries move individuals without creating or destroying them."""
     system = System(
-        elements=[Element('I', values={'x': 50.0}), Element('R', values={'x': 0.0})],
-        interactions=[
+        components=[
+            Element('I', values={'x': 50.0}),
+            Element('R', values={'x': 0.0}),
             Interaction(
                 'rec',
                 roles={'infected': 'I', 'recovered': 'R'},

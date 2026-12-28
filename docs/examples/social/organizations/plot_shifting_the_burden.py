@@ -234,7 +234,7 @@ class ShiftingTheBurdenSystem(BaseSystem):
                 DynamicLaw(target={s.target.capability: -1}, rate=self._get_erosion(s), label='erosion'),
             ],
         )
-        return System(self.label, elements=[burden], interactions=[flows])
+        return System(self.label, components=[burden, flows])
 
 
 SYSTEM = 'shifting_the_burden'

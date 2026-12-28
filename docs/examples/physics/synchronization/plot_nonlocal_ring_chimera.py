@@ -157,7 +157,7 @@ class NonlocalRingChimeraSystem(BaseSystem):
                 neighborhood=Neighborhood('radius', {'radius': self.R + 0.5}),
             ),
         ]
-        return System(self.label, elements=[ring], interactions=interactions)
+        return System(self.label, components=[ring, *interactions])
 
 
 SYSTEM = 'nonlocal_ring_chimera'
@@ -216,7 +216,7 @@ def _run(system, until, dt, solver=ACCURATE, schedule=None):
 
 check_system(NonlocalRingChimeraSystem())
 built = NonlocalRingChimeraSystem(n_oscillators=30, R=4, omega=1.0, random_state=0).prepare().system_
-built.elements[0].theta = np.zeros(30)
+built.components[0].theta = np.zeros(30)
 phases = _series(_run(built, 2, 0.5), 'ring.theta')[0]
 assert np.allclose(phases[-1], phases[-1][0])
 assert math.isclose(phases[-1][0], 2.0 * (1.0 - 9 * math.sin(1.46) / 8), rel_tol=1e-6)

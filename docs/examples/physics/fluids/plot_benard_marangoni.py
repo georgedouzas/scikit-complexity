@@ -216,8 +216,10 @@ class BenardMarangoniSystem(BaseSystem):
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')
         return System(
             self.label,
-            elements=[MarangoniLayerElement('layer', u=u.ravel(), space=space)],
-            interactions=[ThermocapillaryInteraction('relaxation', target='layer', r=self.r, g=self.g)],
+            components=[
+                MarangoniLayerElement('layer', u=u.ravel(), space=space),
+                ThermocapillaryInteraction('relaxation', target='layer', r=self.r, g=self.g),
+            ],
         )
 
 

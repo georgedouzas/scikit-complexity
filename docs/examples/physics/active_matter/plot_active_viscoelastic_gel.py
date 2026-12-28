@@ -253,7 +253,7 @@ class ActiveViscoelasticGelSystem(BaseSystem):
             laws=self._get_stress_laws,
         )
         diffusion = DiffusivityInteraction('diffusion', target='gel', state='c', coefficient=self.D)
-        return System(self.label, elements=[gel], interactions=[stress, diffusion])
+        return System(self.label, components=[gel, stress, diffusion])
 
 
 SYSTEM = 'active_viscoelastic_gel'

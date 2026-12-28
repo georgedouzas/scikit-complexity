@@ -37,7 +37,7 @@ def _field(label, laws, space, *, size=None, solver=None, backend=None, **values
     rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
     settings = {name: value for name, value in {'solver': solver, 'backend': backend}.items() if value is not None}
     element = Element(label, values=values, n_members=size, space=space)
-    return System(elements=[element], interactions=[rule], **settings)
+    return System(components=[element, rule], **settings)
 
 
 def _heat(label, space, **values):
@@ -169,8 +169,8 @@ def test_agents_read_and_deposit_fields():
     markers = Element('markers', values={'seen': 0.0, 'x': 1, 'y': 2}, n_members=1, space=space)
     walkers = System(
         'walkers',
-        elements=[markers],
-        interactions=[
+        components=[
+            markers,
             Interaction(
                 'marking',
                 roles={'target': 'markers'},
@@ -179,7 +179,9 @@ def test_agents_read_and_deposit_fields():
         ],
     )
     ground = _field('level', lambda m: [DynamicLaw(target=m.u, rate=0 * laplacian(m.u))], LatticeSpace((4, 3)), u=0.0)
-    trajectory = System(systems=[walkers, ground.set_params(label='ground')]).prepare().simulate(horizon=np.arange(6.0))
+    trajectory = (
+        System(components=[walkers, ground.set_params(label='ground')]).prepare().simulate(horizon=np.arange(6.0))
+    )
     level = trajectory.get_lattice('ground/level.u')[-1]
     assert level[1, 2] == pytest.approx(5.0)
     assert level.sum() == pytest.approx(5.0)

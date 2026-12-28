@@ -543,7 +543,7 @@ class AntColonyOptimizationSystem(BaseSystem):
             Q=self.Q,
             cut=self.cut,
         )
-        return System(self.label, elements=[roads], interactions=[search])
+        return System(self.label, components=[roads, search])
 
 
 SYSTEM = 'ant_colony_optimization'
@@ -558,7 +558,7 @@ trajectory = system.set_params(random_state=0).prepare().simulate(observers=[obs
 # The shortest path of a round should fall close to the shortest path of the network, computed by Dijkstra's algorithm,
 # jump up when the best route is cut, and settle again near the new shortest path.
 
-search = system.interactions[0]
+search = system.components[1]
 is_open = trajectory.get_agents('roads', 100).values['passable']
 tau = trajectory.get_agents('roads', 100).values['tau']
 graph = nx.Graph()
@@ -793,7 +793,7 @@ check_system(AntColonyOptimizationSystem(cut=50, random_state=0))
 
 for seed in (0, 2):
     colony = AntColonyOptimizationSystem(cut=50, random_state=seed).prepare().system_
-    search = colony.interactions[0]
+    search = colony.components[1]
     run = colony.set_params(random_state=seed).prepare().simulate(horizon=100)
     lengths = run.get_values('search.shortest')
     assert lengths[49] < 1.1 * _shortest(search)
@@ -812,7 +812,7 @@ for lengths in (BRIDGES, BRIDGES[::-1]):
         target=1,
         ants=200,
     )
-    built = System(elements=[TrailSegmentElement('roads', n_members=2)], interactions=[search])
+    built = System(components=[TrailSegmentElement('roads', n_members=2), search])
     run = built.set_params(random_state=0).prepare().simulate(horizon=20)
     tau = _tau(run)[-1]
     short = int(np.argmin(lengths))

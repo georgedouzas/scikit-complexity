@@ -92,8 +92,10 @@ def _zero_range_process(n_sites: int, random_state: int) -> System:
     sites = np.random.default_rng(random_state).integers(0, n_sites, 3 * n_sites)
     occupations = np.bincount(sites, minlength=n_sites).astype(float)
     return System(
-        elements=[Element('sites', values={'n': occupations}, space=LatticeSpace(n_sites))],
-        interactions=[ZeroRangeHopsInteraction('hops', sites='sites')],
+        components=[
+            Element('sites', values={'n': occupations}, space=LatticeSpace(n_sites)),
+            ZeroRangeHopsInteraction('hops', sites='sites'),
+        ],
         backend=NumbaBackend(),
     )
 
@@ -145,8 +147,10 @@ class RingInteraction(Interaction):
 def _ahead(backend, **settings):
     """Return the read positions of a group of four cars after one update."""
     system = System(
-        elements=[Element('cars', values={'x': [10.0, 11.0, 12.0, 13.0], 'ahead': 0.0}, n_members=4)],
-        interactions=[LookAheadInteraction('look', cars='cars', **settings)],
+        components=[
+            Element('cars', values={'x': [10.0, 11.0, 12.0, 13.0], 'ahead': 0.0}, n_members=4),
+            LookAheadInteraction('look', cars='cars', **settings),
+        ],
         backend=backend,
     )
     problem = system.prepare()._problem
@@ -175,8 +179,7 @@ def test_shift_member_runs_the_same_on_both_backends():
     trajectories = []
     for backend in (NumpyBackend(), NumbaBackend()):
         system = System(
-            elements=[Element('cars', values={'x': x}, n_members=1000)],
-            interactions=[RingInteraction('ring', cars='cars')],
+            components=[Element('cars', values={'x': x}, n_members=1000), RingInteraction('ring', cars='cars')],
             solver=RungeKuttaSolver(dt=0.01),
             backend=backend,
         )
@@ -189,8 +192,7 @@ def test_shift_member_runs_the_same_on_both_backends():
 def test_shift_member_of_a_single_element_raises_error():
     """Test that an offset read of a single element's state names the component and the state."""
     system = System(
-        elements=[Element('car', values={'x': 1.0, 'ahead': 0.0})],
-        interactions=[LookAheadInteraction('look', cars='car')],
+        components=[Element('car', values={'x': 1.0, 'ahead': 0.0}), LookAheadInteraction('look', cars='car')],
     )
     with pytest.raises(ValidationError, match=r'look reads car\.x at a member offset'):
         system.prepare()
@@ -220,8 +222,10 @@ class ShiftedGapInteraction(Interaction):
 def test_shift_member_reads_a_constant_of_an_interaction_as_it_is():
     """Test that a constant of an interaction read at a member offset is the same at every member."""
     system = System(
-        elements=[Element('cars', values={'x': [1.0, 2.0, 3.0], 'ahead': 0.0}, n_members=3)],
-        interactions=[ShiftedGapInteraction('gap', cars='cars', gap=0.5)],
+        components=[
+            Element('cars', values={'x': [1.0, 2.0, 3.0], 'ahead': 0.0}, n_members=3),
+            ShiftedGapInteraction('gap', cars='cars', gap=0.5),
+        ],
     )
     problem = system.prepare()._problem
     state = problem.update(0.0, problem.initial_state, problem.initial_constants)
@@ -262,7 +266,7 @@ class HopInteraction(Interaction):
 def _hopping(occupations, boundary='periodic'):
     """Return a group of sites whose particles hop to the next site."""
     sites = Element('sites', values={'n': np.asarray(occupations, dtype=float)}, n_members=len(occupations))
-    return System(elements=[sites], interactions=[HopInteraction('hop', sites='sites', boundary=boundary)])
+    return System(components=[sites, HopInteraction('hop', sites='sites', boundary=boundary)])
 
 
 @pytest.mark.parametrize('backend', [pytest.param(NumpyBackend, marks=pytest.mark.slow), NumbaBackend])
@@ -300,8 +304,8 @@ def test_jump_at_member_offset_matches_per_link_interactions(backend):
         for index in range(20)
     ]
     systems = [
-        System(elements=[sites], interactions=[ZeroRangeHopsInteraction('hops', sites='sites', q=0.5)]),
-        System(elements=[sites], interactions=links),
+        System(components=[sites, ZeroRangeHopsInteraction('hops', sites='sites', q=0.5)]),
+        System(components=[sites, *links]),
     ]
     profiles = []
     for system in systems:

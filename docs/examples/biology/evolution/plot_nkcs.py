@@ -326,7 +326,7 @@ class NKCSSystem(BaseSystem):
             s=self.s,
             seed=self.landscape_seed,
         )
-        return System(self.label, elements=[species], interactions=[climbing])
+        return System(self.label, components=[species, climbing])
 
 
 SYSTEM = 'nkcs'

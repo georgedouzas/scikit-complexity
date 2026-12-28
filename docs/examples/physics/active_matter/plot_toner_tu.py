@@ -305,7 +305,7 @@ class TonerTuSystem(BaseSystem):
             sigma=self.sigma,
             D=self.D,
         )
-        return System(self.label, elements=[flock], interactions=[flow])
+        return System(self.label, components=[flock, flow])
 
 
 SYSTEM = 'toner_tu'

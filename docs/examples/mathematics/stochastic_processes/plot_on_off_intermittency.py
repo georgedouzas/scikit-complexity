@@ -206,8 +206,10 @@ class OnOffIntermittencySystem(BaseSystem):
         """Return the system of the variables and their drive."""
         return System(
             self.label,
-            elements=[IntermittentVariableElement('variables', x=self.x, n_members=self.n_realizations)],
-            interactions=[IntermittencyInteraction('drift', target='variables', epsilon=self.epsilon, D=self.D)],
+            components=[
+                IntermittentVariableElement('variables', x=self.x, n_members=self.n_realizations),
+                IntermittencyInteraction('drift', target='variables', epsilon=self.epsilon, D=self.D),
+            ],
         )
 
 

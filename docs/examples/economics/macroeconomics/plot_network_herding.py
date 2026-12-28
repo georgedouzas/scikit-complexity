@@ -273,7 +273,7 @@ class NetworkHerdingSystem(BaseSystem):
             x=means,
         )
 
-        return System(self.label, elements=[agents], interactions=[herding_map])
+        return System(self.label, components=[agents, herding_map])
 
 
 SYSTEM = 'network_herding'
@@ -357,7 +357,7 @@ def _agents(trajectory, group, frame):
 
 observables = NetworkHerdingSystem(random_state=0).prepare().observables_
 composite = NetworkHerdingSystem(sigma=0.0, random_state=0).prepare().system_
-theta = np.asarray(composite.interactions[0].weights)
+theta = np.asarray(composite.components[1].weights)
 x = np.asarray(composite.get_params()['herding__x'], dtype=float)
 trajectory = _run(composite, 40, observables=observables)
 choices = trajectory.get_values('agents.c')
@@ -382,6 +382,6 @@ assert _persistence(0.8) > _persistence(0.0) + 0.5
 
 composite = NetworkHerdingSystem(sigma=0.0, random_state=0).prepare().system_
 assert composite.get_params()['herding__gamma'] == 1.0
-theta, x = np.asarray(composite.interactions[0].weights), np.asarray(composite.get_params()['herding__x'], dtype=float)
+theta, x = np.asarray(composite.components[1].weights), np.asarray(composite.get_params()['herding__x'], dtype=float)
 choices = _run(composite.set_params(herding__gamma=2.0), 40).get_values('agents.c')
 np.testing.assert_allclose(choices[-1], np.linalg.solve(np.eye(len(x)) - theta, 2.0 * x), rtol=1e-6)

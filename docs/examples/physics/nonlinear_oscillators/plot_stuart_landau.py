@@ -190,7 +190,7 @@ class StuartLandauSystem(BaseSystem):
         """Return the system of the normal form of a Hopf bifurcation."""
         oscillator = Element('oscillator', values={'x': self.x, 'y': self.y})
         hopf = StuartLandauInteraction('hopf', target='oscillator', mu=self.mu, omega=self.omega, beta=self.beta)
-        return System(self.label, elements=[oscillator], interactions=[hopf])
+        return System(self.label, components=[oscillator, hopf])
 
 
 SYSTEM = 'stuart_landau'

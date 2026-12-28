@@ -287,10 +287,8 @@ class HodgepodgeSystem(BaseSystem):
         levels = check_random_state(self.random_state).integers(0, int(self.n) + 1, size=shape).astype(float)
         return System(
             self.label,
-            elements=[
+            components=[
                 HodgepodgeCellElement('cells', level=levels, space=LatticeSpace(shape)),
-            ],
-            interactions=[
                 HodgepodgeInteraction('infection', target='cells', n=self.n, k1=self.k1, k2=self.k2, g=self.g),
             ],
         )

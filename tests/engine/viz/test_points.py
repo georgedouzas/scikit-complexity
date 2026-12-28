@@ -28,7 +28,7 @@ def _bodies(label, size, n_dim, values=None):
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0 * s.target.x)],
     )
     element = Element(label, values=values, n_members=size)
-    return System(elements=[element], interactions=[inertia], space=ContinuousSpace(n_dim=n_dim))
+    return System(components=[element, inertia], space=ContinuousSpace(n_dim=n_dim))
 
 
 def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -53,7 +53,7 @@ def _spring_chain() -> System:
         )
         for index in range(N_MASSES - 1)
     ]
-    return System(elements=masses, interactions=springs, space=ContinuousSpace(n_dim=2))
+    return System(components=[*masses, *springs], space=ContinuousSpace(n_dim=2))
 
 
 def test_views_of_points_log_other_states_as_series():
@@ -199,7 +199,7 @@ def test_points_visual_logs_no_strip_by_default():
 def test_points_visual_draws_positions_and_colors_that_no_law_changes():
     """Test that points sit at fixed positions and take colors from a value that are both constants."""
     sites = Element('sites', values={'x': [[0.0, 0.0], [1.0, 0.0]], 'n': [1.0, 2.0]}, n_members=2)
-    trajectory = System(elements=[sites]).prepare().simulate(horizon=0.0)
+    trajectory = System(components=[sites]).prepare().simulate(horizon=0.0)
     problem = trajectory.problem
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], problem)
     logs = Logs()

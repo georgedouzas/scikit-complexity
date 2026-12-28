@@ -318,8 +318,7 @@ class TriadicPercolationSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[nodes, links],
-            interactions=interactions,
+            components=[nodes, links, *interactions],
             solver=IterationSolver(
                 phases={'regulation': {'laws': ['regulation']}, 'percolation': {'laws': ['percolation']}},
             ),
@@ -411,7 +410,7 @@ check_system(TriadicPercolationSystem(random_state=0))
 
 # Check that every link forms one hyperedge with a third node and takes a negative sign at the given rate.
 system = TriadicPercolationSystem(n_nodes=500, negative=0.3, random_state=1).prepare().system_
-nodes, links = system.elements
+nodes, links = system.components[:2]
 space = nodes.space.prepare()
 assert isinstance(nodes.space, NetworkSpace)
 edges = list(nodes.space.graph.edges)

@@ -585,7 +585,7 @@ class StemCellDifferentiationSystem(BaseSystem):
                 k=self.d8,
             ),
         ]
-        return System(self.label, elements=[tissue], interactions=interactions)
+        return System(self.label, components=[tissue, *interactions])
 
 
 SYSTEM = 'stem_cell_differentiation'

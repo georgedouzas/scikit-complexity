@@ -29,7 +29,7 @@ def pharmacokinetics(s):
 body = [Element(name, values={'x': dose}) for name, dose in {'gut': 100.0, 'blood': 0.0, 'cleared': 0.0}.items()]
 roles = {'gut': 'gut', 'blood': 'blood', 'cleared': 'cleared'}
 drug = Interaction('drug', roles=roles, constants={'ka': 1.0, 'ke': 0.2}, laws=pharmacokinetics)
-system = System(elements=body, interactions=[drug]).prepare()
+system = System(components=[*body, drug]).prepare()
 tags = system.get_tags().system_tags
 run = system.simulate(horizon=np.arange(25.0))
 blood = run.get_values('blood.x')

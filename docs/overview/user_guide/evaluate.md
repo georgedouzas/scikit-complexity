@@ -49,8 +49,11 @@ lynx = np.array(
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Predation('predation', prey='prey', predators='predators')],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
 )
 times = years - 1900.0
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}
@@ -178,8 +181,11 @@ class Predation(Interaction):
 
 
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Predation('predation', prey='prey', predators='predators')],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
 )
 check = posterior_coverage(
     system,
@@ -249,8 +255,11 @@ lynx = np.array(
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Predation('predation', prey='prey', predators='predators')],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
 )
 times = np.arange(21.0)
 data = {'prey.x': (times, hares), 'predators.x': (times, lynx)}

@@ -77,7 +77,7 @@ def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
         constants={'beta': 0.2, 'gamma': 0.1, 'n': 10.0, 'tau': tau},
         laws=_mackey_glass_laws,
     )
-    return System(elements=[Element('cells', values={'x': x})], interactions=[production])
+    return System(components=[Element('cells', values={'x': x}), production])
 
 
 def _delayed_logistic_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -94,7 +94,7 @@ def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
         constants={'r': r, 'K': 100.0, 'tau': tau},
         laws=_delayed_logistic_laws,
     )
-    return System(elements=[Element('population', values={'x': 50.0})], interactions=[growth])
+    return System(components=[Element('population', values={'x': 50.0}), growth])
 
 
 def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -113,7 +113,7 @@ def _bouncing_ball(solver: BaseSolver | str = 'auto') -> System:
     """Return a ball dropped from the height 1 that falls under gravity and bounces with restitution 0.8."""
     ball = Element('ball', values={'h': 1.0, "h'": 0.0})
     motion = Interaction('motion', roles={'target': 'ball'}, constants={'g': 9.81, 'e': 0.8}, laws=_bouncing_ball_laws)
-    return System(elements=[ball], interactions=[motion], solver=solver)
+    return System(components=[ball, motion], solver=solver)
 
 
 def _bathtub_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -128,7 +128,7 @@ def _bathtub_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _bathtub(water: float) -> System:
     """Return a tub of water `tub.water` with equal inflow and outflow of 5 gallons per minute."""
     flows = Interaction('flows', roles={'target': 'tub'}, constants={'inflow': 5.0, 'outflow': 5.0}, laws=_bathtub_laws)
-    return System(elements=[TubElement('tub', water=water)], interactions=[flows])
+    return System(components=[TubElement('tub', water=water), flows])
 
 
 def _clock_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -150,7 +150,7 @@ def _clocks(n_clocks: int = 2) -> System:
         )
         for index in range(n_clocks)
     ]
-    return System(elements=clocks, interactions=motions)
+    return System(components=[*clocks, *motions])
 
 
 def test_get_tags_of_a_solver_without_tags_raises():
@@ -314,7 +314,7 @@ def test_solver_with_methods_fills_the_defaults_of_the_method():
 def _system(label, laws, solver='auto', **values):
     """Return one element of values whose interaction `laws` sets the laws, a function of the namespace."""
     interaction = Interaction('laws', roles={'target': label}, laws=laws)
-    return System(elements=[Element(label, values=values)], interactions=[interaction], solver=solver)
+    return System(components=[Element(label, values=values), interaction], solver=solver)
 
 
 def _clock(s):
@@ -503,7 +503,7 @@ def test_events_of_one_name_in_two_components_fire_together():
 
     tanks = [Element(name, values={'x': 1.0}) for name in ('a', 'b')]
     interactions = [Interaction(f'fill_{name}', roles={'target': name}, laws=fill) for name in ('a', 'b')]
-    trajectory = System(elements=tanks, interactions=interactions, solver=ScipyODESolver()).prepare().simulate(2.0)
+    trajectory = System(components=[*tanks, *interactions], solver=ScipyODESolver()).prepare().simulate(2.0)
     assert [event.label for event in trajectory.events] == ['refill', 'refill']
     assert trajectory.events[0].time == pytest.approx(trajectory.events[1].time)
 
@@ -707,7 +707,7 @@ def test_apply_runs_tied_crossings_in_declaration_order(solver):
         ((_adding(), _doubling()), 21.0, ['adding', 'doubling']),
     ):
         counter = Element('counter', values={'tally': 0.0})
-        system = System(elements=[counter], interactions=list(crossings), solver=solver)
+        system = System(components=[counter, *list(crossings)], solver=solver)
         trajectory = system.prepare().simulate(horizon=1.0)
         assert trajectory.get_values('counter.tally')[-1] == pytest.approx(expected)
         assert [event.label for event in trajectory.events] == order
@@ -717,6 +717,6 @@ def test_apply_fires_every_member_of_a_group_that_crosses_at_one_time():
     """Test that identical members whose guards cross at one time each fire their reset."""
     group = Element('counter', values={'tally': np.zeros(3)}, n_members=3)
     crossing = _crossing('tick', lambda n: n.t - 0.5 - n.target.tally, lambda n: n.target.tally + 1)
-    trajectory = System(elements=[group], interactions=[crossing]).prepare().simulate(horizon=1.0)
+    trajectory = System(components=[group, crossing]).prepare().simulate(horizon=1.0)
     assert np.allclose(trajectory.get_values('counter.tally')[-1], 1.0)
     assert sorted(event.member for event in trajectory.events) == [0, 1, 2]

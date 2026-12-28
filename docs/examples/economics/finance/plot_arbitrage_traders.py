@@ -248,7 +248,7 @@ class ArbitrageTradersSystem(BaseSystem):
             A_t=self.A_t,
         )
 
-        return System(self.label, elements=[market], interactions=[transport])
+        return System(self.label, components=[market, transport])
 
 
 SYSTEM = 'arbitrage_traders'

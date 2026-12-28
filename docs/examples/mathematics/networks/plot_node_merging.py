@@ -190,8 +190,7 @@ class NodeMergingSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[nodes, edges],
-            interactions=[merging, arrival, degree],
+            components=[nodes, edges, merging, arrival, degree],
             space=space,
         )
 

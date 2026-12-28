@@ -96,7 +96,7 @@ def _static(laws, values=None, size=None, interactions=()):
     label = 'a' if size is None else 'g'
     element = Element(label, values=values or VALUES, n_members=size)
     own = Interaction('laws', roles={'target': label}, laws=laws)
-    return System(elements=[element], interactions=[own, *interactions])
+    return System(components=[element, own, *interactions])
 
 
 class TermInteraction(Interaction):
@@ -143,7 +143,7 @@ def test_run_without_equations() -> None:
     """Test that a static system without laws runs its observables in one frame on its initial states."""
     group = Element('g', values={'x': np.arange(1.0, 5.0), 'b': np.ones(4)}, n_members=4)
     trajectory = _simulated(
-        System(elements=[group], observables=[Observable('all', group='g', variable='x', kind='sum')]),
+        System(components=[group], observables=[Observable('all', group='g', variable='x', kind='sum')]),
     )
     assert trajectory.get_values('g.x').tolist() == [[1.0, 2.0, 3.0, 4.0]]
     assert trajectory.get_values('all').tolist() == [10.0]

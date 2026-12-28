@@ -252,8 +252,7 @@ class FlashingRatchetSystem(BaseSystem):
         bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT, gamma=self.gamma)
         return System(
             self.label,
-            elements=[particles],
-            interactions=[sawtooth, bath],
+            components=[particles, sawtooth, bath],
             space=ContinuousSpace(n_dim=1),
         )
 

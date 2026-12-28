@@ -177,8 +177,8 @@ class WaveBreakingSystem(BaseSystem):
         train = WaveNumberElement('train', k=self.k0 * (1 + self.amplitude * np.sin(centers)), space=space)
         return System(
             self.label,
-            elements=[train],
-            interactions=[
+            components=[
+                train,
                 Interaction(
                     'action',
                     roles={'target': 'train'},

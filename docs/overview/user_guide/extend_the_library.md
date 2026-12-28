@@ -36,7 +36,7 @@ class Inflow(Interaction):
         self.laws_ = [DynamicLaw(target=s.stock.level.diff(s.t), rate=s.q)]
 
 
-inflow = System(elements=[Element('tank', values={'level': 1.0})], interactions=[Inflow('fill', stock='tank')])
+inflow = System(components=[Element('tank', values={'level': 1.0}), Inflow('fill', stock='tank')])
 round(float(inflow.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')[-1]), 3)
 ```
 
@@ -55,7 +55,7 @@ fill = Interaction(
     constants={'q': 1.0},
     laws=lambda s: [DynamicLaw(target=s.stock.level.diff(s.t), rate=s.q)],
 )
-one_off = System(elements=[Element('tank', values={'level': 1.0})], interactions=[fill])
+one_off = System(components=[Element('tank', values={'level': 1.0}), fill])
 levels = one_off.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')
 one_off.get_params()['fill__q'], round(float(levels[-1]), 3)
 ```
@@ -96,7 +96,7 @@ try:
         ],
     )
     cells = Element('cells', values={'x': 0}, space=LatticeSpace(5))
-    System(elements=[cells], interactions=[flip], solver=LatticeSolver(schedules={'flip': 'often'})).prepare()
+    System(components=[cells, flip], solver=LatticeSolver(schedules={'flip': 'often'})).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -132,7 +132,7 @@ class BitFlip(Interaction):
 
 flip = BitFlip('flip', target='bits')
 try:
-    System(elements=[Element('bits', values={'bit': 0.0}, n_members=2)], interactions=[flip]).prepare()
+    System(components=[Element('bits', values={'bit': 0.0}, n_members=2), flip]).prepare()
 except RoleElementError as error:
     message = str(error)
 message
@@ -182,7 +182,7 @@ class Meal(Interaction):
 space = ContinuousSpace(extent=(10.0, 10.0))
 eaters = Element('eaters', values={'level': 0.0, 'sold': 0.0}, n_members=3, space=space)
 providers = Element('providers', values={'level': 0.0, 'sold': 0.0}, n_members=2, space=space)
-system = System(elements=[eaters, providers], interactions=[Meal('meal')], random_state=0)
+system = System(components=[eaters, providers, Meal('meal')], random_state=0)
 trajectory = system.prepare().simulate(horizon=1)
 trajectory.get_agents('eaters', 1).values['level'].tolist()
 ```
@@ -228,7 +228,7 @@ queues = QueueElement('queues', orders=starts, n_members=2)
 ordering = Interaction(
     'ordering', roles={'target': 'queues'}, laws=lambda s: [DynamicLaw(target=s.target, update=record)]
 )
-trajectory = System(elements=[queues], interactions=[ordering], random_state=0).prepare().simulate(horizon=1)
+trajectory = System(components=[queues, ordering], random_state=0).prepare().simulate(horizon=1)
 trajectory.get_agents('queues', 1).values['orders'].tolist()
 ```
 

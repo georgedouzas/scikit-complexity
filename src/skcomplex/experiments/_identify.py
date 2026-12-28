@@ -546,7 +546,7 @@ def _build_system(
     bounds = {name: bounds for name, (_, bounds) in (inputs or {}).items()}
     element = _SurrogateElement(label, values=values, bounds=bounds)
     interaction = Interaction(f'{label}_dynamics', roles={'target': label}, laws=laws)
-    return System(elements=[element], interactions=[interaction])
+    return System(components=[element, interaction])
 
 
 def _identify_sparse(

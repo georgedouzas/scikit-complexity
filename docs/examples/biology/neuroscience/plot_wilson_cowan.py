@@ -302,7 +302,7 @@ class WilsonCowanSystem(BaseSystem):
                 },
             ),
         ]
-        return System(self.label, elements=[cortex], interactions=relaxations)
+        return System(self.label, components=[cortex, *relaxations])
 
 
 SYSTEM = 'wilson_cowan'
@@ -369,8 +369,10 @@ assert amplitudes[1] > 0.1
 assert issubclass(LeakyIntegrationInteraction, RelaxationInteraction)
 
 system = System(
-    elements=[_NodeElement('cell', x=0.0)],
-    interactions=[LeakyIntegrationInteraction('relaxation', target='cell', goal=lambda s: s.t, time=2.0)],
+    components=[
+        _NodeElement('cell', x=0.0),
+        LeakyIntegrationInteraction('relaxation', target='cell', goal=lambda s: s.t, time=2.0),
+    ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
 )
 run = system.prepare().simulate(horizon=_frames(3, 0.5))

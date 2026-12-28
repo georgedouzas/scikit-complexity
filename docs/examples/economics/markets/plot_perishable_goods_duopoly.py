@@ -410,7 +410,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[
+            components=[
                 CustomerElement(
                     'customers',
                     s1=satisfaction[0],
@@ -423,8 +423,11 @@ class PerishableGoodsDuopolySystem(BaseSystem):
                     n_members=N_SHOPS * shelf,
                     space=space,
                 ),
+                choice,
+                movement,
+                purchase,
+                satisfaction_update,
             ],
-            interactions=[choice, movement, purchase, satisfaction_update],
             space=space,
             solver=MesaSolver(phases={PHASE: {'laws': [PHASE], 'activation': 'visits', 'groups': ('customers',)}}),
         )

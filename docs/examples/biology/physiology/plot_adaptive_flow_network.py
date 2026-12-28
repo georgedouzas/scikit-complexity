@@ -289,7 +289,7 @@ class AdaptiveFlowNetworkSystem(BaseSystem):
             alpha2=self.alpha2,
             gamma=self.gamma,
         )
-        return System(self.label, elements=[vessels], interactions=[adaptation])
+        return System(self.label, components=[vessels, adaptation])
 
 
 SYSTEM = 'adaptive_flow_network'
@@ -306,7 +306,7 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(2
 # first pressure at zero, where `K` is the Laplacian of the grid weighted by the final conductances.
 
 conductances = trajectory.get_values('vessels.C')
-adaptation = system.interactions[0]
+adaptation = system.components[1]
 ends = np.asarray(adaptation.edges, dtype=int).reshape(-1, 2)
 weighted = nx.Graph()
 weighted.add_weighted_edges_from((i, j, c) for (i, j), c in zip(ends, conductances[-1], strict=True))
@@ -350,7 +350,7 @@ check_system(AdaptiveFlowNetworkSystem(random_state=0))
 
 balanced = AdaptiveFlowNetworkSystem(alpha1=1.0, alpha2=4.0, gamma=2.0, random_state=0).prepare().system_
 final = balanced.prepare().simulate(_frames(40, 1.0)).get_values('vessels.C')[-1]
-np.testing.assert_allclose(np.abs(balanced.interactions[0]._get_pressure_drops(final)), 2.0, rtol=1e-3)
+np.testing.assert_allclose(np.abs(balanced.components[1]._get_pressure_drops(final)), 2.0, rtol=1e-3)
 
 final = AdaptiveFlowNetworkSystem(random_state=0).prepare().simulate(_frames(40, 1.0)).get_values('vessels.C')[-1]
 assert final[:2].min() > np.median(final)

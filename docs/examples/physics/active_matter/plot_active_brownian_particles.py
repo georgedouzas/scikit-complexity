@@ -106,7 +106,7 @@ assert math.isclose(slope, 4 * D_t + 2 * speed**2 / D_r, rel_tol=0.05)
 
 swimmers = ActiveParticleElement('swimmers', x=np.zeros((4000, 2)), n_members=4000, space=ContinuousSpace(n_dim=2))
 diffusion = ActiveDiffusionInteraction('diffusion', target='swimmers', D_t=0.5, D_r=0.25, omega=1.0)
-diffusing = System(elements=[swimmers], interactions=[diffusion], solver=SDESolver(dt=0.1), random_state=0).prepare()
+diffusing = System(components=[swimmers, diffusion], solver=SDESolver(dt=0.1), random_state=0).prepare()
 run = diffusing.simulate(horizon=_horizon(2, 2))
 positions, angles = run.get_values('swimmers.x')[-1], run.get_values('swimmers.theta')[-1]
 assert math.isclose((positions**2).sum(axis=1).mean(), 4 * 0.5 * 2.0, rel_tol=0.05)
@@ -131,6 +131,6 @@ class TurningInteraction(Interaction):
 swimmer = ActiveParticleElement('swimmer', x=[0.0, 0.0], theta=0.0)
 propulsion = SelfPropulsionInteraction('propulsion', target='swimmer', speed=2.0)
 turning = TurningInteraction('turning', target='swimmer', omega=1.0)
-circling = System(elements=[swimmer], interactions=[propulsion, turning], space=ContinuousSpace(n_dim=2)).prepare()
+circling = System(components=[swimmer, propulsion, turning], space=ContinuousSpace(n_dim=2)).prepare()
 run = circling.simulate(horizon=np.append(np.arange(0.0, math.pi, 0.1), math.pi))
 np.testing.assert_allclose(run.get_values('swimmer.x')[-1], [0.0, 4.0], atol=1e-5)

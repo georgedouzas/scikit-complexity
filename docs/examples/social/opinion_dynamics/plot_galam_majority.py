@@ -250,7 +250,7 @@ class GalamMajoritySystem(BaseSystem):
             opinion=get_shares(self.n_agents, self.share, self.random_state),
             n_members=self.n_agents,
         )
-        return System(self.label, elements=[citizens], interactions=[self._get_discussions()])
+        return System(self.label, components=[citizens, self._get_discussions()])
 
     def _get_discussions(self) -> Interaction:
         """Return the discussions of the groups the system forms.

@@ -415,7 +415,7 @@ class MultidrugResistanceSystem(BaseSystem):
         mutations = [mutation(drug) for drug in DRUGS]
         kills = [kill(drug) for drug in DRUGS]
         drugs = [interaction for drug in DRUGS for interaction in pharmacokinetics(drug)]
-        return System(self.label, elements=[tumour], interactions=[growth, *mutations, *kills, *drugs])
+        return System(self.label, components=[tumour, growth, *mutations, *kills, *drugs])
 
 
 SYSTEM = 'multidrug_resistance'

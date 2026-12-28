@@ -267,8 +267,8 @@ class HopfieldSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[neurons],
-            interactions=[
+            components=[
+                neurons,
                 HopfieldUpdateInteraction('update', target='neurons', weights=self._get_hebbian_weights(stored)),
             ],
             space=graph,

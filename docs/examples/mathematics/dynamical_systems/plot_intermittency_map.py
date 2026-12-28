@@ -163,8 +163,10 @@ class IntermittencyMapSystem(BaseSystem):
         """Return the system of the map and its laws."""
         return System(
             self.label,
-            elements=[Element('map', values={'x': self.x})],
-            interactions=[IntermittencyMapInteraction('intermittency', target='map', z=self.z)],
+            components=[
+                Element('map', values={'x': self.x}),
+                IntermittencyMapInteraction('intermittency', target='map', z=self.z),
+            ],
         )
 
 

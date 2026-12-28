@@ -406,7 +406,7 @@ class MeadowCapacitySystem(BaseSystem):
         space = LatticeSpace(self.shape, boundary='fixed')
         return System(
             self.label,
-            elements=[
+            components=[
                 PastureElement(
                     'pasture',
                     values={'x': [cell[0] for cell in cells], 'y': [cell[1] for cell in cells]},
@@ -419,8 +419,6 @@ class MeadowCapacitySystem(BaseSystem):
                     n_members=self.cows,
                     space=space,
                 ),
-            ],
-            interactions=[
                 PastureRegrowthInteraction('regrowth', pasture='pasture', growth=self.growth),
                 GrazingInteraction('grazing', cows='cows', pasture='pasture', bite=self.bite),
                 HerdingInteraction('herding', cows='cows', pasture='pasture', threshold=self.threshold),
@@ -487,9 +485,9 @@ check_system(MeadowCapacitySystem(cows=80, random_state=0))
 for growth in [0.0, 0.2]:
     root = _run_until(MeadowCapacitySystem(growth=growth, random_state=0), 25, random_state=0)
     nested = MeadowCapacitySystem(growth=growth, random_state=0).prepare().system_.set_params(label='farm')
-    farm = _run_until(System(systems=[nested]), 25, random_state=0)
+    farm = _run_until(System(components=[nested]), 25, random_state=0)
     assert farm.get_values('farm/cows.n_members').tolist() == root.get_values('cows.n_members').tolist()
-    assert {interaction.pasture for interaction in nested.interactions} == {'pasture'}
+    assert {interaction.pasture for interaction in nested.components[2:5]} == {'pasture'}
 
 # Check that a meadow without regrowth starves its cows within the summer, and regrowth feeds them.
 barren = _run_until(MeadowCapacitySystem(cows=80, growth=0.0, random_state=0), 25, random_state=0)

@@ -69,8 +69,7 @@ def _lennard_jones_fluid(
     )
     return System(
         'system',
-        elements=[fluid],
-        interactions=[inertia, lj],
+        components=[fluid, inertia, lj],
         space=box,
         solver=SymplecticSolver(),
         random_state=random_state,

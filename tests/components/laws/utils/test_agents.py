@@ -70,11 +70,9 @@ def _default(agent, system):
 def _credit_system(settles):
     """Return a lender and two bankrupt borrowers that each owe 5."""
     return System(
-        elements=[
+        components=[
             LenderElement('lenders', loans=10.0, money=4.0, n_members=1),
             BorrowerElement('firms', loans=-5.0, money=0.0, settles=float(settles), n_members=2),
-        ],
-        interactions=[
             Interaction(
                 'bankruptcy',
                 roles={'target': 'firms', 'lenders': 'lenders'},
@@ -113,7 +111,7 @@ def test_invariant_of_agents_names_the_observable_and_the_change():
         roles={'target': 'banks'},
         laws=lambda s: [DynamicLaw(target=s.target, update=_lose)],
     )
-    system = System(elements=[banks], interactions=[losses]).prepare()
+    system = System(components=[banks, losses]).prepare()
     with pytest.raises(ConservationError, match='invariant balance changed from 0 to -1 at frame 1'):
         system.set_params(observables=[balance], invariants={'balance': 1e-9}).prepare().simulate(horizon=2)
 
@@ -146,8 +144,10 @@ def test_transfer_moves_between_states_and_checks_names():
 def test_interaction_invariant_checks_the_total_of_its_agents(creates, violated):
     """Test that the total money of the agents holds under transfers and the run names it when money appears."""
     system = System(
-        elements=[LenderElement('holders', money=5.0, n_members=3)],
-        interactions=[PaymentsInteraction('payments', holders='holders', creates=creates)],
+        components=[
+            LenderElement('holders', money=5.0, n_members=3),
+            PaymentsInteraction('payments', holders='holders', creates=creates),
+        ],
     )
     total = Observable('total_money', group='holders', variable='money', kind='sum')
     system.set_params(observables=[total], invariants={'total_money': 1e-9}).prepare()

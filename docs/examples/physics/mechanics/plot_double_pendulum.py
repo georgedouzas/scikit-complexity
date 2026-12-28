@@ -309,7 +309,7 @@ class DoublePendulumSystem(systems.BaseSystem):
             l1=self.l1,
             l2=self.l2,
         )
-        return systems.System(self.label, elements=[pendulum], interactions=[motion])
+        return systems.System(self.label, components=[pendulum, motion])
 
 
 SYSTEM = 'double_pendulum'

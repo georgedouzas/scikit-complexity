@@ -119,8 +119,8 @@ np.testing.assert_allclose(np.nanmax(trajectory.get_values('nodes.degree')[-1]),
 
 # Check that the growth system starts with its seed network.
 system = BarabasiAlbertSystem().prepare().system_
-assert system.elements[0].space is system.space
-assert system.elements[1].on == 'edges'
+assert system.components[0].space is system.space
+assert system.components[1].on == 'edges'
 
 # Check that with fitness the degree of the older nodes rises with their fitness, and every step adds two edges.
 graph, trajectory = _final_graph(BarabasiAlbertSystem(fitness=True, random_state=0), 1000)

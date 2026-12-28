@@ -184,8 +184,7 @@ class BoltzmannWealthSystem(BaseSystem):
         gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s, update=give)])
         return System(
             self.label,
-            elements=[TraderElement('traders', n_members=self.n_agents)],
-            interactions=[gifts],
+            components=[TraderElement('traders', n_members=self.n_agents), gifts],
         )
 
     @staticmethod

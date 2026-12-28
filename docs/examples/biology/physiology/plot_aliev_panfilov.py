@@ -277,8 +277,7 @@ class AlievPanfilovSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[tissue],
-            interactions=[kinetics, diffusion],
+            components=[tissue, kinetics, diffusion],
         )
 
 

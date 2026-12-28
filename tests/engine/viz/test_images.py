@@ -109,7 +109,7 @@ def _elementary_automaton(n_cells: int = 101) -> System:
         roles={'target': 'cells'},
         laws=lambda s: [DynamicLaw(target=s.target.alive, update=_wolfram, update_params={'neighborhood': ELEMENTARY})],
     )
-    return System(elements=[BinaryCellElement('cells', alive=alive, space=LatticeSpace(n_cells))], interactions=[rule])
+    return System(components=[BinaryCellElement('cells', alive=alive, space=LatticeSpace(n_cells)), rule])
 
 
 def _power_series_automaton(n_cells: int, order: int) -> System:
@@ -128,7 +128,7 @@ def _power_series_automaton(n_cells: int, order: int) -> System:
         laws=lambda s: [DynamicLaw(target=s.target.value, update=difference, update_params={'neighborhood': FORWARD})],
     )
     cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(n_cells))
-    return System(elements=[cells], interactions=[rule])
+    return System(components=[cells, rule])
 
 
 def _xy_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -163,7 +163,7 @@ def _two_stream(positions: int, velocities: int) -> System:
     profile = (np.exp(-2 * (v - 1.5) ** 2) + np.exp(-2 * (v + 1.5) ** 2)) * np.sqrt(2 / np.pi) / 2
     gas = GasDensityElement('gas', x=np.outer(1.0 + 0.01 * np.cos(0.5 * x), profile).ravel(), space=space)
     vlasov = Interaction('vlasov', roles={'target': 'gas'}, laws=lambda s: _advection_laws(_poisson_drift(s), s))
-    return System(elements=[gas], interactions=[vlasov], solver=TWO_STREAM_SOLVER)
+    return System(components=[gas, vlasov], solver=TWO_STREAM_SOLVER)
 
 
 def _plane_gas(positions: int, velocities: int) -> System:
@@ -177,7 +177,7 @@ def _plane_gas(positions: int, velocities: int) -> System:
     values = np.multiply.outer(1.0 + 0.2 * np.sin(x), np.exp(-(vx**2 + vy**2) / 2) / (2 * np.pi))
     gas = GasDensityElement('gas', x=values.ravel(), space=space)
     stream = Interaction('stream', roles={'target': 'gas'}, laws=lambda s: _advection_laws([coordinate('vx'), 0, 0], s))
-    return System(elements=[gas], interactions=[stream])
+    return System(components=[gas, stream])
 
 
 def _format(archetype):
@@ -246,7 +246,7 @@ def test_image_visual_colors_angles_cyclically():
         laws=_xy_laws,
     )
     solver = MetropolisSolver(moves={'spins.theta': 'rotate'})
-    problem, frame = _first_frame(System(elements=[spins], interactions=[sampling], solver=solver))
+    problem, frame = _first_frame(System(components=[spins, sampling], solver=solver))
     logs = Logs()
     ImageVisual(path=problem.elements[0].path, recording=logs).prepare(problem).apply(frame)
     image = logs.of('spins/theta')[0]

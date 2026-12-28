@@ -188,8 +188,10 @@ class CoolingCoffeeSystem(BaseSystem):
         """Return the system of a cup of coffee whose temperature relaxes to that of the room."""
         return System(
             self.label,
-            elements=[CoffeeCupElement('coffee', T=self.T)],
-            interactions=[NewtonCoolingInteraction('cooling', target='coffee', room=self.room, k=self.k)],
+            components=[
+                CoffeeCupElement('coffee', T=self.T),
+                NewtonCoolingInteraction('cooling', target='coffee', room=self.room, k=self.k),
+            ],
         )
 
 

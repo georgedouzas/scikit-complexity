@@ -280,7 +280,7 @@ class CartPendulumSystem(systems.BaseSystem):
         """Return the system of a pendulum hanging from a cart that slides along a horizontal track."""
         cart = CartPendulumElement('cart', y=self.y, theta=self.theta)
         motion = CartPendulumInteraction('motion', target='cart', F=self.F, g=self.g, m1=self.m1, m2=self.m2, l=self.l)
-        return systems.System(self.label, elements=[cart], interactions=[motion])
+        return systems.System(self.label, components=[cart, motion])
 
 
 SYSTEM = 'cart_pendulum'

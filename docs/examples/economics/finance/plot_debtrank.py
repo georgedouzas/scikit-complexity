@@ -306,8 +306,8 @@ class DebtrankSystem(BaseSystem):
         banks = InterbankElement('banks', h=h, status=status, n_members=size)
         return System(
             self.label,
-            elements=[banks],
-            interactions=[
+            components=[
+                banks,
                 DebtRankCascadeInteraction(
                     'cascade',
                     banks='banks',

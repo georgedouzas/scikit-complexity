@@ -53,8 +53,10 @@ def _system(reduce: str, values: np.ndarray) -> System:
     """Return the nodes of a hypergraph whose rates are a reduction over their hyperedges."""
     space = NetworkSpace(nx.complete_graph(5), hyperedges=HYPEREDGES)
     return System(
-        elements=[Element('nodes', values={'x': values}, space=space)],
-        interactions=[ReducedInteraction('reduced', among='nodes', reduce=reduce)],
+        components=[
+            Element('nodes', values={'x': values}, space=space),
+            ReducedInteraction('reduced', among='nodes', reduce=reduce),
+        ],
     )
 
 

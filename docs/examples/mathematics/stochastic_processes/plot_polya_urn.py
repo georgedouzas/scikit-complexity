@@ -258,8 +258,10 @@ class PolyaUrnSystem(BaseSystem):
         draws = PolyaDrawInteraction if self.time == 'continuous' else PolyaStepInteraction
         return System(
             self.label,
-            elements=[PolyaUrnElement('urns', balls=np.tile(balls, (self.n_urns, 1)), n_members=self.n_urns)],
-            interactions=[draws('draws', target='urns', added=self.added)],
+            components=[
+                PolyaUrnElement('urns', balls=np.tile(balls, (self.n_urns, 1)), n_members=self.n_urns),
+                draws('draws', target='urns', added=self.added),
+            ],
         )
 
 

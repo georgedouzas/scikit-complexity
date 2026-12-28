@@ -32,7 +32,7 @@ def _circle_map(Omega: float, K: float, until: int = 1000) -> TrajectoryResult:
         constants={'Omega': Omega, 'K': K},
         laws=_circle_map_laws,
     )
-    system = System('system', elements=[Element('map', values={'theta': 0.1})], interactions=[equations])
+    system = System('system', components=[Element('map', values={'theta': 0.1}), equations])
     return system.prepare().simulate(horizon=until)
 
 

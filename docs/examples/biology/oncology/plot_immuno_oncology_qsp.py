@@ -318,7 +318,7 @@ class ImmunoOncologyQspSystem(BaseSystem):
             ReactionInteraction('redistribution', reactants={PERIPHERAL: 1}, products={CENTRAL: 1}, k=self.k21),
             ReactionInteraction('elimination', reactants={CENTRAL: 1}, k=self.clearance),
         ]
-        return System(self.label, elements=elements, interactions=interactions, solver=QSP_SOLVER)
+        return System(self.label, components=[*elements, *interactions], solver=QSP_SOLVER)
 
 
 SYSTEM = 'immuno_oncology_qsp'

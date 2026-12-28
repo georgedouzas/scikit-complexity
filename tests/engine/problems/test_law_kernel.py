@@ -33,7 +33,7 @@ def _counts(label, laws, *, n=1.0, r=0.5, size=None):
 def _system(label, laws, *, n=1.0, r=0.5, size=None, **settings):
     """Return the system of one element of counts whose interaction `laws` sets the laws of the namespace."""
     element, interaction = _counts(label, laws, n=n, r=r, size=size)
-    return System(elements=[element], interactions=[interaction], **settings)
+    return System(components=[element, interaction], **settings)
 
 
 def _relative(s):
@@ -82,9 +82,9 @@ def test_relative_call_reads_its_own_values_under_every_label():
     reference = _system('a', _symbolic).prepare().simulate(horizon=_horizon(1, 0.01))
     expected = reference.get_values('a.n')[-1]
     c, c_laws = _counts('c', _relative)
-    inner = System('inner', elements=[c], interactions=[c_laws])
+    inner = System('inner', components=[c, c_laws])
     (a, a_laws), (b, b_laws) = _counts('a', _relative), _counts('b', _relative, n=1.0)
-    system = System(elements=[a, b], interactions=[a_laws, b_laws], systems=[inner])
+    system = System(components=[a, b, a_laws, b_laws, inner])
     trajectory = system.prepare().simulate(horizon=_horizon(1, 0.01))
     for name in ('a.n', 'b.n', 'inner/c.n'):
         assert trajectory.get_values(name)[-1] == pytest.approx(expected, rel=1e-6)
@@ -194,8 +194,7 @@ def _chain(step, backend=None):
     laws = step if step is _step else lambda s: [DynamicLaw(target=s.target.x, update=step)]
     chain = Interaction('chain', roles={'target': 'a'}, laws=laws)
     system = System(
-        elements=[Element('a', values={'x': 0})],
-        interactions=[chain],
+        components=[Element('a', values={'x': 0}), chain],
         backend=backend or NumpyBackend(),
         random_state=7,
     )
@@ -317,7 +316,7 @@ def _burgers(scheme, scheme_params=None):
         roles={'target': 'line'},
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
     )
-    system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
+    system = System(components=[field, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     return np.asarray(system.prepare().simulate(horizon=_horizon(0.5, 0.5)).get_values('line.u'))[-1]
 
 

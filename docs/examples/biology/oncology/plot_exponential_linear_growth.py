@@ -191,8 +191,10 @@ class ExponentialLinearGrowthSystem(BaseSystem):
         """Return the system of a tumour."""
         return System(
             self.label,
-            elements=[PopulationElement('tumour', x=self.n)],
-            interactions=[ExponentialLinearGrowthInteraction('growth', target='tumour', r0=self.r0, r=self.r)],
+            components=[
+                PopulationElement('tumour', x=self.n),
+                ExponentialLinearGrowthInteraction('growth', target='tumour', r0=self.r0, r=self.r),
+            ],
         )
 
 

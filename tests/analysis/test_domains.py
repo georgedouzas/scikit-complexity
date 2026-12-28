@@ -37,8 +37,7 @@ def _swift_hohenberg(random_state: int) -> System:
     space = LatticeSpace(shape, spacing=16 * math.pi / shape[0], discretization='spectral')
     energy = Interaction('energy', roles={'target': 'cells'}, constants={'r': 0.3}, laws=_swift_hohenberg_laws)
     return System(
-        elements=[Element('cells', values={'u': u.ravel()}, space=space)],
-        interactions=[energy],
+        components=[Element('cells', values={'u': u.ravel()}, space=space), energy],
         random_state=random_state,
         solver=SWIFT_HOHENBERG_SOLVER,
     )
@@ -82,8 +81,8 @@ def _brusselator(b: float, random_state: int) -> System:
     cells = Element('cells', values={'u': u, 'v': b + np.zeros(shape)}, space=LatticeSpace(shape))
     target = {'target': 'cells'}
     return System(
-        elements=[cells],
-        interactions=[
+        components=[
+            cells,
             Interaction('feed', roles=target, constants={'k': 1.0}, laws=_feed_laws),
             Interaction('conversion', roles=target, constants={'k': b}, laws=_conversion_laws),
             Interaction('autocatalysis', roles=target, constants={'k': 1.0}, laws=_brusselator_autocatalysis_laws),

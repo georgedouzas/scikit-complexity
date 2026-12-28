@@ -224,8 +224,7 @@ class SznajdSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[people],
-            interactions=[PersuasionInteraction('persuasion', target='people')],
+            components=[people, PersuasionInteraction('persuasion', target='people')],
             space=NetworkSpace(graph),
         )
 

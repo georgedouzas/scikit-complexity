@@ -138,8 +138,7 @@ class ProjectileSystem(systems.BaseSystem):
         ]
         return systems.System(
             self.label,
-            elements=[Element('ball', values={'x': 0.0, 'y': 0.0, "x'": speeds[0], "y'": speeds[1]})],
-            interactions=interactions,
+            components=[Element('ball', values={'x': 0.0, 'y': 0.0, "x'": speeds[0], "y'": speeds[1]}), *interactions],
         )
 
 

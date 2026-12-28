@@ -587,8 +587,9 @@ class RidesharingSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[riders, cabs],
-            interactions=[
+            components=[
+                riders,
+                cabs,
                 ArrivalInteraction(
                     'arrival',
                     target='riders',

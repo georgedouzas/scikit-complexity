@@ -596,8 +596,8 @@ class OrderBookSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[traders],
-            interactions=[
+            components=[
+                traders,
                 LimitOrderInteraction(
                     'quotes',
                     target='traders',

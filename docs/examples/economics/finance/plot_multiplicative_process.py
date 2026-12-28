@@ -195,8 +195,8 @@ class MultiplicativeProcessSystem(BaseSystem):
         firms = GibratFirmElement('firms', x=self.x, previous=self.x, n_members=self.n_firms)
         return System(
             self.label,
-            elements=[firms],
-            interactions=[
+            components=[
+                firms,
                 GibratGrowthInteraction('growth', target='firms', mu=self.mu, sigma=self.sigma),
                 ReflectingFloorInteraction('floor', target='firms', c=self.c),
             ],
@@ -273,8 +273,10 @@ for frame in (10, 50, 100):
     previous = _agents(floored_run, 'firms', frame)['previous']
     assert _agents(floored_run, 'firms', frame)['x'].min() >= 0.9 * previous.mean() - 1e-9
 free_growth = System(
-    elements=[GibratFirmElement('firms', x=100.0, previous=100.0, n_members=300)],
-    interactions=[GibratGrowthInteraction('growth', target='firms', mu=1.02, sigma=0.05)],
+    components=[
+        GibratFirmElement('firms', x=100.0, previous=100.0, n_members=300),
+        GibratGrowthInteraction('growth', target='firms', mu=1.02, sigma=0.05),
+    ],
 )
 free_run = _run(free_growth, 100, observables=OBSERVABLES)
 free = _agents(free_run, 'firms', 100)['x']

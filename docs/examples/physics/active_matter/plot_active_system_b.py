@@ -259,8 +259,7 @@ class ActiveSystemBSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[ActiveScalarElement('fluid', phi=phi.ravel(), space=LatticeSpace(shape))],
-            interactions=[currents],
+            components=[ActiveScalarElement('fluid', phi=phi.ravel(), space=LatticeSpace(shape)), currents],
             backend=NumbaBackend(),
         )
 
@@ -322,7 +321,7 @@ def _bubble_areas(zeta):
     bubbles = (np.hypot(rows - 12, columns - 12) < 4) | (np.hypot(rows - 12, columns - 36) < 7)
     fluid = ActiveScalarElement('fluid', phi=np.where(bubbles, -1.0, 1.0).ravel(), space=LatticeSpace((24, 48)))
     currents = ActiveCahnHilliardInteraction('currents', target='fluid', zeta=zeta, D=0.0)
-    run = System(elements=[fluid], interactions=[currents]).prepare().simulate(horizon=np.arange(0.0, 301.0, 50.0))
+    run = System(components=[fluid, currents]).prepare().simulate(horizon=np.arange(0.0, 301.0, 50.0))
     phi = run.get_lattice('fluid.phi')[[1, -1]] < 0
     return phi[:, :, :24].sum(axis=(1, 2)), phi[:, :, 24:].sum(axis=(1, 2))
 

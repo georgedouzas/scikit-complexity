@@ -224,8 +224,7 @@ class CuckerSmaleFlockingSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[birds],
-            interactions=[alignment],
+            components=[birds, alignment],
             space=plane,
         )
 

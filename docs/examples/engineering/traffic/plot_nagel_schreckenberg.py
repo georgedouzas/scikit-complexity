@@ -253,8 +253,8 @@ class NagelSchreckenbergSystem(BaseSystem):
         road = RoadElement('road', velocity=velocity, space=LatticeSpace(self.length))
         return System(
             self.label,
-            elements=[road],
-            interactions=[
+            components=[
+                road,
                 NagelSchreckenbergInteraction('driving', target='road', vmax=self.vmax, slowdown=self.slowdown),
             ],
         )

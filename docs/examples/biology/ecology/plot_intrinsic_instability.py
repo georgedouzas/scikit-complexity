@@ -301,8 +301,8 @@ class IntrinsicInstabilitySystem(BaseSystem):
         """Return the system of Jensen's coupled populations."""
         return System(
             self.label,
-            elements=[UnstablePopulationsElement('populations', x=self.x)],
-            interactions=[
+            components=[
+                UnstablePopulationsElement('populations', x=self.x),
                 ResidentMapInteraction(
                     'resident',
                     target='populations',

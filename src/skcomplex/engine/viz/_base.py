@@ -127,7 +127,7 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         ...     DynamicLaw(target=s.prey.x, rate=1.1 * s.prey.x - 0.4 * s.prey.x * s.predator.x), DynamicLaw(
         ...     target=s.predator.x, rate=0.1 * s.prey.x * s.predator.x - 0.4 * s.predator.x)])
         >>> populations = [Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})]
-        >>> problem = System(elements=populations, interactions=[predation]).prepare().simulate(horizon=0).problem
+        >>> problem = System(components=[*populations, predation]).prepare().simulate(horizon=0).problem
         >>> visual = ScalarsVisual(path='prey').prepare(problem)
         >>> visual.element_.path, str(visual.views_[0].origin)
         ('prey', 'prey')

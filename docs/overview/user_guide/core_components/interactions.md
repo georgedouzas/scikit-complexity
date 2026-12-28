@@ -40,7 +40,7 @@ class ConversionInteraction(Interaction):
 
 people = [Element('susceptible', values={'x': 99.0}), Element('infected', values={'x': 1.0})]
 infection = ConversionInteraction('infection', target='susceptible', source='infected', a=0.01)
-epidemic = System(elements=people, interactions=[infection]).prepare()
+epidemic = System(components=[*people, infection]).prepare()
 epidemic.simulate(horizon=np.arange(3) * 5.0).get_values('infected.x').round(1).tolist()
 ```
 
@@ -53,7 +53,7 @@ as in the reaction $A + B \to 2B$.
 ```python continuation
 species = [Element('A', values={'x': 2.0}), Element('B', values={'x': 0.1})]
 autocatalysis = ConversionInteraction('autocatalysis', target='A', source='B', a=1.0)
-reactor = System(elements=species, interactions=[autocatalysis]).prepare()
+reactor = System(components=[*species, autocatalysis]).prepare()
 reactor.simulate(horizon=np.arange(3) * 2.0).get_values('B.x').round(3).tolist()
 ```
 
@@ -85,7 +85,7 @@ from skcomplex.errors import RoleError
 
 wrong = ConversionInteraction('infection', target='susceptible', source='sick')
 try:
-    System(elements=people, interactions=[wrong]).prepare()
+    System(components=[*people, wrong]).prepare()
 except RoleError as error:
     message = str(error)
 message
@@ -135,7 +135,7 @@ spring = Interaction(
     constants={'k': 4.0},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)],
 )
-oscillator = System(elements=[Element('mass', values={'x': 1.0})], interactions=[spring]).prepare()
+oscillator = System(components=[Element('mass', values={'x': 1.0}), spring]).prepare()
 round(float(oscillator.simulate(horizon=np.arange(2.0)).get_values('mass.x')[-1]), 3)
 ```
 
@@ -175,7 +175,7 @@ class SpeciesGrowthInteraction(Interaction):
 
 species = Element('species', values={'x': np.ones(3)}, n_members=3)
 growth = SpeciesGrowthInteraction('growth', target='species', r=[0.0, 0.5, 1.0])
-community = System(elements=[species], interactions=[growth]).prepare()
+community = System(components=[species, growth]).prepare()
 community.simulate(horizon=np.arange(2.0)).get_values('species.x')[-1].round(2).tolist(), community.constants_
 ```
 
@@ -202,7 +202,7 @@ drift = Interaction(
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.v[0] + 2 * s.v[1])],
 )
 particles = Element('particles', values={'x': np.zeros(3)}, n_members=3)
-moving = System(elements=[particles], interactions=[drift]).prepare()
+moving = System(components=[particles, drift]).prepare()
 moving.simulate(horizon=np.arange(2.0)).get_values('particles.x')[-1].round(2).tolist(), moving.constants_
 ```
 
@@ -241,7 +241,7 @@ players = Element(
     values={'strategy': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0], 'payoff': 0.0},
     space=LatticeSpace((3, 3), metric='manhattan', boundary='fixed'),
 )
-game = System(elements=[players], interactions=[play]).prepare()
+game = System(components=[players, play]).prepare()
 game.simulate(horizon=1).get_values('players.payoff')[-1].round(2).tolist()
 ```
 
@@ -275,7 +275,7 @@ talks = Interaction(
     ],
 )
 citizens = Element('citizens', values={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, n_members=9)
-debate = System(elements=[citizens], interactions=[talks], random_state=0).prepare()
+debate = System(components=[citizens, talks], random_state=0).prepare()
 debate.simulate(horizon=4).get_values('citizens.opinion').sum(axis=1).tolist()
 ```
 

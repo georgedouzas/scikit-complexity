@@ -59,7 +59,7 @@ class Observer(BaseConfig[None, tuple[_Node, object]]):
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 0.1}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
-        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> Observer(compilation.layout, {}).prepare().values_
         {}

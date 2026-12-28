@@ -184,8 +184,7 @@ class Lorenz96System(BaseSystem):
         values[0] += self.perturbation
         return System(
             self.label,
-            elements=[Lorenz96Element('ring', x=values)],
-            interactions=[Lorenz96Interaction('advection', target='ring', F=self.F)],
+            components=[Lorenz96Element('ring', x=values), Lorenz96Interaction('advection', target='ring', F=self.F)],
             space=ContinuousSpace(n_dim=self.n_sites),
         )
 

@@ -377,33 +377,7 @@ class PheromoneForagingSystem(BaseSystem):
         )
         return System(
             self.label,
-            systems=[
-                System('colony', elements=[ants], space=grid),
-                System(
-                    'ground',
-                    elements=[pheromone],
-                    interactions=[
-                        Interaction(
-                            'diffusion',
-                            roles={'target': 'pheromone'},
-                            constants={'D': self.D},
-                            laws=lambda s: [
-                                DynamicLaw(
-                                    target=s.target.level,
-                                    rate=self._get_diffusion(s) * laplacian(s.target.level),
-                                ),
-                            ],
-                        ),
-                        EvaporationInteraction(
-                            'evaporation',
-                            target='pheromone',
-                            state='level',
-                            evaporation=self.evaporation,
-                        ),
-                    ],
-                ),
-            ],
-            interactions=[
+            components=[
                 MovementInteraction(
                     'homing',
                     target='colony/ants',
@@ -434,6 +408,30 @@ class PheromoneForagingSystem(BaseSystem):
                     'arrival',
                     roles={'target': 'colony/ants'},
                     laws=lambda s: [DynamicLaw(target=s.target, update=self._arrive)],
+                ),
+                System('colony', components=[ants], space=grid),
+                System(
+                    'ground',
+                    components=[
+                        pheromone,
+                        Interaction(
+                            'diffusion',
+                            roles={'target': 'pheromone'},
+                            constants={'D': self.D},
+                            laws=lambda s: [
+                                DynamicLaw(
+                                    target=s.target.level,
+                                    rate=self._get_diffusion(s) * laplacian(s.target.level),
+                                ),
+                            ],
+                        ),
+                        EvaporationInteraction(
+                            'evaporation',
+                            target='pheromone',
+                            state='level',
+                            evaporation=self.evaporation,
+                        ),
+                    ],
                 ),
             ],
         )

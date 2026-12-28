@@ -216,8 +216,7 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT, gamma=self.gamma)
         return System(
             self.label,
-            elements=[particles],
-            interactions=[washboard, bath],
+            components=[particles, washboard, bath],
             space=ContinuousSpace(n_dim=1),
         )
 

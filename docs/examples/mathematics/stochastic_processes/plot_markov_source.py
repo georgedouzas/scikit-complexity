@@ -138,8 +138,10 @@ class MarkovSourceSystem(BaseSystem):
         """Return the system of the source and its chain."""
         return System(
             self.label,
-            elements=[MarkovSourceElement('source', symbol=self.symbol)],
-            interactions=[MarkovChainInteraction('chain', target='source', transition=self.transition)],
+            components=[
+                MarkovSourceElement('source', symbol=self.symbol),
+                MarkovChainInteraction('chain', target='source', transition=self.transition),
+            ],
         )
 
 

@@ -332,8 +332,7 @@ class LangtonsAntSystem(BaseSystem):
         ant = AntElement('ant', row=row, column=column, heading=int(self.heading), colors=self._get_colors())
         return System(
             self.label,
-            elements=[ant],
-            interactions=[LangtonsAntInteraction('move', target='ant')],
+            components=[ant, LangtonsAntInteraction('move', target='ant')],
         )
 
 

@@ -157,8 +157,9 @@ class LotkaVolterraSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[PopulationElement('prey', x=self.prey), PopulationElement('predators', x=self.predators)],
-            interactions=[
+            components=[
+                PopulationElement('prey', x=self.prey),
+                PopulationElement('predators', x=self.predators),
                 growth,
                 PredationInteraction('predation', predator='predators', prey='prey', a=self.a, b=self.b),
                 MortalityInteraction('death', target='predators', d=self.d),
@@ -232,8 +233,9 @@ assert np.max(np.abs(conserved - conserved[0])) < 1e-3 * abs(conserved[0])
 
 # Check that a system class runs like the same system built from its components.
 built = System(
-    elements=[PopulationElement('prey', x=40.0), PopulationElement('predators', x=9.0)],
-    interactions=[
+    components=[
+        PopulationElement('prey', x=40.0),
+        PopulationElement('predators', x=9.0),
         ExponentialGrowthInteraction('growth', target='prey', r=1.1),
         PredationInteraction('predation', predator='predators', prey='prey', a=0.2, b=0.1),
         MortalityInteraction('death', target='predators', d=0.4),
@@ -249,8 +251,9 @@ assert trajectory.get_values('prey.x').min() < 0.4 / 0.1 < trajectory.get_values
 
 # Check that predators and prey cycle without dying out.
 system = System(
-    elements=[PopulationElement('rabbits', x=40), PopulationElement('foxes', x=9)],
-    interactions=[
+    components=[
+        PopulationElement('rabbits', x=40),
+        PopulationElement('foxes', x=9),
         LogisticGrowthInteraction('growth', target='rabbits', r=1.1, K=1e6),
         PredationInteraction('hunt', predator='foxes', prey='rabbits', a=0.4, b=0.1),
         MortalityInteraction('death', target='foxes', d=0.4),

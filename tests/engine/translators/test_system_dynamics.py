@@ -179,10 +179,10 @@ def test_run_xmile_reads_like_vensim(fixtures_folder, translate):
     xmile = SystemDynamicsTranslator(fixtures_folder / 'sir.xmile').prepare().apply().source_
     assert vensim == xmile
     first, second = _composite_of(translate('sir.mdl')), _composite_of(translate('sir.xmile'))
-    assert first.elements[0].get_params().keys() == second.elements[0].get_params().keys()
-    assert first.elements[0].get_params() == second.elements[0].get_params()
-    assert [type(item) for item in first.interactions] == [type(item) for item in second.interactions]
-    assert [item.label for item in first.interactions] == [item.label for item in second.interactions]
+    assert first._get_elements()[0].get_params().keys() == second._get_elements()[0].get_params().keys()
+    assert first._get_elements()[0].get_params() == second._get_elements()[0].get_params()
+    assert [type(item) for item in first._get_interactions()] == [type(item) for item in second._get_interactions()]
+    assert [item.label for item in first._get_interactions()] == [item.label for item in second._get_interactions()]
 
 
 def test_run_module_has_one_shape(translate):
@@ -218,7 +218,7 @@ def test_run_sir_flows_are_named_flows(translate):
     """Test that the infection is a flow named after the flow variable, recorded under the element, keeping people."""
     module = translate('sir.mdl')
     system = _create(module)
-    flows = next(item for item in system.prepare().system_.interactions if item.label == 'flows')
+    flows = next(item for item in system.prepare().system_._get_interactions() if item.label == 'flows')
     assert flows.laws.__name__ == '_laws__flows'
     assert module.FLOWS['infection'][:2] == ('susceptible', 'infected')
     total = Observable('people', _total, element='sir')
@@ -269,8 +269,8 @@ def test_run_goal_seeking_becomes_relaxation(fixtures_folder, translate):
     """Test that a stock changed by the gap to its target over a time relaxes at a rate, and runs like PySD."""
     module = translate('goal_seeking.mdl')
     system = _composite_of(module)
-    assert [type(item) for item in system.interactions] == [Interaction]
-    relaxation = system.interactions[0]
+    assert [type(item) for item in system._get_interactions()] == [Interaction]
+    relaxation = system._get_interactions()[0]
     assert (relaxation.roles, relaxation.laws.__name__) == ({'target': 'goal_seeking'}, '_laws__stock')
     source = SystemDynamicsTranslator(fixtures_folder / 'goal_seeking.mdl').prepare().apply().source_
     assert '(_goal__stock(namespace) - namespace.target.stock) / _time__stock(namespace)' in source
@@ -376,7 +376,7 @@ def test_run_random_functions_become_draws_that_rate_laws_reject(tmp_path, monke
 def test_run_regional_populations(fixtures_folder, translate):
     """Test that the trajectory holds one row per region for each stock, equal to PySD's run within the tolerance."""
     module = translate('regions.mdl')
-    assert _composite_of(module).elements[0].get_params()['n_members'] == 3
+    assert _composite_of(module)._get_elements()[0].get_params()['n_members'] == 3
     reference = _load_reference(fixtures_folder, 'regions.mdl')
     trajectory = _simulate(module)
     values = _at_saved_times(trajectory, trajectory.get_values('regions.population'), module, reference)

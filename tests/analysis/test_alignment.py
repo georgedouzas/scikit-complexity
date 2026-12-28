@@ -67,8 +67,7 @@ def _xy(
     )
     return System(
         'system',
-        elements=[PhaseElement('spins', theta=angles.ravel(), space=LatticeSpace(sides))],
-        interactions=[sampling],
+        components=[PhaseElement('spins', theta=angles.ravel(), space=LatticeSpace(sides)), sampling],
         solver=MetropolisSolver(moves={'spins.theta': 'rotate'}, width=width),
         observables=(Observable('energy', function=partial(_xy_energy, _lattice_pairs(sides), J)),),
         **system_params,
@@ -99,7 +98,7 @@ def _random_walk_with_memory(
         constants={'alpha': alpha, 'sigma': sigma},
         laws=_memory_step_laws,
     )
-    return System('system', elements=[walkers], interactions=[step], **system_params)
+    return System('system', components=[walkers, step], **system_params)
 
 
 def _optimal_velocity_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -135,7 +134,7 @@ def _optimal_velocity(
         constants={'a': a, 'V0': V0, 'hc': hc, 'road_length': length},
         laws=_optimal_velocity_laws,
     )
-    return System('system', elements=[cars], interactions=[following])
+    return System('system', components=[cars, following])
 
 
 def _alignment(kind: str, source: object, variables: list[str] | None = None, **settings: object) -> AlignmentResult:

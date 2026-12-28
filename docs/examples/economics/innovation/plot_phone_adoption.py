@@ -326,8 +326,8 @@ class PhoneAdoptionSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[households],
-            interactions=[
+            components=[
+                households,
                 AdoptionInteraction(
                     'adoption',
                     target='households',

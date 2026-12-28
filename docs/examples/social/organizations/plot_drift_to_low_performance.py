@@ -244,7 +244,7 @@ class DriftToLowPerformanceSystem(BaseSystem):
                 DynamicLaw(target={s.target.desired: +1}, rate=self._get_goal_erosion(s), label='goal_erosion'),
             ],
         )
-        return System(self.label, elements=[element], interactions=[flows])
+        return System(self.label, components=[element, flows])
 
 
 SYSTEM = 'drift_to_low_performance'

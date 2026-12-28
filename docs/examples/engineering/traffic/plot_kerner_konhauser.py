@@ -241,8 +241,7 @@ class KernerKonhauserSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[road],
-            interactions=[density, flow, relaxation, viscosity],
+            components=[road, density, flow, relaxation, viscosity],
         )
 
 

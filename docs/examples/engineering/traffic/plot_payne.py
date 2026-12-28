@@ -217,8 +217,7 @@ class PayneSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[road],
-            interactions=[density, flow, relaxation],
+            components=[road, density, flow, relaxation],
         )
 
 
@@ -275,7 +274,7 @@ FIELD_CLASSES = (SpeedAdaptationInteraction,)
 
 def _stock(interaction):
     """Return a system of one stock at 0 that the interaction relaxes."""
-    return System(elements=[Element('stock', values={'x': 0.0})], interactions=[interaction])
+    return System(components=[Element('stock', values={'x': 0.0}), interaction])
 
 
 def test_relaxation_follows_the_exponential_approach() -> None:
@@ -301,7 +300,7 @@ def test_relaxation_reads_a_number_goal_as_its_constant() -> None:
 def test_michaelis_menten_reads_a_number_vmax_as_its_constant() -> None:
     """Test that a sweep of the dotted path of a number `vmax` changes the run, as `set_params` does."""
     uptake = MichaelisMentenInteraction('uptake', target='cell', reactants={'x': 1}, vmax=1.0, km=10.0)
-    system = System(elements=[CompartmentElement('cell', x=50.0)], interactions=[uptake])
+    system = System(components=[CompartmentElement('cell', x=50.0), uptake])
     dotted = sweep(system, [{'uptake.vmax': 1.0}, {'uptake.vmax': 2.0}], horizon=np.arange(3) * 0.5)['score_cell.x']
     nested = sweep(system, [{'uptake__vmax': 1.0}, {'uptake__vmax': 2.0}], horizon=np.arange(3) * 0.5)['score_cell.x']
     np.testing.assert_allclose(dotted, nested)
@@ -338,8 +337,10 @@ assert (payne['flow__tau'], payne['flow__rho_max']) == (0.25, 1.0)
 
 # Check that adapting towards the desired speed `t` follows `t - time (1 - exp(-t / time))`.
 system = System(
-    elements=[Element('car', values={'x': 0.0})],
-    interactions=[SpeedAdaptationInteraction('adaptation', target='car', goal=lambda s: s.t, time=2.0)],
+    components=[
+        Element('car', values={'x': 0.0}),
+        SpeedAdaptationInteraction('adaptation', target='car', goal=lambda s: s.t, time=2.0),
+    ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
 )
 trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
@@ -348,7 +349,7 @@ np.testing.assert_allclose(trajectory.get_values('car.x'), expected, rtol=1e-7, 
 
 # Check that the speed `x'` of a car relaxes to the goal and its position advances at that speed.
 adaptation = SpeedAdaptationInteraction('adaptation', target='car', state="x'", goal=1.0, time=0.5)
-system = System(elements=[CarElement('car')], interactions=[adaptation]).prepare()
+system = System(components=[CarElement('car'), adaptation]).prepare()
 trajectory = system.simulate(horizon=np.arange(11.0))
 assert system.states_ == ('car.x', "car.x'")
 assert math.isclose(trajectory.get_values("car.x'")[-1], 1.0, abs_tol=1e-6)

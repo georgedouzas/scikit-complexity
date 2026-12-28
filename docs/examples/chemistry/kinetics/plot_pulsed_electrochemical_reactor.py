@@ -275,7 +275,7 @@ class PulsedElectrochemicalReactorSystem(BaseSystem):
             width=self.width,
         )
         electrode = PulsedElectrodeElement('electrode', eta=self.eta, c=self.c)
-        return System(self.label, elements=[electrode], interactions=[kinetics])
+        return System(self.label, components=[electrode, kinetics])
 
 
 SYSTEM = 'pulsed_electrochemical_reactor'

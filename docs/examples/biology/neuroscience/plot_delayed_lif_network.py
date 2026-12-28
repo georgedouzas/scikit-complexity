@@ -290,7 +290,7 @@ class DelayedLIFNetworkSystem(BaseSystem):
             )
             for source, target in self._get_random_connections(self.n_neurons, self.probability, rng)
         ]
-        return System(self.label, elements=neurons, interactions=[*leaks, *traces, *spikes, *synapses])
+        return System(self.label, components=[*neurons, *leaks, *traces, *spikes, *synapses])
 
 
 SYSTEM = 'delayed_lif_network'

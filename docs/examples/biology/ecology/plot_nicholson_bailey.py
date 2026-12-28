@@ -200,8 +200,9 @@ class NicholsonBaileySystem(BaseSystem):
         """Return the system of hosts and parasitoids in discrete generations."""
         return System(
             self.label,
-            elements=[PopulationElement('hosts', x=self.hosts), PopulationElement('parasitoids', x=self.parasitoids)],
-            interactions=[
+            components=[
+                PopulationElement('hosts', x=self.hosts),
+                PopulationElement('parasitoids', x=self.parasitoids),
                 ParasitismInteraction(
                     'parasitism',
                     host='hosts',

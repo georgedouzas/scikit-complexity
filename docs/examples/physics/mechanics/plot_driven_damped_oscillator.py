@@ -150,8 +150,8 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         """Return the system of a mass on a spring with damping and a periodic force."""
         return systems.System(
             self.label,
-            elements=[Element('mass', values={'x': self.x, "x'": self.v})],
-            interactions=[
+            components=[
+                Element('mass', values={'x': self.x, "x'": self.v}),
                 InertiaInteraction('inertia', target='mass', mass=self.m),
                 RestoringForceInteraction('spring', target='mass', k=self.k),
                 LinearDragInteraction('damping', target='mass', gamma=self.c),
@@ -214,8 +214,8 @@ TIGHT = ScipyODESolver(rtol=1e-10, atol=1e-12)
 def _springs(mass):
     """Return balls on springs whose masses one inertia holds."""
     return System(
-        elements=[PointElement('balls', x=1.0, n_members=3)],
-        interactions=[
+        components=[
+            PointElement('balls', x=1.0, n_members=3),
             InertiaInteraction('inertia', target='balls', mass=mass),
             RestoringForceInteraction('spring', target='balls', k=1.0),
             LinearDragInteraction('air', target='balls', gamma=0.0),
@@ -235,7 +235,7 @@ np.testing.assert_allclose(balls.get_values('balls.x')[:, 0], np.cos(balls.times
 
 ball, inertia = Element('ball', values={'x': 0.0, 'y': 0.0}), InertiaInteraction('inertia', target='ball', mass=4.0)
 drag = LinearDragInteraction('air', target='ball', gamma=2.0, coordinates=('x', 'y'))
-dragged = System(elements=[ball], interactions=[inertia, drag], solver=TIGHT).prepare()
+dragged = System(components=[ball, inertia, drag], solver=TIGHT).prepare()
 dragged = dragged.prepare({"ball.x'": 2.0, "ball.y'": -1.0}).simulate(horizon=_horizon(4, 0.5))
 decay = np.exp(-0.5 * dragged.times)
 np.testing.assert_allclose(dragged.get_values("ball.x'"), 2.0 * decay, rtol=1e-7)
@@ -243,11 +243,11 @@ np.testing.assert_allclose(dragged.get_values("ball.y'"), -decay, rtol=1e-7)
 
 ball, inertia = PointElement('ball'), InertiaInteraction('inertia', target='ball', mass=2.0)
 force = PeriodicForceInteraction('drive', target='ball', F=3.0, omega=2.0)
-pushed = System(elements=[ball], interactions=[inertia, force], solver=TIGHT).prepare().simulate(_horizon(3, 0.1))
+pushed = System(components=[ball, inertia, force], solver=TIGHT).prepare().simulate(_horizon(3, 0.1))
 expected = 3.0 * (1 - np.cos(2.0 * pushed.times)) / (2.0 * 4.0)
 np.testing.assert_allclose(pushed.get_values('ball.x'), expected, atol=1e-8)
 
 ball, inertia = PointElement('ball', x=2.0), InertiaInteraction('inertia', target='ball', mass=2.0)
 trap = RestoringForceInteraction('trap', target='ball', k=8.0, center=1.0)
-trapped = System(elements=[ball], interactions=[inertia, trap], solver=TIGHT).prepare().simulate(_horizon(3, 0.1))
+trapped = System(components=[ball, inertia, trap], solver=TIGHT).prepare().simulate(_horizon(3, 0.1))
 np.testing.assert_allclose(trapped.get_values('ball.x'), 1.0 + np.cos(2.0 * trapped.times), atol=1e-6)

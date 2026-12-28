@@ -286,8 +286,7 @@ class CognitiveConsistencySystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[thinkers],
-            interactions=[ConversationsInteraction('talks', target='thinkers', decay=self.decay)],
+            components=[thinkers, ConversationsInteraction('talks', target='thinkers', decay=self.decay)],
             space=NetworkSpace(graph),
         )
 

@@ -30,11 +30,9 @@ def _percolation(n_nodes: int, random_state: int) -> System:
     space = NetworkSpace(nx.empty_graph(n_nodes))
     linking = UpdateTerm(None, 1, request='add-edge', request_params={'candidates': 2, 'score': _get_product})
     return System(
-        elements=[
+        components=[
             Element('nodes', values={'cluster_size': 1.0}, space=space),
             Element('links', space=space, on='edges'),
-        ],
-        interactions=[
             Interaction('size', roles={'target': 'nodes'}, laws=_size_laws),
             Interaction('linking', laws=[linking]),
         ],

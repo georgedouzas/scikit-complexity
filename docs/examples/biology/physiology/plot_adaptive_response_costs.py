@@ -357,7 +357,7 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 ],
             ),
         ]
-        return System(self.label, elements=[organism], interactions=interactions)
+        return System(self.label, components=[organism, *interactions])
 
 
 SYSTEM = 'adaptive_response_costs'

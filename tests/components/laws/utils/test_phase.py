@@ -93,7 +93,7 @@ def test_coordinate_lowering_gives_maxwellian_start_unit_density() -> None:
     start = np.tile(np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi), (4, 1))
     field = AmountElement('gas', x=start, space=space)
     observables = [Observable('rho', density, group='gas')]
-    trajectory = System(elements=[field], observables=observables).prepare().simulate(horizon=_horizon(0.1, 0.1))
+    trajectory = System(components=[field], observables=observables).prepare().simulate(horizon=_horizon(0.1, 0.1))
     values = np.asarray(trajectory.get_values('rho'))
     assert np.abs(values - 1.0).max() < 1e-6
 
@@ -110,7 +110,7 @@ def test_coordinate_lowers_on_numpy_and_numba(backend: object) -> None:
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([coordinate('v') * s.target.x, 0]))],
     )
     grow = _rate('g', 'gas', lambda s: coordinate('v') * s.target.x)
-    system = System(elements=[gas], interactions=[stream, grow], solver=RungeKuttaSolver(dt=0.01), backend=backend)
+    system = System(components=[gas, stream, grow], solver=RungeKuttaSolver(dt=0.01), backend=backend)
     trajectory = system.prepare().simulate(horizon=0.1)
     final = trajectory.get_values('gas.x')[-1].reshape(8, 4)
     grown = np.exp(0.1 * space.coordinates_['v'])
@@ -121,7 +121,7 @@ def test_coordinate_outside_phase_space_is_a_law_space_issue() -> None:
     """Report a coordinate read by a law whose group lives on a lattice without class axes."""
     field = AmountElement('gas', space=LatticeSpace((4,)))
     rate = _rate('rate', 'gas', lambda _: coordinate('v'))
-    report = PassCompiler().prepare(System(elements=[field], interactions=[rate])).report_
+    report = PassCompiler().prepare(System(components=[field, rate])).report_
     assert any(issue.code == 'law-space' and 'class axes v' in issue.message for issue in report.issues)
 
 
@@ -130,7 +130,7 @@ def test_coordinate_of_missing_axis_names_axes_held() -> None:
     space = PhaseSpace(LatticeSpace((4,)), [('v', 4, -1.0, 1.0, False)])
     field = AmountElement('gas', space=space)
     rate = _rate('rate', 'gas', lambda _: coordinate('w'))
-    report = PassCompiler().prepare(System(elements=[field], interactions=[rate])).report_
+    report = PassCompiler().prepare(System(components=[field, rate])).report_
     issues = [issue for issue in report.issues if issue.code == 'law-space']
     assert issues
     assert "['v']" in issues[0].message
@@ -140,7 +140,7 @@ def test_moment_outside_phase_space_is_a_law_space_issue() -> None:
     """Report a moment over axes in a law whose group lives on a lattice without class axes."""
     field = AmountElement('gas', space=LatticeSpace((4,)))
     rate = _rate('rate', 'gas', lambda s: moment(s.target.x, 0, axes=('v',)))
-    report = PassCompiler().prepare(System(elements=[field], interactions=[rate])).report_
+    report = PassCompiler().prepare(System(components=[field, rate])).report_
     assert any(issue.code == 'law-space' for issue in report.issues)
 
 
@@ -170,7 +170,7 @@ def test_moments_of_a_shifted_maxwellian_return_density_mean_and_temperature() -
         Observable('mean', mean_at, group='gas'),
         Observable('temperature', temperature_at, group='gas'),
     ]
-    trajectory = System(elements=[field], observables=observables).prepare().simulate(horizon=_horizon(0.1, 0.1))
+    trajectory = System(components=[field], observables=observables).prepare().simulate(horizon=_horizon(0.1, 0.1))
     assert np.abs(np.asarray(trajectory.get_values('rho'))[-1] - 2.0).max() < 1e-8
     assert np.abs(np.asarray(trajectory.get_values('mean'))[-1] - 0.5).max() < 1e-8
     assert np.abs(np.asarray(trajectory.get_values('temperature'))[-1] - 1.5).max() < 1e-8
@@ -195,7 +195,7 @@ def test_rate_over_position_reads_moment_of_phase_field_through_operators() -> N
     start = np.outer(1.0 + 0.01 * np.cos(0.5 * x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
     field = AmountElement('gas', x=start, space=space)
     drift = Interaction('vlasov', roles={'target': 'gas'}, laws=_vlasov)
-    system = System(elements=[field], interactions=[drift], solver=RungeKuttaSolver(dt=0.05))
+    system = System(components=[field, drift], solver=RungeKuttaSolver(dt=0.05))
     final = system.prepare().simulate(horizon=0.5).get_values('gas.x')[-1]
     assert abs(final.sum() / start.sum() - 1.0) < 1e-12
 
@@ -212,7 +212,7 @@ def test_drift_reads_field_over_position_through_a_second_role() -> None:
         roles={'target': 'gas', 'force': 'force'},
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([0, s.force.x * s.target.x]))],
     )
-    system = System(elements=[gas, force], interactions=[drift], space=space, solver=RungeKuttaSolver(dt=0.01))
+    system = System(components=[gas, force, drift], space=space, solver=RungeKuttaSolver(dt=0.01))
     final = system.prepare().simulate(horizon=0.5)
     values = final.get_values('gas.x')[-1].reshape(2, 32)
     assert np.array_equal(values[1], start[1])
@@ -231,7 +231,7 @@ def test_rate_over_position_reads_moment_through_a_second_role() -> None:
         roles={'target': 'level', 'gas': 'gas'},
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=moment(s.gas.x, 0, axes=('v',)))],
     )
-    system = System(elements=[gas, level], interactions=[rate], space=space, solver=RungeKuttaSolver(dt=0.1))
+    system = System(components=[gas, level, rate], space=space, solver=RungeKuttaSolver(dt=0.1))
     final = system.prepare().simulate(horizon=1.0)
     assert final.get_values('level.x')[-1] == pytest.approx([2.0, 4.0, 6.0])
 
@@ -251,7 +251,7 @@ def test_relaxation_to_maximum_entropy_conserves_moments_and_raises_entropy() ->
     start = np.exp(-((v - 2.0) ** 2) / 2) + 0.5 * np.exp(-((v + 2.0) ** 2) / 2)
     gas = AmountElement('gas', x=start, space=space)
     relax = _rate('bgk', 'gas', lambda s: maximum_entropy(s.target.x, axes=('v',)) - s.target.x)
-    system = System(elements=[gas], interactions=[relax], solver=RungeKuttaSolver(dt=0.1))
+    system = System(components=[gas, relax], solver=RungeKuttaSolver(dt=0.1))
     trajectory = system.prepare().simulate(horizon=np.arange(51.0))
     values = np.asarray(trajectory.get_values('gas.x'))
     moments = values @ np.stack([np.ones(v.size), v, v**2], axis=1) * width
@@ -274,7 +274,7 @@ def test_maximum_entropy_of_two_axes_keeps_every_moment_at_every_position() -> N
     start = np.stack([first, 2.0 * first[::-1]])
     gas = AmountElement('gas', x=start, space=space)
     relax = _rate('bgk', 'gas', lambda s: maximum_entropy(s.target.x, axes=('a', 'b')) - s.target.x)
-    system = System(elements=[gas], interactions=[relax], solver=RungeKuttaSolver(dt=0.2))
+    system = System(components=[gas, relax], solver=RungeKuttaSolver(dt=0.2))
     trajectory = system.prepare().simulate(horizon=1.0)
     final = trajectory.get_values('gas.x')[-1].reshape(start.shape)
     for basis in (np.ones(a.shape), a, b, a**2 + b**2):
@@ -294,7 +294,7 @@ def test_landau_damping_decays_at_the_linear_rate() -> None:
     field = AmountElement('gas', x=start, space=space)
     drift = Interaction('vlasov', roles={'target': 'gas'}, laws=_vlasov)
     observables = [Observable('energy', electric_energy, group='gas')]
-    system = System(elements=[field], interactions=[drift], solver=RungeKuttaSolver(dt=0.05))
+    system = System(components=[field, drift], solver=RungeKuttaSolver(dt=0.05))
     trajectory = system.set_params(observables=observables).prepare().simulate(horizon=_horizon(30, 0.1))
     energy = np.asarray(trajectory.get_values('energy'), dtype=float)
     times = np.asarray(trajectory.times)

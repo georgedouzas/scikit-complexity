@@ -152,8 +152,8 @@ class NortonSimonSystem(BaseSystem):
         """Return the system of the Norton-Simon system."""
         return System(
             self.label,
-            elements=[PopulationElement('tumour', x=self.n)],
-            interactions=[
+            components=[
+                PopulationElement('tumour', x=self.n),
                 GompertzGrowthInteraction('growth', target='tumour', r=self.r, K=self.K),
                 LogKillInteraction(
                     'kill',

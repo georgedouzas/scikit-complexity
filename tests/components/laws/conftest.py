@@ -17,8 +17,7 @@ Laws = Callable[[SimpleNamespace], list[object]]
 def get_run(element: Element, laws: Laws, horizon: object, solver: object = 'auto') -> tuple[System, np.ndarray, list]:
     """Return a prepared system of one element and one interaction, its values over a run, and its events."""
     system = System(
-        elements=[element],
-        interactions=[Interaction('i', roles={'target': element.label}, laws=laws)],
+        components=[element, Interaction('i', roles={'target': element.label}, laws=laws)],
         solver=solver,
         random_state=0,
     ).prepare()

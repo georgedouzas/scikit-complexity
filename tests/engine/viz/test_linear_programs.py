@@ -110,7 +110,7 @@ def _culture_laws(s: SimpleNamespace, interval: float) -> list[BaseTerm]:
 def _toy_network() -> System:
     """Return the flux balance of the toy network of Raman, which grows on `A` alone."""
     network = Interaction('fba', roles={'cell': 'cell'}, laws=_network_laws)
-    return System(elements=[MetabolicCellElement('cell', values=TOY_VALUES)], interactions=[network])
+    return System(components=[MetabolicCellElement('cell', values=TOY_VALUES), network])
 
 
 def _toy_culture() -> System:
@@ -123,11 +123,11 @@ def _toy_culture() -> System:
         laws=lambda s: _culture_laws(s, 0.05),
     )
     return System(
-        systems=[
-            System('fba', elements=[MetabolicCellElement('cell', values=TOY_VALUES)], interactions=[network]),
-            System('culture', elements=[BiomassElement('biomass'), SubstrateElement('glucose')]),
+        components=[
+            culture,
+            System('fba', components=[MetabolicCellElement('cell', values=TOY_VALUES), network]),
+            System('culture', components=[BiomassElement('biomass'), SubstrateElement('glucose')]),
         ],
-        interactions=[culture],
         solver=CULTURE_SOLVER,
     )
 
@@ -157,12 +157,14 @@ def _toy_colony(shape: tuple[int, int]) -> System:
         ],
     )
     return System(
-        elements=[
+        components=[
             ColonyCellElement('cells', values=TOY_VALUES, space=space),
             BiomassElement('biomass', x=initial, space=space),
             SubstrateElement('glucose', c=np.full(shape, 10.0), space=space),
+            network,
+            culture,
+            spread,
         ],
-        interactions=[network, culture, spread],
         space=space,
         solver=COLONY_SOLVER,
     )

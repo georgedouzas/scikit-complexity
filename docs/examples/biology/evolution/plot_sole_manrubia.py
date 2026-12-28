@@ -233,8 +233,9 @@ class SoleManrubiaSystem(BaseSystem):
         edge_group = CouplingEdgeElement('couplings', w=couplings, fresh=np.zeros(edges), space=space, on='edges')
         return System(
             self.label,
-            elements=[species, edge_group],
-            interactions=[
+            components=[
+                species,
+                edge_group,
                 DependencyFieldInteraction('field', species='species', couplings='couplings'),
                 EdgeDrawInteraction('drift', among='species', noise=self.noise),
                 Interaction(

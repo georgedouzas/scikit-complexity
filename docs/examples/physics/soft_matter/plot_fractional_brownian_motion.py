@@ -204,8 +204,7 @@ class FractionalBrownianMotionSystem(BaseSystem):
         walkers = FractionalWalkerElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), n_members=self.n_walkers)
         return System(
             self.label,
-            elements=[walkers],
-            interactions=[FractionalNoiseInteraction('noise', target='walkers', D=self.D, H=self.H)],
+            components=[walkers, FractionalNoiseInteraction('noise', target='walkers', D=self.D, H=self.H)],
             space=ContinuousSpace(n_dim=self.n_dim),
         )
 

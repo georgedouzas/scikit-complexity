@@ -252,10 +252,8 @@ class BrockMirmanGrowthSystem(BaseSystem):
         chain = ((self.persistence, 1 - self.persistence), (1 - self.persistence, self.persistence))
         return System(
             self.label,
-            elements=[
+            components=[
                 StochasticGrowthElement('economy', K=self.K, regime=self.regime),
-            ],
-            interactions=[
                 Interaction(
                     'saving',
                     roles={'target': 'economy'},

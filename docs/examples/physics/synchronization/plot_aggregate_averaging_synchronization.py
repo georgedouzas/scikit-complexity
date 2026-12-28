@@ -288,7 +288,7 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
             )
             for source, target in (('second', 'first'), ('first', 'second'))
         ]
-        return System(self.label, elements=units, interactions=averaging)
+        return System(self.label, components=[*units, *averaging])
 
 
 SYSTEM = 'aggregate_averaging_synchronization'

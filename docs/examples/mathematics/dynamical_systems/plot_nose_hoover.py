@@ -164,8 +164,10 @@ class NoseHooverSystem(BaseSystem):
         """Return the system of the oscillator and its laws."""
         return System(
             self.label,
-            elements=[Element('oscillator', values={'x': self.x, 'y': self.y, 'z': self.z})],
-            interactions=[NoseHooverInteraction('thermostat', target='oscillator')],
+            components=[
+                Element('oscillator', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                NoseHooverInteraction('thermostat', target='oscillator'),
+            ],
         )
 
 

@@ -322,7 +322,7 @@ class CoupledColpittsSystem(BaseSystem):
             ColpittsCouplingInteraction(f'coupling_{target}', source=source, target=target, k=self.k)
             for source, target in (('oscillator_1', 'oscillator_0'), ('oscillator_0', 'oscillator_1'))
         ]
-        return System(self.label, elements=oscillators, interactions=[*dynamics, *couplings])
+        return System(self.label, components=[*oscillators, *dynamics, *couplings])
 
 
 SYSTEM = 'coupled_colpitts'

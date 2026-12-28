@@ -180,8 +180,10 @@ class LoziMapSystem(BaseSystem):
         """Return the system of the map and its laws."""
         return System(
             self.label,
-            elements=[Element('map', values={'x': self.x, 'y': self.y})],
-            interactions=[LoziMapInteraction('lozi', target='map', a=self.a, b=self.b)],
+            components=[
+                Element('map', values={'x': self.x, 'y': self.y}),
+                LoziMapInteraction('lozi', target='map', a=self.a, b=self.b),
+            ],
         )
 
 

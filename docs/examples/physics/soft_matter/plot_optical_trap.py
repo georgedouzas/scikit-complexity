@@ -254,8 +254,7 @@ class OpticalTrapSystem(BaseSystem):
         bath = FrictionNoiseInteraction('bath', target='beads', temperature=self.kT, gamma=self.gamma)
         return System(
             self.label,
-            elements=[beads],
-            interactions=[trap, bath],
+            components=[beads, trap, bath],
             space=ContinuousSpace(n_dim=n_dim),
         )
 
@@ -323,8 +322,7 @@ beads = Element('beads', values={'x': np.zeros((4000, 2))}, n_members=4000)
 bath = FrictionNoiseInteraction('bath', target='beads', temperature=2.0, gamma=4.0)
 solver = SDESolver(dt=0.05)
 system = System(
-    elements=[beads],
-    interactions=[bath],
+    components=[beads, bath],
     space=ContinuousSpace(n_dim=2),
     solver=solver,
     random_state=0,

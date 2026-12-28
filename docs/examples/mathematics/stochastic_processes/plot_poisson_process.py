@@ -172,8 +172,10 @@ class PoissonProcessSystem(BaseSystem):
         """Return the system of the counters and their events."""
         return System(
             self.label,
-            elements=[PoissonCounterElement('counters', n_members=self.n_processes)],
-            interactions=[PoissonEventsInteraction('events', target='counters', rate=self.rate)],
+            components=[
+                PoissonCounterElement('counters', n_members=self.n_processes),
+                PoissonEventsInteraction('events', target='counters', rate=self.rate),
+            ],
         )
 
 

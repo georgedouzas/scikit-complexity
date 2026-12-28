@@ -30,8 +30,10 @@ def _gift_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _traders(n_agents: int) -> System:
     """Return the traders `traders`, each starting with one unit, who give units to each other."""
     return System(
-        elements=[Element('traders', values={'wealth': 1.0}, n_members=n_agents)],
-        interactions=[Interaction('gifts', roles={'target': 'traders'}, laws=_gift_laws)],
+        components=[
+            Element('traders', values={'wealth': 1.0}, n_members=n_agents),
+            Interaction('gifts', roles={'target': 'traders'}, laws=_gift_laws),
+        ],
         random_state=0,
     )
 

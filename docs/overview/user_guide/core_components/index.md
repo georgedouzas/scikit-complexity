@@ -176,7 +176,7 @@ problem. The laws are rates, so the system flows in continuous time without you 
 from skcomplex.systems import System
 
 habitats = HabitatElement('habitats', prey=start, space=grid)
-ecosystem = System(elements=[habitats], interactions=[predation, dispersal]).prepare()
+ecosystem = System(components=[habitats, predation, dispersal]).prepare()
 ecosystem.states_, ecosystem.form_
 ```
 

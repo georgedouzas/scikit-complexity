@@ -119,20 +119,20 @@ def _moran_population(random_state: int | None = None) -> System:
     traits = np.zeros(N_INDIVIDUALS)
     traits[0] = 1.0
     population = IndividualElement('population', trait=traits, fitness=1.1**traits, n_members=N_INDIVIDUALS)
-    return System(elements=[population], interactions=[_staying('population')], random_state=random_state)
+    return System(components=[population, _staying('population')], random_state=random_state)
 
 
 def _organisms(n_organisms: int) -> System:
     """Return organisms without a space, all with one genome."""
     organisms = OrganismElement('organisms', trait=5.0, n_members=n_organisms)
-    return System(elements=[organisms], interactions=[_staying('organisms')])
+    return System(components=[organisms, _staying('organisms')])
 
 
 def _discussants() -> System:
     """Return `N_DISCUSSANTS` agents without a space with random opinions."""
     opinions = np.random.default_rng(0).random(N_DISCUSSANTS)
     people = DiscussantElement('people', opinion=opinions, n_members=N_DISCUSSANTS)
-    return System(elements=[people], interactions=[_staying('people')])
+    return System(components=[people, _staying('people')])
 
 
 def _contenders() -> System:
@@ -147,7 +147,7 @@ def _contenders() -> System:
         n_members=size,
         space=LatticeSpace(LATTICE_SHAPE, boundary='periodic', capacity=1),
     )
-    return System(elements=[contenders], interactions=[_staying('contenders')])
+    return System(components=[contenders, _staying('contenders')])
 
 
 def _cars() -> System:
@@ -160,7 +160,7 @@ def _cars() -> System:
         rank=np.arange(N_CARS, dtype=float),
         n_members=N_CARS,
     )
-    return System(elements=[cars], interactions=[_staying('cars')])
+    return System(components=[cars, _staying('cars')])
 
 
 class Logs:
@@ -328,7 +328,7 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
             DynamicLaw(target=s.target.x, update=s.target.x + draw('step', 'uniform', loc=-1, scale=1 - (-1))),
         ],
     )
-    system = System(elements=[WalkerElement('walkers', n_members=50)], interactions=[walk])
+    system = System(components=[WalkerElement('walkers', n_members=50), walk])
     views = [type(view).__name__ for view in _views(default_blueprint(_problem_of(system)))]
     assert views[:2] == ['BarChartView', 'TimeSeriesView']
     logged = []

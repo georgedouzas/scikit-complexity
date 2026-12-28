@@ -220,7 +220,7 @@ class Q2rSystem(BaseSystem):
             phase=self._get_checkerboard(shape).ravel(),
             space=LatticeSpace(shape),
         )
-        return System(self.label, elements=[sites], interactions=[Q2RFlipInteraction('flip', target='spins')])
+        return System(self.label, components=[sites, Q2RFlipInteraction('flip', target='spins')])
 
 
 SYSTEM = 'q2r'

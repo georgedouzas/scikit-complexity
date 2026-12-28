@@ -146,8 +146,10 @@ class FredkinReplicatorSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=values.ravel(), space=LatticeSpace(tuple(self.shape)))],
-            interactions=[parity],
+            components=[
+                BinaryCellElement('cells', alive=values.ravel(), space=LatticeSpace(tuple(self.shape))),
+                parity,
+            ],
         )
 
 

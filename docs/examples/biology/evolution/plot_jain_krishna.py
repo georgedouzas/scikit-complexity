@@ -356,7 +356,7 @@ class JainKrishnaSystem(BaseSystem):
             period=float(self.period),
             updates=self.network == 'evolving',
         )
-        return System(self.label, elements=[species, links], interactions=[*growth._get_interactions(), growth])
+        return System(self.label, components=[species, links, *growth._get_interactions(), growth])
 
 
 SYSTEM = 'jain_krishna'

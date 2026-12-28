@@ -246,8 +246,9 @@ class RosenzweigMacarthurSystem(BaseSystem):
         predators = (1 - phi * prey) * (1 + self.eta * prey) if predators is None else predators
         return System(
             self.label,
-            elements=[PopulationElement('prey', x=prey), PopulationElement('predators', x=predators)],
-            interactions=[
+            components=[
+                PopulationElement('prey', x=prey),
+                PopulationElement('predators', x=predators),
                 RosenzweigMacArthurInteraction(
                     'predation',
                     prey='prey',

@@ -211,8 +211,8 @@ class HyperchaoticRosslerSystem(BaseSystem):
         """Return the system of the flow and its laws."""
         return System(
             self.label,
-            elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z, 'w': self.w})],
-            interactions=[
+            components=[
+                Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z, 'w': self.w}),
                 HyperchaoticRosslerInteraction(
                     'hyperchaotic_rossler',
                     target='rossler',

@@ -463,12 +463,10 @@ class WolfSheepSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[
+            components=[
                 grass,
                 SheepElement('sheep', n_members=self.sheep, space=space),
                 WolfElement('wolves', n_members=self.wolves, space=space),
-            ],
-            interactions=[
                 GrassRegrowthInteraction('regrowth', target='grass', regrowth=self.regrowth),
                 *self._get_animal('sheep', 'grass', False, self.sheep_gain, self.sheep_reproduction),
                 *self._get_animal('wolves', 'sheep', True, self.wolf_gain, self.wolf_reproduction),
@@ -680,7 +678,7 @@ def _forage(
     space = LatticeSpace((1, 1))
     cells = _resources(space, (0, 0), resource)
     foragers = _members('foragers', size, space=space, places=(0, 0), reserve=reserve)
-    system = System(elements=[cells, foragers], interactions=interactions, random_state=0)
+    system = System(components=[cells, foragers, *interactions], random_state=0)
     return system.prepare().simulate(until)
 
 
@@ -737,7 +735,7 @@ def test_live_feeds_foragers_on_the_nodes_of_a_network() -> None:
     space = NetworkSpace(nx.path_graph(2))
     cells = _resources(space, [0, 1], [1.0, 4.0])
     foragers = _members('foragers', 1, space=space, places=1)
-    system = System(elements=[cells, foragers], interactions=[_feeding(uptake=10.0, gain=1.0)], random_state=0)
+    system = System(components=[cells, foragers, _feeding(uptake=10.0, gain=1.0)], random_state=0)
     trajectory = system.prepare().simulate(1)
     assert _reserves(trajectory, 1) == [4.0]
     assert trajectory.get_agents('cells', 1).values['resource'].tolist() == [1.0, 0.0]
@@ -747,7 +745,7 @@ def test_live_rate_draws_a_poisson_number_of_births() -> None:
     """Test that births at a rate follow a Poisson number of that mean, each with the offspring count."""
     parents = _members('parents', 400)
     births = BirthDeathInteraction('births', target='parents', rate=1.5, offspring=2)
-    trajectory = System(elements=[parents], interactions=[births], random_state=0).prepare().simulate(1)
+    trajectory = System(components=[parents, births], random_state=0).prepare().simulate(1)
     assert np.allclose(len(trajectory.get_agents('parents', 1).values['reserve']) / 400 - 1, 3.0, rtol=0.1, atol=0)
 
 
@@ -755,7 +753,7 @@ def test_live_places_offspring_in_free_neighboring_cells() -> None:
     """Test that offspring placed in neighbouring cells take free cells only, and fewer are born when none is free."""
     parents = _members('parents', 1, space=LatticeSpace((3, 3), metric='chebyshev'), places=(1, 1))
     births = BirthDeathInteraction('births', target='parents', birth=1.0, offspring=12, placement='neighbor')
-    trajectory = System(elements=[parents], interactions=[births]).prepare().simulate(1)
+    trajectory = System(components=[parents, births]).prepare().simulate(1)
     locations = {tuple(cell) for cell in np.asarray(trajectory.get_agents('parents', 1).locations).tolist()}
     assert len(locations) == 9
 
@@ -769,7 +767,7 @@ def test_live_inherits_and_mutates_the_states_of_offspring() -> None:
 
     parents = _members('parents', 1, trait=2.0, reserve=5.0)
     births = BirthDeathInteraction('births', target='parents', birth=1.0, inherit=('trait',), mutate=mutate)
-    trajectory = System(elements=[parents], interactions=[births]).prepare().simulate(1)
+    trajectory = System(components=[parents, births]).prepare().simulate(1)
     values = trajectory.get_agents('parents', 1).values
     assert values['trait'].tolist() == [2.0, 3.0]
     assert values['reserve'].tolist() == [5.0, 0.0]
@@ -777,7 +775,7 @@ def test_live_inherits_and_mutates_the_states_of_offspring() -> None:
 
 def _cycle(life: BirthDeathInteraction, *groups: Element, until: int = 1) -> TrajectoryResult:
     """Return the trajectory of groups of reserve members on a lattice under a life cycle."""
-    return System(elements=list(groups), interactions=[life], random_state=0).prepare().simulate(until)
+    return System(components=[*list(groups), life], random_state=0).prepare().simulate(until)
 
 
 def test_live_creates_offspring_in_another_group_with_given_values() -> None:
@@ -921,8 +919,7 @@ def test_live_culls_a_random_member_of_its_group_after_a_replacement() -> None:
         schedule='member',
     )
     system = System(
-        elements=[parents],
-        interactions=[life],
+        components=[parents, life],
         solver=MesaSolver(phases={'default': {'activation': 'visits', 'visits': 0.5}}),
         random_state=0,
     )
@@ -950,7 +947,7 @@ def test_live_functions_read_the_constants_of_the_interaction() -> None:
     )
     space = LatticeSpace((1, 1))
     foragers = _members('foragers', 2, space=space, places=(0, 0), reserve=1.0)
-    system = System(elements=[_resources(space, (0, 0), 0.0), foragers], interactions=[life], random_state=0)
+    system = System(components=[_resources(space, (0, 0), 0.0), foragers, life], random_state=0)
     assert _reserves(system.prepare().simulate(1), 1) == [1.0, 1.0]
     assert _reserves(system.set_params(life__floor=2.0).prepare().simulate(1), 1) == []
 

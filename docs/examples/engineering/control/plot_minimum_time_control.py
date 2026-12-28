@@ -294,8 +294,8 @@ class MinimumTimeControlSystem(BaseSystem):
         sample = {'u': lambda s: BangBangPlantInteraction._get_control(self.plant, s.target.x, s.target.x.diff(s.t))}
         return System(
             self.label,
-            elements=[BangBangPlantElement('plant', x=self.x, u=start, values={"x'": self.v})],
-            interactions=[
+            components=[
+                BangBangPlantElement('plant', x=self.x, u=start, values={"x'": self.v}),
                 BangBangPlantInteraction('motion', target='plant', a=PLANTS[self.plant]),
                 PulseInteraction('sample', target='plant', reset=sample, period=self.interval, start=self.interval),
             ],

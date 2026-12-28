@@ -317,7 +317,7 @@ class ParametricPendulumSystem(systems.BaseSystem):
             l=self.l,
         )
         swing = ParametricPendulumElement('swing', theta=self.theta, values={"theta'": self.omega})
-        return systems.System(self.label, elements=[swing], interactions=[motion])
+        return systems.System(self.label, components=[swing, motion])
 
 
 SYSTEM = 'parametric_pendulum'

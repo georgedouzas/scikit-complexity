@@ -239,8 +239,7 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[g_protein, *stages],
-            interactions=[*switching, *activations, *inactivations],
+            components=[g_protein, *stages, *switching, *activations, *inactivations],
         )
 
 

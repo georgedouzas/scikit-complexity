@@ -312,4 +312,4 @@ class EdwardsAndersonSystem(systems.BaseSystem):
         bonds = {name: np.ravel(value) for name, value in EdwardsAndersonSystem._get_bond_states(right, down).items()}
         group = BondSpinElement('spins', spin=spins.ravel(), space=LatticeSpace(shape))
         sampling = BondSamplingInteraction('sampling', target='spins', h=self.h, temperature=self.temperature, **bonds)
-        return systems.System(self.label, elements=[group], interactions=[sampling])
+        return systems.System(self.label, components=[group, sampling])

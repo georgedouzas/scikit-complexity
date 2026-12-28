@@ -51,8 +51,7 @@ def _population() -> System:
     """Return a population without a space of individuals with a trait, whose rule leaves them as they are."""
     population = Element('population', values={'trait': np.zeros(N_INDIVIDUALS)}, n_members=N_INDIVIDUALS)
     return System(
-        elements=[population],
-        interactions=[Interaction('rule', roles={'target': 'population'}, laws=_stay_laws)],
+        components=[population, Interaction('rule', roles={'target': 'population'}, laws=_stay_laws)],
     )
 
 

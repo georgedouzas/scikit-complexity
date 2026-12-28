@@ -296,7 +296,7 @@ class CccModelSystem(BaseSystem):
             destruction=self._get_random_sets(self.n_entities, self.r_minus, rng),
             p=self.p,
         )
-        return System(self.label, elements=[entities], interactions=[update])
+        return System(self.label, components=[entities, update])
 
 
 SYSTEM = 'ccc_model'
@@ -416,8 +416,11 @@ def _report_total(system):
 
 
 controlled = System(
-    elements=[Element('counters', values={'level': 0.0}, n_members=1)],
-    interactions=[CountInteraction('count'), ControllerInteraction('controller')],
+    components=[
+        Element('counters', values={'level': 0.0}, n_members=1),
+        CountInteraction('count'),
+        ControllerInteraction('controller'),
+    ],
 )
 totals_observable = [Observable('total', group='counters', variable='level', kind='sum')]
 run = controlled.set_params(random_state=0, observables=totals_observable).prepare().simulate(horizon=10)
@@ -425,8 +428,8 @@ totals = run.get_values('controller.total')[1:]
 np.testing.assert_array_equal(np.diff(run.get_values('controller.rate')), (totals > 5.0).astype(float))
 
 undeclared = System(
-    elements=[Element('participants', values={'level': 0.0}, n_members=1)],
-    interactions=[
+    components=[
+        Element('participants', values={'level': 0.0}, n_members=1),
         CountInteraction('count', target='participants'),
         PolicyRuleInteraction('reader', rule=_report_total),
     ],
@@ -435,8 +438,11 @@ with expect_error(SimulationError, 'declare'):
     undeclared.prepare().simulate(horizon=1)
 
 ruleless = System(
-    elements=[Element('participants', values={'level': 0.0}, n_members=1)],
-    interactions=[CountInteraction('count', target='participants'), PolicyRuleInteraction('reader')],
+    components=[
+        Element('participants', values={'level': 0.0}, n_members=1),
+        CountInteraction('count', target='participants'),
+        PolicyRuleInteraction('reader'),
+    ],
 )
 with expect_error(ValidationError, 'no rule'):
     ruleless.prepare().simulate(horizon=1)

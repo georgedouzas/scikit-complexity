@@ -189,7 +189,7 @@ def _group_of(laws, size=10, values=None):
     """Return a system of one group of units whose laws, a function of the namespace of the group, read reductions."""
     values = RNG.normal(size=size) if values is None else np.asarray(values, dtype=float)
     interaction = Interaction('laws', roles={'target': 'units'}, laws=lambda s: laws(s.target))
-    return System(elements=[UnitElement('units', x=values, n_members=size)], interactions=[interaction]), values
+    return System(components=[UnitElement('units', x=values, n_members=size), interaction]), values
 
 
 def _rates(system, backend=NumpyBackend):
@@ -237,7 +237,7 @@ def _kuramoto(size, *, observables=False):
         if observables
         else MeanFieldInteraction('coupling', target='oscillators', K=2.0)
     )
-    return System(elements=[oscillators], interactions=[_rotation(), coupling]), theta, omega
+    return System(components=[oscillators, _rotation(), coupling]), theta, omega
 
 
 def _all_to_all(theta, omega, K=2.0):
@@ -264,8 +264,10 @@ def test_instantaneous_mean_in_interaction():
             self.theta = theta
 
     system = System(
-        elements=[NeuronElement('neurons', theta=theta, n_members=40)],
-        interactions=[MeanPulseInteraction('pulses', neurons='neurons')],
+        components=[
+            NeuronElement('neurons', theta=theta, n_members=40),
+            MeanPulseInteraction('pulses', neurons='neurons'),
+        ],
     )
     problem = system.prepare()._problem
     expected = (1 + np.cos(theta)) * 1.5 * np.mean(2 / 3 * (1 - np.cos(theta)) ** 2)
@@ -282,11 +284,11 @@ def test_maximum_drives_single_element(largest, drive):
     """Test that the inhibitor is driven exactly when some oscillator exceeds the threshold."""
     values = np.linspace(-1.0, largest, 8)
     system = System(
-        elements=[
+        components=[
             UnitElement('oscillators', x=values, n_members=8),
             InhibitorElement('inhibitor'),
+            DriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators'),
         ],
-        interactions=[DriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators')],
     )
     problem = system.prepare()._problem
     rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -392,12 +394,12 @@ def test_two_groups_in_one_reduction():
             self.laws_ = [DynamicLaw(target=s.target.x, rate=reduction(s.prey.x * s.predators.x))]
 
     system = System(
-        elements=[
+        components=[
             UnitElement('prey', n_members=3),
             UnitElement('predators', n_members=3),
             UnitElement('target'),
+            PredationInteraction('predation', prey='prey', predators='predators', target='target'),
         ],
-        interactions=[PredationInteraction('predation', prey='prey', predators='predators', target='target')],
     )
     with pytest.raises(RoleError, match=r'reduction\(.*predators and prey.*one reduction per group'):
         system.prepare()
@@ -428,11 +430,9 @@ def test_interaction_reads_second_group_through_reductions():
 
     first, second = RNG.normal(size=4), RNG.normal(size=6)
     system = System(
-        elements=[
+        components=[
             UnitElement('first', x=first, n_members=4),
             UnitElement('second', x=second, n_members=6),
-        ],
-        interactions=[
             SourceMeanInteraction('coupling', target='first', source='second'),
             Interaction('still', roles={'target': 'second'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)]),
         ],
@@ -458,8 +458,11 @@ def test_kuramoto_through_observables(backend):
 def test_callable_observable_in_same_partition():
     """Test that a law reading a callable observable of its own partition is rejected."""
     system = System(
-        elements=[UnitElement('herd', n_members=3), UnitElement('soil')],
-        interactions=[ReaderInteraction('reader', target='soil', source='spread')],
+        components=[
+            UnitElement('herd', n_members=3),
+            UnitElement('soil'),
+            ReaderInteraction('reader', target='soil', source='spread'),
+        ],
     )
     with pytest.raises(ValidationError, match=r'spread.*symbolically.*another'):
         system.set_params(observables=[Observable('spread', group='herd', variable='x', kind=np.ptp)]).prepare()
@@ -474,8 +477,12 @@ def test_observable_read_in_its_own_partition():
         laws=lambda s: [DynamicLaw(target=s.target.W, rate=s.target.r * s.target.W)],
     )
     system = System(
-        elements=[savers, UnitElement('account')],
-        interactions=[saving, ReaderInteraction('reader', target='account', source='mean_wealth')],
+        components=[
+            savers,
+            UnitElement('account'),
+            saving,
+            ReaderInteraction('reader', target='account', source='mean_wealth'),
+        ],
     )
     observables = [Observable('mean_wealth', group='savers', variable='W')]
     simulation = system.set_params(observables=observables).prepare().simulate(horizon=_horizon(5, 0.5))
@@ -585,8 +592,10 @@ def test_element_set_reduction():
             self.laws_ = [DynamicLaw(target=s.units.x, rate=reduction(s.units.x))]
 
     system = System(
-        elements=[UnitElement(f'unit_{index}', x=float(index + 1)) for index in range(3)],
-        interactions=[TotalInteraction('total', units=['unit_0', 'unit_1', 'unit_2'])],
+        components=[
+            *[UnitElement(f'unit_{index}', x=float(index + 1)) for index in range(3)],
+            TotalInteraction('total', units=['unit_0', 'unit_1', 'unit_2']),
+        ],
     )
     problem = system.prepare()._problem
     assert problem.states.names == ['unit_0.x', 'unit_1.x', 'unit_2.x']
@@ -616,8 +625,7 @@ def _shared(share, values):
             self.laws_ = [DynamicLaw(target=s.cells.x, rate=share(s))]
 
     return System(
-        elements=[UnitElement('units', x=values, n_members=len(values))],
-        interactions=[ShareInteraction('share', cells='units')],
+        components=[UnitElement('units', x=values, n_members=len(values)), ShareInteraction('share', cells='units')],
     )
 
 
@@ -669,8 +677,7 @@ def test_element_set_of_mixed_types():
             self.laws_ = [DynamicLaw(target=s.units.x, rate=reduction(s.units.x))]
 
     system = System(
-        elements=[UnitElement('a'), OtherElement('b')],
-        interactions=[TotalInteraction('total', units=['a', 'b'])],
+        components=[UnitElement('a'), OtherElement('b'), TotalInteraction('total', units=['a', 'b'])],
     )
     with pytest.raises(RoleError, match=r"'units'.*UnitElement and OtherElement"):
         system.prepare()

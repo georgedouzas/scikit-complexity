@@ -567,8 +567,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
         ]
         system = System(
             self.label,
-            elements=[agents],
-            interactions=interactions,
+            components=[agents, *interactions],
             space=box,
             solver=SDESolver(dt=self.time_step),
             backend=NumbaBackend(),
@@ -740,8 +739,7 @@ def _crowd(positions, velocities, interactions, *, backend, crowd_solver='auto',
     )
     crowd = System(
         'crowd',
-        elements=[agents],
-        interactions=interactions,
+        components=[agents, *interactions],
         space=box,
         solver=crowd_solver,
         backend=backend,

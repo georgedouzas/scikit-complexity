@@ -78,7 +78,7 @@ def _diffuse(s):
 def _density(space, laws, values, **settings):
     """Return a prepared system of a density on a lattice under the laws of one interaction."""
     noise = Interaction('noise', roles={'target': 'f'}, laws=laws)
-    return System(elements=[Element('f', values=values, space=space)], interactions=[noise], **settings).prepare()
+    return System(components=[Element('f', values=values, space=space), noise], **settings).prepare()
 
 
 @pytest.mark.parametrize(

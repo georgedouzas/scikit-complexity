@@ -169,8 +169,7 @@ class ZhangSandpileSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[EnergySiteElement('pile', energy=energies.ravel(), space=space)],
-            interactions=[avalanche],
+            components=[EnergySiteElement('pile', energy=energies.ravel(), space=space), avalanche],
         )
 
 

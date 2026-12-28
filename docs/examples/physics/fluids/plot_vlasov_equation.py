@@ -190,8 +190,7 @@ class VlasovEquationSystem(BaseSystem):
         gas = GasDensityElement('gas', x=np.outer(1.0 + self.amplitude * np.cos(0.5 * x), profile).ravel(), space=space)
         return System(
             self.label,
-            elements=[gas],
-            interactions=[AdvectionInteraction('vlasov', target='gas', state='x', drift=self._get_poisson_drift)],
+            components=[gas, AdvectionInteraction('vlasov', target='gas', state='x', drift=self._get_poisson_drift)],
         )
 
 

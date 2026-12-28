@@ -273,8 +273,7 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         metabolism = MetabolismInteraction('metabolism', target='cells', alpha=self.alpha, beta=self.beta)
         return System(
             self.label,
-            elements=[cells],
-            interactions=[metabolism, exchange],
+            components=[cells, metabolism, exchange],
         )
 
 
@@ -381,12 +380,12 @@ assert final[1.2] > 10
 
 for xi in (0.0, 0.01):
     built = NanotubeGapJunctionExchangeSystem(xi=xi, random_state=0).prepare().system_
-    field = built.elements[0]
+    field = built.components[0]
     degrees = np.array([field.space.graph.degree[node] for node in field.space.graph.nodes], dtype=float)
     params = built.get_params()
     previous = System(
-        elements=[_DegreeCellElement('cells', x=field.x, degree=degrees, space=field.space)],
-        interactions=[
+        components=[
+            _DegreeCellElement('cells', x=field.x, degree=degrees, space=field.space),
             _PreviousExchangeInteraction(
                 'exchange',
                 target='cells',

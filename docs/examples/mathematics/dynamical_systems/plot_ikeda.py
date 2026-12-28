@@ -170,8 +170,10 @@ class IkedaSystem(BaseSystem):
         """Return the system of the delayed feedback."""
         return System(
             self.label,
-            elements=[Element('ikeda', values={'x': self.x})],
-            interactions=[IkedaInteraction('feedback', target='ikeda', a=self.a, tau=self.tau)],
+            components=[
+                Element('ikeda', values={'x': self.x}),
+                IkedaInteraction('feedback', target='ikeda', a=self.a, tau=self.tau),
+            ],
         )
 
 

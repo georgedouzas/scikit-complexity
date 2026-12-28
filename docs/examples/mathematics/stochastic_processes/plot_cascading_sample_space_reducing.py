@@ -176,8 +176,10 @@ class CascadingSampleSpaceReducingSystem(BaseSystem):
         """Return the system of one ball at the top state per cascade and their jumps."""
         return System(
             self.label,
-            elements=[BallElement('balls', level=float(self.n_states), n_members=self.n_cascades)],
-            interactions=[CascadeInteraction('cascade', target='balls', mu=self.mu)],
+            components=[
+                BallElement('balls', level=float(self.n_states), n_members=self.n_cascades),
+                CascadeInteraction('cascade', target='balls', mu=self.mu),
+            ],
         )
 
 

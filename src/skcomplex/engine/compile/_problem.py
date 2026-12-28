@@ -56,7 +56,7 @@ class ProblemPass(BasePass):
         >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
         ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
         ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
-        >>> system = System(elements=[prey, predators], interactions=[growth, predation])
+        >>> system = System(components=[prey, predators, growth, predation])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.problem.states.names
         ['prey.x', 'predators.x']

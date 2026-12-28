@@ -174,8 +174,8 @@ class FractionalRelaxationSystem(BaseSystem):
         """Return the system of the relaxation."""
         return System(
             self.label,
-            elements=[Element('relaxation', values={'x': self.x})],
-            interactions=[
+            components=[
+                Element('relaxation', values={'x': self.x}),
                 FractionalRelaxationInteraction(
                     'relaxation_law',
                     target='relaxation',

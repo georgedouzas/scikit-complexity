@@ -395,7 +395,7 @@ class BaseSolver[P: BaseProblem](BaseConfig[P, Step]):
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
         >>> from skcomplex.engine.solvers import BaseSolver
         >>> solver = system.prepare().system_.solver_
         >>> isinstance(solver, BaseSolver), type(solver).__name__

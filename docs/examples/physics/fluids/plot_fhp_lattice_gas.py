@@ -207,8 +207,8 @@ class FHPLatticeGasSystem(BaseSystem):
         gas = FHPSiteElement('gas', density=occupied.sum(axis=1), space=space, **channels)
         return System(
             self.label,
-            elements=[gas],
-            interactions=[
+            components=[
+                gas,
                 LatticeGasCollisionInteraction('collision', target='gas', geometry='triangular'),
                 LatticeGasPropagationInteraction('propagation', target='gas', geometry='triangular'),
                 ParticleCountInteraction('count', target='gas', channels=CHANNELS),

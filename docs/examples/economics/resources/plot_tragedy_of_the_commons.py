@@ -731,8 +731,10 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[meadow, herd, herders],
-            interactions=[
+            components=[
+                meadow,
+                herd,
+                herders,
                 grazing,
                 RegrassingInteraction('regrowth', phase='growth', regrowth=self.regrowth, capacity=self.capacity),
                 *self._get_investment(),

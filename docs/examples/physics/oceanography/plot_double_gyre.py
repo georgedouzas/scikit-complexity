@@ -288,8 +288,7 @@ class DoubleGyreSystem(BaseSystem):
         viscosity = DiffusivityInteraction('viscosity', target='basin', state='zeta', coefficient=self.nu)
         return System(
             self.label,
-            elements=[basin],
-            interactions=[transport, wind, viscosity],
+            components=[basin, transport, wind, viscosity],
         )
 
 

@@ -292,7 +292,7 @@ class RiceFoodBalanceSystem(BaseSystem):
             laws=self._get_people_flows,
         )
 
-        return System(self.label, elements=[region], interactions=[land, people])
+        return System(self.label, components=[region, land, people])
 
 
 SYSTEM = 'rice_food_balance'

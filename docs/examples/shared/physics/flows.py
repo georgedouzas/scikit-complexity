@@ -248,4 +248,4 @@ def incompressible_flow(
         theta = 0.0 if temperature is None else np.asarray(temperature, dtype=float).ravel()
         flow = BoussinesqElement('flow', omega=omega, theta=theta, space=space)
     interactions = _get_flow_interactions(nu, buoyancy, f)
-    return System(label, elements=[flow], interactions=interactions, solver=solver, solver_params=solver_params)
+    return System(label, components=[flow, *interactions], solver=solver, solver_params=solver_params)

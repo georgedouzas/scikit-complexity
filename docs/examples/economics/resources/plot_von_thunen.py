@@ -270,7 +270,7 @@ class VonThunenSystem(BaseSystem):
             costs=self.costs,
             rates=self.rates,
         )
-        return System(self.label, elements=[plain], interactions=[bid])
+        return System(self.label, components=[plain, bid])
 
 
 SYSTEM = 'von_thunen'

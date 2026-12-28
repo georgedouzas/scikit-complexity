@@ -258,8 +258,8 @@ class OscillatorDeathSystem(BaseSystem):
         values = {'x': x, 'y': y}
         return System(
             self.label,
-            elements=[Element('oscillators', values=values, n_members=self.n_oscillators)],
-            interactions=[
+            components=[
+                Element('oscillators', values=values, n_members=self.n_oscillators),
                 StuartLandauInteraction('flow', target='oscillators', omega=omegas),
                 *[
                     GlobalCouplingInteraction(f'coupling_{state}', target='oscillators', state=state, K=self.K)

@@ -542,11 +542,14 @@ class RobbyGASystem(BaseSystem):
                 age=ages,
                 n_members=self.n_strategies,
             )
-            return System(self.label, elements=[strategies], interactions=[circumstance, scoring])
+            return System(self.label, components=[strategies, circumstance, scoring])
         return System(
             self.label,
-            elements=[StrategyElement('strategies', actions=actions, score=scores, n_members=self.n_strategies)],
-            interactions=[evolution, scoring],
+            components=[
+                StrategyElement('strategies', actions=actions, score=scores, n_members=self.n_strategies),
+                evolution,
+                scoring,
+            ],
         )
 
 

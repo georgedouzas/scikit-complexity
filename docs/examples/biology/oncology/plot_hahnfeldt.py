@@ -260,7 +260,7 @@ class HahnfeldtSystem(BaseSystem):
             ),
             ReactionInteraction('clearance', target='tumour', reactants={'U': 1}, k=self.du),
         ]
-        return System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, components=[tumour, *interactions])
 
 
 SYSTEM = 'hahnfeldt'
@@ -322,7 +322,7 @@ def _run_stiff(system, until, dt):
 
 def _run_dosing(interaction, until=40.0, dt=0.5):
     """Return the times and the drug of one compartment under one dosing."""
-    system = System(elements=[CompartmentElement('patient', x=0.0)], interactions=[interaction])
+    system = System(components=[CompartmentElement('patient', x=0.0), interaction])
     run = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(run.times), np.asarray(run.get_values('patient.x'))
 

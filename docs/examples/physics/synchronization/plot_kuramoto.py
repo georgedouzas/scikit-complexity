@@ -440,7 +440,7 @@ class KuramotoSystem(BaseSystem):
             )
             for source, target in pairs
         ]
-        return System(self.label, elements=elements, interactions=interactions)
+        return System(self.label, components=[*elements, *interactions])
 
     def _build_system(self) -> System:
         """Return the system of Kuramoto oscillators, all to all or on a network, at once or delayed."""
@@ -454,7 +454,7 @@ class KuramotoSystem(BaseSystem):
         omegas = self._get_frequencies(states)
         if self.tau > 0:
             system = self._get_delayed(phases, omegas, graph)
-            labels = [element.label for element in system.elements]
+            labels = [element.label for element in system.components if isinstance(element, Element)]
             order = Observable('order', function=partial(KuramotoSystem._get_delayed_order, labels))
             return system.set_params(observables=() if self.observables else (order,))
         observables = () if self.observables else tuple(order_parameter('order', 'oscillators'))
@@ -470,8 +470,7 @@ class KuramotoSystem(BaseSystem):
             )
             return System(
                 self.label,
-                elements=[oscillators],
-                interactions=[rotation, coupling],
+                components=[oscillators, rotation, coupling],
                 observables=observables,
             )
         space = NetworkSpace(graph)
@@ -480,8 +479,7 @@ class KuramotoSystem(BaseSystem):
         edges = EdgeCouplingInteraction('coupling', among='oscillators', K=self.K / mean_degree)
         return System(
             self.label,
-            elements=[oscillators],
-            interactions=[rotation, edges],
+            components=[oscillators, rotation, edges],
             observables=observables,
         )
 
@@ -624,14 +622,14 @@ def _random_drift(system):
 
 def _rate(element, coupling):
     """Return the rate of the phases of an element at its initial state."""
-    problem = System(elements=[element], interactions=[coupling]).prepare()._problem
+    problem = System(components=[element, coupling]).prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     return problem.states.read(drift, f'{element.label}.theta')
 
 
 def _natural_frequencies(oscillators):
     """Return the natural frequencies of the rotation of a Kuramoto system without delay."""
-    return np.asarray(oscillators.prepare().system_.interactions[0].omega, dtype=float)
+    return np.asarray(oscillators.prepare().system_.components[1].omega, dtype=float)
 
 
 def _transition_order(K, size, **settings):
@@ -660,7 +658,7 @@ ring = KuramotoSystem(
     rewiring=0.0,
     random_state=0,
 )
-assert len(ring.prepare().system_.interactions) == 6 + 12
+assert len(ring.prepare().system_.components[6:24]) == 6 + 12
 for K, synchronized in ((0.3, False), (5.0, True)):
     networked = KuramotoSystem(n_oscillators=200, graph='watts_strogatz', K=K, sigma=0.5, random_state=0)
     order = np.asarray(networked.prepare().simulate(_horizon(40.0, 0.5)).get_values('order'))
@@ -669,7 +667,7 @@ for K, synchronized in ((0.3, False), (5.0, True)):
 for graph in ('watts_strogatz', 'erdos_renyi', 'barabasi_albert'):
     built = KuramotoSystem(n_oscillators=40, graph=graph, degree=4, random_state=0).prepare().system_
     phases = built.simulate(horizon=0).get_values('oscillators.theta')[0]
-    assert np.size(phases) == built.elements[0].space.graph.number_of_nodes() == 40
+    assert np.size(phases) == built.components[0].space.graph.number_of_nodes() == 40
 for settings, name in (
     ({'graph': 'lattice'}, 'graph'),
     ({'n_oscillators': 1}, 'n_oscillators'),
@@ -684,7 +682,7 @@ for K, synchronized in ((4.0, True), (0.5, False)):
     assert (order[-10:].mean() < 0.3) == (not synchronized)
 components = KuramotoSystem(n_oscillators=50).prepare().system_
 assert components.space is None
-assert all(interaction.along is None for interaction in components.interactions)
+assert all(interaction.along is None for interaction in components.components[1:3])
 problem, phases, rates = _random_drift(KuramotoSystem(n_oscillators=50))
 omega = problem.constants.read(problem.initial_constants, 'rotation.omega')
 expected = omega + 4.0 / 50 * np.sin(phases[np.newaxis, :] - phases[:, np.newaxis]).sum(axis=1)
@@ -730,7 +728,7 @@ np.testing.assert_allclose(_rate(sited, coupling), expected, atol=1e-12)
 with expect_error(ValidationError, "'max'"):
     group = PhaseOscillatorElement('phases', theta=PHASES, n_members=5)
     coupling = KuramotoCouplingInteraction('coupling', target='phases', reduce='max')
-    System(elements=[group], interactions=[coupling]).prepare()
+    System(components=[group, coupling]).prepare()
 _, states = np.random.default_rng(0).spawn(2)
 states.uniform(0, 2 * math.pi, 50)
 expected = states.normal(0.0, 1.0, 50)
@@ -767,12 +765,12 @@ for factor, synchronized in ((0.5, False), (2.0, True)):
     assert (order > 0.6) == synchronized
     assert (order < 0.1) == (not synchronized)
 built = KuramotoSystem(n_oscillators=5, tau=0.0).prepare().system_
-assert [element.n_members for element in built.elements] == [5]
-assert [type(interaction).__name__ for interaction in built.interactions] == [
+assert [element.n_members for element in built.components[:1]] == [5]
+assert [type(interaction).__name__ for interaction in built.components[1:3]] == [
     'PhaseRotationInteraction',
     'KuramotoCouplingInteraction',
 ]
-assert built.interactions[1].reduce == 'mean'
+assert built.components[2].reduce == 'mean'
 with expect_error(ValidationError, 'tau'):
     KuramotoSystem(tau=-1.0).prepare()
 
@@ -780,14 +778,14 @@ with expect_error(ValidationError, 'tau'):
 def _turn(clock, omega, until):
     """Return the phases of a clock turned at a natural frequency."""
     rotation = PhaseRotationInteraction('turn', target='clock', omega=omega)
-    clocks = System(elements=[clock], interactions=[rotation]).prepare()
+    clocks = System(components=[clock, rotation]).prepare()
     return clocks.simulate(horizon=np.arange(0.0, until + 0.5 / 2, 0.5)).get_values('clock.theta')
 
 
 assert math.isclose(_turn(PhaseOscillatorElement('clock', theta=0.5), -1.5, 1.0)[-1], 0.5 - 1.5, rel_tol=1e-6)
 assert math.isclose(_turn(PhaseOscillatorElement('clock'), 1.0, 4.0)[-1], 4.0 - 2 * math.pi, rel_tol=1e-6)
 clock = Element('clock', values={'theta': 0.5})
-rotating = System(elements=[clock], interactions=[PhaseRotationInteraction('rotation', target='clock', omega=-1.5)])
+rotating = System(components=[clock, PhaseRotationInteraction('rotation', target='clock', omega=-1.5)])
 assert math.isclose(
     rotating.prepare().simulate(horizon=_horizon(2, 0.5)).get_values('clock.theta')[-1],
     -2.5,
@@ -795,15 +793,15 @@ assert math.isclose(
 )
 clocks = Element('clocks', values={'theta': [0.0, 1.0]}, n_members=2)
 rotation = PhaseRotationInteraction('rotation', target='clocks', omega=[2.0, -1.0])
-final = System(elements=[clocks], interactions=[rotation]).prepare().simulate(horizon=_horizon(1, 0.5))
+final = System(components=[clocks, rotation]).prepare().simulate(horizon=_horizon(1, 0.5))
 np.testing.assert_allclose(final.get_values('clocks.theta')[-1], [2.0, 0.0], rtol=1e-6, atol=1e-12)
 clocks = Element('clocks', values={'theta': [0.0, 0.0]}, n_members=2)
-rotating = System(elements=[clocks], interactions=[PhaseRotationInteraction('rotation', target='clocks')])
+rotating = System(components=[clocks, PhaseRotationInteraction('rotation', target='clocks')])
 rotating.set_params(rotation__omega=[0.5, 1.5])
 final = rotating.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('clocks.theta')[-1]
 np.testing.assert_allclose(final, [0.5, 1.5], rtol=1e-6)
 unit = SitedOscillatorElement('unit', x=[1.0, 2.0], space=ContinuousSpace(n_dim=2))
-turning = System(elements=[unit], interactions=[PhaseRotationInteraction('turn', target='unit', omega=2.0)]).prepare()
+turning = System(components=[unit, PhaseRotationInteraction('turn', target='unit', omega=2.0)]).prepare()
 final = turning.simulate(horizon=_horizon(1, 0.5))
 np.testing.assert_allclose(np.ravel(final.get_values('unit.theta')[-1]), [2.0], rtol=1e-6)
 np.testing.assert_allclose(np.ravel(final.get_values('unit.x')[-1]), [1.0, 2.0])

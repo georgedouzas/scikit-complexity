@@ -297,8 +297,7 @@ class DNAComputationSystem(BaseSystem):
         strands = StrandElement('strands', path=paths, n_members=self.n_strands)
         return System(
             self.label,
-            elements=[strands],
-            interactions=[LigationInteraction('ligation', target='strands', edges=self.edges)],
+            components=[strands, LigationInteraction('ligation', target='strands', edges=self.edges)],
         )
 
 

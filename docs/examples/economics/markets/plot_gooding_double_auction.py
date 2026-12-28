@@ -322,7 +322,7 @@ class GoodingDoubleAuctionSystem(BaseSystem):
             value=values,
             cost=costs,
         )
-        return System(self.label, elements=[buyers, sellers], interactions=[auction])
+        return System(self.label, components=[buyers, sellers, auction])
 
 
 SYSTEM = 'gooding_double_auction'

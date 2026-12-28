@@ -88,7 +88,7 @@ def test_bad_component_fails_before_it_is_prepared():
         roles={'target': 'stock'},
         laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=1.0)],
     )
-    system = System(elements=[Element('stock', values={'n': 0.0})], interactions=[interaction])
+    system = System(components=[Element('stock', values={'n': 0.0}), interaction])
     with pytest.raises(ValidationError, match='label'):
         system.prepare()
     assert not [name for name in vars(interaction) if name.endswith('_')]

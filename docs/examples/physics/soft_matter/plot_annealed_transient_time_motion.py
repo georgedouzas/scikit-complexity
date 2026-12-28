@@ -225,8 +225,7 @@ class AnnealedTransientTimeMotionSystem(BaseSystem):
         changes = TransientDiffusionInteraction('changes', target='walkers', sigma=self.sigma, gamma=self.gamma)
         return System(
             self.label,
-            elements=[walkers],
-            interactions=[changes],
+            components=[walkers, changes],
             space=ContinuousSpace(n_dim=self.n_dim),
         )
 

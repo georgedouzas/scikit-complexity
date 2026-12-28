@@ -237,7 +237,7 @@ class ExplorationPreferentialReturnSystem(BaseSystem):
             beta=self.beta,
             least_jump=self.least_jump,
         )
-        return System(self.label, elements=[individuals], interactions=[displacement])
+        return System(self.label, components=[individuals, displacement])
 
 
 SYSTEM = 'exploration_preferential_return'

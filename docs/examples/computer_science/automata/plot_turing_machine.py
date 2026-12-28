@@ -274,10 +274,10 @@ class TuringMachineSystem(BaseSystem):
         head[self.n_cells // 2] = states.index(self.start)
         return System(
             self.label,
-            elements=[
+            components=[
                 TapeCellElement('tape', symbol=np.zeros(self.n_cells), head=head, space=LatticeSpace(self.n_cells)),
+                TuringMachineInteraction('machine', target='tape', table=self.table),
             ],
-            interactions=[TuringMachineInteraction('machine', target='tape', table=self.table)],
         )
 
 

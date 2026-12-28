@@ -352,7 +352,7 @@ class TwoLevelBirthDeathSystem(BaseSystem):
             interaction_cost=self.interaction_cost,
             fixed_cost=self.fixed_cost,
         )
-        return System(self.label, elements=[population], interactions=[competition])
+        return System(self.label, components=[population, competition])
 
 
 SYSTEM = 'two_level_birth_death'

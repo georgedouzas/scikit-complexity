@@ -271,7 +271,7 @@ class TrafficDensityEquationSystem(BaseSystem):
             rho_max=self.rho_max,
             D1=self.D1,
         )
-        return System(self.label, elements=[road], interactions=[moments])
+        return System(self.label, components=[road, moments])
 
 
 SYSTEM = 'traffic_density_equation'

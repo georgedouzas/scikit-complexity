@@ -54,7 +54,7 @@ def _swing_up(solver: BaseSolver) -> System:
         constants={'omega': 1.5652475842498528, 'mu': 0.1},
         laws=_swing_up_laws,
     )
-    return System(elements=[pendulum], interactions=[equations], solver=solver)
+    return System(components=[pendulum, equations], solver=solver)
 
 
 class AmountElement(Element):
@@ -73,8 +73,7 @@ def _rate_system(rate, x: float = 0.0, dt: float = 0.5) -> System:
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=rate(s))],
     )
     return System(
-        elements=[AmountElement('tank', x=x)],
-        interactions=[interaction],
+        components=[AmountElement('tank', x=x), interaction],
         solver=RungeKuttaSolver(method='euler', dt=dt),
     )
 
@@ -171,7 +170,7 @@ def test_numerical_fluxes_conserve(riemann):
     )
     line = Element('line', values={'u': initial}, space=space)
     flux = Interaction('flux', roles={'target': 'line'}, laws=_shock_laws)
-    system = System(elements=[line], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
+    system = System(components=[line, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
     values = system.simulate(horizon=_horizon(2, 2)).states[-1]
     assert values.sum() == pytest.approx(initial.sum(), rel=1e-12)
     assert initial.min() - 1e-12 <= values.min() <= values.max() <= initial.max() + 1e-12
@@ -186,7 +185,7 @@ def test_viscous_burgers_respects_diffusive_limit():
     space = LatticeSpace(n, spacing=spacing, discretization='finite-volume')
     line = Element('line', values={'u': initial, 'nu': 0.5}, space=space)
     flux = Interaction('flux', roles={'target': 'line'}, laws=_viscous_burgers_laws)
-    system = System(elements=[line], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
+    system = System(components=[line, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
     with warnings.catch_warnings():
         warnings.simplefilter('error')
         values = system.simulate(horizon=_horizon(0.5, 0.05)).get_values('line.u')

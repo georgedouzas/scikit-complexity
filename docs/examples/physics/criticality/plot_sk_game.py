@@ -254,7 +254,7 @@ class SKGameSystem(BaseSystem):
         )
         reward = partial(SKGameSystem._get_reward, couplings=couplings)
         observables = () if self.observables else (Observable('reward', group='agents', variable='sigma', kind=reward),)
-        return System(self.label, elements=[agents], interactions=[learning], observables=observables)
+        return System(self.label, components=[agents, learning], observables=observables)
 
 
 SYSTEM = 'sk_game'

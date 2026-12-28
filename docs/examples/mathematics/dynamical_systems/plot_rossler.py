@@ -237,8 +237,10 @@ class RosslerSystem(BaseSystem):
         if self.n_oscillators == 1:
             return System(
                 self.label,
-                elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z})],
-                interactions=[RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c)],
+                components=[
+                    Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                    RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c),
+                ],
             )
         return self._get_ring()
 
@@ -278,7 +280,7 @@ class RosslerSystem(BaseSystem):
             for first, second in links
             for source, target in ((first, second), (second, first))
         ]
-        return System(self.label, elements=copies, interactions=[*flows, *couplings])
+        return System(self.label, components=[*copies, *flows, *couplings])
 
 
 SYSTEM = 'rossler'

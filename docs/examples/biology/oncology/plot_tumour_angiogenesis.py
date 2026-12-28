@@ -636,11 +636,11 @@ class TumourAngiogenesisSystem(BaseSystem):
         tissue = TissueElement('tissue', space=LatticeSpace(self.shape, boundary='reflecting'))
         return System(
             self.label,
-            systems=[
-                System('cells', elements=groups, space=grid),
-                System('tissue', elements=[tissue], interactions=self._get_tissue()),
+            components=[
+                *self._get_cells(),
+                System('cells', components=[*groups], space=grid),
+                System('tissue', components=[tissue, *self._get_tissue()]),
             ],
-            interactions=self._get_cells(),
         )
 
 

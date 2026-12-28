@@ -115,8 +115,10 @@ OBSERVABLES = [
 def _system():
     """Return a distribution of wealth over 9 classes as a site group on a lattice of 9 sites."""
     return System(
-        elements=[AmountElement('wealth', x=PROFILE, space=CLASSES_SPACE)],
-        interactions=[UpwardInteraction('upward', population='wealth')],
+        components=[
+            AmountElement('wealth', x=PROFILE, space=CLASSES_SPACE),
+            UpwardInteraction('upward', population='wealth'),
+        ],
     )
 
 
@@ -157,8 +159,11 @@ def test_mean_activity_is_recorded_at_every_frame():
 def test_law_reads_a_moment():
     """Test that a rate law reads the mean activity moment of a distribution."""
     system = System(
-        elements=[AmountElement('wealth', x=PROFILE, space=CLASSES_SPACE), Element('recorder', values={'y': 0.0})],
-        interactions=[ReadMeanInteraction('read', recorder='recorder', population='wealth')],
+        components=[
+            AmountElement('wealth', x=PROFILE, space=CLASSES_SPACE),
+            Element('recorder', values={'y': 0.0}),
+            ReadMeanInteraction('read', recorder='recorder', population='wealth'),
+        ],
         backend=NumpyBackend(),
     )
     problem = system.prepare()._problem
@@ -189,8 +194,10 @@ def test_moment_inside_a_group_law_is_shared():
             self.laws_ = [DynamicLaw(target=s.population.x, rate=moment(s.population.x, 1, ACTIVITIES))]
 
     system = System(
-        elements=[AmountElement('wealth', x=PROFILE, space=CLASSES_SPACE)],
-        interactions=[RelaxInteraction('relax', population='wealth')],
+        components=[
+            AmountElement('wealth', x=PROFILE, space=CLASSES_SPACE),
+            RelaxInteraction('relax', population='wealth'),
+        ],
         backend=NumpyBackend(),
     )
     problem = system.prepare()._problem

@@ -32,13 +32,13 @@ def _relaxation(s, alpha):
 def _relaxing(label: str = 'a') -> System:
     """Return a value that relaxes with a Caputo derivative of order 0.6."""
     relax = Interaction('relax', roles={'target': 'a'}, laws=lambda s: [_relaxation(s, 0.6)])
-    return System(label, elements=[Element('a', values={'x': 1.0})], interactions=[relax])
+    return System(label, components=[Element('a', values={'x': 1.0}), relax])
 
 
 def _decaying() -> System:
     """Return a value that decays exponentially."""
     decay = Interaction('decay', roles={'target': 'a'}, laws=lambda s: [_relaxation(s, 1)])
-    return System(elements=[Element('a', values={'x': 1.0})], interactions=[decay])
+    return System(components=[Element('a', values={'x': 1.0}), decay])
 
 
 def _mixed() -> System:
@@ -48,7 +48,7 @@ def _mixed() -> System:
         roles={'target': 'a'},
         laws=lambda s: [_relaxation(s, 0.5), DynamicLaw(target=s.target.y.diff(s.t), rate=-s.target.y)],
     )
-    return System(elements=[Element('a', values={'x': 1.0, 'y': 1.0})], interactions=[relax])
+    return System(components=[Element('a', values={'x': 1.0, 'y': 1.0}), relax])
 
 
 def _counter(label: str) -> System:
@@ -58,7 +58,7 @@ def _counter(label: str) -> System:
         roles={'target': 'c'},
         laws=lambda s: [DynamicLaw(target=s.target.k, update=s.target.k + 1)],
     )
-    return System(label, elements=[Element('c', values={'k': 0.0})], interactions=[count])
+    return System(label, components=[Element('c', values={'k': 0.0}), count])
 
 
 def _advance(stepper, problem, until, frames=1):
@@ -176,7 +176,7 @@ def test_simulation_runs_fractional_system_with_default_solver():
 
 def test_cosimulation_runs_fractional_partition():
     """Test that a fractional subsystem runs as a partition of the fractional form next to a discrete map."""
-    system = System(systems=[_relaxing('memory'), _counter('steps')], solver=CoSimulationSolver())
+    system = System(components=[_relaxing('memory'), _counter('steps')], solver=CoSimulationSolver())
     trajectory = system.prepare().simulate(horizon=np.arange(6.0))
     forms = {partition.name: partition.problem.form for partition in trajectory.problem.partitions}
     assert forms == {'memory': FormKind.FRACTIONAL, 'steps': FormKind.DISCRETE}

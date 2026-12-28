@@ -230,8 +230,11 @@ class OptimalChemotherapySystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[OptimalChemotherapyElement('patient', E=self.E, A=self.A, N=self.N)],
-            interactions=[TumourImmuneChemotherapyInteraction('dynamics', target='patient'), cost],
+            components=[
+                OptimalChemotherapyElement('patient', E=self.E, A=self.A, N=self.N),
+                TumourImmuneChemotherapyInteraction('dynamics', target='patient'),
+                cost,
+            ],
         )
 
 
@@ -248,7 +251,7 @@ trajectory = OptimalChemotherapySystem().prepare().simulate(horizon=np.arange(12
 # infusion tapers off.
 
 untreated = (
-    System(elements=[TumourImmuneChemotherapyElement('patient')]).prepare().simulate(horizon=np.arange(121) * 0.25)
+    System(components=[TumourImmuneChemotherapyElement('patient')]).prepare().simulate(horizon=np.arange(121) * 0.25)
 )
 fig, (tumour, dose) = plt.subplots(1, 2, figsize=(10, 4))
 tumour.plot(untreated.times, untreated.get_values('patient.A'), label='untreated')
@@ -273,7 +276,7 @@ plt.show()
 check_system(OptimalChemotherapySystem())
 treated = OptimalChemotherapySystem().prepare().simulate(horizon=np.arange(121) * 0.25)
 dynamics = TumourImmuneChemotherapyInteraction('dynamics', target='patient')
-untreated = System(elements=[TumourImmuneChemotherapyElement('patient')], interactions=[dynamics])
+untreated = System(components=[TumourImmuneChemotherapyElement('patient'), dynamics])
 untreated = untreated.prepare().simulate(horizon=np.arange(121) * 0.25)
 assert abs(treated.get_values('patient.u')[0] - 1.0) < 1e-6
 assert treated.get_values('patient.A')[-1] < 0.5 * untreated.get_values('patient.A')[-1]

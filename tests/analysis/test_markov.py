@@ -53,7 +53,7 @@ def events(s):
 
 counters = Element('counters', values={'count': 0}, n_members=1)
 poisson = Interaction('events', roles={'target': 'counters'}, constants={'rate': 1.0}, laws=events)
-system = System(elements=[counters], interactions=[poisson], random_state=0)
+system = System(components=[counters, poisson], random_state=0)
 trajectory = system.prepare().simulate(30.0)
 listed = []
 for item in applicable_analyses(trajectory).analyses['path']:

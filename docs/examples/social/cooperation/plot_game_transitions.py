@@ -426,7 +426,7 @@ class GameTransitionsSystem(BaseSystem):
             transitions=self.transitions,
             update=self.update,
         )
-        return System(self.label, elements=[players], interactions=[evolution], space=NetworkSpace(graph))
+        return System(self.label, components=[players, evolution], space=NetworkSpace(graph))
 
 
 SYSTEM = 'game_transitions'

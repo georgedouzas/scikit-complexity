@@ -304,8 +304,8 @@ class PrisonersDilemmaTournamentSystem(BaseSystem):
         agents = StrategistElement('agents', genome=genomes, n_members=self.n_agents)
         return System(
             self.label,
-            elements=[agents],
-            interactions=[
+            components=[
+                agents,
                 TournamentInteraction('tournament', target='agents', rounds=self.rounds),
                 EvolutionInteraction(
                     'selection',
@@ -383,5 +383,5 @@ tit_for_tat = [1, 1, 0, 1, 0, 1, 0]
 assert play(tit_for_tat, [0] * 7) == (5.0, 10.0)
 assert play([1] * 7, [1] * 7) == (18.0, 18.0)
 cooperators = PrisonersDilemmaTournamentSystem(n_agents=20, mutation=0.0, random_state=0).prepare().system_
-cooperators.elements[0].genome = np.ones((20, 7))
+cooperators.components[0].genome = np.ones((20, 7))
 assert set(_values(_run(cooperators, 5), 'agents', 'fitness').tolist()) == {3.0}

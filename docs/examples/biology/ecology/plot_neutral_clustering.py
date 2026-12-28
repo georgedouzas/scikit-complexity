@@ -263,8 +263,7 @@ class NeutralClusteringSystem(BaseSystem):
             )
         return System(
             self.label,
-            elements=[patches],
-            interactions=interactions,
+            components=[patches, *interactions],
             backend=NumbaBackend(),
         )
 

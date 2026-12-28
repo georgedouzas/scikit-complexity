@@ -85,7 +85,7 @@ def _keep(agent, system):
 def _growing(*elements, interactions=(), label='system'):
     """Return a system of populations, each growing at the rate 0."""
     growth = [GrowthInteraction(f'{element.label}_growth', target=element.label) for element in elements]
-    return System(label, elements=list(elements), interactions=[*growth, *interactions])
+    return System(label, components=[*list(elements), *growth, *interactions])
 
 
 def _road_energy(s: SimpleNamespace) -> Expression:
@@ -107,8 +107,7 @@ def _road_step() -> System:
         laws=_road_laws,
     )
     return System(
-        elements=[Element('car', values={'y': 0.0})],
-        interactions=[tire],
+        components=[Element('car', values={'y': 0.0}), tire],
         observables=[Observable('energy', _road_energy)],
     )
 
@@ -274,15 +273,14 @@ def _oscillators():
         n_members=50,
     )
     return System(
-        elements=[oscillators],
-        interactions=[_rule('osc', lambda o: [DynamicLaw(target=o.theta, rate=o.omega)])],
+        components=[oscillators, _rule('osc', lambda o: [DynamicLaw(target=o.theta, rate=o.omega)])],
     )
 
 
 def _decaying_group(*observables, until=0.0):
     """Return the trajectory of a decaying group of 4 members with observables until a time."""
     group = Element('u', values={'x': np.arange(1.0, 5.0)}, n_members=4)
-    system = System(elements=[group], interactions=[_rule('u', lambda u: [DynamicLaw(target=u.x, rate=-u.x)])])
+    system = System(components=[group, _rule('u', lambda u: [DynamicLaw(target=u.x, rate=-u.x)])])
     return (
         system.set_params(observables=list(observables))
         .prepare()
@@ -308,7 +306,7 @@ def test_reductions_agree_with_observables(builder, observables):
         for index, path in enumerate(paths)
     ]
     nested = [dataclasses.replace(observable, label=f'system/{observable.label}') for observable in observables]
-    system = System(elements=probes, systems=[observed], interactions=readers)
+    system = System(components=[*probes, *readers, observed])
     problem = PassCompiler(backend=NumpyBackend(), observables=nested).prepare(system).apply().problem_
     reading = next((item.problem for item in problem.partitions if 'probe_0' in item.owners), problem)
     x, p = problem.initial_state, problem.initial_constants
@@ -326,7 +324,7 @@ def test_laws_read_an_observable_of_time():
     observed.label = 'system'
     observables = [dataclasses.replace(item, label=f'system/{item.label}') for item in _tuned_observables(_road_step())]
     reader = ReadInteraction('read', probe='probe', source='system/energy')
-    system = System(elements=[Element('probe', values={'y': 0.0})], systems=[observed], interactions=[reader])
+    system = System(components=[Element('probe', values={'y': 0.0}), reader, observed])
     problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
     x, p = problem.initial_state, problem.initial_constants
@@ -345,7 +343,7 @@ def test_function_observable_reads_the_names_of_its_own_system():
     system.label = 'system'
     nested = [dataclasses.replace(item, label=f'system/{item.label}') for item in observables]
     problem = (
-        PassCompiler(backend=NumpyBackend(), observables=nested).prepare(System(systems=[system])).apply().problem_
+        PassCompiler(backend=NumpyBackend(), observables=nested).prepare(System(components=[system])).apply().problem_
     )
     recorded = ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_constants)
     assert recorded['system/energy'] == pytest.approx(expected['energy'])
@@ -399,14 +397,15 @@ def _village(interaction):
     """Return a land and a village of two agent groups, coupled by an interaction."""
     village = System(
         'village',
-        elements=[Element('a', values={'wealth': 1.0}, n_members=2), Element('b', values={'wealth': 1.0}, n_members=2)],
-        interactions=[
+        components=[
+            Element('a', values={'wealth': 1.0}, n_members=2),
+            Element('b', values={'wealth': 1.0}, n_members=2),
             _rule('a', lambda a: [DynamicLaw(target=a, update=_keep)]),
             _rule('b', lambda b: [DynamicLaw(target=b, update=_keep)]),
         ],
     )
-    land = System('land', elements=[Element('soil', values={'x': 1.0})])
-    return System(systems=[land, village], interactions=[interaction])
+    land = System('land', components=[Element('soil', values={'x': 1.0})])
+    return System(components=[interaction, land, village])
 
 
 def test_held_reduction_reads_one_group():
@@ -440,7 +439,7 @@ def test_observable_evaluator_lowers_field_operators():
     values = np.sin(np.pi * np.arange(1, 9) / 9)
     field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
     observable = Observable('psi', _field_streamfunction, group='field', kind=_field_values)
-    problem = PassCompiler(observables=[observable]).prepare(System(elements=[field])).apply().problem_
+    problem = PassCompiler(observables=[observable]).prepare(System(components=[field])).apply().problem_
     evaluator = ObservableEvaluator(problem).prepare()
     psi = evaluator.evaluate(0.0, problem.initial_state, problem.initial_constants)['psi']
     stencil = np.diff(np.concatenate([[0.0], psi, [0.0]]), 2)
@@ -463,7 +462,7 @@ def test_field_observable_with_an_operator_reads_the_constants_of_an_interaction
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=0 * s.k)],
     )
     observable = Observable('psi', _scaled_streamfunction, group='field', kind=_field_values)
-    system = System(elements=[field], interactions=[scale], observables=[observable])
+    system = System(components=[field, scale], observables=[observable])
     for k in (2.0, 3.0):
         psi = system.set_params(scale__k=k).prepare().simulate(horizon=0).get_values('psi')[0]
         stencil = np.diff(np.concatenate([[0.0], psi, [0.0]]), 2)
@@ -498,7 +497,7 @@ def test_group_observable_reads_a_constant_per_member_of_an_interaction():
     """Test that an observable of a group reads its own value of a constant per member, and follows it."""
     group = Element('field', values={'u': [1.0, 2.0, 3.0]}, n_members=3)
     observable = Observable('scaled', _member_scaled, group='field', kind=_field_values)
-    system = System(elements=[group], interactions=[ScaleInteraction('scale', target='field', k=[1.0, 2.0, 3.0])])
+    system = System(components=[group, ScaleInteraction('scale', target='field', k=[1.0, 2.0, 3.0])])
     system.set_params(observables=[observable])
     assert system.prepare().simulate(horizon=0).get_values('scaled')[0].tolist() == [1.0, 4.0, 9.0]
     system.set_params(scale__k=[3.0, 2.0, 1.0])
@@ -510,7 +509,7 @@ def test_field_observable_with_an_operator_reads_a_constant_per_member_of_an_int
     values = np.sin(np.pi * np.arange(1, 9) / 9)
     field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
     observable = Observable('psi', _member_scaled_streamfunction, group='field', kind=_field_values)
-    system = System(elements=[field], interactions=[ScaleInteraction('scale', target='field', k=np.ones(8))])
+    system = System(components=[field, ScaleInteraction('scale', target='field', k=np.ones(8))])
     system.set_params(observables=[observable])
     unscaled = system.prepare().simulate(horizon=0).get_values('psi')[0]
     scales = np.arange(1.0, 9.0)
@@ -522,16 +521,18 @@ def test_observable_evaluator_get_held_reductions_of():
     """Test `ObservableEvaluator._get_held_reductions_of` on a small case."""
     village = System(
         'village',
-        elements=[Element('farmers', values={'wealth': 0.0}, n_members=3)],
-        interactions=[_rule('farmers', lambda farmers: [DynamicLaw(target=farmers, update=_save)])],
+        components=[
+            Element('farmers', values={'wealth': 0.0}, n_members=3),
+            _rule('farmers', lambda farmers: [DynamicLaw(target=farmers, update=_save)]),
+        ],
     )
     harvest = Interaction(
         'harvest',
         roles={'target': 'land/soil', 'harvesters': 'village/farmers'},
         laws=_harvest_laws,
     )
-    land = System('land', elements=[Element('soil', values={'x': 1.0})])
-    system = System(systems=[land, village], interactions=[harvest])
+    land = System('land', components=[Element('soil', values={'x': 1.0})])
+    system = System(components=[harvest, land, village])
     problem = PassCompiler().prepare(system).apply().problem_
     assert [path for path, _ in ObservableEvaluator._get_held_reductions_of(problem)] == ['village/farmers_count']
 
@@ -569,7 +570,7 @@ def test_expression_observable_of_elements():
 
 def test_observable_by_subsystem_path():
     """Test that an observable of a subsystem is recorded under the subsystem's path."""
-    system = System(systems=[_growing(HoldingElement('a', n=3.0), label='market')]).prepare()
+    system = System(components=[_growing(HoldingElement('a', n=3.0), label='market')]).prepare()
     trajectory = (
         system.set_params(observables=[Observable('market/volume', _volume)]).prepare().simulate(horizon=np.arange(3.0))
     )
@@ -581,12 +582,14 @@ def test_agent_reduction_read_by_other_partition():
     savers = Element('savers', values={'wealth': 1.0}, n_members=4)
     village = System(
         'village',
-        elements=[savers],
-        interactions=[_rule('savers', lambda a: [DynamicLaw(target=a, update=_save)])],
+        components=[savers, _rule('savers', lambda a: [DynamicLaw(target=a, update=_save)])],
     )
     system = System(
-        systems=[village, _growing(HoldingElement('soil', n=0.0), label='land')],
-        interactions=[InflowInteraction('inflow', target='land/soil', source='village/mean_wealth')],
+        components=[
+            InflowInteraction('inflow', target='land/soil', source='village/mean_wealth'),
+            village,
+            _growing(HoldingElement('soil', n=0.0), label='land'),
+        ],
     )
     observables = [Observable('village/mean_wealth', group='savers', variable='wealth')]
     trajectory = system.set_params(observables=observables).prepare().simulate(horizon=np.arange(3.0))
@@ -661,8 +664,7 @@ def test_observable_of_an_element_records_its_expression_with_delays():
     observed = Observable('perceived', _perceived, element='tank')
     tank = Element('tank', values={'n': 1.0, 'perception_time': 2.0})
     system = System(
-        elements=[tank],
-        interactions=[_rule('tank', lambda n: [DynamicLaw(target=n.n, rate=2.0 - _perceived(n))])],
+        components=[tank, _rule('tank', lambda n: [DynamicLaw(target=n.n, rate=2.0 - _perceived(n))])],
     )
     trajectory = system.set_params(observables=[observed]).prepare().simulate(horizon=_horizon(4, 0.5))
     perceived = trajectory.get_values('tank.perceived')
@@ -703,7 +705,7 @@ def _spring_jerk(s):
 
 def test_observable_reads_the_derivative_of_a_plain_element():
     """Test that an observable reads `x'` of a plain element as `s.mass.x.diff(s.t)`, so the energy is conserved."""
-    system = System(elements=[Element('mass', values={'x': 1.0})], interactions=[SpringInteraction('spring')])
+    system = System(components=[Element('mass', values={'x': 1.0}), SpringInteraction('spring')])
     trajectory = (
         system.set_params(observables=[Observable('energy', _spring_energy)])
         .prepare()
@@ -714,7 +716,7 @@ def test_observable_reads_the_derivative_of_a_plain_element():
 
 def test_observable_of_a_derivative_the_system_does_not_hold_raises():
     """Test that an observable of a derivative that no law reads raises an error that names it."""
-    system = System(elements=[Element('mass', values={'x': 1.0})], interactions=[SpringInteraction('spring')])
+    system = System(components=[Element('mass', values={'x': 1.0}), SpringInteraction('spring')])
     with pytest.raises(ValidationError, match=r"mass\.x'''"):
         system.set_params(observables=[Observable('jerk', _spring_jerk)]).prepare().simulate(horizon=1.0)
 
@@ -732,7 +734,7 @@ def _member_speed(member):
 def _springs():
     """Return masses on springs that start at rest at different places."""
     masses = Element('masses', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
-    return System(elements=[masses], interactions=[SpringInteraction('spring', target='masses')])
+    return System(components=[masses, SpringInteraction('spring', target='masses')])
 
 
 def test_reduction_over_members_reads_their_derivatives():
@@ -748,7 +750,7 @@ def test_laws_read_a_reduction_of_the_derivatives_of_members():
     observed.label = 'system'
     observables = [Observable('system/speed', _member_speed, group='masses', kind='mean')]
     reader = ReadInteraction('read', probe='probe', source='system/speed')
-    system = System(elements=[Element('probe', values={'y': 0.0})], systems=[observed], interactions=[reader])
+    system = System(components=[Element('probe', values={'y': 0.0}), reader, observed])
     problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
     x, p = problem.initial_state, problem.initial_constants
@@ -779,9 +781,7 @@ def test_reductions_over_a_grown_group_read_only_its_members():
         Observable('aged', _age, group='goods', kind='count'),
     ]
     trajectory = (
-        System(elements=[goods], interactions=[growth], random_state=0, observables=observables)
-        .prepare()
-        .simulate(horizon=4)
+        System(components=[goods, growth], random_state=0, observables=observables).prepare().simulate(horizon=4)
     )
     for name in ('count', 'total', 'aged'):
         assert trajectory.get_values(name).tolist() == [3.0, 4.0, 5.0, 6.0, 7.0]
@@ -803,8 +803,7 @@ def _drag_system(*interactions):
     )
     observables = [Observable('dragged', _dragged, group='u', kind='sum')]
     return System(
-        elements=[group, Element('probe', values={'y': 0.0})],
-        interactions=[drag, *interactions],
+        components=[group, Element('probe', values={'y': 0.0}), drag, *interactions],
         observables=observables,
     )
 
@@ -841,8 +840,7 @@ def test_agent_group_observable_reads_the_constants_of_an_interaction():
         laws=lambda s: [DynamicLaw(target=s.target, update=_leave)],
     )
     system = System(
-        elements=[group],
-        interactions=[drag],
+        components=[group, drag],
         observables=[Observable('dragged', _dragged, group='u', kind='sum')],
         solver=MesaSolver(),
     )

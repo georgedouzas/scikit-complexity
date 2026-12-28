@@ -160,8 +160,7 @@ class CatMapSystem(BaseSystem):
         """Return the system of the map and its laws."""
         return System(
             self.label,
-            elements=[Element('map', values={'x': self.x, 'y': self.y})],
-            interactions=[CatMapInteraction('cat', target='map')],
+            components=[Element('map', values={'x': self.x, 'y': self.y}), CatMapInteraction('cat', target='map')],
         )
 
 

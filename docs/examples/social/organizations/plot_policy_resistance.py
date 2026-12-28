@@ -256,7 +256,7 @@ class PolicyResistanceSystem(BaseSystem):
                 DynamicLaw(target={s.target.effort_c: +1}, rate=self._intensify_c(s), label='intensify_c'),
             ],
         )
-        return System(self.label, elements=[standoff], interactions=[actions])
+        return System(self.label, components=[standoff, actions])
 
 
 SYSTEM = 'policy_resistance'

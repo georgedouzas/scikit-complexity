@@ -163,8 +163,7 @@ class NegativeAutoregulationSystem(BaseSystem):
         expression = RepressilatorSystem._get_express('gene', self.b, self.beta, self.delta, mode)
         return System(
             self.label,
-            elements=[GeneElement('gene', p=self.p)],
-            interactions=[feedback, *expression],
+            components=[GeneElement('gene', p=self.p), feedback, *expression],
         )
 
 

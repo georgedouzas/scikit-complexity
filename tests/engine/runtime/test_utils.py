@@ -54,7 +54,7 @@ class DecaySystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of one decaying tank."""
         tank = Element('tank', values={'x': 1.0})
-        return System(self.label, elements=[tank], interactions=[_decay(k=self.k)])
+        return System(self.label, components=[tank, _decay(k=self.k)])
 
     def _prepare(self, context=None):
         """Prepare the tank and start it from a tuned level."""
@@ -89,7 +89,7 @@ class LeakySystem(BaseSystem):
             constants={'k': 1.0},
             laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.k * s.target.x)],
         )
-        return System(self.label, elements=[Element('tank', values={'x': 1.0})], interactions=[leak])
+        return System(self.label, components=[Element('tank', values={'x': 1.0}), leak])
 
     def _get_default_data(self):
         """Return the drive data that hold the rate of the leak at 0."""
@@ -103,12 +103,12 @@ def _jump_system(solver: GillespieSolver | str = 'auto') -> System:
         roles={'target': 'tank'},
         laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.x, 'change': {s.target.x: -1.0}}})],
     )
-    return System(elements=[Element('tank', values={'x': 5.0})], interactions=[jump], solver=solver)
+    return System(components=[Element('tank', values={'x': 5.0}), jump], solver=solver)
 
 
 def test_simulate_returns_the_trajectory_through_a_horizon():
     """Test that simulating a system returns its trajectory through the end time of a horizon."""
-    system = System(elements=[Element('tank', values={'x': 1.0})], interactions=[_decay()]).prepare()
+    system = System(components=[Element('tank', values={'x': 1.0}), _decay()]).prepare()
     trajectory = system.simulate(horizon=1.0)
     assert isinstance(trajectory, TrajectoryResult)
     assert trajectory.times[-1] == pytest.approx(1.0)
@@ -134,7 +134,7 @@ def test_simulate_takes_frame_times_and_observers():
 
 def test_simulate_requires_a_horizon():
     """Test that a system that is not static needs a horizon."""
-    system = System(elements=[Element('tank', values={'x': 1.0})], interactions=[_decay()]).prepare()
+    system = System(components=[Element('tank', values={'x': 1.0}), _decay()]).prepare()
     with pytest.raises(ValidationError, match=r'runs to the horizon of the call\. Pass one to `simulate`'):
         system.simulate()
 
@@ -143,7 +143,7 @@ def test_simulate_requires_a_horizon():
 def test_prepare_rejects_a_backend_of_other_spaces():
     """Test that a backend that does not support the space of a system is rejected, naming the space."""
     cells = Element('cells', values={'x': 1.0}, space=LatticeSpace((3,)))
-    system = System(elements=[cells], interactions=[_decay(target='cells')], backend=JaxBackend())
+    system = System(components=[cells, _decay(target='cells')], backend=JaxBackend())
     with pytest.raises(TagError, match='The backend JaxBackend does not fit the space lattice'):
         system.prepare()
 
@@ -193,7 +193,7 @@ def test_prepare_rejects_a_tuned_backend_of_other_spaces():
         def _build_system(self) -> System:
             """Return the system of the cells."""
             cells = Element('cells', values={'x': 1.0}, space=LatticeSpace((3,)))
-            return System(self.label, elements=[cells], interactions=[_decay(target='cells')])
+            return System(self.label, components=[cells, _decay(target='cells')])
 
     with pytest.raises(TagError, match='The backend JaxBackend does not fit the space lattice'):
         CellsSystem(backend=JaxBackend()).prepare()
@@ -201,8 +201,8 @@ def test_prepare_rejects_a_tuned_backend_of_other_spaces():
 
 def test_simulate_runs_nested_systems_as_partitions():
     """Test that a system of nested systems runs, with co-simulation chosen from its tags."""
-    left = System('left', elements=[Element('tank', values={'x': 1.0})], interactions=[_decay()])
-    trajectory = System(systems=[left]).prepare().simulate(horizon=1.0)
+    left = System('left', components=[Element('tank', values={'x': 1.0}), _decay()])
+    trajectory = System(components=[left]).prepare().simulate(horizon=1.0)
     assert trajectory.get_values('left/tank.x')[-1] == pytest.approx(np.exp(-1.0), rel=1e-3)
 
 
@@ -215,7 +215,7 @@ def _kicked(deviation: float, label: str = 'walker') -> System:
             DynamicLaw(target=s.target.x, update=s.target.x + draw(f'{label}_kick', 'norm', loc=0, scale=s.target.s)),
         ],
     )
-    return System(elements=[Element(label, values={'x': 0.0, 's': deviation})], interactions=[kick]).prepare()
+    return System(components=[Element(label, values={'x': 0.0, 's': deviation}), kick]).prepare()
 
 
 def test_simulate_records_the_draws_of_a_law():

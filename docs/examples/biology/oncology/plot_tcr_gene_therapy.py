@@ -253,7 +253,7 @@ class TCRGeneTherapySystem(BaseSystem):
                 modifiers={'E': 1},
             ),
         ]
-        return System(self.label, elements=[site], interactions=interactions)
+        return System(self.label, components=[site, *interactions])
 
 
 SYSTEM = 'tcr_gene_therapy'

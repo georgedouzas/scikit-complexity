@@ -300,7 +300,7 @@ class MemristiveMixedModeOscillatorSystem(BaseSystem):
             a=self.a,
             b=self.b,
         )
-        return System(self.label, elements=[circuit], interactions=[dynamics])
+        return System(self.label, components=[circuit, dynamics])
 
 
 SYSTEM = 'memristive_mixed_mode_oscillator'

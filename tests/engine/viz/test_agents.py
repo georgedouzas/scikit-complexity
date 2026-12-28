@@ -38,7 +38,7 @@ def _town() -> System:
         roles={'target': 'people'},
         laws=lambda s: [DynamicLaw(target=s.target, update=_rest)],
     )
-    return System(elements=[people], interactions=[resting])
+    return System(components=[people, resting])
 
 
 def test_agents_visual_radius_scales_with_continuous_space(log_agents):
@@ -106,8 +106,7 @@ def test_agents_visual_has_a_three_dimensional_view():
         laws=lambda s: [DynamicLaw(target=s.target, update=_rest)],
     )
     system = System(
-        elements=[Element('flock', n_members=2)],
-        interactions=[resting],
+        components=[Element('flock', n_members=2), resting],
         space=ContinuousSpace(extent=(5.0, 5.0, 5.0)),
     )
     problem = system.prepare()._problem

@@ -551,8 +551,7 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[prostate],
-            interactions=interactions,
+            components=[prostate, *interactions],
         )
 
 

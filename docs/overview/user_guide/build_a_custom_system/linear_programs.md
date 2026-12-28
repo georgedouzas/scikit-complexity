@@ -42,7 +42,7 @@ class Routing(Interaction):
 
 
 routes = Element('flows', values={'direct': 0.0, 'detour': 0.0})
-system = System(elements=[routes], interactions=[Routing('routing')]).prepare()
+system = System(components=[routes, Routing('routing')]).prepare()
 trajectory = system.simulate(horizon=0.0)
 trajectory.get_values('flows.objective_0')[0], trajectory.get_values('flows.direct')[0]
 ```
@@ -82,7 +82,7 @@ class Demand(Interaction):
         ]
 
 
-stuck = System(elements=[routes], interactions=[Demand('demand')]).prepare().simulate(horizon=0.0)
+stuck = System(components=[routes, Demand('demand')]).prepare().simulate(horizon=0.0)
 stuck.get_values('flows.direct')[0], stuck.get_values('flows.detour')[0]
 ```
 
@@ -104,7 +104,7 @@ class PricedRouting(Routing):
         self.laws_[0] = StaticLaw(objective=-(direct + detour), over=[direct, detour], objective_params={'duals': True})
 
 
-priced = System(elements=[routes], interactions=[PricedRouting('routing')]).prepare().simulate(horizon=0.0)
+priced = System(components=[routes, PricedRouting('routing')]).prepare().simulate(horizon=0.0)
 [float(priced.get_values(f'flows.dual_{k}')[0]) for k in range(4)]
 ```
 
@@ -130,7 +130,7 @@ class Closure(Interaction):
         self.laws_ = [StaticLaw(constraint=detour <= s.limit, over=detour)]
 
 
-closed = System(elements=[routes], interactions=[Routing('routing'), Closure('closure')]).prepare()
+closed = System(components=[routes, Routing('routing'), Closure('closure')]).prepare()
 closed.simulate(horizon=0.0).get_values('flows.objective_0')[0]
 ```
 
@@ -175,8 +175,8 @@ step = Interaction(
     roles={'store': 'store', 'routes': 'flows'},
     laws=lambda s: [DynamicLaw(target=s.store.stock, update=s.store.stock + s.routes.direct + s.routes.detour)],
 )
-filled = System(elements=[routes, store], interactions=[Routing('routing'), fill]).prepare()
-stepped = System(elements=[routes, store], interactions=[Routing('routing'), step]).prepare()
+filled = System(components=[routes, store, Routing('routing'), fill]).prepare()
+stepped = System(components=[routes, store, Routing('routing'), step]).prepare()
 flowing = filled.simulate(horizon=np.arange(3.0)).get_values('store.stock')
 flowing.round(3).tolist(), stepped.simulate(horizon=2).get_values('store.stock').tolist()
 ```
@@ -210,7 +210,7 @@ class OpenClosure(Closure):
 
 
 try:
-    System(elements=[routes], interactions=[Routing('routing'), OpenClosure('closure')]).prepare()
+    System(components=[routes, Routing('routing'), OpenClosure('closure')]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -259,7 +259,7 @@ def balance(s):
 
 cell = Element('cell', values={'uptake': 0.0, 'growth': 0.0, 'leak': 0.0})
 metabolism = Interaction('metabolism', roles={'cell': 'cell'}, constants={'supply': 10.0}, laws=balance)
-fluxes = System(elements=[cell], interactions=[metabolism]).prepare().simulate(horizon=0.0)
+fluxes = System(components=[cell, metabolism]).prepare().simulate(horizon=0.0)
 [float(fluxes.get_values(f'cell.{name}')[-1]) for name in ('uptake', 'growth', 'leak')]
 ```
 

@@ -500,8 +500,9 @@ class LegionSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[oscillators, InhibitorElement('inhibitor')],
-            interactions=[
+            components=[
+                oscillators,
+                InhibitorElement('inhibitor'),
                 TermanWangInteraction(
                     'oscillation',
                     target='oscillators',
@@ -602,12 +603,12 @@ def _previous_legion():
     oscillation = _PreviousOscillationInteraction(
         'oscillation',
         target='oscillators',
-        I=system.interactions[0].I,
+        I=system.components[2].I,
         W=LegionSystem().W,
         epsilon=LegionSystem().epsilon,
     )
-    interactions = [oscillation, system.interactions[1], *system.interactions[3:]]
-    return System(elements=system.elements, interactions=interactions)
+    interactions = [oscillation, system.components[3], *system.components[5:7]]
+    return System(components=[*system.components[:2], *interactions])
 
 
 check_system(LegionSystem(epsilon=0.1, random_state=0))
@@ -656,6 +657,6 @@ interactions = [
     InhibitorDecayInteraction('decay', target='inhibitor'),
     InhibitorDriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators'),
 ]
-system = System(elements=[oscillators, InhibitorElement('inhibitor')], interactions=interactions)
+system = System(components=[oscillators, InhibitorElement('inhibitor'), *interactions])
 inhibitor = system.prepare().simulate(horizon=_frames(0.1, 0.01)).get_values('inhibitor.z')
 assert abs(inhibitor[-1] - (1 - np.exp(-0.3))) < 1e-3 * (1 - np.exp(-0.3))

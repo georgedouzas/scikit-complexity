@@ -220,7 +220,7 @@ class DilutedHopfieldSystem(BaseSystem):
             variable='spin',
             kind=functools.partial(self._get_overlap, pattern=patterns[0]),
         )
-        return System(self.label, elements=[neurons], interactions=[glauber], observables=[overlap])
+        return System(self.label, components=[neurons, glauber], observables=[overlap])
 
 
 SYSTEM = 'diluted_hopfield'

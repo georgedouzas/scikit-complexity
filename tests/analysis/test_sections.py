@@ -29,7 +29,7 @@ def _duffing(gamma: float = 0.5) -> System:
     """Return the forced Duffing oscillator `duffing` from `x = 1` at rest, forced at the amplitude `gamma`."""
     settings = {'delta': 0.3, 'alpha': -1.0, 'beta': 1.0, 'gamma': gamma, 'omega': 1.2}
     equations = Interaction('equations', roles={'target': 'duffing'}, constants=settings, laws=_duffing_laws)
-    return System(elements=[Element('duffing', values={'x': 1.0, "x'": 0.0})], interactions=[equations])
+    return System(components=[Element('duffing', values={'x': 1.0, "x'": 0.0}), equations])
 
 
 def _section(kind, source, variables=None, **settings):
@@ -130,7 +130,7 @@ class _Spring(Interaction):
 
 def test_section_reads_derivatives_by_their_names_with_a_prime():
     """Test that a section of a spring crosses `x' = 0` where the position is at its largest, read as `mass.x'`."""
-    spring = System(elements=[Element('mass', values={'x': 1.0})], interactions=[_Spring('spring')])
+    spring = System(components=[Element('mass', values={'x': 1.0}), _Spring('spring')])
     points = section(
         spring,
         kind_params={'state': "mass.x'", 'value': 0.0, 'until': 20.0},

@@ -75,7 +75,7 @@ hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, co
 feeding = Interaction('feeding', roles={'prey': 'hares', 'predator': 'lynx'}, constants={'delta': 0.024}, laws=feed)
 deaths = Interaction('deaths', roles={'target': 'lynx'}, constants={'gamma': 0.80}, laws=die)
 pelts = System(
-    elements=[hare_population, lynx_population], interactions=[births, hunting, feeding, deaths])
+    components=[hare_population, lynx_population, births, hunting, feeding, deaths])
 trajectory = pelts.prepare().simulate(horizon=np.arange(21.0))
 trajectory.get_values('hares.x').round(1)[:6].tolist()
 ```
@@ -128,7 +128,7 @@ def build_reactions(species, reactions, mode='rate'):
         laws = get_reaction_laws(reactants, products, mode)
         interactions.append(Interaction(label, roles=roles, constants={'k': k}, laws=laws))
     elements = [Element(name, values={'x': amount}) for name, amount in species.items()]
-    return System(elements=elements, interactions=interactions)
+    return System(components=[*elements, *interactions])
 
 
 reactions = {
@@ -214,7 +214,7 @@ class PeltSystem(BaseSystem):
             Interaction('deaths', roles={'target': 'lynx'}, constants={'gamma': self.gamma}, laws=die),
         ]
         elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
-        return System(self.label, elements=elements, interactions=interactions)
+        return System(self.label, components=[*elements, *interactions])
 
 
 system = PeltSystem()
@@ -259,8 +259,11 @@ class Predation(Interaction):
 
 
 cycle = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Predation('predation', prey='prey', predators='predators')],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
 )
 cycle.prepare().simulate(horizon=np.arange(21.0)).get_values('prey.x').round(1)[:6].tolist()
 ```

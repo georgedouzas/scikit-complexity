@@ -336,8 +336,8 @@ class ThresholdAdoptionSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[people],
-            interactions=[
+            components=[
+                people,
                 MovementInteraction(
                     'shift',
                     target='people',

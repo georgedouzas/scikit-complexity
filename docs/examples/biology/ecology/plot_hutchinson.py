@@ -128,8 +128,10 @@ class HutchinsonSystem(BaseSystem):
         """Return the system of Hutchinson's delayed logistic equation."""
         return System(
             self.label,
-            elements=[PopulationElement('population', x=self.n)],
-            interactions=[LogisticGrowthInteraction('growth', target='population', r=self.r, K=self.K, tau=self.tau)],
+            components=[
+                PopulationElement('population', x=self.n),
+                LogisticGrowthInteraction('growth', target='population', r=self.r, K=self.K, tau=self.tau),
+            ],
         )
 
 

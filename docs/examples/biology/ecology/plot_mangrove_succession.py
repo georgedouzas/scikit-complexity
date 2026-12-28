@@ -394,12 +394,10 @@ class MangroveSuccessionSystem(BaseSystem):
         """
         return System(
             self.label,
-            elements=[
+            components=[
                 StandElement('keora', volume=self.keora),
                 StandElement('gewa', volume=self.gewa),
                 StandElement('sundari', volume=self.sundari),
-            ],
-            interactions=[
                 PioneerGrowthInteraction(
                     'keora_growth',
                     target='keora',

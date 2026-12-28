@@ -414,12 +414,10 @@ class ElmanNetworkSystem(BaseSystem):
         self._stream = self._get_temporal_xor(self.n_bits, rng)
         net = System(
             'net',
-            elements=[
+            components=[
                 InputUnitElement('inputs', n_members=1),
                 HiddenUnitElement('hidden', n_members=self.n_hidden),
                 OutputUnitElement('outputs', n_members=1),
-            ],
-            interactions=[
                 InputCouplingInteraction(
                     'input',
                     target='hidden',
@@ -452,7 +450,7 @@ class ElmanNetworkSystem(BaseSystem):
                 Observable('random_error', group='outputs', kind='sum', expression=self._get_squared_error),
             ),
         )
-        return System(self.label, systems=[net], solver=solver)
+        return System(self.label, components=[net], solver=solver)
 
 
 SYSTEM = 'elman_network'
@@ -477,11 +475,11 @@ def squared_error(member):
 
 def errors_by_position(frame, bits):
     """Return the mean squared error of the predictions at each position of the triple, with the weights of a frame."""
-    net = ElmanNetworkSystem(random_state=0).prepare().system_.systems[0]
-    for interaction, name in zip(net.interactions, ('D', 'A', 'W'), strict=True):
+    net = ElmanNetworkSystem(random_state=0).prepare().system_.components[0]
+    for interaction, name in zip(net.components[3:6], ('D', 'A', 'W'), strict=True):
         interaction.set_params(**{name: trajectory.get_values(f'net/{interaction.label}.{name}')[frame]})
-    net.elements[1].set_params(b=trajectory.get_values('net/hidden.b')[frame])
-    net.elements[2].set_params(c=trajectory.get_values('net/outputs.c')[frame])
+    net.components[1].set_params(b=trajectory.get_values('net/hidden.b')[frame])
+    net.components[2].set_params(c=trajectory.get_values('net/outputs.c')[frame])
     sequence = (np.arange(len(bits), dtype=float), np.asarray(bits, dtype=float))
     error = Observable('error', group='outputs', kind='sum', expression=squared_error)
     net.set_params(backend=NumpyBackend()).prepare()

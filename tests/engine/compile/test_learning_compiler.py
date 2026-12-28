@@ -59,12 +59,10 @@ def _elman_network(random_state: int) -> System:
     rng = np.random.default_rng(random_state)
     net = System(
         'net',
-        elements=[
+        components=[
             Element('inputs', values={'x': 0.0}, n_members=1),
             Element('hidden', values={'s': 0.5, 'u': 0.0, 'b': 0.0}, n_members=N_HIDDEN),
             Element('outputs', values={'y': 0.5, 'c': 0.0, 'target': 0.0}, n_members=1),
-        ],
-        interactions=[
             Interaction(
                 'input',
                 roles={'target': 'hidden', 'source': 'inputs'},
@@ -96,7 +94,7 @@ def _elman_network(random_state: int) -> System:
             Observable('random_error', group='outputs', kind='sum', expression=_squared_error),
         ),
     )
-    return System(systems=[net], solver=solver)
+    return System(components=[net], solver=solver)
 
 
 def _elman(**changes):
@@ -178,12 +176,11 @@ def test_not_differentiable():
     """Test that a nested system holding a law given as a Python callable cannot be differentiated."""
     net = System(
         'net',
-        elements=[HoldingElement('cells', n_members=2)],
-        interactions=[CallableGrowthInteraction('growth', target='cells')],
+        components=[HoldingElement('cells', n_members=2), CallableGrowthInteraction('growth', target='cells')],
     )
     loss = Observable('size', group='cells', kind='sum', variable='n')
     solver = GradientDescentSolver(system='net', trained=['growth.r'], loss=loss)
-    issues = _issues(System('fit', systems=[net], solver=solver))
+    issues = _issues(System('fit', components=[net], solver=solver))
     assert [issue.code for issue in issues] == ['learning-not-differentiable']
     assert 'discrete map or ordinary differential equations' in issues[0].message
 

@@ -198,8 +198,10 @@ class HasselmannSystem(BaseSystem):
         """Return the system of the anomaly damped by its feedback under weather noise."""
         return System(
             self.label,
-            elements=[ClimateAnomalyElement('ocean', T=self.T)],
-            interactions=[ClimateFeedbackInteraction('feedback', target='ocean', lam=self.lam, sigma=self.sigma)],
+            components=[
+                ClimateAnomalyElement('ocean', T=self.T),
+                ClimateFeedbackInteraction('feedback', target='ocean', lam=self.lam, sigma=self.sigma),
+            ],
         )
 
 

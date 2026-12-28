@@ -381,8 +381,7 @@ class AgentBasedSIRSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[group],
-            interactions=[walk, *self._get_person_transitions()],
+            components=[group, walk, *self._get_person_transitions()],
             space=space,
         )
 

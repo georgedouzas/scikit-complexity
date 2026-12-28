@@ -12,7 +12,7 @@ from skcomplex.systems import Element, Interaction, System
 def _system(label, laws, size=None, **values):
     """Return one element, or a group of a size, whose laws are a function of its namespace."""
     renew = Interaction('renew', roles={'target': label}, laws=lambda s: laws(s.target))
-    return System(label, elements=[Element(label, values=values, n_members=size)], interactions=[renew])
+    return System(label, components=[Element(label, values=values, n_members=size), renew])
 
 
 def _counter(label='c', size=None):
@@ -43,7 +43,7 @@ def test_compiler_partitions_renewals_beside_an_ode():
     """Test that a renewal subsystem and an ODE subsystem in sibling subsystems compile to a partitioned problem."""
     renewing = _counter().set_params(label='renewing')
     decaying = _system('d', lambda d: [DynamicLaw(target=d.y, rate=-d.y)], y=1.0).set_params(label='decaying')
-    problem = System(systems=[renewing, decaying]).prepare()._problem
+    problem = System(components=[renewing, decaying]).prepare()._problem
     assert problem.form == FormKind.COUPLED
     assert [partition.problem.form for partition in problem.partitions] == [FormKind.RENEWAL, FormKind.ODE]
 

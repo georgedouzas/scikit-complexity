@@ -178,8 +178,10 @@ class SubtractionAutomatonSystem(BaseSystem):
             values = np.asarray(self.initial, dtype=float)
         return System(
             self.label,
-            elements=[PascalCellElement('cells', value=values, space=LatticeSpace(self.n_cells, boundary='fixed'))],
-            interactions=[SubtractionRuleInteraction('subtraction', target='cells')],
+            components=[
+                PascalCellElement('cells', value=values, space=LatticeSpace(self.n_cells, boundary='fixed')),
+                SubtractionRuleInteraction('subtraction', target='cells'),
+            ],
         )
 
 

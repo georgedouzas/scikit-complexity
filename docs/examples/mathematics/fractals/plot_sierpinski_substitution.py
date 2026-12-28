@@ -209,7 +209,7 @@ class SierpinskiSubstitutionSystem(BaseSystem):
         prototile, vertices, _ = SierpinskiInteraction._get_sierpinski_tiles(self.shape)
         sierpinski = PatchElement('sierpinski', prototiles={prototile: vertices}, filled=self.filled)
         copies = SierpinskiInteraction('copies', target='sierpinski', shape=self.shape)
-        return System(self.label, elements=[sierpinski], interactions=[copies])
+        return System(self.label, components=[sierpinski, copies])
 
 
 SYSTEM = 'sierpinski_substitution'

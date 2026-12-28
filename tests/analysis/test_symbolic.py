@@ -53,7 +53,7 @@ class SpinHalfSpace:
 
 def _system(element, rates):
     """Return a system of one element whose laws are a function of the namespace of its role `target`."""
-    return System(elements=[element], interactions=[Interaction('laws', roles={'target': element.label}, laws=rates)])
+    return System(components=[element, Interaction('laws', roles={'target': element.label}, laws=rates)])
 
 
 def _relaxing():
@@ -117,7 +117,7 @@ def _lennard_jones_fluid() -> System:
         constants={'epsilon': 1.0, 'sigma': 1.0},
         laws=_lennard_jones_laws,
     )
-    return System(elements=[fluid], interactions=[_inertia('fluid'), pairs], space=box)
+    return System(components=[fluid, _inertia('fluid'), pairs], space=box)
 
 
 def _geometric_brownian_motion_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -154,7 +154,7 @@ def _heisenberg_chain() -> System:
         laws=_exchange_laws,
     )
     field = Interaction('field', roles={'target': 'chain'}, constants={'h': 0.0}, laws=_field_laws)
-    return System(elements=[chain], interactions=[exchange, field])
+    return System(components=[chain, exchange, field])
 
 
 def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -170,9 +170,9 @@ def _squared_output(unit: SimpleNamespace) -> Expression:
 def _trainer() -> System:
     """Return a system that trains the weight of a nested unit by gradient steps."""
     readout = Interaction('readout', roles={'target': 'unit'}, constants={'w': 0.5}, laws=_readout_laws)
-    net = System('net', elements=[Element('unit', values={'x': 1.0, 'y': 0.0})], interactions=[readout])
+    net = System('net', components=[Element('unit', values={'x': 1.0, 'y': 0.0}), readout])
     loss = Observable('error', group='unit', kind='sum', expression=_squared_output)
-    return System(systems=[net], solver=GradientDescentSolver(system='net', trained=['readout.w'], loss=loss))
+    return System(components=[net], solver=GradientDescentSolver(system='net', trained=['readout.w'], loss=loss))
 
 
 def _free_particle(*interactions: Interaction) -> System:
@@ -184,8 +184,7 @@ def _free_particle(*interactions: Interaction) -> System:
     )
     interactions = interactions or (free,)
     return System(
-        elements=[BodyElement('p', x=[0.0])],
-        interactions=[_inertia('p'), *interactions],
+        components=[BodyElement('p', x=[0.0]), _inertia('p'), *interactions],
         space=ContinuousSpace(n_dim=1),
     )
 
@@ -256,8 +255,8 @@ def test_solve_symbolically_constant_acceleration():
 def test_solve_symbolically_harmonic_oscillator():
     """Test that an oscillator from its initial state oscillates with frequency `sqrt(k / m)`."""
     system = System(
-        elements=[BodyElement('p', x=[1.0], values={"x'": [0.0]})],
-        interactions=[
+        components=[
+            BodyElement('p', x=[1.0], values={"x'": [0.0]}),
             _inertia('p'),
             Interaction('trap', roles={'target': 'p'}, constants={'k': 1.0, 'center': 0.0}, laws=_trap_laws),
         ],
@@ -284,7 +283,7 @@ def test_solve_symbolically_not_ode_raises_error():
         constants={'mu': 0.05, 'sigma': 0.2},
         laws=_geometric_brownian_motion_laws,
     )
-    system = System(elements=[Element('s', values={'price': 1.0})], interactions=[growth])
+    system = System(components=[Element('s', values={'price': 1.0}), growth])
     with pytest.raises(AnalysisError, match='stochastic differential equations'):
         symbolic(system, kind='solve')
 
@@ -292,8 +291,7 @@ def test_solve_symbolically_not_ode_raises_error():
 def test_solve_symbolically_callable_raises_error():
     """Test that callable laws cannot be solved."""
     system = System(
-        elements=[HoldingElement('rabbits', n=1.0)],
-        interactions=[CallableGrowthInteraction('g', target='rabbits')],
+        components=[HoldingElement('rabbits', n=1.0), CallableGrowthInteraction('g', target='rabbits')],
     )
     with pytest.raises(AnalysisError, match='callable'):
         symbolic(system, kind='solve')

@@ -239,7 +239,6 @@ class StockFlowSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[element],
-            interactions=[self._get_flow_interaction()],
+            components=[element, self._get_flow_interaction()],
             solver=self._get_solver(),
         )

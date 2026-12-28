@@ -231,7 +231,7 @@ class QuarterCarSystem(BaseSystem):
             b=self.b,
         )
         tire = TireInteraction('tire', target='car', kt=self.kt, height=self.height, at=self.at)
-        return System(self.label, elements=[car], interactions=[tire, suspension])
+        return System(self.label, components=[car, tire, suspension])
 
 
 SYSTEM = 'quarter_car'

@@ -87,7 +87,7 @@ def _run_and_tumble(
         constants={'speed': speed, 'tumble_rate': tumble_rate, 'width': size},
         laws=_run_and_tumble_laws,
     )
-    return System(elements=[bacteria], interactions=[run], random_state=random_state)
+    return System(components=[bacteria, run], random_state=random_state)
 
 
 def _coarse_grain(positions: object, shape: list[int], **settings: object) -> np.ndarray:
@@ -138,7 +138,7 @@ def test_density_over_a_state_starts_a_distribution():
     wealth = np.random.default_rng(0).integers(0, 9, size=1000).astype(float)
     densities = coarse_grain(wealth, over=CLASSES).field
     distribution = AmountElement('wealth', x=densities, space=LatticeSpace(9, boundary='fixed'))
-    system = System(elements=[distribution])
+    system = System(components=[distribution])
     observables = [
         Observable('density', density, group='wealth'),
         Observable('mean', mean_class, group='wealth'),
@@ -157,7 +157,7 @@ def test_density_over_a_state_of_a_trajectory():
         roles={'target': 'traders'},
         laws=lambda s: [DynamicLaw(target=s.target.wealth.diff(s.t), rate=0)],
     )
-    trajectory = System(elements=[traders], interactions=[hold]).prepare().simulate(horizon=np.arange(3.0))
+    trajectory = System(components=[traders, hold]).prepare().simulate(horizon=np.arange(3.0))
     analysis = coarse_grain(trajectory, over=CLASSES, state='traders.wealth')
     assert analysis.field.shape == (3, 9)
     np.testing.assert_allclose(analysis.field.sum(axis=1), 1.0)

@@ -354,16 +354,20 @@ class HarvestingSystem(BaseSystem):
         """Return the system of the components built from the model constants."""
         land = System(
             'land',
-            elements=[StockElement('stock', n=self.K)],
-            interactions=[StockGrowthInteraction('growth', target='stock', r=self.r, K=self.K)],
+            components=[
+                StockElement('stock', n=self.K),
+                StockGrowthInteraction('growth', target='stock', r=self.r, K=self.K),
+            ],
         )
         village = System(
             'village',
-            elements=[FarmerElement('farmers', n_members=self.n_farmers)],
-            interactions=[CatchInteraction('catch', target='farmers')],
+            components=[
+                FarmerElement('farmers', n_members=self.n_farmers),
+                CatchInteraction('catch', target='farmers'),
+            ],
         )
         harvest = HarvestInteraction('harvest', target='land/stock', harvesters='village/farmers', effort=self.effort)
-        return System(self.label, interactions=[harvest], systems=[land, village])
+        return System(self.label, components=[harvest, land, village])
 
 
 SYSTEM = 'harvesting'

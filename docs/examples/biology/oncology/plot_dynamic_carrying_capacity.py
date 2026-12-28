@@ -212,8 +212,9 @@ class DynamicCarryingCapacitySystem(BaseSystem):
         """Return the system of Gompertz growth under a carrying capacity."""
         return System(
             self.label,
-            elements=[PopulationElement('tumour', x=self.n), VasculatureElement('vessels', K=self.K)],
-            interactions=[
+            components=[
+                PopulationElement('tumour', x=self.n),
+                VasculatureElement('vessels', K=self.K),
                 VascularSupportInteraction('support', tumour='tumour', vasculature='vessels', r=self.r, d=self.d),
             ],
         )

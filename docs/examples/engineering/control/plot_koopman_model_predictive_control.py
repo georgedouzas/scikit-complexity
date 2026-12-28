@@ -498,11 +498,11 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
     def _run_training(self, case: _PlantCase, rng: np.random.Generator) -> TrajectoryResult:
         """Return a run of the plant under a random binary input, drawn every sample."""
         system = System(
-            elements=[
+            components=[
                 PlantStateElement('plant', x=rng.uniform(case.low, case.high), y=rng.uniform(case.low, case.high)),
                 ControlInputElement('input'),
+                PlantInteraction('rates', plant='plant', control='input', kind=self.plant),
             ],
-            interactions=[PlantInteraction('rates', plant='plant', control='input', kind=self.plant)],
         )
         values = rng.choice((-1.0, 1.0), self.duration + 1)
         times = np.arange(self.duration + 1.0)
@@ -554,11 +554,7 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
         reference = functools.partial(self._get_reference, step=case.step, symbolic=case.symbolic_reference)
         return System(
             self.label,
-            systems=[
-                System('controller', elements=[ControlInputElement('input')]),
-                System('plant', elements=[PlantStateElement('state', x=self.x, y=self.y)]),
-            ],
-            interactions=[
+            components=[
                 PredictiveControlInteraction(
                     'policy',
                     control='controller/input',
@@ -566,6 +562,8 @@ class KoopmanModelPredictiveControlSystem(BaseSystem):
                     policy=policy,
                 ),
                 PlantInteraction('rates', plant='plant/state', control='controller/input', kind=self.plant),
+                System('controller', components=[ControlInputElement('input')]),
+                System('plant', components=[PlantStateElement('state', x=self.x, y=self.y)]),
             ],
             observables=[Observable('reference', reference)],
         )

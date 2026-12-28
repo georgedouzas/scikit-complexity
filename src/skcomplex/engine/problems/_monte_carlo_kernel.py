@@ -112,7 +112,7 @@ class MonteCarloKernel(BaseKernel):
         ...     objective=-s.target.spin * neighbors(s.target.other.spin), over=s.target.spin)])
         >>> spins = Element('spins', values={'spin': [1.0] * 16}, space=LatticeSpace((4, 4)))
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
-        >>> system = System(elements=[spins], interactions=[sampling], solver=solver)
+        >>> system = System(components=[spins, sampling], solver=solver)
         >>> kernel = system.prepare().simulate(horizon=0).problem.lattice[0]
         >>> kernel.sampler.kind, kernel.move.kind
         ('metropolis', 'flip')

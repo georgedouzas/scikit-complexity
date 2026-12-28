@@ -236,7 +236,7 @@ class PersistentAgeingWalkSystem(BaseSystem):
         """Return the system of the walkers and the rule of their persistent ageing steps."""
         step = PersistentAgeingStepInteraction('step', target='walkers', beta=self.beta)
         walkers = PersistentAgeingWalkerElement('walkers', n_members=self.n_walkers)
-        return System(self.label, elements=[walkers], interactions=[step])
+        return System(self.label, components=[walkers, step])
 
 
 SYSTEM = 'persistent_ageing_walk'

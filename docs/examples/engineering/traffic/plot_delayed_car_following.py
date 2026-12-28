@@ -287,7 +287,7 @@ class DelayedCarFollowingSystem(BaseSystem):
             )
             for index in range(1, self.n_cars)
         ]
-        return System(self.label, elements=cars, interactions=[lead, *followers])
+        return System(self.label, components=[*cars, lead, *followers])
 
 
 SYSTEM = 'delayed_car_following'

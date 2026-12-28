@@ -128,8 +128,7 @@ def test_rate_gives_its_value():
 def test_initial_angular_velocity():
     """Test that a state of order 2 starts from its angle and its angular velocity, both recorded by path."""
     system = System(
-        elements=[PendulumElement('bob', theta=0.1, values={"theta'": 0.5})],
-        interactions=[SwingInteraction('swing', target='bob')],
+        components=[PendulumElement('bob', theta=0.1, values={"theta'": 0.5}), SwingInteraction('swing', target='bob')],
     )
     trajectory = system.prepare().simulate(horizon=_horizon(1, 0.1))
     assert trajectory.get_values('bob.theta')[0] == pytest.approx(0.1)
@@ -139,7 +138,7 @@ def test_initial_angular_velocity():
 
 def test_first_order_unchanged():
     """Test that a state without a higher derivative compiles without companion states."""
-    system = System(elements=[Element('a', values={'n': 1.0})], interactions=[_decay('a', 'n', -1.0)])
+    system = System(components=[Element('a', values={'n': 1.0}), _decay('a', 'n', -1.0)])
     trajectory = system.prepare().simulate(horizon=_horizon(1, 0.5))
     assert trajectory.problem.states.names == ['a.n']
 
@@ -147,8 +146,11 @@ def test_first_order_unchanged():
 def test_newton_superposition_of_separate_laws():
     """Test that a spring and a damper from separate interactions add up to `m x'' = -k x - c x'`."""
     system = System(
-        elements=[MassElement('mass')],
-        interactions=[SpringInteraction('spring', target='mass'), DamperInteraction('damper', target='mass')],
+        components=[
+            MassElement('mass'),
+            SpringInteraction('spring', target='mass'),
+            DamperInteraction('damper', target='mass'),
+        ],
         solver=PRECISE,
     )
     trajectory = system.prepare().simulate(horizon=_horizon(10, 0.1))
@@ -162,8 +164,11 @@ def test_newton_superposition_of_separate_laws():
 def test_order_mismatch_is_rejected():
     """Test that rate laws of a state on its first and second derivatives name the state and both orders."""
     system = System(
-        elements=[MassElement('mass')],
-        interactions=[SpringInteraction('spring', target='mass'), MismatchedInteraction('wrong', target='mass')],
+        components=[
+            MassElement('mass'),
+            SpringInteraction('spring', target='mass'),
+            MismatchedInteraction('wrong', target='mass'),
+        ],
     )
     with pytest.raises(ValidationError, match=r'mass\.x has rate laws of order 1 and of order 2'):
         system.prepare()
@@ -173,8 +178,7 @@ def test_order_mismatch_is_rejected():
 def test_velocity_verlet_runs_order_two_position():
     """Test that velocity Verlet recognises a position of order 2 and conserves the oscillator's energy."""
     system = System(
-        elements=[MassElement('mass')],
-        interactions=[SpringInteraction('spring', target='mass')],
+        components=[MassElement('mass'), SpringInteraction('spring', target='mass')],
         solver=SymplecticSolver(dt=0.001),
     )
     trajectory = system.prepare().simulate(horizon=_horizon(10, 0.1))
@@ -184,6 +188,6 @@ def test_velocity_verlet_runs_order_two_position():
 
 def test_undeclared_change_names_the_state_and_the_quantity():
     """Test that a rate law on a state tagged money raises a conservation error naming both."""
-    system = System(elements=[LeakyElement('leaky')], interactions=[_decay('leaky', 'money', -0.1)])
+    system = System(components=[LeakyElement('leaky'), _decay('leaky', 'money', -0.1)])
     with pytest.raises(ConservationError, match=r"leaky\.money.*'money'"):
         system.prepare()

@@ -39,7 +39,7 @@ def _rate(field, function=None, *, reduce='sum', backend=NumpyBackend, D=0.0, si
 
     element = Element('m', values={'u': field, 'D': D}, n_members=size, space=space)
     rule = Interaction('c', roles={'target': 'm'}, laws=laws)
-    problem = System(elements=[element], interactions=[rule], backend=backend()).prepare()._problem
+    problem = System(components=[element, rule], backend=backend()).prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     return np.ravel(problem.states.read(drift, 'm.u'))
 
@@ -123,7 +123,7 @@ def test_declared_laws_divide_the_mean_by_the_lattice_neighbours():
 def _get_plant(laws, **values):
     """Return the prepared system of a plant whose program a rule sets."""
     plant = Element('plant', values={'v': 0.0, 'w': 0.0, **values})
-    return System(elements=[plant], interactions=[Interaction('lp', roles={'target': 'plant'}, laws=laws)]).prepare()
+    return System(components=[plant, Interaction('lp', roles={'target': 'plant'}, laws=laws)]).prepare()
 
 
 def _get_dispatch(s):
@@ -168,7 +168,7 @@ def test_linear_program_is_solved_at_every_time_of_a_run():
         laws=lambda s: [DynamicLaw(target=s.target.cap.diff(s.t), rate=1.0)],
     )
     program = Interaction('lp', roles={'target': 'plant'}, laws=_get_dispatch)
-    trajectory = System(elements=[plant], interactions=[program, grow]).prepare().simulate(horizon=np.arange(3.0))
+    trajectory = System(components=[plant, program, grow]).prepare().simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('plant.v').tolist() == pytest.approx([1.0, 2.0, 3.0])
     assert trajectory.get_values('plant.w').tolist() == pytest.approx([0.0, 0.0, 0.0])
 
@@ -226,7 +226,7 @@ def test_inequality_of_another_interaction_joins_the_program_of_its_target():
         roles={'target': 'plant'},
         laws=lambda s: [StaticLaw(constraint=s.target.v <= 1, over=s.target.v)],
     )
-    trajectory = System(elements=[plant], interactions=[program, limit]).prepare().simulate(horizon=0.0)
+    trajectory = System(components=[plant, program, limit]).prepare().simulate(horizon=0.0)
     assert [float(trajectory.get_values(name)[0]) for name in ('plant.v', 'plant.w')] == [1.0, 4.0]
 
 
@@ -234,7 +234,7 @@ def test_inequality_outside_a_program_names_its_target():
     """Test that an inequality of an interaction without an objective and without a target is refused."""
     limit = Interaction('limit', roles={'target': 'plant'}, laws=lambda s: [StaticLaw(constraint=s.target.v <= 1)])
     with pytest.raises(ValidationError, match='in `over`'):
-        System(elements=[Element('plant', values={'v': 0.0})], interactions=[limit]).prepare()
+        System(components=[Element('plant', values={'v': 0.0}), limit]).prepare()
 
 
 def test_nonlinear_objective_stays_a_minimum():
@@ -264,7 +264,7 @@ def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
     """Test that `UpdateTerm(x, abs(x))` beside rate laws reflects a walker at a wall after each step."""
     walker = Element('walker', values={'x': 0.1})
     wall = Interaction('wall', roles={'target': 'walker'}, laws=_reflected)
-    system = System(elements=[walker], interactions=[wall], random_state=1).prepare()
+    system = System(components=[walker, wall], random_state=1).prepare()
     positions = np.ravel(system.simulate(horizon=20.0).get_values('walker.x'))
     assert system.form_ == 'stochastic differential equations'
     assert positions.min() >= 0.0
@@ -284,7 +284,7 @@ def test_update_law_that_steps_a_state_rates_change_is_rejected(update):
         roles={'target': 'node'},
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=1.0), update(s.target.x)],
     )
-    system = System(elements=[Element('node', values={'x': 0.0})], interactions=[clash])
+    system = System(components=[Element('node', values={'x': 0.0}), clash])
     with pytest.raises(IncompatibleLawsError, match=r'DynamicLaw rate: node; DynamicLaw update: node.*\[laws-mixed\]'):
         system.prepare()
 
@@ -301,8 +301,8 @@ def test_update_law_of_a_discrete_child_stays_a_map():
         roles={'target': 'count'},
         laws=lambda s: [DynamicLaw(target=s.target.n, update=2 * s.target.n)],
     )
-    child = System('counter', elements=[Element('count', values={'n': 1.0})], interactions=[double])
-    system = System(elements=[Element('tank', values={'v': 1.0})], interactions=[decay], systems=[child]).prepare()
+    child = System('counter', components=[Element('count', values={'n': 1.0}), double])
+    system = System(components=[Element('tank', values={'v': 1.0}), decay, child]).prepare()
     counts = np.ravel(system.simulate(horizon=3.0).get_values('counter/count.n'))
     assert counts[-1] == 8.0
 
@@ -315,7 +315,7 @@ def test_census_takes_the_solver_of_the_system_when_the_compiler_has_none():
 
     ring = Element('ring', values={'s': np.ones(8), 'T': 1.0}, space=LatticeSpace(8))
     ising = Interaction('ising', roles={'target': 'ring'}, laws=laws)
-    system = System(elements=[ring], interactions=[ising], solver=MetropolisSolver(moves={'ring.s': 'flip'}))
+    system = System(components=[ring, ising], solver=MetropolisSolver(moves={'ring.s': 'flip'}))
     assert PassCompiler().prepare(system).report_.issues == ()
 
 
@@ -332,7 +332,7 @@ def test_census_corrects_after_each_step_an_input_of_an_element_that_equations_m
         roles={'target': 'mass'},
         laws=lambda s: [DynamicLaw(target=s.target.force, update=-s.target.x)],
     )
-    system = System(elements=[mass], interactions=[motion, feedback], solver=RungeKuttaSolver(dt=0.01))
+    system = System(components=[mass, motion, feedback], solver=RungeKuttaSolver(dt=0.01))
     trajectory = system.prepare().simulate(horizon=1.0)
     assert abs(trajectory.get_values('mass.x')[-1] - np.cos(1.0)) < 1e-2
 
@@ -347,6 +347,6 @@ def test_a_named_jump_of_three_stocks_runs_as_its_mean():
         ],
     )
     molecules = [Element(name, values={'n': n}) for name, n in (('A', 100.0), ('B', 80.0), ('C', 0.0))]
-    trajectory = System(elements=molecules, interactions=[bind], solver=ScipyODESolver()).prepare().simulate(1.0)
+    trajectory = System(components=[*molecules, bind], solver=ScipyODESolver()).prepare().simulate(1.0)
     assert trajectory.get_values('C.n')[-1] == pytest.approx(100 * (1 - np.exp(-0.01)), rel=1e-4)
     assert trajectory.get_values('B.n')[-1] == pytest.approx(80 - 100 * (1 - np.exp(-0.01)), rel=1e-4)

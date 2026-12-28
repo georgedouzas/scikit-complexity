@@ -518,7 +518,7 @@ class BilliardsSystem(BaseSystem):
             spacing=self.spacing,
         )
         flight = FreeFlightInteraction('flight', target='particle')
-        return System(self.label, elements=[particle], interactions=[flight, walls])
+        return System(self.label, components=[particle, flight, walls])
 
 
 SYSTEM = 'billiards'

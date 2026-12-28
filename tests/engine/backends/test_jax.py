@@ -61,8 +61,7 @@ def test_jax_rejects_noise():
 def test_jax_rejects_a_callable_law():
     """Test that a law given as a Python callable, which has no JAX form, raises an error."""
     system = System(
-        elements=[HoldingElement('a', n=1.0)],
-        interactions=[CallableGrowthInteraction('g', target='a')],
+        components=[HoldingElement('a', n=1.0), CallableGrowthInteraction('g', target='a')],
         backend=JaxBackend(),
     )
     with pytest.raises(BackendError, match='Python function'):
@@ -87,7 +86,7 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', seed=SEED
         ]
 
     drawn = Element('g', values={'b': np.zeros(size), 'p': np.full(size, 0.3)}, n_members=size)
-    system = System(elements=[drawn], interactions=[Interaction('draw', roles={'target': 'g'}, laws=laws)])
+    system = System(components=[drawn, Interaction('draw', roles={'target': 'g'}, laws=laws)])
     backend = JaxBackend()
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     run = JaxBackend.unroll(backend.traced_, FormKind.DISCRETE, np.array([1.0]), draws=problem.draws)
@@ -148,7 +147,7 @@ def test_jax_reports_discrete_draws_without_a_temperature():
         roles={'target': 'a'},
         laws=lambda s: [DynamicLaw(target=s.target.b, update=draw('flip', 'bernoulli', p=0.4))],
     )
-    system = System(elements=[Element('a', values={'b': 0.0})], interactions=[flip])
+    system = System(components=[Element('a', values={'b': 0.0}), flip])
     with pytest.warns(ValidationWarning) as caught:
         system.set_params(backend=JaxBackend()).prepare()
     (issue,) = {str(item.message) for item in caught}

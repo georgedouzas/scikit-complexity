@@ -204,7 +204,7 @@ class VanDerPolSystem(BaseSystem):
         if self.order == 1:
             oscillator = VanDerPolElement('oscillator', x=self.x, values={"x'": self.v})
             drive = ForcedVanDerPolInteraction('drive', target='oscillator', mu=self.mu, A=self.A, omega=self.omega)
-            return System(self.label, elements=[oscillator], interactions=[drive])
+            return System(self.label, components=[oscillator, drive])
         oscillator = Element('oscillator', values={'x': self.x, 'y': self.v})
         drive = FractionalVanDerPolInteraction(
             'drive',
@@ -214,7 +214,7 @@ class VanDerPolSystem(BaseSystem):
             A=self.A,
             omega=self.omega,
         )
-        return System(self.label, elements=[oscillator], interactions=[drive])
+        return System(self.label, components=[oscillator, drive])
 
 
 class ForcedVanDerPolInteraction(Interaction):
@@ -455,7 +455,7 @@ def _run_van_der_pol(x, mu, A=0.0, omega=1.0):
     oscillator = VanDerPolElement('oscillator', x=x)
     damping = ForcedVanDerPolInteraction('damping', target='oscillator', mu=mu, A=A, omega=omega)
     solver = ScipyODESolver(rtol=1e-9, atol=1e-11)
-    system = System(elements=[oscillator], interactions=[damping], solver=solver)
+    system = System(components=[oscillator, damping], solver=solver)
     return system.prepare().simulate(horizon=_horizon(100, 0.05))
 
 

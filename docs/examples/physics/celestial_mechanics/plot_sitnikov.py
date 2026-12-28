@@ -197,8 +197,10 @@ class SitnikovSystem(BaseSystem):
         """Return the system of a light body on the axis of two equal primaries."""
         return System(
             self.label,
-            elements=[SitnikovBodyElement('body', z=self.z, values={"z'": self.vz})],
-            interactions=[SitnikovGravityInteraction('gravity', target='body', e=self.e)],
+            components=[
+                SitnikovBodyElement('body', z=self.z, values={"z'": self.vz}),
+                SitnikovGravityInteraction('gravity', target='body', e=self.e),
+            ],
         )
 
 

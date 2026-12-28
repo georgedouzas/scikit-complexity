@@ -359,7 +359,7 @@ class PiecewiseLinearIASSystem(BaseSystem):
             w22_off=off22 - 1,
             w33_off=off33 - 1,
         )
-        return System(self.label, elements=[tumour], interactions=[dynamics, *switches])
+        return System(self.label, components=[tumour, dynamics, *switches])
 
 
 SYSTEM = 'piecewise_linear_ias'

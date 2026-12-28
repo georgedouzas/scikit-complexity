@@ -283,7 +283,7 @@ class ChargedSchrodingerSystem(BaseSystem):
             E=self.E,
             duration=self.duration,
         )
-        return System(self.label, elements=[packet], interactions=[coupling])
+        return System(self.label, components=[packet, coupling])
 
 
 SYSTEM = 'charged_schrodinger'

@@ -152,8 +152,10 @@ class FreeGroupAutomatonSystem(BaseSystem):
         neighborhood = GeneratorNeighborhood(space.prepare().generators_)
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
-            interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
+            components=[
+                BinaryCellElement('cells', alive=self._get_cells(space), space=space),
+                MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood),
+            ],
         )
 
 
@@ -169,7 +171,7 @@ trajectory = system.prepare().simulate(horizon=np.arange(21), observers=[observe
 # The majority rule freezes, so the fraction of cells that change at a step should fall to 0 within a few steps, and
 # the fraction of edges whose two cells agree should rise from one half, the value of the random start.
 
-space = system.prepare().system_.elements[0].space
+space = system.prepare().system_.components[0].space
 alive = trajectory.get_values('cells.alive')
 edges = np.asarray([(first, second) for first, second, _ in space.edges_])
 agreement = (alive[:, edges[:, 0]] == alive[:, edges[:, 1]]).mean(axis=1)
@@ -277,8 +279,7 @@ class CayleyRuleInteraction(Interaction):
 def _cells(space, cells, **rule):
     """Return a system of binary cells on a space with a local rule."""
     return System(
-        elements=[CellElement('cells', alive=cells, space=space)],
-        interactions=[CayleyRuleInteraction('rule', **rule)],
+        components=[CellElement('cells', alive=cells, space=space), CayleyRuleInteraction('rule', **rule)],
     )
 
 
@@ -308,7 +309,7 @@ def _parity_trajectory():
 
 check_system(FreeGroupAutomatonSystem(radius=6, density=0.5, random_state=0))
 composite, trajectory = _run(FreeGroupAutomatonSystem(radius=6, random_state=0), 1)
-space = composite.elements[0].space
+space = composite.components[0].space
 alive = trajectory.get_values('cells.alive')
 assert space.size_ == 1457
 assert _majority_holds(space, MemoryNeighborhood(('1', 'a', 'a^-1', 'b', 'b^-1')), alive[0], alive[1])

@@ -43,8 +43,7 @@ def _double_pendulum() -> System:
     pendulum = Element('pendulum', values={'theta1': 1.0, 'theta2': 0.5})
     params = {'l1': 1.0, 'l2': 1.0, 'g': 9.81}
     return System(
-        elements=[pendulum],
-        interactions=[Interaction('swing', roles={'target': 'pendulum'}, constants=params, laws=_swing_laws)],
+        components=[pendulum, Interaction('swing', roles={'target': 'pendulum'}, constants=params, laws=_swing_laws)],
     )
 
 
@@ -52,14 +51,14 @@ def _billiard() -> System:
     """Return the particle `particle` that moves in the plane inside a unit circle."""
     particle = Element('particle', values={'x': 0.2, 'y': 0.1})
     drift = Interaction('drift', roles={'target': 'particle'}, constants={'u': 0.6, 'w': 0.8}, laws=_drift_laws)
-    return System(elements=[particle], interactions=[drift])
+    return System(components=[particle, drift])
 
 
 def _charge() -> System:
     """Return the charge `charge` with the three coordinates `x`, `y`, and `z`."""
     charge = Element('charge', values={'x': 1.0, 'y': 0.0, 'z': 0.0})
     gyration = Interaction('gyration', roles={'target': 'charge'}, constants={'w': 0.1}, laws=_gyration_laws)
-    return System(elements=[charge], interactions=[gyration])
+    return System(components=[charge, gyration])
 
 
 class Logs:
@@ -189,7 +188,7 @@ def test_bodies_visual_reads_the_constants_of_the_interactions_that_bind_its_ele
         constants={'l': 2.0},
         laws=lambda s: [DynamicLaw(target=s.target.theta, rate=0 * s.l)],
     )
-    system = System(elements=[Element('bob', values={'theta': np.pi / 2})], interactions=[swing])
+    system = System(components=[Element('bob', values={'theta': np.pi / 2}), swing])
     for length in (2.0, 3.0):
         problem, frames = _frames(system.set_params(swing__l=length).prepare(), steps=1, dt=0.1)
         logs = Logs()

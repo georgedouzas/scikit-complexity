@@ -98,7 +98,7 @@ class OperatorCompiler(BaseCompiler):
         >>> space = SimpleNamespace(dimension=2, operators=None, basis=None, display=None,
         ...     _get_compiler=OperatorCompiler)
         >>> qubits = [Element(label, values={'psi': [1.0, 0.0], 'hilbert': space}) for label in 'ab']
-        >>> problem = OperatorCompiler().prepare(System(elements=qubits)).apply().problem_
+        >>> problem = OperatorCompiler().prepare(System(components=[*qubits])).apply().problem_
         >>> problem.dimensions
         (2, 2)
     """

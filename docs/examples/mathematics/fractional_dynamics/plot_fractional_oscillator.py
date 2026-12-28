@@ -193,8 +193,8 @@ class FractionalOscillatorSystem(BaseSystem):
         """Return the system of the oscillator."""
         return System(
             self.label,
-            elements=[Element('oscillator', values={'x': self.x, 'v': self.v})],
-            interactions=[
+            components=[
+                Element('oscillator', values={'x': self.x, 'v': self.v}),
                 FractionalOscillatorInteraction(
                     'oscillator_law',
                     target='oscillator',

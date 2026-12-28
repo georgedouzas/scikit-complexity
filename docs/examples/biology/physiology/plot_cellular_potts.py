@@ -753,8 +753,8 @@ class CellularPottsSystem(BaseSystem):
 
         The deviation is that of the areas from their target.
         """
-        tissue = next(element for element in system.elements if element.label == 'tissue')
-        adhesion = next(item for item in system.interactions if isinstance(item, CellAdhesionInteraction))
+        tissue = next(element for element in system.components[:1] if element.label == 'tissue')
+        adhesion = next(item for item in system.components[1:2] if isinstance(item, CellAdhesionInteraction))
         space = tissue.space.prepare()
         sizes = np.ones(space.size_)
         if isinstance(space, NetworkSpace):
@@ -905,7 +905,7 @@ class CellularPottsSystem(BaseSystem):
             target_perimeter=self.target_perimeter,
             hits=self.hits,
         )
-        system = System(self.label, elements=[tissue], interactions=[sampling])
+        system = System(self.label, components=[tissue, sampling])
         return system.set_params(observables=tuple(CellularPottsSystem._get_cellular_potts_observables(system)))
 
 
@@ -915,7 +915,7 @@ SHAPE = (40, 40)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default', interval=30)
 system = CellularPottsSystem(shape=SHAPE, random_state=0)
 series = system.prepare().simulate(horizon=3000, observers=[observer])
-kinds = np.asarray(system.system_.interactions[0].kinds)
+kinds = np.asarray(system.system_.components[1].kinds)
 cells = np.rint(series.get_values('tissue.cell')).astype(int).reshape(-1, *SHAPE)
 
 fig, axes = plt.subplots(1, 2, figsize=(8, 4))
@@ -954,8 +954,8 @@ plt.show()
 
 system = CellularPottsSystem(shape=SHAPE, geometry='disordered', random_state=0)
 series = system.prepare().simulate(horizon=3000)
-space = system.system_.elements[0].space
-kinds = np.asarray(system.system_.interactions[0].kinds)
+space = system.system_.components[0].space
+kinds = np.asarray(system.system_.components[1].kinds)
 final = np.rint(series.get_values('tissue.cell')[-1]).astype(int).ravel()
 x, y = space.positions_.T
 
@@ -1018,7 +1018,7 @@ def _run(space, regions, score, *, until=200, intensity=1.0, neighborhood=None, 
         neighborhood=neighborhood,
     )
     sites = Element('sites', values={'cell': regions}, space=space)
-    built = System(elements=[sites], interactions=[copies], random_state=seed).prepare()
+    built = System(components=[sites, copies], random_state=seed).prepare()
     values = built.simulate(horizon=until).get_values('sites.cell')
     return np.rint(values.reshape(values.shape[0], -1)).astype(int)
 
@@ -1080,7 +1080,7 @@ shares = _series('square', 1500, adhesion=((1.5, 1.5), (1.5, 1.5))).get_values('
 assert abs(shares[-100:].mean() - shares[0]) < 0.1
 
 tiling = (
-    CellularPottsSystem(shape=_SHAPE, geometry='disordered', random_state=0).prepare().system_.elements[0].space.graph
+    CellularPottsSystem(shape=_SHAPE, geometry='disordered', random_state=0).prepare().system_.components[0].space.graph
 )
 assert abs(sum(area for _, area in tiling.nodes(data='volume')) - _SHAPE[0] * _SHAPE[1]) < 1e-6
 assert abs(np.mean([weight for *_, weight in tiling.edges(data='weight')]) - 1.0) < 1e-12
@@ -1098,7 +1098,7 @@ for arguments, match in (
         CellAdhesionInteraction('adhesion', target='tissue', **arguments).prepare()
 
 copies = RegionSamplingInteraction('copies', target='sites', state='cell', contact=np.maximum, volume=_area, hits=3)
-assert (copies.prepare().volume, copies.surface, copies.hits) == (_area, None, 3)
+assert (copies.volume, copies.surface, copies.hits) == (_area, None, 3)
 
 for arguments, match in (
     ({'contact': 1.0}, "contact of region sampling 'copies' must be callable"),

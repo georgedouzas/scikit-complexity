@@ -189,8 +189,7 @@ class BarabasiAlbertSystem(BaseSystem):
         links = Element('links', space=space, on='edges')
         return System(
             label,
-            elements=[nodes, links],
-            interactions=[growth, *BarabasiAlbertSystem._get_bookkeeping(), *interactions],
+            components=[nodes, links, growth, *BarabasiAlbertSystem._get_bookkeeping(), *interactions],
             space=space,
         )
 

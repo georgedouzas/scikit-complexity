@@ -418,8 +418,8 @@ class NextGenerationNeuralMassSystem(BaseSystem):
             population = NeuralMassElement('inhibitory')
             return System(
                 self.label,
-                elements=[population],
-                interactions=[
+                components=[
+                    population,
                     NeuralMassInteraction(
                         'inhibitory_mean_field',
                         target='inhibitory',
@@ -446,11 +446,9 @@ class NextGenerationNeuralMassSystem(BaseSystem):
         width = 1.0 if self.delta is None else self.delta
         return System(
             self.label,
-            elements=[
+            components=[
                 NeuralMassElement('excitatory'),
                 NeuralMassElement('inhibitory'),
-            ],
-            interactions=[
                 NeuralMassInteraction('excitatory_mean_field', target='excitatory', tau=20.0, delta=width, H=self.H_e),
                 NeuralMassInteraction(
                     'inhibitory_mean_field',
@@ -554,7 +552,7 @@ with expect_error(ValidationError):
 
 population = NeuralMassElement('e', r=0.02, v=-1.5, s=0.01)
 mean_field = NeuralMassInteraction('mean_field', target='e', tau=20.0, delta=1.0, H=-5.0, tau_d=10.0)
-problem = System(elements=[population], interactions=[mean_field]).prepare().simulate(horizon=0).problem
+problem = System(components=[population, mean_field]).prepare().simulate(horizon=0).problem
 rates = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 expected = [
     1.0 / (20.0**2 * np.pi) + 2 * 0.02 * -1.5 / 20.0,

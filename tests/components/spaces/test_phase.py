@@ -40,7 +40,7 @@ def _transport(gas, flux, until, dt):
         roles={'target': 'gas'},
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence(flux(s)))],
     )
-    system = System(elements=[gas], interactions=[drift], solver=RungeKuttaSolver(dt=dt))
+    system = System(components=[gas, drift], solver=RungeKuttaSolver(dt=dt))
     return system.prepare().simulate(horizon=until)
 
 
@@ -50,7 +50,7 @@ def test_prepare_holds_one_value_per_point_of_the_product() -> None:
     values = np.ones((64, 128))
     values[3, 5] = 2.0
     still = Interaction('still', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)])
-    system = System(elements=[AmountElement('gas', x=values, space=space)], interactions=[still]).prepare()
+    system = System(components=[AmountElement('gas', x=values, space=space), still]).prepare()
     assert system._problem.states.size == 8192
     assert space.class_axes_ == {'v': 1}
     assert space.position_axes_ == (0,)
@@ -102,7 +102,7 @@ def test_prepare_raises_above_limit() -> None:
 def test_check_reports_space_size_issue_with_size() -> None:
     """Report a phase space above its limit through the compile report, with the size it would take."""
     space = PhaseSpace(LatticeSpace((10,)), [('v', 10, -1.0, 1.0, False)], limit=50)
-    report = PassCompiler().prepare(System(elements=[AmountElement('gas', space=space)])).report_
+    report = PassCompiler().prepare(System(components=[AmountElement('gas', space=space)])).report_
     issues = [issue for issue in report.issues if issue.code == 'space-size']
     assert issues
     assert '100 sites' in issues[0].message

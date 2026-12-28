@@ -426,8 +426,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[patient],
-            interactions=interactions,
+            components=[patient, *interactions],
         )
 
 

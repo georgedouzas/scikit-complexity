@@ -166,8 +166,11 @@ class ChiralActiveParticlesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[swimmers],
-            interactions=[diffusion, SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed)],
+            components=[
+                swimmers,
+                diffusion,
+                SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed),
+            ],
         )
 
 

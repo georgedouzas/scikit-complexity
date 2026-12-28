@@ -335,7 +335,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
             ),
             *drug_effects,
         ]
-        return System(self.label, elements=[patient], interactions=interactions)
+        return System(self.label, components=[patient, *interactions])
 
 
 SYSTEM = 'delayed_resting_hunting_chemotherapy'

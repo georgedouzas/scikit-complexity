@@ -31,7 +31,7 @@ births = Interaction(
     roles={'target': 'hares'},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
-system = System(elements=[hares], interactions=[births])
+system = System(components=[hares, births])
 try:
     system.set_params(solver=IterationSolver()).prepare().simulate(horizon=20)
 except SkcomplexError as error:
@@ -64,7 +64,7 @@ births = Interaction(
     roles={'target': 'hares'},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
-system = System(elements=[hares], interactions=[births])
+system = System(components=[hares, births])
 try:
     system.simulate(horizon=np.arange(3.0))
 except NotPreparedError as error:
@@ -100,8 +100,11 @@ def hunt(s):
 
 
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+    ],
 ).prepare()
 try:
     system.prepare({'hares.x': 10.0}).simulate(horizon=np.arange(2.0))
@@ -155,8 +158,11 @@ def hunt(s):
 
 
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+    ],
 )
 try:
     RungeKuttaSolver().prepare()
@@ -189,7 +195,7 @@ hold = Interaction(
     roles={'target': 'level'},
     laws=lambda s: [StaticLaw(constraint=s.target.x == 2.0, over=s.target.x)],
 )
-level = System(elements=[Element('level', values={'x': 0.0})], interactions=[hold]).prepare()
+level = System(components=[Element('level', values={'x': 0.0}), hold]).prepare()
 level.simulate(horizon=np.arange(2.0)).get_values('level.x').tolist()
 ```
 
@@ -227,8 +233,11 @@ def get_conserved(t, values):
 
 
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+    ],
 )
 conserved = Observable('conserved', function=get_conserved)
 try:
@@ -299,7 +308,7 @@ def twist(s):
 
 sheet = Strain('sheet', space=LatticeSpace((4, 4)))
 try:
-    System(elements=[sheet], interactions=[Interaction('twist', roles={'target': 'sheet'}, laws=twist)]).prepare()
+    System(components=[sheet, Interaction('twist', roles={'target': 'sheet'}, laws=twist)]).prepare()
 except TensorSymmetryError as error:
     message = str(error)
 message.split(' on the tensor state ')[-1]
@@ -318,7 +327,7 @@ def relax(s):
     return [DynamicLaw(target=S, rate=symmetric_part(matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]])) - S)]
 
 
-system = System(elements=[sheet], interactions=[Interaction('relax', roles={'target': 'sheet'}, laws=relax)])
+system = System(components=[sheet, Interaction('relax', roles={'target': 'sheet'}, laws=relax)])
 system.prepare().simulate(horizon=0.1).get_values('sheet.S').shape
 ```
 
@@ -369,8 +378,7 @@ class NilpotentRule(Interaction):
 def get_ring(n):
     alive = np.array([0.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0])
     return System(
-        elements=[Element('cells', values={'alive': alive}, space=LatticeSpace(8))],
-        interactions=[NilpotentRule('rule', n=n)],
+        components=[Element('cells', values={'alive': alive}, space=LatticeSpace(8)), NilpotentRule('rule', n=n)],
     )
 
 
@@ -420,7 +428,7 @@ class Coupling(Interaction):
 
 coupling = Coupling('coupling', a=np.ones((4, 4)) / 4)
 try:
-    System(elements=[Element('nodes', values={'x': 1.0})], interactions=[coupling]).prepare()
+    System(components=[Element('nodes', values={'x': 1.0}), coupling]).prepare()
 except ConstantShapeError as error:
     message = str(error)
 message.splitlines()[-1]
@@ -431,7 +439,7 @@ member per row and column, so the group of four nodes shapes the matrix.
 
 ```python continuation
 nodes = Element('nodes', values={'x': [1.0, 2.0, 3.0, 4.0]}, n_members=4)
-System(elements=[nodes], interactions=[coupling]).prepare().form_
+System(components=[nodes, coupling]).prepare().form_
 ```
 
 The system prepares as ordinary differential equations.
@@ -456,7 +464,7 @@ births = Interaction(
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
 try:
-    System(elements=[hares, twins], interactions=[births]).prepare()
+    System(components=[hares, twins, births]).prepare()
 except LabelError as error:
     message = str(error)
 message
@@ -485,7 +493,7 @@ def hunt(s):
 hares = Element('hares', values={'x': 30.0})
 hunting = Interaction('hunting', roles={'target': 'hares', 'source': 'lynx'}, laws=hunt)
 try:
-    System(elements=[hares], interactions=[hunting]).prepare()
+    System(components=[hares, hunting]).prepare()
 except RoleError as error:
     message = str(error)
 message.splitlines()[-1]
@@ -512,7 +520,7 @@ wrong_state = Interaction(
     'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=0.55)]
 )
 try:
-    System(elements=[hares], interactions=[wrong_state]).prepare()
+    System(components=[hares, wrong_state]).prepare()
 except RoleElementError as error:
     message = str(error)
 message.splitlines()[-1]
@@ -543,7 +551,7 @@ births = Interaction(
     roles={'target': 'hares'},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
-system = System(elements=[hares], interactions=[births])
+system = System(components=[hares, births])
 try:
     ensemble(system, replicates=2, horizon=1)
 except TagError as error:
@@ -581,7 +589,7 @@ def run(extent):
     space = ContinuousSpace(extent=extent, regions={'park': box(0, 0, 2, 2)})
     agents = Element('agents', values={'region': 'park', 'age': 0}, n_members=10, space=space)
     aging = Interaction('aging', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target, update=age)])
-    return System(elements=[agents], interactions=[aging], random_state=0).prepare().simulate(horizon=1)
+    return System(components=[agents, aging], random_state=0).prepare().simulate(horizon=1)
 
 
 try:
@@ -666,7 +674,7 @@ def grow(s):
 
 hares = Element('hares', values={'x': 30.0})
 try:
-    System(elements=[hares], interactions=[Interaction('births', roles={'target': 'hares'}, laws=grow)]).prepare()
+    System(components=[hares, Interaction('births', roles={'target': 'hares'}, laws=grow)]).prepare()
 except IncompatibleLawsError as error:
     message = str(error)
 message.splitlines()[-1]
@@ -708,7 +716,7 @@ kick = Interaction(
     'kick', roles={'target': 'spin'}, laws=lambda s: [DynamicLaw(target=s.target.psi, noise=0.1, label='kick')]
 )
 try:
-    System(elements=[spin], interactions=[kick]).prepare()
+    System(components=[spin, kick]).prepare()
 except OperatorTermError as error:
     message = str(error)
 '[operator-term]' in message
@@ -742,8 +750,11 @@ def hunt(s):
 
 
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+    ],
 )
 try:
     system.set_params(solver=LammpsSolver()).prepare().simulate(horizon=[1.0])
@@ -779,7 +790,7 @@ from skcomplex.systems import System
 spread = Interaction(
     'spread', roles={'target': 'fire'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.x**2)]
 )
-system = System(elements=[Element('fire', values={'x': 1.0})], interactions=[spread])
+system = System(components=[Element('fire', values={'x': 1.0}), spread])
 try:
     system.prepare().simulate(horizon=2)
 except SolverError as error:
@@ -821,7 +832,7 @@ def dispatch(s):
 def run(demand):
     grid = Element('grid', values={'coal': 0.0, 'gas': 0.0, 'demand': demand})
     interaction = Interaction('dispatch', roles={'target': 'grid'}, laws=dispatch)
-    return System(elements=[grid], interactions=[interaction]).prepare().simulate(horizon=0.0)
+    return System(components=[grid, interaction]).prepare().simulate(horizon=0.0)
 
 
 try:
@@ -857,8 +868,7 @@ noise = Interaction(
     laws=lambda s: [DynamicLaw(target=s.target.x, noise=1.4, noise_params={'hurst': 0.3})],
 )
 walkers = System(
-    elements=[Element('walkers', values={'x': np.zeros(10)}, n_members=10)],
-    interactions=[noise],
+    components=[Element('walkers', values={'x': np.zeros(10)}, n_members=10), noise],
     solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0),
 )
 try:
@@ -893,7 +903,7 @@ births = Interaction(
     roles={'target': 'hares'},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
-growth = System(elements=[hares], interactions=[births]).prepare()
+growth = System(components=[hares, births]).prepare()
 recorder = RecorderObserver()
 try:
     recorder.trajectory_
@@ -926,7 +936,7 @@ from skcomplex.systems import System
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
 arrive = lambda s: [DynamicLaw(jumps={'arrive': {'probability': 1.0, 'change': {node(s.created): 1}}})]
 growth = Interaction('growth', roles={'created': 'nodes'}, laws=arrive)
-network = System(elements=[nodes], interactions=[growth], random_state=0).prepare()
+network = System(components=[nodes, growth], random_state=0).prepare()
 network.simulate(horizon=3).get_network(-1).nodes.size
 ```
 
@@ -952,7 +962,7 @@ def build(r):
         roles={'target': 'hares'},
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=r * s.target.x)],
     )
-    System(elements=[Element('hares', values={'x': 30.0})], interactions=[births])
+    System(components=[Element('hares', values={'x': 30.0}), births])
 
 
 try:
@@ -989,8 +999,11 @@ def hunt(s):
 
 
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt)],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+    ],
 )
 try:
     symbolic(system, kind='solve')

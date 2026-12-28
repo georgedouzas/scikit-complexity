@@ -304,8 +304,7 @@ class DirectedPercolationLangevinSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[neurons],
-            interactions=[percolation],
+            components=[neurons, percolation],
         )
 
 

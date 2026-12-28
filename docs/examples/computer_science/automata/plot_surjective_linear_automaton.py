@@ -204,8 +204,10 @@ class SurjectiveLinearAutomatonSystem(BaseSystem):
         pairs = self._get_pairs(space)
         return System(
             self.label,
-            elements=[PairCellElement('cells', first=pairs[:, 0], second=pairs[:, 1], space=space)],
-            interactions=[SurjectiveLinearRuleInteraction('rule', target='cells', modulus=self.modulus)],
+            components=[
+                PairCellElement('cells', first=pairs[:, 0], second=pairs[:, 1], space=space),
+                SurjectiveLinearRuleInteraction('rule', target='cells', modulus=self.modulus),
+            ],
         )
 
 
@@ -222,7 +224,7 @@ trajectory = system.prepare().simulate(horizon=np.arange(11), observers=[observe
 # share their image. A preimage of a random target on the ball of radius 3 is built cell by cell from the identity
 # outwards, as in the proof, and its image should equal the target there.
 
-space = system.prepare().system_.elements[0].space.prepare()
+space = system.prepare().system_.components[0].space.prepare()
 table = space.generator_table_
 kernel = np.zeros((space.size_, 2))
 kernel[0, 1] = 1
@@ -286,7 +288,7 @@ assert not first.any()
 assert not second.any()
 
 system = SurjectiveLinearAutomatonSystem(radius=3, modulus=3, random_state=0).prepare().system_
-space = system.elements[0].space.prepare()
+space = system.components[0].space.prepare()
 trajectory = _run(system, 1)
 first = np.append(trajectory.get_values('cells.first')[0], 0)
 table = np.where(space.generator_table_ >= 0, space.generator_table_, space.size_)

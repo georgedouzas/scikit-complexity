@@ -138,7 +138,7 @@ class OttAntonsenSystem(BaseSystem):
             kappa=self.K / 2,
             omega=self.omega,
         )
-        return System(self.label, elements=[Element('field', values=values)], interactions=[flow])
+        return System(self.label, components=[Element('field', values=values), flow])
 
 
 SYSTEM = 'ott_antonsen'

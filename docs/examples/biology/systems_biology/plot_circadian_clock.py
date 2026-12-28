@@ -329,7 +329,7 @@ class CircadianClockSystem(BaseSystem):
                 km=self.K_d,
             ),
         ]
-        return System(self.label, elements=[clock], interactions=reactions)
+        return System(self.label, components=[clock, *reactions])
 
 
 SYSTEM = 'circadian_clock'
@@ -403,7 +403,7 @@ class CellElement(Element):
 
 def _run(interaction, until=1.0, dt=0.1, **values):
     """Return the times and the substrate of one cell under one reaction."""
-    system = System(elements=[CellElement('cell', **values)], interactions=[interaction])
+    system = System(components=[CellElement('cell', **values), interaction])
     trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(trajectory.times), np.asarray(trajectory.get_values('cell.S'))
 
@@ -443,12 +443,12 @@ assert element.get_params() == {'label': 'a', 'x': 0.5, 'n_members': None, 'spac
 # The realization on a lattice of classes holds one value per class.
 density = CompartmentElement('density', x=np.full(4, 0.25), space=LatticeSpace(4, boundary='fixed'))
 decay = ReactionInteraction('decay', target='density', reactants={'x': 1}, k=1.0)
-trajectory = System(elements=[density], interactions=[decay]).prepare().simulate(horizon=np.arange(2.0))
+trajectory = System(components=[density, decay]).prepare().simulate(horizon=np.arange(2.0))
 np.testing.assert_allclose(trajectory.get_lattice('density.x')[-1], np.full(4, 0.25 * np.exp(-1.0)), rtol=1e-4)
 
 # Preparing rejects a negative value.
 with expect_error(ValidationError):
-    System(elements=[CompartmentElement('a', x=-1.0)]).prepare()
+    System(components=[CompartmentElement('a', x=-1.0)]).prepare()
 
 # A substrate far above the Michaelis constant falls at the maximal rate.
 uptake = MichaelisMentenInteraction('uptake', target='cell', reactants={'S': 1}, substrate='S', vmax=2.0, km=1.0)

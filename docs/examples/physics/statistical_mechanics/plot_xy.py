@@ -236,8 +236,10 @@ class XYSystem(systems.BaseSystem):
         energy = Observable('energy', function=partial(XYSystem._get_energy, IsingSystem._get_pairs(space), self.J))
         return systems.System(
             self.label,
-            elements=[XYSpinElement('spins', theta=angles.ravel(), space=space)],
-            interactions=[XYSamplingInteraction('sampling', target='spins', J=self.J, temperature=self.temperature)],
+            components=[
+                XYSpinElement('spins', theta=angles.ravel(), space=space),
+                XYSamplingInteraction('sampling', target='spins', J=self.J, temperature=self.temperature),
+            ],
             solver=MetropolisSolver(moves={'spins.theta': 'rotate'}, width=self.width),
             observables=() if self.observables else (energy,),
         )
@@ -304,7 +306,7 @@ check_system(XYSystem(shape=64, temperature=0.3, random_state=0))
 sites = Element('sites', values={'theta': 0.0}, space=LatticeSpace((12, 12)))
 rotate = MetropolisSolver(moves={'sites.theta': 'rotate'}, width=0.5)
 sampling = XYSamplingInteraction('xy', target='sites', temperature=0.1)
-lattice = System(elements=[sites], interactions=[sampling], solver=rotate, random_state=0).prepare()
+lattice = System(components=[sites, sampling], solver=rotate, random_state=0).prepare()
 angles = np.asarray(lattice.simulate(horizon=100).get_values('sites.theta'))
 assert np.abs(np.exp(1j * angles[-1]).mean()) > 0.9
 cold = XYSystem(shape=16, temperature=0.2, random_state=0)

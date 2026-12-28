@@ -634,7 +634,7 @@ def _get_run(interaction: Interaction, backend: str, graph: nx.Graph | None = No
     space = NetworkSpace(nx.complete_graph(3) if graph is None else graph)
     nodes = Element('nodes', values={'age': 0.0}, space=space)
     links = Element('links', space=space, on='edges')
-    system = System(elements=[nodes, links], interactions=[interaction], space=space, random_state=1, backend=backend)
+    system = System(components=[nodes, links, interaction], space=space, random_state=1, backend=backend)
     return system.prepare().simulate(horizon=HORIZON)
 
 
@@ -650,7 +650,7 @@ def _get_edges(interaction: Interaction, backend: str, graph: nx.Graph, horizon:
     space = NetworkSpace(graph)
     nodes = Element('nodes', values={'age': 0.0}, space=space)
     links = Element('links', space=space, on='edges')
-    system = System(elements=[nodes, links], interactions=[interaction], space=space, random_state=1, backend=backend)
+    system = System(components=[nodes, links, interaction], space=space, random_state=1, backend=backend)
     trajectory = system.prepare().simulate(horizon=horizon)
     networks = [trajectory.get_network(frame) for frame in range(len(trajectory.times))]
     return [sorted(zip(network.sources.tolist(), network.targets.tolist(), strict=True)) for network in networks]
@@ -664,7 +664,7 @@ def _get_frames(interaction: Interaction, backend: str, graph: nx.Graph) -> list
         Element('links', values={'added': 0.0}, space=space, on='edges'),
         Element('groups', space=space, on='hyperedges'),
     ]
-    system = System(elements=elements, interactions=[interaction], space=space, random_state=1, backend=backend)
+    system = System(components=[*elements, interaction], space=space, random_state=1, backend=backend)
     trajectory = system.prepare().simulate(horizon=np.arange(4.0) * 3)
     frames: list[object] = []
     for frame in range(4):
@@ -686,7 +686,7 @@ def _get_trajectory(
     space = NetworkSpace(graph)
     nodes = Element('nodes', values={'age': 0.0, **(values or {})}, space=space)
     links = Element('links', space=space, on='edges')
-    system = System(elements=[nodes, links], interactions=interactions, space=space, random_state=random_state)
+    system = System(components=[nodes, links, *interactions], space=space, random_state=random_state)
     return system.prepare().simulate(horizon=horizon)
 
 
@@ -746,7 +746,7 @@ def _get_traits(backend: str, scale: float, reset: object = None) -> list[float]
     nodes = Element('nodes', values={'trait': [1.0, 5.0, 9.0]}, space=space)
     links = Element('links', space=space, on='edges')
     birth = Interaction('birth', among='nodes', roles={'created': 'nodes'}, along='pairs', laws=_get_pair_laws(jumps))
-    system = System(elements=[nodes, links], interactions=[birth], space=space, random_state=1, backend=backend)
+    system = System(components=[nodes, links, birth], space=space, random_state=1, backend=backend)
     traits = system.prepare().simulate(horizon=1).get_values('nodes.trait')[-1]
     return traits[~np.isnan(traits)].tolist()
 
@@ -793,7 +793,7 @@ def test_weight_reads_the_start_of_the_edge():
         return [DynamicLaw(jumps={'far': {'probability': 1.0, 'change': {edge(s.i, s.j): 1}, 'weight': weight}})]
 
     pairing = Interaction('far', among='nodes', along='pairs', laws=laws)
-    system = System(elements=[nodes, links], interactions=[pairing], space=space, random_state=0)
+    system = System(components=[nodes, links, pairing], space=space, random_state=0)
     network = system.prepare().simulate(horizon=1).get_network(-1)
     assert {(0, 3), (3, 0)} & set(zip(network.sources.tolist(), network.targets.tolist(), strict=True))
 
@@ -818,8 +818,10 @@ def test_network_jumps_are_checked(jump, message):
         return [DynamicLaw(jumps={"bad": jump(s)})]
 
     system = System(
-        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
-        interactions=[Interaction('pairing', among='nodes', along='pairs', laws=laws)],
+        components=[
+            Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)),
+            Interaction('pairing', among='nodes', along='pairs', laws=laws),
+        ],
     )
     with pytest.raises(ValidationError, match=message):
         system.prepare()
@@ -829,8 +831,10 @@ def test_weight_needs_a_new_edge():
     """Test that a jump with a `weight` must add an edge, whose end the weight draws."""
     laws = [DynamicLaw(target=None, jumps={'grow': {'probability': 1, 'change': {}, 'weight': 1}})]
     system = System(
-        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
-        interactions=[Interaction('growth', roles={'target': 'nodes'}, laws=laws)],
+        components=[
+            Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)),
+            Interaction('growth', roles={'target': 'nodes'}, laws=laws),
+        ],
     )
     with pytest.raises(ValidationError, match='has a `weight`'):
         system.prepare()
@@ -851,8 +855,10 @@ def test_start_values_are_checked(reset, message):
         return [DynamicLaw(jumps={'arrive': {'probability': 1, 'change': {node(s.created): 1}, 'reset': values}})]
 
     system = System(
-        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
-        interactions=[Interaction('arrival', roles={'created': 'nodes'}, laws=laws)],
+        components=[
+            Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)),
+            Interaction('arrival', roles={'created': 'nodes'}, laws=laws),
+        ],
     )
     with pytest.raises(ValidationError, match=message):
         system.prepare()
@@ -871,8 +877,7 @@ def test_start_values_are_checked(reset, message):
 def test_pairs_are_checked(interaction, message):
     """Test that an interaction along pairs names its group and holds jumps that change the network."""
     system = System(
-        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
-        interactions=[interaction()],
+        components=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)), interaction()],
     )
     with pytest.raises(ValidationError, match=message):
         system.prepare()
@@ -891,7 +896,7 @@ def test_weight_reads_the_start_values_of_a_created_node(backend):
         return [DynamicLaw(jumps={'arrive': jump})]
 
     arrival = Interaction('arrival', roles={'created': 'nodes'}, along='pairs', laws=laws)
-    system = System(elements=[nodes, links], interactions=[arrival], space=space, random_state=0, backend=backend)
+    system = System(components=[nodes, links, arrival], space=space, random_state=0, backend=backend)
     network = system.prepare().simulate(horizon=1).get_network(-1)
     assert list(zip(network.sources.tolist(), network.targets.tolist(), strict=True)) == [(3, 4)]
 
@@ -955,8 +960,10 @@ def test_weights_and_rewirings_are_checked(jumps, message):
         return [DynamicLaw(jumps=jumps(s))]
 
     system = System(
-        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
-        interactions=[Interaction('pairing', among='nodes', along='pairs', laws=laws)],
+        components=[
+            Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)),
+            Interaction('pairing', among='nodes', along='pairs', laws=laws),
+        ],
     )
     with pytest.raises(ValidationError, match=message):
         system.prepare()
@@ -987,8 +994,10 @@ def test_further_edges_are_checked(jumps, message):
         return [DynamicLaw(jumps=jumps(s))]
 
     system = System(
-        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
-        interactions=[Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=laws)],
+        components=[
+            Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)),
+            Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=laws),
+        ],
     )
     with pytest.raises(ValidationError, match=message):
         system.prepare()
@@ -1158,7 +1167,7 @@ def test_jump_removes_the_hyperedge_it_binds():
         roles={'target': 'groups'},
         laws=lambda s: [DynamicLaw(jumps={'dissolve': {'probability': 1, 'change': {hyperedge(s.target): -1}}})],
     )
-    system = System(elements=elements, interactions=[dissolve], space=space, random_state=1)
+    system = System(components=[*elements, dissolve], space=space, random_state=1)
     trajectory = system.prepare().simulate(horizon=np.arange(3.0))
     assert np.asarray(trajectory.get_network(0).hyperedges).shape[0] == 2
     assert np.asarray(trajectory.get_network(2).hyperedges).size == 0
@@ -1203,8 +1212,7 @@ def test_draws_are_checked(jump, message):
     """Test that `draw` and `candidates` take their values and need the changes that use them."""
     removal = Interaction('removal', roles={'target': 'nodes'}, laws=_get_pair_laws(jump))
     system = System(
-        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
-        interactions=[removal],
+        components=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)), removal],
     )
     with pytest.raises(ValidationError, match=message):
         system.prepare()
@@ -1224,8 +1232,7 @@ def test_replacement_is_checked():
         laws=_get_pair_laws(jumps),
     )
     system = System(
-        elements=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE))],
-        interactions=[turnover],
+        components=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)), turnover],
     )
     with pytest.raises(ValidationError, match='replaces a node'):
         system.prepare()
@@ -1269,7 +1276,7 @@ def test_closures_hyperedges_and_marks_are_checked(jump, message):
     pairing = Interaction('pairing', among='nodes', along='pairs', laws=_get_pair_laws(lambda s: {'bad': jump(s)}))
     element = Element('nodes', values={'age': 0.0, 'x': 0.0}, space=NetworkSpace(SPARSE))
     with pytest.raises(ValidationError, match=message):
-        System(elements=[element], interactions=[pairing]).prepare()
+        System(components=[element, pairing]).prepare()
 
 
 @pytest.mark.parametrize(

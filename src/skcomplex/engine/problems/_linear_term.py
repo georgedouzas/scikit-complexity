@@ -58,7 +58,7 @@ class LinearTerm:
         >>> conduction = Interaction('conduction', roles={'target': 'rod'}, constants={'D': 1.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))])
         >>> rod = Element('rod', values={'u': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
-        >>> system = System(elements=[rod], interactions=[conduction])
+        >>> system = System(components=[rod, conduction])
         >>> term = system.prepare().simulate(horizon=0).problem.linear[0]
         >>> term.chain, str(term.coefficient)
         ((('laplacian', 0),), 'D_conduction')

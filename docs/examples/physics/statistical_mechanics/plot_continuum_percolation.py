@@ -168,7 +168,7 @@ class ContinuumPercolationSystem(BaseSystem):
         positions = check_random_state(self.random_state).uniform(0.0, self.side, (size, 2))
         square = ContinuousSpace(extent=[self.side, self.side])
         disks = DiskElement('disks', x=positions, radius=self.radius, n_members=size, space=square)
-        return System(self.label, elements=[disks], space=square)
+        return System(self.label, components=[disks], space=square)
 
 
 SYSTEM = 'continuum_percolation'

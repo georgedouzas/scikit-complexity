@@ -203,8 +203,7 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[nodes, edges],
-            interactions=[closure, replacement, degree],
+            components=[nodes, edges, closure, replacement, degree],
             space=space,
         )
 

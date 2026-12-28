@@ -207,17 +207,16 @@ class DynamicFBASystem(BaseSystem):
         if static:
             return System(
                 self.label,
-                systems=[
-                    System('fba', elements=[cell], interactions=[network]),
-                    System('culture', elements=amounts),
+                components=[
+                    *interactions,
+                    System('fba', components=[cell, network]),
+                    System('culture', components=[*amounts]),
                 ],
-                interactions=interactions,
                 solver=CoSimulationSolver(sync_dt=self.interval, solvers={'culture': RungeKuttaSolver(dt=ODE_STEP)}),
             )
         return System(
             self.label,
-            elements=[cell, *amounts],
-            interactions=[network, *interactions],
+            components=[cell, *amounts, network, *interactions],
             solver=RungeKuttaSolver(dt=ODE_STEP),
         )
 

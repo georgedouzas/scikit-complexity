@@ -423,8 +423,7 @@ class EnzymeAdaptationCircuitSystem(BaseSystem):
                     )
         return System(
             self.label,
-            elements=[EnzymeNodeElement(node) for node in NODES],
-            interactions=interactions,
+            components=[*[EnzymeNodeElement(node) for node in NODES], *interactions],
         )
 
 

@@ -225,8 +225,7 @@ class SubcriticalHopfFormSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[Element('form', values={'x': self.x, 'y': self.y})],
-            interactions=[form],
+            components=[Element('form', values={'x': self.x, 'y': self.y}), form],
         )
 
 

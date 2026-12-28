@@ -594,7 +594,7 @@ class ConsumerResourceSystem(BaseSystem):
             kappa=self.kappa,
             omega=self.omega,
         )
-        return System(self.label, elements=[consumer_group, resource_group], interactions=[growth, turnover])
+        return System(self.label, components=[consumer_group, resource_group, growth, turnover])
 
 
 SYSTEM = 'consumer_resource'

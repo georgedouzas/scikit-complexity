@@ -75,7 +75,7 @@ def bgk_final(step: float) -> npt.NDArray[np.float64]:
     )
     gas = AmountElement('gas', x=start, space=space)
     solver = StrangSplittingSolver(SemiLagrangianSolver(dt=step), RungeKuttaSolver(dt=step), dt=step)
-    system = System(elements=[gas], interactions=[_streaming(), _relaxation()], solver=solver)
+    system = System(components=[gas, _streaming(), _relaxation()], solver=solver)
     return system.prepare().simulate(horizon=np.arange(2.0)).get_values('gas.x')[-1]
 
 
@@ -93,7 +93,7 @@ def test_prepare_rejects_a_problem_without_fluxes() -> None:
     """Raise a named error for a problem with no flux to split from its sources."""
     space = PhaseSpace(LatticeSpace((2,)), [('v', 4, -1.0, 1.0, False)])
     gas = AmountElement('gas', x=1.0, space=space)
-    system = System(elements=[gas], interactions=[_relaxation()], solver=StrangSplittingSolver(dt=0.1))
+    system = System(components=[gas, _relaxation()], solver=StrangSplittingSolver(dt=0.1))
     with pytest.raises(SolverError, match='no flux'):
         system.prepare().simulate(horizon=0.1)
 
@@ -103,6 +103,6 @@ def test_prepare_rejects_an_inner_solver_that_lacks_its_part() -> None:
     space = PhaseSpace(LatticeSpace((2,), discretization='finite-volume'), [('v', 4, -1.0, 1.0, False)])
     gas = AmountElement('gas', x=1.0, space=space)
     solver = StrangSplittingSolver(SDESolver(dt=0.1), RungeKuttaSolver(dt=0.1), dt=0.1)
-    system = System(elements=[gas], interactions=[_streaming()], solver=solver)
+    system = System(components=[gas, _streaming()], solver=solver)
     with pytest.raises(TagError, match='SDESolver'):
         system.prepare().simulate(horizon=0.1)

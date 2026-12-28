@@ -373,11 +373,7 @@ class CharbonneauTrafficSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[cars],
-            interactions=[
-                adjust,
-                CarelessBrakingInteraction('braking', cars='cars', probability=self.probability),
-            ],
+            components=[cars, adjust, CarelessBrakingInteraction('braking', cars='cars', probability=self.probability)],
         )
 
 
@@ -469,7 +465,7 @@ assert math.isclose(np.mean(counts), 20.0, abs_tol=2.0)
 cars = MotoristElement('cars', x=[0.0, 4.0, 20.0], v=[5.0, 5.0, 5.0], rank=[0.0, 1.0, 2.0], n_members=3)
 adjust = SafeDistanceInteraction('adjust', target='cars')
 braking = CarelessBrakingInteraction('braking', cars='cars', probability=0.0)
-trajectory = System(elements=[cars], interactions=[adjust, braking], random_state=0).prepare().simulate(horizon=2)
+trajectory = System(components=[cars, adjust, braking], random_state=0).prepare().simulate(horizon=2)
 np.testing.assert_allclose(_ordered(trajectory, 1), [[2.0, 10.0, 26.0], [2.0, 6.0, 6.0]])
 np.testing.assert_allclose(_ordered(trajectory, 2), [[5.0, 17.0, 33.0], [3.0, 7.0, 7.0]])
 
@@ -484,4 +480,4 @@ cars = MotoristElement('cars', x=[0.0, 5.0], rank=[0.0, 1.0], n_members=2)
 adjust = SafeDistanceInteraction('adjust', target='cars')
 braking = CarelessBrakingInteraction('braking', cars='cars', mode='bogus')
 with expect_error(ValidationError, 'mode'):
-    System(elements=[cars], interactions=[adjust, braking]).prepare()
+    System(components=[cars, adjust, braking]).prepare()

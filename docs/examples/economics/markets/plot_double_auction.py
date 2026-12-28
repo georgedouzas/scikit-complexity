@@ -466,12 +466,7 @@ class DoubleAuctionSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[buyers, sellers],
-            interactions=[
-                quotes,
-                market,
-                AuctionLedgerInteraction('ledger', phase='close'),
-            ],
+            components=[buyers, sellers, quotes, market, AuctionLedgerInteraction('ledger', phase='close')],
             solver=MesaSolver(
                 phases={'trade': {'laws': ['trade'], 'repeat': self.n_rounds}, 'close': {'laws': ['close']}},
             ),
@@ -660,11 +655,9 @@ def _clear(
 
     sizes = [len(np.atleast_1d(np.asarray(values['reserve']))) for values in (providers, requesters)]
     system = System(
-        elements=[
+        components=[
             ParticipantElement('providers', n_members=sizes[0], **providers),
             ParticipantElement('requesters', n_members=sizes[1], **requesters),
-        ],
-        interactions=[
             MatchingInteraction(
                 'matching',
                 requesters='requesters',
@@ -727,8 +720,7 @@ def _auction(size, rng):
         _MatchQuotingInteraction('asks', target='sellers', rule=_quote_above),
     ]
     system = System(
-        elements=[requesters, providers],
-        interactions=[*quotes, matching],
+        components=[requesters, providers, *quotes, matching],
         solver=MesaSolver(phases={'quote': {'laws': ['quote']}, 'clear': {'laws': ['clear']}}),
     )
     return values, costs, system
@@ -752,11 +744,9 @@ def test_match_settles_transfers_and_realises_the_surplus() -> None:
 def test_match_reads_the_states_named_by_a_pair() -> None:
     """Test that a pair of names reads the requesters' reserve from its first state, the providers' from its second."""
     system = System(
-        elements=[
+        components=[
             ParticipantElement('providers', reserve=5.0, n_members=1),
             ParticipantElement('requesters', reserve=1.0, value=9.0, n_members=1),
-        ],
-        interactions=[
             MatchingInteraction(
                 'matching',
                 requesters='requesters',
@@ -988,7 +978,7 @@ def test_match_partners_considers_local_cells_and_distances_only() -> None:
             rule='partner',
             rule_params={'candidates': candidates},
         )
-        system = System(elements=[requesters, providers], interactions=[matching], space=space, random_state=0)
+        system = System(components=[requesters, providers, matching], space=space, random_state=0)
         trajectory = system.prepare().simulate(horizon=1)
         assert np.allclose(trajectory.get_values('matching.volume')[-1], expected, rtol=1e-6, atol=1e-12)
 
@@ -1062,11 +1052,11 @@ def test_on_match_receives_every_match_as_keyword_arguments() -> None:
         on_match=lambda **match: received.append(sorted(match)),
     )
     system = System(
-        elements=[
+        components=[
             ParticipantElement('providers', reserve=2.0, n_members=1),
             ParticipantElement('requesters', reserve=10.0, n_members=1),
+            matching,
         ],
-        interactions=[matching],
         random_state=0,
     )
     system.prepare().simulate(horizon=1)
@@ -1109,8 +1099,8 @@ def test_match_functions_read_the_constants_of_the_interaction() -> None:
     """Test that a function run after every match reads the fee of the matching, which `set_params` sets."""
     for fee in [1.0, 2.0]:
         _, _, system = _auction(20, np.random.default_rng(1))
-        system.elements[0].set_params(cap=np.zeros(20))
-        system.interactions[-1].set_params(on_match=_count_fees, constants={'fee': 0.0})
+        system.components[0].set_params(cap=np.zeros(20))
+        system.components[-1].set_params(on_match=_count_fees, constants={'fee': 0.0})
         trajectory = system.set_params(random_state=0, auction__fee=fee).prepare().simulate(horizon=5)
         caps = trajectory.get_agents('buyers', 5).values['cap']
         matches = np.nansum(trajectory.get_values('auction.volume'))

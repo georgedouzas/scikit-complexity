@@ -102,8 +102,8 @@ DIMERIZATION = {'binding': ({'A': 2}, {'D': 1}, 0.01), 'unbinding': ({'D': 1}, {
 def test_reaction_network_builds_an_element_per_species_and_a_reaction_per_row() -> None:
     """Test that every species is an element and every row a reaction between their states `x`."""
     system = ReactionNetworkSystem(species={'A': 100.0, 'D': 0.0}, reactions=DIMERIZATION).prepare().system_
-    assert [element.label for element in system.elements] == ['A', 'D']
-    binding = system.interactions[0]
+    assert [element.label for element in system.components[:2]] == ['A', 'D']
+    binding = system.components[2]
     assert binding.label == 'binding'
     assert binding.reactants == {('A', 'x'): 2}
     assert binding.products == {('D', 'x'): 1}
@@ -144,7 +144,7 @@ def test_reaction_network_rebuilds_its_reactions_from_changed_constants() -> Non
     """Test that `set_params` changes the reactions of the next `prepare`."""
     system = ReactionNetworkSystem(species={'A': 1.0}, reactions={'decay': ({'A': 1}, {}, 1.0)}).prepare()
     system.set_params(reactions={'decay': ({'A': 1}, {}, 3.0)}).prepare()
-    assert np.allclose(system.system_.interactions[0].k, 3.0, rtol=1e-6, atol=1e-12)
+    assert np.allclose(system.system_.components[1].k, 3.0, rtol=1e-6, atol=1e-12)
 
 
 class ReactionNetworkDecaySystem(ReactionNetworkSystem):
@@ -170,7 +170,7 @@ def test_reaction_network_subclass_gives_its_components_from_hooks() -> None:
     """Test that a subclass with constants of its own names builds its components from the hooks."""
     system = ReactionNetworkDecaySystem(rate=0.25, stochastic=True)
     assert system.get_params() == {'amount': 5.0, 'label': 'system', 'rate': 0.25, 'stochastic': True}
-    reaction = system.prepare().system_.interactions[0]
+    reaction = system.prepare().system_.components[1]
     assert (reaction.k, reaction.mode) == (0.25, 'jump')
 
 

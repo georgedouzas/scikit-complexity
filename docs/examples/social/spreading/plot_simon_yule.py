@@ -237,8 +237,8 @@ class SimonYuleSystem(BaseSystem):
         words = GrowingWordElement('words', count=1.0, n_members=1)
         return System(
             self.label,
-            elements=[words],
-            interactions=[
+            components=[
+                words,
                 WritingInteraction(
                     'writing',
                     target='words',

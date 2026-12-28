@@ -235,8 +235,9 @@ class CompetitionSystem(BaseSystem):
         """
         return System(
             self.label,
-            elements=[PopulationElement('first', x=self.first), PopulationElement('second', x=self.second)],
-            interactions=[
+            components=[
+                PopulationElement('first', x=self.first),
+                PopulationElement('second', x=self.second),
                 CompetitionInteraction(
                     'competition',
                     first='first',

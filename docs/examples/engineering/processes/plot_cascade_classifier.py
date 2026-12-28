@@ -260,8 +260,7 @@ class CascadeClassifierSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[StageElement('fine'), *stages, StageElement('coarse')],
-            interactions=interactions,
+            components=[StageElement('fine'), *stages, StageElement('coarse'), *interactions],
         )
 
 

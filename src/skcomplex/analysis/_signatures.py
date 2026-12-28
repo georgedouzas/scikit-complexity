@@ -89,7 +89,7 @@ class SignatureResult:
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
         >>> trajectory = system.prepare().simulate(horizon=20.0)
         >>> signatures(trajectory).signatures[0].xlabel
         'frequency'
@@ -138,7 +138,7 @@ class SignaturesResult:
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
         >>> trajectory = system.prepare().simulate(horizon=20.0)
         >>> [kind.value for kind in signatures(trajectory).kinds]
         ['series']
@@ -186,7 +186,7 @@ def signatures(source: DataSource) -> SignaturesResult:
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(elements=[Element('mass', values={'x': 1.0, "x'": 0.0})], interactions=[spring])
+        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
         >>> trajectory = system.prepare().simulate(horizon=20.0)
         >>> [signature.title for signature in signatures(trajectory).signatures]
         ['Power spectrum']

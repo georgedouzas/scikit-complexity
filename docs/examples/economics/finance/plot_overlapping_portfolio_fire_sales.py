@@ -370,7 +370,7 @@ class OverlappingPortfolioFireSalesSystem(BaseSystem):
             leverage=self.leverage,
             selling=self.selling,
         )
-        return System(self.label, elements=[banks, assets], interactions=[sales])
+        return System(self.label, components=[banks, assets, sales])
 
 
 SYSTEM = 'overlapping_portfolio_fire_sales'
@@ -448,7 +448,7 @@ check_system(OverlappingPortfolioFireSalesSystem(shock=0.6, random_state=0))
 assert _run(OverlappingPortfolioFireSalesSystem(random_state=0), 30).get_values('sales.defaults')[-1] == 0
 direct = _run(OverlappingPortfolioFireSalesSystem(shock=0.6, alpha=0.0, random_state=0), 30)
 built = OverlappingPortfolioFireSalesSystem(shock=0.6, random_state=0).prepare().system_
-holders = np.count_nonzero(np.asarray(built.interactions[0].holdings)[:, 0])
+holders = np.count_nonzero(np.asarray(built.components[2].holdings)[:, 0])
 assert direct.get_values('sales.defaults')[-1] == holders
 assert _run(built, 30).get_values('sales.defaults')[-1] > 2 * holders
 

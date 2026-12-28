@@ -168,8 +168,10 @@ class BaumslagSolitarAutomatonSystem(BaseSystem):
         neighborhood = GeneratorNeighborhood(space.prepare().generators_)
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
-            interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
+            components=[
+                BinaryCellElement('cells', alive=self._get_cells(space), space=space),
+                MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood),
+            ],
         )
 
 
@@ -186,7 +188,7 @@ trajectory = system.prepare().simulate(horizon=np.arange(21), observers=[observe
 # group of rank 2. The ratio of consecutive ball sizes should approach a constant below 3, and the density of ones
 # should settle after a few steps.
 
-space = system.prepare().system_.elements[0].space
+space = system.prepare().system_.components[0].space
 sizes = np.asarray(space.ball_sizes_, dtype=float)
 alive = trajectory.get_values('cells.alive')
 fig, (left, right) = plt.subplots(1, 2, figsize=(9, 4))
@@ -226,7 +228,7 @@ def _majority_holds(space, memory, before, after):
 
 check_system(BaumslagSolitarAutomatonSystem(radius=6, density=0.5, random_state=0))
 composite, trajectory = _run(BaumslagSolitarAutomatonSystem(radius=2), 1)
-space = composite.elements[0].space
+space = composite.components[0].space
 alive = trajectory.get_values('cells.alive')
 assert space.size_ == 17
 assert _majority_holds(space, GeneratorNeighborhood(space.generators_), alive[0], alive[1])

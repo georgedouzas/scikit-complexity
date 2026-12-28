@@ -311,8 +311,7 @@ class CellCycleChemotherapySystem(BaseSystem):
             ]
             return System(
                 self.label,
-                elements=[DormantCellCycleElement('tumour')],
-                interactions=dormant_interactions,
+                components=[DormantCellCycleElement('tumour'), *dormant_interactions],
             )
         interactions = [
             ReactionInteraction(
@@ -347,8 +346,7 @@ class CellCycleChemotherapySystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[CellCycleElement('tumour')],
-            interactions=interactions,
+            components=[CellCycleElement('tumour'), *interactions],
         )
 
 

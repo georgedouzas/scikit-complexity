@@ -95,7 +95,7 @@ def ensemble(
         >>> death = Interaction('death', roles={'target': 'population'}, constants={'d': 0.1},
         ...     laws=lambda s: [DynamicLaw(
         ...         jumps={'jump': {'frequency': s.d * s.target.x, 'change': {s.target.x: -1}}})])
-        >>> system = System(elements=[Element('population', values={'x': 100})], interactions=[death])
+        >>> system = System(components=[Element('population', values={'x': 100}), death])
         >>> result = ensemble(system, replicates=3, horizon=10, random_state=0)
         >>> result['replicate'].tolist()
         [0, 1, 2]

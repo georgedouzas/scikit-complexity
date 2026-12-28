@@ -135,17 +135,19 @@ class CorrelatedGeometricBrownianMotionSystem(BaseSystem):
         market = ('market', 2, [[1.0, self.rho], [self.rho, 1.0]])
         return System(
             self.label,
-            elements=[AssetElement(label, price=price) for label, price in zip(labels, self.prices, strict=True)],
-            interactions=[
-                GeometricBrownianMotionInteraction(
-                    f'{label}_motion',
-                    target=label,
-                    process=market,
-                    index=index,
-                    mu=drift,
-                    sigma=volatility,
-                )
-                for index, (label, drift, volatility) in enumerate(zip(labels, self.mu, self.sigma, strict=True))
+            components=[
+                *[AssetElement(label, price=price) for label, price in zip(labels, self.prices, strict=True)],
+                *[
+                    GeometricBrownianMotionInteraction(
+                        f'{label}_motion',
+                        target=label,
+                        process=market,
+                        index=index,
+                        mu=drift,
+                        sigma=volatility,
+                    )
+                    for index, (label, drift, volatility) in enumerate(zip(labels, self.mu, self.sigma, strict=True))
+                ],
             ],
         )
 

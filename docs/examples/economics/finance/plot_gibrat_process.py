@@ -154,7 +154,7 @@ class GibratProcessSystem(BaseSystem):
             factors=None if self.factors is None else tuple(float(factor) for factor in self.factors),
             weights=None if self.weights is None else tuple(float(weight) for weight in self.weights),
         )
-        return System(self.label, elements=[firms], interactions=[growth])
+        return System(self.label, components=[firms, growth])
 
 
 SYSTEM = 'gibrat_process'

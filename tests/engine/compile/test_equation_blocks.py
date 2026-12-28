@@ -148,8 +148,11 @@ def _driven(source):
     ground, grounding = _ground('bottom')
     clock, tick = _ticking()
     return System(
-        elements=[*_nodes('top', 'bottom'), *_branches('source', 'load'), *ground, clock],
-        interactions=[
+        components=[
+            *_nodes('top', 'bottom'),
+            *_branches('source', 'load'),
+            *ground,
+            clock,
             source,
             ResistorInteraction('resistor', a='top', b='bottom', branch='load', R=4.0),
             grounding,
@@ -182,8 +185,11 @@ def _watcher(nonlinear=False, *interactions, x=0.0):
         return [equation, DynamicLaw(target=w.x, rate=w.y)]
 
     return System(
-        elements=[Element('watch', values={'x': x, 'y': 0.0})],
-        interactions=[Interaction('watching', roles={'target': 'watch'}, laws=laws), *interactions],
+        components=[
+            Element('watch', values={'x': x, 'y': 0.0}),
+            Interaction('watching', roles={'target': 'watch'}, laws=laws),
+            *interactions,
+        ],
     )
 
 
@@ -202,8 +208,11 @@ def test_divider_records_the_voltage_of_its_middle_node_at_every_frame():
     ground, grounding = _ground('bottom')
     clock, tick = _ticking()
     system = System(
-        elements=[*_nodes('top', 'middle', 'bottom'), *_branches('source', 'upper', 'lower'), *ground, clock],
-        interactions=[
+        components=[
+            *_nodes('top', 'middle', 'bottom'),
+            *_branches('source', 'upper', 'lower'),
+            *ground,
+            clock,
             tick,
             VoltageSourceInteraction('supply', a='top', b='bottom', branch='source', V=12.0),
             ResistorInteraction('upper_resistor', a='top', b='middle', branch='upper', R=1.0),
@@ -224,7 +233,7 @@ def test_node_of_one_component_has_a_zero_flow():
         return [StaticLaw(constraint=i == 2.0 * (s.a.v - 1.0), over=i), StaticLaw(constraint=i == 0, over=s.a.v)]
 
     channel = Interaction('conductance', roles={'a': 'a', 'branch': 'channel'}, laws=laws)
-    system = System(elements=[*_nodes('a'), *_branches('channel')], interactions=[channel])
+    system = System(components=[*_nodes('a'), *_branches('channel'), channel])
     trajectory = _run(system)
     assert np.allclose(trajectory.get_values('channel.i').ravel(), 0.0)
     assert np.allclose(trajectory.get_values('a.v').ravel(), 1.0)
@@ -252,13 +261,11 @@ def test_capacitor_discharges_through_a_nonlinear_block():
     R, C, Is, Vt = 100.0, 1e-3, 1e-6, 0.025
     ground, grounding = _ground('bottom')
     system = System(
-        elements=[
+        components=[
             *_nodes('top', 'middle', 'bottom'),
             *_branches('tank', u=1.0),
             *_branches('resistor', 'diode'),
             *ground,
-        ],
-        interactions=[
             CapacitorInteraction('capacitor', a='top', b='bottom', branch='tank', C=C),
             ResistorInteraction('resistance', a='top', b='middle', branch='resistor', R=R),
             DiodeInteraction('rectifier', a='middle', b='bottom', branch='diode', Is=Is, Vt=Vt),
@@ -302,8 +309,10 @@ def test_large_linear_block_is_solved_numerically():
     branches = [*(f'series{index}' for index in range(sections)), *(f'shunt{index}' for index in range(sections))]
     ground, grounding = _ground('bottom')
     system = System(
-        elements=[*_nodes(*nodes, 'bottom'), *_branches('source', *branches), *ground],
-        interactions=[
+        components=[
+            *_nodes(*nodes, 'bottom'),
+            *_branches('source', *branches),
+            *ground,
             VoltageSourceInteraction('supply', a='node0', b='bottom', branch='source', V=10.0),
             grounding,
             *resistors,
@@ -336,8 +345,12 @@ def test_structurally_regular_singular_block_raises_an_error():
 
     clock, tick = _ticking()
     system = System(
-        elements=[Element('twin', values={'x': 0.0, 'y': 0.0}), clock],
-        interactions=[Interaction('equations', roles={'target': 'twin'}, laws=laws), tick],
+        components=[
+            Element('twin', values={'x': 0.0, 'y': 0.0}),
+            clock,
+            Interaction('equations', roles={'target': 'twin'}, laws=laws),
+            tick,
+        ],
     )
     with pytest.raises(ValidationError, match='the system is singular'):
         system.prepare()
@@ -352,7 +365,7 @@ def test_nonlinear_block_without_a_solution_raises_an_error():
         laws=lambda s: [StaticLaw(constraint=s.target.y**2 == -1.0, over=s.target.y)],
     )
     with pytest.raises(SolverError, match='did not converge'):
-        _run(System(elements=[Element('hopeless', values={'y': 1.0})], interactions=[hopeless]))
+        _run(System(components=[Element('hopeless', values={'y': 1.0}), hopeless]))
 
 
 def test_guard_reads_the_symbolic_solution_of_an_algebraic_state():
@@ -387,7 +400,7 @@ def test_rate_law_on_an_algebraic_state_raises_a_named_error():
             DynamicLaw(target=s.target.x, rate=1.0),
         ],
     )
-    system = System(elements=[Element('integrated', values={'x': 0.0})], interactions=[laws])
+    system = System(components=[Element('integrated', values={'x': 0.0}), laws])
     with pytest.raises(ValidationError, match=r'x_integrated == 0\.0 of integration contains no highest derivative'):
         system.prepare()
 
@@ -396,8 +409,10 @@ def test_parallel_capacitors_report_a_structural_singularity_before_compilation(
     """Test that two capacitors in parallel report `structural-singularity`, which names their voltages."""
     ground, grounding = _ground('bottom')
     system = System(
-        elements=[*_nodes('top', 'bottom'), *_branches('first', 'second', u=1.0), *ground],
-        interactions=[
+        components=[
+            *_nodes('top', 'bottom'),
+            *_branches('first', 'second', u=1.0),
+            *ground,
             CapacitorInteraction('first_capacitor', a='top', b='bottom', branch='first'),
             CapacitorInteraction('second_capacitor', a='top', b='bottom', branch='second'),
             grounding,
@@ -416,8 +431,11 @@ def test_coupled_problem_records_the_algebraic_states_of_its_partition():
     ground, grounding = _ground('bottom')
     circuit = System(
         'circuit',
-        elements=[*_nodes('top', 'bottom'), *_branches('tank', u=2.0), *_branches('load'), *ground],
-        interactions=[
+        components=[
+            *_nodes('top', 'bottom'),
+            *_branches('tank', u=2.0),
+            *_branches('load'),
+            *ground,
             CapacitorInteraction('capacitor', a='top', b='bottom', branch='tank'),
             ResistorInteraction('resistor', a='top', b='bottom', branch='load', R=4.0),
             grounding,
@@ -428,8 +446,8 @@ def test_coupled_problem_records_the_algebraic_states_of_its_partition():
         roles={'target': 'farmers'},
         laws=lambda s: [DynamicLaw(target=s.target, update=lambda agent, system: None)],
     )
-    agents = System('village', elements=[Element('farmers', values={'x': 0.0}, n_members=2)], interactions=[waiting])
-    trajectory = _run(System(systems=[circuit, agents]), until=2, dt=1)
+    agents = System('village', components=[Element('farmers', values={'x': 0.0}, n_members=2), waiting])
+    trajectory = _run(System(components=[circuit, agents]), until=2, dt=1)
     assert trajectory.problem.form == FormKind.COUPLED
     assert np.allclose(trajectory.get_values('circuit/top.v').ravel(), trajectory.get_values('circuit/tank.u').ravel())
     assert trajectory.get_values('circuit/load.i')[-1] == pytest.approx(0.5 * np.exp(-0.5), rel=1e-3)
@@ -445,7 +463,7 @@ def test_noise_law_reads_a_symbolic_solution():
             DynamicLaw(target=s.target.x, noise=s.target.y),
         ],
     )
-    system = System(elements=[Element('watch', values={'x': 1.0, 'y': 0.0})], interactions=[laws], random_state=0)
+    system = System(components=[Element('watch', values={'x': 1.0, 'y': 0.0}), laws], random_state=0)
     trajectory = system.prepare().simulate(horizon=_horizon(0.5, 0.1))
     assert np.allclose(trajectory.get_values('watch.x').ravel(), 1.0)
 
@@ -486,7 +504,7 @@ class ShiftInteraction(Interaction):
 def test_constraint_of_a_group_holds_for_every_member(rate, expected):
     """Test that a constraint of an interaction on a group holds for every point, in a map and in a DAE."""
     points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, n_members=3)
-    system = System(elements=[points], interactions=[SquareInteraction('square'), ShiftInteraction('shift', rate=rate)])
+    system = System(components=[points, SquareInteraction('square'), ShiftInteraction('shift', rate=rate)])
     trajectory = system.prepare().simulate(horizon=2.0)
     np.testing.assert_allclose(trajectory.get_values('points.y')[-1], expected, rtol=1e-5)
 
@@ -495,6 +513,6 @@ def test_constraint_of_a_group_holds_for_every_member(rate, expected):
 def test_constraint_of_a_group_holds_for_every_member_of_a_static_system():
     """Test that a static system solves the constraint of every point."""
     points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, n_members=3)
-    system = System(elements=[points], interactions=[SquareInteraction('square')]).prepare()
+    system = System(components=[points, SquareInteraction('square')]).prepare()
     assert system.form_ == 'static solution'
     np.testing.assert_allclose(system.simulate(horizon=1.0).get_values('points.y')[-1], [2.0, 8.0, 18.0])

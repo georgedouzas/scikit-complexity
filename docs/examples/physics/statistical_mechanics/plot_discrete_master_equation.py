@@ -253,7 +253,7 @@ class DiscreteMasterEquationSystem(BaseSystem):
         probability[0] = 1.0
         states = MicrostateElement('states', P=probability, space=LatticeSpace(self.n_states))
         moves = GlauberMasterInteraction('moves', target='states', beta=self.beta, w=self.w, U=potential)
-        return System(self.label, elements=[states], interactions=[moves])
+        return System(self.label, components=[states, moves])
 
 
 SYSTEM = 'discrete_master_equation'

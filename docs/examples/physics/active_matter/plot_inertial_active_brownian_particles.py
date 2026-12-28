@@ -292,8 +292,7 @@ class InertialActiveBrownianParticlesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[swimmers],
-            interactions=[propulsion],
+            components=[swimmers, propulsion],
         )
 
 

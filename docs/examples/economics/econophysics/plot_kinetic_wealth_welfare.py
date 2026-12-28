@@ -403,7 +403,7 @@ class KineticWealthWelfareSystem(BaseSystem):
     @staticmethod
     def _get_classes_of(system: System) -> int:
         """Return the number of wealth classes of a system, the size of its distribution."""
-        return int(np.size(next(item.x for item in system.elements if item.label == 'wealth')))
+        return int(np.size(next(item.x for item in system.components if item.label == 'wealth')))
 
     def __init__(
         self,
@@ -478,8 +478,7 @@ class KineticWealthWelfareSystem(BaseSystem):
             )
         system = System(
             self.label,
-            elements=components,
-            interactions=interactions,
+            components=[*components, *interactions],
             space=LatticeSpace(self.n_classes, boundary='fixed'),
         )
         classes = KineticWealthWelfareSystem._get_classes_of(system)
@@ -563,6 +562,6 @@ assert math.isclose(short.get_values('gini')[-1], expected, rel_tol=1e-9)
 
 assert KineticWealthWelfareSystem(solver=KineticSolver()).prepare().simulate(horizon=0).times.tolist() == [0.0]
 
-distribution = KineticWealthWelfareSystem().prepare().system_.elements[0]
+distribution = KineticWealthWelfareSystem().prepare().system_.components[0]
 assert isinstance(distribution, WealthDensityElement)
 assert issubclass(WealthDensityElement, NonnegativeElement)

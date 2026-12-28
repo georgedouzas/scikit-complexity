@@ -355,8 +355,7 @@ class AnisotropicBrownianParticlesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[particles],
-            interactions=[diffusion],
+            components=[particles, diffusion],
         )
 
 

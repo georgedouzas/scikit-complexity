@@ -380,7 +380,7 @@ class GaltonWatsonSystem(BaseSystem):
                 m=self.m,
                 offspring=self.offspring,
             )
-        return System(self.label, elements=[element], interactions=[reproduction])
+        return System(self.label, components=[element, reproduction])
 
 
 SYSTEM = 'galton_watson'

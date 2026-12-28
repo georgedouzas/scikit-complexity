@@ -49,7 +49,7 @@ class FirmElement(Element):
 def _system(element, laws, **settings):
     """Return the system of one element under the laws of one interaction, a function of the namespace."""
     rule = Interaction('laws', roles={'target': element.label}, laws=laws)
-    return System(elements=[element], interactions=[rule], **settings)
+    return System(components=[element, rule], **settings)
 
 
 def _decay(s):
@@ -133,7 +133,7 @@ def test_element_takes_its_own_deep_params():
 
 def test_validation_reports_an_element_with_an_invalid_label_by_its_path():
     """Test that validating a system reports a nested element whose label is not a string."""
-    system = System(systems=[System('meadow', elements=[TallyElement(1)])])
+    system = System(components=[System('meadow', components=[TallyElement(1)])])
     with pytest.raises(LabelError, match=r'^Label 1 in meadow/ is not valid'):
         PassCompiler().prepare(system)
 
@@ -331,7 +331,7 @@ def test_element_on_a_lattice_reads_values_of_the_lattice_shape_row_by_row():
     """Test that values of the shape of a lattice give one member per site, in row-major order."""
     cells = Element('cells', values={'n': np.arange(6.0).reshape(2, 3)}, space=LatticeSpace((2, 3)))
     hold = Interaction('hold', roles={'target': 'cells'}, laws=_held)
-    system = System(elements=[cells], interactions=[hold]).prepare()
+    system = System(components=[cells, hold]).prepare()
     assert system.simulate(horizon=np.arange(2.0)).get_values('cells.n')[0].tolist() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
 
 
@@ -340,4 +340,4 @@ def test_element_on_a_lattice_rejects_values_of_another_count():
     cells = Element('cells', values={'n': np.arange(5.0)}, space=LatticeSpace((2, 3)))
     hold = Interaction('hold', roles={'target': 'cells'}, laws=_held)
     with pytest.raises(ValidationError, match=r"'cells' has 6 members but its value 'n' has 5 entries"):
-        System(elements=[cells], interactions=[hold]).prepare()
+        System(components=[cells, hold]).prepare()

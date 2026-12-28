@@ -204,7 +204,7 @@ class GoodwinOscillatorSystem(BaseSystem):
             constants={'b': self.b},
             laws=lambda s: [DynamicLaw(target=vars(s)[label].x, rate=-s.b * vars(s)[label].x) for label in labels],
         )
-        return System(self.label, elements=stages, interactions=[repression, synthesis, degradation])
+        return System(self.label, components=[*stages, repression, synthesis, degradation])
 
 
 SYSTEM = 'goodwin_oscillator'

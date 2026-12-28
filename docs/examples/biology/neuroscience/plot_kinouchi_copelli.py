@@ -272,8 +272,7 @@ class KinouchiCopelliSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[neurons],
-            interactions=[excitation, *self._get_cycle(self.n_states)],
+            components=[neurons, excitation, *self._get_cycle(self.n_states)],
         )
 
 

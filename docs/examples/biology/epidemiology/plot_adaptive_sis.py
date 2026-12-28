@@ -178,8 +178,7 @@ class AdaptiveSISSystem(BaseSystem):
         spreading = SpreadingInteraction('spreading', target='hosts', state='i', beta=self.beta, gamma=self.gamma)
         return System(
             self.label,
-            elements=[hosts, contacts],
-            interactions=[spreading, self._get_rewiring('source'), self._get_rewiring('target')],
+            components=[hosts, contacts, spreading, self._get_rewiring('source'), self._get_rewiring('target')],
         )
 
 
@@ -241,7 +240,7 @@ CRITICAL = 1.65
 def _states(space, spreading, initial, until, seed=0):
     """Return the states of the sites at every unit of time."""
     sites = Element('sites', values={'state': np.asarray(initial, dtype=float)}, n_members=len(initial), space=space)
-    system = System(elements=[sites], interactions=[spreading], random_state=seed)
+    system = System(components=[sites, spreading], random_state=seed)
     trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + 1.0 / 2, 1.0))
     return trajectory.get_values('sites.state')
 
@@ -253,7 +252,7 @@ def _weights(noise, fresh, until=3):
     nodes = Element('nodes', space=space)
     edges = WeightedEdgeElement('edges', w=np.full(6, 5.0), fresh=fresh, space=space, on='edges')
     draw = EdgeDrawInteraction('draw', among='nodes', noise=noise)
-    system = System(elements=[nodes, edges], interactions=[draw], random_state=0).prepare()
+    system = System(components=[nodes, edges, draw], random_state=0).prepare()
     trajectory = system.simulate(until)
     return np.asarray(trajectory.get_values('edges.w'))
 

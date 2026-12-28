@@ -211,7 +211,7 @@ class WeakeningOrnsteinUhlenbeckSystem(BaseSystem):
         """Return the system of the particles on a line and the force that holds them."""
         particles = WeakeningParticleElement('particles', n_members=self.n_particles, space=ContinuousSpace(n_dim=1))
         restoring = WeakeningForceInteraction('restoring', target='particles', k=self.k, ell=self.ell, D=self.D)
-        return System(self.label, elements=[particles], interactions=[restoring])
+        return System(self.label, components=[particles, restoring])
 
 
 SYSTEM = 'weakening_ornstein_uhlenbeck'

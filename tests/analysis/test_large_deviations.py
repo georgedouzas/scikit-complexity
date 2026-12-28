@@ -103,7 +103,7 @@ def _counter():
         roles={'target': 'counter'},
         laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.target.n: 1}}})],
     )
-    return System(elements=[Element('counter', values={'n': 0.0})], interactions=[count])
+    return System(components=[Element('counter', values={'n': 0.0}), count])
 
 
 @pytest.mark.slow

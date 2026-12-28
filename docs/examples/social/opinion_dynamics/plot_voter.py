@@ -423,7 +423,7 @@ class VoterSystem(BaseSystem):
             update=self.update,
             contrarian=(rng.random(size) < self.contrarians).astype(float),
         )
-        return System(self.label, elements=[voters], interactions=[voting], space=NetworkSpace(graph))
+        return System(self.label, components=[voters, voting], space=NetworkSpace(graph))
 
 
 SYSTEM = 'voter'
@@ -609,8 +609,7 @@ assert abs(ends.mean() - 0.75) <= 0.085
 # An unknown update raises an error that names the interaction and lists the updates.
 voting = VotingInteraction('voting', target='voters', update='parallel')
 system = System(
-    elements=[VoterElement('voters', n_members=3)],
-    interactions=[voting],
+    components=[VoterElement('voters', n_members=3), voting],
     space=NetworkSpace(nx.path_graph(3)),
 )
 with expect_error(ValidationError, r"update 'parallel' of voting.*random-sequential, single"):

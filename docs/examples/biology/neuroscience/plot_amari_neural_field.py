@@ -211,7 +211,7 @@ class AmariNeuralFieldSystem(BaseSystem):
             laws=lambda s: [DynamicLaw(target=s.target.u, rate=self._get_amari_rate(s))],
             constants={'tau': self.tau, 'h': self.h, 'A': self.A, 'sigma': self.sigma},
         )
-        return System(self.label, elements=[field], interactions=[rate])
+        return System(self.label, components=[field, rate])
 
 
 SYSTEM = 'amari_neural_field'

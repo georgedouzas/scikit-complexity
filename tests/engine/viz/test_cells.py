@@ -63,7 +63,7 @@ def _system(space, element=AngleElement, part='edges', values=None):
         roles={'target': 'cells'},
         laws=lambda s: [DynamicLaw(target=getattr(s.target, state), rate=0.1)],
     )
-    return System(elements=[group], interactions=[rate])
+    return System(components=[group, rate])
 
 
 def _logged(system, visual, until=2.0):

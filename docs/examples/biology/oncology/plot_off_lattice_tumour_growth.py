@@ -433,8 +433,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[cells],
-            interactions=[TumourGrowthInteraction('growth', target='cells', **constants)],
+            components=[cells, TumourGrowthInteraction('growth', target='cells', **constants)],
             space=space,
         )
 

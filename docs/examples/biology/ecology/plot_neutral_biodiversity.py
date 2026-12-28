@@ -216,10 +216,10 @@ class NeutralBiodiversitySystem(BaseSystem):
         labels = check_random_state(self.random_state).integers(self.species, size=self.individuals).astype(float)
         return System(
             self.label,
-            elements=[
+            components=[
                 OrganismElement('community', species=labels, n_members=self.individuals),
+                NeutralReplacementInteraction('replacement', target='community', mutation=self.nu),
             ],
-            interactions=[NeutralReplacementInteraction('replacement', target='community', mutation=self.nu)],
         )
 
 

@@ -168,8 +168,10 @@ class SkewTentMapSystem(BaseSystem):
         start = SkewTentMapSystem._draw_cloud(self.n_points, self.x, self.spread, self.random_state)
         return System(
             self.label,
-            elements=[Element('points', values={'x': start}, n_members=self.n_points)],
-            interactions=[SkewTentMapInteraction('tent', target='points', a=self.a)],
+            components=[
+                Element('points', values={'x': start}, n_members=self.n_points),
+                SkewTentMapInteraction('tent', target='points', a=self.a),
+            ],
         )
 
 

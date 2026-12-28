@@ -429,8 +429,8 @@ class SandpileSystem(BaseSystem):
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
         return System(
             self.label,
-            elements=[Element('pile', values={'height': heights.ravel()}, space=space)],
-            interactions=[
+            components=[
+                Element('pile', values={'height': heights.ravel()}, space=space),
                 AvalancheInteraction(
                     'avalanche',
                     target='pile',
@@ -561,7 +561,7 @@ assert abs(topplings / abelian_sandpile(pile, kind='mean-size').mean_size - 1) <
 with expect_error(AnalysisError, 'change at every toppling'):
     abelian_sandpile(SandpileSystem(neighbors='random'))
 with expect_error(AnalysisError, 'SandpileSystem'):
-    abelian_sandpile(System(elements=[Element('pile', values={'height': 0.0})]))
+    abelian_sandpile(System(components=[Element('pile', values={'height': 0.0})]))
 with expect_error(AnalysisError, 'toppling, green, mean-size'):
     abelian_sandpile(SandpileSystem(), kind='inverse')
 with expect_error(AnalysisError, "kind='mean-size'"):

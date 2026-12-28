@@ -34,7 +34,7 @@ def _logistic(s):
 def logistic_map():
     """Return the logistic map of the element `map`, with `x = 0.2` and `r = 3`."""
     logistic = Interaction('logistic', roles={'target': 'map'}, laws=_logistic)
-    return System(elements=[Element('map', values={'x': 0.2, 'r': 3.0})], interactions=[logistic])
+    return System(components=[Element('map', values={'x': 0.2, 'r': 3.0}), logistic])
 
 
 def _decay(s):
@@ -46,7 +46,7 @@ def _decay(s):
 def decaying_vector():
     """Return the decay of the element `bob`, whose state `x` of shape `(2,)` starts at `[1.0, 1.5]`."""
     decay = Interaction('decay', roles={'target': 'bob'}, laws=_decay)
-    return System(elements=[Element('bob', values={'x': np.array([1.0, 1.5])})], interactions=[decay])
+    return System(components=[Element('bob', values={'x': np.array([1.0, 1.5])}), decay])
 
 
 def start(trajectory):
@@ -118,7 +118,7 @@ def test_sweep_of_one_value_of_an_element():
     result = sweep(system, {'map__r': [2.5, 3.2]}, scoring={'x': 'map.x'}, horizon=1)
     assert result['param_map__r'].tolist() == [2.5, 3.2]
     np.testing.assert_allclose(result['score_x'], [2.5 * 0.2 * 0.8, 3.2 * 0.2 * 0.8])
-    assert system.elements[0].values == {'x': 0.2, 'r': 3.0}
+    assert system._get_elements()[0].values == {'x': 0.2, 'r': 3.0}
 
 
 def test_sweep_of_nested_constants_matches_the_ready_made_system():
@@ -184,7 +184,7 @@ def test_grid_sweep_runs_without_the_extras():
         'from skcomplex.systems import System\n'
         "growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},\n"
         "    laws=lambda s: [RateTerm(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])\n"
-        "system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])\n"
+        "system = System(components=[Element('population', values={'x': 10.0}), growth])\n"
         "result = sweep(system, {'growth__r': [0.5, 1.0]}, horizon=5)\n"
         'assert len(result["params"]) == 2\n'
         'assert not HIDDEN & {name.partition(".")[0] for name in sys.modules}\n'

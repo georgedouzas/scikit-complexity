@@ -43,8 +43,10 @@ def _henon(*, a: float = 1.4, b: float = 0.3, label: str = 'henon_map') -> Syste
     """Return the Hénon map of the element `map`, which starts at the origin, through the interaction `henon`."""
     return System(
         label,
-        elements=[Element('map', values={'x': 0.0, 'y': 0.0})],
-        interactions=[Interaction('henon', roles={'target': 'map'}, constants={'a': a, 'b': b}, laws=_henon_laws)],
+        components=[
+            Element('map', values={'x': 0.0, 'y': 0.0}),
+            Interaction('henon', roles={'target': 'map'}, constants={'a': a, 'b': b}, laws=_henon_laws),
+        ],
     )
 
 
@@ -173,7 +175,9 @@ class TumourSystem(BaseSystem):
         names = [*amounts, 'peripheral']
         return System(
             self.label,
-            elements=[Element(name, values={'x': float(amounts.get(name, 0.0))}) for name in names],
-            interactions=[Interaction('qsp', roles={name: name for name in names}, constants=params, laws=_qsp_laws)],
+            components=[
+                *[Element(name, values={'x': float(amounts.get(name, 0.0))}) for name in names],
+                Interaction('qsp', roles={name: name for name in names}, constants=params, laws=_qsp_laws),
+            ],
             solver=QSP_SOLVER,
         )

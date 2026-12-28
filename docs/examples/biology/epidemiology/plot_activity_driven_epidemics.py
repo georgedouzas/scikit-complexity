@@ -263,8 +263,9 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
         contacts = ContactEdgeElement('contacts', space=space, on='edges')
         return System(
             self.label,
-            elements=[hosts, contacts],
-            interactions=[
+            components=[
+                hosts,
+                contacts,
                 ActivityFiringInteraction('firing', nodes='hosts', a=activities, m=self.m),
                 Interaction('expiry', roles={'nodes': 'hosts'}, laws=self._get_expiry, along='edges'),
                 Interaction(

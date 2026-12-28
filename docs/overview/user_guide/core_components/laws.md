@@ -78,7 +78,7 @@ reaction = Interaction(
     roles={'target': 'reactant'},
     laws=lambda s: [DynamicLaw(target=s.target.c.diff(s.t), rate=-s.target.k * s.target.c**2)],
 )
-system = System(elements=[reactant], interactions=[reaction]).prepare()
+system = System(components=[reactant, reaction]).prepare()
 system.simulate(horizon=np.arange(3) * 2.0).get_values('reactant.c').round(3).tolist()
 ```
 
@@ -94,7 +94,7 @@ hooke = Interaction(
     roles={'target': 'spring'},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.k * s.target.x)],
 )
-system = System(elements=[spring], interactions=[hooke]).prepare()
+system = System(components=[spring, hooke]).prepare()
 (system.simulate(horizon=np.arange(5) * (np.pi / 4)).get_values('spring.x').round(3) + 0.0).tolist()
 ```
 
@@ -129,7 +129,7 @@ rotation = Interaction(
     ],
 )
 try:
-    System(elements=[orbit], interactions=[rotation]).prepare()
+    System(components=[orbit, rotation]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -160,7 +160,7 @@ class RecoveryInteraction(Interaction):
 
 infected = Element('infected', values={'x': 100.0})
 epidemic = System(
-    elements=[infected], interactions=[RecoveryInteraction('recovery', infected='infected')])
+    components=[infected, RecoveryInteraction('recovery', infected='infected')])
 epidemic.prepare().simulate(horizon=np.arange(2) * 10.0).get_values('infected.x').round(1).tolist()
 ```
 
@@ -192,7 +192,7 @@ def brownian_motion(s):
 
 stocks = Element('stocks', values={'price': 100.0, 'mu': 0.05, 'sigma': 0.2}, n_members=2000)
 market = Interaction('market', roles={'target': 'stocks'}, laws=brownian_motion)
-system = System(elements=[stocks], interactions=[market], random_state=0).prepare()
+system = System(components=[stocks, market], random_state=0).prepare()
 prices = system.simulate(horizon=1).get_values('stocks.price')
 round(float(prices[-1].mean()), 1), round(float(np.log(prices[-1] / 100).std()), 2)
 ```
@@ -210,7 +210,7 @@ diffusion = Interaction(
     roles={'target': 'particles'},
     laws=lambda s: [DynamicLaw(target=s.target.x, noise=(2 * s.target.D) ** 0.5)],
 )
-system = System(elements=[particles], interactions=[diffusion], random_state=0).prepare()
+system = System(components=[particles, diffusion], random_state=0).prepare()
 positions = system.simulate(horizon=np.arange(21) * 0.1).get_values('particles.x')
 round(float(positions[-1].var()), 1)
 ```
@@ -242,7 +242,7 @@ kicks = Interaction(
     laws=lambda s: [DynamicLaw(target=s.target.x, noise=1.0, noise_params={'hurst': 1.0})],
 )
 try:
-    System(elements=[particle], interactions=[kicks]).prepare()
+    System(components=[particle, kicks]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -272,7 +272,7 @@ breeding = Interaction(
     roles={'target': 'insects'},
     laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.r * s.target.x * (1 - s.target.x))],
 )
-system = System(elements=[insects], interactions=[breeding]).prepare()
+system = System(components=[insects, breeding]).prepare()
 system.simulate(horizon=30).get_values('insects.x')[-3:].round(3).tolist()
 ```
 
@@ -288,7 +288,7 @@ interest = Interaction(
     roles={'target': 'account'},
     laws=lambda s: [DynamicLaw(target=s.target.balance, update=s.target.balance * (1 + s.target.rate / 12))],
 )
-system = System(elements=[account], interactions=[interest]).prepare()
+system = System(components=[account, interest]).prepare()
 round(float(system.simulate(horizon=12).get_values('account.balance')[-1]), 2)
 ```
 
@@ -322,7 +322,7 @@ deposit = Interaction(
     laws=lambda s: [DynamicLaw(target=s.target.x, increment=s.target.x + 1, update_params={'source': 0.0})],
 )
 try:
-    System(elements=[account], interactions=[deposit]).prepare()
+    System(components=[account, deposit]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -363,7 +363,7 @@ rain = Interaction(
         DynamicLaw(target=s.target.height, update=drop, update_params={'arrays': True, 'stochastic': True})
     ],
 )
-system = System(elements=[pile], interactions=[rain], random_state=0).prepare()
+system = System(components=[pile, rain], random_state=0).prepare()
 heights = system.simulate(horizon=10).get_lattice('pile.height')
 int(heights[-1].sum()), int(heights[-1].max())
 ```
@@ -388,7 +388,7 @@ mutation = Interaction(
         DynamicLaw(target=s.target.base, update=mutate, update_params={'arrays': True, 'stochastic': True})
     ],
 )
-system = System(elements=[genome], interactions=[mutation], random_state=1).prepare()
+system = System(components=[genome, mutation], random_state=1).prepare()
 bases = system.simulate(horizon=20).get_values('genome.base')
 int((bases[-1] != 0).sum())
 ```
@@ -433,7 +433,7 @@ class GrainDropInteraction(Interaction):
 
 
 table = Element('table', values={'height': 0.0}, space=LatticeSpace((3, 3)))
-dropping = System(elements=[table], interactions=[GrainDropInteraction('rain', pile='table')], random_state=0).prepare()
+dropping = System(components=[table, GrainDropInteraction('rain', pile='table')], random_state=0).prepare()
 int(dropping.simulate(horizon=4).get_lattice('table.height')[-1].sum())
 ```
 
@@ -481,7 +481,7 @@ def run(label, space, laws, until, dt, values):
     """Return the trajectory of one element on a space under the laws of one interaction."""
     element = Element(label, values=values, space=space)
     interaction = Interaction('cascade', roles={'target': label}, laws=laws)
-    system = System(elements=[element], interactions=[interaction], random_state=0).prepare()
+    system = System(components=[element, interaction], random_state=0).prepare()
     return system.simulate(horizon=np.arange(round(until / dt) + 1) * dt)
 
 
@@ -660,8 +660,7 @@ class AnomalousRelaxation(Interaction):
 
 
 system = System(
-    elements=[Element('charge', values={'x': 1.0})],
-    interactions=[AnomalousRelaxation('relax')],
+    components=[Element('charge', values={'x': 1.0}), AnomalousRelaxation('relax')],
 ).prepare()
 trajectory = system.simulate(horizon=np.arange(11) * 0.5)
 error = np.abs(trajectory.get_values('charge.x') - erfcx(0.8 * np.sqrt(trajectory.times))).max()
@@ -728,7 +727,7 @@ def divide_and_die(s):
 
 colony = Element('colony', values={'n': 10.0, 'b': 0.5, 'd': 0.4})
 life = Interaction('life', roles={'target': 'colony'}, laws=divide_and_die)
-colonies = System(elements=[colony], interactions=[life], random_state=0).prepare()
+colonies = System(components=[colony, life], random_state=0).prepare()
 colonies.simulate(horizon=np.arange(3) * 5.0).get_values('colony.n').tolist()
 ```
 
@@ -751,7 +750,7 @@ def arrive_and_leave(s):
 
 desk = Element('desk', values={'q': 0.0, 'arrival': 2.0, 'service': 3.0})
 queue = Interaction('queue', roles={'target': 'desk'}, laws=arrive_and_leave)
-lengths = System(elements=[desk], interactions=[queue], random_state=0).prepare().simulate(horizon=1000)
+lengths = System(components=[desk, queue], random_state=0).prepare().simulate(horizon=1000)
 round(float(lengths.get_values('desk.q').mean()), 1)
 ```
 
@@ -783,7 +782,7 @@ draining = Interaction(
     laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.n, 'change': {s.target.n: s.target.k}}})],
 )
 try:
-    System(elements=[pool], interactions=[draining]).prepare()
+    System(components=[pool, draining]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -822,7 +821,7 @@ def bounce(s):
 
 
 ball = Element('ball', values={'h': 1.0, 'e': 0.8})
-system = System(elements=[ball], interactions=[Interaction('bounce', roles={'target': 'ball'}, laws=bounce)])
+system = System(components=[ball, Interaction('bounce', roles={'target': 'ball'}, laws=bounce)])
 trajectory = system.prepare().simulate(horizon=2)
 [round(event.time, 3) for event in trajectory.events]
 ```
@@ -843,7 +842,7 @@ def fire(s):
 
 
 neuron = Element('neuron', values={'v': 0.0, 'current': 1.5, 'tau': 10.0})
-system = System(elements=[neuron], interactions=[Interaction('fire', roles={'target': 'neuron'}, laws=fire)])
+system = System(components=[neuron, Interaction('fire', roles={'target': 'neuron'}, laws=fire)])
 spikes = system.prepare().simulate(horizon=np.arange(501) * 0.1).events
 [round(event.time, 2) for event in spikes]
 ```
@@ -876,7 +875,7 @@ bounce = Interaction(
     laws=lambda s: [DynamicLaw(events={'event': {'when': s.target.h, 'direction': 2}})],
 )
 try:
-    System(elements=[ball], interactions=[bounce]).prepare()
+    System(components=[ball, bounce]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -929,7 +928,7 @@ drive = Interaction(
     laws=lambda s: [DynamicLaw(rate=local_operator(s.target.psi, 'x') / 2)],
 )
 z = Observable('z', element='atom', variable='z')
-system = System(elements=[atom], interactions=[drive], observables=[z]).prepare()
+system = System(components=[atom, drive], observables=[z]).prepare()
 (system.simulate(horizon=np.arange(5) * (np.pi / 2)).get_values('atom.z').round(3) + 0.0).tolist()
 ```
 
@@ -957,7 +956,7 @@ ladder = Interaction(
     laws=lambda s: [DynamicLaw(rate=local_operator(s.target.psi, 'minus'))],
 )
 try:
-    System(elements=[atom], interactions=[ladder]).prepare()
+    System(components=[atom, ladder]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -982,7 +981,7 @@ decay = Interaction(
     roles={'target': 'atom'},
     laws=lambda s: [DynamicLaw(jumps={'emit': {'frequency': 1.0, 'change': local_operator(s.target.psi, 'minus')}})],
 )
-system = System(elements=[atom], interactions=[decay], observables=[z]).prepare()
+system = System(components=[atom, decay], observables=[z]).prepare()
 ((1 + system.simulate(horizon=np.arange(3.0)).get_values('atom.z')) / 2).round(3).tolist()
 ```
 
@@ -1001,7 +1000,7 @@ damped = Interaction(
         ),
     ],
 )
-system = System(elements=[atom], interactions=[damped], observables=[z]).prepare()
+system = System(components=[atom, damped], observables=[z]).prepare()
 system.simulate(horizon=np.arange(3) * np.pi).get_values('atom.z').round(3).tolist()
 ```
 
@@ -1026,7 +1025,7 @@ gain = Interaction(
     laws=lambda s: [DynamicLaw(jumps={'gain': {'frequency': -1.0, 'change': local_operator(s.target.psi, 'minus')}})],
 )
 try:
-    System(elements=[atom], interactions=[gain]).prepare()
+    System(components=[atom, gain]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -1058,7 +1057,7 @@ def swing(s):
 
 bob = Element('bob', values={'theta': 0.1, 'm': 1.0, 'l': 1.0})
 system = System(
-    elements=[bob], interactions=[Interaction('swing', roles={'target': 'bob'}, laws=swing)])
+    components=[bob, Interaction('swing', roles={'target': 'bob'}, laws=swing)])
 system.prepare().simulate(horizon=np.arange(3.0)).get_values('bob.theta').round(3).tolist()
 ```
 
@@ -1076,7 +1075,7 @@ def discharge(s):
 
 rlc = Element('rlc', values={'q': 1.0, 'L': 1.0, 'R': 0.5, 'C': 0.25})
 system = System(
-    elements=[rlc], interactions=[Interaction('discharge', roles={'target': 'rlc'}, laws=discharge)])
+    components=[rlc, Interaction('discharge', roles={'target': 'rlc'}, laws=discharge)])
 system.prepare().simulate(horizon=np.arange(4.0)).get_values('rlc.q').round(3).tolist()
 ```
 
@@ -1107,7 +1106,7 @@ balance = Interaction(
     laws=lambda s: [StaticLaw(constraint=lambda t, values: 0.0 == 0.0)],
 )
 try:
-    System(elements=[pendulum], interactions=[balance]).prepare()
+    System(components=[pendulum, balance]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -1149,7 +1148,7 @@ class HangingInteraction(Interaction):
 
 
 mass = Element('mass', values={'x': 0.0})
-hanging = System(elements=[mass], interactions=[HangingInteraction('spring')]).prepare()
+hanging = System(components=[mass, HangingInteraction('spring')]).prepare()
 round(float(hanging.simulate(horizon=1.0).get_values('mass.x')[0]), 4)
 ```
 
@@ -1169,7 +1168,7 @@ def spend(s):
 
 goods = [Element('a', values={'x': 0.5}), Element('b', values={'x': 0.5})]
 spending = Interaction('spending', roles={'a': 'a', 'b': 'b'}, laws=spend)
-budget = System(elements=goods, interactions=[spending]).prepare().simulate(horizon=1.0)
+budget = System(components=[*goods, spending]).prepare().simulate(horizon=1.0)
 round(float(budget.get_values('a.x')[0]), 4), round(float(budget.get_values('b.x')[0]), 4)
 ```
 
@@ -1198,7 +1197,7 @@ cost = Interaction(
     'cost', roles={'target': 'design'}, laws=lambda s: [StaticLaw(objective=lambda values: 0.0, over=s.target.x)]
 )
 try:
-    System(elements=[design], interactions=[cost]).prepare()
+    System(components=[design, cost]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -1222,7 +1221,9 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import RequirementsResult
 
-growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=1.0)])
+growth = Interaction(
+    'growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=1.0)]
+)
 requirements = growth.get_requirements()
 isinstance(requirements, RequirementsResult), list(requirements.roles), requirements.laws
 ```

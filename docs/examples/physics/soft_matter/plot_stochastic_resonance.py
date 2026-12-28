@@ -137,7 +137,7 @@ class StochasticResonanceSystem(BaseSystem):
             frequency=self.frequency,
             D=self.D,
         )
-        return System(self.label, elements=[DoubleWellElement('particle', x=self.x)], interactions=[well])
+        return System(self.label, components=[DoubleWellElement('particle', x=self.x), well])
 
 
 SYSTEM = 'stochastic_resonance'
@@ -197,7 +197,7 @@ assert values.max() > 0.5
 # Check that particles without noise or forcing settle at the minimum `x = -1` or `x = 1` on their side.
 particles = DoubleWellElement('particles', x=np.array([-0.5, 0.5, 2.0]), n_members=3)
 well = DoubleWellInteraction('well', target='particles', amplitude=0.0, D=0.0)
-system = System(elements=[particles], interactions=[well]).prepare()
+system = System(components=[particles, well]).prepare()
 np.testing.assert_allclose(
     system.simulate(horizon=_horizon(30, 30)).get_values('particles.x')[-1],
     [-1.0, 1.0, 1.0],
@@ -209,8 +209,7 @@ np.testing.assert_allclose(
 particles = DoubleWellElement('particles', x=-1.0, n_members=200)
 well = DoubleWellInteraction('well', target='particles', amplitude=0.0, D=0.3)
 system = System(
-    elements=[particles],
-    interactions=[well],
+    components=[particles, well],
     solver=SDESolver(dt=0.01),
     random_state=0,
 ).prepare()

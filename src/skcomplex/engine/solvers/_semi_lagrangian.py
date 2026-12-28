@@ -53,7 +53,7 @@ class SemiLagrangianSolver(Solver):
         ...     rate=-divergence([coordinate('v') * s.target.x, 0]))])
         >>> gas = Element('gas', values={'x': np.repeat([1.0, 0.5], 64)}, space=space)
         >>> solver = SemiLagrangianSolver(dt=0.5)
-        >>> run = System(elements=[gas], interactions=[stream], solver=solver).prepare().simulate([0.0, 1.0])
+        >>> run = System(components=[gas, stream], solver=solver).prepare().simulate([0.0, 1.0])
         >>> round(float(run.get_values('gas.x')[-1].sum() / run.get_values('gas.x')[0].sum()), 4)
         1.0
     """

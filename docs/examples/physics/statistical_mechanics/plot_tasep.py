@@ -308,7 +308,7 @@ class TASEPSystem(BaseSystem):
                 LaneEntryInteraction('entry', target='lane[0]', alpha=self.alpha),
                 LaneExitInteraction('exit', target=f'lane[{self.n_sites - 1}]', beta=self.beta),
             ]
-        return System(self.label, elements=[lane], interactions=interactions)
+        return System(self.label, components=[lane, *interactions])
 
 
 SYSTEM = 'tasep'

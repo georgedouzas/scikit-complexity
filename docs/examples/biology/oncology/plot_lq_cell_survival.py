@@ -269,8 +269,7 @@ class LQCellSurvivalSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[cells],
-            interactions=[survival],
+            components=[cells, survival],
         )
 
 

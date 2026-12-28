@@ -75,7 +75,7 @@ def _deffuant(*, confidence: float = 0.2, random_state: int | None = None) -> Sy
         laws=_meetings_laws,
     )
     people = Element('people', values={'opinion': opinions}, n_members=100)
-    return System(elements=[people], interactions=[meetings], random_state=random_state)
+    return System(components=[people, meetings], random_state=random_state)
 
 
 def _logistic_data(noise: float = 0.01, seed: int = 0):
@@ -517,7 +517,7 @@ def test_calibration_without_inference_names_the_extra():
         'def laws(s):\n'
         '    return [RateTerm(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]\n'
         "growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0}, laws=laws)\n"
-        "system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])\n"
+        "system = System(components=[Element('population', values={'x': 10.0}), growth])\n"
         "data = {'population.x': ([0.0, 1.0, 2.0], [10.0, 15.0, 22.0])}\n"
         "local = calibrate(system, data, {'growth__r': (0.1, 2.0)})\n"
         "assert 0.1 <= local.estimates['growth__r'] <= 2.0\n"

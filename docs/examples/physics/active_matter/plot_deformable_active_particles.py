@@ -290,8 +290,7 @@ class DeformableActiveParticlesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[cells],
-            interactions=[coupling],
+            components=[cells, coupling],
         )
 
 

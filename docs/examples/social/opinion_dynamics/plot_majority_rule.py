@@ -211,10 +211,8 @@ class MajorityRuleSystem(BaseSystem):
         values = self._get_random_cells(self.shape, self.density, self.random_state)
         return System(
             self.label,
-            elements=[
+            components=[
                 MajorityVoterElement('voters', opinion=values, space=LatticeSpace(tuple(self.shape))),
-            ],
-            interactions=[
                 MajorityRuleInteraction('majority', target='voters'),
             ],
         )

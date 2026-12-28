@@ -301,7 +301,7 @@ class BakSneppenSystem(BaseSystem):
             k=self.k,
         )
         backend = NumbaBackend() if self.neighbors == 'fixed' else 'auto'
-        return System(self.label, elements=[species], interactions=[extinction], backend=backend)
+        return System(self.label, components=[species, extinction], backend=backend)
 
 
 SYSTEM = 'bak_sneppen'

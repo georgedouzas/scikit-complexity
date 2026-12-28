@@ -80,7 +80,7 @@ class Exchange(Interaction):
         self.laws_ = [DynamicLaw(target=f.diff(s.t), rate=rate)]
 
 
-economy = System(elements=[wealth], interactions=[Exchange('exchange')]).prepare()
+economy = System(components=[wealth, Exchange('exchange')]).prepare()
 densities = economy.simulate(horizon=np.arange(11) * 10.0).get_values('wealth.f')
 densities.sum(axis=1)[[0, -1]].round(12).tolist(), densities[-1].round(3).tolist()
 ```
@@ -127,7 +127,7 @@ class Killing(Interaction):
 
 tumour = Element('tumour', values={'f': 1.0}, space=LatticeSpace(1))
 immune = Element('immune', values={'f': 0.4}, space=LatticeSpace(1))
-body = System(elements=[tumour, immune], interactions=[Killing('killing')])
+body = System(components=[tumour, immune, Killing('killing')])
 body.prepare().simulate(horizon=np.arange(2) * 5.0).get_values('tumour.f').round(3).tolist()
 ```
 
@@ -156,7 +156,7 @@ class Persuasion(Interaction):
 
 
 opinions = Element('opinions', values={'f': [0.6, 0.1, 0.3]}, space=LatticeSpace(3))
-debate = System(elements=[opinions], interactions=[Persuasion('persuasion')])
+debate = System(components=[opinions, Persuasion('persuasion')])
 shares = debate.prepare().simulate(horizon=np.arange(2) * 10.0).get_values('opinions.f')
 shares.round(3).tolist(), shares.sum(axis=1).round(12).tolist()
 ```
@@ -190,7 +190,7 @@ class Coagulation(Interaction):
 
 
 clusters = Element('clusters', values={'f': [1.0, 0, 0, 0, 0, 0]}, space=LatticeSpace(6))
-smoke = System(elements=[clusters], interactions=[Coagulation('coagulation')])
+smoke = System(components=[clusters, Coagulation('coagulation')])
 sizes = smoke.prepare().simulate(horizon=np.arange(2.0)).get_values('clusters.f')
 sizes[-1].round(3).tolist(), round(float(sizes[-1] @ np.arange(1, 7)), 3)
 ```
@@ -246,7 +246,7 @@ class Policy(Interaction):
 
 
 government = Element('government', values={'f': 1.0}, space=LatticeSpace(1))
-welfare = System(elements=[wealth, government], interactions=[Exchange('exchange'), Policy('policy')])
+welfare = System(components=[wealth, government, Exchange('exchange'), Policy('policy')])
 welfare.prepare().simulate(horizon=np.arange(11) * 10.0).get_values('wealth.f')[-1].round(3).tolist()
 ```
 
@@ -300,8 +300,7 @@ Carlo. It holds every density as counts of particles of one mass, with `n` parti
 from skcomplex.engine.solvers import KineticSolver
 
 particles = System(
-    elements=[wealth],
-    interactions=[Exchange('exchange')],
+    components=[wealth, Exchange('exchange')],
     solver=KineticSolver(n=20_000),
     random_state=0,
 )

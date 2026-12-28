@@ -250,8 +250,9 @@ class RecordDynamicsEpidemicSystem(BaseSystem):
         residents = ResidentElement('residents', R=resistance, n_members=self.n_residents)
         return System(
             self.label,
-            elements=[residents, PathogenElement('pathogen')],
-            interactions=[
+            components=[
+                residents,
+                PathogenElement('pathogen'),
                 StrainDrawInteraction('strain', target='pathogen'),
                 ResistanceInfectionInteraction('infection', residents='residents', pathogen='pathogen'),
             ],

@@ -234,7 +234,7 @@ class EscalationSystem(BaseSystem):
                 DynamicLaw(target={s.target.b: +1}, rate=self._build_b(s), label='build_b'),
             ],
         )
-        return System(self.label, elements=[race], interactions=[build])
+        return System(self.label, components=[race, build])
 
 
 SYSTEM = 'escalation'

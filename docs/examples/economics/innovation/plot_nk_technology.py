@@ -255,8 +255,8 @@ class NkTechnologySystem(BaseSystem):
         components = PartElement('components', cost=rng.random(self.n_components), n_members=self.n_components)
         return System(
             self.label,
-            elements=[components],
-            interactions=[
+            components=[
+                components,
                 RedesignInteraction(
                     'redesign',
                     group='components',

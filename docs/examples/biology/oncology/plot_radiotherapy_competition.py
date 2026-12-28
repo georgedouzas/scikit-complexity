@@ -263,7 +263,7 @@ class RadiotherapyCompetitionSystem(BaseSystem):
                 propensity=lambda s: s.a2 * pulse_train(s.t, self.period, self.width) * s.target.A,
             ),
         ]
-        return System(self.label, elements=[tissue], interactions=interactions)
+        return System(self.label, components=[tissue, *interactions])
 
 
 SYSTEM = 'radiotherapy_competition'

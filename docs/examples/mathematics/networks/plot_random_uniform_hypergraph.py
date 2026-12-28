@@ -251,7 +251,7 @@ class RandomUniformHypergraphSystem(BaseSystem):
             clustering=np.asarray([clustering[node] for node in projection], dtype=float),
             space=space,
         )
-        return System(self.label, elements=[nodes], space=space)
+        return System(self.label, components=[nodes], space=space)
 
 
 SYSTEM = 'random_uniform_hypergraph'
@@ -268,7 +268,7 @@ RandomUniformHypergraphSystem(random_state=0).prepare().simulate(horizon=np.aran
 
 n_nodes = 20000
 system = RandomUniformHypergraphSystem(n_nodes=n_nodes, n_hyperedges=6666, random_state=0).prepare().system_
-hyperdegree, clustering = system.elements[0].hyperdegree, system.elements[0].clustering
+hyperdegree, clustering = system.components[0].hyperdegree, system.components[0].clustering
 degrees = np.arange(1, 6)
 fig, ax = plt.subplots(figsize=(7, 4))
 ax.plot(degrees, [clustering[hyperdegree == h].mean() for h in degrees], 'o', label='projection')
@@ -349,7 +349,7 @@ assert _edges(first) == _edges(second)
 # Check that the nodes hold the degree and clustering of the projection and their hyperedge degree.
 system = RandomUniformHypergraphSystem(n_nodes=40, n_hyperedges=30, size=3, random_state=1).prepare()
 graph = system.system_.space.graph
-nodes = system.system_.elements[0]
+nodes = system.system_.components[0]
 hyperdegree = np.zeros(40)
 for members in _edges(system):
     hyperdegree[members] += 1
@@ -374,7 +374,7 @@ graph = minimal_example.system_.space.graph
 np.testing.assert_allclose(2 * graph.number_of_edges() / graph.number_of_nodes(), 2, rtol=0.0, atol=0.05)
 
 # Check the local clustering `1/(2h - 1)` of nodes in `h` hyperedges and the transitivity `1/(1 + 2c)`.
-nodes = minimal_example.system_.elements[0]
+nodes = minimal_example.system_.components[0]
 hyperdegree, clustering = np.asarray(nodes.hyperdegree), np.asarray(nodes.clustering)
 for h in (1, 2, 3):
     np.testing.assert_allclose(clustering[hyperdegree == h].mean(), 1 / (2 * h - 1), rtol=0.0, atol=0.02)
@@ -392,6 +392,6 @@ np.testing.assert_allclose(giant, 1 - u, rtol=0.0, atol=0.02)
 system = RandomUniformHypergraphSystem(n_nodes=20, n_hyperedges=12, size=3, random_state=2).prepare()
 hypergraph = system.system_.space.hyperedges
 walk = HypergraphRandomWalkSystem(hypergraph=hypergraph, random_state=0).prepare()
-space = walk.system_.elements[0].space.prepare()
+space = walk.system_.components[0].space.prepare()
 assert space.size_ == 20
 assert [sorted(edge) for edge in space.hyperedges_] == _edges(system)

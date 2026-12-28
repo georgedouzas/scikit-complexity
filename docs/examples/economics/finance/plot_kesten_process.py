@@ -280,7 +280,7 @@ class KestenProcessSystem(BaseSystem):
             b_high=self.b_high,
         )
 
-        return System(self.label, elements=[firms], interactions=[growth])
+        return System(self.label, components=[firms, growth])
 
 
 SYSTEM = 'kesten_process'

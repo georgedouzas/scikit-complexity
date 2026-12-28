@@ -79,7 +79,7 @@ def test_bases_and_the_operator_compiler_are_public():
 def test_base_compiler_prepares_on_a_system():
     """Test that a compiler compiles a `System` and a ready-made system through their composites."""
     lorenz = LorenzSystem(label='lorenz')
-    for system in (lorenz, System(systems=[lorenz])):
+    for system in (lorenz, System(components=[lorenz])):
         assert PassCompiler().prepare(system).apply().problem_.form == FormKind.ODE
 
 
@@ -117,8 +117,7 @@ class CountingInteraction(Interaction):
 def test_compiler_checks_the_domain_a_role_accepts_on_plain_elements(value, valid):
     """Test that a role annotated `Annotated[Role, 'integer']` takes an integer count and refuses a real one."""
     system = System(
-        elements=[Element('tally', values={'n': value})],
-        interactions=[CountingInteraction('grow', target='tally')],
+        components=[Element('tally', values={'n': value}), CountingInteraction('grow', target='tally')],
     )
     if valid:
         assert system.prepare().states_ == ('tally.n',)
@@ -203,7 +202,7 @@ def test_prepare_reports_the_missing_extra_of_a_component(monkeypatch):
     """Test that an element on a mesh without scikit-fem stops `prepare` with one issue naming the extra."""
     monkeypatch.setattr(extras, 'find_spec', lambda name: None)
     mesh = CellComplexSpace(points=np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]), cells=np.array([[0], [1], [2]]))
-    system = System(elements=[Element('plate', values={'u': 0.0}, space=mesh)])
+    system = System(components=[Element('plate', values={'u': 0.0}, space=mesh)])
     with pytest.raises(
         MissingExtraError,
         match=r"(?s)with 1 error.*A component of system needs the extra 'finite-elements'",

@@ -126,8 +126,10 @@ class KramersEscapeSystem(BaseSystem):
         positions = -1.0 + check_random_state(self.random_state).normal(0.0, 0.1, self.n_particles)
         return System(
             self.label,
-            elements=[DoubleWellElement('particles', x=positions, n_members=self.n_particles)],
-            interactions=[DoubleWellInteraction('well', target='particles', amplitude=0.0, D=self.D)],
+            components=[
+                DoubleWellElement('particles', x=positions, n_members=self.n_particles),
+                DoubleWellInteraction('well', target='particles', amplitude=0.0, D=self.D),
+            ],
         )
 
 

@@ -326,8 +326,7 @@ class TangledNatureSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[TangledOrganismElement(ORGANISMS, trait=genome, n_members=self.organisms)],
-            interactions=[life_cycle],
+            components=[TangledOrganismElement(ORGANISMS, trait=genome, n_members=self.organisms), life_cycle],
             solver=MesaSolver(
                 phases={'generation': {'laws': ['generation'], 'activation': 'visits', 'visits': 1 / self.p_kill}},
             ),

@@ -215,8 +215,7 @@ class ComplexGinzburgLandauSystem(BaseSystem):
         dynamics = GinzburgLandauInteraction('dynamics', target='medium', b=self.b, c=self.c)
         return System(
             self.label,
-            elements=[medium],
-            interactions=[dynamics],
+            components=[medium, dynamics],
         )
 
 
@@ -271,13 +270,15 @@ first, second, other = (
     ComplexGinzburgLandauSystem(shape=(8, 8), random_state=seed).prepare().system_ for seed in (1, 1, 2)
 )
 for part in ('u', 'v'):
-    values = [np.asarray(getattr(built, part)) for built in (first.elements[0], second.elements[0], other.elements[0])]
+    values = [
+        np.asarray(getattr(built, part)) for built in (first.components[0], second.components[0], other.components[0])
+    ]
     np.testing.assert_array_equal(values[0], values[1])
     assert not np.array_equal(values[0], values[2])
 uniform_space = LatticeSpace((4, 4), discretization='spectral')
 medium = GinzburgLandauElement('medium', u=np.ones(16), v=np.zeros(16), space=uniform_space)
 dynamics = GinzburgLandauInteraction('dynamics', target='medium', c=-1.5)
-cycle = System(elements=[medium], interactions=[dynamics], solver=SplitSolver(method='etdrk4', dt=0.01))
+cycle = System(components=[medium, dynamics], solver=SplitSolver(method='etdrk4', dt=0.01))
 run = cycle.prepare().simulate(horizon=np.arange(2.0))
 u, v = run.get_values('medium.u')[-1], run.get_values('medium.v')[-1]
 np.testing.assert_allclose(u**2 + v**2, 1.0, atol=1e-8)

@@ -72,7 +72,7 @@ LIFE = Interaction(
 )
 SAMPLE_SYSTEMS = {
     'ode': _lotka_volterra,
-    'lattice': partial(System, elements=[CELLS], interactions=[LIFE]),
+    'lattice': partial(System, components=[CELLS, LIFE]),
     'agents': _schelling,
     'sampling': _ising,
 }

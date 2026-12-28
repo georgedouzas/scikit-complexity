@@ -230,8 +230,7 @@ class ContactNetworkEpidemicSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[ContactHostElement('hosts', state=initial, space=space)],
-            interactions=[spreading],
+            components=[ContactHostElement('hosts', state=initial, space=space), spreading],
         )
 
 

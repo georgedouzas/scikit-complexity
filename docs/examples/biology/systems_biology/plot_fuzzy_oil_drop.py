@@ -717,29 +717,27 @@ class FuzzyOilDropSystem(BaseSystem):
             ensemble = structure.effective_atoms
             return System(
                 self.label,
-                elements=[
+                components=[
                     ChainCoordinateElement(
                         'chain',
                         x=ensemble[0],
                         space=LatticeSpace((ensemble.shape[1], COORDINATES), boundary='fixed'),
                     ),
+                    EnsembleReplayInteraction('replay', target='chain', state='x', ensemble=ensemble),
                 ],
-                interactions=[EnsembleReplayInteraction('replay', target='chain', state='x', ensemble=ensemble)],
                 observables=self._get_observables(),
             )
         angles = np.full(BackboneGeometry(structure).prepare().angles_.size, EXTENDED_PHI)
         angles[angles.size // 2 :] = EXTENDED_PSI
         return System(
             self.label,
-            elements=[
+            components=[
                 DihedralAngleElement(
                     'chain',
                     angle=angles[None],
                     structure=structure,
                     space=LatticeSpace((1, angles.size), boundary='fixed'),
                 ),
-            ],
-            interactions=[
                 SequenceSamplingInteraction(
                     'folding',
                     target='chain',

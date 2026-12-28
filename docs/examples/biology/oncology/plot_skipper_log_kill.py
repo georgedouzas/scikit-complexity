@@ -142,8 +142,8 @@ class SkipperLogKillSystem(BaseSystem):
         """Return the system of the log-kill system."""
         return System(
             self.label,
-            elements=[PopulationElement('tumour', x=self.n)],
-            interactions=[
+            components=[
+                PopulationElement('tumour', x=self.n),
                 ExponentialGrowthInteraction('growth', target='tumour', r=self.r),
                 LogKillInteraction(
                     'kill',

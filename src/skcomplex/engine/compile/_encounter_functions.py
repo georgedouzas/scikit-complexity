@@ -39,7 +39,7 @@ class EncounterFunctionsPass(BasePass):
         >>> talks = Interaction('talks', roles={'target': 'opinions'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=bilinear(1.0, table, s.target.x, s.target.x, conserved=True))])
         >>> opinions = Element('opinions', values={'x': [0.5, 0.5]}, space=LatticeSpace(2, boundary='fixed'))
-        >>> system = System(elements=[opinions], interactions=[talks])
+        >>> system = System(components=[opinions, talks])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> list(compilation.functions.equations)
         ['opinions.x[i]']

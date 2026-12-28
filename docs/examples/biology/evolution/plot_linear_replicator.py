@@ -179,7 +179,7 @@ class LinearReplicatorSystem(BaseSystem):
             return [DynamicLaw(target=s.target.x, rate=production - reduction(production) * s.target.x)]
 
         flow = Interaction('flow', roles={'target': 'population'}, laws=get_laws)
-        return System(self.label, elements=[population], interactions=[flow])
+        return System(self.label, components=[population, flow])
 
 
 SYSTEM = 'linear_replicator'

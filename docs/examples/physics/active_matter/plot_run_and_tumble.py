@@ -280,7 +280,7 @@ class RunAndTumbleSystem(BaseSystem):
             tumble_rate=self.tumble_rate,
             width=self.size,
         )
-        return System(self.label, elements=[bacteria], interactions=[run])
+        return System(self.label, components=[bacteria, run])
 
 
 SYSTEM = 'run_and_tumble'

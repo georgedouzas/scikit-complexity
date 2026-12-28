@@ -48,7 +48,7 @@ class MetropolisSolver(Solver):
         >>> spin = np.random.default_rng(0).choice([-1.0, 1.0], 64)
         >>> spins = Element('spins', values={'spin': spin}, space=LatticeSpace((8, 8)))
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
-        >>> system = System(elements=[spins], interactions=[ising], solver=solver, random_state=0).prepare()
+        >>> system = System(components=[spins, ising], solver=solver, random_state=0).prepare()
         >>> abs(float(system.simulate(horizon=50).get_values('spins.spin')[-1].mean()))
         1.0
     """

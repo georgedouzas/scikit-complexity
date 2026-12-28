@@ -245,8 +245,7 @@ class KerrFrameDraggingSystem(BaseSystem):
         geodesic = GeodesicInteraction('geodesic', target='particle', space=space)
         return System(
             self.label,
-            elements=[particle],
-            interactions=[geodesic],
+            components=[particle, geodesic],
             space=space,
         )
 

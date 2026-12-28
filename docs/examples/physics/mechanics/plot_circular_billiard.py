@@ -228,8 +228,8 @@ class CircularBilliardSystem(systems.BaseSystem):
         particle = DiscBilliardElement('particle', x=self.x, y=self.y, vx=self.vx, vy=self.vy)
         return systems.System(
             self.label,
-            elements=[particle],
-            interactions=[
+            components=[
+                particle,
                 FreeFlightInteraction('flight', target='particle'),
                 DiscWallInteraction('bounce', target='particle', radius=self.radius),
             ],
@@ -292,7 +292,7 @@ assert len(incidence) > 5
 assert np.ptp(incidence) < 1e-6
 
 particle = Element('particle', values={'x': 1.0, 'y': -1.0, 'vx': 0.5, 'vy': 2.0})
-flight = System(elements=[particle], interactions=[FreeFlightInteraction('flight', target='particle')]).prepare()
+flight = System(components=[particle, FreeFlightInteraction('flight', target='particle')]).prepare()
 straight = flight.simulate(horizon=_horizon(2, 0.5))
 np.testing.assert_allclose(straight.get_values('particle.x'), 1.0 + 0.5 * straight.times, rtol=1e-6)
 np.testing.assert_allclose(straight.get_values('particle.y'), -1.0 + 2.0 * straight.times, rtol=1e-6)

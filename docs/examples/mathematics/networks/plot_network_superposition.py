@@ -228,7 +228,7 @@ class NetworkSuperpositionSystem(BaseSystem):
             clustering=np.asarray([clustering[node] for node in graph], dtype=float),
             space=NetworkSpace(graph),
         )
-        return System(self.label, elements=[nodes])
+        return System(self.label, components=[nodes])
 
 
 SYSTEM = 'network_superposition'
@@ -244,7 +244,7 @@ trajectory = NetworkSuperpositionSystem(random_state=0).prepare().simulate(horiz
 
 low, high, exponent, n_nodes = 0.005, 0.1, 2.0, 100
 degrees = np.asarray(
-    NetworkSuperpositionSystem(n_subgraphs=1000, random_state=0).prepare().system_.elements[0].degree,
+    NetworkSuperpositionSystem(n_subgraphs=1000, random_state=0).prepare().system_.components[0].degree,
     dtype=int,
 )
 norm = (low ** (1 - exponent) - high ** (1 - exponent)) / (exponent - 1)
@@ -284,7 +284,7 @@ system = (
     .prepare()
     .system_
 )
-degrees = np.asarray(system.elements[0].degree, dtype=int)
+degrees = np.asarray(system.components[0].degree, dtype=int)
 norm = (low ** (1 - exponent) - high ** (1 - exponent)) / (exponent - 1)
 support = np.arange(degrees.max() + 30)
 expected = np.array(

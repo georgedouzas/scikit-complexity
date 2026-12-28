@@ -199,11 +199,9 @@ class DelayedSIRSSystem(BaseSystem):
         params = {'a': self.a, 'recovery': self.recovery, 'e': self.e}
         return System(
             self.label,
-            elements=[
+            components=[
                 EpidemicCenterElement('first', x=self.first, values=past),
                 EpidemicCenterElement('second', x=self.second, values=past),
-            ],
-            interactions=[
                 Interaction(
                     'visits_first',
                     roles={'target': 'first', 'other': 'second'},

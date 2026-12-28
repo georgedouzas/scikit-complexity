@@ -22,7 +22,7 @@ def _system(label, laws, size=None, **settings):
     """
     rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
     element = Element(label, values={'x': 0.0, 'D': 1.0}, n_members=size)
-    return System(elements=[element], interactions=[rule], **settings)
+    return System(components=[element, rule], **settings)
 
 
 def _relaxing(**settings):

@@ -318,7 +318,7 @@ class EpisimsCitySystem(BaseSystem):
             home=homes.astype(float),
             work=works.astype(float),
         )
-        return System(self.label, elements=[group], interactions=[contacts], space=space)
+        return System(self.label, components=[group, contacts], space=space)
 
 
 SYSTEM = 'episims_city'

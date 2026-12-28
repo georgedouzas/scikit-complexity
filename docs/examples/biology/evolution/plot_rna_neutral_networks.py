@@ -326,14 +326,12 @@ class RNANeutralNetworksSystem(BaseSystem):
             bases = np.tile([BASES.index(letter) for letter in self.start], (self.walkers, 1))
         return System(
             self.label,
-            elements=[
+            components=[
                 NucleotideElement(
                     'walkers',
                     base=bases,
                     space=LatticeSpace((self.walkers, self.length), boundary='fixed'),
                 ),
-            ],
-            interactions=[
                 SequenceSamplingInteraction(
                     'walk',
                     target='walkers',

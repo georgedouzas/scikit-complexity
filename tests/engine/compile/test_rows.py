@@ -31,7 +31,7 @@ def test_linear_program_of_an_interaction_bound_to_two_groups_runs_per_member(sc
         roles={'cell': 'cells', 'mass': 'mass', 'weight': 'weight'},
         laws=lambda s: _get_program(s, scale),
     )
-    system = System(elements=[cells, mass, weight], interactions=[program])
+    system = System(components=[cells, mass, weight, program])
     trajectory = system.prepare().simulate(horizon=0.0)
     np.testing.assert_allclose(trajectory.get_values('cells.v')[0], expected)
     assert np.shape(trajectory.get_values('cells.objective_0')[0]) == (3,)

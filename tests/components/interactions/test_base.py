@@ -119,7 +119,7 @@ def _run_agents(interaction):
     """Return the final values of the state `s` of four agents on a lattice driven by an agent form."""
     values = {'s': np.array([0.0, 1.0, 0.0, 1.0]), 'x': [0, 0, 1, 1], 'y': [0, 1, 0, 1]}
     agents = Element('nodes', values=values, n_members=4, space=LatticeSpace((2, 2)))
-    system = System(elements=[agents], interactions=[interaction], random_state=0).prepare()
+    system = System(components=[agents, interaction], random_state=0).prepare()
     return system.simulate(horizon=5).get_agents('nodes', 5).values['s']
 
 
@@ -143,7 +143,7 @@ def _get_renamed(interaction):
 def _run_nodes(interaction):
     """Return the trajectory of the state `s` of four lattice nodes driven by an interaction in discrete time."""
     nodes = Element('nodes', values={'s': np.array([0.0, 1.0, 0.0, 1.0])}, space=LatticeSpace((2, 2)))
-    system = System(elements=[nodes], interactions=[interaction], random_state=0).prepare()
+    system = System(components=[nodes, interaction], random_state=0).prepare()
     return system.simulate(horizon=np.arange(6.0)).get_values('nodes.s')
 
 
@@ -287,14 +287,14 @@ def test_dispatch_method_of_a_subclass_runs_its_dataclass_variant():
         rule=FixedVariant(2.0),
         schedule='synchronous',
     )
-    trajectory = System(elements=[group], interactions=[vote], random_state=0).prepare().simulate(horizon=1)
+    trajectory = System(components=[group, vote], random_state=0).prepare().simulate(horizon=1)
     assert trajectory.get_agents('members', 1).values['s'].tolist() == [2.0, 2.0, 2.0]
 
 
 def _run_variant(*interactions):
     """Run three members under interactions, on a lattice of three sites."""
     group = Element('nodes', values={'s': np.zeros(3)}, n_members=3)
-    system = System(elements=[group], interactions=list(interactions), space=LatticeSpace((3,)), random_state=0)
+    system = System(components=[group, *list(interactions)], space=LatticeSpace((3,)), random_state=0)
     system.prepare().simulate(horizon=2)
 
 
@@ -431,7 +431,7 @@ def test_prepare_sets_laws_from_a_namespace():
 
 def test_prepare_keeps_constants_symbolic_in_a_system():
     """The laws a system learns from an interaction read its constants as symbols."""
-    system = System(elements=[Element('ball', values={'x': 10.0})], interactions=[PullInteraction('pull')]).prepare()
+    system = System(components=[Element('ball', values={'x': 10.0}), PullInteraction('pull')]).prepare()
     assert system.equations_["ball.x'"] == '-pull.g'
 
 
@@ -439,7 +439,7 @@ def test_prepare_leaves_the_user_interaction_unchanged():
     """The engine prepares a clone of an interaction for every binding, so the object the user gave has no laws."""
     pull = PullInteraction('pull', target='bodies')
     bodies = Element('bodies', values={'x': [1.0, 2.0]}, n_members=2)
-    System(elements=[bodies], interactions=[pull]).prepare().simulate(horizon=_horizon(1, 0.5))
+    System(components=[bodies, pull]).prepare().simulate(horizon=_horizon(1, 0.5))
     assert not hasattr(pull, 'laws_')
 
 
@@ -496,7 +496,7 @@ class DecayInteraction(Interaction):
 def test_allowed_values_of_an_argument_come_from_annotated():
     """Test that `Annotated[float, RealSet.open(0, oo)]` gives the rate its domain, which a system checks."""
     assert DecayInteraction('decay').get_declarations()['k']['domain'] == RealSet.open(0, oo)
-    system = System(elements=[Element('p', values={'x': 1.0})], interactions=[DecayInteraction('decay', k=-1.0)])
+    system = System(components=[Element('p', values={'x': 1.0}), DecayInteraction('decay', k=-1.0)])
     with pytest.raises(ValidationError, match=r'decay\.k'):
         system.prepare()
 
@@ -521,7 +521,7 @@ def _halve(t, x):
 
 def test_call_of_a_function_reads_the_states_of_its_arguments():
     """Test that the arguments of a `Call` in a law read the states, as the rest of the law does."""
-    system = System(elements=[Element('p', values={'x': 8.0})], interactions=[HalvingInteraction('halve')]).prepare()
+    system = System(components=[Element('p', values={'x': 8.0}), HalvingInteraction('halve')]).prepare()
     assert system.simulate(horizon=np.arange(3.0)).get_values('p.x').tolist() == [8.0, 4.0, 2.0]
 
 
@@ -548,7 +548,7 @@ def test_list_argument_is_a_vector_constant_that_a_schedule_drives():
     assert declaration['vector']
     assert declaration['n_dim'] == 2
     bead = Element('bead', values={'x': [1.0, 1.0]})
-    system = System(elements=[bead], interactions=[TrapInteraction('trap')]).prepare()
+    system = System(components=[bead, TrapInteraction('trap')]).prepare()
     assert system.constants_ == ('trap.k[0]', 'trap.k[1]')
     final = system.simulate(horizon=_horizon(1, 0.5)).get_values('bead.x')[-1]
     assert final == pytest.approx(np.exp([-1.0, -2.0]), rel=1e-4)
@@ -584,7 +584,7 @@ class SpringInteraction(Interaction):
 
 def test_constants_of_an_interaction_keep_the_order_of_its_arguments():
     """Test that the constants come in the order of the arguments, not the alphabetical one."""
-    system = System(elements=[Element('p', values={'x': 1.0})], interactions=[SpringInteraction('spring')]).prepare()
+    system = System(components=[Element('p', values={'x': 1.0}), SpringInteraction('spring')]).prepare()
     assert system.constants_ == ('spring.k', 'spring.a')
 
 
@@ -596,7 +596,7 @@ def langevin(noise):
         return [DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t)), noise(x, t)]
 
     interaction = Interaction('kick', roles={'target': 'p'}, laws=laws)
-    return System(elements=[Element('p', values={'x': 0.0})], interactions=[interaction]).prepare()
+    return System(components=[Element('p', values={'x': 0.0}), interaction]).prepare()
 
 
 def test_noise_on_a_derivative_is_written_in_sage():
@@ -617,7 +617,7 @@ def test_noise_on_a_derivative_is_written_in_sage():
         ]
 
     kick = Interaction('kick', roles={'target': 'p'}, laws=laws)
-    first = System(elements=[Element('p', values={'x': 0.0, 'v': 0.0})], interactions=[kick], random_state=0).prepare()
+    first = System(components=[Element('p', values={'x': 0.0, 'v': 0.0}), kick], random_state=0).prepare()
     explicit = first.simulate(horizon=_horizon(1, 0.1))
     assert np.ptp(sage.get_values("p.x'")) > 0
     assert sage.get_values("p.x'") == pytest.approx(explicit.get_values('p.v'))
@@ -646,8 +646,9 @@ def test_an_argument_holding_wiener_processes_binds_them():
     """Two interactions given the same processes share their increments."""
     market = ('market', 1, None)
     system = System(
-        elements=[Element('a', values={'x': 0.0}), Element('b', values={'x': 0.0})],
-        interactions=[
+        components=[
+            Element('a', values={'x': 0.0}),
+            Element('b', values={'x': 0.0}),
             _SharedNoiseInteraction('first', target='a', process=market),
             _SharedNoiseInteraction('second', target='b', process=market),
         ],
@@ -669,7 +670,7 @@ def _get_delayed_decay(shift):
         ],
     )
     neuron = Element('n', values={'x': 1.0, 'tau': 0.5})
-    system = System(elements=[neuron], interactions=[decay], solver=RungeKuttaSolver(dt=0.01)).prepare()
+    system = System(components=[neuron, decay], solver=RungeKuttaSolver(dt=0.01)).prepare()
     return system, system.simulate(horizon=2.0).get_values('n.x')
 
 
@@ -688,7 +689,7 @@ def _get_rotated(target: Callable[[SimpleNamespace], object]) -> object:
         roles={'point': 'point'},
         laws=lambda s: [DynamicLaw(target=target(s), rate=I * s.point.z)],
     )
-    system = System(elements=[Element('point', values={'z': 1.0 + 0.0j})], interactions=[rotate]).prepare()
+    system = System(components=[Element('point', values={'z': 1.0 + 0.0j}), rotate]).prepare()
     return system.simulate(horizon=1.0).get_values('point.z')[-1]
 
 
@@ -717,7 +718,7 @@ def test_subclass_of_a_rate_law_on_a_derivative_moves_the_state():
             roles={'target': 'hares'},
             laws=lambda s: [law(s.target.x.diff(s.t), -s.target.x)],
         )
-        system = System(elements=[Element('hares', values={'x': 1.0})], interactions=[harvest]).prepare()
+        system = System(components=[Element('hares', values={'x': 1.0}), harvest]).prepare()
         return system.simulate(horizon=_horizon(1, 0.5)).get_values('hares.x')
 
     np.testing.assert_allclose(run(HarvestLaw), run(RateTerm))
@@ -741,7 +742,7 @@ class Contraction(Interaction):
 def test_array_argument_no_group_shapes_is_an_issue_of_the_shape_of_a_constant():
     """Test that a tensor argument read by the laws of one element is named as an issue, not an attribute error."""
     contraction = Contraction('contraction', a=np.ones((2, 2, 2)))
-    system = System(elements=[Element('ball', values={'x': 1.0})], interactions=[contraction])
+    system = System(components=[Element('ball', values={'x': 1.0}), contraction])
     with pytest.raises(
         ConstantShapeError,
         match=r'contraction\.a is an array of shape \(2, 2, 2\).*\[constant-shape\]',
@@ -785,7 +786,7 @@ def _lennard_jones_gas(laws, backend, masses=None):
         laws=laws,
     )
     solver = SymplecticSolver(dt=0.005)
-    system = System(elements=[gas], interactions=[pairs], space=space, solver=solver, backend=backend())
+    system = System(components=[gas, pairs], space=space, solver=solver, backend=backend())
     return system.prepare().simulate(horizon=_horizon(0.5, 0.05)).get_values('gas.x')
 
 
@@ -816,7 +817,7 @@ def test_pair_energy_with_targets_is_rejected():
         laws=lambda s: [StaticLaw(objective=_distance(s)[1] ** 2, over=s.first.x[0])],
     )
     with pytest.raises(ValidationError, match='names values in `over`'):
-        System(elements=[gas], interactions=[pairs], space=space).prepare()
+        System(components=[gas, pairs], space=space).prepare()
 
 
 class FallInteraction(BaseInteraction):
@@ -838,7 +839,7 @@ def _falling(gravity: str = 'field.g') -> System:
     """Return a ball that falls by the gravity of a lawless interaction `field`."""
     ball = Element('ball', values={'x': 10.0, "x'": 0.0})
     field = Interaction('field', constants={'g': 9.81})
-    return System(elements=[ball], interactions=[field, FallInteraction('fall', target='ball', gravity=gravity)])
+    return System(components=[ball, field, FallInteraction('fall', target='ball', gravity=gravity)])
 
 
 def test_read_constant_reads_the_constant_a_path_names():
@@ -865,7 +866,7 @@ def _fall(system):
 def test_get_value_reads_the_falling_ball_by_path():
     """Test that a law function reads the values of a ball and a constant by path, and the ball is a participant."""
     gravity = Interaction('gravity', constants={'g': 9.81}, laws=_fall)
-    system = System(elements=[Element('ball', values={'x': 10.0})], interactions=[gravity]).prepare()
+    system = System(components=[Element('ball', values={'x': 10.0}), gravity]).prepare()
     assert float(system.simulate(horizon=1.0).get_values('ball.x')[-1]) == pytest.approx(5.095, abs=1e-3)
     assert gravity.participants_ == ('ball',)
 
@@ -878,7 +879,7 @@ def test_get_value_gives_vectors_while_the_laws_are_built():
         return [DynamicLaw(target=system.get_value('a.x', order=2), rate=gap / gap.norm() ** 3)]
 
     a, b = Element('a', values={'x': [0.0, 0.0, 0.0]}), Element('b', values={'x': [1.0, 0.0, 0.0]})
-    run = System(elements=[a, b], interactions=[Interaction('pull', laws=pull)]).prepare().simulate(horizon=0.1)
+    run = System(components=[a, b, Interaction('pull', laws=pull)]).prepare().simulate(horizon=0.1)
     assert np.asarray(run.get_values('a.x')[-1]).tolist() == pytest.approx([0.005, 0.0, 0.0], abs=1e-4)
 
 
@@ -888,7 +889,7 @@ def test_get_value_reads_the_time():
     def fill(system):
         return [DynamicLaw(target=system.get_value('tank.v', order=1), rate=1 + system.get_value('time'))]
 
-    system = System(elements=[Element('tank', values={'v': 0.0})], interactions=[Interaction('fill', laws=fill)])
+    system = System(components=[Element('tank', values={'v': 0.0}), Interaction('fill', laws=fill)])
     assert float(system.prepare().simulate(horizon=2.0).get_values('tank.v')[-1]) == pytest.approx(4.0)
 
 
@@ -903,7 +904,7 @@ def test_get_value_reads_values_that_helpers_take():
         return [DynamicLaw(target=s.target.x.diff(s.t), rate=reduction(s.target.x, kind='mean') - s.target.x)]
 
     runs = [
-        System(elements=[Element('gas', values={'x': [0.0, 1.0, 2.0, 3.0]}, n_members=4)], interactions=[relax])
+        System(components=[Element('gas', values={'x': [0.0, 1.0, 2.0, 3.0]}, n_members=4), relax])
         .prepare()
         .simulate(horizon=5.0)
         .get_values('gas.x')[-1]
@@ -919,7 +920,7 @@ def test_get_value_reads_a_member_and_a_member_further_along():
         return [DynamicLaw(target=system.get_value('hub.y', order=1), rate=system.get_value('sites.x', member=3))]
 
     sites = Element('sites', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, n_members=5)
-    system = System(elements=[sites, Element('hub', values={'y': 0.0})], interactions=[Interaction('read', laws=hub)])
+    system = System(components=[sites, Element('hub', values={'y': 0.0}), Interaction('read', laws=hub)])
     assert float(system.prepare().simulate(horizon=1.0).get_values('hub.y')[-1]) == pytest.approx(3.0)
 
     def ring(system):
@@ -927,7 +928,7 @@ def test_get_value_reads_a_member_and_a_member_further_along():
         return [DynamicLaw(target=system.get_value('chain.x', order=1), rate=system.get_value('chain.x', offset=1) - x)]
 
     chain = Element('chain', values={'x': [1.0, 0.0, 0.0, 0.0]}, n_members=4)
-    run = System(elements=[chain], interactions=[Interaction('ring', laws=ring)]).prepare().simulate(horizon=0.5)
+    run = System(components=[chain, Interaction('ring', laws=ring)]).prepare().simulate(horizon=0.5)
     assert float(run.get_values('chain.x')[-1][3]) > float(run.get_values('chain.x')[-1][1])
 
 
@@ -939,12 +940,10 @@ def test_get_value_reads_the_nested_system_first_and_then_outwards():
 
     module = System(
         'module',
-        elements=[Element('rabbits', values={'n': 1.0})],
-        interactions=[Interaction('g', laws=grow)],
+        components=[Element('rabbits', values={'n': 1.0}), Interaction('g', laws=grow)],
     )
     outer = System(
-        elements=[Element('rabbits', values={'n': 100.0}), Element('grass', values={'g': 2.0})],
-        systems=[module],
+        components=[Element('rabbits', values={'n': 100.0}), Element('grass', values={'g': 2.0}), module],
     )
     run = outer.prepare().simulate(horizon=1.0)
     assert float(run.get_values('module/rabbits.n')[-1]) == pytest.approx(3.0)
@@ -957,7 +956,7 @@ def test_get_value_of_an_unknown_component_raises_a_label_error():
     def throw(system):
         return [DynamicLaw(target=system.get_value('stone.x', order=2), rate=-1.0)]
 
-    system = System(elements=[Element('ball', values={'x': 1.0})], interactions=[Interaction('throw', laws=throw)])
+    system = System(components=[Element('ball', values={'x': 1.0}), Interaction('throw', laws=throw)])
     with pytest.raises(LabelError, match=r"throw read the path 'stone\.x'"):
         system.prepare()
 
@@ -969,6 +968,6 @@ def test_get_value_of_a_member_past_the_end_raises_a_role_error():
         return [DynamicLaw(target=system.get_value('hub.y', order=1), rate=system.get_value('sites.x', member=12))]
 
     sites = Element('sites', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, n_members=5)
-    system = System(elements=[sites, Element('hub', values={'y': 0.0})], interactions=[Interaction('read', laws=hub)])
+    system = System(components=[sites, Element('hub', values={'y': 0.0}), Interaction('read', laws=hub)])
     with pytest.raises(RoleError, match=r"'sites\[12\]'.*holds 5 members"):
         system.prepare()

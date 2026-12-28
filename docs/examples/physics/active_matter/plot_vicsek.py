@@ -159,7 +159,7 @@ for nematic in (False, True):
     box = ContinuousSpace(extent=(5.0, 5.0), boundary='periodic')
     flock = VicsekParticleElement('flock', x=x, theta=theta, n_members=4, space=box)
     alignment = HeadingAlignmentInteraction('alignment', target='flock', nematic=nematic, eta=0.0)
-    values = System(elements=[flock], interactions=[alignment], random_state=0).prepare().simulate(horizon=1)
+    values = System(components=[flock, alignment], random_state=0).prepare().simulate(horizon=1)
     values = values.get_values('flock.theta')[-1]
     close = np.linalg.norm(x[None, :, :] - x[:, None, :], axis=2) <= 1.0
     side = np.where(np.cos(theta[None, :] - theta[:, None]) >= 0, 1, -1) if nematic else 1
@@ -211,6 +211,6 @@ np.testing.assert_array_equal(first, second)
 
 walker = Element('walker', values={'x': np.array([1.0, 1.0]), 'theta': math.pi / 3})
 step = PropulsionStepInteraction('propulsion', target='walker', speed=0.5)
-walk = System(elements=[walker], interactions=[step], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=4)
+walk = System(components=[walker, step], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=4)
 expected = [1.0 + 2.0 * math.cos(math.pi / 3), 1.0 + 2.0 * math.sin(math.pi / 3)]
 np.testing.assert_allclose(walk.get_values('walker.x')[-1], expected, atol=1e-12)

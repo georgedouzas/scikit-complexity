@@ -363,7 +363,7 @@ class BinaryCollisionFlockingSystem(BaseSystem):
             d0=self.d0,
             substeps=float(self.substeps),
         )
-        return System(self.label, elements=[birds], interactions=[collisions])
+        return System(self.label, components=[birds, collisions])
 
 
 SYSTEM = 'binary_collision_flocking'

@@ -476,21 +476,20 @@ class SchrodingerSystem(BaseSystem):
                 )
             return System(
                 self.label,
-                elements=[
+                components=[
                     SiteElement(
                         'packet',
                         amplitudes,
                         **self._get_site_space(space, potential, projectors=self.gamma > 0),
                     ),
+                    *interactions,
                 ],
-                interactions=interactions,
             )
         packet = WaveFunctionElement('packet', u=psi.real, w=psi.imag, space=space)
         evolution = SchrodingerInteraction('evolution', target='packet', D=self.D, V=potential)
         return System(
             self.label,
-            elements=[packet],
-            interactions=[evolution],
+            components=[packet, evolution],
             solver=FIELD_SOLVER,
         )
 

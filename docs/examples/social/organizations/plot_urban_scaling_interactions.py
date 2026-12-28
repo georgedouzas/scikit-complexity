@@ -314,8 +314,7 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[residents, links],
-            interactions=[growth, bridging, ageing, degree, meetings],
+            components=[residents, links, growth, bridging, ageing, degree, meetings],
             space=space,
         )
 

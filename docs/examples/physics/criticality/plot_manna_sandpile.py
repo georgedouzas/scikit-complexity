@@ -128,8 +128,8 @@ class MannaSandpileSystem(BaseSystem):
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
         return System(
             self.label,
-            elements=[Element('pile', values={'height': heights.ravel()}, space=space)],
-            interactions=[
+            components=[
+                Element('pile', values={'height': heights.ravel()}, space=space),
                 AvalancheInteraction('avalanche', target='pile', threshold=MANNA_THRESHOLD, relaxation='random'),
             ],
         )
@@ -217,8 +217,10 @@ def _drop(values, *, random, **kwargs):
 def _cascade(space, heights, threshold, until, seed=0, **arguments):
     """Return the trajectory of a cascade over the sites of a space, run for some steps."""
     sites = System(
-        elements=[_SiteElement('sites', height=heights, space=space)],
-        interactions=[TopplingInteraction('cascade', target='sites', state='height', threshold=threshold, **arguments)],
+        components=[
+            _SiteElement('sites', height=heights, space=space),
+            TopplingInteraction('cascade', target='sites', state='height', threshold=threshold, **arguments),
+        ],
         random_state=seed,
     )
     return sites.prepare().simulate(horizon=np.arange(0.0, until + until / 2, until))
@@ -337,10 +339,7 @@ for cascade in (
     _PileInteraction('cascade', pile='sites', state='height', threshold=4, share=1),
 ):
     finals.append(
-        System(elements=lattice, interactions=[cascade], random_state=0)
-        .prepare()
-        .simulate(horizon=np.arange(2.0))
-        .states[-1],
+        System(components=[*lattice, cascade], random_state=0).prepare().simulate(horizon=np.arange(2.0)).states[-1],
     )
 np.testing.assert_array_equal(finals[1], finals[0])
 assert finals[0].max() < 4.0

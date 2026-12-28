@@ -208,7 +208,7 @@ class OncolyticVirusSystem(BaseSystem):
                 k=self.d,
             ),
         ]
-        return System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, components=[tumour, *interactions])
 
 
 SYSTEM = 'oncolytic_virus'

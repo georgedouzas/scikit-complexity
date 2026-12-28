@@ -378,7 +378,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 k=self.d5,
             ),
         ]
-        return System(self.label, elements=[niche], interactions=interactions)
+        return System(self.label, components=[niche, *interactions])
 
 
 SYSTEM = 'leukaemia_stem_cells'

@@ -391,8 +391,7 @@ class BrockHommesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[traders],
-            interactions=[learning, choice, pricing],
+            components=[traders, learning, choice, pricing],
             solver=MesaSolver(
                 phases={
                     'learning': {'laws': ['learning']},

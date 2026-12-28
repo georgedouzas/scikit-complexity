@@ -84,7 +84,7 @@ def _birth_death(label):
         ]
 
     jumps = Interaction('jumps', roles={'target': label}, laws=laws)
-    return System(elements=[BirthDeathElement(label)], interactions=[jumps])
+    return System(components=[BirthDeathElement(label), jumps])
 
 
 class PhasedElement(Element):
@@ -143,7 +143,7 @@ class ReactionSystem(BaseSystem):
             constants={'k': 1.0},
             laws=_autocatalysis_laws,
         )
-        return System(self.label, elements=[cells], interactions=[autocatalysis])
+        return System(self.label, components=[cells, autocatalysis])
 
 
 def _autocatalysis_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -169,8 +169,8 @@ def _integrate_and_fire(*, n_oscillators: int = 5) -> System:
     charges = check_random_state(0).uniform(0.0, 1.0, n_oscillators)
     target = {'target': 'oscillators'}
     return System(
-        elements=[Element('oscillators', values={'x': charges}, n_members=n_oscillators)],
-        interactions=[
+        components=[
+            Element('oscillators', values={'x': charges}, n_members=n_oscillators),
             Interaction('charging', roles=target, constants={'S': 2.0, 'gamma': 1.0}, laws=_charging_laws),
             Interaction('fire', roles=target, constants={'epsilon': 0.1}, laws=_firing_laws),
         ],
@@ -187,7 +187,7 @@ def _species_network(request: str) -> System:
         change = Interaction('change', laws=[UpdateTerm(None, 1, request=request, request_params=values)])
     else:
         change = Interaction('change', roles={'target': 'species'}, laws=_removal_laws)
-    return System(elements=[species, links], interactions=[change])
+    return System(components=[species, links, change])
 
 
 def _removal_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -222,7 +222,7 @@ def _robots(*, n_robots: int = 6) -> System:
         space=ContinuousSpace(n_dim=2),
     )
     drive = Interaction('drive', roles={'target': 'robots'}, constants={'speed': 1.0, 'turn': 0.1}, laws=_drive_laws)
-    return System(elements=[robots], interactions=[drive])
+    return System(components=[robots, drive])
 
 
 def _following_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -240,7 +240,7 @@ def _cars(*, n_cars: int = 10, length: float = 50.0) -> System:
         space=ContinuousSpace(extent=(length,)),
     )
     following = Interaction('follow', roles={'target': 'cars'}, constants={'a': 1.0, 'v0': 2.0}, laws=_following_laws)
-    return System(elements=[cars], interactions=[following])
+    return System(components=[cars, following])
 
 
 def _ring_coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseTerm]:
@@ -265,7 +265,7 @@ def _ring(*, n_oscillators: int = 20, R: int = 3, random_state: int | None = Non
         constants={'omega': 0.0, 'K': 1 / (2 * R)},
         laws=partial(_ring_coupling_laws, Neighborhood('radius', {'radius': R + 0.5})),
     )
-    return System(elements=[ring], interactions=[coupling], random_state=random_state)
+    return System(components=[ring, coupling], random_state=random_state)
 
 
 def _rewiring_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -278,7 +278,7 @@ def _coevolving_voters(*, random_state: int | None = None) -> System:
     graph = nx.random_regular_graph(4, 30, seed=1)
     voters = Element('voters', values={'opinion': np.array([0.0, 1.0] * 15)}, space=NetworkSpace(graph))
     rewiring = Interaction('rewiring', among='voters', along='edges', laws=_rewiring_laws)
-    return System(elements=[voters], interactions=[rewiring], random_state=random_state)
+    return System(components=[voters, rewiring], random_state=random_state)
 
 
 def _write(system: SystemViewProtocol) -> None:
@@ -297,7 +297,7 @@ def _vocabulary(*, random_state: int | None = None) -> System:
     """Return the words `words` of a text, which gains a new word and repeats its first word at every step."""
     writing = Interaction('writing', roles={'target': 'words'}, laws=_writing_laws)
     words = Element('words', values={'count': 1.0}, n_members=1)
-    return System(elements=[words], interactions=[writing], random_state=random_state)
+    return System(components=[words, writing], random_state=random_state)
 
 
 def _noisy_drift_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -313,7 +313,7 @@ def _noisy_drift(*, random_state: int | None = None) -> System:
     """Return the group `variables` of noisy variables, whose interaction is written as a function of laws."""
     drift = Interaction('drift', roles={'target': 'variables'}, laws=_noisy_drift_laws)
     variables = Element('variables', values={'x': 1.0}, n_members=4)
-    return System(elements=[variables], interactions=[drift], random_state=random_state)
+    return System(components=[variables, drift], random_state=random_state)
 
 
 def test_analysis_reads_a_trajectory():
@@ -582,7 +582,7 @@ def test_snapshots_read_headings_from_roles_alone():
         roles={'target': 'walkers'},
         laws=lambda s: [DynamicLaw(target=s.target, update=_stay)],
     )
-    trajectory = System(elements=[walkers], interactions=[still], random_state=0).prepare().simulate(horizon=2)
+    trajectory = System(components=[walkers, still], random_state=0).prepare().simulate(horizon=2)
     snapshots = _read_snapshots(trajectory, 'walkers')
     assert np.all(snapshots.directions == 0.5)
     assert np.all(snapshots.states['phase'] == 3.0)

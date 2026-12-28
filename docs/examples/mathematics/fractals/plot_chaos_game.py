@@ -306,8 +306,7 @@ class ChaosGameSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[ChaosPointElement('points', p=starts, n_members=self.n_points)],
-            interactions=[game],
+            components=[ChaosPointElement('points', p=starts, n_members=self.n_points), game],
             space=ContinuousSpace(n_dim=2),
         )
 
@@ -437,7 +436,7 @@ with expect_error(ValidationError, 'sierpinski, barnsley'):
 # Check that a single contraction toward the origin halves every position at every step.
 points = ChaosPointElement('points', p=np.ones((3, 2)), n_members=3)
 game = RandomAffineMapInteraction('game', target='points', maps=[(0.5, 0.0, 0.0, 0.5, 0.0, 0.0)], weights=[1.0])
-system = System(elements=[points], interactions=[game], space=ContinuousSpace(n_dim=2), random_state=0).prepare()
+system = System(components=[points, game], space=ContinuousSpace(n_dim=2), random_state=0).prepare()
 trajectory = system.simulate(horizon=np.arange(3.0))
 np.testing.assert_allclose(trajectory.get_values('points.p')[-1], 0.25)
 

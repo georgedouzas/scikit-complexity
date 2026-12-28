@@ -253,8 +253,7 @@ class StormerProblemSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[charge],
-            interactions=[DipoleLorentzInteraction('lorentz', target='charge', alpha=self.alpha)],
+            components=[charge, DipoleLorentzInteraction('lorentz', target='charge', alpha=self.alpha)],
         )
 
 

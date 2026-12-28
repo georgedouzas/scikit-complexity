@@ -311,7 +311,7 @@ class EnergyReturnSystem(BaseSystem):
             constants=params,
             laws=EnergyReturnSystem._get_sector_laws,
         )
-        return System(self.label, elements=[sector], interactions=[flows])
+        return System(self.label, components=[sector, flows])
 
 
 SYSTEM = 'energy_return'

@@ -302,8 +302,8 @@ class BallisticPendulumSystem(systems.BaseSystem):
         pendulum = BallisticPendulumElement('pendulum', x=-self.distance, values={"x'": self.speed})
         return systems.System(
             self.label,
-            elements=[pendulum],
-            interactions=[
+            components=[
+                pendulum,
                 BlockSwingInteraction('swing', target='pendulum', g=self.g, l=self.l),
                 BulletImpactInteraction('impact', target='pendulum', m=self.m, M=self.M),
             ],

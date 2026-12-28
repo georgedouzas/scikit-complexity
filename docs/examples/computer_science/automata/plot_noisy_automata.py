@@ -191,8 +191,10 @@ class NoisyAutomataSystem(BaseSystem):
         values = (check_random_state(self.random_state).random(self.n_cells) < self.density).astype(float)
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.n_cells))],
-            interactions=[NoisyRuleInteraction('rule', target='cells', rule=self.rule, noise=self.noise)],
+            components=[
+                BinaryCellElement('cells', alive=values, space=LatticeSpace(self.n_cells)),
+                NoisyRuleInteraction('rule', target='cells', rule=self.rule, noise=self.noise),
+            ],
         )
 
 

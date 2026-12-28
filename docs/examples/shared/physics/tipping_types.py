@@ -256,4 +256,4 @@ class RampedStochasticFoldSystem(BaseSystem):
             phi1=self.phi1,
             rate=self.rate,
         )
-        return System(self.label, elements=[fold], interactions=[ramped])
+        return System(self.label, components=[fold, ramped])

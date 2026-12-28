@@ -234,8 +234,8 @@ class Lorenz84System(BaseSystem):
         """Return the system of the jet and the eddies of the atmosphere."""
         return System(
             self.label,
-            elements=[Lorenz84Element('atmosphere', x=self.x, y=self.y, z=self.z)],
-            interactions=[
+            components=[
+                Lorenz84Element('atmosphere', x=self.x, y=self.y, z=self.z),
                 Lorenz84Interaction('circulation', target='atmosphere', a=self.a, b=self.b, F=self.F, G=self.G),
             ],
         )

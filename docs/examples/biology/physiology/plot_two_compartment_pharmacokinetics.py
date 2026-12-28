@@ -182,8 +182,7 @@ class TwoCompartmentPharmacokineticsSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[TwoCompartmentElement('patient', Uc=self.c0)],
-            interactions=reactions,
+            components=[TwoCompartmentElement('patient', Uc=self.c0), *reactions],
         )
 
 

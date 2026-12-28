@@ -131,8 +131,10 @@ class GeneralizedLogisticSystem(BaseSystem):
         """Return the system of a tumour that saturates at a carrying capacity."""
         return System(
             self.label,
-            elements=[PopulationElement('tumour', x=self.n)],
-            interactions=[GrowthInteraction('growth', target='tumour', r=self.r, K=self.K, p=self.p, form='logistic')],
+            components=[
+                PopulationElement('tumour', x=self.n),
+                GrowthInteraction('growth', target='tumour', r=self.r, K=self.K, p=self.p, form='logistic'),
+            ],
         )
 
 

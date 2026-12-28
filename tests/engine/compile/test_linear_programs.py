@@ -66,8 +66,10 @@ class ToyNetworkInteraction(Interaction):
 def _toy_network(total=False, duals=False):
     """Return the system of the toy network of Raman."""
     return System(
-        elements=[Element('net', values=dict.fromkeys(TOY_NAMES, 0.0))],
-        interactions=[ToyNetworkInteraction('network', total=total, duals=duals)],
+        components=[
+            Element('net', values=dict.fromkeys(TOY_NAMES, 0.0)),
+            ToyNetworkInteraction('network', total=total, duals=duals),
+        ],
     )
 
 
@@ -107,8 +109,11 @@ class FlowInteraction(Interaction):
 def _flows(flows=None, *interactions, infeasible='raise', minimum=0.0):
     """Return the system of two flows and their program."""
     return System(
-        elements=[flows or FlowsElement('flows')],
-        interactions=[FlowInteraction('flow', infeasible=infeasible, minimum=minimum), *interactions],
+        components=[
+            flows or FlowsElement('flows'),
+            FlowInteraction('flow', infeasible=infeasible, minimum=minimum),
+            *interactions,
+        ],
     )
 
 
@@ -183,8 +188,12 @@ class UptakeInteraction(Interaction):
 def _culture_cell(biomass=1.0, glucose=10.0):
     """Return a well-mixed culture of one cell in a medium."""
     return System(
-        elements=[_cell(biomass=biomass), _medium(glucose=glucose)],
-        interactions=[CellInteraction('growth'), UptakeInteraction('u')],
+        components=[
+            _cell(biomass=biomass),
+            _medium(glucose=glucose),
+            CellInteraction('growth'),
+            UptakeInteraction('u'),
+        ],
     )
 
 
@@ -220,8 +229,7 @@ def test_lowered_flow_network_equals_the_maximum_flow_of_networkx():
         return [*constraints, StaticLaw(objective=-(n.ab + n.sb), over=[n.sa, n.ab, n.sb])]
 
     system = System(
-        elements=[Element('n', values={'sa': 0.0, 'ab': 0.0, 'sb': 0.0})],
-        interactions=[_one_off('routes', 'n', routes)],
+        components=[Element('n', values={'sa': 0.0, 'ab': 0.0, 'sb': 0.0}), _one_off('routes', 'n', routes)],
     )
     trajectory = system.prepare().simulate(horizon=1.0)
     expected, _ = nx.maximum_flow(graph, 's', 'b')
@@ -245,8 +253,7 @@ def test_issues_report_a_nonlinear_relation_with_both_variables():
         return [StaticLaw(constraint=p.v * p.w <= 1), StaticLaw(objective=-p.v, over=[p.v, p.w])]
 
     system = System(
-        elements=[Element('p', values={'v': 0.0, 'w': 0.0})],
-        interactions=[_one_off('product', 'p', product)],
+        components=[Element('p', values={'v': 0.0, 'w': 0.0}), _one_off('product', 'p', product)],
     )
     report = PassCompiler().prepare(system).report_
     issues = [issue for issue in report.issues if issue.code == 'linear-program-form']
@@ -268,8 +275,7 @@ def test_issues_report_a_coefficient_that_reads_a_state():
         ]
 
     system = System(
-        elements=[Element('p', values={'v': 0.0, 'x': 1.0})],
-        interactions=[_one_off('reading', 'p', reading)],
+        components=[Element('p', values={'v': 0.0, 'x': 1.0}), _one_off('reading', 'p', reading)],
     )
     with pytest.raises(ValidationError, match='linear-program-form'):
         system.prepare()
@@ -302,7 +308,7 @@ def test_issues_name_a_variable_that_no_constraint_bounds():
 
     routing = Interaction('routing', roles={'target': 'flows'}, laws=laws)
     with pytest.raises(ValidationError, match=r'flows\.detour, which no constraint bounds.*linear-program-variable'):
-        System(elements=[flows], interactions=[routing]).prepare()
+        System(components=[flows, routing]).prepare()
 
 
 def test_merged_laws_use_the_smaller_of_two_upper_bounds():
@@ -356,8 +362,9 @@ def test_switches_follow_a_repressing_node_through_an_update_law():
         ]
 
     system = System(
-        elements=[Element('cell', values={'v': 0.0, 'switch': 0.0}), Element('node', values={'expressed': 1.0})],
-        interactions=[
+        components=[
+            Element('cell', values={'v': 0.0, 'switch': 0.0}),
+            Element('node', values={'expressed': 1.0}),
             _one_off('program', 'cell', program),
             Interaction('r', roles={'node': 'node', 'target': 'cell'}, laws=repression),
         ],
@@ -389,8 +396,10 @@ def test_infeasible_program_raises_with_the_program_time_and_subset():
             ]
 
         return System(
-            elements=[Element('cell', values={'maintenance': 0.0, 'uptake': 0.0})],
-            interactions=[_one_off('maintenance', 'cell', laws)],
+            components=[
+                Element('cell', values={'maintenance': 0.0, 'uptake': 0.0}),
+                _one_off('maintenance', 'cell', laws),
+            ],
         )
 
     with pytest.raises(InfeasibleError, match=r'cell.*time 0\.0.*cell\.maintenance.*cell\.uptake'):
@@ -431,7 +440,7 @@ def test_form_of_programs_keeps_the_form_of_the_laws_beside_them():
     """Test the forms of a program beside rate laws and beside updates in discrete time."""
     assert _culture_cell().prepare()._problem.form == FormKind.ODE
     clock, tick = _clock()
-    beside = System(elements=[FlowsElement('flows'), clock], interactions=[FlowInteraction('flow'), tick])
+    beside = System(components=[FlowsElement('flows'), clock, FlowInteraction('flow'), tick])
     assert beside.prepare()._problem.form == FormKind.DISCRETE
 
 
@@ -443,7 +452,7 @@ def test_form_of_a_program_alone_is_static():
 def test_discrete_program_solves_once_per_step_before_the_updates():
     """Test that a program under discrete time solves once per step."""
     clock, tick = _clock()
-    system = System(elements=[FlowsElement('flows'), clock], interactions=[FlowInteraction('flow'), tick])
+    system = System(components=[FlowsElement('flows'), clock, FlowInteraction('flow'), tick])
     problem = system.prepare()._problem
     kernel = problem.programs[0]
     x, p = problem.initial_state, problem.initial_constants
@@ -468,8 +477,7 @@ def test_drift_solves_the_program_once_per_evaluation(backend):
         ]
 
     system = System(
-        elements=[Element('e', values={'v': 0.0, 'a': 1.0, 'b': 1.0, 'c': 1.0})],
-        interactions=[_one_off('rates', 'e', rates)],
+        components=[Element('e', values={'v': 0.0, 'a': 1.0, 'b': 1.0, 'c': 1.0}), _one_off('rates', 'e', rates)],
         backend=backend(),
     )
     problem = system.prepare()._problem
@@ -537,8 +545,9 @@ def _culture(*, nested: bool, biomass: float = 0.01, glucose: float = 10.0, solv
     culture = Element('culture', values={'x': biomass, 'g': glucose})
     if not nested:
         return System(
-            elements=[fluxes, culture],
-            interactions=[
+            components=[
+                fluxes,
+                culture,
                 FluxesInteraction('program'),
                 BoundInteraction('bound'),
                 CultureGrowthInteraction('growth'),
@@ -547,13 +556,11 @@ def _culture(*, nested: bool, biomass: float = 0.01, glucose: float = 10.0, solv
         )
     clock, tick = _clock()
     return System(
-        systems=[
-            System('fba', elements=[fluxes, clock], interactions=[FluxesInteraction('program'), tick]),
-            System('medium', elements=[culture]),
-        ],
-        interactions=[
+        components=[
             BoundInteraction('bound', fluxes='fba/fluxes', culture='medium/culture'),
             CultureGrowthInteraction('growth', fluxes='fba/fluxes', culture='medium/culture'),
+            System('fba', components=[fluxes, clock, FluxesInteraction('program'), tick]),
+            System('medium', components=[culture]),
         ],
         solver=solver,
     )
@@ -611,11 +618,12 @@ def _lattice_system(sites, active_at, solver='auto'):
     initial[active_at] = 1.0
     space = LatticeSpace((sites, sites))
     return System(
-        elements=[
+        components=[
             _cell('cells', biomass=initial, space=space),
             _medium(glucose=np.full(sites * sites, 5.0), space=space),
+            CellInteraction('growth', target='cells', active=True),
+            UptakeInteraction('u', cell='cells'),
         ],
-        interactions=[CellInteraction('growth', target='cells', active=True), UptakeInteraction('u', cell='cells')],
         space=space,
         solver=solver,
     )
@@ -635,8 +643,7 @@ def test_group_program_solves_only_the_active_sites():
 def test_group_program_on_a_single_site_matches_the_well_mixed_culture():
     """Test that a lattice of one site without diffusion matches the well-mixed culture."""
     mixed = System(
-        elements=[_cell(biomass=1.0), _medium(glucose=5.0)],
-        interactions=[CellInteraction('growth'), UptakeInteraction('u')],
+        components=[_cell(biomass=1.0), _medium(glucose=5.0), CellInteraction('growth'), UptakeInteraction('u')],
         solver=RungeKuttaSolver(dt=0.01),
     )
     single = _lattice_system(1, np.array([0]), solver=RungeKuttaSolver(dt=0.01))

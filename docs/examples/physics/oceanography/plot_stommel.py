@@ -193,8 +193,8 @@ class StommelSystem(BaseSystem):
         """Return the system of the two ocean boxes and their circulation."""
         return System(
             self.label,
-            elements=[Element('ocean', values={'T': self.T, 'S': self.S})],
-            interactions=[
+            components=[
+                Element('ocean', values={'T': self.T, 'S': self.S}),
                 StommelInteraction('circulation', target='ocean', eta1=self.eta1, eta2=self.eta2, eta3=self.eta3),
             ],
         )

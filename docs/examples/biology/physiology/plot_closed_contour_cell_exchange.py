@@ -239,7 +239,7 @@ class ClosedContourCellExchangeSystem(BaseSystem):
             c=np.broadcast_to(np.asarray(self.c, dtype=float), self.n_cells).copy(),
             p=np.broadcast_to(np.asarray(self.p, dtype=float), self.n_cells).copy(),
         )
-        return System(self.label, elements=[cells], interactions=[uptake])
+        return System(self.label, components=[cells, uptake])
 
 
 SYSTEM = 'closed_contour_cell_exchange'
@@ -310,8 +310,10 @@ assert np.ptp(chaotic[-20:], axis=1).max() > 0.1
 
 x, r, c, p = np.array([0.2, 0.5, 0.7]), 3.0, np.array([0.1, 0.2, 0.3]), np.array([0.5, 1.0, 2.0])
 mixing = System(
-    elements=[ContourCellElement('cells', x=x, n_members=3)],
-    interactions=[ContourUptakeInteraction('uptake', target='cells', r=r, c=c, p=p)],
+    components=[
+        ContourCellElement('cells', x=x, n_members=3),
+        ContourUptakeInteraction('uptake', target='cells', r=r, c=c, p=p),
+    ],
 )
 found = mixing.prepare().simulate(horizon=1).get_values('cells.x')[-1]
 np.testing.assert_allclose(found, (1 - c) * r * x * (1 - x) + c * np.roll(x, -1) ** p)

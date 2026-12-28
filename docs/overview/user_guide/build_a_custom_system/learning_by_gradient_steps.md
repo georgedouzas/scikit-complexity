@@ -35,7 +35,7 @@ cohort = Element('cohort', values={'x': 1.0, 'a': 0.5, 'observed': 0.0})
 churn = Interaction(
     'churn', roles={'target': 'cohort'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.a * s.target.x)]
 )
-retention = System('retention', elements=[cohort], interactions=[churn])
+retention = System('retention', components=[cohort, churn])
 solver = GradientDescentSolver(
     system='retention',
     trained=['cohort.a'],
@@ -43,7 +43,7 @@ solver = GradientDescentSolver(
     optimizer_params={'learning_rate': 0.05},
     batch_size=1,
 )
-fitting = System('fitting', systems=[retention], solver=solver, random_state=0)
+fitting = System('fitting', components=[retention], solver=solver, random_state=0)
 data = xr.Dataset({'retention.cohort.observed': (('sample', 'step'), kept[np.newaxis])})
 trajectory = fitting.prepare(data).simulate(horizon=300)
 round(float(trajectory.get_values('retention/cohort.a')[-1]), 3), bool(trajectory.get_values('solver/loss')[-1] < 1e-6)
@@ -163,7 +163,7 @@ The solver checks its params when the system is prepared. An optimizer other tha
 from skcomplex.errors import ValidationError
 
 try:
-    System('fitting', systems=[retention], solver=solver.set_params(optimizer='lbfgs')).prepare()
+    System('fitting', components=[retention], solver=solver.set_params(optimizer='lbfgs')).prepare()
 except ValidationError as error:
     message = str(error)
 message

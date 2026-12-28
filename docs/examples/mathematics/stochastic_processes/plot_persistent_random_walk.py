@@ -204,7 +204,7 @@ class PersistentRandomWalkSystem(BaseSystem):
             space=ContinuousSpace(n_dim=1),
         )
         step = PersistentStepInteraction('step', target='walkers', persistence=self.persistence)
-        return System(self.label, elements=[walkers], interactions=[step])
+        return System(self.label, components=[walkers, step])
 
 
 SYSTEM = 'persistent_random_walk'

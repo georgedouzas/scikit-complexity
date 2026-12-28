@@ -51,7 +51,7 @@ def _schnakenberg(
         constants={'a': a, 'b': b, 'Du': Du, 'Dv': Dv},
         laws=_schnakenberg_laws,
     )
-    return System(elements=[cells], interactions=[reactions], solver=RungeKuttaSolver(dt=0.005), backend=backend)
+    return System(components=[cells, reactions], solver=RungeKuttaSolver(dt=0.005), backend=backend)
 
 
 def _crowd_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -82,7 +82,7 @@ def _crowd(*, n_agents: int, backend: BaseBackend, random_state: int) -> System:
         constants={'epsilon': 25.0, 'exponent': 1.5, 'radius': 0.025},
         laws=_crowd_laws,
     )
-    return System(elements=[agents], interactions=[forces], space=box, backend=backend)
+    return System(components=[agents, forces], space=box, backend=backend)
 
 
 def test_member_kernels_of_a_small_field_run_serially(tmp_path):

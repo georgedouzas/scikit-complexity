@@ -260,8 +260,9 @@ class StochasticPredatorPreySystem(BaseSystem):
         """Return the system of prey and predators born and killed one at a time."""
         return System(
             self.label,
-            elements=[PopulationElement('prey', x=self.prey), PopulationElement('predators', x=self.predators)],
-            interactions=[
+            components=[
+                PopulationElement('prey', x=self.prey),
+                PopulationElement('predators', x=self.predators),
                 PredatorPreyEventsInteraction(
                     'events',
                     prey='prey',

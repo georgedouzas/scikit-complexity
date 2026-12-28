@@ -403,7 +403,7 @@ class HuygensClocksSystem(systems.BaseSystem):
             )
             for index in range(self.n_clocks)
         ]
-        return systems.System(self.label, elements=clocks, interactions=[*springs, *motions])
+        return systems.System(self.label, components=[*clocks, *springs, *motions])
 
 
 SYSTEM = 'huygens_clocks'

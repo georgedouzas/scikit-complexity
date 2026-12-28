@@ -137,7 +137,7 @@ class OrnsteinUhlenbeckSystem(BaseSystem):
             time=1 / self.k,
             noise=float(np.sqrt(2 * self.D)),
         )
-        return System(self.label, elements=[particles], interactions=[relaxation])
+        return System(self.label, components=[particles, relaxation])
 
 
 SYSTEM = 'ornstein_uhlenbeck'

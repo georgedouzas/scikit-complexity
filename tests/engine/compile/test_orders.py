@@ -36,7 +36,7 @@ class _Drag(Interaction):
 def test_derivative_of_a_constant_is_zero():
     """Test that the derivative of a constant mass is zero, so the speed decays at the rate `c / m`."""
     body = Element('body', values={'v': 1.0, 'm': 2.0})
-    system = System(elements=[body], interactions=[_Drag('drag')]).prepare()
+    system = System(components=[body, _Drag('drag')]).prepare()
     assert system.equations_ == {'body.v': '-drag.c*body.v/body.m'}
     speeds = system.simulate(horizon=np.arange(2.0)).get_values('body.v')
     assert speeds[-1] == pytest.approx(np.exp(-0.5), rel=1e-4)
@@ -45,7 +45,7 @@ def test_derivative_of_a_constant_is_zero():
 def test_derivative_of_a_state_at_its_order_raises_a_clear_error():
     """Test that a rate law that reads the derivative it gives names the order and how to raise it."""
     body = Element('body', values={'v': 1.0, 'm': 2.0})
-    system = System(elements=[body], interactions=[_Drag('drag', reads_speed=True)])
+    system = System(components=[body, _Drag('drag', reads_speed=True)])
     with pytest.raises(ValidationError, match=r'only below its declared order, here 1'):
         system.prepare()
 
@@ -66,7 +66,7 @@ def test_hyperedges_read_the_derivatives_of_their_other_members():
         space=ContinuousSpace(n_dim=2),
     )
     align = Interaction('align', roles={'target': 'birds'}, laws=_velocity_alignment)
-    trajectory = System(elements=[birds], interactions=[align]).prepare().simulate(horizon=_horizon(0.01, 0.01))
+    trajectory = System(components=[birds, align]).prepare().simulate(horizon=_horizon(0.01, 0.01))
     velocities = trajectory.get_values("birds.x'")[-1]
     assert velocities[0, 0] == pytest.approx(1.0 - 2.0 * 0.01, abs=1e-3)
     assert velocities[1, 0] == pytest.approx(-1.0 + 2.0 * 0.01, abs=1e-3)

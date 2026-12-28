@@ -175,16 +175,16 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
         and element.n_members is None
         and element.space is None
         and element.on is None
-        for element in system.elements
+        for element in system._get_elements()
     )
-    if system.systems or not plain:
+    if system._get_systems() or not plain:
         error_msg = (
             f'Only systems of single elements and their interactions replicate, but {system.label!r} has nested '
             'systems or elements of many members. Build the ensemble as an element with `n_members=` instead.'
         )
         raise ValidationError(error_msg)
-    names = {element.label: _get_value_names(element) for element in system.elements}
-    names.update({interaction.label: _get_member_constants(interaction) for interaction in system.interactions})
+    names = {element.label: _get_value_names(element) for element in system._get_elements()}
+    names.update({interaction.label: _get_member_constants(interaction) for interaction in system._get_interactions()})
     by_label: dict[str, dict[str, object]] = {label: {} for label in names}
     for path, value in (values or {}).items():
         label, _, name = path.partition('.')
@@ -200,12 +200,15 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
             error_msg = f'The values of {path} have shape {array.shape}, but they need one row per member, {size} rows.'
             raise ValidationError(error_msg)
         by_label[label][name] = array
-    elements = [_get_members(element, size, by_label[element.label]) for element in system.elements]
+    elements = [_get_members(element, size, by_label[element.label]) for element in system._get_elements()]
     return System(
         system.label,
-        elements=elements,
-        interactions=[
-            clone(interaction).set_params(**by_label[interaction.label]) for interaction in system.interactions
+        components=[
+            *elements,
+            *[
+                clone(interaction).set_params(**by_label[interaction.label])
+                for interaction in system._get_interactions()
+            ],
         ],
         space=system.space,
         solver=system.solver,

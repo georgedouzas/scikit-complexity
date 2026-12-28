@@ -374,8 +374,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[site],
-            interactions=interactions,
+            components=[site, *interactions],
         )
 
 

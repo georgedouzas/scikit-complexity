@@ -233,8 +233,7 @@ class MultiplicativeNoiseSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[ModulatedParticleElement('particles', x=self.L / 2, n_members=self.n_particles)],
-            interactions=[noise],
+            components=[ModulatedParticleElement('particles', x=self.L / 2, n_members=self.n_particles), noise],
         )
 
 

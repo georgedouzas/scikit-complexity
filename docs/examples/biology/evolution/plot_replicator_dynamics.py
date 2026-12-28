@@ -178,7 +178,7 @@ class ReplicatorDynamicsSystem(BaseSystem):
             target='population',
             fitness=lambda s: reduction(s.target.x, weights=weights),
         )
-        return System(self.label, elements=[population], interactions=[replication])
+        return System(self.label, components=[population, replication])
 
 
 SYSTEM = 'replicator_dynamics'
@@ -242,7 +242,7 @@ assert abs(shares[-1].sum() - 1) <= 1e-6
 
 game = ((0, -1, 1), (1, 0, -1), (-1, 1, 0))
 system = ReplicatorDynamicsSystem(x=[0.5, 0.3, 0.2], payoff=game).prepare().system_
-assert system.elements[0].n_members == 3
+assert system.components[0].n_members == 3
 shares = _run_until(system, 100, dt=0.5, solver=PRECISE).get_values('population.x')
 assert np.abs(shares.sum(axis=1) - 1).max() < 1e-10
 assert np.abs(np.prod(shares, axis=1) - 0.03).max() < 1e-6

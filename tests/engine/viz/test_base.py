@@ -24,8 +24,10 @@ def _voters() -> System:
     """Return one voter per node of a ring network, half of them of opinion 1, whose rule leaves them as they are."""
     opinions = (np.arange(N_VOTERS) % 2).astype(float)
     return System(
-        elements=[Element('voters', values={'opinion': opinions}, n_members=N_VOTERS)],
-        interactions=[Interaction('rule', roles={'target': 'voters'}, laws=_stay_laws)],
+        components=[
+            Element('voters', values={'opinion': opinions}, n_members=N_VOTERS),
+            Interaction('rule', roles={'target': 'voters'}, laws=_stay_laws),
+        ],
         space=NetworkSpace(nx.cycle_graph(N_VOTERS)),
         random_state=0,
     )

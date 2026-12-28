@@ -249,8 +249,7 @@ class VibrationEnergyHarvesterSystem(BaseSystem):
         road = RoadInteraction('road', target='harvester', k1=self.k1, A=self.A, omega=self.omega)
         return System(
             self.label,
-            elements=[Element('harvester', values={'y1': 0.0, 'y2': 0.0})],
-            interactions=[road, suspension],
+            components=[Element('harvester', values={'y1': 0.0, 'y2': 0.0}), road, suspension],
         )
 
 
@@ -321,7 +320,7 @@ for mass, message in [
 # The spring and damper keep the momentum at 0 and damp the gap of the masses.
 body = Element('body', values={'a': 1.0, 'b': 0.0})
 joint = SpringDamperInteraction('joint', target='body', states=('a', 'b'), m1=1.0, m2=2.0, k=4.0, b=0.5)
-pair = System(elements=[body], interactions=[joint], solver=ScipyODESolver(rtol=1e-9, atol=1e-11))
+pair = System(components=[body, joint], solver=ScipyODESolver(rtol=1e-9, atol=1e-11))
 run = pair.prepare().simulate(horizon=np.arange(31.0))
 np.testing.assert_allclose(run.get_values("body.a'") + 2.0 * run.get_values("body.b'"), 0.0, atol=1e-7)
 assert abs((run.get_values('body.a') - run.get_values('body.b'))[-1]) < 0.01
@@ -334,10 +333,5 @@ for states in [('a',), ('a', 'b', 'c')]:
 # The masses are constants that `set_params` reaches: a heavier second mass moves less than the first.
 body = Element('body', values={'a': 1.0, 'b': 0.0})
 joint = SpringDamperInteraction('joint', target='body', states=('a', 'b'), k=4.0)
-run = (
-    System(elements=[body], interactions=[joint])
-    .set_params(joint__m2=100.0)
-    .prepare()
-    .simulate(horizon=np.array([0.0, 0.5]))
-)
+run = System(components=[body, joint]).set_params(joint__m2=100.0).prepare().simulate(horizon=np.array([0.0, 0.5]))
 assert abs(run.get_values('body.b')[-1]) < abs(1.0 - run.get_values('body.a')[-1])

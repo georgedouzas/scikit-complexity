@@ -59,7 +59,7 @@ class ExtendProblemPass(BasePass):
         >>> from skcomplex.systems import System
         >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [DynamicLaw(target={s.target.water: 1},
         ...     rate=5.0, label='faucet'), DynamicLaw(target={s.target.water: -1}, rate=5.0, label='drain')])
-        >>> system = System(elements=[Element('tub', values={'water': 50.0})], interactions=[flows])
+        >>> system = System(components=[Element('tub', values={'water': 50.0}), flows])
         >>> network = PassCompiler().prepare(system).apply().compilation_.problem.transfer_network
         >>> [flow.path for flow in network.flows]
         ['tub.faucet', 'tub.drain']

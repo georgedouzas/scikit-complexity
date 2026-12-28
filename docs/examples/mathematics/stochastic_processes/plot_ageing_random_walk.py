@@ -215,7 +215,7 @@ class AgeingRandomWalkSystem(BaseSystem):
         """Return the system of the walkers and the rule of their steps."""
         step = AgeingStepInteraction('step', target='walkers', p=self.p, nu=self.nu)
         walkers = AgeingWalkerElement('walkers', n_members=self.n_walkers)
-        return System(self.label, elements=[walkers], interactions=[step])
+        return System(self.label, components=[walkers, step])
 
 
 SYSTEM = 'ageing_random_walk'

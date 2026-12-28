@@ -211,8 +211,8 @@ class OUDrivenRosslerSystem(BaseSystem):
         """Return the system of the flow and its drive."""
         return System(
             self.label,
-            elements=[Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z, 'eta': self.eta})],
-            interactions=[
+            components=[
+                Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z, 'eta': self.eta}),
                 RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c),
                 OUDriveInteraction('control', target='rossler', tau=self.tau, rho=self.rho),
             ],

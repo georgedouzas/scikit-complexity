@@ -297,7 +297,7 @@ class FoodReliefSystem(BaseSystem):
             cover=self.cover,
             stock_time=self.stock_time,
         )
-        return System(self.label, elements=[ReliefPipelineElement('relief')], interactions=[flows])
+        return System(self.label, components=[ReliefPipelineElement('relief'), flows])
 
 
 SYSTEM = 'food_relief'

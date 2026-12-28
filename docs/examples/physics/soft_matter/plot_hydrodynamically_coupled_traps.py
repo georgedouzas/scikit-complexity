@@ -324,7 +324,7 @@ class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
             dt=self.step,
             center=centers,
         )
-        return System(self.label, elements=[spheres], interactions=[traps], space=plane)
+        return System(self.label, components=[spheres, traps], space=plane)
 
 
 SYSTEM = 'hydrodynamically_coupled_traps'
@@ -477,7 +477,7 @@ def _system(interaction, positions, *, orientations=None, forces=None, centers=N
         n_members=size,
         space=space,
     )
-    return System(elements=[spheres], interactions=[interaction], space=space)
+    return System(components=[spheres, interaction], space=space)
 
 
 def _velocities(interaction, positions, **kwargs):

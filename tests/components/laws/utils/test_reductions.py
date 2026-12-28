@@ -153,13 +153,13 @@ class ReducingInteraction(Interaction):
 
 def _reducing(group, over=None, reduce='sum'):
     """Return the system of a group whose `out` is a reduction over the neighbours of every member."""
-    return System(elements=[group], interactions=[ReducingInteraction('reduce', target='g', over=over, reduce=reduce)])
+    return System(components=[group, ReducingInteraction('reduce', target='g', over=over, reduce=reduce)])
 
 
 def _one_off(group, laws, **settings):
     """Return the system of a group with one interaction on it, written without a class."""
     interaction = Interaction('rule', roles={'target': group.label}, laws=laws)
-    return System(elements=[group], interactions=[interaction], **settings)
+    return System(components=[group, interaction], **settings)
 
 
 def _expected(kind, values, weights):
@@ -184,7 +184,7 @@ def _outputs(system, backend):
     """Return the values of `out` after one update of the first group of a system."""
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     after = problem.update(0.0, problem.initial_state, problem.initial_constants)
-    return problem.states.read(after, f'{system.elements[0].label}.out')
+    return problem.states.read(after, f'{system._get_elements()[0].label}.out')
 
 
 def _minimum_image(difference, side):
@@ -385,7 +385,7 @@ def test_interaction_reduces_over_the_neighbours_of_its_group():
             self.laws_ = [DynamicLaw(target=s.target.y, rate=neighbors(s.target.other.y - s.target.y))]
 
     group = Element('g', values={'y': [0.0, 1.0, 4.0]}, space=NetworkSpace(nx.path_graph(3)))
-    system = System(elements=[group], interactions=[BondExchangeInteraction('d', target='g')])
+    system = System(components=[group, BondExchangeInteraction('d', target='g')])
     problem = PassCompiler().prepare(system).apply().problem_
     assert problem.drift(0.0, problem.initial_state, problem.initial_constants).tolist() == [1.0, 2.0, -3.0]
 
@@ -595,8 +595,10 @@ def _pairwise_expected(name, values):
 def _pairwise_drift(values, reduction, backend):
     """Return the rate of every member of a group whose rate is a reduction over the group."""
     system = System(
-        elements=[Element('g', values={'x': np.asarray(values, dtype=float)}, n_members=len(values))],
-        interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)],
+        components=[
+            Element('g', values={'x': np.asarray(values, dtype=float)}, n_members=len(values)),
+            PairwiseInteraction('pairs', group='g', reduction=reduction),
+        ],
     )
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'g.x')
@@ -677,7 +679,7 @@ def test_argmax_returns_the_strategy_of_the_neighbour_with_the_largest_payoff(sp
 def _keyed_drift(values, keys, reduction, backend):
     """Return the rate of every member of a group of keyed members whose rate is a reduction over the group."""
     group = Element('g', values={'x': np.asarray(values), 'k': np.asarray(keys)}, n_members=len(values))
-    system = System(elements=[group], interactions=[PairwiseInteraction('pairs', group='g', reduction=reduction)])
+    system = System(components=[group, PairwiseInteraction('pairs', group='g', reduction=reduction)])
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'g.x')
 
@@ -778,7 +780,7 @@ class AroundInteraction(Interaction):
 def _around(label, space, term, values=0.0):
     """Return the system of a group on the sites of a space whose rate is a reduction over hyperedges."""
     group = Element(label, values={'x': values}, space=space)
-    return System(elements=[group], interactions=[AroundInteraction('around', target=label, term=term)])
+    return System(components=[group, AroundInteraction('around', target=label, term=term)])
 
 
 def _around_drift(term, values, backend):
@@ -915,7 +917,7 @@ def _neighbour_sets(positions, term, space, radius=1.5, backend=None):
     """Return the system of members at positions whose rate of `w` is a reduction over neighbour hyperedges."""
     group = Element('g', values={'x': positions, 'w': 0.0}, n_members=len(positions), space=space)
     interaction = NeighbourSetInteraction('sets', target='g', term=term, radius=radius)
-    return System(elements=[group], interactions=[interaction], backend=backend or 'auto')
+    return System(components=[group, interaction], backend=backend or 'auto')
 
 
 def _neighbour_set_drift(positions, term, side, backend, radius=1.5):
@@ -989,7 +991,7 @@ def test_neighbour_hyperedges_follow_a_neighbour_that_leaves(backend):
 def test_validate_reports_neighbour_hyperedges_on_a_network():
     """Test that a reduction over neighbour hyperedges in a network space has a law-space issue."""
     group = Element('g', values={'w': 0.0}, space=NetworkSpace(nx.cycle_graph(5)))
-    system = System(elements=[group], interactions=[NeighbourSetInteraction('sets', target='g', term='pairs')])
+    system = System(components=[group, NeighbourSetInteraction('sets', target='g', term='pairs')])
     issues = [issue for issue in PassCompiler().prepare(system).report_.issues if issue.code == 'law-space']
     assert len(issues) == 1
     assert 'continuous space' in issues[0].message
@@ -1029,7 +1031,7 @@ def test_log_sum_exp_large_values(backend: type) -> None:
     group = Element('energies', values={'energy': values}, n_members=1000)
     reader = LogPartitionInteraction('reader', target='reduced', energies='energies')
     reduced = Element('reduced', values={'value': 0.0})
-    system = System(elements=[group, reduced], interactions=[reader], backend=backend())
+    system = System(components=[group, reduced, reader], backend=backend())
     trajectory = system.prepare().simulate(horizon=1.0)
     result = trajectory.get_values('reduced.value')[0]
     assert np.isfinite(result)
@@ -1077,7 +1079,7 @@ def _random_levels(temperature: float = 1.0, random_state: int = 0) -> System:
     levels = Element('levels', values={'energy': energies}, n_members=2**n_spins)
     sums = Element('sums', values={'log_partition': 0.0, 'energy': 0.0, 'entropy': 0.0})
     reader = BoltzmannInteraction('reader', target='sums', levels='levels', n_spins=n_spins, temperature=temperature)
-    return System(elements=[levels, sums], interactions=[reader])
+    return System(components=[levels, sums, reader])
 
 
 def _first_entropy(trajectory: TrajectoryResult) -> float:

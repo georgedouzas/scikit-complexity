@@ -161,8 +161,9 @@ class LotkaVolterraWithHarvestingSystem(BaseSystem):
         """
         return System(
             self.label,
-            elements=[PopulationElement('prey', x=self.prey), PopulationElement('predators', x=self.predators)],
-            interactions=[
+            components=[
+                PopulationElement('prey', x=self.prey),
+                PopulationElement('predators', x=self.predators),
                 ExponentialGrowthInteraction('growth', target='prey', r=self.r),
                 PredationInteraction('predation', predator='predators', prey='prey', a=self.a, b=self.b),
                 MortalityInteraction('death', target='predators', d=self.d),
@@ -247,7 +248,7 @@ def _run_until(system, until, *, dt=None, solver=None, random_state=None):
 
 def _run(interaction, n0, until=4.0, dt=0.01):
     """Return the times and the population of one compartment under one interaction."""
-    system = System(elements=[CompartmentElement('population', x=n0)], interactions=[interaction])
+    system = System(components=[CompartmentElement('population', x=n0), interaction])
     trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(trajectory.times), np.asarray(trajectory.get_values('population.x'))
 

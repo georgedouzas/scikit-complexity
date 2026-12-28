@@ -279,8 +279,7 @@ class DepotBrownianParticlesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[walkers],
-            interactions=[pumping],
+            components=[walkers, pumping],
         )
 
 

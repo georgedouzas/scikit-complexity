@@ -250,8 +250,8 @@ class GoodsTradersSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[traders],
-            interactions=[
+            components=[
+                traders,
                 MovementInteraction('wander', target='traders', probability=self.mobility, phase='move'),
                 ExchangeInteraction(
                     'exchange',

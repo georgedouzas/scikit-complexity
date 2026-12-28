@@ -73,7 +73,7 @@ def _system(terms, *elements):
     """Return a prepared system of the elements and one interaction of the flows."""
     elements = elements or (PeopleElement('population'),)
     interaction = TermsInteraction('process', target=elements[0].label, terms=terms)
-    return System(elements=list(elements), interactions=[interaction]).prepare()
+    return System(components=[*list(elements), interaction]).prepare()
 
 
 def test_flows_are_recorded_under_the_element_of_their_stocks():
@@ -139,7 +139,7 @@ def test_a_flow_between_elements_is_reported_under_its_interaction():
                 ]
 
     tanks = [PeopleElement('upper'), PeopleElement('lower', n=0.0)]
-    system = System(elements=tanks, interactions=[TwoTanksInteraction('pipe', upper='upper', lower='lower')])
+    system = System(components=[*tanks, TwoTanksInteraction('pipe', upper='upper', lower='lower')])
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('pipe.drain'), trajectory.get_values('upper.n') / 2)
 
@@ -186,7 +186,7 @@ def test_two_flows_with_one_label_on_one_element_are_rejected():
         for label in ('first', 'second')
     ]
     with pytest.raises(LabelError, match='births'):
-        System(elements=[PeopleElement('population')], interactions=interactions).prepare()
+        System(components=[PeopleElement('population'), *interactions]).prepare()
 
 
 def test_an_inflow_that_sage_writes_with_a_minus_sign_enters_its_stock():

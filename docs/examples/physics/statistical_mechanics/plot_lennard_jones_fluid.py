@@ -160,7 +160,7 @@ class LennardJonesFluidSystem(BaseSystem):
         box = ContinuousSpace(extent=(size, size), boundary='periodic')
         fluid = PointElement('fluid', x=positions, values={"x'": velocities}, n_members=self.n_particles, space=box)
         solver = SymplecticSolver() if self.temperature is None else 'auto'
-        return System(self.label, elements=[fluid], interactions=interactions, space=box, solver=solver)
+        return System(self.label, components=[fluid, *interactions], space=box, solver=solver)
 
 
 SYSTEM = 'lennard_jones_fluid'
@@ -209,8 +209,8 @@ plt.show()
 def _pair(distance, solver='auto'):
     """Return a system of two particles at a distance under the Lennard-Jones potential."""
     return System(
-        elements=[PointElement('pair', x=np.array([[0.0, 0.0], [distance, 0.0]]), n_members=2)],
-        interactions=[
+        components=[
+            PointElement('pair', x=np.array([[0.0, 0.0], [distance, 0.0]]), n_members=2),
             InertiaInteraction('inertia', target='pair', mass=1.0),
             LennardJonesInteraction('lj', target='pair', cutoff=2.5),
         ],
@@ -222,8 +222,8 @@ def _pair(distance, solver='auto'):
 def _pushed_and_damped(solver):
     """Return two particles of mass 2 under a constant force and a damping."""
     return System(
-        elements=[PointElement('gas', x=np.array([[0.0, 0.0], [5.0, 0.0]]), n_members=2)],
-        interactions=[
+        components=[
+            PointElement('gas', x=np.array([[0.0, 0.0], [5.0, 0.0]]), n_members=2),
             InertiaInteraction('inertia', target='gas', mass=2.0),
             ConstantForceInteraction('push', target='gas', F=[0.5, -0.2]),
             DampingInteraction('air', target='gas', gamma=0.3),
@@ -245,8 +245,8 @@ for solver in (SymplecticSolver(dt=0.001), LammpsSolver(dt=0.001, pairs=LAMMPS_P
     assert math.isclose(velocities[-1, 0, 0], 0.5 / 0.3 * (1 - np.exp(-0.15)), rel_tol=1e-3)
     assert math.isclose(velocities[-1, 1, 1], -0.2 / 0.3 * (1 - np.exp(-0.15)), rel_tol=1e-3)
 pushed = System(
-    elements=[PointElement('p', x=[0.0, 0.0, 0.0])],
-    interactions=[
+    components=[
+        PointElement('p', x=[0.0, 0.0, 0.0]),
         InertiaInteraction('inertia', target='p', mass=2.0),
         ConstantForceInteraction('push', target='p', F=[4.0, 0.0, -2.0]),
     ],
@@ -254,21 +254,27 @@ pushed = System(
 )
 assert np.allclose(pushed.prepare().simulate(horizon=np.arange(5) * 0.5).get_values('p.x')[-1], [4.0, 0.0, -2.0])
 pushed = System(
-    elements=[PointElement('p', x=[0.0, 0.0])],
-    interactions=[InertiaInteraction('inertia', target='p'), ConstantForceInteraction('push', target='p', F=1.0)],
+    components=[
+        PointElement('p', x=[0.0, 0.0]),
+        InertiaInteraction('inertia', target='p'),
+        ConstantForceInteraction('push', target='p', F=1.0),
+    ],
     space=ContinuousSpace(n_dim=2),
 )
 assert np.allclose(pushed.prepare().simulate(horizon=np.arange(3.0)).get_values('p.x')[-1], [2.0, 2.0])
 damped = System(
-    elements=[PointElement('p', x=[0.0], values={"x'": [1.0]})],
-    interactions=[InertiaInteraction('inertia', target='p'), DampingInteraction('air', target='p', gamma=0.5)],
+    components=[
+        PointElement('p', x=[0.0], values={"x'": [1.0]}),
+        InertiaInteraction('inertia', target='p'),
+        DampingInteraction('air', target='p', gamma=0.5),
+    ],
     space=ContinuousSpace(n_dim=1),
 )
 velocity = damped.prepare().simulate(horizon=np.arange(5) * 0.5).get_values("p.x'")[-1, 0]
 assert math.isclose(velocity, np.exp(-1.0), rel_tol=1e-4)
 damped = System(
-    elements=[PointElement('p', x=[0.0, 0.0], values={"x'": [2.0, -1.0]})],
-    interactions=[
+    components=[
+        PointElement('p', x=[0.0, 0.0], values={"x'": [2.0, -1.0]}),
         InertiaInteraction('inertia', target='p', mass=4.0),
         DampingInteraction('air', target='p', gamma=2.0),
     ],

@@ -139,7 +139,7 @@ class GameOfLifeSystem(BaseSystem):
         """Return the system of the cells of a torus and their life-like rule."""
         cells = BinaryCellElement('cells', alive=self._get_cells().ravel(), space=LatticeSpace(tuple(self.shape)))
         rule = LifeRuleInteraction('rule', target='cells', born=self.born, survive=self.survive)
-        return System(self.label, elements=[cells], interactions=[rule])
+        return System(self.label, components=[cells, rule])
 
 
 SYSTEM = 'game_of_life'

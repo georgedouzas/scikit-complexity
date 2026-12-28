@@ -221,8 +221,7 @@ class ExponentialGrowthAtRandomTimesSystem(BaseSystem):
         growth = ObservedGrowthInteraction('growth', target='samples', x0=self.x0, mu=self.mu, lam=self.lam)
         return System(
             self.label,
-            elements=[ObservedGrowthElement('samples', x=self.x0, n_members=self.n_samples)],
-            interactions=[growth],
+            components=[ObservedGrowthElement('samples', x=self.x0, n_members=self.n_samples), growth],
         )
 
 

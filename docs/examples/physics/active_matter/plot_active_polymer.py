@@ -257,8 +257,7 @@ class ActivePolymerSystem(BaseSystem):
         rouse = ActiveRouseInteraction('rouse', target='chain', v0=self.v0, k=self.k, D_t=self.D_t, D_r=self.D_r)
         return System(
             self.label,
-            elements=[chain],
-            interactions=[rouse],
+            components=[chain, rouse],
         )
 
 

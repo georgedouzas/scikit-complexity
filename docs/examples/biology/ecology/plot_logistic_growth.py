@@ -123,8 +123,10 @@ class LogisticGrowthSystem(BaseSystem):
         """
         return System(
             self.label,
-            elements=[PopulationElement('population', x=self.n)],
-            interactions=[LogisticGrowthInteraction('growth', target='population', r=self.r, K=self.K)],
+            components=[
+                PopulationElement('population', x=self.n),
+                LogisticGrowthInteraction('growth', target='population', r=self.r, K=self.K),
+            ],
         )
 
 
@@ -173,7 +175,7 @@ plt.show()
 
 def _run(interaction, n0, until=4.0, dt=0.01):
     """Return the times and the population of one compartment under one interaction."""
-    system = System(elements=[CompartmentElement('population', x=n0)], interactions=[interaction])
+    system = System(components=[CompartmentElement('population', x=n0), interaction])
     trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(trajectory.times), np.asarray(trajectory.get_values('population.x'))
 
@@ -192,8 +194,7 @@ assert 'p' not in params
 
 # Check that logistic growth approaches the carrying capacity.
 system = System(
-    elements=[PopulationElement('p', x=5)],
-    interactions=[LogisticGrowthInteraction('g', target='p', r=1.0, K=200)],
+    components=[PopulationElement('p', x=5), LogisticGrowthInteraction('g', target='p', r=1.0, K=200)],
 )
 np.testing.assert_allclose(
     system.prepare().simulate(horizon=np.arange(31.0)).get_values('p.x')[-1],

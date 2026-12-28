@@ -171,8 +171,7 @@ class LightBendingSystem(BaseSystem):
         geodesic = GeodesicInteraction('geodesic', target='photon', space=space)
         return System(
             self.label,
-            elements=[photon],
-            interactions=[geodesic],
+            components=[photon, geodesic],
             space=space,
         )
 

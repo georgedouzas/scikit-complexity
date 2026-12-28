@@ -77,7 +77,7 @@ class OperatorProblem(BaseProblem):
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
         ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
         >>> qubits = [Element(label, values={'psi': 'up', 'hilbert': qubit}) for label in ('a', 'b')]
-        >>> problem = OperatorCompiler().prepare(System(elements=qubits)).apply().problem_
+        >>> problem = OperatorCompiler().prepare(System(components=[*qubits])).apply().problem_
         >>> type(problem).__name__, problem.dimensions, problem.subsystems
         ('OperatorProblem', (2, 2), ('a', 'b'))
     """

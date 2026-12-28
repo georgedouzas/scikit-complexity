@@ -313,8 +313,7 @@ class RingRoadDriversSystem(BaseSystem):
         drive = RingRoadDrivingInteraction('drive', target='drivers', speed_limit=self.speed_limit, eps=self.eps)
         return System(
             self.label,
-            elements=[drivers],
-            interactions=[drive],
+            components=[drivers, drive],
             space=road,
         )
 
@@ -373,7 +372,7 @@ for n_cars, eps, free in [(20, 0.0, True), (30, 0.02, False)]:
 
 # Check that drivers keep no road length of their own and stay on the ring of the width of the space.
 built = RingRoadDriversSystem(n_cars=10, length=500.0).prepare().system_
-assert 'road_length' not in built.elements[0].get_params()
+assert 'road_length' not in built.components[0].get_params()
 trajectory = built.set_params(random_state=0).prepare().simulate(horizon=100)
 positions = np.concatenate([trajectory.get_agents('drivers', frame).locations[:, 0] for frame in range(101)])
 assert positions.min() >= 0.0

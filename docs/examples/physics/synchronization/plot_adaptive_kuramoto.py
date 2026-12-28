@@ -276,7 +276,7 @@ class AdaptiveKuramotoSystem(BaseSystem):
                 epsilon=self.epsilon,
             ),
         ]
-        return System(self.label, elements=[nodes, links], interactions=interactions)
+        return System(self.label, components=[nodes, links, *interactions])
 
 
 SYSTEM = 'adaptive_kuramoto'

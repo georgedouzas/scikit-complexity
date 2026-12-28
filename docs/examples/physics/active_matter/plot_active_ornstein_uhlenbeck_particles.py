@@ -252,8 +252,8 @@ class ActiveOrnsteinUhlenbeckParticlesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[swimmers],
-            interactions=[
+            components=[
+                swimmers,
                 OrnsteinUhlenbeckPropulsionInteraction(
                     'propulsion',
                     target='swimmers',

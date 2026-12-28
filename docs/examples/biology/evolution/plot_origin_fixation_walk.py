@@ -327,8 +327,8 @@ class OriginFixationWalkSystem(BaseSystem):
         genome = LocusElement('genome', s=-np.ones(self.loci), space=LatticeSpace(self.loci))
         system = System(
             self.label,
-            elements=[genome],
-            interactions=[
+            components=[
+                genome,
                 SubstitutionInteraction(
                     'substitution',
                     target='genome',
@@ -377,7 +377,7 @@ alleles = (
 visited = np.bincount(((alleles > 0) * 2 ** np.arange(4)).sum(axis=1).astype(int), minlength=16)
 genomes = np.array([[2 * bit - 1 for bit in reversed(bits)] for bits in itertools.product((0, 1), repeat=4)])
 built = small.prepare().system_
-couplings = built.interactions[0].couplings
+couplings = built.components[1].couplings
 fitness = (
     1.0 + genomes @ built.get_params()['substitution__h'] + np.einsum('gi,ij,gj->g', genomes, couplings, genomes) / 2
 )
@@ -419,7 +419,7 @@ system = OriginFixationWalkSystem(loci=loci, N=size, mu=1.0, field_scale=0.1, co
 alleles = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(5001.0)).get_values('genome.s')[100:]
 visited = np.bincount(((alleles > 0) * 2 ** np.arange(loci)).sum(axis=1).astype(int), minlength=2**loci)
 fields = system.system_.get_params()['substitution__h']
-couplings = system.system_.interactions[0].couplings
+couplings = system.system_.components[1].couplings
 genomes = np.array([[2 * bit - 1 for bit in reversed(bits)] for bits in itertools.product((0, 1), repeat=loci)])
 fitness = 1.0 + genomes @ fields + np.einsum('gi,ij,gj->g', genomes, couplings, genomes) / 2
 law = fitness ** (size - 1) / np.sum(fitness ** (size - 1))

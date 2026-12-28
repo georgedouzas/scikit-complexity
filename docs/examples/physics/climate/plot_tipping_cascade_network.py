@@ -228,7 +228,7 @@ class TippingCascadeNetworkSystem(BaseSystem):
         )
         controls = np.broadcast_to(np.asarray(self.c, dtype=float), size).copy()
         cascade = TippingCascadeInteraction('coupling', target='elements', d=self.d, c=controls)
-        return System(self.label, elements=[elements], interactions=[cascade])
+        return System(self.label, components=[elements, cascade])
 
 
 SYSTEM = 'tipping_cascade_network'

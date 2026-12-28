@@ -354,8 +354,8 @@ class CocoaSystem(BaseSystem):
         plantation = PlantationElement('cocoa', area=self.area)
         return System(
             self.label,
-            elements=[plantation],
-            interactions=[
+            components=[
+                plantation,
                 Interaction(
                     'farming',
                     roles={'target': 'cocoa'},

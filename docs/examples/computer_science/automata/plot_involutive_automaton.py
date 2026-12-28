@@ -202,8 +202,10 @@ class InvolutiveAutomatonSystem(BaseSystem):
         cells = self._get_cells()
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=cells, space=LatticeSpace(cells.size))],
-            interactions=[InvolutiveRuleInteraction('rule', target='cells', n=self.n)],
+            components=[
+                BinaryCellElement('cells', alive=cells, space=LatticeSpace(cells.size)),
+                InvolutiveRuleInteraction('rule', target='cells', n=self.n),
+            ],
         )
 
 

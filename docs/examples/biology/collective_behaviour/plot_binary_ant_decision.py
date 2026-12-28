@@ -273,7 +273,7 @@ class BinaryAntDecisionSystem(BaseSystem):
             )
             for chosen, other in (('left', 'right'), ('right', 'left'))
         ]
-        return System(self.label, elements=branches, interactions=[*evaporations, *choices])
+        return System(self.label, components=[*branches, *evaporations, *choices])
 
 
 SYSTEM = 'binary_ant_decision'

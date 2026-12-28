@@ -236,7 +236,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
 
         The twist is around the faces.
         """
-        space = system.elements[0].space.prepare()
+        space = system.components[0].space.prepare()
         return [
             Observable('energy', function=partial(GaugeNetworkAgentsSystem._get_energy, space.incidences_[0])),
             Observable('twist', function=partial(GaugeNetworkAgentsSystem._get_twist, *space.incidences_[:2])),
@@ -318,7 +318,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         agents = PhaseAgentElement('agents', theta=phases, space=space)
         links = Element('links', space=space, on='edges')
         coupling = TransportedCouplingInteraction('coupling', among='agents', links='links', K=self.K, A=connection)
-        system = System(self.label, elements=[agents, links], interactions=[coupling])
+        system = System(self.label, components=[agents, links, coupling])
         if self.observables:
             return system
         return system.set_params(observables=tuple(GaugeNetworkAgentsSystem._get_agent_observables(system)))
@@ -367,7 +367,7 @@ assert abs(frustrated.get_values('twist')[-1] - np.pi) <= 1e-6
 # Test the curvature of the connection and the Betti numbers of the ring with its one face.
 for flux, curved in ((0.0, 0.0), (np.pi, 1.0)):
     system = GaugeNetworkAgentsSystem(flux=flux, random_state=0).prepare().system_
-    space = system.elements[1].space
+    space = system.components[1].space
     curvature = cell_complex(system.get_params()['coupling__A'], kind='curvature', space=space)
     assert curvature.share[0] == curved
 assert cell_complex(None, kind='betti', space=space).betti == (1, 0, 0)

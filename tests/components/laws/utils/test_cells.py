@@ -109,7 +109,7 @@ def test_curl_of_a_gradient_is_exactly_zero(backend):
         lambda n: exterior_derivative(exterior_derivative(n.source.u)),
         source='sites',
     )
-    system = System(elements=_groups(space, sites=values), interactions=[rate])
+    system = System(components=[*_groups(space, sites=values), rate])
     rates = _rates(system, backend, 'faces.f')
     assert rates.size == len(space.hyperedges_)
     assert np.all(rates == 0.0)
@@ -127,7 +127,7 @@ def test_divergence_of_a_curl_is_zero(backend):
         lambda n: codifferential(codifferential(n.source.f)),
         source='faces',
     )
-    rates = _rates(System(elements=_groups(space, faces=values), interactions=[rate]), backend, 'sites.u')
+    rates = _rates(System(components=[*_groups(space, faces=values), rate]), backend, 'sites.u')
     assert rates.size == space.size_
     assert np.abs(rates).max() < 1e-12
 
@@ -172,7 +172,7 @@ def test_operations_are_the_incidence_products(backend):
         ),
         _rate('star', 'links', 'c', lambda n: hodge_star(n.target.a)),
     ]
-    system = System(elements=_groups(space, sites, links, faces), interactions=interactions)
+    system = System(components=[*_groups(space, sites, links, faces), *interactions])
     d0, d1 = space.incidences_
     assert np.allclose(_rates(system, backend, 'links.a'), d0 @ sites['u'])
     assert np.allclose(_rates(system, backend, 'faces.f'), d1 @ links['a'])
@@ -193,7 +193,7 @@ def test_codifferential_reads_the_spacings_of_a_lattice(backend):
         lambda n: codifferential(n.source.a),
         source='links',
     )
-    rates = _rates(System(elements=_groups(space, links=links), interactions=[rate]), backend, 'sites.u')
+    rates = _rates(System(components=[*_groups(space, links=links), rate]), backend, 'sites.u')
     assert np.allclose(rates, -(space.incidences_[0].T @ links['a']) / 4.0)
 
 
@@ -211,7 +211,7 @@ def test_codifferential_reads_the_weights_of_the_groups_of_a_network(backend):
         lambda n: codifferential(n.source.a),
         source='links',
     )
-    rates = _rates(System(elements=_groups(space, links=links), interactions=[rate]), backend, 'sites.u')
+    rates = _rates(System(components=[*_groups(space, links=links), rate]), backend, 'sites.u')
     assert np.allclose(rates, -space.incidences_[0].T @ (weights * links['a']))
 
 
@@ -226,7 +226,7 @@ def test_operations_compose_with_functions_of_their_values(backend):
         'b',
         lambda n: codifferential(sin(exterior_derivative(n.target.a))),
     )
-    rates = _rates(System(elements=_groups(space, links=links), interactions=[rate]), backend, 'links.b')
+    rates = _rates(System(components=[*_groups(space, links=links), rate]), backend, 'links.b')
     d1 = space.incidences_[1]
     assert np.allclose(rates, d1.T @ np.sin(d1 @ links['a']))
 
@@ -242,7 +242,7 @@ def test_coface_reduction_reads_the_oriented_sum_of_the_one_face(backend):
         'c',
         lambda n: neighbors(cos(exterior_derivative(n.target.a)), neighborhood=Neighborhood('coface')),
     )
-    rates = _rates(System(elements=_groups(space, links=links), interactions=[rate]), backend, 'links.c')
+    rates = _rates(System(components=[*_groups(space, links=links), rate]), backend, 'links.c')
     d1 = space.incidences_[1]
     assert np.allclose(rates, abs(d1).T @ np.cos(d1 @ links['a']))
 
@@ -268,7 +268,7 @@ def test_abelian_plaquette_is_the_exterior_derivative_at_the_faces(backend):
             source='links',
         ),
     ]
-    system = System(elements=_groups(space, links=links), interactions=interactions)
+    system = System(components=[*_groups(space, links=links), *interactions])
     around = _rates(system, backend, 'links.c')
     plaquettes = _rates(system, backend, 'faces.f')
     assert np.allclose(around, abs(space.incidences_[1]).T @ plaquettes)
@@ -288,7 +288,7 @@ def test_coface_reduction_of_a_site_runs_over_its_edges():
         lambda n: neighbors(exterior_derivative(n.target.u), neighborhood=Neighborhood('coface')),
     )
     groups = [SiteElement('sites', space=space, **sites)]
-    rates = _rates(System(elements=groups, interactions=[rate]), NumpyBackend, 'sites.v')
+    rates = _rates(System(components=[*groups, rate]), NumpyBackend, 'sites.v')
     assert rates.tolist() == [2.0, 6.0, 4.0]
 
 
@@ -326,7 +326,7 @@ def test_gauss_law_holds_for_rate_laws_of_a_first_order_pair():
             lambda n: codifferential(exterior_derivative(n.target.a)),
         ),
     ]
-    system = System(elements=[links], interactions=interactions, solver=RungeKuttaSolver(dt=0.02))
+    system = System(components=[links, *interactions], solver=RungeKuttaSolver(dt=0.02))
     trajectory = system.prepare().simulate(horizon=2.0)
     residual = -space.incidences_[0].T @ trajectory.get_values('links.e').T - density[:, None]
     assert np.abs(residual).max() < GAUSS_LIMIT
@@ -338,7 +338,7 @@ def test_gauss_law_holds_for_velocity_verlet():
     space, field, density = _maxwell(32, {0: 1.0, 500: -1.0})
     links = Element('links', values={'a': 0.0, "a'": -field}, space=space, on='edges')
     rate = Interaction('field', roles={'target': 'links'}, laws=_wave)
-    system = System(elements=[links], interactions=[rate], solver=SymplecticSolver(dt=0.05))
+    system = System(components=[links, rate], solver=SymplecticSolver(dt=0.05))
     trajectory = system.prepare().simulate(horizon=50.0)
     electric = -trajectory.get_values("links.a'")
     residual = -space.incidences_[0].T @ electric.T - density[:, None]
@@ -362,7 +362,7 @@ def test_lattice_dispersion_follows_the_lattice_laplacian(spacing):
     period = 2 * np.pi / expected
     until = 4 * period
     step = period / 200
-    system = System(elements=[links], interactions=[rate], solver=SymplecticSolver(dt=step / 4))
+    system = System(components=[links, rate], solver=SymplecticSolver(dt=step / 4))
     trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + step / 2, step))
     series = trajectory.get_values('links.a')[:, size * size]
     crossings = np.flatnonzero(np.diff(np.sign(series)) != 0)

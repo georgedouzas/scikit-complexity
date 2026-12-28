@@ -643,8 +643,7 @@ class BoidsSystem(BaseSystem):
             ]
         return System(
             self.label,
-            elements=[flock],
-            interactions=interactions,
+            components=[flock, *interactions],
             space=space,
         )
 
@@ -753,11 +752,7 @@ def _velocities(values, locations, interactions, until=1):
         n_members=len(locations),
         space=space,
     )
-    run = (
-        System(elements=[flock], interactions=interactions, space=space, random_state=0)
-        .prepare()
-        .simulate(horizon=until)
-    )
+    run = System(components=[flock, *interactions], space=space, random_state=0).prepare().simulate(horizon=until)
     return run.get_agents('flock', until)
 
 
@@ -814,7 +809,7 @@ def _budget_walkers(space: BaseSpace, places: Sequence[object], level: object = 
 
 def _run_movement(walkers: Element, walk: MovementInteraction, until: int) -> TrajectoryResult:
     """Return the trajectory of walkers under a movement run to a time."""
-    return System(elements=[walkers], interactions=[walk], random_state=0).prepare().simulate(until)
+    return System(components=[walkers, walk], random_state=0).prepare().simulate(until)
 
 
 def _lattice_walk(until: int, walk: MovementInteraction, size: int = 4) -> TrajectoryResult:
@@ -1070,7 +1065,7 @@ def test_move_functions_read_the_constants_of_the_interaction() -> None:
 
     walk = MovementInteraction('walk', target='walkers', cost=pay, constants={'fare': 1.5})
     walkers = _budget_walkers(LatticeSpace((9, 9), metric='manhattan'), [(4, 4)] * 2)
-    system = System(elements=[walkers], interactions=[walk], random_state=0)
+    system = System(components=[walkers, walk], random_state=0)
     assert system.prepare().simulate(2).get_agents('walkers', 2).values['level'].tolist() == [7.0, 7.0]
     system.set_params(walk__fare=0.5)
     assert system.prepare().simulate(2).get_agents('walkers', 2).values['level'].tolist() == [9.0, 9.0]
@@ -1149,8 +1144,7 @@ flock = BoidElement(
     space=torus,
 )
 built = System(
-    elements=[flock],
-    interactions=[FlockingInteraction('flocking', target='flock', cohesion=0.1, separation=0.5, alignment=0.0)],
+    components=[flock, FlockingInteraction('flocking', target='flock', cohesion=0.1, separation=0.5, alignment=0.0)],
     space=torus,
     random_state=0,
 )
@@ -1170,8 +1164,7 @@ flock = BoidElement(
     space=torus,
 )
 built = System(
-    elements=[flock],
-    interactions=[FlightInteraction('flight', target='flock')],
+    components=[flock, FlightInteraction('flight', target='flock')],
     space=torus,
     random_state=0,
 )

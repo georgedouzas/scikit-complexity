@@ -302,7 +302,7 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 k=self.d_p,
             ),
         ]
-        return System(self.label, elements=[blood], interactions=interactions)
+        return System(self.label, components=[blood, *interactions])
 
 
 SYSTEM = 'coagulation_positive_feedback'

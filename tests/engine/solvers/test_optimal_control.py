@@ -70,7 +70,7 @@ def _regulated_plant(solver='auto'):
             StaticLaw(objective=integral((s.target.x**2 + s.target.u**2) / 2), over=[s.target.u]),
         ],
     )
-    return System(elements=[plant], interactions=[regulator], solver=solver).prepare()
+    return System(components=[plant, regulator], solver=solver).prepare()
 
 
 @pytest.mark.parametrize(
@@ -99,8 +99,7 @@ def test_optimal_control_bounds_a_control_by_its_allowed_values():
         ],
     )
     system = System(
-        elements=[plant],
-        interactions=[regulator],
+        components=[plant, regulator],
         solver=OptimalControlSolver(method_params={'nodes': 21}),
     ).prepare()
     controls = system.simulate(horizon=_horizon(1, 0.1)).get_values('plant.u')
@@ -165,7 +164,7 @@ def _harvest(s):
 def _linear_quadratic(solver):
     """Return the scalar linear-quadratic problem `x' = u`, `x(0) = 1`, with cost `∫ (x^2 + u^2) / 2 dt`."""
     regulator = Interaction('regulator', roles={'target': 'plant'}, laws=_regulate)
-    return System(elements=[IntegratorElement('plant')], interactions=[regulator], solver=solver).prepare()
+    return System(components=[IntegratorElement('plant'), regulator], solver=solver).prepare()
 
 
 def _riccati_control(times):
@@ -218,7 +217,7 @@ def test_collocation_harvests_bang_bang():
     """Test that the optimal effort switches between its bounds and holds the resource at the singular level."""
     solver = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
     harvest = Interaction('harvest', roles={'target': 'fishery'}, laws=_harvest)
-    system = System(elements=[FisheryElement('fishery')], interactions=[harvest], solver=solver)
+    system = System(components=[FisheryElement('fishery'), harvest], solver=solver)
     trajectory = system.prepare().simulate(horizon=_horizon(20, 0.5))
     effort, resource = trajectory.get_values('fishery.effort'), trajectory.get_values('fishery.x')
     level = _singular_level(cost=0.2, discount=0.1)
@@ -303,8 +302,7 @@ def test_pontryagin_rejects_stationarity_without_unique_solution():
     """Test that a Hamiltonian with several stationary controls is rejected with a pointer to collocation."""
     regulator = Interaction('regulator', roles={'target': 'plant'}, laws=_quartic)
     system = System(
-        elements=[QuarticElement('plant')],
-        interactions=[regulator],
+        components=[QuarticElement('plant'), regulator],
         solver=OptimalControlSolver(method='pontryagin'),
     )
     with pytest.raises(SolverError, match=r"no unique explicit solution\. Use the method 'collocation'"):

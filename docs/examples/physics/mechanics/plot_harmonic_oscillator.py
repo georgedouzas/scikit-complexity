@@ -138,7 +138,7 @@ class HarmonicOscillatorSystem(systems.BaseSystem):
         if self.damping:
             interactions.append(LinearDragInteraction('damping', target='mass', gamma=self.damping))
         mass = Element('mass', values={'x': self.x, "x'": self.v})
-        return systems.System(self.label, elements=[mass], interactions=interactions)
+        return systems.System(self.label, components=[mass, *interactions])
 
 
 SYSTEM = 'harmonic_oscillator'

@@ -185,7 +185,7 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
             ),
             DegreeClassInfectionInteraction('infection', target='network', beta=self.lam, k=degrees, P=weights),
         ]
-        return System(self.label, elements=[classes], interactions=interactions)
+        return System(self.label, components=[classes, *interactions])
 
 
 SYSTEM = 'heterogeneous_mean_field_sis'
@@ -243,7 +243,7 @@ degrees = np.arange(3, 31, dtype=float)
 weights = degrees**-2.5 / np.sum(degrees**-2.5)
 threshold = (degrees @ weights) / (degrees**2 @ weights)
 built = HeterogeneousMeanFieldSISSystem(lam=0.5 * threshold).prepare().system_
-assert built.elements[0].n_members == degrees.size
+assert built.components[0].n_members == degrees.size
 np.testing.assert_allclose(built.get_params()['infection__k'], degrees)
 np.testing.assert_allclose(built.get_params()['infection__P'], weights)
 below = _run_until(HeterogeneousMeanFieldSISSystem(lam=0.5 * threshold), 100, dt=1.0)

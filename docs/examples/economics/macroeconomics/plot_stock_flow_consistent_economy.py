@@ -411,12 +411,10 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         """Return the system of the components built from the model constants."""
         return System(
             self.label,
-            elements=[
+            components=[
                 HouseholdsElement('households', deposits=self.household_deposits),
                 FirmsElement('firms', deposits=self.firm_deposits, loans=self.loans, sales=self.sales),
                 MonetaryBankElement('bank', deposits=self.bank_deposits),
-            ],
-            interactions=[
                 CircuitInteraction(
                     'circuit',
                     households='households',

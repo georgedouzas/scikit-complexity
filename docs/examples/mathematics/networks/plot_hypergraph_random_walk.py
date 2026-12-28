@@ -33,7 +33,7 @@ trajectory = system.prepare().simulate(observers=[observer], horizon=np.arange(8
 # `e` of node `i`.
 
 probabilities = np.asarray(trajectory.get_values('nodes.p'))[-1]
-weights = np.asarray(system.prepare().system_.elements[0].D)
+weights = np.asarray(system.prepare().system_.components[0].D)
 fig, ax = plt.subplots(figsize=(6, 4))
 ax.plot(weights / weights.sum(), probabilities, 'o')
 ax.plot([0, probabilities.max()], [0, probabilities.max()], '--', color='black')
@@ -81,6 +81,6 @@ for backend in [NumpyBackend(), NumbaBackend()]:
 system = HypergraphRandomWalkSystem(random_state=0).prepare().system_
 trajectory = system.simulate(horizon=np.arange(61.0))
 probabilities = np.asarray(trajectory.get_values('nodes.p'))
-weights = np.asarray(system.elements[0].D)
+weights = np.asarray(system.components[0].D)
 assert np.allclose(probabilities.sum(axis=1), 1.0, atol=1e-9)
 assert np.allclose(probabilities[-1], weights / weights.sum(), atol=1e-6)

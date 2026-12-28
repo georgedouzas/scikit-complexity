@@ -176,8 +176,10 @@ class ThomasSystem(BaseSystem):
         """Return the system of the flow and its laws."""
         return System(
             self.label,
-            elements=[Element('thomas', values={'x': self.x, 'y': self.y, 'z': self.z})],
-            interactions=[ThomasInteraction('flow', target='thomas', a=self.a)],
+            components=[
+                Element('thomas', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                ThomasInteraction('flow', target='thomas', a=self.a),
+            ],
         )
 
 

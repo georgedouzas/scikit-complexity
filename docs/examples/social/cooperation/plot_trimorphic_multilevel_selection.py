@@ -381,8 +381,7 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[groups],
-            interactions=[within, between],
+            components=[groups, within, between],
         )
 
 
@@ -403,7 +402,7 @@ trajectory = (
 # both victory rules, the fraction of non-defectors (`'defectors'`) and the average payoff (`'payoff'`), while the
 # integral of the density stays one.
 
-space = system.prepare().system_.elements[0].space.prepare()
+space = system.prepare().system_.components[0].space.prepare()
 weights = space.volumes_[0] / CELLS**2
 cooperators, defectors = np.meshgrid(space.coordinates_['x'], space.coordinates_['y'], indexing='ij')
 final = trajectory.get_values('groups.x')[-1].reshape(CELLS, CELLS)
@@ -497,7 +496,7 @@ def _final_density(system, until, dt=0.02):
 check_system(TrimorphicMultilevelSelectionSystem(n_cells=CELLS))
 for victory in ('defectors', 'payoff'):
     built = TrimorphicMultilevelSelectionSystem(n_cells=16, victory=victory).prepare().system_
-    simplex = built.elements[0].space.prepare()
+    simplex = built.components[0].space.prepare()
     cell_weights = simplex.volumes_.ravel() / 16**2
     defecting = np.broadcast_to(simplex.coordinates_['y'][None, None, :], simplex.shape_).ravel()
     start, final = _final_density(built, 5.0)
@@ -527,7 +526,7 @@ for axes in (
 simplex = _simplex()
 uniform = AmountElement('groups', x=2.0 * (simplex.volumes_ > 0), space=simplex)
 totals = (
-    System(elements=[uniform], observables=[Observable('total', _total, group='groups')])
+    System(components=[uniform], observables=[Observable('total', _total, group='groups')])
     .prepare()
     .simulate(horizon=_horizon(0.1, 0.1))
 )
@@ -545,7 +544,7 @@ for solver in (RungeKuttaSolver(dt=0.01), RungeKuttaSolver(method='ssprk', dt=0.
             DynamicLaw(target=s.target.x, rate=-divergence([item * s.target.x for item in _replicator_drift(s)])),
         ],
     )
-    run = System(elements=[groups], interactions=[flow], solver=solver).prepare().simulate(horizon=_horizon(2, 0.5))
+    run = System(components=[groups, flow], solver=solver).prepare().simulate(horizon=_horizon(2, 0.5))
     final = run.get_values('groups.x')[-1].reshape(simplex.shape_)
     assert abs((final * simplex.volumes_ / SIZE**2).sum() - 1.0) < 1e-10
     assert np.all(final[simplex.volumes_ == 0] == 0.0)

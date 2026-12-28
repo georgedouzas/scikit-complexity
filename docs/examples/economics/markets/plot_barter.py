@@ -267,8 +267,8 @@ class BarterSystem(BaseSystem):
         barterers = BartererElement('barterers', **holdings, n_members=self.n_barterers)
         return System(
             self.label,
-            elements=[barterers],
-            interactions=[
+            components=[
+                barterers,
                 ExchangeInteraction(
                     'exchange',
                     target='barterers',

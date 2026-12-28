@@ -202,8 +202,10 @@ class LinearRingAutomatonSystem(BaseSystem):
         values[self.n_cells // 2] = 1.0
         return System(
             self.label,
-            elements=[LaplacianCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
-            interactions=[LaplacianRuleInteraction('laplacian', target='cells', modulus=self.modulus)],
+            components=[
+                LaplacianCellElement('cells', value=values, space=LatticeSpace(self.n_cells)),
+                LaplacianRuleInteraction('laplacian', target='cells', modulus=self.modulus),
+            ],
         )
 
 
@@ -226,8 +228,8 @@ values = trajectory.get_values('cells.value')
 steps = np.arange(values.shape[0])
 ring = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 laplacian = System(
-    elements=[Element('cells', values={'value': 0}, space=LatticeSpace(101))],
-    interactions=[
+    components=[
+        Element('cells', values={'value': 0}, space=LatticeSpace(101)),
         Interaction(
             'laplacian',
             roles={'target': 'cells'},

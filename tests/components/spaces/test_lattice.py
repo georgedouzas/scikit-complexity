@@ -35,7 +35,7 @@ def test_lattice_of_another_discretization_takes_no_scheme():
         LatticeSpace(8, scheme='rusanov').prepare()
     field = Element('line', values={'u': 0.0}, space=LatticeSpace(8, scheme='rusanov'))
     with pytest.raises(ValidationError, match="discretization='finite-volume'"):
-        System(elements=[field]).prepare()
+        System(components=[field]).prepare()
 
 
 def test_lattice_space_prepares_its_facts():
@@ -177,7 +177,7 @@ def _heat(s):
 def _heated(space):
     """Return a prepared system of a field `u`, zero at first, that diffuses on a space."""
     heat = Interaction('heat', roles={'target': 'f'}, laws=_heat)
-    return System(elements=[Element('f', values={'u': 0.0}, space=space)], interactions=[heat]).prepare()
+    return System(components=[Element('f', values={'u': 0.0}, space=space), heat]).prepare()
 
 
 @pytest.mark.parametrize(

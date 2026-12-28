@@ -200,7 +200,7 @@ class AutomatonResult:
         >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=(
         ...     0, 0, 1), update_params={'neighborhood': line, 'rule': 'linear'})])
         >>> cells = Element('cells', values={'x': np.zeros(8)}, space=LatticeSpace(8))
-        >>> automaton(System(elements=[cells], interactions=[rule])).injective
+        >>> automaton(System(components=[cells, rule])).injective
         True
     """
 
@@ -391,7 +391,7 @@ def automaton(
         >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     update=table, update_params={'neighborhood': line, 'rule': 'table'})])
         >>> cells = Element('cells', values={'x': np.zeros(8)}, space=LatticeSpace(8))
-        >>> automaton(System(elements=[cells], interactions=[rule]), kind='injective').injective
+        >>> automaton(System(components=[cells, rule]), kind='injective').injective
         False
     """
     _validate_source(automaton, source)
@@ -1044,7 +1044,7 @@ def _get_rule_system(
         roles={'target': source.target},
         laws=laws,
     )
-    return System(system.label, elements=list(system.elements), interactions=[interaction], space=system.space)
+    return System(system.label, components=[*system._get_elements(), interaction], space=system.space)
 
 
 def _get_local_rule_laws(

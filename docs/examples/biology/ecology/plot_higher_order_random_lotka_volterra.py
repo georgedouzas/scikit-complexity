@@ -235,8 +235,8 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
         species = Element('species', values={'x': rng.random(self.n_species)}, n_members=self.n_species)
         return System(
             self.label,
-            elements=[species],
-            interactions=[
+            components=[
+                species,
                 LogisticGrowthInteraction('growth', target='species', r=self.k, K=self.k),
                 TripletInteraction('triplets', target='species', a=tensor, state='x'),
             ],
@@ -356,7 +356,7 @@ size = 60
 tensor = (
     HigherOrderRandomLotkaVolterraSystem(n_species=size, mu=-4.0, sigma=1.0, gamma=0.0, random_state=0)
     .prepare()
-    .system_.interactions[1]
+    .system_.components[2]
     .a
 )
 i, j, k = np.indices(tensor.shape)
@@ -378,7 +378,7 @@ for gamma in [-0.5, 0.0, 1.0]:
     tensor = (
         HigherOrderRandomLotkaVolterraSystem(n_species=size, mu=0.0, sigma=1.0, gamma=gamma, random_state=0)
         .prepare()
-        .system_.interactions[1]
+        .system_.components[2]
         .a
     )
     i, j, k = np.indices(tensor.shape)
@@ -390,13 +390,13 @@ for gamma in [-0.5, 0.0, 1.0]:
 first = HigherOrderRandomLotkaVolterraSystem(n_species=10, random_state=3).prepare().system_
 again = HigherOrderRandomLotkaVolterraSystem(n_species=10, random_state=3).prepare().system_
 other = HigherOrderRandomLotkaVolterraSystem(n_species=10, random_state=4).prepare().system_
-np.testing.assert_array_equal(first.interactions[1].a, again.interactions[1].a)
-np.testing.assert_array_equal(first.elements[0].values['x'], again.elements[0].values['x'])
-assert not np.array_equal(first.interactions[1].a, other.interactions[1].a)
+np.testing.assert_array_equal(first.components[2].a, again.components[2].a)
+np.testing.assert_array_equal(first.components[0].values['x'], again.components[0].values['x'])
+assert not np.array_equal(first.components[2].a, other.components[2].a)
 
 # Check that with a tensor of zeros every species converges to its carrying capacity within 1e-6.
 system = HigherOrderRandomLotkaVolterraSystem(n_species=8, mu=0.0, sigma=0.0, k=1.5, random_state=0).prepare().system_
-assert np.all(system.interactions[1].a == 0)
+assert np.all(system.components[2].a == 0)
 final = _run_with_solver(system, 40.0, 1.0, SYSTEMS_PRECISE).get_values('species.x')[-1]
 np.testing.assert_allclose(final, 1.5, atol=1e-6)
 
@@ -411,7 +411,7 @@ assert np.all(final[1] < final[0])
 # Check that random communities stay finite, with the surviving fraction and mean abundance of the paper's theory.
 # Eight communities of 60 species stand for the twenty of 200 of the paper, to keep the run short.
 drawn = [HigherOrderRandomLotkaVolterraSystem(n_species=60, random_state=seed).prepare().system_ for seed in range(8)]
-rows = [{'triplets.a': system.interactions[1].a, 'species.x': system.elements[0].values['x']} for system in drawn]
+rows = [{'triplets.a': system.components[2].a, 'species.x': system.components[0].values['x']} for system in drawn]
 solver = ScipyODESolver('RK45', rtol=1e-6, atol=1e-9)
 result = sweep(drawn[0].set_params(solver=solver), rows, scoring={'x': 'species.x'}, horizon=np.arange(2) * 1000.0)
 final = result['score_x']
@@ -430,9 +430,7 @@ for i in range(size):
 x = rng.random(size)
 species = Element('species', values={'x': x}, n_members=size)
 triplets = TripletInteraction('triplets', target='species', a=tensor, state='x')
-problem = (
-    PassCompiler(backend=NumpyBackend()).prepare(System(elements=[species], interactions=[triplets])).apply().problem_
-)
+problem = PassCompiler(backend=NumpyBackend()).prepare(System(components=[species, triplets])).apply().problem_
 rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'species.x')
 expected = [
     x[i] * sum(tensor[i, j, k] * x[j] * x[k] for j, k in combinations(set(range(size)) - {i}, 2)) for i in range(size)

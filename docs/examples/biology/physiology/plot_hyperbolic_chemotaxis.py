@@ -309,14 +309,12 @@ class HyperbolicChemotaxisSystem(BaseSystem):
         space = LatticeSpace((self.sites, self.sites), boundary='periodic', spacing=spacing)
         return System(
             self.label,
-            elements=[
+            components=[
                 ChemotacticTissueElement(
                     'tissue',
                     n=self.n0 / (2 * np.pi * self.width**2) * bumps,
                     space=space,
                 ),
-            ],
-            interactions=[
                 HyperbolicChemotaxisInteraction(
                     'balance',
                     target='tissue',

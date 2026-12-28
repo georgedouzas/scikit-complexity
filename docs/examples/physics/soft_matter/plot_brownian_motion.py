@@ -253,7 +253,7 @@ class BrownianMotionSystem(BaseSystem):
                 space=space,
             )
             bath = ThermalNoiseInteraction('bath', target='beads', temperature=self.kT, gamma=self.gamma)
-            return System(self.label, elements=[beads], interactions=[bath], space=space)
+            return System(self.label, components=[beads, bath], space=space)
         velocities = check_random_state(self.random_state).normal(
             0.0,
             math.sqrt(self.kT / self.m),
@@ -268,7 +268,7 @@ class BrownianMotionSystem(BaseSystem):
         )
         inertia = InertiaInteraction('inertia', target='beads', mass=self.m)
         bath = LangevinThermostatInteraction('bath', target='beads', temperature=self.kT, gamma=self.gamma)
-        return System(self.label, elements=[beads], interactions=[inertia, bath], space=space)
+        return System(self.label, components=[beads, inertia, bath], space=space)
 
 
 SYSTEM = 'brownian_motion'

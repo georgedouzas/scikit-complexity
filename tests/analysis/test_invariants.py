@@ -61,7 +61,7 @@ def _two_body_orbit() -> System:
         constants={'G': 1.0, 'mass': 1000.0},
         laws=_kepler_motion,
     )
-    return System(elements=[planet], interactions=[gravity])
+    return System(components=[planet, gravity])
 
 
 def _jacobi(s):
@@ -75,7 +75,7 @@ def _lagrangian_three_body() -> System:
     """Return the restricted three-body problem written with the Euler-Lagrange equations of the rotating frame."""
     motion = Interaction('motion', roles={'target': 'body'}, laws=_rotating_motion)
     body = Element('body', values={'x': 0.5, 'y': 0.0})
-    return System(elements=[body], interactions=[motion])
+    return System(components=[body, motion])
 
 
 def _kepler_expressions() -> list[Observable]:
@@ -131,7 +131,7 @@ def _swing(s):
 def test_run_reports_the_energy_of_a_one_off_spring_conserved_and_its_position_moving():
     """Test that a spring written as a one-off interaction conserves its energy and moves its position at rate p."""
     spring = Interaction('spring', roles={'target': 'mass'}, laws=_swing)
-    system = System(elements=[Element('mass', values={'q': 1.0, 'p': 0.0})], interactions=[spring])
+    system = System(components=[Element('mass', values={'q': 1.0, 'p': 0.0}), spring])
     expressions = [
         Observable('energy', lambda s: s.mass.q**2 + s.mass.p**2),
         Observable('position', lambda s: s.mass.q),

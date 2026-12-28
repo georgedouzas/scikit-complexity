@@ -39,7 +39,7 @@ def _double_well_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _double_well() -> System:
     """Return the unforced Duffing oscillator `duffing` in a double well, at rest at `x = 1`."""
     well = Interaction('well', roles={'target': 'duffing'}, constants={'delta': 0.3}, laws=_double_well_laws)
-    return System(elements=[Element('duffing', values={'x': 1.0, "x'": 0.0})], interactions=[well])
+    return System(components=[Element('duffing', values={'x': 1.0, "x'": 0.0}), well])
 
 
 def _tipping_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -52,7 +52,7 @@ def _tipping_network(graph: nx.Graph) -> System:
     """Return the tipping elements `elements` on the nodes of a graph, all untipped at `x = -1`."""
     elements = Element('elements', values={'x': np.full(len(graph), -1.0)}, space=NetworkSpace(graph))
     coupling = Interaction('coupling', roles={'target': 'elements'}, constants={'d': 0.2}, laws=_tipping_laws)
-    return System(elements=[elements], interactions=[coupling])
+    return System(components=[elements, coupling])
 
 
 def _magnet_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -72,7 +72,7 @@ def magnetic_pendulum(*, x: float = 1.0, y: float = 1.5) -> System:
     """Return the bob `bob` of a magnetic pendulum that starts at rest at `(x, y)`, the factory of the runs."""
     params = {'k': 1.0, 'q': 0.2, 'gamma': 1.0, 'd': 0.3}
     swing = Interaction('swing', roles={'target': 'bob'}, constants=params, laws=_magnet_laws)
-    return System(elements=[Element('bob', values={'x': x, 'y': y, "x'": 0.0, "y'": 0.0})], interactions=[swing])
+    return System(components=[Element('bob', values={'x': x, 'y': y, "x'": 0.0, "y'": 0.0}), swing])
 
 
 def _decay(s):
@@ -84,7 +84,7 @@ def _decay(s):
 def decaying_vector():
     """Return the decay of the element `bob`, whose state `x` of shape `(2,)` starts at `[1.0, 1.5]`."""
     decay = Interaction('decay', roles={'target': 'bob'}, laws=_decay)
-    return System(elements=[Element('bob', values={'x': np.array([1.0, 1.5])})], interactions=[decay])
+    return System(components=[Element('bob', values={'x': np.array([1.0, 1.5])}), decay])
 
 
 def start(trajectory):
@@ -141,7 +141,7 @@ def test_counting_states_start_from_integers():
         roles={'target': 'queue'},
         laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.target.count: 1}}})],
     )
-    system = System(elements=[ArrivalsElement('queue')], interactions=[arrivals])
+    system = System(components=[ArrivalsElement('queue'), arrivals])
     result = basin_stability(
         system,
         {'queue.count': (0, 5)},

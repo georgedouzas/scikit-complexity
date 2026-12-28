@@ -202,8 +202,10 @@ class StandingWavesSystem(BaseSystem):
         space = LatticeSpace(self.n_sites, spacing=spacing, boundary='fixed', fill=0.0)
         return System(
             self.label,
-            elements=[WaveStringElement('string', u=shape, space=space)],
-            interactions=[WaveTensionInteraction('tension', target='string', c=self.c)],
+            components=[
+                WaveStringElement('string', u=shape, space=space),
+                WaveTensionInteraction('tension', target='string', c=self.c),
+            ],
         )
 
 

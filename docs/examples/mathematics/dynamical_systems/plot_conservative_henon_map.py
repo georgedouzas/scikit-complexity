@@ -175,8 +175,10 @@ class ConservativeHenonMapSystem(BaseSystem):
         """Return the system of the map and its laws."""
         return System(
             self.label,
-            elements=[Element('map', values={'x': self.x, 'y': self.y})],
-            interactions=[ConservativeHenonMapInteraction('conservative_henon', target='map', nu=self.nu)],
+            components=[
+                Element('map', values={'x': self.x, 'y': self.y}),
+                ConservativeHenonMapInteraction('conservative_henon', target='map', nu=self.nu),
+            ],
         )
 
 

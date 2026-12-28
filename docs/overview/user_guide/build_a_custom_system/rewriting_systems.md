@@ -38,7 +38,7 @@ def rewrite(word, productions, generations):
 
 
 growth = Interaction('growth', roles={'target': 'algae'}, laws=grow)
-algae = System(elements=[Element('algae', values={'A': 1.0, 'B': 0.0})], interactions=[growth]).prepare()
+algae = System(components=[Element('algae', values={'A': 1.0, 'B': 0.0}), growth]).prepare()
 trajectory = algae.simulate(horizon=5)
 sizes = trajectory.get_values('algae.A') + trajectory.get_values('algae.B')
 sizes.tolist(), rewrite('A', productions, 5)
@@ -87,7 +87,7 @@ class Shrinking(Interaction):
 
 
 apex = Element('plant', values={'x': 1.0, 'stem': 0.0})
-plant = System(elements=[apex], interactions=[Shrinking('shrinking', target='plant')]).prepare()
+plant = System(components=[apex, Shrinking('shrinking', target='plant')]).prepare()
 trajectory = plant.simulate(horizon=5)
 trajectory.get_values('plant.x').tolist(), float(trajectory.get_values('plant.stem')[-1])
 ```
@@ -141,7 +141,7 @@ def draw_curve(word, step, angle):
 
 
 koch = Element('koch', values={'segments': 1.0, 'step': 1.0})
-curve = System(elements=[koch], interactions=[Interaction('bend', roles={'target': 'koch'}, laws=bend)]).prepare()
+curve = System(components=[koch, Interaction('bend', roles={'target': 'koch'}, laws=bend)]).prepare()
 segments, step = (curve.simulate(horizon=4).get_values(f'koch.{name}')[-1] for name in ('segments', 'step'))
 
 word = 'F'
@@ -185,7 +185,7 @@ removal = Interaction(
     'removal', roles={'target': 'cantor'}, laws=lambda s: [DynamicLaw(target=s.target.kept, update=clear_middles)]
 )
 interval = Element('cantor', values={'kept': np.ones(729)}, space=LatticeSpace(729, boundary='fixed'))
-kept = System(elements=[interval], interactions=[removal]).prepare().simulate(horizon=5).get_values('cantor.kept')
+kept = System(components=[interval, removal]).prepare().simulate(horizon=5).get_values('cantor.kept')
 n_intervals = int(np.sum(np.diff(kept[-1], prepend=0.0) == 1))
 n_intervals, round(float(kept[-1].sum() / 729), 6)
 ```

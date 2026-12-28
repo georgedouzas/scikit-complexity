@@ -159,7 +159,7 @@ class BaseSystem(BaseComponent[None]):
         >>> from skcomplex.systems import BaseSystem, System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
         >>> system = system.prepare({'population.x': 20.0})
         >>> isinstance(system, BaseSystem), float(system.simulate(horizon=5.0).times[-1]), system.bindings_
         (True, 5.0, {'population.x': ('population.x', 'start')})
@@ -448,11 +448,11 @@ class BaseSystem(BaseComponent[None]):
                 f'of a {name}, not {params!r} with the {name} {value!r}.'
             )
             raise ValidationError(error_msg)
-        built = self._get_setting(name, value, params, named, kind)
+        built = self._get_run_setting(name, value, params, named, kind)
         if built is not None:
             built._check()
 
-    def _get_setting(
+    def _get_run_setting(
         self,
         name: str,
         value: object,
@@ -499,12 +499,12 @@ class BaseSystem(BaseComponent[None]):
 
     def _get_chosen_solver(self) -> BaseSolver | None:
         """Return the solver given as an object or a name, or `None` for `'auto'`."""
-        solver = self._get_setting('solver', self.solver, self.solver_params, SOLVERS, BaseSolver)
+        solver = self._get_run_setting('solver', self.solver, self.solver_params, SOLVERS, BaseSolver)
         return solver if isinstance(solver, BaseSolver) else None
 
     def _get_chosen_backend(self) -> BaseBackend | None:
         """Return the backend given as an object or a name, or `None` for `'auto'`."""
-        backend = self._get_setting('backend', self.backend, self.backend_params, BACKENDS, BaseBackend)
+        backend = self._get_run_setting('backend', self.backend, self.backend_params, BACKENDS, BaseBackend)
         return backend if isinstance(backend, BaseBackend) else None
 
     def _get_composite(self) -> CompositeSystem:
@@ -532,7 +532,7 @@ class BaseSystem(BaseComponent[None]):
         }
         return dataclasses.replace(tags, extras=tags.extras | extras)
 
-    def _get_values(self) -> dict[str, object]:
+    def _get_param_values(self) -> dict[str, object]:
         """Return the params of the system and of its components by name."""
         return self.get_params(deep=True)
 
@@ -543,13 +543,16 @@ class BaseSystem(BaseComponent[None]):
         `np.asarray(system.get_params()[name])` returns, still counts as changed.
         """
         return {
-            name: value.copy() if isinstance(value, np.ndarray) else value for name, value in self._get_values().items()
+            name: value.copy() if isinstance(value, np.ndarray) else value
+            for name, value in self._get_param_values().items()
         }
 
     def _get_changed(self) -> list[str]:
         """Return the names of the params that changed since the system was prepared."""
         prepared = self._prepared_from
-        return [name for name, value in self._get_values().items() if not self._is_equal(prepared.get(name), value)]
+        return [
+            name for name, value in self._get_param_values().items() if not self._is_equal(prepared.get(name), value)
+        ]
 
     def _check_prepared(self) -> None:
         """Raise an error for a system not prepared, or changed since it was prepared.
@@ -796,7 +799,7 @@ class BaseSystem(BaseComponent[None]):
         self.initial_state_ = {**tuned, **starts} if starts or tuned else None
         self._run_problem = self._get_training(roles, dataset)
         if self.learning is not None:
-            self._learn()
+            self._learn_history()
 
     def _get_history_times(self) -> npt.NDArray[np.float64]:
         """Return the times of the drive and compare data after the start time.
@@ -853,10 +856,7 @@ class BaseSystem(BaseComponent[None]):
             nudging.laws = self._get_nudging_laws(f'{element}.{state}')
             components.append(nudging)
             drive[f'{label}.d'] = (times, values)
-        own = built.get_params(deep=False)
-        settings: dict[str, object] = {'components': components} | {
-            name: () for name in ('elements', 'interactions', 'systems') if name in own
-        }
+        settings: dict[str, object] = {'components': components}
         if self.solver != AUTO:
             settings.update(solver=self.solver, solver_params=self.solver_params)
         return built.set_params(**settings).prepare(), {**self._drive, **drive}
@@ -873,7 +873,7 @@ class BaseSystem(BaseComponent[None]):
 
         return get_laws
 
-    def _learn(self) -> None:
+    def _learn_history(self) -> None:
         """Run the system over the history and start later runs at its end."""
         times = self._get_history_times()
         runner, drive = (self, self._drive) if self.learning != NUDGING else self._get_nudged()
@@ -1040,7 +1040,7 @@ class BaseSystem(BaseComponent[None]):
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-            >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+            >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
             >>> system = system.prepare({'population.x': 50.0})
             >>> system.initial_state_, round(float(system.simulate(horizon=1.0).get_values('population.x')[0]), 1)
             ({'population.x': 50.0}, 50.0)
@@ -1143,8 +1143,8 @@ class BaseSystem(BaseComponent[None]):
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-            >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
-            >>> system = System(systems=[meadow]).prepare()
+            >>> meadow = System('meadow', components=[Element('population', values={'x': 10.0}), growth])
+            >>> system = System(components=[meadow]).prepare()
             >>> short, frames = system.simulate(horizon=5.0), system.simulate(horizon=[1.0, 2.5, 10.0])
             >>> float(short.times[-1]), frames.times.tolist()
             (5.0, [0.0, 1.0, 2.5, 10.0])

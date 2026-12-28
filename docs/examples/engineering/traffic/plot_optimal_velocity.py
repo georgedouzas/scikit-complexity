@@ -161,7 +161,7 @@ class OptimalVelocitySystem(BaseSystem):
             hc=self.hc,
             road_length=self.length,
         )
-        return System(self.label, elements=[cars], interactions=[following])
+        return System(self.label, components=[cars, following])
 
 
 SYSTEM = 'optimal_velocity'
@@ -253,7 +253,7 @@ def _cars(trajectory, n_cars, variable):
 
 def _per_car(system, interaction):
     """Return the ring road of a group of cars rebuilt as one element and one interaction per car."""
-    cars, following = system.elements[0], system.interactions[0]
+    cars, following = system.components[0], system.components[1]
     n_cars, road = cars.n_members, following.road_length
     speeds = np.broadcast_to((cars.values or {}).get("x'", 0.0), n_cars)
     elements = [
@@ -272,7 +272,7 @@ def _per_car(system, interaction):
         )
         for index in range(n_cars)
     ]
-    return System(elements=elements, interactions=interactions, solver=ScipyODESolver(method='RK45'))
+    return System(components=[*elements, *interactions], solver=ScipyODESolver(method='RK45'))
 
 
 def _check_one_interaction_per_car(factory, interaction, until):
@@ -314,8 +314,8 @@ assert np.ptp(trajectory.get_values("cars.x'")[-1]) < 0.01
 
 # Check that a ring road holds one group and one interaction whatever the number of cars.
 built = OptimalVelocitySystem(n_cars=50).prepare().system_
-assert [element.n_members for element in built.elements] == [50]
-assert len(built.interactions) == 1
+assert [element.n_members for element in built.components[:1]] == [50]
+assert len(built.components[1:2]) == 1
 trajectory = built.simulate(horizon=np.arange(3.0))
 assert trajectory.get_values('cars.x').shape == trajectory.get_values("cars.x'").shape == (3, 50)
 

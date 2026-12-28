@@ -199,8 +199,10 @@ class RealQuadraticAutomatonSystem(BaseSystem):
             values = np.asarray(self.initial, dtype=float)
         return System(
             self.label,
-            elements=[RealCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
-            interactions=[QuadraticRuleInteraction('quadratic', target='cells')],
+            components=[
+                RealCellElement('cells', value=values, space=LatticeSpace(self.n_cells)),
+                QuadraticRuleInteraction('quadratic', target='cells'),
+            ],
         )
 
 

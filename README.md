@@ -98,7 +98,7 @@ A `System` holds elements and interactions, as a scikit-learn `Pipeline` holds i
 ```python continuation
 from skcomplex.systems import System
 
-earth = System(elements=[ball], interactions=[gravity])
+earth = System(components=[ball, gravity])
 ```
 
 `system.prepare()` works like `pipeline.fit(X, y)`. It turns the laws into equations and chooses a solver for them.
@@ -219,7 +219,7 @@ In short:
 
 | Concept | In scikit-learn | What it is | Example | Code |
 | --- | --- | --- | --- | --- |
-| `System` | `Pipeline` | Holds elements, interactions, and other systems | A ball falling under the gravity of the Earth | `earth = System(elements=[ball], interactions=[gravity])` |
+| `System` | `Pipeline` | Holds elements, interactions, and other systems | A ball falling under the gravity of the Earth | `earth = System(components=[ball, gravity])` |
 | `Element` | A named step | An entity the system is made of, with its values | A ball at a height of 10 metres, with a mass of 1 kilogram | `ball = Element('ball', values={'x': 10.0, 'm': 1.0})` |
 | `Interaction` | A named step | Acts on elements and changes their values through laws | Gravity pulling the ball | `gravity = Interaction('gravity', roles={'target': 'ball'}, constants={'g': 9.81}, laws=laws)` |
 | `DynamicLaw`, `StaticLaw` | The objective function of the final step | A rule that values follow | The height of the ball falls with an acceleration of `g` | `def laws(s): return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)]` |
@@ -378,7 +378,7 @@ class Epidemic(Interaction):
 
 
 town = Element('town', values={'S': 9990.0, 'I': 10.0, 'R': 0.0})
-outbreak = System(elements=[town], interactions=[Epidemic('flu', target='town')]).prepare()
+outbreak = System(components=[town, Epidemic('flu', target='town')]).prepare()
 days = np.arange(301.0)
 run = outbreak.simulate(horizon=days)
 infected = run.get_values('town.I')
@@ -417,7 +417,7 @@ class Market(Interaction):
 
 
 stock = Element('stock', values={'price': 100.0})
-market = System(elements=[stock], interactions=[Market('market', target='stock')]).prepare()
+market = System(components=[stock, Market('market', target='stock')]).prepare()
 paths = []
 for seed in range(3):
     run = market.set_params(random_state=seed).prepare().simulate(horizon=[0.0, 5.0, 10.0])
@@ -449,7 +449,7 @@ class Breeding(Interaction):
 
 
 insects = Element('insects', values={'x': 0.2})
-seasons = System(elements=[insects], interactions=[Breeding('breeding', target='insects')])
+seasons = System(components=[insects, Breeding('breeding', target='insects')])
 cycles = {}
 for r in (2.8, 3.2, 3.9):
     run = seasons.set_params(breeding__r=r).prepare().simulate(horizon=60)
@@ -484,8 +484,8 @@ class Reaction(Interaction):
 
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
 reaction = Reaction('bind', a='A', b='B', c='C')
-jumps = System(elements=molecules, interactions=[reaction], random_state=0).prepare()
-mean = System(elements=molecules, interactions=[reaction], solver='scipy_ode').prepare()
+jumps = System(components=[*molecules, reaction], random_state=0).prepare()
+mean = System(components=[*molecules, reaction], solver='scipy_ode').prepare()
 jumps.form_, mean.form_
 ```
 
@@ -528,7 +528,7 @@ class Conduction(Interaction):
 start = np.zeros(21)
 start[10] = 1.0
 rod = Element('rod', values={'u': start}, space=LatticeSpace(21, boundary={'u': ('fixed', 0.0)}))
-heat = System(elements=[rod], interactions=[Conduction('conduction', target='rod')]).prepare()
+heat = System(components=[rod, Conduction('conduction', target='rod')]).prepare()
 heat.equations_
 ```
 
@@ -573,8 +573,7 @@ class Ising(Interaction):
 
 spins = Element('spins', values={'spin': np.ones(256)}, space=LatticeSpace((16, 16)))
 magnet = System(
-    elements=[spins],
-    interactions=[Ising('ising', target='spins', T=1.5)],
+    components=[spins, Ising('ising', target='spins', T=1.5)],
     solver=MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=NEAREST),
     random_state=0,
 )
@@ -622,7 +621,7 @@ of `Epidemic` is bound to a tank, which carries a water level and no people.
 ```python continuation
 from skcomplex.errors import RoleElementError
 
-wrong = System(elements=[Element('tank', values={'level': 1.0})], interactions=[Epidemic('flu', target='tank')])
+wrong = System(components=[Element('tank', values={'level': 1.0}), Epidemic('flu', target='tank')])
 try:
     wrong.prepare()
 except RoleElementError as error:

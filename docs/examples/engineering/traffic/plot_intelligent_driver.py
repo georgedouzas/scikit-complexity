@@ -269,7 +269,7 @@ class IntelligentDriverSystem(BaseSystem):
             length=self.car_length,
             road_length=self.length,
         )
-        return System(self.label, elements=[cars], interactions=[following])
+        return System(self.label, components=[cars, following])
 
 
 SYSTEM = 'intelligent_driver'
@@ -380,7 +380,7 @@ def _cars(trajectory, n_cars, variable):
 
 def _per_car(system, interaction):
     """Return the ring road of a group of cars rebuilt as one element and one interaction per car."""
-    cars, following = system.elements[0], system.interactions[0]
+    cars, following = system.components[0], system.components[1]
     n_cars, road = cars.n_members, following.road_length
     speeds = np.broadcast_to((cars.values or {}).get("x'", 0.0), n_cars)
     elements = [
@@ -399,7 +399,7 @@ def _per_car(system, interaction):
         )
         for index in range(n_cars)
     ]
-    return System(elements=elements, interactions=interactions, solver=ScipyODESolver(method='RK45'))
+    return System(components=[*elements, *interactions], solver=ScipyODESolver(method='RK45'))
 
 
 def _check_one_interaction_per_car(factory, interaction, until):

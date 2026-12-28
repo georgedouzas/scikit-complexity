@@ -219,8 +219,7 @@ class LevyFlightSystem(BaseSystem):
         walkers = LevyFlierElement('walkers', x=np.zeros((self.n_walkers, self.n_dim)), n_members=self.n_walkers)
         return System(
             self.label,
-            elements=[walkers],
-            interactions=[LevyJumpInteraction('flights', target='walkers', mu=self.mu, l0=self.l0)],
+            components=[walkers, LevyJumpInteraction('flights', target='walkers', mu=self.mu, l0=self.l0)],
             space=ContinuousSpace(n_dim=self.n_dim),
         )
 

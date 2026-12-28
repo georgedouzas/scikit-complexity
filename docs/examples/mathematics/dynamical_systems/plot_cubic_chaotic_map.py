@@ -207,8 +207,7 @@ class CubicChaoticMapSystem(BaseSystem):
         walkers = CubicWalkElement('walkers', u=start, n_members=self.n_walkers, space=ContinuousSpace(n_dim=1))
         return System(
             self.label,
-            elements=[walkers],
-            interactions=[CubicWalkInteraction('walk', target='walkers', lam=self.lam)],
+            components=[walkers, CubicWalkInteraction('walk', target='walkers', lam=self.lam)],
         )
 
 

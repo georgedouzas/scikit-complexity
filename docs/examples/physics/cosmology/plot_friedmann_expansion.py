@@ -252,7 +252,7 @@ class FriedmannExpansionSystem(BaseSystem):
             omega_matter=self.omega_matter,
             omega_lambda=self.omega_lambda,
         )
-        return System(self.label, elements=[universe], interactions=[acceleration])
+        return System(self.label, components=[universe, acceleration])
 
 
 SYSTEM = 'friedmann_expansion'

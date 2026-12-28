@@ -59,7 +59,7 @@ class RungeKuttaSolver(Solver):
         ...     rate=s.target.x)])
         >>> population = Element('population', values={'x': 1.0})
         >>> solver = RungeKuttaSolver('euler', dt=0.5)
-        >>> system = System(elements=[population], interactions=[growth], solver=solver).prepare()
+        >>> system = System(components=[population, growth], solver=solver).prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('population.x').tolist()
         [1.0, 2.25]
     """

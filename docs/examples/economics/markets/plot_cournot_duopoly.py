@@ -270,8 +270,8 @@ class CournotDuopolySystem(BaseSystem):
         firms = DuopolistElement('firms', output=list(self.outputs), n_members=N_FIRMS)
         return System(
             self.label,
-            elements=[firms],
-            interactions=[
+            components=[
+                firms,
                 CournotAdjustmentInteraction(
                     'market',
                     target='firms',

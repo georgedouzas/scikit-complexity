@@ -224,11 +224,9 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         """Return the system of two pendulums whose bobs are joined by a spring."""
         return systems.System(
             self.label,
-            elements=[
+            components=[
                 Element('left', values={'theta': self.theta1}),
                 Element('right', values={'theta': self.theta2}),
-            ],
-            interactions=[
                 PendulumSpringInteraction(
                     'spring',
                     first='left',

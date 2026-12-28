@@ -255,8 +255,7 @@ class LevyWalkSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[walkers],
-            interactions=[turns],
+            components=[walkers, turns],
             space=ContinuousSpace(n_dim=self.n_dim),
         )
 

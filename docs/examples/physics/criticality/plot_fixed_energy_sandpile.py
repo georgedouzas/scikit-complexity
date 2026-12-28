@@ -213,8 +213,10 @@ class FixedEnergySandpileSystem(BaseSystem):
         space = LatticeSpace(tuple(self.shape), boundary='periodic')
         return System(
             self.label,
-            elements=[GrainSiteElement('pile', height=heights, space=space)],
-            interactions=[ToppleInteraction('topple', target='pile', threshold=THRESHOLD)],
+            components=[
+                GrainSiteElement('pile', height=heights, space=space),
+                ToppleInteraction('topple', target='pile', threshold=THRESHOLD),
+            ],
         )
 
 

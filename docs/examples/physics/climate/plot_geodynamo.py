@@ -194,8 +194,10 @@ class GeodynamoSystem(BaseSystem):
         """Return the system of the fields and the flow of the dynamo."""
         return System(
             self.label,
-            elements=[Element('dynamo', values={'Q': self.Q, 'D': self.D, 'V': self.V})],
-            interactions=[GeodynamoInteraction('dynamics', target='dynamo', mu=self.mu, nu=self.nu, Gamma=self.Gamma)],
+            components=[
+                Element('dynamo', values={'Q': self.Q, 'D': self.D, 'V': self.V}),
+                GeodynamoInteraction('dynamics', target='dynamo', mu=self.mu, nu=self.nu, Gamma=self.Gamma),
+            ],
         )
 
 

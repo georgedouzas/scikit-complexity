@@ -268,7 +268,7 @@ class BurridgeKnopoffSystem(BaseSystem):
             F0=self.F0,
             v_c=self.v_c,
         )
-        return System(self.label, elements=[fault], interactions=[friction])
+        return System(self.label, components=[fault, friction])
 
 
 SYSTEM = 'burridge_knopoff'

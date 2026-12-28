@@ -203,7 +203,7 @@ class SitePercolationSystem(BaseSystem):
         cover[0] *= BURNING
         sites = PercolationSiteElement('lattice', cover=cover.ravel(), space=LatticeSpace(shape, boundary='fixed'))
         fire = FireSpreadInteraction('fire', target='lattice')
-        return System(self.label, elements=[sites], interactions=[fire])
+        return System(self.label, components=[sites, fire])
 
 
 class LargestClusterObserver(BaseObserver):

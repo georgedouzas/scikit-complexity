@@ -294,7 +294,7 @@ class CoupledMapLatticesOnNetworksSystem(BaseSystem):
             space=space,
         )
         coupling = LogisticCouplingInteraction('coupling', target='maps', r=self.r, epsilon=self.epsilon)
-        return System(self.label, elements=[maps], interactions=[coupling])
+        return System(self.label, components=[maps, coupling])
 
 
 SYSTEM = 'coupled_map_lattices_on_networks'
@@ -349,7 +349,7 @@ graph.add_node(3)
 x = np.array([0.1, 0.3, 0.6, 0.2])
 maps = LogisticNodeElement('maps', x=x, space=NetworkSpace(graph))
 coupling = LogisticCouplingInteraction('coupling', target='maps', r=3.7, epsilon=0.3)
-values = System(elements=[maps], interactions=[coupling]).prepare().simulate(horizon=1).get_values('maps.x')[-1]
+values = System(components=[maps, coupling]).prepare().simulate(horizon=1).get_values('maps.x')[-1]
 f = 3.7 * x * (1 - x)
 np.testing.assert_allclose(values, 0.7 * f + 0.3 * np.array([f[1], (f[0] + f[2]) / 2, f[1], 0.0]), atol=1e-12)
 with expect_error(ValidationError, r"graph of CoupledMapLatticesOnNetworksSystem 'system'.*watts_strogatz"):

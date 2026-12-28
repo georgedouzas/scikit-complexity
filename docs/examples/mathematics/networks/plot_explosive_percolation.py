@@ -186,7 +186,7 @@ class ExplosivePercolationSystem(BaseSystem):
                 laws=lambda s: [DynamicLaw(jumps={'link': self._get_link(s)})],
             ),
         ]
-        return System(self.label, elements=[nodes, links], interactions=interactions, space=space)
+        return System(self.label, components=[nodes, links, *interactions], space=space)
 
 
 SYSTEM = 'explosive_percolation'

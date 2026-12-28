@@ -152,8 +152,8 @@ class ActiveBrownianParticlesSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[swimmers],
-            interactions=[
+            components=[
+                swimmers,
                 ActiveDiffusionInteraction('diffusion', target='swimmers', D_t=self.D_t, D_r=self.D_r),
                 SelfPropulsionInteraction('propulsion', target='swimmers', speed=self.speed),
             ],

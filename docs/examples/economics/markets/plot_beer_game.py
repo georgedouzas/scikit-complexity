@@ -677,8 +677,7 @@ class BeerGameSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=echelons,
-            interactions=[timing, *shipping, *links, *customers, self._get_brewery_rate(), brewery],
+            components=[*echelons, timing, *shipping, *links, *customers, self._get_brewery_rate(), brewery],
         )
 
 

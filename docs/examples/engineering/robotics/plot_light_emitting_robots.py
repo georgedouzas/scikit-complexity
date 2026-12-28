@@ -374,8 +374,7 @@ class LightEmittingRobotsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[robots],
-            interactions=[motion],
+            components=[robots, motion],
             space=arena,
         )
 

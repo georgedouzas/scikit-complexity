@@ -19,8 +19,7 @@ def _system(laws, solver=None, n_members=None, **values):
     """Return one element `o` of values whose interaction `laws` sets the laws, with the exact solver."""
     interaction = Interaction('laws', roles={'target': 'o'}, laws=laws)
     return System(
-        elements=[Element('o', values=values, n_members=n_members)],
-        interactions=[interaction],
+        components=[Element('o', values=values, n_members=n_members), interaction],
         solver=ExactLinearSDESolver() if solver is None else solver,
     )
 

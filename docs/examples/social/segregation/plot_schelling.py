@@ -592,8 +592,7 @@ class SchellingSystem(BaseSystem):
         )
         system = System(
             self.label,
-            elements=[residents],
-            interactions=[relocation],
+            components=[residents, relocation],
             space=LatticeSpace((width, height), boundary='fixed', capacity=1),
         )
         return system.set_params(observables=self._get_observables(kinds, (width, height)))
@@ -636,8 +635,7 @@ class SchellingSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[dwellers],
-            interactions=[moves, block],
+            components=[dwellers, moves, block],
             space=space,
             solver=MesaSolver(phases={PHASE: {'laws': [PHASE], 'activation': 'visits', 'groups': ('dwellers',)}}),
         )

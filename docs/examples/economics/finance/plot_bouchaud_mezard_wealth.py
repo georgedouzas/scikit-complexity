@@ -236,7 +236,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
                 constants={'J': self.J, 'degree': degree},
                 laws=self._get_edge_exchange,
             )
-        return System(self.label, elements=[agents], interactions=[exchange, returns])
+        return System(self.label, components=[agents, exchange, returns])
 
 
 SYSTEM = 'bouchaud_mezard_wealth'

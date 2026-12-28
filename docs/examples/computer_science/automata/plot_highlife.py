@@ -155,7 +155,7 @@ class HighlifeSystem(BaseSystem):
         born, survive = self._parse_life_rule()
         cells = BinaryCellElement('cells', alive=self._get_cells().ravel(), space=LatticeSpace(tuple(self.shape)))
         rule = LifeRuleInteraction('rule', target='cells', born=born, survive=survive)
-        return System(self.label, elements=[cells], interactions=[rule])
+        return System(self.label, components=[cells, rule])
 
 
 SYSTEM = 'highlife'
@@ -220,7 +220,7 @@ def _life(cells, until):
     """Return the run of Conway's Life from given cells, built from the shared cells and life rule."""
     board = BinaryCellElement('cells', alive=np.asarray(cells, dtype=float).ravel(), space=LatticeSpace(cells.shape))
     rule = LifeRuleInteraction('rule', target='cells', born=(3,), survive=(2, 3))
-    return System(elements=[board], interactions=[rule]).prepare().simulate(horizon=np.arange(until + 1.0))
+    return System(components=[board, rule]).prepare().simulate(horizon=np.arange(until + 1.0))
 
 
 check_system(HighlifeSystem(shape=(100, 100), density=0.3, random_state=0))

@@ -165,8 +165,10 @@ class UnboundedAlphabetAutomatonSystem(BaseSystem):
         value[self.n_cells // 2] = 1.0
         return System(
             self.label,
-            elements=[PascalCellElement('cells', value=value, space=LatticeSpace(self.n_cells))],
-            interactions=[AdditiveRuleInteraction('addition', target='cells')],
+            components=[
+                PascalCellElement('cells', value=value, space=LatticeSpace(self.n_cells)),
+                AdditiveRuleInteraction('addition', target='cells'),
+            ],
         )
 
 

@@ -193,7 +193,7 @@ class ThreeGeneBooleanNetworkSystem(BaseSystem):
             )
             for name, (inputs, rule) in rules.items()
         ]
-        return System(label, elements=nodes, interactions=functions)
+        return System(label, components=[*nodes, *functions])
 
     def __init__(
         self,

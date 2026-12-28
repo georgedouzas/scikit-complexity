@@ -182,7 +182,7 @@ class RelativisticOrbitSystem(BaseSystem):
         """Return the system of the inverse radius of a planet along its polar angle."""
         planet = Element('planet', values={'u': self.u, "u'": self.du})
         orbit = EinsteinOrbitInteraction('orbit', target='planet', alpha=self.alpha, epsilon=self.epsilon)
-        return System(self.label, elements=[planet], interactions=[orbit])
+        return System(self.label, components=[planet, orbit])
 
 
 SYSTEM = 'relativistic_orbit'

@@ -271,8 +271,7 @@ class RigidDimersSystem(BaseSystem):
         rod = RigidRodInteraction('rod', target='dimers', L=self.L, v0=self.v0, D_t=self.D_t, D_r=self.D_r)
         return System(
             self.label,
-            elements=[dimers],
-            interactions=[rod],
+            components=[dimers, rod],
             space=ContinuousSpace(n_dim=2),
         )
 

@@ -325,8 +325,7 @@ class FitzhughNagumoSystem(BaseSystem):
         if self.shape is None:
             return System(
                 self.label,
-                elements=[FitzHughNagumoNeuronElement('neuron', v=self.v, w=self.w)],
-                interactions=[kinetics],
+                components=[FitzHughNagumoNeuronElement('neuron', v=self.v, w=self.w), kinetics],
             )
         rows, columns = self.shape
         space = LatticeSpace((rows, columns), boundary='reflecting')
@@ -341,8 +340,7 @@ class FitzhughNagumoSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[Element('medium', values={'v': v, 'w': w}, space=space)],
-            interactions=[kinetics, diffusion],
+            components=[Element('medium', values={'v': v, 'w': w}, space=space), kinetics, diffusion],
             space=space,
         )
 
@@ -441,7 +439,7 @@ class _MembraneElement(Element):
 def _run_membrane(current):
     """Return the potential of a membrane under a current."""
     kinetics = FitzHughNagumoInteraction('kinetics', target='membrane', fast='u', slow='r', I=current)
-    system = System(elements=[_MembraneElement('membrane')], interactions=[kinetics])
+    system = System(components=[_MembraneElement('membrane'), kinetics])
     run = system.prepare().simulate(horizon=_frames(200, 0.1))
     return run.get_values('membrane.u')[run.times > 100.0]
 

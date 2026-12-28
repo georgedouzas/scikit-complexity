@@ -215,7 +215,7 @@ class AssemblyGrowthSystem(BaseSystem):
         """Return the system of the numbers of objects at successive assembly indices."""
         group = AssemblyLevelElement('levels', n_members=self.levels)
         discovery = AssemblyDiscoveryInteraction('discovery', target='levels', k=self.k, alpha=self.alpha)
-        return System(self.label, elements=[group], interactions=[discovery])
+        return System(self.label, components=[group, discovery])
 
 
 SYSTEM = 'assembly_growth'

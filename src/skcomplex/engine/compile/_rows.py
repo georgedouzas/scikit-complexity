@@ -48,7 +48,7 @@ class RowsPass(BasePass):
         >>> cells = Element('cells', values={'x': [1.0, 2.0, 3.0, 4.0]}, n_members=4)
         >>> decay = Interaction('decay', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=-s.target.x)])
-        >>> system = System(elements=[cells], interactions=[decay])
+        >>> system = System(components=[cells, decay])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [(scope.owner, scope.rows) for scope, _, _ in compilation.lowered]
         [('cells', 4), ('decay', 4)]

@@ -246,6 +246,5 @@ class MotilityInducedPhaseSeparationSystem(BaseSystem):
         repulsion = SoftSphereInteraction('contact', target='swimmers', cutoff=1.0, k=self.k)
         return System(
             self.label,
-            elements=[swimmers],
-            interactions=[*interactions, repulsion],
+            components=[swimmers, *interactions, repulsion],
         )

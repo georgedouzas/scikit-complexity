@@ -395,7 +395,7 @@ class TopologicalKuramotoSystem(BaseSystem):
             ),
         ]
         observables = () if self.observables else tuple(self._get_topological_observables(space))
-        return System(self.label, elements=elements, interactions=interactions, observables=observables)
+        return System(self.label, components=[*elements, *interactions], observables=observables)
 
 
 SYSTEM = 'topological_kuramoto'
@@ -470,7 +470,7 @@ built = TopologicalKuramotoSystem(n_nodes=8, density=0.8, coupling=1.5).prepare(
 problem = built._problem
 state = problem.initial_state
 rates = problem.drift(0.0, state, problem.initial_constants)
-edges, faces = built.elements[0].space.incidences_[:2]
+edges, faces = built.components[0].space.incidences_[:2]
 theta, phi = state[:8], state[8:]
 omega_nodes = problem.constants.read(problem.initial_constants, 'node_rotation.omega')
 omega_links = problem.constants.read(problem.initial_constants, 'link_rotation.omega')
@@ -484,7 +484,7 @@ built = TopologicalKuramotoSystem(n_nodes=8, density=0.8, coupling=1.5, model='N
 problem = built._problem
 state = problem.initial_state
 rates = problem.drift(0.0, state, problem.initial_constants)
-edges, faces = built.elements[0].space.incidences_[:2]
+edges, faces = built.components[0].space.incidences_[:2]
 theta, phi = state[:8], state[8:]
 omega_links = problem.constants.read(problem.initial_constants, 'link_rotation.omega')
 down_order = np.abs(np.exp(1j * (edges.T @ phi)).mean())

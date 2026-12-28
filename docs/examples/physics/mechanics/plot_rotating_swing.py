@@ -334,7 +334,7 @@ class RotatingSwingSystem(BaseSystem):
             a=self.a,
             l=self.l,
         )
-        return System(self.label, elements=[swing], interactions=[motion])
+        return System(self.label, components=[swing, motion])
 
 
 SYSTEM = 'rotating_swing'
@@ -478,13 +478,13 @@ class _CartesianPairInteraction(LagrangianInteraction):
 
 mass = Element('mass', values={'x': 0.0, 'm': 1.0, 'k': 4.0})
 motion = _DampedSpringInteraction('motion', target='mass', c=0.4, F=2.0)
-spring = System(elements=[mass], interactions=[motion], solver=ACCURATE).prepare().simulate(horizon=_horizon(5, 0.1))
+spring = System(components=[mass, motion], solver=ACCURATE).prepare().simulate(horizon=_horizon(5, 0.1))
 t = spring.times
 frequency = np.sqrt(4.0 - 0.2**2)
 expected = 0.5 - 0.5 * np.exp(-0.2 * t) * (np.cos(frequency * t) + 0.2 / frequency * np.sin(frequency * t))
 np.testing.assert_allclose(spring.get_values('mass.x'), expected, atol=1e-8)
 body = Element('body', values={'x': 1.0, 'y': 0.0})
-pair = System(elements=[body], interactions=[_CartesianPairInteraction('motion', target='body')], solver=ACCURATE)
+pair = System(components=[body, _CartesianPairInteraction('motion', target='body')], solver=ACCURATE)
 coupled = pair.prepare({"body.y'": 0.5}).simulate(horizon=_horizon(10, 0.1))
 x, y, u, v = (coupled.get_values(name) for name in ('body.x', 'body.y', "body.x'", "body.y'"))
 assert np.ptp(u**2 + u * v + v**2 + (x**2 + y**2) / 2) < 1e-8

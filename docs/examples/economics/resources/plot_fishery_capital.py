@@ -231,8 +231,7 @@ class FisheryCapitalSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[fishery],
-            interactions=[fish, investment, depreciation],
+            components=[fishery, fish, investment, depreciation],
         )
 
 

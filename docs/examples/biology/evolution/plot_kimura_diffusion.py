@@ -200,8 +200,7 @@ class KimuraDiffusionSystem(BaseSystem):
         alleles = AlleleFrequencyElement('alleles', x=self.x, n_members=self.replicates)
         return System(
             self.label,
-            elements=[alleles],
-            interactions=[KimuraDriftInteraction('drift', target='alleles', Ns=self.Ns)],
+            components=[alleles, KimuraDriftInteraction('drift', target='alleles', Ns=self.Ns)],
         )
 
 

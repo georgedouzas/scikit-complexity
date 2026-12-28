@@ -317,7 +317,6 @@ class DynamicalSystem(BaseSystem):
         self._check_equations()
         return System(
             self.label,
-            elements=[self._get_element()],
-            interactions=self._get_interactions(),
+            components=[self._get_element(), *self._get_interactions()],
             solver=self._get_solver(),
         )

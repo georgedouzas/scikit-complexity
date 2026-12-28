@@ -154,7 +154,7 @@ class HeatLShapeSystem(BaseSystem):
         mesh = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', self.temperature)})
         plate = HeatElement('plate', space=mesh)
         conduction = DiffusivityInteraction('conduction', target='plate', state='u', coefficient=self.D)
-        return System(self.label, elements=[plate], interactions=[conduction])
+        return System(self.label, components=[plate, conduction])
 
 
 SYSTEM = 'heat_l_shape'

@@ -474,8 +474,9 @@ class ElFarolSystem(BaseSystem):
 
         return System(
             self.label,
-            elements=[patrons, pool],
-            interactions=[
+            components=[
+                patrons,
+                pool,
                 scoring,
                 ForecastingInteraction('forecasting', target='pool'),
                 PredictingInteraction('predicting', target='patrons', pool='pool', predictors=masks),

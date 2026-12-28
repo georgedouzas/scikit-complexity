@@ -258,7 +258,7 @@ class RuleKernel(BaseKernel):
         >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.alive,
         ...     update=life, update_params={'neighborhood': moore, 'rule': 'outer-totalistic'})])
         >>> cells = Element('cells', values={'alive': [0, 1, 0] * 3}, space=LatticeSpace((3, 3)))
-        >>> system = System(elements=[cells], interactions=[rule])
+        >>> system = System(components=[cells, rule])
         >>> kernel = system.prepare().simulate(horizon=0).problem.lattice[0]
         >>> kernel.schedule, kernel.fused
         ('synchronous', False)

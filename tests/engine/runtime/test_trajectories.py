@@ -36,7 +36,7 @@ def _life(shape: tuple[int, int], random_state: int) -> System:
     alive = (check_random_state(random_state).random(shape) < 0.3).astype(float)
     cells = Element('cells', values={'alive': alive.ravel()}, space=LatticeSpace(shape))
     life = Interaction('rule', roles={'target': 'cells'}, laws=_life_laws)
-    return System(elements=[cells], interactions=[life], random_state=random_state)
+    return System(components=[cells, life], random_state=random_state)
 
 
 def test_trajectory_reads_values_by_name():
@@ -52,8 +52,10 @@ def test_member_keeps_the_constants_of_interactions():
     """Test that a member of a replicated system reads its own states and the shared constants of interactions."""
     lotka = _lotka_volterra()
     plain = System(
-        elements=[Element(element.label, values={'x': element.values['x']}) for element in lotka.elements],
-        interactions=lotka.interactions,
+        components=[
+            *[Element(element.label, values={'x': element.values['x']}) for element in lotka._get_elements()],
+            *lotka._get_interactions(),
+        ],
     )
     ensemble = _replicate_prepared(plain, 2, {'prey.x': [20.0, 40.0]})
     trajectory = ensemble.prepare().simulate(horizon=_horizon(1, 0.1))
@@ -69,7 +71,7 @@ def _falling_trajectory() -> TrajectoryResult:
         roles={'target': 'body'},
         laws=lambda s: [DynamicLaw(target=s.target.h.diff(s.t, 2), rate=-9.81)],
     )
-    system = System(elements=[Element('body', values={'h': 1.0})], interactions=[gravity]).prepare()
+    system = System(components=[Element('body', values={'h': 1.0}), gravity]).prepare()
     return system.prepare({"body.h'": 2.0}).simulate(horizon=_horizon(1, 0.5))
 
 
@@ -105,7 +107,7 @@ def _age_and_breed(agent, system):
 def _herd(rule) -> TrajectoryResult:
     """Return the trajectory of two agents that follow a rule for two steps."""
     rules = Interaction('rules', roles={'target': 'herd'}, laws=lambda s: [DynamicLaw(target=s.target, update=rule)])
-    system = System(elements=[Element('herd', values={'age': 0.0}, n_members=2)], interactions=[rules])
+    system = System(components=[Element('herd', values={'age': 0.0}, n_members=2), rules])
     return system.prepare().simulate(horizon=2)
 
 

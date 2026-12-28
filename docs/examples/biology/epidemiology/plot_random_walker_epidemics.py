@@ -287,7 +287,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
             get_rule('infection', 'walkers', self._infect, {'infection': self.infection}),
             get_rule('death', 'walkers', self._die, {'lifetime': self.lifetime}),
         ]
-        return System(self.label, elements=[group], interactions=interactions, space=space)
+        return System(self.label, components=[group, *interactions], space=space)
 
 
 SYSTEM = 'random_walker_epidemics'

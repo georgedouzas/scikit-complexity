@@ -251,7 +251,7 @@ class SupplyChainDiffusionSystem(BaseSystem):
             roles={'target': 'firms'},
             laws=lambda s: [DynamicLaw(target=s, update=self._spread)],
         )
-        return System(self.label, elements=[firms], interactions=[adoption], space=NetworkSpace(network))
+        return System(self.label, components=[firms, adoption], space=NetworkSpace(network))
 
 
 SYSTEM = 'supply_chain_diffusion'

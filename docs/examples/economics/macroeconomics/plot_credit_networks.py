@@ -602,8 +602,7 @@ class CreditNetworksSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[borrowers, lenders],
-            interactions=[sheets, market],
+            components=[borrowers, lenders, sheets, market],
             solver=MesaSolver(
                 phases={'plan': {'laws': ['plan']}, 'credit': {'laws': ['credit']}, 'settle': {'laws': ['settle']}},
             ),

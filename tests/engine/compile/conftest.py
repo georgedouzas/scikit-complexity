@@ -90,7 +90,7 @@ def pair_system(size: int | None = None, conventions: tuple[str, str] = ('ito', 
     if size is not None:
         values = {name: np.full(size, value) for name, value in values.items()}
     pair = Element('pair', values=values, n_members=size)
-    return System(elements=[pair], interactions=[PairNoiseInteraction('noise', conventions=conventions)])
+    return System(components=[pair, PairNoiseInteraction('noise', conventions=conventions)])
 
 
 def phase_system(z: complex = 1.0 + 0j, omega: float = 2.0, **settings: object) -> System:
@@ -100,7 +100,7 @@ def phase_system(z: complex = 1.0 + 0j, omega: float = 2.0, **settings: object) 
         roles={'target': 'osc'},
         laws=lambda s: [DynamicLaw(target=s.target.z, rate=I * s.target.omega * s.target.z)],
     )
-    return System(elements=[PhaseElement('osc', z=z, omega=omega)], interactions=[turn], **settings)
+    return System(components=[PhaseElement('osc', z=z, omega=omega), turn], **settings)
 
 
 def quadratic_system(element: Element, **settings: object) -> System:
@@ -110,4 +110,4 @@ def quadratic_system(element: Element, **settings: object) -> System:
         roles={'target': element.label},
         laws=lambda s: [DynamicLaw(target=s.target.z, update=s.target.z**2 + s.target.c)],
     )
-    return System(elements=[element], interactions=[square], **settings)
+    return System(components=[element, square], **settings)

@@ -85,7 +85,7 @@ class RewiringInteraction(Interaction):
 
 def _growing(size):
     """Return a network that starts complete on `size` nodes and grows by preferential attachment."""
-    return System(elements=_network(NetworkSpace(nx.complete_graph(size))), interactions=[_aging(), _growth()])
+    return System(components=[*_network(NetworkSpace(nx.complete_graph(size))), _aging(), _growth()])
 
 
 @pytest.mark.extra('analysis')
@@ -142,7 +142,7 @@ def test_requests_remove_and_add_edges_and_nodes():
         laws=lambda s: [UpdateTerm(None, s.target.x, request='remove-node')],
     )
     elements = _network(NetworkSpace(nx.path_graph(6)), {'x': np.array([1, 1, 0, 0, 0, 1])})
-    system = System(elements=elements, interactions=[_aging(), leaving, pruning], random_state=0)
+    system = System(components=[*elements, _aging(), leaving, pruning], random_state=0)
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     snapshot = trajectory.get_network(1)
     assert snapshot.nodes.tolist() == [2, 3, 4]
@@ -154,9 +154,7 @@ def test_requests_remove_and_add_edges_and_nodes():
         laws=lambda s: [UpdateTerm(None, s.target.x, request='add-edge', request_params={'values': (('w', 5.0),)})],
     )
     elements = _network(NetworkSpace(nx.empty_graph(4)), {'x': np.array([1, 0, 0, 0])})
-    trajectory = (
-        System(elements=elements, interactions=[joining], random_state=0).prepare().simulate(horizon=np.arange(4.0))
-    )
+    trajectory = System(components=[*elements, joining], random_state=0).prepare().simulate(horizon=np.arange(4.0))
     snapshot = trajectory.get_network(-1)
     assert np.all(snapshot.sources == 0)
     assert sorted(snapshot.targets.tolist()) == [1, 2, 3]
@@ -172,7 +170,7 @@ def test_edge_requests_from_laws_of_the_edges_run_for_every_edge():
         laws=lambda s: [UpdateTerm(None, s.edge.w / 2, request='add-edge')],
     )
     elements = _network(NetworkSpace(nx.path_graph(4)))
-    trajectory = System(elements=elements, interactions=[adding]).prepare().simulate(horizon=0)
+    trajectory = System(components=[*elements, adding]).prepare().simulate(horizon=0)
     assert [(item.owner, item.rows) for item in trajectory.problem.topology.requests] == [('adding', 'edge')]
 
 
@@ -198,8 +196,9 @@ def _prevalence(w, seed):
     nodes = Element('nodes', values={'i': infected.astype(float), 'beta': 0.3, 'gamma': 1.0}, space=space)
     links = Element('links', values={'w': 1.0}, space=space, on='edges')
     system = System(
-        elements=[nodes, links],
-        interactions=[
+        components=[
+            nodes,
+            links,
             Interaction('spread', roles={'target': 'nodes'}, laws=spread),
             RewiringInteraction('rewiring', among='nodes', w=w),
         ],
@@ -225,7 +224,7 @@ def test_reductions_over_growing_groups_count_present_members():
         laws=lambda s: [DynamicLaw(target=s.counter.count, update=reduction(s.nodes.x))],
     )
     elements = [*_network(NetworkSpace(nx.complete_graph(3))), Element('counter', values={'count': 0.0})]
-    system = System(elements=elements, interactions=[_aging(), _growth(), counting], random_state=0).prepare()
+    system = System(components=[*elements, _aging(), _growth(), counting], random_state=0).prepare()
     trajectory = system.simulate(horizon=np.arange(5.0))
     assert trajectory.get_values('counter.count').tolist() == [0.0, 3.0, 4.0, 5.0, 6.0]
     assert system._problem.topology is not None
@@ -238,7 +237,7 @@ def _reading(over, space):
         roles={'target': 'nodes'},
         laws=lambda s: [DynamicLaw(target=s.target.x, update=neighbors(s.target.other.x, neighborhood=over))],
     )
-    return System(elements=[Element('nodes', values={'x': 0.0}, space=space)], interactions=[reading])
+    return System(components=[Element('nodes', values={'x': 0.0}, space=space), reading])
 
 
 def test_validation_reports_a_metric_neighbourhood_on_a_network():

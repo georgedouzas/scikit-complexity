@@ -257,7 +257,7 @@ class PowerGridSystem(BaseSystem):
             )
             for index, (first, second) in enumerate(pairs)
         ]
-        return System(self.label, elements=elements, interactions=swings + lines)
+        return System(self.label, components=[*elements, *swings + lines])
 
 
 SYSTEM = 'power_grid'

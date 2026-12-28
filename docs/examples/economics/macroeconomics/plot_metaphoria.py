@@ -1305,7 +1305,7 @@ class MetaphoriaSystem(BaseSystem):
             Observable('population', group='people', variable='fate', kind=MetaphoriaSystem._get_living),
             Observable('money_gini', group='people', variable='money', kind=MetaphoriaSystem._get_money_gini),
         ]
-        if any(element.label == 'bank' for element in system.elements):
+        if any(component.label == 'bank' for component in system.components):
             observables.append(
                 Observable('bank_balance', MetaphoriaSystem._get_bank_balance, group='bank', kind='sum'),
             )
@@ -1490,8 +1490,10 @@ class MetaphoriaSystem(BaseSystem):
         phases = [name for name in PHASES if self.economy == 'monetary' or name not in exchanged]
         system = System(
             self.label,
-            elements=[patches, people, *economy],
-            interactions=[
+            components=[
+                patches,
+                people,
+                *economy,
                 RegrowthInteraction(
                     'regrowth',
                     target='patches',
@@ -1653,7 +1655,7 @@ assert set(harvested.values['harvested'][employed].tolist()) <= {0.0, 3.0}
 def _regrow(regrowth):
     """Return the levels of two stocks over three steps of a regrowth, one row per frame."""
     stocks = Element('stocks', values={'level': [0.0, 3.0]}, n_members=2)
-    run = System(elements=[stocks], interactions=[regrowth], random_state=0).prepare().simulate(horizon=3)
+    run = System(components=[stocks, regrowth], random_state=0).prepare().simulate(horizon=3)
     return np.array([run.get_agents('stocks', frame).values['level'] for frame in range(4)])
 
 

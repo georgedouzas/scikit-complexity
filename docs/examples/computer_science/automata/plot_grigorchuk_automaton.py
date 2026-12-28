@@ -160,8 +160,10 @@ class GrigorchukAutomatonSystem(BaseSystem):
         neighborhood = GRIGORCHUK_MEMORY
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=self._get_cells(space), space=space)],
-            interactions=[MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood)],
+            components=[
+                BinaryCellElement('cells', alive=self._get_cells(space), space=space),
+                MajorityRuleInteraction('majority', target='cells', neighborhood=neighborhood),
+            ],
         )
 
 
@@ -242,7 +244,7 @@ class Recording:
 
 check_system(GrigorchukAutomatonSystem(radius=8, density=0.5, random_state=0))
 composite, trajectory = _run(GrigorchukAutomatonSystem(random_state=0), 3)
-space = composite.elements[0].space
+space = composite.components[0].space
 alive = trajectory.get_values('cells.alive')
 assert space.size_ == 271
 assert space.ball_sizes_ == GRIGORCHUK_BALLS

@@ -38,15 +38,18 @@ class Predation(Interaction):
 
 
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Predation('predation', prey='prey', predators='predators')],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
 )
 system.prepare()
-[(component.label, type(component).__name__) for component in (*system.elements, *system.interactions)]
+[(component.label, type(component).__name__) for component in system.components]
 ```
 
 `prepare` checks the components of the [System](core_components/systems.md#system) and returns the system itself, which
-keeps them in its attributes `elements` and `interactions`. It holds the populations `prey` and `predators`, and the
+keeps them in its attribute `components`. It holds the populations `prey` and `predators`, and the
 interaction `predation`, whose [constants](glossary.md#constant) are the four rates.
 
 ## Tags
@@ -67,7 +70,7 @@ it is an [ordinary differential equation](glossary.md#ordinary-differential-equa
 where the domains come from.
 
 ```python continuation
-prey = system.elements[0]
+prey = system.components[0]
 sorted(prey.get_tags().system_tags.domains)
 ```
 
@@ -98,7 +101,7 @@ The roles of an interaction name the elements it acts on, such as `prey` and `pr
 what it needs for the arguments it was given, with the roles it binds.
 
 ```python continuation
-predation = system.interactions[0]
+predation = system.components[2]
 list(predation.get_requirements().roles)
 ```
 
@@ -114,14 +117,14 @@ from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 flow = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)]
+    'births',
+    roles={'target': 'hares'},
+    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
 )
 step = Interaction(
     'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=1.55 * s.target.x)]
 )
-System(elements=[hares], interactions=[flow]).prepare().form_, System(
-    elements=[hares], interactions=[step]
-).prepare().form_
+System(components=[hares, flow]).prepare().form_, System(components=[hares, step]).prepare().form_
 ```
 
 The rate makes an ordinary differential equation, and the update makes a discrete map.
@@ -144,7 +147,7 @@ def hunting_laws(s):
 births = Interaction('births', roles={'target': 'hares'}, laws=births_laws)
 hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, laws=hunting_laws)
 lynx = Element('lynx', values={'x': 4.0})
-pair = System(elements=[hares, lynx], interactions=[births, hunting]).prepare()
+pair = System(components=[hares, lynx, births, hunting]).prepare()
 round(float(pair.simulate(horizon=1).get_values('hares.x')[-1]), 1)
 ```
 
@@ -163,7 +166,7 @@ wrong_state = Interaction(
     'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=0.55)]
 )
 try:
-    System(elements=[hares], interactions=[wrong_state]).prepare()
+    System(components=[hares, wrong_state]).prepare()
 except RoleElementError as error:
     message = str(error)
 message
@@ -182,7 +185,7 @@ nothing. The lynx are left out of the system below.
 from skcomplex.errors import RoleError
 
 try:
-    System(elements=[hares], interactions=[hunting]).prepare()
+    System(components=[hares, hunting]).prepare()
 except RoleError as error:
     message = str(error)
 message.splitlines()[-1]
@@ -201,7 +204,7 @@ from skcomplex.errors import LabelError
 
 twins = Element('hares', values={'x': 4.0})
 try:
-    System(elements=[hares, twins], interactions=[births]).prepare()
+    System(components=[hares, twins, births]).prepare()
 except LabelError as error:
     message = str(error)
 message.splitlines()[-1]

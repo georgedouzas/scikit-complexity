@@ -354,8 +354,7 @@ class SzaboCellsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[cells],
-            interactions=[motility],
+            components=[cells, motility],
             backend=NumbaBackend(),
         )
 

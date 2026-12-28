@@ -409,13 +409,13 @@ def _check_choice(analysis: str, name: str, value: object, choices: tuple[object
 
 def _networks_of(system: System) -> list[tuple[FluxBalanceInteraction, Element]]:
     """Return the flux balances of a system and its nested systems, each with its cell."""
-    cells = {item.label: item for item in system.elements if isinstance(item, BaseElement)}
+    cells = {item.label: item for item in system.components[:1] if isinstance(item, BaseElement)}
     found = [
         (item, cells[item.cell])
-        for item in system.interactions
+        for item in system.components[1:2]
         if isinstance(item, FluxBalanceInteraction) and isinstance(cells.get(item.cell), Element)
     ]
-    for nested in system.systems:
+    for nested in system.components:
         if isinstance(nested, System):
             found += _networks_of(nested)
     return found
@@ -481,7 +481,7 @@ def _compiled_network(
         if floor is None
         else [ObjectiveFloorInteraction('kept', cell=cell.label, weights=network.objective, floor=floor)]
     )
-    problem = System(elements=[cell], interactions=[interaction, *kept]).prepare().simulate(horizon=0.0).problem
+    problem = System(components=[cell, interaction, *kept]).prepare().simulate(horizon=0.0).problem
     if not isinstance(problem, Problem):
         error_msg = f'The network compiles to a {type(problem).__name__}, not a linear program.'
         raise AnalysisError(error_msg)

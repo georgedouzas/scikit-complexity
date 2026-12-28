@@ -102,15 +102,14 @@ def _harvesting(
     """Return the stock of the ODE subsystem `land` that the farmer agents of the subsystem `village` harvest."""
     land = System(
         'land',
-        elements=[Element('stock', values={'n': K})],
-        interactions=[
+        components=[
+            Element('stock', values={'n': K}),
             Interaction('growth', roles={'target': 'stock'}, constants={'r': r, 'K': K}, laws=_stock_growth_laws),
         ],
     )
     village = System(
         'village',
-        elements=[Element('farmers', values={'wealth': 0.0}, n_members=n_farmers)],
-        interactions=[_rule('catch', 'farmers', catch)],
+        components=[Element('farmers', values={'wealth': 0.0}, n_members=n_farmers), _rule('catch', 'farmers', catch)],
     )
     harvest = Interaction(
         'harvest',
@@ -118,7 +117,7 @@ def _harvesting(
         constants={'effort': effort},
         laws=_harvest_laws,
     )
-    return System(interactions=[harvest], systems=[land, village], solver=solver)
+    return System(components=[harvest, land, village], solver=solver)
 
 
 def _counting(label, target, source):
@@ -143,19 +142,27 @@ def _farmers(size, label='farmers'):
     """Return a village of idle farmers who record the soil they see."""
     return System(
         'village',
-        elements=[Element(label, values={'wealth': 1.0, 'seen': 0.0}, n_members=size)],
-        interactions=[_rule('observe', label, observe)],
+        components=[
+            Element(label, values={'wealth': 1.0, 'seen': 0.0}, n_members=size),
+            _rule('observe', label, observe),
+        ],
     )
 
 
 def _lotka_volterra(solver='auto'):
     """Return a Lotka-Volterra system split into a prey and a predator subsystem."""
     return System(
-        systems=[
+        components=[
+            Interaction(
+                'hunt',
+                roles={'predator': 'predators/foxes', 'prey': 'prey/rabbits'},
+                constants={'a': 0.4, 'b': 0.1},
+                laws=_predation_laws,
+            ),
             System(
                 'prey',
-                elements=[_population('rabbits', 40.0)],
-                interactions=[
+                components=[
+                    _population('rabbits', 40.0),
                     Interaction(
                         'growth',
                         roles={'target': 'rabbits'},
@@ -166,18 +173,10 @@ def _lotka_volterra(solver='auto'):
             ),
             System(
                 'predators',
-                elements=[_population('foxes', 9.0)],
-                interactions=[
+                components=[
+                    _population('foxes', 9.0),
                     Interaction('death', roles={'target': 'foxes'}, constants={'d': 0.4}, laws=_mortality_laws),
                 ],
-            ),
-        ],
-        interactions=[
-            Interaction(
-                'hunt',
-                roles={'predator': 'predators/foxes', 'prey': 'prey/rabbits'},
-                constants={'a': 0.4, 'b': 0.1},
-                laws=_predation_laws,
             ),
         ],
         solver=solver,
@@ -186,15 +185,16 @@ def _lotka_volterra(solver='auto'):
 
 def _counting_system(agents=3, solver='auto', village_first=False):
     """Return land and a village of breeders whose count a land rate reads."""
-    land = System('land', elements=[_population('soil', 0.0)])
+    land = System('land', components=[_population('soil', 0.0)])
     village = System(
         'village',
-        elements=[Element('farmers', n_members=agents)],
-        interactions=[_rule('breed', 'farmers', breed)],
+        components=[Element('farmers', n_members=agents), _rule('breed', 'farmers', breed)],
     )
     return System(
-        systems=[village, land] if village_first else [land, village],
-        interactions=[_counting('accumulate', 'land/soil', 'village/farmers')],
+        components=[
+            _counting('accumulate', 'land/soil', 'village/farmers'),
+            *([village, land] if village_first else [land, village]),
+        ],
         solver=solver,
     )
 
@@ -202,15 +202,14 @@ def _counting_system(agents=3, solver='auto', village_first=False):
 def _ledger(interaction):
     """Return a ledger tally beside three growing herds, joined by an interaction."""
     return System(
-        systems=[
-            System('ledger', elements=[Element('tally', values={'k': 0.0})]),
+        components=[
+            interaction,
+            System('ledger', components=[Element('tally', values={'k': 0.0})]),
             System(
                 'herds',
-                elements=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3)],
-                interactions=[_growth('herd')],
+                components=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3), _growth('herd')],
             ),
         ],
-        interactions=[interaction],
     )
 
 
@@ -232,11 +231,11 @@ def test_laws_join_the_partition_of_their_target():
         laws=lambda s: [DynamicLaw(target=s.soil.x, rate=1.0), DynamicLaw(target=s, update=tend)],
     )
     system = System(
-        systems=[
-            System('land', elements=[_population('soil', 0.0)]),
-            System('village', elements=[Element('farmers', values={'wealth': 1.0}, n_members=2)]),
+        components=[
+            tending,
+            System('land', components=[_population('soil', 0.0)]),
+            System('village', components=[Element('farmers', values={'wealth': 1.0}, n_members=2)]),
         ],
-        interactions=[tending],
     ).prepare()
     land, village = system._problem.partitions
     assert (land.problem.form, village.problem.form) == (FormKind.ODE, FormKind.AGENT)
@@ -247,11 +246,12 @@ def test_laws_join_the_partition_of_their_target():
 def test_mixed_leaf_subsystem_names_itself():
     """Test that a subsystem without children that mixes kinds names itself and suggests splitting it."""
     system = System(
-        systems=[
+        components=[
             System(
                 'economy',
-                elements=[Element('market', values={'price': 1.0}), _population('herd')],
-                interactions=[
+                components=[
+                    Element('market', values={'price': 1.0}),
+                    _population('herd'),
                     _cobweb('market'),
                     _growth('herd'),
                 ],
@@ -265,16 +265,14 @@ def test_mixed_leaf_subsystem_names_itself():
 def test_mix_across_subsystems_gives_partitions():
     """Test that a discrete subsystem next to an ODE subsystem gives a discrete and an ODE partition."""
     system = System(
-        systems=[
+        components=[
             System(
                 'market',
-                elements=[Element('wheat', values={'price': 1.0})],
-                interactions=[_cobweb('wheat')],
+                components=[Element('wheat', values={'price': 1.0}), _cobweb('wheat')],
             ),
             System(
                 'herd',
-                elements=[_population('sheep')],
-                interactions=[_growth('sheep')],
+                components=[_population('sheep'), _growth('sheep')],
             ),
         ],
     ).prepare()
@@ -300,8 +298,11 @@ def test_held_reduction_counts_agents():
 def test_held_reductions_of_agent_states(kind, expected):
     """Test that laws read the total, the mean, and the largest value of an agent state across partitions."""
     system = System(
-        systems=[System('land', elements=[_population('soil')]), _farmers(3)],
-        interactions=[_wealth('accumulate', 'land/soil', 'village/farmers', kind)],
+        components=[
+            _wealth('accumulate', 'land/soil', 'village/farmers', kind),
+            System('land', components=[_population('soil')]),
+            _farmers(3),
+        ],
     )
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values(f'village/farmers_{kind}.value')[0] == expected
@@ -311,11 +312,12 @@ def test_held_reductions_of_agent_states(kind, expected):
 def test_held_reductions_of_one_group_share_an_element():
     """Test that two laws reading the same reduction of agents read one element, and other reductions get their own."""
     system = System(
-        systems=[System('land', elements=[_population('soil'), _population('dust')]), _farmers(3)],
-        interactions=[
+        components=[
             _wealth('first', 'land/soil', 'village/farmers'),
             _wealth('second', 'land/dust', 'village/farmers'),
             _counting('third', 'land/dust', 'village/farmers'),
+            System('land', components=[_population('soil'), _population('dust')]),
+            _farmers(3),
         ],
     ).prepare()
     paths = [path for path, _ in ObservableEvaluator._get_held_reductions_of(system._problem)]
@@ -360,11 +362,10 @@ def test_subsystem_partitions_hold_reductions_of_agents():
 def test_agent_rules_read_other_partitions():
     """Test that agent rules read the states of the ODE partition at the last synchronisation point."""
     system = System(
-        systems=[
+        components=[
             System(
                 'land',
-                elements=[_population('soil', 5.0)],
-                interactions=[_growth('soil', r=1.0)],
+                components=[_population('soil', 5.0), _growth('soil', r=1.0)],
             ),
             _farmers(2),
         ],
@@ -470,9 +471,9 @@ def test_cosimulation_nested_system_keeps_its_metropolis_solver(temperature, ord
     tick = Interaction('tick', roles={'target': 'clock'}, laws=_tick)
     solver = MetropolisSolver(moves={'ring.s': 'flip'})
     system = System(
-        systems=[
-            System('magnet', elements=[ring], interactions=[ising], solver=solver),
-            System('timer', elements=[Element('clock', values={'n': 0.0})], interactions=[tick]),
+        components=[
+            System('magnet', components=[ring, ising], solver=solver),
+            System('timer', components=[Element('clock', values={'n': 0.0}), tick]),
         ],
         random_state=0,
     ).prepare()

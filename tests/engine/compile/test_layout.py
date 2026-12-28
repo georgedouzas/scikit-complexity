@@ -47,7 +47,7 @@ def _counts(**values):
             DynamicLaw(target=s.target.level, update=s.target.level),
         ],
     )
-    return System(elements=[CountElement('a', **values)], interactions=[constant])
+    return System(components=[CountElement('a', **values), constant])
 
 
 def test_complex_state_reads_back_its_initial_value():
@@ -125,7 +125,7 @@ def test_a_square_matrix_of_an_interaction_is_laid_out_as_its_entries():
     """Test that a square matrix setting of an interaction, such as weights, is laid out as its entries."""
     nodes = Element('nodes', values={'x': [1.0, 2.0]}, n_members=2)
     spread = SpreadInteraction('spread', weights=[[0.0, 1.0], [1.0, 0.0]])
-    trajectory = System(elements=[nodes], interactions=[spread], random_state=0).prepare().simulate(horizon=1)
+    trajectory = System(components=[nodes, spread], random_state=0).prepare().simulate(horizon=1)
     assert trajectory.get_agents('nodes', 1).values['x'].tolist() == [2.0, 1.0]
 
 
@@ -173,7 +173,7 @@ def _species(**arguments):
     species = Element('species', values={'x': np.ones(3)}, n_members=3)
     resources = Element('resources', values={'R': [0.25, 0.25]}, n_members=2)
     growth = SpeciesGrowthInteraction('growth', target='species', **arguments)
-    return System(elements=[species, resources], interactions=[growth])
+    return System(components=[species, resources, growth])
 
 
 @pytest.mark.parametrize(('resources', 'taken'), [(None, 0.0), ('resources', 0.5)])
@@ -220,7 +220,7 @@ def _drifting(v, n_members=3):
     """Return particles at rest that drift by their own vectors, or one particle for no members."""
     start = 0.0 if n_members is None else np.zeros(n_members)
     particles = Element('particles', values={'x': start}, n_members=n_members)
-    return System(elements=[particles], interactions=[DriftInteraction('drift', target='particles', v=v)])
+    return System(components=[particles, DriftInteraction('drift', target='particles', v=v)])
 
 
 def test_constant_per_member_holds_a_vector_per_member():
@@ -256,7 +256,7 @@ def test_matrix_argument_shaped_by_the_members_of_a_group_is_a_matrix_constant(s
     """Test that an array argument of one row and one column per member couples the members, also for three."""
     matrix = np.arange(size * size, dtype=float).reshape(size, size) / 10
     nodes = Element('nodes', values={'x': np.arange(1.0, size + 1)}, n_members=size)
-    system = System(elements=[nodes], interactions=[Coupling('coupling', a=matrix)]).prepare()
+    system = System(components=[nodes, Coupling('coupling', a=matrix)]).prepare()
     trajectory = system.simulate(horizon=1)
     np.testing.assert_allclose(trajectory.get_values('nodes.x')[-1], matrix @ np.arange(1.0, size + 1))
     np.testing.assert_allclose(trajectory.get_values('coupling.a')[-1], matrix)
@@ -278,8 +278,7 @@ def test_a_law_counts_the_members_of_a_group_with_no_values():
         ],
     )
     system = System(
-        elements=[Element('nodes', space=space)],
-        interactions=[growth],
+        components=[Element('nodes', space=space), growth],
         space=space,
         random_state=0,
     ).prepare()
@@ -294,7 +293,6 @@ def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=reduction(1, kind='count', over=s.source))],
     )
     system = System(
-        elements=[Element('stock', values={'x': 0.0}), Element('cells', n_members=4)],
-        interactions=[counting],
+        components=[Element('stock', values={'x': 0.0}), Element('cells', n_members=4), counting],
     )
     assert system.prepare().simulate(horizon=1).get_values('stock.x')[-1] == pytest.approx(4.0)

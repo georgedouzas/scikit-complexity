@@ -394,7 +394,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
             ),
             DosingInteraction('infusion', target='brain', state='U', dose=self.u1),
         ]
-        return System(self.label, elements=[brain], interactions=interactions)
+        return System(self.label, components=[brain, *interactions])
 
 
 SYSTEM = 'glioma_chemovirotherapy'

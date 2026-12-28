@@ -307,7 +307,7 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 k=self.d_n,
             ),
         ]
-        return System(self.label, elements=[organism], interactions=interactions)
+        return System(self.label, components=[organism, *interactions])
 
 
 SYSTEM = 'glucose_dual_hormone_control'

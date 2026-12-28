@@ -250,7 +250,7 @@ class KellerSegelSystem(BaseSystem):
             space=LatticeSpace(shape, spacing=self.length / shape[0]),
         )
         chemotaxis = ChemotaxisInteraction('chemotaxis', target='colony', D=self.D, chi=self.chi, Dc=self.Dc, k=self.k)
-        return System(self.label, elements=[colony], interactions=[chemotaxis])
+        return System(self.label, components=[colony, chemotaxis])
 
 
 SYSTEM = 'keller_segel'

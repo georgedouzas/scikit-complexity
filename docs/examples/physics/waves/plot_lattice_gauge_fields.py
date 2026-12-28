@@ -346,7 +346,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             values={"A'": -LatticeGaugeFieldsSystem._get_electric_field(space, self._get_density(space))},
         )
         maxwell = MaxwellInteraction('maxwell', target='links', charges=tuple(self._get_density(space)))
-        return System(self.label, elements=[links], interactions=[maxwell], solver=MAXWELL_SOLVER)
+        return System(self.label, components=[links, maxwell], solver=MAXWELL_SOLVER)
 
     def _get_monte_carlo_system(self, space: CellComplexSpace) -> System:
         """Return U(1) or Z_N link angles sampled by the Wilson action under discrete time."""
@@ -370,7 +370,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
                 schedule='colored',
                 values={'links.theta': values},
             )
-        return System(self.label, elements=[links], interactions=[sampling], solver=solver)
+        return System(self.label, components=[links, sampling], solver=solver)
 
     def _get_density(self, space: CellComplexSpace) -> Array:
         """Return the static charge of every site, zero without charges."""
@@ -518,7 +518,7 @@ charges = np.zeros(16)
 charges[0], charges[5] = 1.0, -1.0
 system = LatticeGaugeFieldsSystem(shape=4, dynamics='hamiltonian', charges=charges).prepare().system_
 np.testing.assert_array_equal(system.get_params()['maxwell__charges'], charges)
-assert [element.label for element in system.elements] == ['links']
+assert [element.label for element in system.components[:1]] == ['links']
 for charges in (np.ones(16), np.zeros(5)):
     with expect_error(ValidationError, 'total 0'):
         LatticeGaugeFieldsSystem(shape=4, dynamics='hamiltonian', charges=charges).prepare()

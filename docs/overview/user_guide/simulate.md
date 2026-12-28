@@ -55,8 +55,11 @@ lynx = np.array(
     + [8.0, 12.3, 19.5, 45.7, 51.1, 29.7, 15.8, 9.7, 10.1, 8.6]
 )
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Predation('predation', prey='prey', predators='predators')],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
 )
 trajectory = system.prepare().simulate(horizon=np.arange(21.0))
 trajectory.get_values('prey.x').round(1)[:6].tolist()
@@ -188,12 +191,9 @@ def copy_neighbor(agent, system):
 
 
 election = System(
-    elements=[Element('voters', values={'opinion': 0.0}, n_members=11)],
-    interactions=[
-        Interaction(
+    components=[Element('voters', values={'opinion': 0.0}, n_members=11), Interaction(
             'voting', roles={'target': 'voters'}, laws=lambda s: [DynamicLaw(target=s.target, update=copy_neighbor)]
-        )
-    ],
+        )],
     space=NetworkSpace(nx.star_graph(10)),
     random_state=0,
 )
@@ -245,7 +245,7 @@ class Lorenz(BaseSystem):
         start = {'x': self.x, 'y': self.y, 'z': self.z}
         constants = {'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3}
         flow = Interaction('flow', roles={'target': 'lorenz'}, constants=constants, laws=get_flow)
-        return System(self.label, elements=[Element('lorenz', values=start)], interactions=[flow])
+        return System(self.label, components=[Element('lorenz', values=start), flow])
 
 
 truth = Lorenz().prepare().simulate(horizon=np.arange(2001) * 0.01)
@@ -286,7 +286,7 @@ error = Observable('error', lambda s: (s.unit.x - s.unit.observed) ** 2)
 solver = GradientDescentSolver(
     system='decay', trained=['unit.a'], loss=error, optimizer_params={'learning_rate': 0.05}, batch_size=1
 )
-fitting = System('fitting', systems=[System('decay', elements=[unit], interactions=[decay])], solver=solver)
+fitting = System('fitting', components=[System('decay', components=[unit, decay])], solver=solver)
 series = xr.Dataset({'decay.unit.observed': (('sample', 'step'), 0.8 ** np.arange(1, 11)[np.newaxis])})
 trained = fitting.set_params(random_state=0).prepare(series).simulate(horizon=300)
 round(float(trained.get_values('decay/unit.a')[-1]), 3)
@@ -315,7 +315,9 @@ def get_conserved(t, values):
 
 conserved = Observable('conserved', function=get_conserved)
 observed = (
-    system.set_params(observables=[conserved], invariants={'conserved': 1e-3}).prepare().simulate(horizon=np.arange(21.0))
+    system.set_params(observables=[conserved], invariants={'conserved': 1e-3})
+    .prepare()
+    .simulate(horizon=np.arange(21.0))
 )
 observed.get_values('conserved').round(4)[[0, -1]].tolist()
 ```
@@ -395,7 +397,7 @@ bind = Interaction(
     ],
 )
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
-network = System(elements=molecules, interactions=[bind], random_state=0).prepare()
+network = System(components=[*molecules, bind], random_state=0).prepare()
 counted = network.simulate(horizon=np.arange(6.0)).get_values('C.n').tolist()
 averaged = network.set_params(solver=ScipyODESolver()).prepare().simulate(horizon=np.arange(6.0)).get_values('C.n')
 counted, averaged.round(1).tolist()
@@ -437,7 +439,7 @@ relaxation = Interaction(
     ],
 )
 particles = Element('particles', values={'x': 0.0}, n_members=1)
-process = System(elements=[particles], interactions=[relaxation], solver=ExactLinearSDESolver(), random_state=0)
+process = System(components=[particles, relaxation], solver=ExactLinearSDESolver(), random_state=0)
 frames = np.arange(5001.0)
 exact = process.prepare().simulate(frames).get_values('particles.x')[:, 0]
 stepped = process.set_params(solver=SDESolver(dt=1.0)).prepare().simulate(frames).get_values('particles.x')[:, 0]
@@ -494,7 +496,7 @@ reactions = Interaction(
     laws=get_reactions,
 )
 jumps = System(
-    elements=[Element('hares', values={'x': 30}), Element('lynx', values={'x': 4})], interactions=[reactions]
+    components=[Element('hares', values={'x': 30}), Element('lynx', values={'x': 4}), reactions]
 )
 runs = [
     jumps.set_params(random_state=seed).prepare().simulate(horizon=np.arange(21.0)).get_values('hares.x')[:6].tolist()
@@ -596,14 +598,11 @@ rng = np.random.default_rng(0)
 box = ContinuousSpace(extent=[1.0, 1.0], boundary='reflecting')
 start = {'x': rng.uniform(0.0, 1.0, (50_000, 2)), "x'": rng.normal(0.0, 1.0, (50_000, 2))}
 gas = System(
-    elements=[Element('gas', values=start, n_members=50_000, space=box)],
-    interactions=[
-        Interaction(
+    components=[Element('gas', values=start, n_members=50_000, space=box), Interaction(
             'flight',
             roles={'target': 'gas'},
             laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0 * s.target.x)],
-        )
-    ],
+        )],
     space=box,
     solver=RungeKuttaSolver(dt=0.01),
     backend=NumbaBackend(),
@@ -648,7 +647,7 @@ class Saturation(Interaction):
 
 
 herds = Element('herds', values={'n': 1.0}, n_members=2000)
-system = System(elements=[herds], interactions=[Saturation('growth', target='herds')])
+system = System(components=[herds, Saturation('growth', target='herds')])
 round(float(system.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('herds.n')[-1, 0]), 4)
 ```
 
@@ -721,8 +720,11 @@ grid = np.stack(np.meshgrid(side, side), axis=-1).reshape(-1, 2)
 pairs = {LennardJones: ('lj/cut', get_pair_coefficients)}
 fixes = {Drag: get_drag_fix}
 atoms = System(
-    elements=[Element('atoms', values={'x': grid}, n_members=100)],
-    interactions=[LennardJones('lj', target='atoms'), Drag('air', target='atoms', gamma=1.0)],
+    components=[
+        Element('atoms', values={'x': grid}, n_members=100),
+        LennardJones('lj', target='atoms'),
+        Drag('air', target='atoms', gamma=1.0),
+    ],
     space=ContinuousSpace(n_dim=2),
     solver=LammpsSolver(dt=0.005, pairs=pairs, fixes=fixes),
     random_state=0,
@@ -791,9 +793,9 @@ harvest = Interaction(
         DynamicLaw(target=s.stock.n.diff(s.t), rate=-s.effort * reduction(1, kind='count', over=s.farmers) * s.stock.n)
     ],
 )
-land = System('land', elements=[Element('stock', values={'n': 1000.0})], interactions=[growth])
-village = System('village', elements=[Element('farmers', values={'wealth': 0.0}, n_members=10)], interactions=[income])
-trajectory = System(systems=[land, village], interactions=[harvest]).prepare().simulate(horizon=50)
+land = System('land', components=[Element('stock', values={'n': 1000.0}), growth])
+village = System('village', components=[Element('farmers', values={'wealth': 0.0}, n_members=10), income])
+trajectory = System(components=[harvest, land, village]).prepare().simulate(horizon=50)
 round(trajectory.get_values('land/stock.n')[-1]), trajectory.get_agents('village/farmers', 50).values['wealth'].size
 trajectory.get_values('village/farmers_count.value')[-1]
 ```
@@ -840,13 +842,11 @@ class Thermostat(Interaction):
 
 
 house = System(
-    systems=[
-        System('control', elements=[Element('heater', values={'power': 0.0})]),
-        System('house', elements=[Element('room', values={'T': 0.0})]),
-    ],
-    interactions=[
+    components=[
         Thermostat('thermostat', heater='control/heater', room='house/room'),
         Heating('heating', room='house/room', heater='control/heater'),
+        System('control', components=[Element('heater', values={'power': 0.0})]),
+        System('house', components=[Element('room', values={'T': 0.0})]),
     ],
 ).prepare()
 trajectory = house.simulate(horizon=np.arange(61.0))

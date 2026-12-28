@@ -184,8 +184,7 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[road],
-            interactions=[density],
+            components=[road, density],
         )
 
 

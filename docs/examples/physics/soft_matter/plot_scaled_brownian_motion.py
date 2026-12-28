@@ -209,8 +209,10 @@ class ScaledBrownianMotionSystem(BaseSystem):
         """Return the system of walkers whose diffusion coefficient changes in time."""
         return System(
             self.label,
-            elements=[ScaledWalkerElement('walkers', n_members=self.n_particles)],
-            interactions=[ScaledNoiseInteraction('noise', target='walkers', K=self.K, alpha=self.alpha, t0=self.t0)],
+            components=[
+                ScaledWalkerElement('walkers', n_members=self.n_particles),
+                ScaledNoiseInteraction('noise', target='walkers', K=self.K, alpha=self.alpha, t0=self.t0),
+            ],
         )
 
 

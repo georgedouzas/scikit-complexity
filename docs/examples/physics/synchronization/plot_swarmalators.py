@@ -271,7 +271,7 @@ class SwarmalatorsSystem(BaseSystem):
             K=self.K,
             n_units=self.n_units,
         )
-        return System(self.label, elements=[units], interactions=[coupling])
+        return System(self.label, components=[units, coupling])
 
 
 SYSTEM = 'swarmalators'

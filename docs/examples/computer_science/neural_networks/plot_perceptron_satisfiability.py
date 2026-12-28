@@ -67,7 +67,7 @@ class SatisfiabilityInteraction(Interaction):
         reveal:
             The number of constraints revealed per step.
 
-        solver:
+        sat_solver:
             The name of the PySAT solver.
 
         phase:
@@ -91,7 +91,7 @@ class SatisfiabilityInteraction(Interaction):
         clauses: Sequence[Sequence[int]] = (),
         cardinalities: Sequence[Cardinality] = (),
         reveal: int = 1,
-        solver: str = 'cadical153',
+        sat_solver: str = 'cadical153',
         phase: str = '',
     ) -> None:
         super().__init__(label)
@@ -100,7 +100,7 @@ class SatisfiabilityInteraction(Interaction):
         self.clauses = clauses
         self.cardinalities = cardinalities
         self.reveal = reveal
-        self.solver = solver
+        self.sat_solver = sat_solver
         self.phase = phase
 
     def _check_clause(self, clause: Sequence[int]) -> None:
@@ -196,7 +196,7 @@ class SatisfiabilityInteraction(Interaction):
             solvers = load_extra('pysat.solvers', 'algebra', 'SatisfiabilityInteraction')
             formula = load_extra('pysat.formula', 'algebra', 'SatisfiabilityInteraction')
             system.storage.update(
-                solver=solvers.Solver(name=self.solver),
+                solver=solvers.Solver(name=self.sat_solver),
                 pool=formula.IDPool(start_from=len(agents) + 1),
                 revealed=0,
             )
@@ -357,7 +357,7 @@ class PerceptronSatisfiabilitySystem(BaseSystem):
         ]
         weights = BinaryWeightElement('weights', n_members=self.n_weights)
         decide = SatisfiabilityInteraction('decide', target='weights', state='active', cardinalities=cardinalities)
-        return System(self.label, elements=[weights], interactions=[decide])
+        return System(self.label, components=[weights, decide])
 
 
 SYSTEM = 'perceptron_satisfiability'
@@ -442,7 +442,7 @@ def _perceptron(size: int, count: int, seed: int) -> tuple[System, np.ndarray, n
     constraints = [_pattern_constraint(pattern, int(output)) for pattern, output in zip(patterns, outputs, strict=True)]
     group = WeightElement('weights', n_members=size)
     decide = SatisfiabilityInteraction('decide', target='weights', state='active', cardinalities=constraints)
-    return System(elements=[group], interactions=[decide]), patterns, outputs
+    return System(components=[group, decide]), patterns, outputs
 
 
 def _holds(weights: np.ndarray, patterns: np.ndarray, outputs: np.ndarray) -> np.ndarray:
@@ -470,7 +470,7 @@ with expect_error(ValidationError, 'n_weights'):
 # A state that is not Boolean is reported by the role domain check with the role and the state.
 group = Element('weights', values={'active': np.zeros(3)}, n_members=3)
 decide = SatisfiabilityInteraction('decide', target='weights', state='active', clauses=[(1,)])
-system = System(elements=[group], interactions=[decide])
+system = System(components=[group, decide])
 with expect_error(RoleElementError, 'active'):
     system.prepare().simulate(horizon=1)
 
@@ -526,6 +526,6 @@ for constraints, match in [
 # The clauses are revealed before the cardinality constraints, which make the problem unsatisfiable.
 group = WeightElement('weights', n_members=3)
 decide = _decide(clauses=[(1,), (2,)], cardinalities=[((1, 2, 3), 1, 'at-most')])
-trajectory = System(elements=[group], interactions=[decide], random_state=0).prepare().simulate(horizon=3)
+trajectory = System(components=[group, decide], random_state=0).prepare().simulate(horizon=3)
 assert trajectory.get_values('decide.satisfiable')[1:].tolist() == [1.0, 1.0, 0.0]
 assert trajectory.get_values('decide.revealed')[1:].tolist() == [1.0, 2.0, 3.0]

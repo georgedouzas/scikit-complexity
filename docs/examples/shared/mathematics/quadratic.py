@@ -201,8 +201,10 @@ class MandelbrotSystem(BaseSystem):
         z, c = (np.ravel(value) if isinstance(value, np.ndarray) else value for value in (z, c))
         return System(
             label,
-            elements=[QuadraticMapElement('plane', z=z, space=space)],
-            interactions=[QuadraticMapInteraction('escape', target='plane', c=c, radius=radius)],
+            components=[
+                QuadraticMapElement('plane', z=z, space=space),
+                QuadraticMapInteraction('escape', target='plane', c=c, radius=radius),
+            ],
         )
 
     def __init__(

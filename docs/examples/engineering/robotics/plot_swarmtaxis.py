@@ -422,8 +422,7 @@ class SwarmtaxisSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[robots],
-            interactions=[swarmtaxis],
+            components=[robots, swarmtaxis],
             space=arena,
         )
 

@@ -125,8 +125,11 @@ def _system(*others, solver='auto'):
     """Return a wealth distribution over 9 classes with conservative encounters and other interactions."""
     space = LatticeSpace(CLASSES, boundary='fixed')
     return System(
-        elements=[AmountElement('wealth', x=_profile(), space=space)],
-        interactions=[ExchangeInteraction('exchange', population='wealth'), *others],
+        components=[
+            AmountElement('wealth', x=_profile(), space=space),
+            ExchangeInteraction('exchange', population='wealth'),
+            *others,
+        ],
         space=space,
         solver=solver,
     )
@@ -180,11 +183,11 @@ def test_particles_sample_proliferation_and_destruction():
     """Test that proliferation and destruction change the particle density at the net rate of the equations."""
     space = LatticeSpace(CLASSES, boundary='fixed')
     system = System(
-        elements=[
+        components=[
             AmountElement('wealth', x=_profile(), space=space),
             AmountElement('field', x=np.full(CLASSES, 1 / CLASSES), space=space),
+            TurnoverInteraction('turnover', population='wealth', field='field'),
         ],
-        interactions=[TurnoverInteraction('turnover', population='wealth', field='field')],
         space=space,
         solver=KineticSolver(n=50_000),
         random_state=2,

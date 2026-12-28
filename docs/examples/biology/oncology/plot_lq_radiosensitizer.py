@@ -415,7 +415,7 @@ class LQRadiosensitizerSystem(BaseSystem):
             ),
             irradiation,
         ]
-        return System(self.label, elements=[tumour], interactions=interactions)
+        return System(self.label, components=[tumour, *interactions])
 
 
 SYSTEM = 'lq_radiosensitizer'

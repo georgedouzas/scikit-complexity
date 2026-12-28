@@ -50,7 +50,7 @@ def _exponential_growth(s: SimpleNamespace) -> list[BaseTerm]:
 def _population(r: float) -> System:
     """Return the population `a` of size 1 that grows exponentially at the rate `r` of the interaction `g`."""
     growth = Interaction('g', roles={'target': 'a'}, constants={'r': r}, laws=_exponential_growth)
-    return System(elements=[Element('a', values={'x': 1.0})], interactions=[growth])
+    return System(components=[Element('a', values={'x': 1.0}), growth])
 
 
 def _mass_action(s: SimpleNamespace) -> list[BaseTerm]:
@@ -74,7 +74,7 @@ def _corona(solver: BaseSolver | str = CORONA_SOLVER) -> System:
         interactions.append(
             Interaction(f'{name}_binding', roles=roles, constants={'k': k, 'delta': delta}, laws=_mass_action),
         )
-    return System(elements=elements, interactions=interactions, solver=solver)
+    return System(components=[*elements, *interactions], solver=solver)
 
 
 def _oscillator_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -146,7 +146,7 @@ def _system(label, laws, size=None, space=None, interactions=(), **settings):
     runners = {name: settings.pop(name) for name in ('solver', 'backend') if name in settings}
     element = Element(label, values=settings, n_members=size, space=space)
     own = Interaction('laws', roles={'target': label}, laws=laws)
-    return System(elements=[element], interactions=[own, *interactions], **runners)
+    return System(components=[element, own, *interactions], **runners)
 
 
 def _fisher_kpp(s):
@@ -192,7 +192,7 @@ class ExplosionInteraction(Interaction):
 
 def test_scipy_ode_failure_raises_error():
     """Test that an integrator failure raises a named error."""
-    system = System(elements=[Element('a', values={'x': 1.0})], interactions=[ExplosionInteraction('boom', target='a')])
+    system = System(components=[Element('a', values={'x': 1.0}), ExplosionInteraction('boom', target='a')])
     problem = system.prepare()._problem
     stepper = ScipyODESolver()
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
@@ -352,8 +352,7 @@ def test_default_solver_names_a_blow_up():
     """Test that a solution that diverges in finite time ends in an error that names the blow-up."""
     with pytest.raises(SolverError, match='blows up'):
         System(
-            elements=[Element('growth', values={'x': 1.0})],
-            interactions=[ExplosionInteraction('boom', target='growth')],
+            components=[Element('growth', values={'x': 1.0}), ExplosionInteraction('boom', target='growth')],
         ).prepare().simulate(horizon=_horizon(2, 0.01))
 
 
@@ -406,8 +405,7 @@ def _event_run(jacobian):
     line = fisher.elements[0]
     level = 1.5 * line.values['u'].sum()
     system = System(
-        elements=[line],
-        interactions=[*fisher.interactions, LevelInteraction('threshold', line='line', level=level)],
+        components=[line, *fisher.interactions, LevelInteraction('threshold', line='line', level=level)],
         solver=ScipyODESolver(method='BDF', jacobian=jacobian),
         backend=NumpyBackend(),
     )

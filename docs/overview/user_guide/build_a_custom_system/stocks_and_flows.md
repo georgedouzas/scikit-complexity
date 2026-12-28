@@ -50,7 +50,7 @@ def turnover(s):
 
 
 flows = Interaction('flows', roles={'target': 'crowd'}, constants={'b': 0.03, 'd': 0.01}, laws=turnover)
-crowd = System(elements=[Population('crowd', n=10.0)], interactions=[flows]).prepare()
+crowd = System(components=[Population('crowd', n=10.0), flows]).prepare()
 observed = [Observable('birth_rate', observed_birth_rate)]
 trajectory = crowd.set_params(observables=observed).prepare().simulate(horizon=np.arange(11.0))
 round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajectory.get_values('crowd.deaths')[-1]), 3)
@@ -149,7 +149,7 @@ def hunt(s):
 rates = {'r': 1.1, 'a': 0.4, 'b': 0.1, 'd': 0.4}
 hunting = Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, constants=rates, laws=hunt)
 animals = [Element('prey', values={'x': 10.0}), Element('predators', values={'x': 5.0})]
-predation = loops(System(elements=animals, interactions=[hunting]), kind_params={'state': [1.0, 1.0]})
+predation = loops(System(components=[*animals, hunting]), kind_params={'state': [1.0, 1.0]})
 dict(zip(predation.loops, predation.polarities, strict=True))
 ```
 
@@ -202,7 +202,7 @@ class Trader(Element):
 
 
 lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s.target, update=lend)])
-market = System(elements=[Trader('traders', n_members=3)], interactions=[lending]).prepare()
+market = System(components=[Trader('traders', n_members=3), lending]).prepare()
 traders = market.simulate(horizon=3)
 float(traders.get_agents('traders', 3).values['cash'].sum())
 ```

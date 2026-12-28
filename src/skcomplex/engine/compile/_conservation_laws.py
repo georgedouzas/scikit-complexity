@@ -40,7 +40,7 @@ class ConservationLawsPass(BasePass):
         >>> line = Element('line', values={'u': [1.0, 2.0, 1.0, 0.0]}, space=space)
         >>> transport = Interaction('transport', roles={'target': 'line'}, laws=lambda s: [DynamicLaw(target=s.target.u,
         ...     rate=-divergence([s.target.u**2 / 2]))])
-        >>> system = System(elements=[line], interactions=[transport])
+        >>> system = System(components=[line, transport])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [law.flux for _, laws, _ in compilation.collected for law in laws]
         [[1/2*u_line^2]]

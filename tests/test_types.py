@@ -81,8 +81,7 @@ class PullInteraction(Interaction):
 def _prepare(*elements: Element, **roles: Any) -> System:
     """Return the prepared system of a ball, the given elements, and one pull with the given roles."""
     return System(
-        elements=[Element('ball', values={'x': 1.0}), *elements],
-        interactions=[PullInteraction('pull', **roles)],
+        components=[Element('ball', values={'x': 1.0}), *elements, PullInteraction('pull', **roles)],
     ).prepare()
 
 
@@ -409,7 +408,7 @@ def test_tensor_state_holds_the_independent_components_and_stays_traceless():
     """Test that a traceless tensor of a field is read as a matrix and relaxes to its order with two components."""
     start = np.tile([0.2, 0.1], (4, 1))
     sites = OrderElement('sites', Q=start, space=LatticeSpace((2, 2)))
-    system = System(elements=[sites], interactions=[RelaxationInteraction('relax', target='sites')]).prepare()
+    system = System(components=[sites, RelaxationInteraction('relax', target='sites')]).prepare()
     frames = np.asarray(system.simulate(horizon=_horizon(20, 10)).get_values('sites.Q'))
     assert frames.shape == (3, 4, 2)
     order = 2 * (frames[-1] ** 2).sum(axis=1)
@@ -433,7 +432,7 @@ def _film(space, laws, **settings):
     """Return a system of an order tensor on a lattice under the laws of one interaction."""
     rate = Interaction('rate', roles={'target': 'film'}, laws=laws)
     film = OrderElement('film', Q=settings.pop('Q', 0.0), space=space)
-    return System(elements=[film], interactions=[rate], **settings)
+    return System(components=[film, rate], **settings)
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])

@@ -286,7 +286,7 @@ class FLRWCosmologySystem(BaseSystem):
                 'omega_lambda': self.omega_lambda,
             },
         )
-        return System(self.label, elements=[universe], interactions=[einstein])
+        return System(self.label, components=[universe, einstein])
 
 
 SYSTEM = 'flrw_cosmology'
@@ -397,7 +397,7 @@ dust = EinsteinFieldEquationsInteraction(
     source=lambda s: diagonal_matrix(SR, [-s.target.rho / s.target.a**3, 0, 0, 0]),
 )
 universe = Element('universe', values={'a': 1.0, "a'": 1.0, 'rho': rho})
-run = System(elements=[universe], interactions=[dust], solver=ACCURATE).prepare().simulate(horizon=np.arange(21) * 0.1)
+run = System(components=[universe, dust], solver=ACCURATE).prepare().simulate(horizon=np.arange(21) * 0.1)
 expected = (1.5 * np.asarray(run.times) + 1) ** (2 / 3)
 np.testing.assert_allclose(np.ravel(run.get_values('universe.a')), expected, rtol=1e-8)
 
@@ -406,7 +406,7 @@ spacing = 2 * math.pi / n_sites
 positions = spacing * np.arange(n_sites)
 lattice = LatticeSpace((n_sites,), spacing=spacing, boundary='periodic', discretization='spectral')
 plane = Element('plane', values={'u': 2 + 0.1 * np.sin(positions), "u'": 0.0}, space=lattice)
-wave = System(elements=[plane], interactions=[_warped_einstein([(2, 2)], {1: 0})], solver=ACCURATE).prepare()
+wave = System(components=[plane, _warped_einstein([(2, 2)], {1: 0})], solver=ACCURATE).prepare()
 run = wave.simulate(horizon=np.arange(11) * 0.1)
 expected = 2 + 0.1 * np.sin(positions) * np.cos(1.0)
 np.testing.assert_allclose(np.asarray(run.get_values('plane.u'))[-1], expected, rtol=0, atol=1e-6)

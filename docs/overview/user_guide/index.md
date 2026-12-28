@@ -22,7 +22,7 @@ def spread(s):
 
 people = [Element(name, values={'x': count}) for name, count in (('S', 990.0), ('I', 10.0), ('R', 0.0))]
 epidemic = Interaction('epidemic', roles={'healthy': 'S', 'sick': 'I', 'immune': 'R'}, laws=spread)
-sir = System(elements=people, interactions=[epidemic])
+sir = System(components=[*people, epidemic])
 sir.prepare().simulate(horizon=160).get_values('I.x').max().round()
 ```
 
@@ -102,7 +102,7 @@ gravity = Interaction(
     constants={'g': 9.81},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)],
 )
-ball = System(elements=[Element('ball', values={'x': 10.0, 'm': 1.0})], interactions=[gravity])
+ball = System(components=[Element('ball', values={'x': 10.0, 'm': 1.0}), gravity])
 
 bind = Interaction(
     'bind',
@@ -112,8 +112,8 @@ bind = Interaction(
     ],
 )
 molecules = [Element(name, values={'n': n}) for name, n in (('A', 100), ('B', 80), ('C', 0))]
-jumps = System(elements=molecules, interactions=[bind])
-mean = System(elements=molecules, interactions=[bind], solver=ScipyODESolver())
+jumps = System(components=[*molecules, bind])
+mean = System(components=[*molecules, bind], solver=ScipyODESolver())
 
 start = np.zeros(21)
 start[10] = 1.0
@@ -123,7 +123,7 @@ conduction = Interaction(
     roles={'target': 'rod'},
     laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=laplacian(s.target.u))],
 )
-heat = System(elements=[rod], interactions=[conduction])
+heat = System(components=[rod, conduction])
 
 nearest = Neighborhood('lattice', {'offsets': ((-1, 0), (0, -1), (0, 1), (1, 0))})
 
@@ -135,8 +135,7 @@ def ising(s):
 
 spins = Element('spins', values={'spin': np.ones(256)}, space=LatticeSpace((16, 16)))
 magnet = System(
-    elements=[spins],
-    interactions=[Interaction('ising', roles={'target': 'spins'}, laws=ising)],
+    components=[spins, Interaction('ising', roles={'target': 'spins'}, laws=ising)],
     solver=MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=nearest),
 )
 [system.prepare().form_ for system in (ball, jumps, mean, heat, magnet)]

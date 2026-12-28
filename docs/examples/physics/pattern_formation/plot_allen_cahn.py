@@ -78,7 +78,7 @@ def _horizon(until, dt):
 check_system(AllenCahnSystem(random_state=0))
 phi = np.linspace(-1.0, 1.0, 8)
 field = PhaseFieldElement('mixture', phi=phi, space=LatticeSpace((8,)))
-held = System(elements=[field]).prepare().simulate(horizon=_horizon(1, 0.5))
+held = System(components=[field]).prepare().simulate(horizon=_horizon(1, 0.5))
 np.testing.assert_allclose(held.get_values('mixture.phi')[-1], phi)
 
 
@@ -87,7 +87,7 @@ def _relax(conserved):
     phi = 0.1 * np.sin(2 * np.pi * np.arange(32) / 32) + 0.2
     field = PhaseFieldElement('mixture', phi=phi, space=LatticeSpace((32,), spacing=0.5))
     energy = LandauEnergyInteraction('energy', target='mixture', kappa=0.5, conserved=conserved)
-    system = System(elements=[field], interactions=[energy])
+    system = System(components=[field, energy])
     return system.prepare().simulate(horizon=np.arange(41.0)).get_values('mixture.phi')
 
 

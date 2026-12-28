@@ -239,8 +239,7 @@ class NanoparticleCoronaSystem(BaseSystem):
             ]
         return System(
             self.label,
-            elements=elements,
-            interactions=interactions,
+            components=[*elements, *interactions],
         )
 
 

@@ -188,8 +188,10 @@ class BeamBeamMapSystem(BaseSystem):
         """Return the system of a particle that meets the opposite beam once every turn."""
         return System(
             self.label,
-            elements=[Element('particle', values={'x': self.x, 'y': self.y})],
-            interactions=[BeamBeamInteraction('turn', target='particle', nu=self.nu, c=self.c)],
+            components=[
+                Element('particle', values={'x': self.x, 'y': self.y}),
+                BeamBeamInteraction('turn', target='particle', nu=self.nu, c=self.c),
+            ],
         )
 
 

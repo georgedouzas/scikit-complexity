@@ -39,7 +39,7 @@ class Growth(Interaction):
 
 
 rabbits = System(
-    elements=[Amount('rabbits', x=40.0)], interactions=[Growth('growth', target='rabbits')])
+    components=[Amount('rabbits', x=40.0), Growth('growth', target='rabbits')])
 rabbits.prepare().simulate(horizon=np.arange(2.0)).get_values('rabbits.x').round(1).tolist()
 ```
 
@@ -48,8 +48,7 @@ earns interest at 5 percent.
 
 ```python continuation
 deposit = System(
-    elements=[Amount('deposit', x=250.0)],
-    interactions=[Growth('interest', target='deposit', r=0.05)],
+    components=[Amount('deposit', x=250.0), Growth('interest', target='deposit', r=0.05)],
 )
 deposit.prepare().simulate(horizon=np.arange(2.0)).get_values('deposit.x').round(2).tolist()
 ```
@@ -89,7 +88,7 @@ class Herd(Element):
 
 
 try:
-    System(elements=[Herd('herd', x=-5.0)], interactions=[Growth('growth', target='herd')]).prepare()
+    System(components=[Herd('herd', x=-5.0), Growth('growth', target='herd')]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -147,7 +146,7 @@ class Exchange(Interaction):
 roads = NetworkSpace(nx.path_graph(3))
 cities = Element('cities', values={'x': [90.0, 0.0, 0.0]}, space=roads)
 links = Element('links', values={'w': [2.0, 0.5]}, space=roads, on='edges')
-system = System(elements=[cities, links], interactions=[Exchange('exchange')]).prepare()
+system = System(components=[cities, links, Exchange('exchange')]).prepare()
 system.simulate(horizon=np.arange(3) * 0.5).get_values('cities.x')[-1].round(1).tolist()
 ```
 
@@ -174,7 +173,7 @@ def attach(s):
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
 growth = Interaction('attach', roles={'created': 'nodes'}, along='pairs', laws=attach)
-web = System(elements=[nodes], interactions=[growth], random_state=0).prepare()
+web = System(components=[nodes, growth], random_state=0).prepare()
 grown = web.simulate(horizon=499).get_network(-1).get_graph()
 grown.number_of_nodes(), max(degree for _, degree in grown.degree())
 ```
@@ -229,7 +228,7 @@ class Drain(Interaction):
 
 
 monitor = ConservationObserver()
-tank = System(elements=[Tank('tank')], interactions=[Drain('drain')]).prepare()
+tank = System(components=[Tank('tank'), Drain('drain')]).prepare()
 tank.simulate(observers=[monitor], horizon=np.arange(3.0))
 round(monitor.totals_['water'], 3)
 ```
@@ -276,7 +275,7 @@ class Turn(Interaction):
         self.laws_ = [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.target.omega)]
 
 
-clock = System(elements=[Clock('clock')], interactions=[Turn('turn')]).prepare()
+clock = System(components=[Clock('clock'), Turn('turn')]).prepare()
 clock.simulate(horizon=np.arange(6.0)).get_values('clock.theta').round(3).tolist()
 ```
 
@@ -286,7 +285,7 @@ differ by a whole turn are one value, so the alignment of a group of such clocks
 ```python continuation
 from skcomplex.analysis import alignment
 
-clocks = System(elements=[Clock('clock')], interactions=[Turn('turn')]).prepare()
+clocks = System(components=[Clock('clock'), Turn('turn')]).prepare()
 alignment(clocks.simulate(horizon=np.arange(6.0)), kind='mean-phase').phase.round(3).tolist()
 ```
 
@@ -337,7 +336,7 @@ class Closing(Interaction):
 
 workers = Worker('workers', employer=[0, 1, 0, -1], n_members=4)
 firms = Element('firms', values={'wage': [1.0, 1.2]}, n_members=2)
-trajectory = System(elements=[workers, firms], interactions=[Closing('closing')]).prepare().simulate(horizon=1)
+trajectory = System(components=[workers, firms, Closing('closing')]).prepare().simulate(horizon=1)
 [trajectory.get_agents('workers', step).values['employer'].tolist() for step in (0, 1)]
 ```
 
@@ -386,7 +385,7 @@ class Ordering(Interaction):
 
 
 crystal = Crystal('crystal', Q=np.tile([0.2, 0.1], (4, 1)), space=LatticeSpace((2, 2)))
-ordered = System(elements=[crystal], interactions=[Ordering('ordering')]).prepare()
+ordered = System(components=[crystal, Ordering('ordering')]).prepare()
 trajectory = ordered.simulate(horizon=np.arange(3) * 10.0)
 trajectory.get_values('crystal.Q')[-1].round(3).tolist()
 ```

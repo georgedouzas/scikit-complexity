@@ -265,7 +265,7 @@ class HypergraphConsensusSystem(BaseSystem):
             period=self.period,
             phase=rng.uniform(0.0, 2 * math.pi, len(triads)),
         )
-        return System(self.label, elements=[nodes, schedules], interactions=[consensus])
+        return System(self.label, components=[nodes, schedules, consensus])
 
 
 SYSTEM = 'hypergraph_consensus'

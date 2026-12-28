@@ -165,8 +165,10 @@ class SprottMixedFlowSystem(BaseSystem):
         """Return the system of the flow and its laws."""
         return System(
             self.label,
-            elements=[Element('flow', values={'x': self.x, 'y': self.y, 'z': self.z})],
-            interactions=[MixedFlowInteraction('mixed_flow', target='flow')],
+            components=[
+                Element('flow', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                MixedFlowInteraction('mixed_flow', target='flow'),
+            ],
         )
 
 

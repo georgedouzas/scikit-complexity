@@ -78,11 +78,11 @@ def _drift(graph, weights, occupied, backend, reduce, *, sites=False):
     """Return the drift of the nodes, the reduction over the components of the active links."""
     space = NetworkSpace(graph)
     system = System(
-        elements=[
+        components=[
             Element('nodes', values={'a': occupied}, space=space),
             Element('links', values={'a': weights}, space=space, on='edges'),
+            ComponentsInteraction('components', nodes='nodes', links='links', reduce=reduce, sites=sites),
         ],
-        interactions=[ComponentsInteraction('components', nodes='nodes', links='links', reduce=reduce, sites=sites)],
         backend=backend,
     )
     problem = system.prepare()._problem

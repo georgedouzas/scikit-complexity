@@ -90,7 +90,7 @@ class KroneckerGraphSystem(BaseSystem):
             clustering=np.asarray([clustering[node] for node in graph], dtype=float),
             space=space,
         )
-        return System(label, elements=[nodes], space=space)
+        return System(label, components=[nodes], space=space)
 
     def __init__(
         self,

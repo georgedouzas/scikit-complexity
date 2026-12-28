@@ -132,8 +132,8 @@ def _wealth_system(table=None, space=None):
     """Return a system of one density on an activity lattice with conservative encounters."""
     space = space if space is not None else LatticeSpace(CLASSES, boundary='fixed')
     return System(
-        elements=[AmountElement('wealth', x=_profile(), space=space)],
-        interactions=[
+        components=[
+            AmountElement('wealth', x=_profile(), space=space),
             ExchangeInteraction(
                 'exchange',
                 population='wealth',
@@ -169,8 +169,10 @@ def test_conserved_bilinear_law_without_a_second_density_redistributes_linearly(
     """Test that a linear redistribution at rate one empties the first class as exp(-t) and keeps the total."""
     space = LatticeSpace(2, boundary='fixed')
     system = System(
-        elements=[AmountElement('mass', x=[1.0, 0.0], space=space)],
-        interactions=[RedistributionInteraction('move', population='mass')],
+        components=[
+            AmountElement('mass', x=[1.0, 0.0], space=space),
+            RedistributionInteraction('move', population='mass'),
+        ],
         space=space,
         solver=RungeKuttaSolver(dt=1e-3),
     )
@@ -234,8 +236,7 @@ def test_constant_in_transition_table_is_evaluated():
 
     space = LatticeSpace(CLASSES, boundary='fixed')
     system = System(
-        elements=[AmountElement('wealth', x=_profile(), space=space)],
-        interactions=[BiasedInteraction('bias', population='wealth')],
+        components=[AmountElement('wealth', x=_profile(), space=space), BiasedInteraction('bias', population='wealth')],
         space=space,
     )
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
@@ -252,11 +253,11 @@ def test_proliferation_and_destruction_change_the_density():
     """Test that proliferation adds and destruction removes density at the declared rates."""
     space = LatticeSpace(CLASSES, boundary='fixed')
     system = System(
-        elements=[
+        components=[
             AmountElement('cells', x=_profile(), space=space),
             AmountElement('signal', x=np.full(CLASSES, 0.1), space=space),
+            GrowthInteraction('growth', population='cells', field='signal', mu=0.5, kill=0.2),
         ],
-        interactions=[GrowthInteraction('growth', population='cells', field='signal', mu=0.5, kill=0.2)],
         space=space,
     )
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
@@ -272,11 +273,11 @@ def test_encounter_reads_a_field_on_a_grid_of_another_size():
     """Test that a candidate density reads a field density on an activity grid of another size."""
     space = LatticeSpace(CLASSES, boundary='fixed')
     system = System(
-        elements=[
+        components=[
             AmountElement('cells', x=_profile(), space=space),
             AmountElement('signal', x=np.full(3, 0.1), space=LatticeSpace(3)),
+            GrowthInteraction('growth', population='signal', field='cells'),
         ],
-        interactions=[GrowthInteraction('growth', population='signal', field='cells')],
         space=space,
     )
     problem = PassCompiler(backend=NumpyBackend()).prepare(system).apply().problem_
@@ -307,8 +308,10 @@ def test_rk4_runs_encounters():
 def test_encounter_without_a_lattice_is_reported():
     """Test that an encounter of groups outside a lattice space is reported with the fix of declaring one."""
     system = System(
-        elements=[AmountElement('wealth', x=_profile(), n_members=CLASSES)],
-        interactions=[ExchangeInteraction('exchange', population='wealth', table=_exchange_table(CLASSES))],
+        components=[
+            AmountElement('wealth', x=_profile(), n_members=CLASSES),
+            ExchangeInteraction('exchange', population='wealth', table=_exchange_table(CLASSES)),
+        ],
     )
     issue = next(item for item in PassCompiler().prepare(system).report_.errors if item.code == 'law-space')
     assert 'lattice' in issue.message

@@ -23,7 +23,7 @@ def _get_star(laws: Callable[[SimpleNamespace], list[object]], backend: str, alo
     values = {'a': [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
     nodes = Element('nodes', values=values, space=NetworkSpace(nx.star_graph(6)))
     binding = {'among': 'nodes', 'along': 'edges'} if along else {'roles': {'target': 'nodes'}}
-    return System(elements=[nodes], interactions=[Interaction('change', laws=laws, **binding)], backend=backend)
+    return System(components=[nodes, Interaction('change', laws=laws, **binding)], backend=backend)
 
 
 def _get_sizes(system: System) -> list[tuple[int, int]]:
@@ -131,7 +131,7 @@ def test_degree_counts_the_edges_left_at_every_step(backend):
         along='edges',
         laws=lambda s: [DynamicLaw(jumps={'cut': {'probability': 0.5, 'change': {edge(s.source, s.target): -1}}})],
     )
-    system = System(elements=[nodes], interactions=[degree, cut], backend=backend, random_state=0)
+    system = System(components=[nodes, degree, cut], backend=backend, random_state=0)
     trajectory = system.prepare().simulate(horizon=HORIZON)
     networks = [trajectory.get_network(frame) for frame in range(HORIZON.size - 1)]
     counts = [np.bincount(np.concatenate([n.sources, n.targets]).astype(int), minlength=5) for n in networks]

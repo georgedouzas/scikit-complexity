@@ -173,8 +173,10 @@ class StandardMapSystem(BaseSystem):
         """Return the system of the map and its kick."""
         return System(
             self.label,
-            elements=[Element('map', values={'theta': self.theta, 'p': self.p})],
-            interactions=[StandardMapInteraction('kick', target='map', K=self.K)],
+            components=[
+                Element('map', values={'theta': self.theta, 'p': self.p}),
+                StandardMapInteraction('kick', target='map', K=self.K),
+            ],
         )
 
 

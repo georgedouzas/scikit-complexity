@@ -52,7 +52,7 @@ class BelieverElement(Element):
 
     It holds the weights it gives to four levels of caring about an issue. The levels are not caring at all, caring
     less, caring a bit, and caring passionately. An agent cares at the level of its largest weight. In
-    `InfluentialsSystem`, the interaction `learning` adds every step its increment `learning` times the influence of
+    `InfluentialsSystem`, the interaction `learning` adds every step its `increment` times the influence of
     every neighbour, which it holds per agent, to the weight of the level the neighbour cares at, a tie broken at
     random, and the interaction `caring` sets the level of caring.
 
@@ -97,7 +97,7 @@ class BeliefLearningInteraction(Interaction):
     """Learning of beliefs from neighbours, each weighed by its influence.
 
     Every agent adds to the weight of the level every neighbour cares at, a tie broken at random, the increment
-    `learning` times the influence of that neighbour, so an influential neighbour sways an agent more than an ordinary
+    `increment` times the influence of that neighbour, so an influential neighbour sways an agent more than an ordinary
     one. The agents learn one after the other, in a random order, each from the beliefs its neighbours hold then.
 
     Args:
@@ -107,7 +107,7 @@ class BeliefLearningInteraction(Interaction):
         target:
             The path of the group of believers.
 
-        learning:
+        increment:
             The increment of a weight per unit of influence.
 
         influence:
@@ -119,12 +119,12 @@ class BeliefLearningInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        learning: Annotated[float, RealSet.closed_open(0, oo)] = LEARNING,
+        increment: Annotated[float, RealSet.closed_open(0, oo)] = LEARNING,
         influence: Annotated[npt.ArrayLike, PerMember('target'), RealSet.open(0, oo)] = 1.0,
     ) -> None:
         super().__init__(label)
         self.target = target
-        self.learning = learning
+        self.increment = increment
         self.influence = influence
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -145,7 +145,7 @@ class BeliefLearningInteraction(Interaction):
             weights = np.asarray(neighbor.belief, dtype=np.float64)
             levels = np.flatnonzero(weights == weights.max())
             belief[levels[int(system.random_state.integers(len(levels)))]] += system.get_constant(
-                'learning',
+                'increment',
             ) * system.get_constant('influence', neighbor)
         agent.belief = belief
 
@@ -282,7 +282,7 @@ class InfluentialsSystem(BaseSystem):
             roles={'target': 'people'},
             laws=lambda s: [DynamicLaw(target=s.target, update=self._update_care)],
         )
-        return System(self.label, elements=[people], interactions=[learning, caring], space=space)
+        return System(self.label, components=[people, learning, caring], space=space)
 
 
 SYSTEM = 'influentials'
@@ -385,8 +385,8 @@ assert passionate[1] > passionate[0]
 
 # The learning holds its increment, followed after `set_params`.
 plain = InfluentialsSystem(n_influentials=0, random_state=0).prepare().system_
-assert plain.get_params()['learning__learning'] == 1.0
-trajectory = _run(plain.set_params(learning__learning=2.0), 1)
+assert plain.get_params()['learning__increment'] == 1.0
+trajectory = _run(plain.set_params(learning__increment=2.0), 1)
 total = [_values(trajectory, 'people', 'belief', frame).sum() for frame in (0, 1)]
 assert total[1] - total[0] == 2 * 8 * 400
 

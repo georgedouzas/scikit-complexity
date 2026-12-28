@@ -387,8 +387,7 @@ class STDPNetworkSystem(BaseSystem):
         traces = SpikeTraceInteraction('traces', target='neurons', tau_plus=self.tau, tau_minus=self.tau)
         return System(
             self.label,
-            elements=[neurons, synapses],
-            interactions=[phases, traces, plasticity],
+            components=[neurons, synapses, phases, traces, plasticity],
         )
 
 

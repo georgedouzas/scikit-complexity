@@ -233,9 +233,9 @@ thermal = CahnHilliardSystem(
 )
 phi = thermal.prepare().simulate(horizon=_horizon(20, 5)).get_lattice('mixture.phi')
 np.testing.assert_allclose(phi.mean(axis=(1, 2)), phi[0].mean(), rtol=1e-9)
-assert thermal.system_.elements[0].space.discretization == 'finite-difference'
+assert thermal.system_.components[0].space.discretization == 'finite-difference'
 deterministic = CahnHilliardSystem(shape=(16, 16), length=16.0, mean=0.2, random_state=0).prepare().system_
-assert deterministic.elements[0].space.discretization == 'spectral'
+assert deterministic.components[0].space.discretization == 'spectral'
 assert np.abs(phi[-1] - phi[0]).max() > 0.1
 built = CahnHilliardSystem(shape=(8, 8), temperature=0.01, random_state=0).prepare().system_
 assert built.get_params()['noise__temperature'] == 0.01

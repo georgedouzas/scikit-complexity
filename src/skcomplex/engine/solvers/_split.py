@@ -79,7 +79,7 @@ class SplitSolver(Solver):
         >>> space = LatticeSpace((32, 32), discretization='spectral')
         >>> cells = Element('cells', values={'u': np.random.default_rng(0).normal(0.0, 0.01, 1024)}, space=space)
         >>> solver = SplitSolver('etdrk4', dt=0.25)
-        >>> system = System(elements=[cells], interactions=[reaction], solver=solver).prepare()
+        >>> system = System(components=[cells, reaction], solver=solver).prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('cells.u').shape
         (2, 1024)
     """

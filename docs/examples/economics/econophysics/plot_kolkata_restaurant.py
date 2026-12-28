@@ -387,7 +387,7 @@ class KolkataRestaurantSystem(BaseSystem):
             )
         )
         restaurants = RestaurantsInteraction('restaurants', target='diners', n_restaurants=n_restaurants)
-        return System(self.label, elements=[diners], interactions=[choice, restaurants])
+        return System(self.label, components=[diners, choice, restaurants])
 
 
 SYSTEM = 'kolkata_restaurant'

@@ -22,7 +22,7 @@ def _conserved(element, amplitude=lambda s: s.target.a):
         roles={'target': element.label},
         laws=lambda s: [DynamicLaw(target=s.target.rho, noise=amplitude(s), noise_params={'conserved': True})],
     )
-    return System(elements=[element], interactions=[noise])
+    return System(components=[element, noise])
 
 
 def _field(shape, boundary='periodic', spacing=1.0):

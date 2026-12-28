@@ -213,8 +213,10 @@ class SwiftHohenbergSystem(BaseSystem):
         space = LatticeSpace(shape, spacing=self.length / shape[0], discretization='spectral')
         return System(
             self.label,
-            elements=[PatternFieldElement('cells', u=u.ravel(), space=space)],
-            interactions=[SwiftHohenbergEnergyInteraction('energy', target='cells', r=self.r)],
+            components=[
+                PatternFieldElement('cells', u=u.ravel(), space=space),
+                SwiftHohenbergEnergyInteraction('energy', target='cells', r=self.r),
+            ],
         )
 
 
@@ -271,7 +273,7 @@ def _amplitude(r):
     space = LatticeSpace((sites,), spacing=16 * np.pi / sites, discretization='spectral')
     field = PhaseFieldElement('cells', phi=phi, space=space)
     energy = SwiftHohenbergEnergyInteraction('energy', target='cells', state='phi', r=r)
-    system = System(elements=[field], interactions=[energy], solver=SplitSolver(method='etdrk4', dt=0.1))
+    system = System(components=[field, energy], solver=SplitSolver(method='etdrk4', dt=0.1))
     trajectory = system.prepare().simulate(horizon=np.arange(61.0))
     return np.abs(trajectory.get_values('cells.phi')[-1]).max()
 
@@ -352,7 +354,7 @@ def _field(until, interaction):
     rng = np.random.default_rng(0)
     space = LatticeSpace((16, 16), spacing=1.0, boundary='periodic')
     field = Element('mixture', values={'phi': 0.1 * rng.uniform(-1.0, 1.0, (16, 16))}, space=space)
-    system = System(elements=[field], interactions=[interaction]).prepare()
+    system = System(components=[field, interaction]).prepare()
     return system.simulate(horizon=np.arange(0.0, until + 0.05 / 2, 0.05)).get_values('mixture.phi')
 
 
@@ -365,11 +367,12 @@ def _run_gradient(system, until, dt):
 def test_simulate_gives_the_gradient_flow_and_the_newtonian_motion() -> None:
     """Test that a harmonic gradient decays a flowing state and oscillates a state under Newton's law."""
     system = System(
-        elements=[
+        components=[
             Element('slow', values={'x': [1.0]}),
             Element('fast', values={'x': [1.0], 'm': 2.0}),
+            _harmonic('slow', 2.0),
+            _harmonic('fast', 4.0, inertia=True),
         ],
-        interactions=[_harmonic('slow', 2.0), _harmonic('fast', 4.0, inertia=True)],
     )
     trajectory = _run_gradient(system, 2 * np.pi, 0.1)
     times = trajectory.times
@@ -380,8 +383,11 @@ def test_simulate_gives_the_gradient_flow_and_the_newtonian_motion() -> None:
 def test_simulate_moves_every_role_of_a_subclass() -> None:
     """Test that a gradient of two members keeps their centre of mass and oscillates their gap."""
     system = System(
-        elements=[Element('a', values={'x': [-1.0], 'm': 1.0}), Element('b', values={'x': [1.0], 'm': 1.0})],
-        interactions=[PairWellInteraction('well', first='a', second='b', k=0.5)],
+        components=[
+            Element('a', values={'x': [-1.0], 'm': 1.0}),
+            Element('b', values={'x': [1.0], 'm': 1.0}),
+            PairWellInteraction('well', first='a', second='b', k=0.5),
+        ],
     )
     trajectory = _run_gradient(system, np.pi, 0.1)
     a, b = trajectory.get_values('a.x')[:, 0], trajectory.get_values('b.x')[:, 0]
@@ -444,8 +450,11 @@ def test_prepare_rejects_invalid_arguments() -> None:
 def test_simulate_divides_every_member_by_its_own_mass() -> None:
     """Test that a well between two members of masses 1 and 3 keeps the momentum `x_a' + 3 x_b'` at 0."""
     system = System(
-        elements=[Element('a', values={'x': [-1.0], 'm': 1.0}), Element('b', values={'x': [1.0], 'm': 3.0})],
-        interactions=[PairWellInteraction('well', first='a', second='b')],
+        components=[
+            Element('a', values={'x': [-1.0], 'm': 1.0}),
+            Element('b', values={'x': [1.0], 'm': 3.0}),
+            PairWellInteraction('well', first='a', second='b'),
+        ],
     )
     trajectory = system.prepare().simulate(horizon=_horizon(2, 0.1))
     momentum = trajectory.get_values("a.x'")[:, 0] + 3.0 * trajectory.get_values("b.x'")[:, 0]
@@ -455,7 +464,7 @@ def test_simulate_divides_every_member_by_its_own_mass() -> None:
 def test_simulate_divides_by_the_mass_of_newton_law() -> None:
     """Test that a harmonic well over the mass `4` oscillates at the frequency `1 / 2`."""
     well = _harmonic('body', 1.0, inertia=True)
-    system = System(elements=[Element('body', values={'x': [1.0], 'm': 4.0})], interactions=[well])
+    system = System(components=[Element('body', values={'x': [1.0], 'm': 4.0}), well])
     trajectory = _run_gradient(system, np.pi, np.pi)
     assert np.allclose(float(trajectory.get_values('body.x')[-1][0]), 0.0, rtol=0, atol=1e-6)
 
@@ -463,7 +472,7 @@ def test_simulate_divides_by_the_mass_of_newton_law() -> None:
 def test_inertia_without_a_mass_moves_the_second_derivative_by_the_force() -> None:
     """Test that a harmonic well with inertia on an element with no mass reverses it after half a period `pi`."""
     well = _harmonic('body', 1.0, inertia=True)
-    system = System(elements=[Element('body', values={'x': [1.0]})], interactions=[well])
+    system = System(components=[Element('body', values={'x': [1.0]}), well])
     trajectory = _run_gradient(system, np.pi, np.pi)
     assert np.allclose(float(trajectory.get_values('body.x')[-1][0]), -1.0, rtol=0, atol=1e-6)
 

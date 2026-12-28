@@ -292,8 +292,10 @@ class BitStringEvolutionSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[BitStringElement('genomes', genome=genomes, fitness=fitness, n_members=self.n_agents)],
-            interactions=[reproduction],
+            components=[
+                BitStringElement('genomes', genome=genomes, fitness=fitness, n_members=self.n_agents),
+                reproduction,
+            ],
         )
 
 

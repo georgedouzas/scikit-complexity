@@ -193,8 +193,8 @@ class BouncingBallSystem(systems.BaseSystem):
         """Return the system of a ball that falls under gravity and bounces off the floor."""
         return systems.System(
             self.label,
-            elements=[BouncingBallElement('ball', h=self.h, values={"h'": self.v})],
-            interactions=[
+            components=[
+                BouncingBallElement('ball', h=self.h, values={"h'": self.v}),
                 UniformGravityInteraction('gravity', target='ball', g=self.g, coordinate='h'),
                 FloorImpactInteraction('impact', target='ball', e=self.e),
             ],

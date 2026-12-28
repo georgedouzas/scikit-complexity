@@ -75,8 +75,8 @@ class CoSimulationSolver(Solver):
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> population = Element('population', values={'x': 10.0})
-        >>> a, b = (System(label, elements=[population], interactions=[growth]) for label in 'ab')
-        >>> system = System(systems=[a, b])
+        >>> a, b = (System(label, components=[population, growth]) for label in 'ab')
+        >>> system = System(components=[a, b])
         >>> system.set_params(solver=CoSimulationSolver(split=True)).prepare().simulate(horizon=[1.0]).states.shape
         (2, 2)
     """

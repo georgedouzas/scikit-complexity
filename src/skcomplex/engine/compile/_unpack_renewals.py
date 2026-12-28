@@ -29,7 +29,7 @@ class UnpackRenewalsPass(BasePass):
         >>> from skcomplex.systems import System
         >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(jumps={'jumps': {
         ...     'waiting': draw('wait', 'pareto', b=0.5), 'reset': {s.target.x: s.target.x + draw('step', 'norm')}}})])
-        >>> system = System(elements=[Element('walkers', values={'x': 0.0})], interactions=[jumps])
+        >>> system = System(components=[Element('walkers', values={'x': 0.0}), jumps])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [type(law).__name__ for _, laws, _ in compilation.collected for law in laws]
         ['_RenewalLaw']

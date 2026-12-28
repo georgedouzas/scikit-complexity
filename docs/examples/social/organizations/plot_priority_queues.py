@@ -242,8 +242,7 @@ class PriorityQueuesSystem(BaseSystem):
         tasks = TaskElement('tasks', priority=priorities, n_members=self.n_tasks)
         return System(
             self.label,
-            elements=[tasks],
-            interactions=[ExecutionInteraction('execution', target='tasks', greed=self.greed)],
+            components=[tasks, ExecutionInteraction('execution', target='tasks', greed=self.greed)],
         )
 
 

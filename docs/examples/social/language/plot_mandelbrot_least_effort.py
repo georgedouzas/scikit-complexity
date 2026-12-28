@@ -215,8 +215,7 @@ class MandelbrotLeastEffortSystem(BaseSystem):
         effort = LeastEffortInteraction('effort', target='language', words='words', cost=costs)
         return System(
             self.label,
-            elements=[words, LanguageElement('language')],
-            interactions=[effort],
+            components=[words, LanguageElement('language'), effort],
         )
 
 

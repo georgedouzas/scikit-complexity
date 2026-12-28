@@ -212,8 +212,8 @@ class ChemicalLangevinEquationSystem(BaseSystem):
         """
         return System(
             self.label,
-            elements=[SchloglElement('reactor', x=self.x)],
-            interactions=[
+            components=[
+                SchloglElement('reactor', x=self.x),
                 ReactionInteraction(
                     'autocatalysis',
                     reactants={X: 2},
@@ -333,15 +333,16 @@ assert late.max() > 90.0
 species = [NonnegativeElement('A', x=200.0), NonnegativeElement('B', x=150.0), NonnegativeElement('C')]
 reactants, products = {('A', 'x'): 1, ('B', 'x'): 1}, {('C', 'x'): 1}
 binding = System(
-    elements=species,
-    interactions=[ReactionInteraction('binding', reactants=reactants, products=products, k=0.001, mode='langevin')],
+    components=[
+        *species,
+        ReactionInteraction('binding', reactants=reactants, products=products, k=0.001, mode='langevin'),
+    ],
 )
 noisy = _run(binding, 5.0, 0.05, solver=SDESolver(dt=1e-3))
 np.testing.assert_allclose(noisy.get_values('A.x') - noisy.get_values('B.x'), 50.0, rtol=1e-9)
 deterministic = _run(
     System(
-        elements=species,
-        interactions=[ReactionInteraction('binding', reactants=reactants, products=products, k=0.001)],
+        components=[*species, ReactionInteraction('binding', reactants=reactants, products=products, k=0.001)],
     ),
     5.0,
     0.05,
@@ -349,8 +350,12 @@ deterministic = _run(
 assert np.max(np.abs(noisy.get_values('A.x') - deterministic.get_values('A.x'))) > 0.5
 
 unknown = System(
-    elements=[NonnegativeElement('A', x=10.0), NonnegativeElement('B', x=10.0), NonnegativeElement('C')],
-    interactions=[ReactionInteraction('binding', reactants=reactants, products=products, mode='stochastic')],
+    components=[
+        NonnegativeElement('A', x=10.0),
+        NonnegativeElement('B', x=10.0),
+        NonnegativeElement('C'),
+        ReactionInteraction('binding', reactants=reactants, products=products, mode='stochastic'),
+    ],
 )
 with expect_error(ValidationError, 'binding'):
     PassCompiler().prepare(unknown).apply()
@@ -383,12 +388,10 @@ class ConcentrationElement(Element):
 def _epidemic(mode):
     """Return the reactions `S + I -> 2 I` and `I -> R` of 20,000 units in a mode."""
     return System(
-        elements=[
+        components=[
             NonnegativeElement('S', x=UNITS - UNITS // 50),
             NonnegativeElement('I', x=UNITS // 50),
             NonnegativeElement('R'),
-        ],
-        interactions=[
             ReactionInteraction(
                 'infection',
                 reactants={('S', 'x'): 1, ('I', 'x'): 1},
@@ -455,8 +458,10 @@ def test_reaction_default_propensity_is_the_product_of_the_reactants() -> None:
 def test_reaction_reads_modifiers_without_changing_them() -> None:
     """Test that a modifier enters the product propensity, and the reaction does not change it."""
     system = System(
-        elements=[NonnegativeElement('E', x=1.0), NonnegativeElement('S', x=1.0), NonnegativeElement('P')],
-        interactions=[
+        components=[
+            NonnegativeElement('E', x=1.0),
+            NonnegativeElement('S', x=1.0),
+            NonnegativeElement('P'),
             ReactionInteraction(
                 'catalysis',
                 reactants={('S', 'x'): 1},
@@ -474,8 +479,8 @@ def test_reaction_reads_modifiers_without_changing_them() -> None:
 def test_reaction_moves_states_of_one_element_with_real_coefficients() -> None:
     """Test that `2 x -> 1.5 y` on two states of one element moves the units by its real stoichiometry."""
     system = System(
-        elements=[ConcentrationElement('cell', x=1.0)],
-        interactions=[
+        components=[
+            ConcentrationElement('cell', x=1.0),
             ReactionInteraction('dimerization', reactants={('cell', 'x'): 2}, products={('cell', 'y'): 1.5}, k=0.5),
         ],
     )
@@ -489,8 +494,8 @@ def test_reaction_moves_states_of_one_element_with_real_coefficients() -> None:
 def test_reaction_sources_and_sinks_reach_their_balance() -> None:
     """Test that a source without reactants and a sink without products balance at `k_source / k_sink`."""
     system = System(
-        elements=[ConcentrationElement('X')],
-        interactions=[
+        components=[
+            ConcentrationElement('X'),
             ReactionInteraction('synthesis', products={('X', 'x'): 1}, k=2.0),
             ReactionInteraction('degradation', reactants={('X', 'x'): 1}, k=0.5),
         ],
@@ -502,8 +507,9 @@ def test_reaction_sources_and_sinks_reach_their_balance() -> None:
 def test_reaction_takes_a_propensity_function() -> None:
     """Test that a reaction takes its propensity from a function of its namespace instead of the product propensity."""
     system = System(
-        elements=[NonnegativeElement('A', x=8.0), NonnegativeElement('B')],
-        interactions=[
+        components=[
+            NonnegativeElement('A', x=8.0),
+            NonnegativeElement('B'),
             ReactionInteraction(
                 'saturation',
                 reactants={('A', 'x'): 1},
@@ -594,7 +600,7 @@ def test_reaction_runs_at_every_site_of_a_field() -> None:
     values = {'x': np.array([1.0, 2.0, 4.0])}
     cells = ConcentrationElement('cells', x=values['x'], space=LatticeSpace((3,)))
     dimerization = ReactionInteraction('dimerization', target='cells', reactants={'x': 2}, products={'y': 1.5}, k=0.5)
-    system = System(elements=[cells], interactions=[dimerization])
+    system = System(components=[cells, dimerization])
     trajectory = system.prepare().simulate(horizon=_horizon(4, 0.5))
     x, y = trajectory.get_lattice('cells.x')[-1], trajectory.get_lattice('cells.y')[-1]
     np.testing.assert_allclose(x, values['x'] / (1 + values['x'] * 4), rtol=1e-4)
@@ -606,7 +612,7 @@ def test_reaction_jumps_in_every_member_of_a_group() -> None:
     values = {'x': np.array([50.0, 100.0])}
     group = ConcentrationElement('cells', x=values['x'], n_members=2)
     conversion = ReactionInteraction('conversion', target='cells', reactants={'x': 1}, products={'y': 1}, mode='jump')
-    system = System(elements=[group], interactions=[conversion], random_state=0)
+    system = System(components=[group, conversion], random_state=0)
     states = system.prepare().simulate(horizon=_horizon(1, 0.5)).states
     totals = states[:, :2] + states[:, 2:]
     assert np.all(totals == values['x'])
@@ -617,8 +623,11 @@ def test_reaction_jumps_in_every_member_of_a_group() -> None:
 def test_reaction_subclass_reads_species_under_its_own_roles() -> None:
     """Test that a subclass binding its species under roles of its own names follows its product propensity."""
     system = System(
-        elements=[NonnegativeElement('A', x=8.0), NonnegativeElement('B')],
-        interactions=[ConversionInteraction('conversion', source='A', sink='B', c=0.5)],
+        components=[
+            NonnegativeElement('A', x=8.0),
+            NonnegativeElement('B'),
+            ConversionInteraction('conversion', source='A', sink='B', c=0.5),
+        ],
     )
     trajectory = system.prepare().simulate(horizon=_horizon(2, 0.5))
     times = np.asarray(trajectory.times)
@@ -655,7 +664,7 @@ def test_reaction_scales_changes_by_parametric_coefficients() -> None:
             products={'y': lambda s: 1 / s.target.delta},
             propensity=lambda s: s.target.x,
         )
-        system = System(elements=[ScaledElement('box', epsilon=epsilon, delta=delta)], interactions=[conversion])
+        system = System(components=[ScaledElement('box', epsilon=epsilon, delta=delta), conversion])
         trajectory = system.prepare().simulate(horizon=_horizon(1, 0.01))
         x = np.exp(-np.asarray(trajectory.times) / epsilon)
         np.testing.assert_allclose(trajectory.get_values('box.x'), x, rtol=1e-4)
@@ -672,7 +681,7 @@ def test_reaction_reads_its_params_in_coefficients_and_propensity() -> None:
         propensity=lambda s: s.c * s.target.x,
         constants={'epsilon': 0.5, 'c': 1.0},
     )
-    system = System(elements=[ConcentrationElement('box', x=1.0, y=0.0)], interactions=[conversion])
+    system = System(components=[ConcentrationElement('box', x=1.0, y=0.0), conversion])
     system.set_params(conversion__c=2.0)
     trajectory = system.prepare().simulate(horizon=_horizon(1, 0.01))
     x = np.exp(-4 * np.asarray(trajectory.times))
@@ -691,7 +700,7 @@ def test_reaction_schedule_reads_its_params_through_the_system() -> None:
         constants={'c': 0.1},
         schedule='synchronous',
     )
-    trajectory = System(elements=[cells], interactions=[decay]).prepare().simulate(horizon=3)
+    trajectory = System(components=[cells, decay]).prepare().simulate(horizon=3)
     np.testing.assert_allclose(trajectory.get_agents('cells', 3).values['x'], 3 * 0.9**3)
 
 
@@ -699,7 +708,7 @@ def _agent_decay(mode, size=2000):
     """Return cells of three units each that decay on their own by a rule of a schedule."""
     cells = NonnegativeElement('cells', x=np.full(size, 3.0), n_members=size)
     decay = ReactionInteraction('decay', target='cells', reactants={'x': 1}, k=0.1, schedule='synchronous', mode=mode)
-    return System(elements=[cells], interactions=[decay])
+    return System(components=[cells, decay])
 
 
 def test_reaction_schedule_steps_every_member_by_its_rate() -> None:
@@ -720,11 +729,11 @@ def test_reaction_agent_schedules_react_in_every_member_once() -> None:
     """Test that every agent schedule reacts once in every member per step, by its rate or at the step probability."""
     for schedule in ['sequential', 'random-sequential', 'member']:
         rate = _agent_decay('rate', size=3)
-        rate.interactions[0].set_params(schedule=schedule)
+        rate.components[1].set_params(schedule=schedule)
         trajectory = rate.prepare().simulate(horizon=3)
         np.testing.assert_allclose(trajectory.get_agents('cells', 3).values['x'], 3 * 0.9**3)
         jump = _agent_decay('jump')
-        jump.interactions[0].set_params(schedule=schedule)
+        jump.components[1].set_params(schedule=schedule)
         counts = jump.set_params(random_state=0).prepare().simulate(horizon=1).get_agents('cells', 1).values['x']
         assert np.allclose(np.mean(counts == 2.0), 1 - np.exp(-0.3), rtol=0, atol=0.03)
 
@@ -740,7 +749,7 @@ def test_get_laws_reads_a_renamed_target() -> None:
             ReactionInteraction('dimerization', target='cells', **arguments),
             SiteReactionInteraction('dimerization', sites='cells', **arguments),
         ):
-            system = System(elements=[cells], interactions=[dimerization], random_state=0)
+            system = System(components=[cells, dimerization], random_state=0)
             states.append(system.prepare().simulate(horizon=_horizon(2, 0.5)).states)
         np.testing.assert_allclose(states[1], states[0])
         assert not np.allclose(states[0][-1], states[0][0])

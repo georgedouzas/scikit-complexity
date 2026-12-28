@@ -203,8 +203,10 @@ class FragmentationSystem(BaseSystem):
         """Return the system of the initial object and its breaking."""
         return System(
             self.label,
-            elements=[FragmentElement('fragments', length=float(self.size), n_members=1)],
-            interactions=[BreakingInteraction('breaking', target='fragments', rate=self.rate)],
+            components=[
+                FragmentElement('fragments', length=float(self.size), n_members=1),
+                BreakingInteraction('breaking', target='fragments', rate=self.rate),
+            ],
         )
 
 

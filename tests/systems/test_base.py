@@ -116,7 +116,7 @@ class MeadowSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the meadow."""
-        return System(self.label, systems=[_lotka_volterra(label='meadow', r=self.r)])
+        return System(self.label, components=[_lotka_volterra(label='meadow', r=self.r)])
 
 
 def test_simulate_returns_trajectory() -> None:
@@ -199,7 +199,7 @@ class TunedMeadowSystem(MeadowSystem):
         """Return the system of the meadow with the RK4 solver."""
         return System(
             self.label,
-            systems=[_lotka_volterra(label='meadow', r=self.r)],
+            components=[_lotka_volterra(label='meadow', r=self.r)],
             solver=RungeKuttaSolver(dt=0.01),
         )
 
@@ -286,7 +286,7 @@ class CountInteraction(Interaction):
 def test_get_tags_reads_the_domains_of_values_from_the_laws() -> None:
     """The tags of a system whose element is given by values name the domains of the states its laws change."""
     counter = Element('counter', values={'n': 0.0, 'step': 0.5})
-    tags = System(elements=[counter], interactions=[CountInteraction('count')]).get_tags().system_tags
+    tags = System(components=[counter, CountInteraction('count')]).get_tags().system_tags
     assert tags.domains == {'real'}
     assert tags.laws == {'update'}
 
@@ -298,7 +298,7 @@ def test_get_tags_reads_the_laws_of_a_one_off_interaction_once_prepared() -> Non
         roles={'target': 'voter'},
         laws=lambda s: [DynamicLaw(target=s.target.n, update=1 - s.target.n)],
     )
-    system = System(elements=[Element('voter', values={'n': 0})], interactions=[flip])
+    system = System(components=[Element('voter', values={'n': 0}), flip])
     assert system.get_tags().system_tags.laws is None
     tags = system.prepare().get_tags().system_tags
     assert (tags.laws, tags.law_forms, tags.time, tags.form) == ({'update'}, {'map'}, {'discrete'}, 'discrete map')
@@ -311,7 +311,7 @@ def test_get_tags_drops_the_learned_tags_once_a_constant_changes() -> None:
         roles={'target': 'voter'},
         laws=lambda s: [DynamicLaw(target=s.target.n, update=1 - s.target.n)],
     )
-    system = System(elements=[Element('voter', values={'n': 0})], interactions=[flip]).prepare()
+    system = System(components=[Element('voter', values={'n': 0}), flip]).prepare()
     assert system.get_tags().system_tags.laws == {'update'}
     assert system.set_params(random_state=1).get_tags().system_tags.laws is None
 
@@ -321,11 +321,13 @@ def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
     """The tags of a prepared system that trains a nested network name the form of learning by gradient steps."""
     net = System(
         'net',
-        elements=[Element('unit', values={'x': 1.0})],
-        interactions=[Interaction('decay', roles={'target': 'unit'}, constants={'k': 0.5}, laws=_decay_laws)],
+        components=[
+            Element('unit', values={'x': 1.0}),
+            Interaction('decay', roles={'target': 'unit'}, constants={'k': 0.5}, laws=_decay_laws),
+        ],
     )
     solver = GradientDescentSolver(system='net', trained=['decay.k'], loss=Observable('error', _squared_level))
-    system = System('trainer', systems=[net], solver=solver, random_state=0)
+    system = System('trainer', components=[net], solver=solver, random_state=0)
     assert system.prepare().get_tags().system_tags.form == 'learning by gradient steps'
 
 
@@ -336,7 +338,7 @@ def test_simulate_a_static_system_needs_no_end_time():
         roles={'target': 'p'},
         laws=lambda s: [StaticLaw(objective=(s.target.x - 2) ** 2, over=s.target.x)],
     )
-    trajectory = System(elements=[Element('p', values={'x': 0.0})], interactions=[bowl]).prepare().simulate()
+    trajectory = System(components=[Element('p', values={'x': 0.0}), bowl]).prepare().simulate()
     assert trajectory.times.tolist() == [0.0]
     assert trajectory.get_values('p.x')[-1] == pytest.approx(2.0, abs=1e-6)
 
@@ -373,8 +375,7 @@ def _tank(**settings: Any) -> System:
     )
     return System(
         'pond',
-        elements=[Element('tank', values={'x': 1.0})],
-        interactions=[drain],
+        components=[Element('tank', values={'x': 1.0}), drain],
         observables=[Observable('double', _double)],
         **settings,
     )
@@ -456,7 +457,7 @@ def test_prepare_rejects_start_data_of_the_wrong_number_of_members():
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.x)],
     )
     cells = Element('cells', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
-    system = System(elements=[cells], interactions=[grow])
+    system = System(components=[cells, grow])
     with pytest.raises(ValidationError, match=r'give cells\.x 2 values along member, but the group of cells\.x has 3'):
         system.prepare({'cells.x': [1.0, 2.0]})
 
@@ -522,7 +523,7 @@ def _agent(**settings: Any) -> System:
         constants={'reward': 0.0, 'rate': 0.5},
         laws=lambda s: [DynamicLaw(target=s.target.w, update=s.target.w + s.rate * s.reward)],
     )
-    return System(elements=[Element('agent', values={'w': 1.0})], interactions=[learn], **settings)
+    return System(components=[Element('agent', values={'w': 1.0}), learn], **settings)
 
 
 def test_prepare_runs_an_agent_over_its_history():
@@ -546,7 +547,7 @@ def test_prepare_rejects_nudging_of_a_form_without_rates():
         roles={'target': 'atoms'},
         laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.n, 'change': {s.target.n: -1}}})],
     )
-    atoms = System(elements=[Element('atoms', values={'n': 10.0})], interactions=[decay], learning='nudging')
+    atoms = System(components=[Element('atoms', values={'n': 10.0}), decay], learning='nudging')
     with pytest.raises(ValidationError, match='is a jump process, but nudging needs rate laws'):
         atoms.set_params(random_state=0).prepare({'atoms.n': ([0.0, 1.0], [10.0, 9.0])})
 
@@ -556,6 +557,6 @@ def test_data_compare_a_report_of_agent_based_rules():
     orders = np.empty(2, dtype=object)
     orders[:] = [(), (7,)]
     queues = Element('queues', values={'orders': orders}, n_members=2)
-    system = System(elements=[queues], interactions=[QueueInteraction('queue', target='queues')], random_state=0)
+    system = System(components=[queues, QueueInteraction('queue', target='queues')], random_state=0)
     system.prepare({'queue.longest': ([1.0, 2.0], [0.1, 0.2])})
     assert system.bindings_ == {'queue.longest': ('queue.longest', 'compare')}

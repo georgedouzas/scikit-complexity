@@ -169,12 +169,10 @@ def _economy() -> System:
     }
     sectors = {'households': 'households', 'firms': 'firms', 'bank': 'bank'}
     return System(
-        elements=[
+        components=[
             SectorElement('households', deposits=60.0),
             SectorElement('firms', deposits=20.0, values={'loans': 50.0, 'sales': 40.0}),
             SectorElement('bank', deposits=10.0),
-        ],
-        interactions=[
             Interaction('circuit', roles=sectors, constants=shares, laws=_get_circuit_laws),
             Interaction('ledger', roles={'firms': 'firms', 'households': 'households'}, laws=_get_ledger_laws),
         ],
@@ -184,13 +182,13 @@ def _economy() -> System:
 
 def _market() -> System:
     """Return a market whose price follows the cobweb map."""
-    return System(elements=[MarketElement('m')], interactions=[CobwebInteraction('c', target='m')])
+    return System(components=[MarketElement('m'), CobwebInteraction('c', target='m')])
 
 
 def _asset(**system_params: object) -> System:
     """Return an asset whose price follows geometric Brownian motion from 100."""
     gbm = Interaction('gbm', roles={'target': 'asset'}, constants={'mu': 0.05, 'sigma': 0.2}, laws=_get_brownian_laws)
-    return System(elements=[Element('asset', values={'price': 100.0})], interactions=[gbm], **system_params)
+    return System(components=[Element('asset', values={'price': 100.0}), gbm], **system_params)
 
 
 def _life(shape: tuple[int, int], **system_params: object) -> System:
@@ -209,7 +207,7 @@ def _life(shape: tuple[int, int], **system_params: object) -> System:
         ],
     )
     cells = CellElement('cells', alive=alive.ravel(), space=LatticeSpace(shape))
-    return System(elements=[cells], interactions=[life], **system_params)
+    return System(components=[cells, life], **system_params)
 
 
 def _pushed_gas(n=500):
@@ -222,8 +220,8 @@ def _pushed_gas(n=500):
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=s.F / s.inertia.mass)],
     )
     return System(
-        elements=[gas],
-        interactions=[
+        components=[
+            gas,
             Interaction(
                 'inertia',
                 roles={'target': 'gas'},
@@ -262,8 +260,10 @@ def _compiled(system):
 def _growth(r=1.0):
     """Return a system of exponential growth."""
     return System(
-        elements=[Element('a', values={'x': 1.0})],
-        interactions=[Interaction('g', roles={'target': 'a'}, constants={'r': r}, laws=_get_growth_laws)],
+        components=[
+            Element('a', values={'x': 1.0}),
+            Interaction('g', roles={'target': 'a'}, constants={'r': r}, laws=_get_growth_laws),
+        ],
     )
 
 
@@ -280,7 +280,7 @@ def _logistic():
         constants={'r': 1.0, 'K': 100.0},
         laws=_get_logistic_laws,
     )
-    return System(elements=[Element('rabbits', values={'x': 10.0})], interactions=[growth])
+    return System(components=[Element('rabbits', values={'x': 10.0}), growth])
 
 
 def _save(agent, system):
@@ -322,7 +322,7 @@ class ChainInteraction(Interaction):
 
 def _chain():
     """Return a Markov chain of two symbols."""
-    return System(elements=[Element('c', values={'x': 0})], interactions=[ChainInteraction('chain')])
+    return System(components=[Element('c', values={'x': 0}), ChainInteraction('chain')])
 
 
 def test_simulation_updates_one_per_entry_weight_live():
@@ -512,8 +512,7 @@ def test_simulation_agent_constants_follow_drive_data():
         laws=lambda s: [DynamicLaw(target=s.target, update=_save)],
     )
     system = System(
-        elements=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, n_members=3)],
-        interactions=[saving],
+        components=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, n_members=3), saving],
     )
     trajectory = system.prepare().simulate(2, {'savers.rate': ([0.0], [5.0])})
     assert trajectory.get_agents('savers', 2).values['savings'].tolist() == [10.0, 10.0, 10.0]
@@ -572,7 +571,7 @@ def test_trajectory_gives_agent_locations_over_frames():
 def test_start_data_replace_the_values_of_components():
     """Test that a run starts from start data by state name, and a simulation rejects unknown initial names."""
     growth = Interaction('growth', roles={'target': 'rabbits'}, constants={'r': 0.0}, laws=_get_growth_laws)
-    system = System(elements=[Element('rabbits', values={'x': 10.0})], interactions=[growth])
+    system = System(components=[Element('rabbits', values={'x': 10.0}), growth])
     trajectory = system.prepare({'rabbits.x': 20.0}).simulate(np.arange(2.0))
     assert trajectory.get_values('rabbits.x')[0] == pytest.approx(20.0)
     with pytest.raises(ValidationError, match=r'foxes\.x'):
@@ -583,7 +582,7 @@ def test_simulate_drives_a_bounded_control():
     """Test that a driven control takes its value at every frame, which laws read and trajectories record."""
     data = {'heater.power': ([0.0, 1.0], [0.0, 1.0])}
     heater = HeaterElement('heater')
-    system = System(elements=[heater], interactions=[Interaction('heating', roles={'target': 'heater'}, laws=_heating)])
+    system = System(components=[heater, Interaction('heating', roles={'target': 'heater'}, laws=_heating)])
     trajectory = system.prepare().simulate(_horizon(3, 0.5), data)
     np.testing.assert_array_equal(trajectory.get_values('heater.power'), [0, 0, 1, 1, 1, 1, 1])
     assert trajectory.get_values('heater.T')[2] == pytest.approx(0.0)
@@ -719,8 +718,7 @@ class ProgressionInteraction(Interaction):
 def test_checked_mode_catches_values_outside_alphabet():
     """Test that checked mode names the state when a law leaves the alphabet."""
     system = System(
-        elements=[PersonElement('ann', health='recovered')],
-        interactions=[ProgressionInteraction('p', target='ann')],
+        components=[PersonElement('ann', health='recovered'), ProgressionInteraction('p', target='ann')],
     )
     with pytest.raises(ValidationError, match=r'ann\.health took the values 3\.0 at t = 1\.0, outside its domain'):
         system.prepare().simulate(1, checked=True)
@@ -730,8 +728,7 @@ def test_checked_mode_catches_values_outside_alphabet():
 def test_categorical_values_round_trip_as_labels():
     """Test that categorical states take labels as values and return them as labels."""
     system = System(
-        elements=[PersonElement('ann', health='infected')],
-        interactions=[ProgressionInteraction('p', target='ann')],
+        components=[PersonElement('ann', health='infected'), ProgressionInteraction('p', target='ann')],
     )
     assert system.prepare().simulate(horizon=1).get_values('ann.health').tolist() == ['infected', 'recovered']
 
@@ -739,8 +736,7 @@ def test_categorical_values_round_trip_as_labels():
 def test_categorical_rejects_an_unknown_label():
     """Test that an initial value outside the alphabet is rejected."""
     system = System(
-        elements=[PersonElement('ann', health='dead')],
-        interactions=[ProgressionInteraction('p', target='ann')],
+        components=[PersonElement('ann', health='dead'), ProgressionInteraction('p', target='ann')],
     )
     with pytest.raises(ValidationError, match=r"ann\.health = 'dead' is not in its domain"):
         system.prepare()
@@ -807,7 +803,7 @@ class AttachmentInteraction(Interaction):
 def test_run_grows_a_network_from_one_node_in_one_continuous_run():
     """Test that a network of one node grows to 500 by preferential attachment, and observers see each frame once."""
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
-    system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')], random_state=0).prepare()
+    system = System(components=[nodes, AttachmentInteraction('attach')], random_state=0).prepare()
     observer = FrameCounterObserver()
     trajectory = system.simulate(499, observers=[observer])
     sizes = [trajectory.get_network(frame).nodes.size for frame in range(len(trajectory.times))]
@@ -821,7 +817,7 @@ def test_run_grows_a_network_from_one_node_in_one_continuous_run():
 def test_run_grows_a_network_and_keeps_recording_its_observables():
     """Test that a network that grows past the rows of its groups keeps every observable of the run once."""
     nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
-    system = System(elements=[nodes], interactions=[AttachmentInteraction('attach')]).prepare()
+    system = System(components=[nodes, AttachmentInteraction('attach')]).prepare()
     largest = Observable('largest', group='nodes', variable='k', kind='max')
     trajectory = system.set_params(random_state=0, observables=[largest]).prepare().simulate(horizon=20)
     assert trajectory.get_values('largest').tolist() == [0.0] * 21
@@ -837,7 +833,7 @@ def _get_growing():
         roles={'target': 'nodes'},
         laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)],
     )
-    return System(elements=[nodes, links], interactions=[aging, AttachmentInteraction('attach')])
+    return System(components=[nodes, links, aging, AttachmentInteraction('attach')])
 
 
 @pytest.mark.slow

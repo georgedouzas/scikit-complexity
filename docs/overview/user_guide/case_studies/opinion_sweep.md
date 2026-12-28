@@ -64,8 +64,10 @@ class Meetings(Interaction):
 def get_model(confidence=0.2, convergence=0.5, random_state=0, observables=()):
     opinions = np.random.default_rng(random_state).random(100)
     return System(
-        elements=[Element('people', values={'opinion': opinions}, n_members=100)],
-        interactions=[Meetings('meetings', confidence=confidence, convergence=convergence)],
+        components=[
+            Element('people', values={'opinion': opinions}, n_members=100),
+            Meetings('meetings', confidence=confidence, convergence=convergence),
+        ],
         observables=observables,
         random_state=random_state,
     )
@@ -73,7 +75,8 @@ def get_model(confidence=0.2, convergence=0.5, random_state=0, observables=()):
 
 opinions_model = get_model()
 tags = opinions_model.prepare().get_tags().system_tags
-[element.label for element in opinions_model.elements], sorted(tags.time), tags.randomness
+labels = [element.label for element in opinions_model.components if isinstance(element, Element)]
+labels, sorted(tags.time), tags.randomness
 ```
 
 `prepare` checks that the components fit together. The model has one element, the group `people` that holds the agents.

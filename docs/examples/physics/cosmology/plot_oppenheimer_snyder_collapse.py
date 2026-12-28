@@ -280,7 +280,7 @@ class OppenheimerSnyderCollapseSystem(BaseSystem):
             space=LatticeSpace((self.n_shells,), spacing=self.radius / self.n_shells),
         )
         einstein = DustShellsInteraction('einstein', target='ball', energy=energies)
-        return System(self.label, elements=[ball], interactions=[einstein])
+        return System(self.label, components=[ball, einstein])
 
 
 SYSTEM = 'oppenheimer_snyder_collapse'

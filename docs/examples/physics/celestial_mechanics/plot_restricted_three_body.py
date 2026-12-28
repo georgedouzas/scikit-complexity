@@ -269,7 +269,7 @@ class RestrictedThreeBodySystem(BaseSystem):
             py=self.vy + self.x,
         )
         motion = RotatingFrameMotionInteraction('motion', target='body', mu=self.mu)
-        return System(self.label, elements=[body], interactions=[motion])
+        return System(self.label, components=[body, motion])
 
 
 SYSTEM = 'restricted_three_body'

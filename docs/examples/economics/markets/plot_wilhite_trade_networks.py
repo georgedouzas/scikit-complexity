@@ -495,8 +495,8 @@ class WilhiteTradeNetworksSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[traders],
-            interactions=[
+            components=[
+                traders,
                 Interaction(
                     'appraisal',
                     roles={'target': 'traders'},

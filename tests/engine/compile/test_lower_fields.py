@@ -41,11 +41,12 @@ def _system() -> System:
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=laplacian(s.target.x))],
     )
     return System(
-        elements=[
+        components=[
             Element('choice', values={'v': 0.0}, space=space),
             Element('amount', values={'x': np.ones((4, 4))}, space=space),
+            ChosenGrowthInteraction('growth'),
+            spread,
         ],
-        interactions=[ChosenGrowthInteraction('growth'), spread],
         space=space,
     )
 
@@ -64,7 +65,7 @@ def _neighbor_rate(function, space):
         roles={'target': 'm'},
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=neighbors(function(s.target), kind='sum'))],
     )
-    problem = System(elements=[Element('m', values={'u': field}, space=space)], interactions=[rule]).prepare()._problem
+    problem = System(components=[Element('m', values={'u': field}, space=space), rule]).prepare()._problem
     return np.ravel(problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'm.u'))
 
 

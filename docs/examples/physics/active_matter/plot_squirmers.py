@@ -299,7 +299,7 @@ class SquirmersSystem(BaseSystem):
             radius=self.radius,
             viscosity=self.viscosity,
         )
-        return System(self.label, elements=[squirmers], interactions=[slip], space=ContinuousSpace(n_dim=3))
+        return System(self.label, components=[squirmers, slip], space=ContinuousSpace(n_dim=3))
 
 
 SYSTEM = 'squirmers'
@@ -320,7 +320,7 @@ for beta, color in ((-3.0, 'tab:blue'), (0.0, 'tab:gray'), (3.0, 'tab:orange')):
     x, p = [[0.0, 0.0, 0.0], [0.0, 4.0, 0.0]], [[1.0, 0.0, 0.0], [1.0, 0.0, 0.0]]
     pair = SquirmerElement('squirmers', x=x, p=p, n_members=2)
     slip = SquirmerSlipInteraction('slip', target='squirmers', B1=1.5, B2=1.5 * beta)
-    system = System(elements=[pair], interactions=[slip], space=ContinuousSpace(n_dim=3))
+    system = System(components=[pair, slip], space=ContinuousSpace(n_dim=3))
     trajectory = system.prepare().simulate(horizon=np.arange(49) * 0.25)
     positions = trajectory.get_values('squirmers.x')
     gap = np.linalg.norm(positions[:, 1] - positions[:, 0], axis=1)
@@ -352,7 +352,7 @@ def _pair(beta, offset, until=8.0):
         n_members=2,
     )
     slip = SquirmerSlipInteraction('slip', target='squirmers', B1=1.5, B2=1.5 * beta)
-    pair = System(elements=[squirmers], interactions=[slip], space=ContinuousSpace(n_dim=3))
+    pair = System(components=[squirmers, slip], space=ContinuousSpace(n_dim=3))
     run = pair.prepare().simulate(horizon=np.arange(0.0, until + 0.5 / 2, 0.5))
     return run.get_values('squirmers.x'), run.get_values('squirmers.p')
 
@@ -361,7 +361,7 @@ def _gap(slip):
     """Return the distance of two squirmers 3 apart after one time unit under a slip."""
     x, p = [[0.0, 0.0, 0.0], [3.0, 0.0, 0.0]], [[0.0, 0.0, 1.0], [0.0, 0.0, 1.0]]
     squirmers = SquirmerElement('squirmers', x=x, p=p, n_members=2)
-    pair = System(elements=[squirmers], interactions=[slip], space=ContinuousSpace(n_dim=3))
+    pair = System(components=[squirmers, slip], space=ContinuousSpace(n_dim=3))
     final = pair.prepare().simulate(horizon=np.array([0.0, 0.5, 1.0])).get_values('squirmers.x')[-1]
     return float(np.linalg.norm(final[1] - final[0]))
 

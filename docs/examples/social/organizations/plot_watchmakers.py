@@ -264,8 +264,7 @@ class WatchmakersSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[WatchmakerElement('watchmakers', n_members=2)],
-            interactions=[assembly],
+            components=[WatchmakerElement('watchmakers', n_members=2), assembly],
         )
 
 

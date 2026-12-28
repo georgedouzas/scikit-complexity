@@ -49,8 +49,11 @@ class Predation(Interaction):
 
 
 system = System(
-    elements=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0})],
-    interactions=[Predation('predation', prey='prey', predators='predators')],
+    components=[
+        Element('prey', values={'x': 30.0}),
+        Element('predators', values={'x': 4.0}),
+        Predation('predation', prey='prey', predators='predators'),
+    ],
 )
 system.prepare().constants_
 ```
@@ -138,7 +141,7 @@ systems, a function that takes the values of a row as keyword arguments and retu
 ```python continuation
 def get_pelts(hares, lynx, **rates):
     elements = [Element('prey', values={'x': hares}), Element('predators', values={'x': lynx})]
-    return System(elements=elements, interactions=[Predation('predation', prey='prey', predators='predators', **rates)])
+    return System(components=[*elements, Predation('predation', prey='prey', predators='predators', **rates)])
 
 
 records = {'hares': 30.0, 'lynx': 4.0, 'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80}
@@ -157,8 +160,8 @@ A [`System`][skcomplex.systems.System] reaches the params of its components by n
 system, so its growth rate is `pelts__predation__r` and its hares are `pelts/prey.x`.
 
 ```python continuation
-pelts = System('pelts', elements=system.elements, interactions=system.interactions)
-records = System(systems=[pelts])
+pelts = System('pelts', components=list(system.components))
+records = System(components=[pelts])
 before = records.get_params()
 
 
@@ -247,7 +250,7 @@ events = Interaction(
     laws=get_events,
 )
 island = System(
-    elements=[Element('prey', values={'x': 30}), Element('predators', values={'x': 4})], interactions=[events]
+    components=[Element('prey', values={'x': 30}), Element('predators', values={'x': 4}), events]
 )
 runs = ensemble(island, replicates=20, scoring={'lynx': lynx}, random_state=0, horizon=np.arange(11.0))
 values = runs['score_lynx']
@@ -400,7 +403,7 @@ def get_folds(s):
 
 
 tipping = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(2)))
-chain = System(elements=[tipping], interactions=[Interaction('cascade', roles={'target': 'elements'}, laws=get_folds)])
+chain = System(components=[tipping, Interaction('cascade', roles={'target': 'elements'}, laws=get_folds)])
 bounds = {'elements.x': (-2.0, 2.0), 'elements.x[1]': (0.5, 1.5)}
 first = basin_stability(chain, bounds, lambda run: 'any', n=3, horizon=1, random_state=0).rows[0]
 sorted(first), bool(0.5 <= first['elements.x[1]'] <= 1.5)
@@ -430,7 +433,7 @@ crowding = Interaction(
     constants={'r': 0.55, 'K': 200.0},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.r * s.target.x**2 / s.K)],
 )
-crowded = System(elements=system.elements, interactions=[*system.interactions, crowding])
+crowded = System(components=[*system.components, crowding])
 diagram = orbit_diagram(
     crowded,
     'crowding.K',

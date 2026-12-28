@@ -70,7 +70,7 @@ class SymplecticSolver(Solver):
         ...     s.t, 2), rate=-s.target.x)])
         >>> mass = Element('mass', values={'x': 1.0, "x'": 0.0})
         >>> solver = SymplecticSolver(order=4, dt=0.01)
-        >>> system = System(elements=[mass], interactions=[spring], solver=solver).prepare()
+        >>> system = System(components=[mass, spring], solver=solver).prepare()
         >>> system.simulate(horizon=[0.0, 3.1416]).get_values('mass.x').round(3).tolist()
         [1.0, -1.0]
     """

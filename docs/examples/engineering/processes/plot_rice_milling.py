@@ -198,7 +198,7 @@ class RiceMillingSystem(BaseSystem):
             outturn=self.outturn,
             expansion_time=self.expansion_time,
         )
-        return System(self.label, elements=[mill], interactions=[flows])
+        return System(self.label, components=[mill, flows])
 
 
 SYSTEM = 'rice_milling'

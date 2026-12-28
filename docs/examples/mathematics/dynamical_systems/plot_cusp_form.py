@@ -171,8 +171,10 @@ class CuspFormSystem(BaseSystem):
         """Return the system of the flow and its laws."""
         return System(
             self.label,
-            elements=[Element('form', values={'x': self.x})],
-            interactions=[CuspFormInteraction('cusp_form', target='form', beta1=self.beta1, beta2=self.beta2)],
+            components=[
+                Element('form', values={'x': self.x}),
+                CuspFormInteraction('cusp_form', target='form', beta1=self.beta1, beta2=self.beta2),
+            ],
         )
 
 

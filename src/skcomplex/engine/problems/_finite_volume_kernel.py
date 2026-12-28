@@ -108,7 +108,7 @@ class FiniteVolumeKernel(BaseKernel):
         ...     rate=-divergence([s.target.u**2 / 2]))])
         >>> space = LatticeSpace(4, discretization='finite-volume')
         >>> line = Element('line', values={'u': [1.0, 0.0, 0.0, 0.0]}, space=space)
-        >>> system = System(elements=[line], interactions=[transport])
+        >>> system = System(components=[line, transport])
         >>> kernel = system.prepare().simulate(horizon=0).problem.volumes[0]
         >>> kernel.riemann, kernel.limiter
         ('rusanov', 'minmod')

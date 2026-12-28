@@ -308,8 +308,7 @@ class NonreciprocalVicsekSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[movers],
-            interactions=[alignment, PropulsionStepInteraction('propulsion', target='movers', speed=0.05)],
+            components=[movers, alignment, PropulsionStepInteraction('propulsion', target='movers', speed=0.05)],
         )
 
 

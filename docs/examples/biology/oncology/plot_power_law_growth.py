@@ -130,8 +130,10 @@ class PowerLawGrowthSystem(BaseSystem):
         """
         return System(
             self.label,
-            elements=[PopulationElement('tumour', x=self.n)],
-            interactions=[PowerLawGrowthInteraction('growth', target='tumour', r=self.r, p=self.p)],
+            components=[
+                PopulationElement('tumour', x=self.n),
+                PowerLawGrowthInteraction('growth', target='tumour', r=self.r, p=self.p),
+            ],
         )
 
 
@@ -191,7 +193,7 @@ def _run_precise(system, until, dt):
 
 def _run_compartment(interaction, n0, until=4.0, dt=0.01):
     """Return the times and the population of one compartment under one interaction."""
-    system = System(elements=[CompartmentElement('population', x=n0)], interactions=[interaction])
+    system = System(components=[CompartmentElement('population', x=n0), interaction])
     run = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(run.times), np.asarray(run.get_values('population.x'))
 

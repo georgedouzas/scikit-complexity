@@ -209,8 +209,7 @@ class BirthDeathQueueSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[QueueElement('queues', n=self.n, n_members=self.n_queues)],
-            interactions=[service],
+            components=[QueueElement('queues', n=self.n, n_members=self.n_queues), service],
         )
 
 

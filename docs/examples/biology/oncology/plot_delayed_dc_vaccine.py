@@ -721,7 +721,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 ],
             ),
         ]
-        return System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
+        return System(self.label, components=[site, *interactions], solver=STIFF_SOLVER)
 
 
 SYSTEM = 'delayed_dc_vaccine'

@@ -198,8 +198,8 @@ class VaryingCapacityLogisticSystem(BaseSystem):
         """Return the system of logistic growth under a seasonal carrying capacity."""
         return System(
             self.label,
-            elements=[PopulationElement('population', x=self.n)],
-            interactions=[
+            components=[
+                PopulationElement('population', x=self.n),
                 SeasonalLogisticGrowthInteraction(
                     'growth',
                     target='population',
@@ -290,8 +290,10 @@ class BiomassElement(Element):
 def _run(until=10.0, dt=0.05, **arguments):
     """Return the times and the population of one compartment that grows by the given arguments."""
     system = System(
-        elements=[CompartmentElement('population', x=N0)],
-        interactions=[GrowthInteraction('growth', target='population', **arguments)],
+        components=[
+            CompartmentElement('population', x=N0),
+            GrowthInteraction('growth', target='population', **arguments),
+        ],
     )
     trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
     return np.asarray(trajectory.times), np.asarray(trajectory.get_values('population.x'))
@@ -329,8 +331,10 @@ for arguments, solution in [
 
 # Check that logistic growth from 1 approaches the capacity 100, and grows fastest at 50.
 system = System(
-    elements=[CompartmentElement('population', x=1.0)],
-    interactions=[GrowthInteraction('growth', target='population', r=1.0, K=100.0, form='logistic')],
+    components=[
+        CompartmentElement('population', x=1.0),
+        GrowthInteraction('growth', target='population', r=1.0, K=100.0, form='logistic'),
+    ],
 )
 trajectory = system.prepare().simulate(horizon=_horizon(20, 0.01))
 population = np.asarray(trajectory.get_values('population.x'))
@@ -353,8 +357,7 @@ assert late.min() < 0.5 * K < 1.5 * K < late.max()
 
 # Check that growth changes the state its argument names.
 system = System(
-    elements=[BiomassElement('cells', x=1.0)],
-    interactions=[GrowthInteraction('growth', target='cells', r=0.5, state='x')],
+    components=[BiomassElement('cells', x=1.0), GrowthInteraction('growth', target='cells', r=0.5, state='x')],
 )
 trajectory = system.prepare().simulate(horizon=np.arange(3.0))
 np.testing.assert_allclose(trajectory.get_values('cells.x')[-1], np.exp(1.0), rtol=0.0001, atol=0.0)

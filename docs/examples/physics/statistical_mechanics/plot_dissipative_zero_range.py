@@ -234,8 +234,7 @@ class DissipativeZeroRangeSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[nodes],
-            interactions=interactions,
+            components=[nodes, *interactions],
             space=ContinuousSpace(n_dim=2),
             backend=NumbaBackend(),
         )

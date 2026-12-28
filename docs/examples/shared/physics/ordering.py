@@ -211,8 +211,7 @@ class AllenCahnSystem(BaseSystem):
             interactions.append(noise)
         return System(
             label,
-            elements=[PhaseFieldElement('mixture', phi=phi.ravel(), space=space)],
-            interactions=interactions,
+            components=[PhaseFieldElement('mixture', phi=phi.ravel(), space=space), *interactions],
             solver='auto' if temperature else SplitSolver(method='etdrk4', dt=step),
         )
 

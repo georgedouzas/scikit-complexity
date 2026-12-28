@@ -253,7 +253,7 @@ class GlycolysisOscillationsSystem(BaseSystem):
             target='extract',
             constants={**CONSTANTS, 'flow': self.flow, 'V4': self.V4},
         )
-        return System(self.label, elements=[extract], interactions=[glycolysis])
+        return System(self.label, components=[extract, glycolysis])
 
 
 SYSTEM = 'glycolysis_oscillations'

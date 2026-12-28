@@ -220,8 +220,7 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         ageing = SimplexAgeingInteraction('triangle_ageing')
         return System(
             self.label,
-            elements=[nodes, links, triangles],
-            interactions=[growth, ageing, *self._get_bookkeeping()],
+            components=[nodes, links, triangles, growth, ageing, *self._get_bookkeeping()],
             space=space,
         )
 
@@ -335,5 +334,5 @@ assert abs(fit.exponent - 3) < 0.4
 
 # Check that the system holds groups on the nodes, the edges, and the triangles of its network.
 system = GrowingSimplicialComplexSystem().prepare().system_
-assert [element.on for element in system.elements] == [None, 'edges', 'hyperedges']
-assert all(element.space is system.space for element in system.elements)
+assert [element.on for element in system.components[:3]] == [None, 'edges', 'hyperedges']
+assert all(element.space is system.space for element in system.components[:3])

@@ -469,7 +469,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
         >>> from skcomplex.systems import System
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
         ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
-        >>> system = System(elements=[Element('a', values={'psi': 'up', 'hilbert': qubit})])
+        >>> system = System(components=[Element('a', values={'psi': 'up', 'hilbert': qubit})])
         >>> problem = OperatorCompiler().prepare(system).apply().problem_
         >>> type(problem.generator[0]).__name__
         'OperatorKernel'

@@ -36,7 +36,7 @@ def _step(x, gain, function, reduce):
 
     members = Element('members', values={'x': x, 'gain': gain}, n_members=len(x))
     coupling = Interaction('coupling', roles={'target': 'members'}, laws=laws)
-    return System(elements=[members], interactions=[coupling]).prepare().simulate(horizon=1).get_values('members.x')[-1]
+    return System(components=[members, coupling]).prepare().simulate(horizon=1).get_values('members.x')[-1]
 
 
 def _separable(s):
@@ -85,7 +85,7 @@ def test_reduction_lowering_reads_a_state_with_its_own_edges_beyond_them(kind, p
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=neighbors(s.target.other.u**2, kind='sum'))],
     )
     element = Element('m', values={'u': field}, space=LatticeSpace(6, boundary=boundary))
-    problem = System(elements=[element], interactions=[rule]).prepare()._problem
+    problem = System(components=[element, rule]).prepare()._problem
     rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'm.u')
     extended = np.pad(field, 1, mode=padded, **({'constant_values': 0.5} if kind == 'fixed' else {})) ** 2
     assert np.abs(np.ravel(rate) - (extended[:-2] + extended[2:])).max() < 1e-12
@@ -121,7 +121,7 @@ def test_reduction_reads_a_constant_per_member_of_the_group_it_reduces():
     consumers = Element('consumers', values={'N': np.ones(3)}, n_members=3)
     resources = Element('resources', values={'R': [0.5, 0.5]}, n_members=2)
     intake = IntakeInteraction('intake', consumers='consumers', resources='resources', w=[1.0, 3.0])
-    system = System(elements=[consumers, resources], interactions=[intake])
+    system = System(components=[consumers, resources, intake])
     np.testing.assert_allclose(
         system.prepare().simulate(horizon=np.arange(2.0)).get_values('consumers.N')[-1],
         np.exp(2.0),

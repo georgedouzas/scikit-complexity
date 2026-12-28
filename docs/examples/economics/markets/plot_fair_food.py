@@ -286,8 +286,7 @@ class FairFoodSystem(BaseSystem):
 
         return System(
             self.label,
-            elements=[consumers],
-            interactions=[choice],
+            components=[consumers, choice],
             space=space,
         )
 

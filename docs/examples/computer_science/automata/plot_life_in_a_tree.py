@@ -147,8 +147,7 @@ class LifeInATreeSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=cells, space=space)],
-            interactions=[life],
+            components=[BinaryCellElement('cells', alive=cells, space=space), life],
         )
 
 
@@ -166,7 +165,7 @@ trajectory = system.prepare().simulate(horizon=np.arange(21), observers=[observe
 # neighbours dead, so it has the same image as the empty configuration, two configurations that differ at one cell, the
 # failure of pre-injectivity on the whole tree.
 
-space = system.prepare().system_.elements[0].space.prepare()
+space = system.prepare().system_.components[0].space.prepare()
 alive = trajectory.get_values('cells.alive')
 lone = np.zeros(space.size_)
 lone[0] = 1.0
@@ -205,7 +204,7 @@ def _run(system, until):
 
 check_system(LifeInATreeSystem(radius=4, density=0.3, random_state=0))
 system = LifeInATreeSystem(radius=3, density=0.4, random_state=0).prepare().system_
-space = system.elements[0].space.prepare()
+space = system.components[0].space.prepare()
 trajectory = _run(system, 1)
 cells = np.append(trajectory.get_values('cells.alive')[0], 0)
 table = np.where(space.generator_table_ >= 0, space.generator_table_, space.size_)

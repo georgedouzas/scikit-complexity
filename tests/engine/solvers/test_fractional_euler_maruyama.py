@@ -40,7 +40,7 @@ def _walkers(hurst, members=1000, fractional=True, solver='auto', noise=NoiseInt
     """Return a system of walkers driven by fractional noise of a Hurst index, or by ordinary noise."""
     walkers = Element('w', values={'x': np.zeros(members)}, n_members=members)
     interaction = noise('noise', hurst=hurst if fractional else None)
-    return System(elements=[walkers], interactions=[interaction], solver=solver)
+    return System(components=[walkers, interaction], solver=solver)
 
 
 @pytest.mark.parametrize('hurst', [0.2, 0.5, 0.8])
@@ -136,8 +136,7 @@ def test_fractional_euler_maruyama_rejects_a_changed_hurst_index():
     )
     solver = FractionalEulerMaruyamaSolver(dt=0.1, horizon=10)
     system = System(
-        elements=[Element('w', values={'x': 0.0, 'H': 0.3})],
-        interactions=[noise],
+        components=[Element('w', values={'x': 0.0, 'H': 0.3}), noise],
         solver=solver,
         random_state=0,
     )

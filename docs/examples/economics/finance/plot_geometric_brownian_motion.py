@@ -122,8 +122,10 @@ class GeometricBrownianMotionSystem(BaseSystem):
         """Return the system of the components built from the model constants."""
         return System(
             self.label,
-            elements=[AssetElement('asset', price=self.price)],
-            interactions=[GeometricBrownianMotionInteraction('gbm', target='asset', mu=self.mu, sigma=self.sigma)],
+            components=[
+                AssetElement('asset', price=self.price),
+                GeometricBrownianMotionInteraction('gbm', target='asset', mu=self.mu, sigma=self.sigma),
+            ],
         )
 
 
@@ -186,8 +188,10 @@ def _horizon(until, dt=None):
 check_system(GeometricBrownianMotionSystem(price=PRICE, mu=MU, sigma=SIGMA, random_state=0))
 
 asset = System(
-    elements=[AssetElement('stock', price=100.0)],
-    interactions=[GeometricBrownianMotionInteraction('gbm', target='stock', mu=0.05, sigma=0.2)],
+    components=[
+        AssetElement('stock', price=100.0),
+        GeometricBrownianMotionInteraction('gbm', target='stock', mu=0.05, sigma=0.2),
+    ],
     random_state=7,
 )
 first = asset.prepare().simulate(horizon=_horizon(5, 0.1)).get_values('stock.price')

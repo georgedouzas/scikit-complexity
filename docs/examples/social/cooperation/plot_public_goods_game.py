@@ -211,8 +211,8 @@ class PublicGoodsGameSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[players],
-            interactions=[
+            components=[
+                players,
                 PublicGoodsInteraction('play', among='players', synergy=self.synergy, phase='play'),
                 imitation,
             ],

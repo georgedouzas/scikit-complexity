@@ -307,7 +307,7 @@ class ContainerMobilitySystem(BaseSystem):
             travel=self.travel,
             exponent=self.exponent,
         )
-        return System(self.label, elements=[individuals], interactions=[displacement])
+        return System(self.label, components=[individuals, displacement])
 
 
 SYSTEM = 'container_mobility'

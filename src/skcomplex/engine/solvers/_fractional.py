@@ -67,7 +67,7 @@ class FractionalSolver(Solver):
         >>> decay = Interaction('decay', roles={'target': 'relaxation'}, laws=lambda s: [DynamicLaw(target=fractional(
         ...     s.target.x, 0.5), rate=-s.target.x)])
         >>> solver = FractionalSolver('l1', dt=0.001)
-        >>> system = System(elements=[Element('relaxation', values={'x': 1.0})], interactions=[decay], solver=solver)
+        >>> system = System(components=[Element('relaxation', values={'x': 1.0}), decay], solver=solver)
         >>> system = system.prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('relaxation.x').round(2).tolist()
         [1.0, 0.43]

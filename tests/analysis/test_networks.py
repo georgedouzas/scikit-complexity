@@ -54,7 +54,7 @@ def _barabasi_albert(*, edges: int = 2, seed_nodes: int = 3, offset: float = 0.0
         Interaction('ageing', roles={'target': 'nodes'}, laws=_ageing_laws),
         Interaction('degree', roles={'target': 'nodes'}, laws=_degree_laws),
     ]
-    return System('system', elements=[nodes, links], interactions=interactions, space=space, random_state=random_state)
+    return System('system', components=[nodes, links, *interactions], space=space, random_state=random_state)
 
 
 def _simple_links(links: list[tuple[int, int]], rng: np.random.Generator) -> list[tuple[int, int]]:

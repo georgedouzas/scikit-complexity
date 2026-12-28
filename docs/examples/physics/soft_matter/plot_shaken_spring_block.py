@@ -310,8 +310,7 @@ class ShakenSpringBlockSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[FrictionalBlockElement('chain', x=np.zeros(self.n_blocks), space=space)],
-            interactions=[friction],
+            components=[FrictionalBlockElement('chain', x=np.zeros(self.n_blocks), space=space), friction],
         )
 
 

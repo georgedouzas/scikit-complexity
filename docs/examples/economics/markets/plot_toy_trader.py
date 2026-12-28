@@ -493,7 +493,7 @@ class ToyTraderSystem(BaseSystem):
             n_goods=self.n_goods,
             fitness=self.fitness,
         )
-        return System(self.label, elements=[traders], interactions=[market])
+        return System(self.label, components=[traders, market])
 
 
 SYSTEM = 'toy_trader'

@@ -232,8 +232,11 @@ class HypergraphKuramotoSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[Element('oscillators', values={'theta': theta}, space=space)],
-            interactions=[coupling, PhaseRotationInteraction('rotation', target='oscillators', omega=omega)],
+            components=[
+                Element('oscillators', values={'theta': theta}, space=space),
+                coupling,
+                PhaseRotationInteraction('rotation', target='oscillators', omega=omega),
+            ],
         )
 
 
@@ -298,9 +301,9 @@ def _final_order(K2, phases):
 check_system(HypergraphKuramotoSystem(n_oscillators=40, K2=8.0, random_state=0))
 built = HypergraphKuramotoSystem(n_oscillators=8, K1=1.5, K2=2.0, links=0.5, triangles=0.5).prepare().system_
 problem, state, drift = _random_drift(built)
-coupling = built.interactions[0]
-expected = np.asarray(built.interactions[1].omega).copy()
-for hyperedge in built.elements[0].space.prepare().hyperedges_:
+coupling = built.components[1]
+expected = np.asarray(built.components[2].omega).copy()
+for hyperedge in built.components[0].space.prepare().hyperedges_:
     for member in hyperedge:
         others = [state[other] for other in hyperedge if other != member]
         strength = coupling.K1 if len(others) == 1 else coupling.K2
@@ -311,6 +314,6 @@ assert _final_order(8.0, np.zeros(40)) > 0.9
 assert _final_order(1.0, np.zeros(40)) < 0.3
 for links, triangles in ((1.0, 1.0), (0.3, 0.1)):
     hypergraph = HypergraphKuramotoSystem(n_oscillators=12, links=links, triangles=triangles).prepare()
-    sizes = [len(hyperedge) for hyperedge in hypergraph.system_.elements[0].space.prepare().hyperedges_]
+    sizes = [len(hyperedge) for hyperedge in hypergraph.system_.components[0].space.prepare().hyperedges_]
     assert abs(sizes.count(2) - 66 * links) <= 12
     assert abs(sizes.count(3) - 220 * triangles) <= 25

@@ -135,8 +135,8 @@ class VonBertalanffySystem(BaseSystem):
         """
         return System(
             self.label,
-            elements=[PopulationElement('tumour', x=self.n)],
-            interactions=[
+            components=[
+                PopulationElement('tumour', x=self.n),
                 PowerLawGrowthInteraction('growth', target='tumour', r=self.r, p=self.p),
                 MortalityInteraction('loss', target='tumour', d=self.d),
             ],

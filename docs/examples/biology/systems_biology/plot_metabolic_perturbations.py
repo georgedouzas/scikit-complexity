@@ -131,7 +131,7 @@ class MetabolicPerturbationsSystem(BaseSystem):
         network = load_network('textbook', 'cell')
         knocked = {network.get_gene_name(gene): 0.0 for gene in self.genes}
         cell = MetabolicCellElement('cell', values=network.get_values() | knocked)
-        return System(self.label, elements=[cell], interactions=[network])
+        return System(self.label, components=[cell, network])
 
 
 SYSTEM = 'metabolic_perturbations'
@@ -188,7 +188,7 @@ AEROBIC = 0.8739215
 def _get_system(network, **values):
     """Return the system of a network whose cell starts with some values replaced."""
     cell = Element(network.cell, values=network.get_values() | values)
-    return System(elements=[cell], interactions=[network])
+    return System(components=[cell, network])
 
 
 def _core_system(parsimonious=False, **values):
@@ -223,7 +223,7 @@ assert np.allclose(ranges.loc[GROWTH].tolist(), [AEROBIC, AEROBIC], rtol=0, atol
 system = _core_system(parsimonious=True)
 problem = system.prepare().simulate(horizon=0.0).problem
 solved = problem.programs[0].apply(RunState(0.0, problem.initial_state, problem.initial_constants)).values_
-reconstruction = to_cobra(system.interactions[0], system.elements[0])
+reconstruction = to_cobra(system.components[1], system.components[0])
 growth = -problem.states.read(solved, 'cell.objective_0')
 assert np.allclose(growth, reconstruction.slim_optimize(), rtol=0, atol=1e-7)
 total = cobra_measures(system, kind='parsimonious').total
@@ -303,7 +303,7 @@ for kind, settings in [
 ]:
     analysis = strain_design(_core_system(), kind=kind, interventions=2, **settings)
     assert all(isinstance(design, set) for design in analysis.designs)
-    names = set(_core_system().interactions[0].reactions)
+    names = set(_core_system().components[1].reactions)
     assert all(design <= names for design in analysis.designs)
 
 # An objective of two reactions is kept as a whole, as Raman Eq.

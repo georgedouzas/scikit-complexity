@@ -367,7 +367,7 @@ class CommodityCycleSystem(BaseSystem):
             laws=self._get_capacity_flows,
         )
 
-        return System(self.label, elements=[market], interactions=[commodity, capacity_flows])
+        return System(self.label, components=[market, commodity, capacity_flows])
 
 
 SYSTEM = 'commodity_cycle'

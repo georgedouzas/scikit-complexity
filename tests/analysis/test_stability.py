@@ -43,7 +43,7 @@ def _equations(
         constants=params,
         laws=lambda s: [DynamicLaw(target=getattr(s.target, name), rate=rate(s)) for name in states],
     )
-    return System(elements=[Element('state', values=states)], interactions=[equations])
+    return System(components=[Element('state', values=states), equations])
 
 
 def _cusp_form(beta1: float, beta2: float) -> System:
@@ -54,7 +54,7 @@ def _cusp_form(beta1: float, beta2: float) -> System:
         constants={'beta1': beta1, 'beta2': beta2},
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.beta1 + s.beta2 * s.target.x - s.target.x**3)],
     )
-    return System(elements=[Element('form', values={'x': 0.5})], interactions=[cusp])
+    return System(components=[Element('form', values={'x': 0.5}), cusp])
 
 
 def _cascade_push(s: SimpleNamespace) -> list[BaseTerm]:
@@ -74,7 +74,7 @@ def _tipping_cascade(c: Sequence[float], d: float) -> System:
         per_member={'c': 'target'},
         laws=_cascade_push,
     )
-    return System(elements=[elements], interactions=[cascade])
+    return System(components=[elements, cascade])
 
 
 def _coupled_logistic_maps(s: SimpleNamespace) -> list[BaseTerm]:
@@ -127,7 +127,7 @@ def _brusselator(b, *, discretization='spectral', boundary='periodic'):
         _rate('u_diffusion', 'u', lambda s: s.target.Du * laplacian(s.target.u)),
         _rate('v_diffusion', 'v', lambda s: s.target.Dv * laplacian(s.target.v)),
     ]
-    return System(elements=[cells], interactions=[*reactions, *diffusions])
+    return System(components=[cells, *reactions, *diffusions])
 
 
 @pytest.mark.slow
@@ -200,8 +200,10 @@ def _hawks_and_doves(V=2.0, C=3.0, size=2):
         ]
 
     return System(
-        elements=[Element('population', values={'x': [1 / size] * size}, n_members=size)],
-        interactions=[Interaction('replication', roles={'target': 'population'}, laws=replication)],
+        components=[
+            Element('population', values={'x': [1 / size] * size}, n_members=size),
+            Interaction('replication', roles={'target': 'population'}, laws=replication),
+        ],
     )
 
 
@@ -219,8 +221,7 @@ def test_group_above_limit():
     """Test that the Jacobian of a group of 1000 members that reads reductions states the limit of 64 members."""
     group = Element('group', values={'x': 0.0}, n_members=1000)
     system = System(
-        elements=[group],
-        interactions=[_rate('pull', 'x', lambda s: reduction(s.target.x) - s.target.x, 'group')],
+        components=[group, _rate('pull', 'x', lambda s: reduction(s.target.x) - s.target.x, 'group')],
     )
     with pytest.raises(AnalysisError, match=r'limit of 64 members.*smaller group'):
         _stability(system)
@@ -261,7 +262,7 @@ def test_dispersion_relation_of_finite_differences_and_below_threshold():
 def test_dispersion_relation_rejects_an_interaction_on_another_component():
     """Test that an interaction binding a component other than the field has no place in the dispersion relation."""
     system = _brusselator(1.9)
-    system.interactions.append(_rate('elsewhere', 'u', lambda s: s.target.Du * laplacian(s.target.u), 'other'))
+    system.components.append(_rate('elsewhere', 'u', lambda s: s.target.Du * laplacian(s.target.u), 'other'))
     with pytest.raises(AnalysisError, match='other than the field'):
         _stability(system, kind='dispersion')
 
@@ -288,7 +289,7 @@ def test_dispersion_relation_of_a_central_difference():
     line = Element('line', values={'u': np.full(32, 2.0)}, space=space)
     transport = _rate('transport', 'u', lambda s: -divergence([s.target.u**2 / 2]), 'line')
     relation = stability(
-        System(elements=[line], interactions=[transport]),
+        System(components=[line, transport]),
         kind='dispersion',
         kind_params={'at': {'u': 2.0}},
     )
@@ -322,7 +323,7 @@ class _Fisher(Interaction):
 def test_dispersion_relation_of_a_system_of_a_plain_element():
     """Test that the modes of Fisher's equation around `u = 1` decay at `r + 2 - 2 cos(k)` on a unit lattice."""
     plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
-    relation = stability(System(elements=[plate], interactions=[_Fisher('fisher')]), kind='dispersion')
+    relation = stability(System(components=[plate, _Fisher('fisher')]), kind='dispersion')
     assert relation.uniform == pytest.approx({'u': 1.0})
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
 
@@ -341,7 +342,7 @@ def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
         ],
         constants={'D': 1.0, 'r': 0.5},
     )
-    relation = stability(System(elements=[plate], interactions=[fisher]), kind='dispersion')
+    relation = stability(System(components=[plate, fisher]), kind='dispersion')
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
 
 
@@ -360,7 +361,7 @@ def test_dispersion_relation_reads_a_constant_of_another_interaction():
         constants={'D': 1.0, 'r': 0.5},
     )
     spread = Interaction('spread', roles={'target': 'plate'}, laws=_spread)
-    relation = stability(System(elements=[plate], interactions=[growth, spread]), kind='dispersion')
+    relation = stability(System(components=[plate, growth, spread]), kind='dispersion')
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
 
 
@@ -478,7 +479,7 @@ def test_stability_writes_out_a_neighbour_mean():
         constants={'r': 3.5, 'epsilon': 0.3},
         laws=_coupled_logistic_maps,
     )
-    result = stability(System(elements=[maps], interactions=[coupling]), kind_params={'points': [{'maps.x': list(x)}]})
+    result = stability(System(components=[maps, coupling]), kind_params={'points': [{'maps.x': list(x)}]})
     adjacency = nx.to_numpy_array(graph)
     slopes = 3.5 * (1 - 2 * x)
     expected = 0.7 * np.diag(slopes) + 0.3 * adjacency / adjacency.sum(axis=1, keepdims=True) * slopes[None, :]
@@ -499,7 +500,7 @@ def test_stability_rejects_a_neighbour_maximum():
     """Test that a neighbour maximum, which has no explicit sum, raises an error naming it."""
     elements = Element('elements', values={'x': [0.0, 0.1, 0.2]}, space=NetworkSpace(nx.path_graph(3)))
     push = Interaction('push', roles={'target': 'elements'}, laws=_maximum_push)
-    system = System(elements=[elements], interactions=[push])
+    system = System(components=[elements, push])
     with pytest.raises(AnalysisError, match="kind 'max'"):
         stability(system)
 

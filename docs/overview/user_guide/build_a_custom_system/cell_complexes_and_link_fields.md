@@ -74,7 +74,7 @@ space = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 potential = np.random.default_rng(0).normal(size=128)
 links = Element('links', values={'A': potential, 'E': 0.0}, space=space, on='edges')
 system = System(
-    elements=[links], interactions=[Interaction('maxwell', roles={'target': 'links'}, laws=maxwell)])
+    components=[links, Interaction('maxwell', roles={'target': 'links'}, laws=maxwell)])
 trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
 bool(np.abs(space.incidences_[0].T @ trajectory.get_values('links.E').T).max() < 1e-10)
 ```
@@ -144,7 +144,7 @@ space = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 links = AngleLinkElement('links', theta=np.zeros(128), space=space, on='edges')
 action = Interaction('wilson', roles={'target': 'links'}, laws=wilson)
 solver = MetropolisSolver(moves={'links.theta': 'rotate'}, schedule='colored', width=1.5)
-system = System(elements=[links], interactions=[action], solver=solver, random_state=0)
+system = System(components=[links, action], solver=solver, random_state=0)
 states = system.prepare().simulate(horizon=200).get_values('links.theta')
 round(float(np.cos(space.incidences_[1] @ states[-50:].T).mean()), 1)
 ```

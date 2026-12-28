@@ -208,7 +208,7 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
             for target in ('first', 'second')
             for source in ('first', 'second')
         ]
-        return System(self.label, elements=populations, interactions=interactions)
+        return System(self.label, components=[*populations, *interactions])
 
 
 SYSTEM = 'kuramoto_sakaguchi_chimera'

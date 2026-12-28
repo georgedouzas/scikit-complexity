@@ -152,8 +152,7 @@ def _kuramoto(
     )
     return System(
         'system',
-        elements=[PhaseElement('oscillators', theta=phases, n_members=n_oscillators)],
-        interactions=[rotation, coupling],
+        components=[PhaseElement('oscillators', theta=phases, n_members=n_oscillators), rotation, coupling],
         **system_params,
     )
 
@@ -172,7 +171,7 @@ def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
         constants={'detuning': detuning, 'epsilon': epsilon},
         laws=_adler_laws,
     )
-    return System('system', elements=[Element('difference', values={'phi': 0.0})], interactions=[locking])
+    return System('system', components=[Element('difference', values={'phi': 0.0}), locking])
 
 
 def _van_der_pol_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -189,7 +188,7 @@ def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> Syst
         constants={'mu': mu, 'A': A, 'omega': omega},
         laws=_van_der_pol_laws,
     )
-    return System('system', elements=[Element('oscillator', values={'x': 2.0, "x'": 0.0})], interactions=[drive])
+    return System('system', components=[Element('oscillator', values={'x': 2.0, "x'": 0.0}), drive])
 
 
 def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -208,7 +207,7 @@ def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass
         laws=[],
     )
     spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': k, 'center': 0.0}, laws=_spring_laws)
-    return System('system', elements=[Element('mass', values={'x': x, "x'": v})], interactions=[inertia, spring])
+    return System('system', components=[Element('mass', values={'x': x, "x'": v}), inertia, spring])
 
 
 def _glv_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
@@ -236,7 +235,7 @@ def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.Ar
         constants={'a': np.asarray(a, dtype=float)},
         laws=partial(_glv_laws, 'glv'),
     )
-    return System('system', elements=[species], interactions=[growth, coupling])
+    return System('system', components=[species, growth, coupling])
 
 
 def _kuramoto_sivashinsky_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
@@ -256,7 +255,7 @@ def _kuramoto_sivashinsky(n_modes: int = 128, length: float = 32 * math.pi) -> S
     target = {'target': 'line'}
     transport = Interaction('transport', roles=target, laws=partial(_kuramoto_sivashinsky_laws, 'transport'))
     linear = Interaction('linear', roles=target, laws=partial(_kuramoto_sivashinsky_laws, 'linear'))
-    return System(elements=[line], interactions=[transport, linear], solver=KURAMOTO_SIVASHINSKY_SOLVER)
+    return System(components=[line, transport, linear], solver=KURAMOTO_SIVASHINSKY_SOLVER)
 
 
 def _replicator_laws(weights: npt.NDArray[np.float64], s: SimpleNamespace) -> list[BaseTerm]:
@@ -270,7 +269,7 @@ def _replicator(*, V: float = 2.0, C: float = 3.0) -> System:
     """Return the replicator dynamics of the hawks and doves of the group `population`, hawks first."""
     weights = np.array([[(V - C) / 2, V], [0.0, V / 2]])
     replication = Interaction('replication', roles={'target': 'population'}, laws=partial(_replicator_laws, weights))
-    return System(elements=[Element('population', values={'x': [0.5, 0.5]}, n_members=2)], interactions=[replication])
+    return System(components=[Element('population', values={'x': [0.5, 0.5]}, n_members=2), replication])
 
 
 def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -286,7 +285,7 @@ def _network_diffusion() -> System:
     graph = nx.karate_club_graph()
     nodes = Element('nodes', values={'x': np.linspace(0.0, 1.0, graph.number_of_nodes())}, space=NetworkSpace(graph))
     exchange = Interaction('exchange', among='nodes', along='edges', laws=_exchange_laws)
-    return System(elements=[nodes], interactions=[exchange])
+    return System(components=[nodes, exchange])
 
 
 def _swarmalator_laws(n_units: int, s: SimpleNamespace) -> list[BaseTerm]:
@@ -326,14 +325,14 @@ def _swarmalators(
         laws=partial(_swarmalator_laws, n_units),
     )
     system_params.setdefault('solver', SWARM_SOLVER)
-    return System('system', elements=[units], interactions=[coupling], **system_params)
+    return System('system', components=[units, coupling], **system_params)
 
 
 def _on_off(*, n_realizations: int = 20, random_state: int | None = None) -> System:
     """Return the group `variables` of on-off intermittent variables, driven by a multiplicative noise."""
     drift = IntermittencyInteraction('drift', target='variables')
     variables = Element('variables', values={'x': 1.0}, n_members=n_realizations)
-    return System(elements=[variables], interactions=[drift], random_state=random_state)
+    return System(components=[variables, drift], random_state=random_state)
 
 
 def _wander(ant: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -360,11 +359,11 @@ def _foraging(*, shape: tuple[int, int] = (20, 10), n_ants: int = 10, random_sta
     pheromone = Element('pheromone', values={'level': level}, space=LatticeSpace(shape, boundary='fixed'))
     diffusion = Interaction('diffusion', roles={'target': 'pheromone'}, constants={'D': 0.05}, laws=_pheromone_laws)
     return System(
-        systems=[
-            System('colony', elements=[Element('ants', n_members=n_ants, space=grid)], space=grid),
-            System('ground', elements=[pheromone], interactions=[diffusion]),
+        components=[
+            DrawingInteraction('search', roles={'target': 'colony/ants'}, laws=_wandering_laws),
+            System('colony', components=[Element('ants', n_members=n_ants, space=grid)], space=grid),
+            System('ground', components=[pheromone, diffusion]),
         ],
-        interactions=[DrawingInteraction('search', roles={'target': 'colony/ants'}, laws=_wandering_laws)],
         random_state=random_state,
     )
 

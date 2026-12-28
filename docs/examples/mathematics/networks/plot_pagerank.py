@@ -130,8 +130,7 @@ class PagerankSystem(BaseSystem):
         pages = NodeRankElement('pages', rank=np.full(size, 1 / size), degree=degrees, space=NetworkSpace(graph))
         return System(
             self.label,
-            elements=[pages],
-            interactions=[PagerankInteraction('links', target='pages', damping=self.damping, n_nodes=size)],
+            components=[pages, PagerankInteraction('links', target='pages', damping=self.damping, n_nodes=size)],
         )
 
 

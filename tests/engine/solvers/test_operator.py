@@ -99,7 +99,7 @@ class XXZInteraction(Interaction):
 
 def _qubit(interaction: type[Interaction], solver: BaseSolver | str = 'auto') -> System:
     """Return a qubit under one interaction, prepared with a solver."""
-    return System(elements=[QubitElement('q')], interactions=[interaction('law', target='q')], solver=solver).prepare()
+    return System(components=[QubitElement('q'), interaction('law', target='q')], solver=solver).prepare()
 
 
 def qubit_z(s):
@@ -122,8 +122,10 @@ def _chain(n_sites, **values):
     """Return a Heisenberg chain of spins one half from a Néel state."""
     labels = ['up', 'down'] * (n_sites // 2)
     return System(
-        elements=[SubsystemElement('chain', psi=labels, **SPIN_HALF, space=LatticeSpace(n_sites))],
-        interactions=[XXZInteraction('xxz', among='chain', **values)],
+        components=[
+            SubsystemElement('chain', psi=labels, **SPIN_HALF, space=LatticeSpace(n_sites)),
+            XXZInteraction('xxz', among='chain', **values),
+        ],
     )
 
 

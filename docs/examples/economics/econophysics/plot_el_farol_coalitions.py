@@ -394,7 +394,7 @@ class ElFarolCoalitionsSystem(BaseSystem):
             smoothing=self.smoothing,
             coalitions=self.coalitions,
         )
-        return System(self.label, elements=[patrons], interactions=[bar])
+        return System(self.label, components=[patrons, bar])
 
 
 SYSTEM = 'el_farol_coalitions'

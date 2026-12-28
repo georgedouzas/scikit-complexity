@@ -406,7 +406,7 @@ class HeatedRoomSystem(BaseSystem):
         upper, lower = self.setting + self.band / 2, self.setting - self.band / 2
         return System(
             self.label,
-            elements=[
+            components=[
                 Element('supply', values={'v': 0.0}),
                 Element('neutral', values={'v': 0.0}),
                 Element('source', values={'i': 0.0}),
@@ -414,8 +414,6 @@ class HeatedRoomSystem(BaseSystem):
                 Element('heater', values={'closed': 1.0}),
                 Element('room', values={'T': self.T}),
                 Element('wall', values={'T': self.outside}),
-            ],
-            interactions=[
                 VoltageSourceInteraction('mains', a='supply', b='neutral', branch='source', V=self.V),
                 GroundInteraction('ground', node='neutral', branch='earth'),
                 HeatingResistorInteraction(
@@ -501,8 +499,9 @@ checked = HeatedRoomSystem().prepare().simulate(horizon=_horizon(200, 10))
 assert np.allclose(checked.get_values('power').ravel(), 230.0**2 / 25.0)
 
 cooling = System(
-    elements=[Element('body', values={'T': 80.0}), Element('skin', values={'T': 0.0})],
-    interactions=[
+    components=[
+        Element('body', values={'T': 80.0}),
+        Element('skin', values={'T': 0.0}),
         HeatCapacityInteraction('capacity', node='body', C=4.0),
         ThermalConductorInteraction('wall', a='body', b='skin', G=2.0),
         ConvectionInteraction('surface', node='skin', h=2.0, fluid=20.0),

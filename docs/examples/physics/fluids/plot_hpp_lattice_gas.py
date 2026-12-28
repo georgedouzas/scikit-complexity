@@ -207,8 +207,8 @@ class HPPLatticeGasSystem(BaseSystem):
         gas = HPPSiteElement('gas', density=occupied.sum(axis=1), space=space, **channels)
         return System(
             self.label,
-            elements=[gas],
-            interactions=[
+            components=[
+                gas,
                 LatticeGasCollisionInteraction('collision', target='gas', geometry='square'),
                 LatticeGasPropagationInteraction('propagation', target='gas', geometry='square'),
                 ParticleCountInteraction('count', target='gas', channels=SQUARE_CHANNELS),
@@ -247,7 +247,7 @@ plt.show()
 def _channels(system, until):
     """Return the four channels of a run, as arrays of frames, rows, and columns."""
     trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + 1 / 2, 1))
-    shape = (-1, *system.elements[0].space.shape)
+    shape = (-1, *system.components[0].space.shape)
     return [
         np.asarray(trajectory.get_values(f'gas.n{direction}'), dtype=float).reshape(shape) for direction in range(4)
     ]
@@ -257,7 +257,7 @@ check_system(HPPLatticeGasSystem())
 lone = HPPLatticeGasSystem(shape=(6, 6), density=0.0, bump=0.0).prepare().system_
 values = {f'n{direction}': np.zeros(36) for direction in range(4)}
 values['n0'][0], values['n1'][7] = 1.0, 1.0
-lone.elements[0].set_params(**values, density=values['n0'] + values['n1'])
+lone.components[0].set_params(**values, density=values['n0'] + values['n1'])
 east, north = _channels(lone, 2)[:2]
 assert [np.flatnonzero(frame.ravel()).tolist() for frame in east] == [[0], [1], [2]]
 assert [np.flatnonzero(frame.ravel()).tolist() for frame in north] == [[7], [13], [19]]

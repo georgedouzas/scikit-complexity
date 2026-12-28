@@ -249,8 +249,8 @@ class MirolloStrogatzSystem(BaseSystem):
         charges = check_random_state(self.random_state).uniform(0.0, 1.0, self.n_oscillators)
         return System(
             self.label,
-            elements=[IntegrateAndFireOscillatorElement('oscillators', x=charges, n_members=self.n_oscillators)],
-            interactions=[
+            components=[
+                IntegrateAndFireOscillatorElement('oscillators', x=charges, n_members=self.n_oscillators),
                 ChargingInteraction('charging', target='oscillators', S=self.S, gamma=self.gamma),
                 PulseFiringInteraction('fire', target='oscillators', epsilon=self.epsilon),
             ],
@@ -315,7 +315,7 @@ def _run(system, until, dt, solver=ACCURATE, schedule=None):
 
 check_system(MirolloStrogatzSystem(n_oscillators=5, S=2.0, gamma=1.0, epsilon=0.1, random_state=0))
 built = MirolloStrogatzSystem(n_oscillators=6, random_state=0).prepare().system_
-assert built.elements[0].n_members == 6
+assert built.components[0].n_members == 6
 run = _run(built, 30.0, 0.1, solver=ScipyODESolver())
 charges = _series(run, 'oscillators.x')[0]
 assert np.ptp(charges[-1]) < 1e-9

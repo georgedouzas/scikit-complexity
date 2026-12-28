@@ -49,7 +49,7 @@ class LatticeSolver(Solver):
         >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.alive,
         ...     update=rule_30, update_params={'neighborhood': row, 'rule': 'table'})])
         >>> cells = Element('cells', values={'alive': np.eye(11)[5]}, space=LatticeSpace(11))
-        >>> system = System(elements=[cells], interactions=[rule], solver=LatticeSolver()).prepare()
+        >>> system = System(components=[cells, rule], solver=LatticeSolver()).prepare()
         >>> system.simulate(horizon=1).get_values('cells.alive')[-1].astype(int).tolist()
         [0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0]
     """

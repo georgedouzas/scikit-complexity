@@ -222,8 +222,7 @@ class TwoLevelReplicatorSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[groups],
-            interactions=[within, between],
+            components=[groups, within, between],
         )
 
 

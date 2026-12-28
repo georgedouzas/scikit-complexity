@@ -67,14 +67,13 @@ def get_school(beta=0.0003, gamma=0.1):
     recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, constants={'gamma': gamma}, laws=recover)
     start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
     return System(
-        elements=[Element(label, values={'x': size}) for label, size in start.items()],
-        interactions=[infection, recovery],
+        components=[*[Element(label, values={'x': size}) for label, size in start.items()], infection, recovery],
     )
 
 
 school = get_school()
 tags = school.prepare().get_tags().system_tags
-[element.label for element in school.elements], sorted(tags.laws), tags.randomness
+[element.label for element in school.components if isinstance(element, Element)], sorted(tags.laws), tags.randomness
 ```
 
 `prepare` checks that the components fit together. The system has the elements `S`, `I`, and `R`, its laws are rates,
@@ -242,8 +241,7 @@ def get_school(beta=0.0003, gamma=0.1):
     recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, constants={'gamma': gamma}, laws=recover)
     start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
     return System(
-        elements=[Element(label, values={'x': size}) for label, size in start.items()],
-        interactions=[infection, recovery],
+        components=[*[Element(label, values={'x': size}) for label, size in start.items()], infection, recovery],
     )
 
 

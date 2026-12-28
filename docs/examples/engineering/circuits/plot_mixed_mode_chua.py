@@ -251,8 +251,7 @@ class MixedModeChuaSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[circuit],
-            interactions=[chua],
+            components=[circuit, chua],
         )
 
 

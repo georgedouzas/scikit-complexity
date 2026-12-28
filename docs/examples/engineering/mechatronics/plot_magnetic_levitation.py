@@ -194,8 +194,8 @@ class MagneticLevitationSystem(BaseSystem):
         pull = {'v': lambda s: s.target.v - self.m}
         return System(
             self.label,
-            elements=[LevitatedBallElement('ball', v=start)],
-            interactions=[
+            components=[
+                LevitatedBallElement('ball', v=start),
                 DampingInteraction('damping', target='ball', b=self.b),
                 PulseInteraction('push', target='ball', reset=push, period=IMPULSE_PERIOD, start=3.0),
                 PulseInteraction('pull', target='ball', reset=pull, period=IMPULSE_PERIOD, start=1.0),

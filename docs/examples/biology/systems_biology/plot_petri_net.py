@@ -150,16 +150,18 @@ class PetriNetSystem(BaseSystem):
         mode = self.mode
         return System(
             self.label,
-            elements=[NonnegativeElement(name, x=float(tokens)) for name, tokens in marking.items()],
-            interactions=[
-                ReactionInteraction(
-                    label,
-                    reactants={(place, 'x'): weight for place, weight in inputs.items()} or None,
-                    products={(place, 'x'): weight for place, weight in outputs.items()} or None,
-                    k=rate,
-                    mode=mode,
-                )
-                for label, inputs, outputs, rate in arcs
+            components=[
+                *[NonnegativeElement(name, x=float(tokens)) for name, tokens in marking.items()],
+                *[
+                    ReactionInteraction(
+                        label,
+                        reactants={(place, 'x'): weight for place, weight in inputs.items()} or None,
+                        products={(place, 'x'): weight for place, weight in outputs.items()} or None,
+                        k=rate,
+                        mode=mode,
+                    )
+                    for label, inputs, outputs, rate in arcs
+                ],
             ],
         )
 

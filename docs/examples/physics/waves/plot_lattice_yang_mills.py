@@ -331,7 +331,7 @@ class LatticeYangMillsSystem(BaseSystem):
             hits=self.hits,
         )
         observables = tuple(self._get_yang_mills_observables(space, group))
-        return System(self.label, elements=[group_links], interactions=[sampling], observables=observables)
+        return System(self.label, components=[group_links, sampling], observables=observables)
 
 
 SYSTEM = 'lattice_yang_mills'
@@ -541,7 +541,7 @@ def _matrix_system(shape, group, sampling, seed=0, element=_IsospinLinks, *, bet
     space = CellComplexSpace(LatticeSpace(shape)).prepare()
     initial = group.get_components_of(group.get_uniform_of(np.random.default_rng(seed), space.incidences_[0].shape[0]))
     links = element('links', U=initial, beta=beta, space=space, on='edges')
-    return space, System(elements=[links], interactions=[sampling]).prepare()
+    return space, System(components=[links, sampling]).prepare()
 
 
 def _matrix_sampling(group, **arguments):
@@ -608,4 +608,4 @@ for group, arguments, match in [
         _matrix_sampling(group, **arguments).prepare()
 sites = _IsospinLinks('links', U=np.tile(ISOSPIN.identity, (16, 1)), space=LatticeSpace((4, 4)))
 with expect_error(ValidationError, 'edges of a CellComplexSpace'):
-    System(elements=[sites], interactions=[_matrix_sampling(ISOSPIN)], random_state=0).prepare().simulate(horizon=1)
+    System(components=[sites, _matrix_sampling(ISOSPIN)], random_state=0).prepare().simulate(horizon=1)

@@ -358,8 +358,10 @@ class MoranProcessSystem(BaseSystem):
             fitness = np.where(traits == 1, mutant, resident)
         return System(
             self.label,
-            elements=[IndividualElement('population', trait=traits, fitness=fitness, n_members=self.n_individuals)],
-            interactions=[interaction],
+            components=[
+                IndividualElement('population', trait=traits, fitness=fitness, n_members=self.n_individuals),
+                interaction,
+            ],
         )
 
     def get_fixation_probability(self) -> float:
@@ -619,8 +621,7 @@ def _run_evolution(evolution: EvolutionInteraction, strategies: np.ndarray, unti
     """Return the trajectory of a group of bit strings that evolve after every scoring."""
     group = BitStringElement('agents', strategy=strategies, n_members=len(strategies))
     system = System(
-        elements=[group],
-        interactions=[ScoringInteraction('scoring', target='agents'), evolution],
+        components=[group, ScoringInteraction('scoring', target='agents'), evolution],
         solver=MesaSolver(phases={'scoring': {'laws': ['scoring']}, 'evolution': {'laws': ['evolution']}}),
         random_state=seed,
     )
@@ -672,7 +673,7 @@ def test_evolution_interaction_neutral_fixation_has_the_initial_fraction_as_prob
         finals = []
         for seed in range(NEUTRAL_RUNS):
             group = TypeElement('agents', strategy=initial, n_members=10)
-            system = System(elements=[group], interactions=[evolution], random_state=seed)
+            system = System(components=[group, evolution], random_state=seed)
             trajectory = system.prepare().simulate(200)
             finals.append(_strategies(trajectory, 200).ravel())
         assert all(np.ptp(final) == 0.0 for final in finals)
@@ -738,7 +739,7 @@ def test_evolution_interaction_truncation_redraws_the_least_fit_every_period_and
         reset={'fitness': -1.0},
     )
     group = TypeElement('agents', strategy=np.arange(8.0)[:, None] * 0 - 1, fitness=np.arange(8.0), n_members=8)
-    system = System(elements=[group], interactions=[evolution], random_state=0)
+    system = System(components=[group, evolution], random_state=0)
     trajectory = system.prepare().simulate(2)
     assert np.all(_strategies(trajectory, 1) == -1.0)
     final = trajectory.get_agents('agents', 2).values
@@ -761,7 +762,7 @@ def test_evolution_interaction_mutates_to_new_labels_and_by_steps() -> None:
             crossover=0.0,
         )
         group = TypeElement('agents', strategy=np.full((6, 1), 3.0), n_members=6)
-        system = System(elements=[group], interactions=[evolution], random_state=0)
+        system = System(components=[group, evolution], random_state=0)
         trajectory = system.prepare().simulate(1)
         assert check(_strategies(trajectory, 1).ravel())
 
@@ -776,7 +777,7 @@ def test_evolution_interaction_best_mutant_climbs_an_evaluated_landscape() -> No
         mutation=0.02,
     )
     group = TypeElement('agents', strategy=np.zeros((5, 10)), n_members=5)
-    system = System(elements=[group], interactions=[evolution], random_state=0)
+    system = System(components=[group, evolution], random_state=0)
     trajectory = system.prepare().simulate(60)
     fitness = [trajectory.get_agents('agents', frame).values['fitness'][0] for frame in range(1, 61)]
     assert np.all(np.diff(fitness) >= 0)
@@ -797,7 +798,7 @@ def test_evolution_interaction_one_gene_changes_and_parents_include_the_dead() -
         mutation=1.0,
     )
     group = TypeElement('agents', strategy=np.zeros((10, 7)), n_members=10)
-    system = System(elements=[group], interactions=[evolution], random_state=0)
+    system = System(components=[group, evolution], random_state=0)
     trajectory = system.prepare().simulate(1)
     assert _strategies(trajectory, 1).sum(axis=1).tolist() == [1.0] * 10
 
@@ -852,7 +853,7 @@ def test_evolution_interaction_evaluate_reads_the_constants_of_the_interaction()
         constants={'weight': 1.0},
     )
     group = TypeElement('agents', strategy=np.ones((3, 4)), n_members=3)
-    system = System(elements=[group], interactions=[evolution], random_state=0)
+    system = System(components=[group, evolution], random_state=0)
     assert system.prepare().simulate(1).get_agents('agents', 1).values['fitness'].tolist() == [4.0] * 3
     system.set_params(evolution__weight=2.0)
     assert system.prepare().simulate(1).get_agents('agents', 1).values['fitness'].tolist() == [8.0] * 3
@@ -875,13 +876,7 @@ def test_evolution_interaction_moran_offspring_evaluation_keeps_its_trajectory()
     )
     initial = np.random.default_rng(1).integers(0, 2, size=(8, 4)).astype(float)
     group = TypeElement('agents', strategy=initial, n_members=8)
-    values = (
-        System(elements=[group], interactions=[evolution], random_state=3)
-        .prepare()
-        .simulate(5)
-        .get_agents('agents', 5)
-        .values
-    )
+    values = System(components=[group, evolution], random_state=3).prepare().simulate(5).get_agents('agents', 5).values
     assert np.array(values['strategy'].tolist()).sum(axis=1).tolist() == [4.0, 3.0, 3.0, 4.0, 2.0, 3.0, 4.0, 4.0]
     assert values['fitness'].tolist() == [4.0, 3.0, 3.0, 4.0, 2.0, 3.0, 4.0, 4.0]
 
@@ -906,13 +901,7 @@ def test_evolution_interaction_moran_population_evaluation_follows_the_compositi
         evaluation='population',
     )
     group = TypeElement('agents', strategy=(np.arange(10) < 4).astype(float)[:, None], n_members=10)
-    values = (
-        System(elements=[group], interactions=[evolution], random_state=0)
-        .prepare()
-        .simulate(1)
-        .get_agents('agents', 1)
-        .values
-    )
+    values = System(components=[group, evolution], random_state=0).prepare().simulate(1).get_agents('agents', 1).values
     assert all(len(strategies) == 10 for strategies in calls)
     assert len(calls) >= 10 + 2
     assert all(np.sum(before != after) <= 1 for before, after in itertools.pairwise(calls))
@@ -936,7 +925,7 @@ assert np.ptp(run.get_agents('population', 50).values['trait']) > 0
 RecordingMoranStepInteraction.records.clear()
 interaction = RecordingMoranStepInteraction('moran', target='population', payoff=DILEMMA, w=0.5)
 population = IndividualElement('population', trait=(np.arange(10) < 5).astype(float), n_members=10)
-System(elements=[population], interactions=[interaction], random_state=0).prepare().simulate(2)
+System(components=[population, interaction], random_state=0).prepare().simulate(2)
 records = RecordingMoranStepInteraction.records
 assert len(records) >= 2 * 10
 assert all(len(traits) == 10 for traits, _ in records)

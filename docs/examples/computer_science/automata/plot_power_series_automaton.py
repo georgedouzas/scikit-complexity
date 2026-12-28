@@ -237,8 +237,7 @@ class PowerSeriesAutomatonSystem(BaseSystem):
         cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(self.n_cells))
         return System(
             self.label,
-            elements=[cells],
-            interactions=[PowerSeriesDifferenceInteraction('difference', target='cells', ring=ring)],
+            components=[cells, PowerSeriesDifferenceInteraction('difference', target='cells', ring=ring)],
         )
 
 

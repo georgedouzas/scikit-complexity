@@ -179,7 +179,7 @@ class CalibrationResult:
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
         >>> trajectory = clone(system).set_params(growth__r=0.5).prepare().simulate(horizon=list(range(21)))
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> round(calibrate(system, data, {'growth__r': (0.1, 2.0)}).scores['r2'], 3)
@@ -1184,7 +1184,7 @@ def calibrate(
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
         >>> trajectory = clone(system).set_params(growth__r=0.5).prepare().simulate(horizon=list(range(21)))
         >>> data = {'population.x': (trajectory.times, trajectory.get_values('population.x'))}
         >>> round(calibrate(system, data, {'growth__r': (0.1, 2.0)}).estimates['growth__r'], 2)

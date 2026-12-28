@@ -62,8 +62,10 @@ def _local_rule(label, rule, neighborhood, schedule=None):
 def _translated(space, values, schedule='synchronous', rule=lambda value, **kwargs: value):
     """Return the system of a rule over the memory translated by the values of the cells."""
     return System(
-        elements=[GroupValuedElement('cells', value=values, space=space)],
-        interactions=[_local_rule('shift', rule, TranslatedNeighborhood(), schedule)],
+        components=[
+            GroupValuedElement('cells', value=values, space=space),
+            _local_rule('shift', rule, TranslatedNeighborhood(), schedule),
+        ],
     )
 
 
@@ -157,7 +159,7 @@ def test_function_rule_updates_a_power_series_state():
         roles={'target': 'cells'},
         laws=lambda s: [DynamicLaw(target=s.target.value, update=difference, update_params={'neighborhood': FORWARD})],
     )
-    system = System(elements=[cells], interactions=[rule], random_state=0).prepare()
+    system = System(components=[cells, rule], random_state=0).prepare()
     final = system.simulate(horizon=np.arange(4.0)).get_values('cells.value')[-1]
     expected = np.zeros((6, 4))
     expected[3, 0], expected[2, 1], expected[1, 2], expected[0, 3] = 1, -3, 3, -1
@@ -179,4 +181,4 @@ def test_lookup_rules_reject_power_series_states():
         ],
     )
     with pytest.raises(ValidationError, match='one component'):
-        System(elements=[cells], interactions=[rule]).prepare().simulate(horizon=1)
+        System(components=[cells, rule]).prepare().simulate(horizon=1)

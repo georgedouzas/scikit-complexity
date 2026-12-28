@@ -250,8 +250,9 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[species, influences],
-            interactions=[
+            components=[
+                species,
+                influences,
                 LinearGrowthInteraction('growth', species='species', influences='influences', rate=self.rate),
                 EdgeDrawInteraction('draw', among='species'),
                 Interaction(

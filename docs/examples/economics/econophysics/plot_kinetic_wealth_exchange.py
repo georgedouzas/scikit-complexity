@@ -338,8 +338,7 @@ class KineticWealthExchangeSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[SavingTraderElement('traders', wealth=self.wealth, n_members=self.n_agents)],
-            interactions=[trades],
+            components=[SavingTraderElement('traders', wealth=self.wealth, n_members=self.n_agents), trades],
         )
 
 

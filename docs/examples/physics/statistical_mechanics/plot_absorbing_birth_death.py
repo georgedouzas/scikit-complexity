@@ -237,7 +237,7 @@ class AbsorbingBirthDeathSystem(BaseSystem):
             epsilon=self.epsilon,
         )
         particles = ReactingParticlesElement('particles', n=float(round(self.density * self.volume)))
-        return System(self.label, elements=[particles], interactions=[reactions])
+        return System(self.label, components=[particles, reactions])
 
 
 SYSTEM = 'absorbing_birth_death'

@@ -605,8 +605,7 @@ class ActiveGelsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[self._get_gel()],
-            interactions=[flow],
+            components=[self._get_gel(), flow],
             solver=RungeKuttaSolver(dt=POLAR_STEP if polar else NEMATIC_STEP),
         )
 
@@ -724,9 +723,9 @@ order = alignment(np.asarray(run.get_lattice('gel.Q')), kind='principal-axis').o
 assert np.abs(order[-1] - np.sqrt(-2 * a_value / c_value)).max() < 1e-6
 
 polar = ActiveGelsSystem(order='polar').prepare().system_
-assert polar.elements[0].space.shape == (32, 32)
-assert polar.elements[0].space.spacing == 1.0
-assert np.abs(polar.elements[0].p[:, 1]).max() < 0.1
+assert polar.components[0].space.shape == (32, 32)
+assert polar.components[0].space.spacing == 1.0
+assert np.abs(polar.components[0].p[:, 1]).max() < 0.1
 assert polar.solver.dt == 0.05
 assert ActiveGelsSystem()._get_gel().space.shape == (128, 128)
 assert ActiveGelsSystem(shape=(8, 8)).prepare().system_.solver.dt == 5e-4

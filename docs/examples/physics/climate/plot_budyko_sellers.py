@@ -300,7 +300,7 @@ class BudykoSellersSystem(BaseSystem):
             C=self.C,
             x=(np.arange(self.n_bands) + 0.5) / self.n_bands,
         )
-        return System(self.label, elements=[bands], interactions=[balance])
+        return System(self.label, components=[bands, balance])
 
 
 SYSTEM = 'budyko_sellers'

@@ -188,18 +188,18 @@ class DynamicMultispeciesFBASystem(BaseSystem):
             ]
         return System(
             self.label,
-            systems=[
-                System('fba', elements=cells, interactions=networks),
+            components=[
+                *interactions,
+                System('fba', components=[*cells, *networks]),
                 System(
                     'culture',
-                    elements=[
+                    components=[
                         BiomassElement('biomass_fast', x=self.biomass),
                         BiomassElement('biomass_slow', x=self.biomass),
                         SubstrateElement('glucose', c=self.glucose),
                     ],
                 ),
             ],
-            interactions=interactions,
         )
 
 

@@ -138,7 +138,7 @@ def test_get_cells_of_a_lattice_have_no_edges():
     """Test that a group on the edges of a lattice raises a `SpaceError` that asks for a network space."""
     cells = Element('links', values={'w': 1.0}, space=LatticeSpace((3, 3)).get_cells('edges'))
     with pytest.raises(SpaceError, match='need a network space'):
-        System(elements=[cells]).prepare()
+        System(components=[cells]).prepare()
 
 
 def test_get_cells_of_hyperedges_need_a_network_that_has_them():
@@ -146,7 +146,7 @@ def test_get_cells_of_hyperedges_need_a_network_that_has_them():
     network = NetworkSpace(nx.cycle_graph(6))
     spread = Interaction('spread', space=network.get_cells('hyperedges'), laws=_diffuse)
     with pytest.raises(SpaceError, match='with hyperedges'):
-        System(elements=[_get_people()], interactions=[spread], space=network).prepare()
+        System(components=[_get_people(), spread], space=network).prepare()
 
 
 def test_get_cells_of_edges_hold_one_member_per_edge():
@@ -154,7 +154,7 @@ def test_get_cells_of_edges_hold_one_member_per_edge():
     network = NetworkSpace(nx.cycle_graph(6))
     links = Element('links', values={'w': 1.0}, space=network.get_cells('edges'))
     grow = Interaction('grow', laws=lambda system: [DynamicLaw(target=system.get_value('links.w', order=1), rate=1.0)])
-    run = System(elements=[links, _get_people()], interactions=[grow], space=network).prepare().simulate(horizon=1.0)
+    run = System(components=[links, _get_people(), grow], space=network).prepare().simulate(horizon=1.0)
     assert np.asarray(run.get_values('links.w')[-1]).tolist() == pytest.approx([2.0] * 6)
 
 
@@ -163,7 +163,7 @@ def test_get_cells_of_a_layer_run_the_laws_along_its_edges(cells):
     """Test that laws on the edges of a layer, named by `layer` or by the layer, run along the edges of the layer."""
     network = NetworkSpace(nx.cycle_graph(6), layers={'contacts': nx.path_graph(6)})
     flow = Interaction('flow', space=network.get_cells(**cells), laws=_diffuse)
-    run = System(elements=[_get_people()], interactions=[flow], space=network).prepare().simulate(horizon=1.0)
+    run = System(components=[_get_people(), flow], space=network).prepare().simulate(horizon=1.0)
     assert np.asarray(run.get_values('people.x')[-1])[-1] < 0.01
 
 
@@ -177,7 +177,7 @@ def test_get_cells_of_neighborhoods_run_the_laws_once_per_site_with_the_sites_ar
         return [DynamicLaw(target=system.get_value('people.x', at='member'), update=mean)]
 
     coupling = Interaction('coupling', space=lattice.get_cells('neighborhoods'), laws=smooth)
-    run = System(elements=[_get_people()], interactions=[coupling], space=lattice).prepare().simulate(horizon=1)
+    run = System(components=[_get_people(), coupling], space=lattice).prepare().simulate(horizon=1)
     assert np.asarray(run.get_values('people.x')[-1])[1] > 0.0
 
 
@@ -192,7 +192,7 @@ def test_get_cells_of_a_partition_are_drawn_again_at_every_step():
     lattice = LatticeSpace((12,))
     voters = Element('voters', values={'x': list(np.arange(12.0))}, n_members=12)
     talk = Interaction('talk', space=lattice.get_cells('partition', size=3), laws=share)
-    run = System(elements=[voters], interactions=[talk], space=lattice, random_state=0).prepare().simulate(horizon=2)
+    run = System(components=[voters, talk], space=lattice, random_state=0).prepare().simulate(horizon=2)
     first, second = (np.asarray(values) for values in run.get_values('voters.x')[1:])
     assert len(set(np.round(first, 6))) == 4
     assert first.sum() == pytest.approx(66.0)
@@ -217,5 +217,5 @@ def test_neighborhood_as_space_runs_the_laws_for_pairs_within_its_radius():
         ]
 
     pairs = Interaction('push', space=Neighborhood('radius', {'radius': 2.5}), laws=push)
-    run = System(elements=[gas], interactions=[pairs], space=space).prepare().simulate(horizon=0.5)
+    run = System(components=[gas, pairs], space=space).prepare().simulate(horizon=0.5)
     assert np.ravel(run.get_values('gas.x')[-1]).tolist() == pytest.approx([-0.128, 1.128, 4.0], abs=1e-2)

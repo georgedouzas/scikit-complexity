@@ -237,7 +237,7 @@ class EmploymentTakeoverSystem(BaseSystem):
             colours.ravel()[rng.choice(cells, len(cells) // 2, replace=False)] = 1.0
         cells = WorkplaceElement('cells', colour=colours, space=LatticeSpace(tuple(self.shape)))
         takeover = EmploymentTakeoverInteraction('takeover', target='cells', employer=employers.ravel())
-        return System(self.label, elements=[cells], interactions=[takeover])
+        return System(self.label, components=[cells, takeover])
 
 
 SYSTEM = 'employment_takeover'

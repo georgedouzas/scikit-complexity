@@ -321,8 +321,8 @@ class BertinDrozGregoireSystem(BaseSystem):
 
         return System(
             self.label,
-            elements=[flock],
-            interactions=[
+            components=[
+                flock,
                 AdvectionInteraction('stream', target='flock', state='x', drift=drift),
                 AngularDiffusionInteraction(
                     'tumble',

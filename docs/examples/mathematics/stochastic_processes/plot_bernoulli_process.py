@@ -202,8 +202,10 @@ class BernoulliProcessSystem(BaseSystem):
         """Return the system of the sequences and their trials."""
         return System(
             self.label,
-            elements=[BernoulliTrialElement('trials', n_members=self.n_sequences)],
-            interactions=[BernoulliTrialInteraction('trial', target='trials', p=self.p)],
+            components=[
+                BernoulliTrialElement('trials', n_members=self.n_sequences),
+                BernoulliTrialInteraction('trial', target='trials', p=self.p),
+            ],
         )
 
 

@@ -179,8 +179,8 @@ class ParticleInAWellSystem(BaseSystem):
         """Return the system of a particle moving without friction in the potential `U(x) = k x² e^-x`."""
         return System(
             self.label,
-            elements=[Element('particle', values={'x': self.x, "x'": self.v})],
-            interactions=[
+            components=[
+                Element('particle', values={'x': self.x, "x'": self.v}),
                 InertiaInteraction('inertia', target='particle', mass=self.m),
                 ExponentialWellInteraction('well', target='particle', k=self.k),
             ],

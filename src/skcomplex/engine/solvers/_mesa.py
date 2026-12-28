@@ -120,7 +120,7 @@ class SystemView:
         >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
         ...     update=lambda system: None)])
         >>> traders = Element('traders', values={'wealth': 1.0}, n_members=5)
-        >>> problem = System(elements=[traders], interactions=[idle]).prepare().simulate(horizon=0).problem
+        >>> problem = System(components=[traders, idle]).prepare().simulate(horizon=0).problem
         >>> len(SystemView(MesaSolver().prepare(problem), 'traders').get_agents('traders'))
         5
     """
@@ -182,7 +182,7 @@ class SystemView:
             >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
             ...     update=lambda system: None)])
             >>> traders = Element('traders', values={'wealth': 1.0}, n_members=5)
-            >>> problem = System(elements=[traders], interactions=[idle]).prepare().simulate(horizon=0).problem
+            >>> problem = System(components=[traders, idle]).prepare().simulate(horizon=0).problem
             >>> SystemView(MesaSolver().prepare(problem), 'traders').get_value('traders.wealth', member=2)
             1.0
         """
@@ -978,7 +978,7 @@ class AgentView:
         >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
         ...     update=lambda system: None)])
         >>> traders = Element('traders', values={'wealth': 1.0}, n_members=5)
-        >>> problem = System(elements=[traders], interactions=[idle]).prepare().simulate(horizon=0).problem
+        >>> problem = System(components=[traders, idle]).prepare().simulate(horizon=0).problem
         >>> agent = SystemView(MesaSolver().prepare(problem), 'traders').get_agents('traders')[0]
         >>> isinstance(agent, AgentView), agent.wealth
         (True, 1.0)
@@ -1463,7 +1463,7 @@ class MesaSolver(ExternalSolver):
         ...             transfer(giver, traders[system.random_state.integers(len(traders))], 1.0, 'wealth')
         >>> gift = Interaction('gift', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s, update=give)])
         >>> traders = Element('traders', values={'wealth': 1.0}, n_members=10)
-        >>> system = System(elements=[traders], interactions=[gift], solver=MesaSolver(), random_state=0).prepare()
+        >>> system = System(components=[traders, gift], solver=MesaSolver(), random_state=0).prepare()
         >>> int(system.simulate(horizon=5).get_agents('traders', 5).values['wealth'].sum())
         10
     """

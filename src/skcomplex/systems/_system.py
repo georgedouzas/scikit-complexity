@@ -77,8 +77,8 @@ class System(BaseSystem):
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
-        >>> system = System(systems=[meadow]).set_params(meadow__growth__r=1.5)
+        >>> meadow = System('meadow', components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[meadow]).set_params(meadow__growth__r=1.5)
         >>> system.get_params()['meadow__growth__r'], float(system.prepare().simulate(horizon=5.0).times[-1])
         (1.5, 5.0)
     """
@@ -92,9 +92,6 @@ class System(BaseSystem):
         laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
         components: Sequence[BaseComponent] | None = None,
         space: BaseSpace | BaseNeighborhood | None = None,
-        elements: Sequence[BaseElement] = (),
-        interactions: Sequence[BaseInteraction] = (),
-        systems: Sequence[BaseComponent] = (),
         random_state: int | np.random.Generator | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
@@ -122,20 +119,12 @@ class System(BaseSystem):
                 The function of the system view that returns the laws of the system itself, or `None`.
 
             components:
-                The components: elements, interactions, and nested systems, each with a label of its own.
+                The components: elements, interactions, and nested systems, each with a label of its own. A nested
+                system keeps the time its own laws imply, so a nested system of updates steps once per unit of time
+                beside a nested system of rates.
 
             space:
                 The space the components live on, or `None` for none.
-
-            elements:
-                The elements, which hold the states.
-
-            interactions:
-                The interactions, which change the states through their laws.
-
-            systems:
-                The nested systems, each with a label of its own. Each keeps the time its own laws imply, so a
-                nested system of updates steps once per unit of time beside a nested system of rates.
 
 
             random_state:
@@ -195,13 +184,26 @@ class System(BaseSystem):
             backend=backend,
             backend_params=backend_params,
         )
-        self.elements = elements
-        self.interactions = interactions
-        self.systems = systems
 
     def _get_components(self) -> list[BaseComponent]:
-        """Return the components, then the elements, interactions, and nested systems."""
-        return [*(self.components or ()), *self.elements, *self.interactions, *self.systems]
+        """Return the components, addressed by label."""
+        return list(self.components or ())
+
+    def _get_elements(self) -> list[BaseElement]:
+        """Return the components that are elements."""
+        return [component for component in self._get_components() if isinstance(component, BaseElement)]
+
+    def _get_interactions(self) -> list[BaseInteraction]:
+        """Return the components that are interactions."""
+        return [component for component in self._get_components() if isinstance(component, BaseInteraction)]
+
+    def _get_systems(self) -> list[BaseComponent]:
+        """Return the components that are nested systems."""
+        return [
+            component
+            for component in self._get_components()
+            if not isinstance(component, BaseElement | BaseInteraction)
+        ]
 
     def _get_composite(self) -> CompositeSystem:
         """Return the composite that the engine compiles.
@@ -428,8 +430,8 @@ class System(BaseSystem):
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-            >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
-            >>> System(systems=[meadow]).get_params()['meadow__population__x']
+            >>> meadow = System('meadow', components=[Element('population', values={'x': 10.0}), growth])
+            >>> System(components=[meadow]).get_params()['meadow__population__x']
             10.0
         """
         params = super().get_params(deep=False)
@@ -466,8 +468,8 @@ class System(BaseSystem):
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-            >>> meadow = System('meadow', elements=[Element('population', values={'x': 10.0})], interactions=[growth])
-            >>> system = System(systems=[meadow]).set_params(meadow__growth__K=50.0)
+            >>> meadow = System('meadow', components=[Element('population', values={'x': 10.0}), growth])
+            >>> system = System(components=[meadow]).set_params(meadow__growth__K=50.0)
             >>> system.get_params()['meadow__growth__K']
             50.0
         """

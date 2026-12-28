@@ -203,8 +203,8 @@ class TwoBodyOrbitSystem(BaseSystem):
         speed = float(np.sqrt(self.G * self.mass * (1 + self.eccentricity) / self.radius))
         return System(
             self.label,
-            elements=[KeplerBodyElement('planet', x=self.radius, y=0.0, px=0.0, py=speed)],
-            interactions=[
+            components=[
+                KeplerBodyElement('planet', x=self.radius, y=0.0, px=0.0, py=speed),
                 HamiltonianInteraction(
                     'gravity',
                     target='planet',

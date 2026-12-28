@@ -270,7 +270,7 @@ class BiasedTrapWalkSystem(BaseSystem):
             space=LatticeSpace(shape, boundary='fixed', fill=-1.0),
         )
         hops = BiasedHopInteraction('hops', target='traps', tau=tau.ravel())
-        return System(self.label, elements=[traps], interactions=[hops])
+        return System(self.label, components=[traps, hops])
 
 
 SYSTEM = 'biased_trap_walk'

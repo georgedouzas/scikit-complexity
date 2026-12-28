@@ -166,7 +166,7 @@ def _system(positions, side, boundary, backend='auto', tags=None):
         space=ContinuousSpace(extent=(side, side), boundary=boundary),
     )
     counting = Interaction('counting', roles={'target': 'cells'}, laws=_count)
-    return System(elements=[cells], interactions=[counting], backend=backend)
+    return System(components=[cells, counting], backend=backend)
 
 
 def _problem(positions, side, boundary, backend=None, tags=None):
@@ -251,7 +251,7 @@ def test_adjacency_neighbourhood_of_a_missing_layer_lists_the_layers():
         ],
     )
     with pytest.raises(SpaceError, match=r"NetworkSpace 'space' has no layer 'work'\. Its layers are None\."):
-        System(elements=[people], interactions=[spread]).prepare().simulate(horizon=2)
+        System(components=[people, spread]).prepare().simulate(horizon=2)
     with pytest.raises(SpaceError, match=r"no layer 'work'"):
         NetworkSpace(nx.path_graph(5)).prepare()._get_neighbor_pairs('work')
 

@@ -342,8 +342,7 @@ class RosslerDrivenLorenzSystem(BaseSystem):
             )
         return System(
             self.label,
-            elements=[RosslerOscillatorElement('drive', x1=1.0, x2=0.0, x3=0.0), *responses],
-            interactions=interactions,
+            components=[RosslerOscillatorElement('drive', x1=1.0, x2=0.0, x3=0.0), *responses, *interactions],
         )
 
 

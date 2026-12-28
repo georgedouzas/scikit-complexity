@@ -403,7 +403,7 @@ class LeniaSystem(BaseSystem):
             for index in range(self.channels)
             if any(kernel[1] == index for kernel in rings)
         ]
-        return System(self.label, elements=[world], interactions=updates)
+        return System(self.label, components=[world, *updates])
 
 
 SYSTEM = 'lenia'

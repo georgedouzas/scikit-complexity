@@ -271,10 +271,8 @@ class CyclicCellularAutomatonSystem(BaseSystem):
         levels = check_random_state(self.random_state).integers(0, self.n_levels, size=shape).astype(float)
         return System(
             self.label,
-            elements=[
+            components=[
                 CyclicCellElement('cells', level=levels, space=LatticeSpace(shape)),
-            ],
-            interactions=[
                 CyclicAdvanceInteraction('advance', target='cells', n_levels=self.n_levels, threshold=self.threshold),
             ],
         )

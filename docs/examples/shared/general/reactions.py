@@ -650,8 +650,10 @@ class ReactionNetworkSystem(BaseSystem):
         """Return an element for every species and the reactions between them."""
         return System(
             self.label,
-            elements=[NonnegativeElement(name, x=amount) for name, amount in self._get_species().items()],
-            interactions=list(self._get_interactions()),
+            components=[
+                *[NonnegativeElement(name, x=amount) for name, amount in self._get_species().items()],
+                *list(self._get_interactions()),
+            ],
             solver=self._get_solver(),
         )
 

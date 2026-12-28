@@ -16,7 +16,7 @@ def _run(element, laws, until, *, dt=None, solver='auto'):
     """Return the run of one element under the laws of one interaction, a function of the namespace."""
     rule = Interaction('laws', roles={'target': element.label}, laws=laws)
     horizon = until if dt is None else np.arange(round(until / dt) + 1) * dt
-    return System(elements=[element], interactions=[rule], solver=solver).prepare().simulate(horizon)
+    return System(components=[element, rule], solver=solver).prepare().simulate(horizon)
 
 
 def _double_pendulum(s):

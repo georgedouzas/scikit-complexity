@@ -29,7 +29,7 @@ def survive(s):
 
 
 cells = Element('cells', values={'survival': 0.0, 'dose': 2.0})
-tissue = System(elements=[cells], interactions=[Interaction('radiation', roles={'target': 'cells'}, laws=survive)])
+tissue = System(components=[cells, Interaction('radiation', roles={'target': 'cells'}, laws=survive)])
 result = sweep(tissue, {'cells__dose': [0.0, 2.0]}, scoring={'survival': 'cells.survival'}, horizon=0.0)
 result['score_survival'].round(4).tolist()
 ```
@@ -94,7 +94,7 @@ sums = Interaction(
     laws=entropy_law,
 )
 levels, average = Element('levels', n_members=2**n_spins), Element('average', values={'entropy': 0.0})
-trajectory = System(elements=[levels, average], interactions=[sums]).prepare().simulate(horizon=1.0)
+trajectory = System(components=[levels, average, sums]).prepare().simulate(horizon=1.0)
 round(float(trajectory.get_values('average.entropy')[0]), 4)
 ```
 

@@ -165,8 +165,10 @@ class EhrenfestUrnSystem(BaseSystem):
         n = self.n_balls if self.in_first is None else self.in_first
         return System(
             self.label,
-            elements=[Element('urn', values={'n': n})],
-            interactions=[EhrenfestMoveInteraction('move', target='urn', n_balls=self.n_balls)],
+            components=[
+                Element('urn', values={'n': n}),
+                EhrenfestMoveInteraction('move', target='urn', n_balls=self.n_balls),
+            ],
         )
 
 

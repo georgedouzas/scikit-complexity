@@ -273,7 +273,7 @@ class HypergraphExposureSisSystem(BaseSystem):
             exponent=self.exponent,
             recovery=self.recovery,
         )
-        return System(self.label, elements=[participants], interactions=[exposure])
+        return System(self.label, components=[participants, exposure])
 
 
 SYSTEM = 'hypergraph_exposure_sis'

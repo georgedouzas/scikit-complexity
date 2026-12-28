@@ -115,8 +115,8 @@ class MorseSubshiftSystem(BaseSystem):
         """Return the system of the word and its substitution."""
         return System(
             self.label,
-            elements=[WordElement('morse', axiom=self.axiom, alphabet='01')],
-            interactions=[
+            components=[
+                WordElement('morse', axiom=self.axiom, alphabet='01'),
                 RewritingInteraction(
                     'doubling',
                     target='morse',

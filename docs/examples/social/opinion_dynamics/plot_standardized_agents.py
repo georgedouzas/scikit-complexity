@@ -320,15 +320,13 @@ class StandardizedAgentsSystem(BaseSystem):
         configurations = configurations.astype(float)
         return System(
             self.label,
-            elements=[
+            components=[
                 ComplexAgentElement(
                     'agents',
                     configuration=configurations,
                     spin=StandardizationInteraction._get_spins(configurations),
                     n_members=self.n_agents,
                 ),
-            ],
-            interactions=[
                 StandardizationInteraction(
                     'standardization',
                     target='agents',
@@ -509,7 +507,7 @@ class PayoffFeedback(Interaction):
 def _run_choice(choice: ChoiceInteraction, initial: np.ndarray, until: int, seed: int = 0) -> TrajectoryResult:
     """Return the trajectory of a group of choosers bound to a choice."""
     group = ChooserElement('members', option=initial, n_members=len(initial))
-    return System(elements=[group], interactions=[choice], random_state=seed).prepare().simulate(until)
+    return System(components=[group, choice], random_state=seed).prepare().simulate(until)
 
 
 def _fixed(namespace: object, option: float) -> float:
@@ -760,8 +758,7 @@ def test_choice_interaction_agent_utility_reads_the_history_of_the_system() -> N
         phase='choice',
     )
     system = System(
-        elements=[group],
-        interactions=[choice, PayoffFeedback('feedback', phase='report')],
+        components=[group, choice, PayoffFeedback('feedback', phase='report')],
         solver=MesaSolver(phases={'choice': {'laws': ['choice']}, 'report': {'laws': ['report']}}),
         random_state=0,
     )

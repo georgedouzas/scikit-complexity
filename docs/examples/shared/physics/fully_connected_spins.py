@@ -250,8 +250,8 @@ class CurieWeissSystem(BaseSystem):
         spins = CurieWeissSystem._get_initial_spins(self.n_spins, self.initial, self.random_state)
         return System(
             self.label,
-            elements=[FullyConnectedSpinElement('spins', spin=spins, space=LatticeSpace(self.n_spins))],
-            interactions=[
+            components=[
+                FullyConnectedSpinElement('spins', spin=spins, space=LatticeSpace(self.n_spins)),
                 GlauberFlipInteraction('flips', target='spins', J=self.J, h=self.h, temperature=self.temperature),
             ],
         )

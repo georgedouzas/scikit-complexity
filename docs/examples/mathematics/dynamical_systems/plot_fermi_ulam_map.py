@@ -181,8 +181,10 @@ class FermiUlamMapSystem(BaseSystem):
         """Return the system of the map and its laws."""
         return System(
             self.label,
-            elements=[Element('map', values={'u': self.u, 'theta': self.theta})],
-            interactions=[FermiUlamMapInteraction('fermi_ulam', target='map', epsilon=self.epsilon)],
+            components=[
+                Element('map', values={'u': self.u, 'theta': self.theta}),
+                FermiUlamMapInteraction('fermi_ulam', target='map', epsilon=self.epsilon),
+            ],
         )
 
 

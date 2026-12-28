@@ -289,7 +289,7 @@ class NetworkStructureAnalysisSystem(BaseSystem):
             agreement=0.0 if found.agreement is None else float(found.agreement[0]),
             triangle_zscore=zscore,
         )
-        return System(self.label, elements=[nodes, measures])
+        return System(self.label, components=[nodes, measures])
 
 
 SYSTEM = 'network_structure_analysis'

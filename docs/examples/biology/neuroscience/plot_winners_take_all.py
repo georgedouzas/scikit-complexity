@@ -263,7 +263,7 @@ class WinnersTakeAllSystem(BaseSystem):
             beta=self.beta,
             tau=self.tau,
         )
-        return System(self.label, elements=units, interactions=[*growth, inhibition])
+        return System(self.label, components=[*units, *growth, inhibition])
 
 
 SYSTEM = 'winners_take_all'

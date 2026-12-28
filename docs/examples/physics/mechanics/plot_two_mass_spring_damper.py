@@ -261,11 +261,9 @@ class TwoMassSpringDamperSystem(BaseSystem):
         rest1, rest2 = self.l1, self.l1 + self.l2
         return System(
             self.label,
-            elements=[
+            components=[
                 Element('first', values={'x': self.x1}),
                 Element('second', values={'x': self.x2}),
-            ],
-            interactions=[
                 InertiaInteraction('first_inertia', target='first', mass=self.m1),
                 InertiaInteraction('second_inertia', target='second', mass=self.m2),
                 RestoringForceInteraction(
@@ -374,7 +372,7 @@ assert np.ptp(energy) < 1e-8
 masses = [Element('a', values={'x': 0.0}), Element('b', values={'x': 2.0})]
 inertias = [InertiaInteraction('a_inertia', target='a'), InertiaInteraction('b_inertia', target='b', mass=2.0)]
 link = ElasticLinkInteraction('spring', first='a', second='b', k=3.0, length=1.0, inertia=('a_inertia', 'b_inertia'))
-pair = System(elements=masses, interactions=[*inertias, link], solver=ScipyODESolver(rtol=1e-10, atol=1e-12))
+pair = System(components=[*masses, *inertias, link], solver=ScipyODESolver(rtol=1e-10, atol=1e-12))
 linked = pair.prepare().prepare({"a.x'": 1.0}).simulate(horizon=_horizon(5, 0.1))
 xa, xb, va, vb = (linked.get_values(name) for name in ('a.x', 'b.x', "a.x'", "b.x'"))
 energy = 0.5 * va**2 + 0.5 * 2.0 * vb**2 + 0.5 * 3.0 * (np.abs(xb - xa) - 1.0) ** 2

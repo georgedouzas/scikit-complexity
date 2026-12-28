@@ -257,7 +257,7 @@ def test_potential_and_field_strength_groups_hold_one_member_per_cell():
     space = CellComplexSpace(LatticeSpace((16, 16)))
     potentials = Element('potentials', values={'A': 0.0}, space=space, on='edges')
     strengths = Element('strengths', values={'F': 0.0}, space=space, on='hyperedges')
-    constants = System(elements=[potentials, strengths]).prepare()._problem.constants
+    constants = System(components=[potentials, strengths]).prepare()._problem.constants
     assert (constants.get_entry('potentials.A').size, constants.get_entry('strengths.F').size) == (512, 256)
 
 

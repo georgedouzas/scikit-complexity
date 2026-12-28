@@ -321,7 +321,7 @@ class ArthurPolakSystem(BaseSystem):
             max_components=float(self.max_components),
             max_inputs=float(self.max_inputs),
         )
-        return System(self.label, elements=[technologies], interactions=[invention])
+        return System(self.label, components=[technologies, invention])
 
 
 SYSTEM = 'arthur_polak'

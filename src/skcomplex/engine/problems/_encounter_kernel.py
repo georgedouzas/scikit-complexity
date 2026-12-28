@@ -114,7 +114,7 @@ class EncounterKernel(BaseKernel):
         >>> mixing = Interaction('mixing', roles={'target': 'opinions'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=bilinear(1.0, moves, s.target.x, s.target.x, conserved=True))])
         >>> opinions = Element('opinions', values={'x': [0.2, 0.5, 0.3]}, space=LatticeSpace(3))
-        >>> system = System(elements=[opinions], interactions=[mixing])
+        >>> system = System(components=[opinions, mixing])
         >>> kernel = system.prepare().simulate(horizon=0).problem.encounters[0]
         >>> type(kernel).__name__, kernel.kind
         ('EncounterKernel', 'transition')

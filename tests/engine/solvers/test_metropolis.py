@@ -18,8 +18,7 @@ def test_metropolis_samples_the_boltzmann_weight_of_a_well():
     """Test that the states of a well `(x - 2)^2` at temperature 0.5 have mean 2 and variance 0.25."""
     solver = MetropolisSolver(temperature=0.5, step=0.5)
     system = System(
-        elements=[Element('ball', values={'x': 2.0})],
-        interactions=[Well('well')],
+        components=[Element('ball', values={'x': 2.0}), Well('well')],
         solver=solver,
         random_state=0,
     )
@@ -32,7 +31,7 @@ def test_metropolis_samples_the_boltzmann_weight_of_a_well():
 def test_metropolis_rejects_a_setting_that_is_not_positive(setting):
     """Test that a temperature or a step of zero raises an error naming it."""
     solver = MetropolisSolver(**{setting: 0.0})
-    system = System(elements=[Element('ball', values={'x': 0.0})], interactions=[Well('well')], solver=solver)
+    system = System(components=[Element('ball', values={'x': 0.0}), Well('well')], solver=solver)
     with pytest.raises(ValidationError, match=f'{setting} of MetropolisSolver must be positive'):
         system.prepare().simulate(horizon=1.0)
 
@@ -53,7 +52,7 @@ def test_metropolis_moves_the_members_of_a_group_by_their_moves():
         values={'sites.color': (0, 1, 2)},
     )
     potts = Interaction('potts', roles={'target': 'sites'}, laws=_potts)
-    system = System(elements=[sites], interactions=[potts], solver=solver, random_state=0).prepare()
+    system = System(components=[sites, potts], solver=solver, random_state=0).prepare()
     values = system.simulate(horizon=50).get_values('sites.color')
     assert type(system.solver_).__name__ == '_MemberMetropolisSolver'
     assert set(np.unique(values)) <= {0.0, 1.0, 2.0}

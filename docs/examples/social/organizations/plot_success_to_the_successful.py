@@ -227,8 +227,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[ContestElement('contest', a=self.a, b=self.b)],
-            interactions=[allocation],
+            components=[ContestElement('contest', a=self.a, b=self.b), allocation],
         )
 
 

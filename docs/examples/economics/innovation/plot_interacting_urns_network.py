@@ -389,7 +389,7 @@ class InteractingUrnsNetworkSystem(BaseSystem):
         space = NetworkSpace(graph)
         return System(
             self.label,
-            elements=[
+            components=[
                 UrnElement(
                     'urns',
                     values={'node': nodes},
@@ -397,8 +397,8 @@ class InteractingUrnsNetworkSystem(BaseSystem):
                     space=space,
                 ),
                 BallElement(BALLS, color=colors, values={'node': places}, n_members=len(places), space=space),
+                TriggeringInteraction('triggering', rho=self.rho, nu=self.nu),
             ],
-            interactions=[TriggeringInteraction('triggering', rho=self.rho, nu=self.nu)],
             space=space,
             solver=MesaSolver(phases={DRAW: {'laws': [DRAW], 'activation': 'synchronous'}, GROW: {'laws': [GROW]}}),
         )

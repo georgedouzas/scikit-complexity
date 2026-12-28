@@ -413,7 +413,7 @@ class IteratedLatticeDilemmaSystem(BaseSystem):
             mutation=self.mutation,
             extremes=float(self.extremes),
         )
-        return System(self.label, elements=[players], interactions=[play])
+        return System(self.label, components=[players, play])
 
 
 SYSTEM = 'iterated_lattice_dilemma'

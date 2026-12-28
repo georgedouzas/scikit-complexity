@@ -239,7 +239,7 @@ class ContactProcessSystem(BaseSystem):
             space=LatticeSpace(shape),
         )
         infection = ContactInfectionInteraction('infection', target='lattice', rate=self.rate, tau=self.tau)
-        return System(self.label, elements=[lattice], interactions=[infection])
+        return System(self.label, components=[lattice, infection])
 
 
 SYSTEM = 'contact_process'

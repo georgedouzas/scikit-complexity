@@ -278,7 +278,7 @@ class BirdSwarmSystem(BaseSystem):
             l_r=self.l_r,
         )
         flight = SelfPropulsionInteraction('flight', target='birds', alpha=self.alpha, beta=self.beta)
-        return System(self.label, elements=[birds], interactions=[potential, flight], space=plane)
+        return System(self.label, components=[birds, potential, flight], space=plane)
 
 
 SYSTEM = 'bird_swarm'

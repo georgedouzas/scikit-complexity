@@ -200,7 +200,7 @@ class RepressilatorSystem(BaseSystem):
             for gene in genes
             for interaction in RepressilatorSystem._get_express(gene.label, mode=mode, **expression)
         ]
-        return System(label, elements=genes, interactions=[*repressions, *expressions])
+        return System(label, components=[*genes, *repressions, *expressions])
 
     def __init__(
         self,

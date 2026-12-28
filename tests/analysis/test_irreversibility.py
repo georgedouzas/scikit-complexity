@@ -137,7 +137,7 @@ def _walker_currents(forward, backward, duration, paths, seed):
         ]
 
     walker = Element('walker', values={'ahead': 0.0, 'behind': 0.0})
-    system = System(elements=[walker], interactions=[Interaction('steps', roles={'target': 'walker'}, laws=steps)])
+    system = System(components=[walker, Interaction('steps', roles={'target': 'walker'}, laws=steps)])
     system.prepare()
     currents = []
     for index in range(paths):

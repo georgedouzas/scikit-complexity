@@ -256,8 +256,7 @@ class PottsSystem(systems.BaseSystem):
         )
         return systems.System(
             self.label,
-            elements=[PottsSpinElement('spins', color=colors.ravel(), space=space)],
-            interactions=[sampling],
+            components=[PottsSpinElement('spins', color=colors.ravel(), space=space), sampling],
             solver=MetropolisSolver(
                 moves={'spins.color': 'random-value'},
                 rule=self.sampler,
@@ -324,7 +323,7 @@ heat_bath = MetropolisSolver(
     values={'sites.color': (0.0, 1.0, 2.0)},
 )
 sampling = PottsSamplingInteraction('potts', target='sites', q=3, temperature=0.1)
-lattice = System(elements=[sites], interactions=[sampling], solver=heat_bath, random_state=0).prepare()
+lattice = System(components=[sites, sampling], solver=heat_bath, random_state=0).prepare()
 values = np.asarray(lattice.simulate(horizon=100).get_values('sites.color'))
 assert set(np.unique(values)) <= {0.0, 1.0, 2.0}
 assert np.bincount(values[-1].astype(int).ravel()).max() > 0.6 * values[-1].size

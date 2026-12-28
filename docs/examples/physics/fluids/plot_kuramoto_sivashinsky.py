@@ -173,8 +173,7 @@ class KuramotoSivashinskySystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[KuramotoSivashinskyElement('line', u=u, space=space)],
-            interactions=[transport, linear],
+            components=[KuramotoSivashinskyElement('line', u=u, space=space), transport, linear],
         )
 
 

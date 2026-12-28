@@ -228,8 +228,10 @@ class ZeroRangeProcessSystem(BaseSystem):
         occupations = self._scatter(round(self.density * self.n_sites), self.n_sites, self.random_state)
         return System(
             self.label,
-            elements=[Element('sites', values={'n': occupations}, space=LatticeSpace(self.n_sites))],
-            interactions=[ZeroRangeHopsInteraction('hops', sites='sites', p=self.p, q=self.q, b=self.b)],
+            components=[
+                Element('sites', values={'n': occupations}, space=LatticeSpace(self.n_sites)),
+                ZeroRangeHopsInteraction('hops', sites='sites', p=self.p, q=self.q, b=self.b),
+            ],
             backend=NumbaBackend(),
         )
 

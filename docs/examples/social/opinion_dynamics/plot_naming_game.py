@@ -208,8 +208,7 @@ class NamingGameSystem(BaseSystem):
         namers = NamerElement('namers', words=np.zeros((self.n_agents, self.n_agents)), n_members=self.n_agents)
         return System(
             self.label,
-            elements=[namers],
-            interactions=[NamingGamesInteraction('games', target='namers')],
+            components=[namers, NamingGamesInteraction('games', target='namers')],
         )
 
 

@@ -160,8 +160,10 @@ class NewtonRaphsonMapSystem(BaseSystem):
         """Return the system of the map and its laws."""
         return System(
             self.label,
-            elements=[Element('map', values={'x': self.x, 'y': self.y})],
-            interactions=[NewtonRaphsonMapInteraction('newton_raphson', target='map')],
+            components=[
+                Element('map', values={'x': self.x, 'y': self.y}),
+                NewtonRaphsonMapInteraction('newton_raphson', target='map'),
+            ],
         )
 
 

@@ -34,7 +34,7 @@ def _network_diffusion() -> System:
     initial[0] = 1.0
     nodes = Element('nodes', values={'u': initial}, space=NetworkSpace(graph))
     diffusion = Interaction('diffusion', roles={'target': 'nodes'}, constants={'D': 1.0}, laws=_diffusion_laws)
-    return System(elements=[nodes], interactions=[diffusion])
+    return System(components=[nodes, diffusion])
 
 
 def test_fields_on_networks_are_drawn_as_colored_graphs():
@@ -53,4 +53,4 @@ def test_fields_keep_the_visual_of_their_member_class():
         _visual = ('sites', {})
 
     field = SitedHeatElement('plate', space=LatticeSpace((4, 4)))
-    assert System(elements=[field]).prepare()._problem.elements[0].visual[0] == 'sites'
+    assert System(components=[field]).prepare()._problem.elements[0].visual[0] == 'sites'

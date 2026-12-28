@@ -424,8 +424,7 @@ class SpringChainSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=masses,
-            interactions=[*anchors, *springs, *inertias],
+            components=[*masses, *anchors, *springs, *inertias],
             space=ContinuousSpace(n_dim=2),
         )
 
@@ -490,16 +489,15 @@ np.testing.assert_allclose(amplitude, amplitude[0] * np.cos(frequency * plucked.
 TIGHT = ScipyODESolver(rtol=1e-10, atol=1e-12)
 trap = PotentialEnergyInteraction('trap', target='ball', potential=lambda s: 2.0 * s.target.x.dot_product(s.target.x))
 ball = System(
-    elements=[PointElement('ball', x=[1.0])],
-    interactions=[InertiaInteraction('inertia', target='ball', mass=4.0), trap],
+    components=[PointElement('ball', x=[1.0]), InertiaInteraction('inertia', target='ball', mass=4.0), trap],
     space=ContinuousSpace(n_dim=1),
     solver=TIGHT,
 )
 run = ball.prepare().simulate(horizon=_horizon(4, 0.1))
 np.testing.assert_allclose(run.get_values('ball.x')[:, 0], np.cos(run.times), atol=1e-7)
 ball = System(
-    elements=[PointElement('ball', x=[2.0])],
-    interactions=[
+    components=[
+        PointElement('ball', x=[2.0]),
         InertiaInteraction('inertia', target='ball', mass=2.0),
         HarmonicPotentialInteraction('trap', target='ball', k=8.0, center=1.0),
     ],
@@ -509,8 +507,9 @@ ball = System(
 run = ball.prepare().simulate(horizon=_horizon(3, 0.1))
 np.testing.assert_allclose(run.get_values('ball.x')[:, 0], 1.0 + np.cos(2.0 * run.times), atol=1e-6)
 pair = System(
-    elements=[PointElement('a', x=[0.0, 0.0], values={"x'": [0.0, 1.0]}), PointElement('b', x=[2.0, 0.0])],
-    interactions=[
+    components=[
+        PointElement('a', x=[0.0, 0.0], values={"x'": [0.0, 1.0]}),
+        PointElement('b', x=[2.0, 0.0]),
         InertiaInteraction('a_inertia', target='a'),
         InertiaInteraction('b_inertia', target='b', mass=2.0),
         SpringInteraction('spring', first='a', second='b', k=3.0, length=1.0, inertia=('a_inertia', 'b_inertia')),

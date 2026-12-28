@@ -343,8 +343,7 @@ class GktTrafficSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[road],
-            interactions=[vehicles, momentum],
+            components=[road, vehicles, momentum],
         )
 
 

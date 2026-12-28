@@ -99,7 +99,7 @@ def _shallow_water(n_cells, solver=FINITE_VOLUME_SOLVER):
             DynamicLaw(target=s.target.q, rate=-divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
         ],
     )
-    return System(elements=[channel], interactions=[mass, momentum], solver=solver)
+    return System(components=[channel, mass, momentum], solver=solver)
 
 
 def _burgers(n_cells):
@@ -113,7 +113,7 @@ def _burgers(n_cells):
         roles={'target': 'line'},
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
     )
-    return System(elements=[line], interactions=[transport], solver=FINITE_VOLUME_SOLVER)
+    return System(components=[line, transport], solver=FINITE_VOLUME_SOLVER)
 
 
 def _cyclic_laws(s):
@@ -189,7 +189,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
     space = LatticeSpace(n, spacing=2 * math.pi / n, discretization='finite-volume')
     field = Element('line', values=values, space=space)
     flux = Interaction('flux', roles={'target': 'line'}, laws=_cyclic_laws)
-    system = System(elements=[field], interactions=[flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
+    system = System(components=[field, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     _, volume = _volume(system)
     trajectory = system.simulate(horizon=_horizon(0.5, 0.5))
     assert not volume.speeds
@@ -218,6 +218,6 @@ def test_max_speed_divides_by_the_smallest_cell_volume(space_type):
         roles={'target': 'groups'},
         laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([0, 0.5 * s.target.x, -0.25 * s.target.x]))],
     )
-    problem, volume = _volume(System(elements=[groups], interactions=[flow]))
+    problem, volume = _volume(System(components=[groups, flow]))
     speed = volume.get_max_speed(problem.initial_state, problem.initial_constants)
     assert speed == pytest.approx(1.0 if space_type is SimplexSpace else 0.5)

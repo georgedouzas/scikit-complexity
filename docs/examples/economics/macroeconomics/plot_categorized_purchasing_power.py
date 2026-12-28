@@ -269,7 +269,7 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
     @staticmethod
     def _get_observables(system: System) -> list[Observable]:
         """Return the index and the input of every sector."""
-        dynamics = system.interactions[0]
+        dynamics = system.components[1]
         if not isinstance(dynamics, PurchasingPowerInteraction):
             return []
         return [
@@ -340,7 +340,7 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
         )
         economy = Element('economy', values=dynamics._get_values())
 
-        system = System(self.label, elements=[economy], interactions=[dynamics])
+        system = System(self.label, components=[economy, dynamics])
         return system.set_params(observables=tuple(CategorizedPurchasingPowerSystem._get_observables(system)))
 
 

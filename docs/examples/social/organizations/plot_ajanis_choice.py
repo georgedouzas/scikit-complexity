@@ -390,7 +390,7 @@ class AjanisChoiceSystem(BaseSystem):
             workforce=workforce,
             area=area,
         )
-        return System(self.label, elements=[employers, workers], interactions=[day])
+        return System(self.label, components=[employers, workers, day])
 
 
 SYSTEM = 'ajanis_choice'

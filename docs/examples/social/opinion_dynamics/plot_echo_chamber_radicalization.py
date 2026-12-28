@@ -336,7 +336,7 @@ class EchoChamberRadicalizationSystem(BaseSystem):
             reciprocity=self.reciprocity,
             activity=activities,
         )
-        return System(self.label, elements=[agents], interactions=[influence])
+        return System(self.label, components=[agents, influence])
 
 
 SYSTEM = 'echo_chamber_radicalization'

@@ -363,7 +363,7 @@ class AssociativeThoughtProcessSystem(BaseSystem):
             gamma_plus=self.gamma_plus,
             gamma_minus=self.gamma_minus,
         )
-        return System(self.label, elements=[sites], interactions=[reservoirs, competition])
+        return System(self.label, components=[sites, reservoirs, competition])
 
 
 SYSTEM = 'associative_thought_process'

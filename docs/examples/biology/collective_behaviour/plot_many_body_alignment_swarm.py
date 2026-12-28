@@ -509,8 +509,7 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[agents],
-            interactions=[propulsion, pairs, flanking, encirclement],
+            components=[agents, propulsion, pairs, flanking, encirclement],
             space=space,
         )
 

@@ -68,7 +68,7 @@ def _chimera_ring(n_oscillators: int, R: int, random_state: int | None = None) -
         constants={'omega': 0.0},
         laws=lambda s: [DynamicLaw(target=s.target.theta.diff(s.t), rate=SR(s.omega))],
     )
-    return System(elements=[ring], interactions=[rotation, coupling], random_state=random_state)
+    return System(components=[ring, rotation, coupling], random_state=random_state)
 
 
 class Logs:

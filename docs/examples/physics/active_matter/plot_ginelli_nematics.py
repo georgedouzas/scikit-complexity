@@ -193,8 +193,8 @@ class GinelliNematicsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[flock],
-            interactions=[
+            components=[
+                flock,
                 PropulsionStepInteraction('propulsion', target='flock', speed=self.v0),
                 HeadingAlignmentInteraction('alignment', target='flock', nematic=True, eta=self.eta),
             ],

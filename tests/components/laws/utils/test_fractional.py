@@ -52,7 +52,7 @@ class AnomalousRelaxation(Interaction):
 
 def relaxation(**params: Any) -> System:
     """Return a system of one state that relaxes anomalously."""
-    return System(elements=[Element('cell', values={'x': 1.0})], interactions=[AnomalousRelaxation('relax', **params)])
+    return System(components=[Element('cell', values={'x': 1.0}), AnomalousRelaxation('relax', **params)])
 
 
 def mittag_leffler(alpha: float, z: np.ndarray) -> np.ndarray:
@@ -96,8 +96,7 @@ def test_relaxation_follows_the_mittag_leffler_series():
     exact = mittag_leffler(0.7, -np.linspace(0.0, 3.0, 7) ** 0.7)
     for solver in ('auto', FractionalSolver(method='l1', dt=0.001)):
         system = System(
-            elements=[Element('cell', values={'x': 1.0})],
-            interactions=[AnomalousRelaxation('relax', k=1.0, alpha=0.7)],
+            components=[Element('cell', values={'x': 1.0}), AnomalousRelaxation('relax', k=1.0, alpha=0.7)],
             solver=solver,
         )
         trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))

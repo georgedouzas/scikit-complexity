@@ -37,7 +37,7 @@ initial = np.zeros(400)
 initial[200] = 20.0
 space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
 rod = Element('rod', values={'u': initial}, space=space)
-heated = System(elements=[rod], interactions=[Conduction('conduction')]).prepare()
+heated = System(components=[rod, Conduction('conduction')]).prepare()
 trajectory = heated.simulate(horizon=np.arange(6) * 0.1)
 heat = trajectory.get_values('rod.u')
 round(float(heat[-1].max()), 3), heat.sum(axis=1)[[0, -1]].round(6).tolist()
@@ -123,7 +123,7 @@ class Front(Interaction):
 positions = np.arange(1, 129) * 32 * np.pi / 128
 space = LatticeSpace(128, spacing=32 * np.pi / 128, discretization='spectral')
 line = Element('line', values={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
-system = System(elements=[line], interactions=[Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25))
+system = System(components=[line, Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25))
 trajectory = system.prepare().simulate(horizon=np.arange(11) * 10.0)
 round(float(np.abs(trajectory.get_values('line.u')[-1]).max()), 1)
 ```
@@ -185,7 +185,7 @@ def invade(s):
 space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
 line = Element('line', values={'u': (np.arange(400) < 20).astype(float)}, space=space)
 invasion = Interaction('invasion', roles={'target': 'line'}, constants={'D': 1.0, 'r': 1.0}, laws=invade)
-system = System(elements=[line], interactions=[invasion], solver=ScipyODESolver(method='BDF'))
+system = System(components=[line, invasion], solver=ScipyODESolver(method='BDF'))
 stiff = system.prepare().simulate(horizon=np.arange(6.0))
 pattern = ScipyODESolver(method='BDF').prepare(stiff.problem).jacobian_pattern_
 pattern.nnz, stiff.get_values('line.u')[-1].max().round(3)
@@ -245,7 +245,7 @@ def rate_of(rate):
     interaction = Interaction(
         'rate', roles={'target': 'line'}, laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=rate(s))]
     )
-    system = System(elements=[line], interactions=[interaction])
+    system = System(components=[line, interaction])
     return system.prepare().simulate(horizon=np.arange(5) * 0.05).get_values('line.u')
 
 
@@ -337,7 +337,7 @@ def exchange_laws(s):
 
 cells = Element('cells', values={'u': np.eye(32)[16]}, space=LatticeSpace(32))
 exchange = Interaction('exchange', roles={'target': 'cells'}, laws=exchange_laws)
-trajectory = System(elements=[cells], interactions=[exchange]).prepare().simulate(horizon=np.arange(5) * 0.5)
+trajectory = System(components=[cells, exchange]).prepare().simulate(horizon=np.arange(5) * 0.5)
 trajectory.get_values('cells.u')[-1].sum().round(6)
 ```
 

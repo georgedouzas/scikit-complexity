@@ -19,7 +19,7 @@ def test_toward_weight_reads_a_constant_of_the_interaction_that_holds_the_reques
     nodes = Element('nodes', values={'x': [1.0, 2.0]}, space=space)
     links = Element('links', space=space, on='edges')
     growth = Interaction('growth', laws=_get_growth, constants={'alpha': 1.0})
-    system = System(elements=[nodes, links], interactions=[growth], random_state=0)
+    system = System(components=[nodes, links, growth], random_state=0)
     joined = system.prepare().simulate(horizon=1).get_network(-1)
     assert sorted(zip(joined.sources.tolist(), joined.targets.tolist(), strict=True))[-1] == (1, 2)
     moved = system.set_params(growth__alpha=2.0).prepare().simulate(horizon=1).get_network(-1)

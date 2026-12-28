@@ -63,7 +63,7 @@ free = libgap.FreeGroup(['a', 'b'])
 tree, words, sizes = cayley_graph(dict(zip('ab', libgap.GeneratorsOfGroup(free))), radius=4)
 start = np.random.default_rng(0).integers(0, 2, len(tree))
 cells = Element('cells', values={'alive': start}, space=NetworkSpace(tree))
-automaton = System(elements=[cells], interactions=[Interaction('majority', roles={'target': 'cells'}, laws=majority)])
+automaton = System(components=[cells, Interaction('majority', roles={'target': 'cells'}, laws=majority)])
 sizes, automaton.prepare().simulate(horizon=np.arange(4.0)).get_values('cells.alive').shape
 ```
 
@@ -167,7 +167,7 @@ def cellular_automaton(space, neighborhood, value, rule, alive=0):
             DynamicLaw(target=s.target.alive, update=value, update_params={'neighborhood': neighborhood, 'rule': rule})
         ],
     )
-    return System(elements=[Cells('cells', alive=alive, space=space)], interactions=[step])
+    return System(components=[Cells('cells', alive=alive, space=space), step])
 
 
 life_rule = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
@@ -260,8 +260,10 @@ def local_rule(label, value, neighborhood, **options):
 
 three = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 laplacian = System(
-    elements=[Cells('cells', space=LatticeSpace(5))],
-    interactions=[local_rule('laplacian', (1, -2, 1), three, rule='linear', rule_params={'field': 'GF(2)'})],
+    components=[
+        Cells('cells', space=LatticeSpace(5)),
+        local_rule('laplacian', (1, -2, 1), three, rule='linear', rule_params={'field': 'GF(2)'}),
+    ],
 )
 automaton(laplacian, kind='injective').injective
 ```
@@ -296,7 +298,7 @@ class GoldenCells(Element):
 
 
 def golden(space):
-    return System(elements=[GoldenCells('cells', space=space)])
+    return System(components=[GoldenCells('cells', space=space)])
 
 
 [automaton(golden(LatticeSpace(length, boundary='fixed')), kind='count').count for length in range(1, 8)]
@@ -320,7 +322,7 @@ every cell holds a value of the alphabet, so it runs from a configuration with a
 forbidden = [1, 1, 0, 0, 0]
 keep = local_rule('keep', {(1,): 1}, Neighborhood('lattice', {'offsets': ((0,),)}), rule='table')
 golden_cells = GoldenCells('cells', alive=forbidden, space=LatticeSpace(5))
-held = System(elements=[golden_cells], interactions=[keep])
+held = System(components=[golden_cells, keep])
 automaton(held, kind='admissible', kind_params={'configuration': forbidden}).admissible
 ```
 

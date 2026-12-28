@@ -271,8 +271,7 @@ class NBodySystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=bodies,
-            interactions=[*inertias, *attractions],
+            components=[*bodies, *inertias, *attractions],
             space=ContinuousSpace(n_dim=2),
         )
 
@@ -345,11 +344,9 @@ def _run(system, until, dt, solver=ACCURATE, schedule=None):
 
 check_system(NBodySystem(preset='figure_eight'))
 circular = System(
-    elements=[
+    components=[
         Element('sun', values={'x': [0.0, 0.0]}),
         Element('planet', values={'x': [10.0, 0.0], "x'": [0.0, 10.0]}),
-    ],
-    interactions=[
         InertiaInteraction('sun_inertia', target='sun', mass=1000.0),
         InertiaInteraction('planet_inertia', target='planet', mass=1e-6),
         GravityInteraction('gravity', first='sun', second='planet', G=1.0, inertia=('sun_inertia', 'planet_inertia')),

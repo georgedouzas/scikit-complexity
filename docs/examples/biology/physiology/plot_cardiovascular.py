@@ -327,7 +327,7 @@ class CardiovascularSystem(BaseSystem):
                 ('mitral_valve', 'veins', 'ventricle', 0.02, True),
             )
         ]
-        return System(self.label, elements=[ventricle, arteries, veins], interactions=flows)
+        return System(self.label, components=[ventricle, arteries, veins, *flows])
 
 
 SYSTEM = 'cardiovascular'

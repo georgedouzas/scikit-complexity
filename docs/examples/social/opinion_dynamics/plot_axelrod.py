@@ -340,8 +340,8 @@ class AxelrodSystem(BaseSystem):
         )
         system = System(
             self.label,
-            elements=[villages],
-            interactions=[
+            components=[
+                villages,
                 CulturalInfluenceInteraction(
                     'influence',
                     target='villages',
@@ -437,7 +437,7 @@ assert largest_region([(0, 0), (1, 0), (0, 1), (1, 1)], [4, 7, 7, 4], 2, 2) == 0
 # The influence holds `F` and `q`.
 system = AxelrodSystem(shape=(5, 5), random_state=0).prepare().system_
 assert (system.get_params()['influence__features'], system.get_params()['influence__traits']) == (5, 10)
-system.elements[0].set_params(culture=np.arange(25.0) % 10)
+system.components[0].set_params(culture=np.arange(25.0) % 10)
 trajectory = _run(system.set_params(influence__features=1), 5)
 assert np.array_equal(_values(trajectory, 'villages', 'culture'), np.arange(25.0) % 10)
 

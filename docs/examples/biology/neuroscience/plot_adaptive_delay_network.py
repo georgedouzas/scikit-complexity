@@ -335,7 +335,7 @@ class AdaptiveDelayNetworkSystem(BaseSystem):
             RotationInteraction(f'rotation_{index}', target=f'unit_{index}', omega=float(frequencies[index]))
             for index in range(self.n_units)
         ]
-        return System(self.label, elements=[*units, *axons], interactions=[*rotations, *adaptations])
+        return System(self.label, components=[*units, *axons, *rotations, *adaptations])
 
 
 SYSTEM = 'adaptive_delay_network'

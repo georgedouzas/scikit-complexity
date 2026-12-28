@@ -416,7 +416,7 @@ class FoodSecuritySystem(BaseSystem):
             ),
         ]
 
-        return System(self.label, elements=[sector], interactions=[*transfers, *relaxations])
+        return System(self.label, components=[sector, *transfers, *relaxations])
 
 
 SYSTEM = 'food_security'
@@ -543,8 +543,7 @@ class _NodeElement(Element):
 
 adjustment = PartialAdjustmentInteraction('adjustment', target='policy', goal=lambda s: s.t, time=2.0)
 moving = System(
-    elements=[_NodeElement('policy', x=0.0)],
-    interactions=[adjustment],
+    components=[_NodeElement('policy', x=0.0), adjustment],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
 )
 followed = moving.prepare().simulate(horizon=_horizon(3, 0.5))
@@ -556,8 +555,10 @@ with expect_error(ValidationError, 'time'):
 
 assert issubclass(PartialAdjustmentInteraction, RelaxationInteraction)
 stock = System(
-    elements=[Element('stock', values={'x': 0.0})],
-    interactions=[PartialAdjustmentInteraction('relax', target='stock', goal=2.0, time=1.0)],
+    components=[
+        Element('stock', values={'x': 0.0}),
+        PartialAdjustmentInteraction('relax', target='stock', goal=2.0, time=1.0),
+    ],
 )
 dotted = sweep(stock, [{'relax.goal': 2.0}, {'relax.goal': 4.0}], horizon=np.arange(3) * 0.5)['score_stock.x']
 nested = sweep(stock, [{'relax__goal': 2.0}, {'relax__goal': 4.0}], horizon=np.arange(3) * 0.5)['score_stock.x']

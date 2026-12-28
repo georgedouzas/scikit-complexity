@@ -234,8 +234,7 @@ class LivingCrystalsSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[swimmers],
-            interactions=[*interactions, repulsion, attraction],
+            components=[swimmers, *interactions, repulsion, attraction],
         )
 
 

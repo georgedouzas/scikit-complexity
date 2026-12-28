@@ -97,8 +97,7 @@ def _mean_neighbors(positions, size, radius):
 def _pair(interaction, distance, pair_solver):
     """Return a system of two particles at a distance with one pair interaction."""
     return System(
-        elements=[PointElement('pair', x=np.array([[0.0, 0.0], [distance, 0.0]]), n_members=2)],
-        interactions=[interaction],
+        components=[PointElement('pair', x=np.array([[0.0, 0.0], [distance, 0.0]]), n_members=2), interaction],
         space=ContinuousSpace(n_dim=2),
         solver=pair_solver,
     )
@@ -108,7 +107,7 @@ def _separation(k, values):
     """Return the separation of two spheres of given values under a stiffness."""
     pair = PointElement('pair', x=np.array([[0.0, 0.0], [0.8, 0.0]]), values=values, n_members=2)
     soft = SoftSphereInteraction('soft', target='pair', cutoff=1.0, k=k, inertia=True)
-    spheres = System(elements=[pair], interactions=[soft], space=ContinuousSpace(n_dim=2))
+    spheres = System(components=[pair, soft], space=ContinuousSpace(n_dim=2))
     x = spheres.set_params(solver=SymplecticSolver(dt=0.001)).prepare().simulate(horizon=_horizon(0.5, 0.001))
     x = x.get_values('pair.x')
     return x[:, 1, 0] - x[:, 0, 0]

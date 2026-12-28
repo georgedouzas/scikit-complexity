@@ -478,7 +478,7 @@ class EvacuationSystem(BaseSystem):
 
         They are read from its crowding interaction.
         """
-        crowding = next(item for item in system.interactions if isinstance(item, CrowdingInteraction))
+        crowding = next(item for item in system.components[2:5] if isinstance(item, CrowdingInteraction))
         return int(crowding.rooms), int(crowding.speeds)
 
     def __init__(
@@ -530,11 +530,9 @@ class EvacuationSystem(BaseSystem):
         crowd_space = LatticeSpace((rooms + 1, self.speeds), boundary='fixed')
         system = System(
             self.label,
-            elements=[
+            components=[
                 ActivityDensityElement('crowd', x=initial.ravel(), space=crowd_space),
                 ActivityDensityElement('signs', x=[1.0], n_members=1),
-            ],
-            interactions=[
                 WalkingInteraction(
                     'walking',
                     candidate='crowd',

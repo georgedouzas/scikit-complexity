@@ -249,7 +249,7 @@ class RandomEnergySystem(BaseSystem):
             n_spins=float(self.n_spins),
             energy=energies,
         )
-        return System(self.label, elements=[levels, BoltzmannAverageElement('ensemble')], interactions=[sums])
+        return System(self.label, components=[levels, BoltzmannAverageElement('ensemble'), sums])
 
 
 SYSTEM = 'random_energy'

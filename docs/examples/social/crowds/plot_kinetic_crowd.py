@@ -529,7 +529,7 @@ class KineticCrowdSystem(BaseSystem):
             panic_stress=self.panic_stress,
             side=side,
         )
-        return System(self.label, elements=[walkers], interactions=[decisions])
+        return System(self.label, components=[walkers, decisions])
 
 
 SYSTEM = 'kinetic_crowd'

@@ -464,8 +464,8 @@ class CouzinLeadershipSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[shoal],
-            interactions=[
+            components=[
+                shoal,
                 SchoolingInteraction(
                     'schooling',
                     target='shoal',
@@ -600,8 +600,7 @@ def _headings(locations):
         space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
     )
     built = System(
-        elements=[fish],
-        interactions=[SchoolingInteraction('schooling', target='shoal', max_turn=0.4, phase='turn')],
+        components=[fish, SchoolingInteraction('schooling', target='shoal', max_turn=0.4, phase='turn')],
         solver=MesaSolver(phases={'turn': {'laws': ['turn'], 'activation': 'synchronous'}}),
         random_state=0,
     ).prepare()
@@ -620,7 +619,7 @@ def _velocities(locations, velocities, **arguments):
     }
     agents = Element('agents', values=values, n_members=len(locations), space=space)
     coupling = ZoneCouplingInteraction('coupling', target='agents', write=('vx', 'vy'), **arguments)
-    built = System(elements=[agents], interactions=[coupling], space=space, random_state=0)
+    built = System(components=[agents, coupling], space=space, random_state=0)
     snapshot = built.prepare().simulate(horizon=1).get_agents('agents', 1)
     return np.stack([snapshot.values['vx'], snapshot.values['vy']], axis=1)
 
@@ -645,8 +644,7 @@ fish = ShoalMemberElement(
     space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
 )
 built = System(
-    elements=[fish],
-    interactions=[SwimmingInteraction('swimming', target='shoal', speed=2.0)],
+    components=[fish, SwimmingInteraction('swimming', target='shoal', speed=2.0)],
     random_state=0,
 ).prepare()
 snapshot = built.simulate(horizon=1).get_agents('shoal', 1)
@@ -699,6 +697,6 @@ values = {'x': np.array([1.0, 1.5]), 'y': np.array([1.0, 1.0]), "x'": np.zeros(2
 agents = Element('agents', values=values, n_members=2, space=space)
 radii = [(1.0, lambda agent, other, system: (1.0, -1.0), 'sum', 0)]
 coupling = ZoneCouplingInteraction('coupling', target='agents', write=("x'", "y'"), radii=radii)
-built = System(elements=[agents], interactions=[coupling], space=space, random_state=0)
+built = System(components=[agents, coupling], space=space, random_state=0)
 snapshot = built.prepare().simulate(horizon=1).get_agents('agents', 1)
 np.testing.assert_allclose(np.stack([snapshot.values["x'"], snapshot.values["y'"]], axis=1), [[1.0, -1.0]] * 2)

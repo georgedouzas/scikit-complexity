@@ -168,8 +168,10 @@ class RickerSystem(BaseSystem):
         """Return the system of Ricker's map of a population in discrete generations."""
         return System(
             self.label,
-            elements=[PopulationElement('population', x=self.n)],
-            interactions=[RickerGrowthInteraction('growth', target='population', r=self.r)],
+            components=[
+                PopulationElement('population', x=self.n),
+                RickerGrowthInteraction('growth', target='population', r=self.r),
+            ],
         )
 
 

@@ -250,18 +250,7 @@ class RegulatoryFBASystem(BaseSystem):
         ]
         return System(
             self.label,
-            systems=[
-                System('control', elements=[cell, *nodes], interactions=[network]),
-                System(
-                    'culture',
-                    elements=[
-                        BiomassElement('biomass', x=self.biomass),
-                        SubstrateElement('glucose', c=self.glucose),
-                        SubstrateElement('acetate', c=self.acetate),
-                    ],
-                ),
-            ],
-            interactions=[
+            components=[
                 GlucoseSensorInteraction(
                     'sensor',
                     node='control/node_0',
@@ -295,6 +284,15 @@ class RegulatoryFBASystem(BaseSystem):
                     interval=SYNCHRONISATION,
                 ),
                 GrowthInteraction('growth', cell='control/cell', biomass='culture/biomass', reaction=GROWTH),
+                System('control', components=[cell, *nodes, network]),
+                System(
+                    'culture',
+                    components=[
+                        BiomassElement('biomass', x=self.biomass),
+                        SubstrateElement('glucose', c=self.glucose),
+                        SubstrateElement('acetate', c=self.acetate),
+                    ],
+                ),
             ],
         )
 

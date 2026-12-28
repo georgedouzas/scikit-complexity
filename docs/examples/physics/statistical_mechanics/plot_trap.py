@@ -232,7 +232,7 @@ class TrapSystem(BaseSystem):
             space=square,
         )
         escapes = TrapEscapeInteraction('escapes', target='walkers', temperature=self.temperature, tau0=self.tau0)
-        return System(self.label, elements=[walkers], interactions=[escapes], space=square)
+        return System(self.label, components=[walkers, escapes], space=square)
 
 
 SYSTEM = 'trap'

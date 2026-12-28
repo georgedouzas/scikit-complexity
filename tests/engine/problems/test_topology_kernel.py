@@ -35,7 +35,7 @@ def _grown_graph(closing: float, until: int = 30) -> nx.Graph:
     links = Element('links', space=space, on='edges')
     request = {'further': 2, 'closing': closing}
     growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params=request)])
-    system = System('system', elements=[nodes, links], interactions=[growth], space=space, random_state=0)
+    system = System('system', components=[nodes, links, growth], space=space, random_state=0)
     return system.prepare().simulate(horizon=until).get_network(-1).get_graph()
 
 
@@ -69,7 +69,7 @@ def _linked_system(keep: str = 'source', mark: str | None = 'added') -> System:
         along='edges',
         laws=lambda s: [UpdateTerm(None, 1 - s.edge.added, request='add-edge', request_params=request)],
     )
-    return System('system', elements=[nodes, links], interactions=[shortcut], space=space)
+    return System('system', components=[nodes, links, shortcut], space=space)
 
 
 @pytest.mark.slow
@@ -111,7 +111,7 @@ def test_topology_kernel_marks_the_node_a_request_fired_for():
         roles={'target': 'nodes'},
         laws=lambda s: [UpdateTerm(None, 1 - s.target.joined, request='add-edge', request_params=request)],
     )
-    system = System('system', elements=[nodes, links], interactions=[linking], space=space, random_state=0)
+    system = System('system', components=[nodes, links, linking], space=space, random_state=0)
     trajectory = system.prepare().simulate(horizon=1)
     graph = trajectory.get_network(-1).get_graph()
     assert graph.number_of_edges() >= 3

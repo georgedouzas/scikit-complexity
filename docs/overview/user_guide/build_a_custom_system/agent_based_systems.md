@@ -37,7 +37,7 @@ class Walk(Interaction):
 
 
 walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
-system = System(elements=[walkers], interactions=[Walk('walk')], random_state=0).prepare()
+system = System(components=[walkers, Walk('walk')], random_state=0).prepare()
 x = system.simulate(horizon=100).get_agents('walkers', 100).values['x']
 system.states_, system.form_, round(float(x.var()))
 ```
@@ -86,7 +86,7 @@ class Branching(Interaction):
 
 
 population = Element('population', values={'generation': 0}, n_members=20)
-system = System(elements=[population], interactions=[Branching('branching', m=1.5)], random_state=0).prepare()
+system = System(components=[population, Branching('branching', m=1.5)], random_state=0).prepare()
 system.simulate(horizon=4).get_values('population.n_members').tolist()
 ```
 
@@ -139,8 +139,7 @@ class Forage(Interaction):
 
 
 system = System(
-    elements=[Element('foragers', values={'food': 5.0}, n_members=50)],
-    interactions=[Forage('forage')],
+    components=[Element('foragers', values={'food': 5.0}, n_members=50), Forage('forage')],
     space=LatticeSpace((30, 30), boundary='periodic'),
     random_state=0,
 )
@@ -194,7 +193,7 @@ class Drift(Interaction):
 
 plane = ContinuousSpace(extent=[50.0, 50.0])
 walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, n_members=2, space=plane)
-trajectory = System(elements=[walkers], interactions=[Drift('drift')], random_state=0).prepare().simulate(horizon=3)
+trajectory = System(components=[walkers, Drift('drift')], random_state=0).prepare().simulate(horizon=3)
 [trajectory.get_agents('walkers', step).locations.round(1).tolist() for step in (0, 3)]
 ```
 
@@ -252,7 +251,7 @@ class Frost(Interaction):
 
 
 plants = Element('plants', values={'height': [0, 10, 20], 'rate': 0}, n_members=3)
-field = System(elements=[plants], interactions=[Growth('growth'), Frost('frost')], random_state=0).prepare()
+field = System(components=[plants, Growth('growth'), Frost('frost')], random_state=0).prepare()
 trajectory = field.simulate(horizon=6)
 [trajectory.get_agents('plants', step).values['height'].tolist() for step in range(7)]
 ```
@@ -321,8 +320,7 @@ class Settle(Interaction):
 traders = Element('traders', values={'value': np.random.default_rng(0).uniform(0.5, 2, 20), 'bid': 0.0}, n_members=20)
 clerk = Element('clerk', values={'best': 0.0, 'fee': 0.0})
 market = System(
-    elements=[traders, clerk],
-    interactions=[Quote('quote'), Settle('settle')],
+    components=[traders, clerk, Quote('quote'), Settle('settle')],
     solver=MesaSolver(phases={'quote': {'laws': ['quote']}, 'settle': {'laws': ['settle']}}),
     random_state=0,
 )
@@ -369,8 +367,7 @@ class Flip(Interaction):
 
 
 coins = System(
-    elements=[Element('coins', values={'heads': 0}, n_members=10)],
-    interactions=[Flip('flip')],
+    components=[Element('coins', values={'heads': 0}, n_members=10), Flip('flip')],
     random_state=0,
 ).prepare()
 int(coins.simulate(horizon=10).get_agents('coins', 10).values['heads'].sum())

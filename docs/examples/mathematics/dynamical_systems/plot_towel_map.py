@@ -185,8 +185,10 @@ class TowelMapSystem(BaseSystem):
         """Return the system of the map and its laws."""
         return System(
             self.label,
-            elements=[Element('map', values={'x': self.x, 'y': self.y, 'z': self.z})],
-            interactions=[TowelMapInteraction('towel', target='map', a=self.a, b=self.b)],
+            components=[
+                Element('map', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                TowelMapInteraction('towel', target='map', a=self.a, b=self.b),
+            ],
         )
 
 

@@ -285,7 +285,7 @@ class WattsMayConcurrencySystem(BaseSystem):
             T=self.T,
             nu=self.nu,
         )
-        return System(self.label, elements=[population], interactions=[infection])
+        return System(self.label, components=[population, infection])
 
 
 SYSTEM = 'watts_may_concurrency'

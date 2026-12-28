@@ -111,7 +111,7 @@ def test_neighborhood_kernel_get_cone_direction():
         roles={'target': 'walkers'},
         laws=lambda s: [DynamicLaw(target=s.target.theta, rate=1.0)],
     )
-    system = System(elements=[walkers], interactions=[turn], space=space)
+    system = System(components=[walkers, turn], space=space)
     (node,) = [node for node in PassCompiler().prepare(system).compilation_.nodes if node.path == 'walkers']
     states = declarations_of(node.component_type, VariableKind.STATE)
     assert (
@@ -156,7 +156,7 @@ def test_radius_reductions_read_the_values_on_the_axes_as_positions(backend, bou
             DynamicLaw(target=s.target.shift, update=neighbors(s.target.other.x - s.target.x, neighborhood=near)),
         ],
     )
-    system = System(elements=[walkers], interactions=[tally], space=space, backend=backend, random_state=0)
+    system = System(components=[walkers, tally], space=space, backend=backend, random_state=0)
     trajectory = system.prepare().simulate(horizon=1)
     assert trajectory.get_values('walkers.count')[-1].tolist() == counts
     assert trajectory.get_values('walkers.shift')[-1] == pytest.approx(shifts)

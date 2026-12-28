@@ -209,7 +209,7 @@ class EisenbergNoeClearingSystem(BaseSystem):
             matrix, assets = np.asarray(self.liabilities, dtype=float), np.asarray(self.external, dtype=float)
         banks = BalanceSheetElement('banks', external=assets, payment=matrix.sum(axis=1), n_members=len(matrix))
         clearing = PaymentClearingInteraction('clearing', banks='banks', liabilities=matrix.tolist())
-        return System(self.label, elements=[banks], interactions=[clearing])
+        return System(self.label, components=[banks, clearing])
 
 
 SYSTEM = 'eisenberg_noe_clearing'
@@ -225,8 +225,8 @@ trajectory = EisenbergNoeClearingSystem(random_state=0).prepare().simulate(horiz
 
 system = EisenbergNoeClearingSystem(random_state=0)
 composite = system.prepare().system_
-matrix = np.asarray(composite.interactions[0].liabilities)
-external = composite.elements[0].external
+matrix = np.asarray(composite.components[1].liabilities)
+external = composite.components[0].external
 owed = matrix.sum(axis=1)
 shares = np.divide(matrix, owed[:, None], out=np.zeros_like(matrix), where=owed[:, None] > 0)
 size = len(owed)
@@ -283,8 +283,8 @@ check_system(EisenbergNoeClearingSystem(random_state=0))
 
 built = EisenbergNoeClearingSystem(random_state=0).prepare().system_
 clearing = _run(built, 60)
-matrix = np.asarray(built.interactions[0].liabilities)
-external = built.elements[0].external
+matrix = np.asarray(built.components[1].liabilities)
+external = built.components[0].external
 owed = matrix.sum(axis=1)
 shares = np.divide(matrix, owed[:, None], out=np.zeros_like(matrix), where=owed[:, None] > 0)
 size = len(owed)

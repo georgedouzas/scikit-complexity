@@ -35,7 +35,7 @@ def _field(laws, scheme=None):
         scheme=scheme,
     )
     line = Element('line', values={'u': 1.0 + 0.5 * np.sin(centers)}, space=space)
-    return System(elements=[line], interactions=[Interaction('transport', roles={'target': 'line'}, laws=laws)])
+    return System(components=[line, Interaction('transport', roles={'target': 'line'}, laws=laws)])
 
 
 def test_rate_with_a_divergence_compiles_to_a_finite_volume_kernel_and_a_source():

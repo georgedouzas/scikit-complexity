@@ -279,7 +279,7 @@ class KineticOpinionSystem(BaseSystem):
     @staticmethod
     def _get_levels_of(system: System) -> int:
         """Return the number of opinion levels of a system, the size of its distribution."""
-        return int(np.size(next(item.x for item in system.elements if item.label == 'opinions')))
+        return int(np.size(next(item.x for item in system.components[:1] if item.label == 'opinions')))
 
     def __init__(
         self,
@@ -325,14 +325,12 @@ class KineticOpinionSystem(BaseSystem):
         initial = 1.0 + 0.1 * opinion_grid(self.levels)
         system = System(
             self.label,
-            elements=[
+            components=[
                 ActivityDensityElement(
                     'opinions',
                     x=initial / initial.sum(),
                     space=LatticeSpace(self.levels, boundary='fixed'),
                 ),
-            ],
-            interactions=[
                 OpinionEncountersInteraction(
                     'encounters',
                     candidate='opinions',

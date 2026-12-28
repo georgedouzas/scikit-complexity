@@ -221,7 +221,7 @@ class HypergraphRandomWalkSystem(BaseSystem):
         probabilities = np.zeros(prepared.size_)
         probabilities[self.source] = 1.0
         nodes = WalkerDensityElement('nodes', p=probabilities, D=np.maximum(weights, 1.0), space=space)
-        return System(self.label, elements=[nodes], interactions=[SizeBiasedMoveInteraction('moves')])
+        return System(self.label, components=[nodes, SizeBiasedMoveInteraction('moves')])
 
 
 __all__: list[str] = [

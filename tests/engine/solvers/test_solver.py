@@ -45,8 +45,10 @@ def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _growth_problem():
     """Return the compiled problem of exponential growth."""
     system = System(
-        elements=[Element('a', values={'x': 1.0})],
-        interactions=[Interaction('g', roles={'target': 'a'}, constants={'r': 1.0}, laws=_exponential_growth_laws)],
+        components=[
+            Element('a', values={'x': 1.0}),
+            Interaction('g', roles={'target': 'a'}, constants={'r': 1.0}, laws=_exponential_growth_laws),
+        ],
     )
     return system.prepare()._problem
 
@@ -84,14 +86,14 @@ def _system(kind, backend):
     if kind == 'ode':
         beads = Element('beads', values={'x': start, 'v': [0.0, 0.0, 0.0]}, n_members=3)
         motion = Interaction('motion', roles={'target': 'beads'}, laws=_bead_laws)
-        return System(elements=[beads], interactions=[motion], backend=backend)
+        return System(components=[beads, motion], backend=backend)
     if kind == 'sde':
         walkers = Element('walkers', values={'x': start}, n_members=3)
         motion = Interaction('motion', roles={'target': 'walkers'}, laws=_walker_laws)
-        return System(elements=[walkers], interactions=[motion], backend=backend)
+        return System(components=[walkers, motion], backend=backend)
     return System(
-        elements=[Element('m', values={'price': 1.0})],
-        interactions=[
+        components=[
+            Element('m', values={'price': 1.0}),
             Interaction('c', roles={'target': 'm'}, constants={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
         ],
         backend=backend,
@@ -141,7 +143,7 @@ class Well(Interaction):
 def test_objective_solvers_read_the_objective_and_its_gradient(solver):
     """Test that every objective solver gives the value and the gradient of the objective at a state."""
     assert issubclass(solver, Solver)
-    system = System(elements=[Element('ball', values={'x': 0.0})], interactions=[Well('well')], solver=solver())
+    system = System(components=[Element('ball', values={'x': 0.0}), Well('well')], solver=solver())
     prepared = system.prepare().solver_
     prepared.prepare(system._problem)
     value, gradient = prepared._get_objective_function(system._problem)(
@@ -232,7 +234,7 @@ def _renewal_system(kind, size=None, label=None, solver='auto'):
     laws, values = LAWS[kind]
     label = label or kind
     renewal = Interaction('renewal', roles={'target': label}, laws=laws)
-    return System(elements=[Element(label, values=values, n_members=size)], interactions=[renewal], solver=solver)
+    return System(components=[Element(label, values=values, n_members=size), renewal], solver=solver)
 
 
 def _trajectory(system, until, dt, **settings):

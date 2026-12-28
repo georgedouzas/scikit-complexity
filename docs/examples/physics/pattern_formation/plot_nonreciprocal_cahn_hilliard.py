@@ -257,7 +257,7 @@ class NonreciprocalCahnHilliardSystem(BaseSystem):
             kappa=self.kappa,
         )
         mixture = NonreciprocalMixtureElement('mixture', phi=phi.ravel(), psi=psi.ravel(), space=space)
-        return System(self.label, elements=[mixture], interactions=[coupling])
+        return System(self.label, components=[mixture, coupling])
 
 
 SYSTEM = 'nonreciprocal_cahn_hilliard'

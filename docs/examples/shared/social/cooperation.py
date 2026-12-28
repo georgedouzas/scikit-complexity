@@ -413,8 +413,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[groups],
-            interactions=[within, between],
+            components=[groups, within, between],
         )
 
 
@@ -740,4 +739,4 @@ class SpatialPrisonersDilemmaSystem(BaseSystem):
             temptation=self.temptation,
             noise=self.noise,
         )
-        return System(self.label, elements=[players], interactions=[play])
+        return System(self.label, components=[players, play])

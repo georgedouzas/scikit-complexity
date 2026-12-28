@@ -80,7 +80,7 @@ class SoftSphereInteraction(Interaction):
 def test_a_free_ball_moves_at_its_constant_speed():
     """A ball without forces keeps its speed."""
     ball = Element('ball', values={'x': [0.0], "x'": [2.0]}, space=ContinuousSpace(n_dim=1))
-    problem = System(elements=[ball]).prepare().simulate(horizon=0).problem
+    problem = System(components=[ball]).prepare().simulate(horizon=0).problem
     stepper = SymplecticSolver(dt=0.1).prepare(dataclasses.replace(problem, random_state=0))
     step = Step(0.0, problem.initial_state, problem.initial_constants, 1.0)
     assert stepper.apply(step).state_.round(10).tolist() == [2.0, 2.0]
@@ -94,8 +94,7 @@ def test_interacting_gas_of_100000_runs_in_real_time():
     rng = np.random.default_rng(0)
     gas = Element('gas', values={'x': rng.uniform(0, size, (n, 2)), "x'": rng.normal(0, 1, (n, 2))}, n_members=n)
     system = System(
-        elements=[gas],
-        interactions=[SoftSphereInteraction('soft', target='gas', cutoff=1.0)],
+        components=[gas, SoftSphereInteraction('soft', target='gas', cutoff=1.0)],
         space=ContinuousSpace(extent=(size, size), boundary='reflecting'),
         solver=SymplecticSolver(dt=0.01),
     )
@@ -135,7 +134,7 @@ def _oscillator() -> System:
         'energy',
         lambda s: (s.target.px**2 + s.target.py**2 + s.target.x**2 + s.target.y**2) / 2,
     )
-    return System(elements=[PlaneElement('mass')], interactions=[energy])
+    return System(components=[PlaneElement('mass'), energy])
 
 
 def _final_error(backend: type, dt: float) -> float:
@@ -170,7 +169,7 @@ def _rotating_energy(s):
 def test_prepare_rejects_a_hamiltonian_that_couples_momenta():
     """Test that a Coriolis term with a potential, whose momentum rates read momenta, raises an error with a fix."""
     rotating = _hamiltonian('rotating', _rotating_energy)
-    system = System(elements=[PlaneElement('mass')], interactions=[rotating])
+    system = System(components=[PlaneElement('mass'), rotating])
     with pytest.raises(SolverError, match=r'rate of mass\.p[xy] reads .*mass\.p[xy].*RungeKuttaSolver'):
         SymplecticSolver(order=4, dt=0.1).prepare(system.prepare()._problem)
 
@@ -183,6 +182,6 @@ def test_prepare_rejects_a_state_that_reads_itself():
         laws=lambda s: [DynamicLaw(target=s.target.px.diff(s.t), rate=-s.target.px)],
     )
     system = _oscillator()
-    system = System(elements=system.elements, interactions=[*system.interactions, damping])
+    system = System(components=[*system._get_elements(), *system._get_interactions(), damping])
     with pytest.raises(SolverError, match=r'rate of mass\.px reads mass\.px'):
         SymplecticSolver(order=4, dt=0.1).prepare(system.prepare()._problem)

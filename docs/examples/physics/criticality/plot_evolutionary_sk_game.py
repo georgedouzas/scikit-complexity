@@ -315,7 +315,7 @@ class EvolutionarySKGameSystem(BaseSystem):
             couplings=couplings,
             evolving=evolving,
         )
-        return System(self.label, elements=[agents], interactions=[learning])
+        return System(self.label, components=[agents, learning])
 
 
 SYSTEM = 'evolutionary_sk_game'
@@ -402,16 +402,16 @@ plt.show()
 
 check_system(EvolutionarySKGameSystem(memory=0.75, random_state=0))
 built = EvolutionarySKGameSystem(n_agents=400, random_state=0).prepare().system_
-couplings = built.interactions[0].couplings
+couplings = built.components[1].couplings
 assert np.array_equal(couplings, couplings.T)
 assert np.all(np.diag(couplings) == 0)
 assert math.isclose(couplings[np.triu_indices(400, 1)].var() * 400, 1.0, rel_tol=0.05)
-temperatures = np.asarray(built.elements[0].temperature)
+temperatures = np.asarray(built.components[0].temperature)
 assert temperatures.min() >= 0
 assert temperatures.max() <= 2
 fixed = EvolutionarySKGameSystem(n_agents=10, temperature=0.3).prepare().system_
-assert not fixed.interactions[0].evolving
-assert np.all(np.asarray(fixed.elements[0].temperature) == 0.3)
+assert not fixed.components[1].evolving
+assert np.all(np.asarray(fixed.components[0].temperature) == 0.3)
 run = EvolutionarySKGameSystem(n_agents=32, random_state=0).prepare().simulate(horizon=10)
 temperatures = np.asarray(run.get_values('agents.temperature'))
 fitness = np.asarray(run.get_values('agents.fitness'))

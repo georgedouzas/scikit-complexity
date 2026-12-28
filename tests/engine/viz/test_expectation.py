@@ -47,7 +47,7 @@ class QubitElement(Element):
 
 def test_local_values_give_probabilities_and_expectations() -> None:
     """Test the local values that visuals draw for single elements."""
-    system = System(elements=[QubitElement('q', psi='down')])
+    system = System(components=[QubitElement('q', psi='down')])
     problem = OperatorCompiler().prepare(system._get_composite()).apply().problem_
     values = ExpectationVisual._get_local_values(problem, 'q', problem.initial_state)
     assert values['z'] == -1.0

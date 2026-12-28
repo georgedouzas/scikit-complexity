@@ -167,8 +167,8 @@ class ENSOSystem(BaseSystem):
         """Return the system of the anomaly of the eastern Pacific and its delayed feedback."""
         return System(
             self.label,
-            elements=[Element('pacific', values={'T': self.T})],
-            interactions=[
+            components=[
+                Element('pacific', values={'T': self.T}),
                 DelayedOscillatorInteraction('oscillator', target='pacific', alpha=self.alpha, delta=self.delta),
             ],
         )

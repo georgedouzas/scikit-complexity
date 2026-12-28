@@ -243,7 +243,7 @@ class BristleLateralInhibitionSystem(BaseSystem):
             kernel=tuple(map(tuple, kernel.tolist())),
             width=self.width,
         )
-        return System(self.label, elements=[group], interactions=[inhibition])
+        return System(self.label, components=[group, inhibition])
 
 
 SYSTEM = 'bristle_lateral_inhibition'

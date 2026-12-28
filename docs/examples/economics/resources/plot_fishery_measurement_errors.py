@@ -307,7 +307,7 @@ class FisheryMeasurementErrorsSystem(BaseSystem):
             restocking=float(self.restocking),
         )
 
-        return System(self.label, elements=[fisheries], interactions=[harvest])
+        return System(self.label, components=[fisheries, harvest])
 
 
 SYSTEM = 'fishery_measurement_errors'

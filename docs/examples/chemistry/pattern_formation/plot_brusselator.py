@@ -241,7 +241,7 @@ class BrusselatorSystem(BaseSystem):
         v = self.b / self.a + np.zeros(shape) if self.v is None else self.v
         cells = BrusselatorElement(target, u=u, v=v, space=space)
         diffusions = [] if self.shape is None else self._get_diffusions()
-        return System(self.label, elements=[cells], interactions=[*self._get_reactions(target), *diffusions])
+        return System(self.label, components=[cells, *self._get_reactions(target), *diffusions])
 
 
 SYSTEM = 'brusselator'

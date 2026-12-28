@@ -273,8 +273,7 @@ class SaltzmanGlaciationSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[SaltzmanMaaschElement('climate', x=self.x, y=self.y, z=self.z)],
-            interactions=[feedbacks],
+            components=[SaltzmanMaaschElement('climate', x=self.x, y=self.y, z=self.z), feedbacks],
         )
 
 

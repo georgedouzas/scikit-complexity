@@ -225,8 +225,7 @@ class SampleSpaceReducingSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[BallElement('balls', level=float(self.n_states), n_members=self.n_balls)],
-            interactions=[jump],
+            components=[BallElement('balls', level=float(self.n_states), n_members=self.n_balls), jump],
         )
 
 

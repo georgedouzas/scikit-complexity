@@ -205,8 +205,10 @@ class MullerAutomatonSystem(BaseSystem):
         pairs = self._get_pairs(space)
         return System(
             self.label,
-            elements=[PairCellElement('cells', first=pairs[:, 0], second=pairs[:, 1], space=space)],
-            interactions=[MullerRuleInteraction('rule', target='cells', modulus=self.modulus)],
+            components=[
+                PairCellElement('cells', first=pairs[:, 0], second=pairs[:, 1], space=space),
+                MullerRuleInteraction('rule', target='cells', modulus=self.modulus),
+            ],
         )
 
 
@@ -224,7 +226,7 @@ trajectory = system.prepare().simulate(horizon=np.arange(11), observers=[observe
 # largest length leaves a nonzero value one step further out, which the proof of the theorem reads.
 
 second = trajectory.get_values('cells.second')
-space = system.prepare().system_.elements[0].space.prepare()
+space = system.prepare().system_.components[0].space.prepare()
 interior = np.flatnonzero(space.lengths_ <= 3)
 rng = np.random.default_rng(1)
 supports, images = [], []
@@ -283,7 +285,7 @@ _, second = _pairs(MullerAutomatonSystem(radius=3, modulus=3, random_state=0))
 np.testing.assert_array_equal(second, 0)
 
 system = MullerAutomatonSystem(radius=3, modulus=5, random_state=0).prepare().system_
-space = system.elements[0].space.prepare()
+space = system.components[0].space.prepare()
 trajectory = _run(system, 1)
 first, second = trajectory.get_values('cells.first')[0], trajectory.get_values('cells.second')[0]
 padded_first, padded_second = np.append(first, 0), np.append(second, 0)
@@ -293,7 +295,7 @@ expected = (expected + padded_second[table[:, 3]]) % 5
 np.testing.assert_array_equal(trajectory.get_values('cells.first')[-1], expected)
 
 system = MullerAutomatonSystem(radius=4, random_state=0).prepare().system_
-space = system.elements[0].space.prepare()
+space = system.components[0].space.prepare()
 interior = np.flatnonzero(space.lengths_ <= 2)
 rng = np.random.default_rng(0)
 for _ in range(20):

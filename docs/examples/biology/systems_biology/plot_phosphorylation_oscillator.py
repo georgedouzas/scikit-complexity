@@ -286,7 +286,7 @@ class PhosphorylationOscillatorSystem(BaseSystem):
                 km=lambda s: s.a_restoration.km,
             ),
         ]
-        return System(self.label, elements=[loop], interactions=reactions)
+        return System(self.label, components=[loop, *reactions])
 
 
 SYSTEM = 'phosphorylation_oscillator'

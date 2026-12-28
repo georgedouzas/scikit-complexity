@@ -369,8 +369,7 @@ class SimplicialSocialDilemmasSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[players],
-            interactions=[play, imitation],
+            components=[players, play, imitation],
             solver=IterationSolver(phases={'play': {'laws': ['play']}, 'imitate': {'laws': ['imitate']}}),
         )
 
@@ -455,7 +454,7 @@ def _game(own, other, sucker, temptation):
 check_system(SimplicialSocialDilemmasSystem(random_state=0))
 for backend in (NumpyBackend(), NumbaBackend()):
     built = SimplicialSocialDilemmasSystem(n_nodes=40, random_state=3, **GAMES).prepare().system_
-    players = built.elements[0]
+    players = built.components[0]
     strategies, triangles = players.strategy, players.triangles
     expected = np.zeros(40)
     for hyperedge in players.space.prepare().hyperedges_:
@@ -480,6 +479,6 @@ filled = _run(
 )
 assert plain[-1] == 0
 assert _cooperation(filled)[-10:].mean() > 0.3
-players = SimplicialSocialDilemmasSystem(n_nodes=50, simplices=1.0, random_state=0).prepare().system_.elements[0]
+players = SimplicialSocialDilemmasSystem(n_nodes=50, simplices=1.0, random_state=0).prepare().system_.components[0]
 assert players.triangles.sum() == 3 * (10 + 45)
 assert len(players.space.prepare().hyperedges_) == 55

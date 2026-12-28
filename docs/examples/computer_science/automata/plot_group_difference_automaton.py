@@ -193,8 +193,10 @@ class GroupDifferenceAutomatonSystem(BaseSystem):
             values = np.asarray(self.initial, dtype=float)
         return System(
             self.label,
-            elements=[GroupCellElement('cells', value=values, space=LatticeSpace(self.n_cells))],
-            interactions=[GroupDifferenceInteraction('difference', target='cells', group=self.group)],
+            components=[
+                GroupCellElement('cells', value=values, space=LatticeSpace(self.n_cells)),
+                GroupDifferenceInteraction('difference', target='cells', group=self.group),
+            ],
         )
 
 

@@ -187,8 +187,10 @@ class WinfreeSystem(BaseSystem):
         omega = np.linspace(1 - self.spread, 1 + self.spread, self.n_oscillators)
         return System(
             self.label,
-            elements=[Element('oscillators', values={'theta': theta}, n_members=self.n_oscillators)],
-            interactions=[WinfreeMeanFieldInteraction('coupling', target='oscillators', K=self.K, omega=omega)],
+            components=[
+                Element('oscillators', values={'theta': theta}, n_members=self.n_oscillators),
+                WinfreeMeanFieldInteraction('coupling', target='oscillators', K=self.K, omega=omega),
+            ],
         )
 
 
@@ -266,8 +268,8 @@ def _random_drift(system):
 
 check_system(WinfreeSystem(n_oscillators=50, K=0.5, spread=0.1, random_state=0))
 built = WinfreeSystem(n_oscillators=50).prepare().system_
-assert len(built.interactions) == 1
-assert built.interactions[0].along is None
+assert len(built.components[1:2]) == 1
+assert built.components[1].along is None
 problem, phases, rates = _random_drift(built)
 omega = problem.constants.read(problem.initial_constants, 'coupling.omega')
 np.testing.assert_allclose(rates, omega - np.sin(phases) * 0.5 / 50 * (1 + np.cos(phases)).sum(), atol=1e-12)

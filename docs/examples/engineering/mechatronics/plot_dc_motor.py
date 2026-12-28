@@ -271,12 +271,10 @@ class DcMotorSystem(BaseSystem):
         """Return the components of the system built from its model constants."""
         return System(
             self.label,
-            elements=[
+            components=[
                 *[Element(name, values={'v': 0.0}) for name in ('supply', 'middle', 'terminal', 'neutral')],
                 *[Element(name, values={'i': 0.0}) for name in ('source', 'coil', 'winding', 'earth')],
                 InertiaElement('rotor'),
-            ],
-            interactions=[
                 VoltageSourceInteraction('mains', a='supply', b='neutral', branch='source', V=self.V),
                 ResistorInteraction('resistor', a='supply', b='middle', R=self.R),
                 InductorInteraction('inductor', a='middle', b='terminal', branch='coil', L=self.L),
@@ -385,7 +383,7 @@ class SpringInteraction(EulerLagrangeInteraction):
 def _run_euler_lagrange(elements, interactions, until, dt=0.1):
     """Return the trajectory of a system solved to a tight tolerance."""
     solver = ScipyODESolver(rtol=1e-10, atol=1e-12)
-    system = System(elements=elements, interactions=interactions, solver=solver)
+    system = System(components=[*elements, *interactions], solver=solver)
     return system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 

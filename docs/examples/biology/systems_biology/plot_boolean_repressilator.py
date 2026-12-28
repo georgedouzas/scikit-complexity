@@ -23,7 +23,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 REPRESSILATOR_GENES = ('LacI', 'TetR', 'cI')
@@ -164,7 +164,7 @@ class BooleanRepressilatorSystem(BaseSystem):
             functions.append(
                 BooleanFunctionInteraction(f'repression_{target}', target=target, inputs=(chain[-1],), table=(1, 0)),
             )
-        return System(self.label, elements=[*genes, *relays], interactions=functions)
+        return System(self.label, components=[*genes, *relays, *functions])
 
 
 SYSTEM = 'boolean_repressilator'
@@ -238,4 +238,5 @@ check_system(BooleanRepressilatorSystem(x=(1, 0, 0)))
 for delay in [0, 1, 2]:
     system = BooleanRepressilatorSystem(x=(1, 0, 0), delay=delay).prepare().system_
     trajectory = _run_with_solver(system, until=60, dt=1)
-    assert _period(_states(trajectory, [node.label for node in system.elements])) == 6 * (delay + 1)
+    labels = [node.label for node in system.components if isinstance(node, Element)]
+    assert _period(_states(trajectory, labels)) == 6 * (delay + 1)

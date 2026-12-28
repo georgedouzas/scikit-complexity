@@ -670,7 +670,7 @@ class KauaiPopulationSystem(BaseSystem):
                 weights=weights,
             ),
         ]
-        return System(self.label, elements=[residents], interactions=interactions, space=space)
+        return System(self.label, components=[residents, *interactions], space=space)
 
 
 SYSTEM = 'kauai_population'
@@ -747,8 +747,7 @@ def _pair(first, second, **constants):
         space=space,
     )
     return System(
-        elements=[residents],
-        interactions=[SentimentInteraction('sentiment', target='residents', weights=weights, **constants)],
+        components=[residents, SentimentInteraction('sentiment', target='residents', weights=weights, **constants)],
     )
 
 
@@ -801,7 +800,7 @@ event = SentimentInteraction(
     event_rate=0.05,
     weights=np.array([[0.5, 0.1, 0.0, 0.2]]),
 )
-sentiment = _run(System(elements=[lone], interactions=[event]), 1).get_agents('residents', 1).values['sentiment']
+sentiment = _run(System(components=[lone, event]), 1).get_agents('residents', 1).values['sentiment']
 assert abs(sentiment[0] - (-0.3 + 0.0275 + 0.001 + 0.0 + 0.004)) <= 1e-6 * 0.2675
 
 # Two partners converge by equation 4 of the chapter, in either order of the two interactions.
@@ -829,7 +828,7 @@ apart = ResidentElement(
     n_members=2,
     space=ContinuousSpace(extent=(2000.0, 1000.0)),
 )
-cells = System(elements=[apart], interactions=[SentimentInteraction('sentiment', target='residents')])
+cells = System(components=[apart, SentimentInteraction('sentiment', target='residents')])
 np.testing.assert_array_equal(_run(cells, 3).get_agents('residents', 3).values['sentiment'], [0.5, -0.5])
 
 informed = KauaiPopulationSystem(

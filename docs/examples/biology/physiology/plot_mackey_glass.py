@@ -211,8 +211,8 @@ class MackeyGlassSystem(BaseSystem):
         """Return the Mackey-Glass equation of blood cell production."""
         return System(
             self.label,
-            elements=[MackeyGlassElement('cells', x=self.x)],
-            interactions=[
+            components=[
+                MackeyGlassElement('cells', x=self.x),
                 MackeyGlassInteraction(
                     'production',
                     target='cells',

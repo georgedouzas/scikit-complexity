@@ -255,7 +255,7 @@ class HypercyclesSystem(BaseSystem):
             topology=tuple(tuple(float(value) for value in row) for row in links),
             growth=[float(self.alpha * index) for index in range(1, self.molecules + 1)],
         )
-        return System(self.label, elements=[soup], interactions=[catalysis])
+        return System(self.label, components=[soup, catalysis])
 
 
 SYSTEM = 'hypercycles'
@@ -324,7 +324,7 @@ PRECISE = ScipyODESolver(method='DOP853', rtol=1e-12, atol=1e-14)
 check_system(HypercyclesSystem(molecules=6, alpha=0.01, topology='cycle'))
 assert '\nReferences:\n' in str(HypercyclesSystem.__doc__)
 system = HypercyclesSystem(molecules=4).prepare().system_
-assert system.elements[0].n_members == 4
+assert system.components[0].n_members == 4
 concentrations = _run_until(system, 1500, dt=10.0, solver=PRECISE).get_values('soup.x')
 assert np.abs(concentrations.sum(axis=1) - 1).max() < 1e-10
 assert concentrations[-1].min() > 0.01

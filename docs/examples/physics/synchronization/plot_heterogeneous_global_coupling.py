@@ -165,8 +165,8 @@ class HeterogeneousGlobalCouplingSystem(BaseSystem):
         values = {'x': radius * x, 'y': radius * y}
         return System(
             self.label,
-            elements=[Element('systems', values=values, n_members=self.n_systems)],
-            interactions=[
+            components=[
+                Element('systems', values=values, n_members=self.n_systems),
                 StuartLandauInteraction('flow', target='systems', mu=self.beta, omega=self.gamma, tau=taus),
                 *[
                     GlobalCouplingInteraction(f'coupling_{state}', target='systems', state=state, K=self.k)

@@ -848,11 +848,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
         ]
         return System(
             self.label,
-            systems=[
-                System('life', elements=groups, space=grid),
-                System('ground', elements=[marks], interactions=evaporations),
-            ],
-            interactions=[
+            components=[
                 *self._get_plants('life', PLANTS),
                 *self._get_animals(
                     'life',
@@ -868,6 +864,8 @@ class StigmergicPredatorPreySystem(BaseSystem):
                     self._get_anger,
                     (self.predator_maturity, self.predator_reproduction, self.predator_starvation),
                 ),
+                System('life', components=[*groups], space=grid),
+                System('ground', components=[marks, *evaporations]),
             ],
         )
 
@@ -960,15 +958,17 @@ assert prey[gone + 12] == 0
 # Check that the mark of every cell of a field decays exponentially at the rate of the evaporation.
 marks = Element('marks', values={'level': np.array([1.0, 2.0, 3.0, 4.0])}, space=LatticeSpace((4,)))
 evaporation = EvaporationInteraction('evaporation', target='marks', state='level', evaporation=0.5)
-system = System(elements=[marks], interactions=[evaporation])
+system = System(components=[marks, evaporation])
 trajectory = system.prepare().simulate(horizon=_horizon(1, 0.001))
 expected = np.array([1.0, 2.0, 3.0, 4.0]) * np.exp(-0.5)
 np.testing.assert_allclose(np.asarray(trajectory.get_values('marks.level'))[-1], expected, rtol=1e-3)
 
 # Check that the rate of evaporation is a constant of the system that `set_params` changes.
 system = System(
-    elements=[Element('marks', values={'level': 1.0})],
-    interactions=[EvaporationInteraction('evaporation', target='marks', state='level')],
+    components=[
+        Element('marks', values={'level': 1.0}),
+        EvaporationInteraction('evaporation', target='marks', state='level'),
+    ],
 )
 system.set_params(evaporation__evaporation=2.0)
 trajectory = system.prepare().simulate(horizon=_horizon(1, 0.001))
@@ -976,7 +976,7 @@ np.testing.assert_allclose(float(trajectory.get_values('marks.level')[-1]), np.e
 
 # Check that the rate of evaporation cannot be negative.
 evaporation = EvaporationInteraction('evaporation', target='marks', evaporation=-1.0)
-system = System(elements=[Element('marks', values={'level': 1.0})], interactions=[evaporation])
+system = System(components=[Element('marks', values={'level': 1.0}), evaporation])
 with expect_error(ValidationError, 'evaporation'):
     system.prepare()
 assert '\nReferences:\n' in str(StigmergicPredatorPreySystem.__doc__)

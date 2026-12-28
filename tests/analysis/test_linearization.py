@@ -16,7 +16,7 @@ from skcomplex.types import Role
 def _system(label, laws, **values):
     """Return one element of values whose interaction `laws` sets laws of the namespace."""
     interaction = Interaction('laws', roles={'target': label}, laws=laws)
-    return System(elements=[Element(label, values=values)], interactions=[interaction])
+    return System(components=[Element(label, values=values), interaction])
 
 
 def _oscillators():
@@ -34,7 +34,7 @@ def _oscillators():
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-(s.target.w**2) * s.target.x)],
     )
     elements = [Element('a', values={'x': 0.0, 'force': 0.0, 'w': 1.0}), Element('b', values={'x': 0.0, 'w': 2.0})]
-    return System(elements=elements, interactions=[driven, free])
+    return System(components=[*elements, driven, free])
 
 
 def _pendulum():
@@ -136,7 +136,7 @@ class PushInteraction(Interaction):
 def test_linearize_a_system_with_a_constant_as_control():
     """Test that a plain constant no law changes is a control of a `System`, and that derivatives carry primes."""
     cart = Element('cart', values={'x': 0.0, 'force': 0.0})
-    system = System(elements=[cart], interactions=[PushInteraction('push', target='cart')])
+    system = System(components=[cart, PushInteraction('push', target='cart')])
     linear = linearization(system, controls=['cart.force'], state_weights=np.eye(2), control_weights=[[1.0]])
     assert (linear.states, linear.controls) == (('cart.x', "cart.x'"), ('cart.force',))
     np.testing.assert_allclose(linear.B, [[0.0], [1.0]])

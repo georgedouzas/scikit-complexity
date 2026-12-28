@@ -156,8 +156,9 @@ class WeightedInteraction(Interaction):
 def _shocked(first, second):
     """Return two holdings, each shocked by an interaction that binds its own Wiener processes."""
     return System(
-        elements=[HoldingElement('a'), HoldingElement('b')],
-        interactions=[
+        components=[
+            HoldingElement('a'),
+            HoldingElement('b'),
             ShockInteraction('first', target='a', noise=first),
             ShockInteraction('second', target='b', noise=second),
         ],
@@ -179,17 +180,19 @@ def test_interaction_clones_and_pickles_with_its_values():
     """Test that an interaction clones and pickles with its roles and constants."""
     growth = GrowthInteraction('g', target='a', r=0.7)
     assert clone(growth).get_params() == {'label': 'g', 'r': 0.7, 'target': 'a'}
-    data = ForkingPickler.dumps(System(elements=[StockElement('a', n=3.0)], interactions=[growth]))
+    data = ForkingPickler.dumps(System(components=[StockElement('a', n=3.0), growth]))
     restored = ForkingPickler.loads(data)
-    assert restored.elements[0].n == 3.0
-    assert restored.interactions[0].r == 0.7
+    assert restored._get_elements()[0].n == 3.0
+    assert restored._get_interactions()[0].r == 0.7
 
 
 def test_role_binds_to_group_and_applies_to_every_member():
     """Test that an interaction bound to a group applies its law to every member."""
     system = System(
-        elements=[StockElement('herds', n=[1.0, 2.0, 3.0], n_members=3)],
-        interactions=[GrowthInteraction('growth', target='herds', r=2.0)],
+        components=[
+            StockElement('herds', n=[1.0, 2.0, 3.0], n_members=3),
+            GrowthInteraction('growth', target='herds', r=2.0),
+        ],
     )
     problem = system.prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -199,8 +202,10 @@ def test_role_binds_to_group_and_applies_to_every_member():
 def test_group_of_members_grows_like_one_member():
     """Test that a group of 100 members grows every member at the rate of the interaction bound to it."""
     system = System(
-        elements=[StockElement('herd', n=np.linspace(1, 2, 100), n_members=100)],
-        interactions=[GrowthInteraction('g', target='herd')],
+        components=[
+            StockElement('herd', n=np.linspace(1, 2, 100), n_members=100),
+            GrowthInteraction('g', target='herd'),
+        ],
     )
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
     assert trajectory.get_values('herd.n').shape == (2, 100)
@@ -210,11 +215,11 @@ def test_group_of_members_grows_like_one_member():
 def test_single_element_bound_with_group_receives_sum():
     """Test that a single element bound next to a group receives the sum over the members."""
     system = System(
-        elements=[
+        components=[
             StockElement('rabbits', n=[1.0, 2.0, 3.0], n_members=3),
             StockElement('fox', n=2.0),
+            PredationInteraction('hunt', predator='fox', prey='rabbits'),
         ],
-        interactions=[PredationInteraction('hunt', predator='fox', prey='rabbits')],
     )
     problem = system.prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -226,11 +231,11 @@ def test_single_element_bound_with_group_receives_sum():
 def test_interaction_reads_two_groups_member_by_member(backend):
     """Test that an interaction bound to two groups of equal size reads row `i` of both together."""
     system = System(
-        elements=[
+        components=[
             StockElement('source', n=np.arange(5.0), n_members=5),
             StockElement('sink', n_members=5),
+            InflowInteraction('flow', source='source', sink='sink'),
         ],
-        interactions=[InflowInteraction('flow', source='source', sink='sink')],
     )
     problem = system.set_params(backend=backend).prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -240,11 +245,11 @@ def test_interaction_reads_two_groups_member_by_member(backend):
 def test_interaction_reading_groups_of_different_sizes_raises_error():
     """Test that an interaction reading groups of different sizes member by member names both groups and sizes."""
     system = System(
-        elements=[
+        components=[
             StockElement('source', n_members=5),
             StockElement('sink', n_members=7),
+            InflowInteraction('flow', source='source', sink='sink'),
         ],
-        interactions=[InflowInteraction('flow', source='source', sink='sink')],
     )
     with pytest.raises(RoleError, match=r'sink of 7 members, source of 5 members'):
         system.prepare()
@@ -296,11 +301,11 @@ def test_edge_states_weigh_neighbourhood_reductions(backend):
     """Test that a reduction over a network weighs every neighbour with the state of the edge that joins them."""
     space = NetworkSpace(nx.path_graph(4))
     system = System(
-        elements=[
+        components=[
             StockElement('nodes', n=[1.0, 2.0, 3.0, 4.0], space=space),
             StockElement('links', n=[10.0, 100.0, 1000.0], space=space, on='edges'),
+            WeightedInteraction('weighted', nodes='nodes', links='links'),
         ],
-        interactions=[WeightedInteraction('weighted', nodes='nodes', links='links')],
     )
     problem = system.set_params(backend=backend).prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -360,7 +365,7 @@ def test_interaction_along_edges_runs_once_per_edge():
     graph = nx.path_graph(4)
     start = np.array([1.0, 0.0, 0.0, 0.0])
     nodes = Element('nodes', values={'x': start}, space=NetworkSpace(graph))
-    system = System(elements=[nodes], interactions=[_ExchangeInteraction('exchange')]).prepare()
+    system = System(components=[nodes, _ExchangeInteraction('exchange')]).prepare()
     last = system.simulate(horizon=_horizon(0.5, 0.01)).get_values('nodes.x')[-1]
     assert last == pytest.approx(expm(-nx.laplacian_matrix(graph).toarray() * 0.5) @ start, abs=1e-6)
 
@@ -379,7 +384,7 @@ def test_an_interaction_without_a_class_runs_along_edges():
             DynamicLaw(target=s.source.x, rate=s.target.x - s.source.x),
         ],
     )
-    last = System(elements=[nodes], interactions=[exchange]).prepare().simulate(horizon=_horizon(0.5, 0.01))
+    last = System(components=[nodes, exchange]).prepare().simulate(horizon=_horizon(0.5, 0.01))
     expected = expm(-nx.laplacian_matrix(graph).toarray() * 0.5) @ start
     assert last.get_values('nodes.x')[-1] == pytest.approx(expected, abs=1e-6)
 
@@ -412,7 +417,7 @@ def test_interaction_along_hyperedges_of_one_size_skips_the_others():
         along_params={'size': 3},
         laws=lambda s: [DynamicLaw(target=s.member.x.diff(s.t), rate=1.0)],
     )
-    trajectory = System(elements=[nodes], interactions=[push]).prepare().simulate(horizon=_horizon(1, 0.5))
+    trajectory = System(components=[nodes, push]).prepare().simulate(horizon=_horizon(1, 0.5))
     assert trajectory.get_values('nodes.x')[-1] == pytest.approx([1.0, 1.0, 1.0, 0.0])
     assert push._get_hyperedge_size() == 3
 
@@ -447,7 +452,7 @@ def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
         along='neighborhoods',
         laws=lambda s: [DynamicLaw(target=s.member.s, update=s.member.s * reduction(s.members.s, over=s.members))],
     )
-    result = System(elements=[voters], interactions=[weighted]).prepare().simulate(horizon=1).get_values('voters.s')[1]
+    result = System(components=[voters, weighted]).prepare().simulate(horizon=1).get_values('voters.s')[1]
     rows, columns = np.divmod(np.arange(16), 4)
     groups = [
         [site, *np.flatnonzero(np.abs(rows - rows[site]) + np.abs(columns - columns[site]) == 1).tolist()]
@@ -480,11 +485,12 @@ def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
         laws=[UpdateTerm(None, 1.0, request='add-node', request_params=request)],
     )
     system = System(
-        elements=[
+        components=[
             Element('nodes', space=space),
             Element('triangles', values={'age': 0.0}, space=space, on='hyperedges'),
+            growth,
+            _TriangleGrowthInteraction('ageing'),
         ],
-        interactions=[growth, _TriangleGrowthInteraction('ageing')],
         random_state=0,
     )
     trajectory = system.prepare().simulate(horizon=3)
@@ -497,7 +503,7 @@ def test_interaction_rewires_the_edges_of_a_network():
     graph = nx.random_regular_graph(4, 30, seed=1)
     opinions = np.array([0.0, 1.0] * 15)
     voters = Element('voters', values={'opinion': opinions}, space=NetworkSpace(graph))
-    system = System(elements=[voters], interactions=[_RewiringInteraction('rewiring')], random_state=0).prepare()
+    system = System(components=[voters, _RewiringInteraction('rewiring')], random_state=0).prepare()
     trajectory = system.simulate(horizon=6)
     edges = [
         {tuple(sorted((int(a), int(b)))) for a, b in zip(network.sources, network.targets, strict=True)}
@@ -520,7 +526,7 @@ def test_interaction_along_edges_removes_the_edges_whose_ends_disagree():
         along='edges',
         laws=lambda s: [UpdateTerm(None, (s.source.opinion - s.target.opinion) ** 2, request='remove-edge')],
     )
-    trajectory = System(elements=[voters], interactions=[pruning], random_state=0).prepare().simulate(horizon=1)
+    trajectory = System(components=[voters, pruning], random_state=0).prepare().simulate(horizon=1)
     network = trajectory.get_network(-1)
     kept = {tuple(sorted((int(a), int(b)))) for a, b in zip(network.sources, network.targets, strict=True)}
     assert kept == {(0, 1), (2, 3), (3, 4), (0, 5)}
@@ -548,7 +554,7 @@ def test_an_interaction_without_a_class_runs_like_a_subclass():
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-9.81)],
     )
     trajectories = [
-        System(elements=[Element('ball', values={'x': 10.0})], interactions=[interaction])
+        System(components=[Element('ball', values={'x': 10.0}), interaction])
         .prepare()
         .simulate(horizon=_horizon(1, 0.5))
         for interaction in (one_off, GravityInteraction('gravity', target='ball'))
@@ -569,7 +575,7 @@ def test_an_interaction_without_a_class_binds_several_roles_and_clones():
 
     interaction = Interaction('predation', roles={'predator': 'foxes', 'prey': 'rabbits'}, laws=predation)
     elements = [Element('foxes', values={'n': 1.0}), Element('rabbits', values={'n': 10.0})]
-    system = System(elements=elements, interactions=[clone(interaction)]).prepare()
+    system = System(components=[*elements, clone(interaction)]).prepare()
     assert system.equations_ == {'foxes.n': '0.1*foxes.n*rabbits.n', 'rabbits.n': '-0.1*foxes.n*rabbits.n'}
     assert clone(interaction).roles == {'predator': 'foxes', 'prey': 'rabbits'}
 
@@ -581,7 +587,7 @@ def test_an_interaction_without_a_class_binds_several_roles_and_clones():
 def test_an_interaction_without_a_class_rejects_wrong_arguments(arguments, match):
     """Test that a role named after an argument, or laws that are no function, raise an error."""
     with pytest.raises(ValidationError, match=match):
-        System(elements=[Element('ball', values={'x': 1.0})], interactions=[Interaction('rule', **arguments)]).prepare()
+        System(components=[Element('ball', values={'x': 1.0}), Interaction('rule', **arguments)]).prepare()
 
 
 def _grow(s):
@@ -592,7 +598,7 @@ def _grow(s):
 def test_an_interaction_without_a_class_declares_its_constants():
     """Test that the laws read an entry of `constants` as a constant, which the system lists and sets by nested name."""
     growth = Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5}, laws=_grow)
-    system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth])
+    system = System(components=[Element('fish', values={'n': 1.0}), growth])
     assert system.prepare().equations_ == {'fish.n': 'fish.n*growth.r'}
     assert system.get_params()['growth__r'] == 0.5
     assert system.simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(np.exp(0.5), rel=1e-3)
@@ -644,7 +650,7 @@ def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
         constants={'p': 0.5},
         laws=lambda s: [DynamicLaw(target=s.target.x, update=scale, update_params={'arrays': True})],
     )
-    trajectory = System(elements=[cells], interactions=[halving]).prepare().simulate(horizon=np.arange(3.0))
+    trajectory = System(components=[cells, halving]).prepare().simulate(horizon=np.arange(3.0))
     np.testing.assert_allclose(trajectory.get_lattice('cells.x')[-1], np.full(3, 0.25))
 
 
@@ -656,7 +662,7 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
         constants={'r': [0.5, 1.0]},
         laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.r[1] * s.target.n)],
     )
-    system = System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth])
+    system = System(components=[Element('fish', values={'n': 1.0}), growth])
     assert system.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(
         np.exp(1.0),
         rel=1e-3,
@@ -679,14 +685,14 @@ def test_an_interaction_without_a_class_rejects_wrong_constants(constants, match
     """Test that `constants` that are no mapping, or have a bad name or a value that is no number, raise an error."""
     growth = Interaction('growth', roles={'target': 'fish'}, constants=constants, laws=_grow)
     with pytest.raises(ValidationError, match=match):
-        System(elements=[Element('fish', values={'n': 1.0})], interactions=[growth]).prepare()
+        System(components=[Element('fish', values={'n': 1.0}), growth]).prepare()
 
 
 def _schools(**arguments):
     """Return three schools of fish that grow by a rule written without a class."""
     growth = Interaction('growth', roles={'target': 'fish'}, laws=_grow, **arguments)
     fish = Element('fish', values={'n': np.ones(3)}, n_members=3)
-    return System(elements=[fish], interactions=[growth])
+    return System(components=[fish, growth])
 
 
 def test_an_interaction_without_a_class_reads_an_entry_of_params_per_member():
@@ -722,7 +728,7 @@ def test_an_interaction_without_a_class_binds_among_as_a_role():
         among='cells',
         laws=lambda s: [DynamicLaw(target=s.among.n.diff(s.t), rate=-s.among.n)],
     )
-    system = System(elements=[cells], interactions=[decay]).prepare()
+    system = System(components=[cells, decay]).prepare()
     assert system.equations_ == {'cells.n[i]': '-cells.n[i]'}
     assert system.simulate(horizon=1.0).get_values('cells.n')[-1] == pytest.approx(np.full(3, np.exp(-1.0)), rel=1e-3)
 
@@ -748,7 +754,7 @@ def test_interaction_within_a_radius_runs_once_per_pair_of_two_groups(backend):
         within=Neighborhood('radius', {'radius': 2.0}),
         laws=_push_apart,
     )
-    system = System(elements=[left, right], interactions=[push], space=space, backend=backend()).prepare()
+    system = System(components=[left, right, push], space=space, backend=backend()).prepare()
     trajectory = system.simulate(horizon=_horizon(0.001, 0.001))
     assert trajectory.get_values('left.x')[-1].ravel() == pytest.approx([-0.001, 10.0], abs=1e-5)
     assert trajectory.get_values('right.x')[-1].ravel() == pytest.approx([1.001], abs=1e-5)
@@ -761,7 +767,7 @@ def test_interaction_within_a_radius_among_a_group_pairs_its_members():
     def run(**binding):
         walkers = Element('walkers', values={'x': np.array([[0.0], [1.0], [10.0]])}, n_members=3, space=space)
         push = Interaction('push', within=Neighborhood('radius', {'radius': 2.0}), laws=_push_apart, **binding)
-        system = System(elements=[walkers], interactions=[push], space=space).prepare()
+        system = System(components=[walkers, push], space=space).prepare()
         return system.simulate(horizon=_horizon(0.001, 0.001)).get_values('walkers.x')[-1].ravel()
 
     among = run(among='walkers')

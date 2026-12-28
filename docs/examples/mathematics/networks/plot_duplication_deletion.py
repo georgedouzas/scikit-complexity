@@ -214,8 +214,7 @@ class DuplicationDeletionSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[nodes, edges],
-            interactions=[death, birth, degree],
+            components=[nodes, edges, death, birth, degree],
             space=space,
         )
 

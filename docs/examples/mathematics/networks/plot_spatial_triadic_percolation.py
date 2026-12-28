@@ -448,8 +448,7 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[nodes, links],
-            interactions=interactions,
+            components=[nodes, links, *interactions],
             solver=IterationSolver(
                 phases={'regulation': {'laws': ['regulation']}, 'percolation': {'laws': ['percolation']}},
             ),
@@ -462,7 +461,7 @@ system = SpatialTriadicPercolationSystem(random_state=0)
 observer = RerunObserver(SYSTEM, save_path=f'{SYSTEM}.rrd', blueprint='default')
 trajectory = system.prepare().simulate(horizon=np.arange(101), observers=[observer])
 active = trajectory.get_values('nodes.active').astype(float)
-positions = system.prepare().system_.elements[0].space.prepare().positions_
+positions = system.prepare().system_.components[0].space.prepare().positions_
 
 # %%
 # Size of the giant component
@@ -515,7 +514,7 @@ check_system(SpatialTriadicPercolationSystem(random_state=0))
 
 # Check that every hyperedge starts with its link and holds as many regulators as the link counts.
 system = SpatialTriadicPercolationSystem(side=1.5, random_state=1).prepare().system_
-nodes, links = system.elements
+nodes, links = system.components[:2]
 assert isinstance(nodes.space, NetworkSpace)
 space = nodes.space.prepare()
 counts = np.asarray(links.negatives) + np.asarray(links.positives)
@@ -527,7 +526,7 @@ np.testing.assert_allclose(np.mean(counts), 2 * np.pi * 100 * 0.4 * 0.25**2, rto
 # Check that a link is active when no negative and some positive regulator is active, on both backends.
 for backend in BACKENDS:
     system = SpatialTriadicPercolationSystem(side=1.0, p=1.0, backend=backend, random_state=0).prepare()
-    nodes, links = system.system_.elements
+    nodes, links = system.system_.components[:2]
     space = nodes.space.prepare()
     trajectory = system.simulate(horizon=2)
     before, after = trajectory.get_values('nodes.active')[1], trajectory.get_values('links.active')[2]
@@ -543,7 +542,7 @@ for backend in BACKENDS:
 system = SpatialTriadicPercolationSystem(side=4.0, random_state=0).prepare().system_
 trajectory = system.set_params(random_state=0).prepare().simulate(horizon=80)
 active = trajectory.get_values('nodes.active').astype(float)[20:]
-space = system.elements[0].space.prepare()
+space = system.components[0].space.prepare()
 offsets = np.abs(space.positions_[:, None, :] - space.positions_[None, :, :])
 distances = np.hypot(*np.moveaxis(np.minimum(offsets, 4.0 - offsets), -1, 0))
 near = (distances < 0.25) & (distances > 0)

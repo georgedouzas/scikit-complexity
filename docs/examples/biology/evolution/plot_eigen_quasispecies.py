@@ -226,7 +226,7 @@ class EigenQuasispeciesSystem(BaseSystem):
             for source, target in itertools.pairwise(labels)
         ]
         interactions = [selection, *mutations]
-        return System(self.label, elements=elements, interactions=interactions)
+        return System(self.label, components=[*elements, *interactions])
 
 
 SYSTEM = 'eigen_quasispecies'

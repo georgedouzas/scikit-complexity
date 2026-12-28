@@ -521,8 +521,7 @@ class InsiderSabotageSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[employees, supervisors],
-            interactions=[wandering, *work],
+            components=[employees, supervisors, wandering, *work],
             space=LatticeSpace(tuple(self.shape), boundary='periodic', metric='manhattan'),
         )
 

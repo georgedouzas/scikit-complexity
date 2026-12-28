@@ -284,7 +284,7 @@ class CompetitiveJainKrishnaSystem(BaseSystem):
             n_members=self.n_species,
         )
         selection = CompetitiveSelectionInteraction('selection', species='species', p=self.p, duration=self.duration)
-        return System(self.label, elements=[species], interactions=[selection])
+        return System(self.label, components=[species, selection])
 
 
 SYSTEM = 'competitive_jain_krishna'

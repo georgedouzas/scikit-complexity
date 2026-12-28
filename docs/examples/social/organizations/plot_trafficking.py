@@ -482,8 +482,7 @@ class TraffickingSystem(BaseSystem):
         }
         return System(
             self.label,
-            elements=[premises, women],
-            interactions=[day, *bills],
+            components=[premises, women, day, *bills],
             space=space,
             solver=MesaSolver(phases=phases),
         )
@@ -563,7 +562,7 @@ TRAFFICKING_BILLS = (
 check_system(TraffickingSystem(random_state=0))
 
 composite = TraffickingSystem(random_state=0).prepare().system_
-day = composite.interactions[0]
+day = composite.components[2]
 assert (day.women, day.premises) == ('women', 'premises')
 assert not {'width', 'height'} & set(day.get_params())
 recorded = _run(composite, 90)

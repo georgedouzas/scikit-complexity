@@ -493,7 +493,7 @@ class GuruOrderBookSystem(BaseSystem):
             opening=self.opening,
             sigma=rng.uniform(0.0, self.sigma, self.n_traders),
         )
-        return System(self.label, elements=[traders], interactions=[market])
+        return System(self.label, components=[traders, market])
 
 
 SYSTEM = 'guru_order_book'

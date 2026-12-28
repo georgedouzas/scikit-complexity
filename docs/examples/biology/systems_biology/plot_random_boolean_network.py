@@ -359,7 +359,7 @@ class RandomBooleanNetworkSystem(BaseSystem):
             inputs=inputs,
             table=table,
         )
-        return System(self.label, elements=[nodes], interactions=[functions], backend=NumpyBackend())
+        return System(self.label, components=[nodes, functions], backend=NumpyBackend())
 
 
 SYSTEM = 'random_boolean_network'
@@ -467,14 +467,14 @@ interaction = TruthTablesInteraction(
     inputs=tuple((index,) for index in range(size)),
     table=((1, 0),) * size,
 )
-system = System('negations', elements=[nodes], interactions=[interaction], backend=NumpyBackend(), random_state=0)
+system = System('negations', components=[nodes, interaction], backend=NumpyBackend(), random_state=0)
 values = system.prepare().simulate(horizon=np.arange(2.0)).get_values('nodes.x')
 assert np.allclose(np.mean(values[-1]), (1 - np.exp(-2)) / 2, rtol=0, atol=0.01)
 
 # Two copies of an annealed network share its draws and their distance follows Derrida and Pomeau.
 size, steps = 20_000, 8
 system = RandomBooleanNetworkSystem(n_nodes=size, k=2, annealed=True, random_state=0).prepare().system_
-start = np.asarray(system.elements[0].x)
+start = np.asarray(system.components[0].x)
 flipped = start.copy()
 flipped[: size // 5] = 1 - flipped[: size // 5]
 runs = [

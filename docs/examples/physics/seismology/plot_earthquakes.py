@@ -169,8 +169,8 @@ class EarthquakesSystem(BaseSystem):
         space = LatticeSpace(tuple(self.shape), boundary='fixed')
         return System(
             self.label,
-            elements=[FaultElement('fault', force=forces.ravel(), space=space)],
-            interactions=[
+            components=[
+                FaultElement('fault', force=forces.ravel(), space=space),
                 TopplingInteraction(
                     'earthquake',
                     target='fault',

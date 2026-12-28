@@ -150,7 +150,7 @@ class HiddenMarkovSourceSystem(BaseSystem):
             state='hidden',
             observed='symbol',
         )
-        return System(self.label, elements=[HiddenMarkovSourceElement('source')], interactions=[chain])
+        return System(self.label, components=[HiddenMarkovSourceElement('source'), chain])
 
 
 SYSTEM = 'hidden_markov_source'

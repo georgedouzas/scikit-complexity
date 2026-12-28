@@ -616,11 +616,11 @@ class EvolutionaryOptimisersSystem(BaseSystem):
         )
         return System(
             self.label,
-            systems=[
-                System('search', elements=[candidates], interactions=samplers, solver=solver),
-                System('tracker', elements=[RunningBestElement('record')]),
+            components=[
+                RunningBestInteraction('update', target='tracker/record', source='search/lowest'),
+                System('search', components=[candidates, *samplers], solver=solver),
+                System('tracker', components=[RunningBestElement('record')]),
             ],
-            interactions=[RunningBestInteraction('update', target='tracker/record', source='search/lowest')],
         )
 
     def _build_system(self) -> System:
@@ -654,7 +654,7 @@ class EvolutionaryOptimisersSystem(BaseSystem):
             algorithm=self.algorithm,
             algorithm_params=self.algorithm_params,
         )
-        return System(self.label, elements=[candidates], interactions=[search])
+        return System(self.label, components=[candidates, search])
 
 
 SYSTEM = 'evolutionary_optimisers'
@@ -737,7 +737,7 @@ def _system(algorithm: object, count: int = 40, algorithm_params: object = None)
         algorithm=algorithm,
         algorithm_params=algorithm_params,
     )
-    return System(elements=[group], interactions=[search])
+    return System(components=[group, search])
 
 
 def _square(s):
@@ -829,7 +829,7 @@ system = EvolutionaryOptimisersSystem(
     algorithm_params={'offspring': 80},
     random_state=0,
 ).prepare()
-assert system.system_.interactions[0].algorithm_params == {'offspring': 80}
+assert system.system_.components[1].algorithm_params == {'offspring': 80}
 with expect_error(ValidationError, 'algorithm_params'):
     EvolutionaryOptimisersSystem(algorithm='annealing', algorithm_params={'sigma': 0.1}, random_state=0).prepare()
 
@@ -845,6 +845,6 @@ for generations, low, high in [(10.0, 0.0, 0.01), (1e9, 1.0, 5.0)]:
         generations=generations,
     )
     solver = MetropolisSolver(moves={'candidates.x': 'gaussian'}, width=0.5)
-    system = System(elements=[candidates], interactions=[anneal], solver=solver, random_state=0).prepare()
+    system = System(components=[candidates, anneal], solver=solver, random_state=0).prepare()
     positions = system.simulate(horizon=40).get_values('candidates.x')[-1]
     assert low <= np.var(positions) < high

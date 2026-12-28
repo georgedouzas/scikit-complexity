@@ -190,8 +190,10 @@ class HopfFormSystem(BaseSystem):
         """Return the system of the flow and its laws."""
         return System(
             self.label,
-            elements=[Element('form', values={'x': self.x, 'y': self.y})],
-            interactions=[HopfFormInteraction('hopf_form', target='form', mu=self.mu, omega=self.omega, a=self.a)],
+            components=[
+                Element('form', values={'x': self.x, 'y': self.y}),
+                HopfFormInteraction('hopf_form', target='form', mu=self.mu, omega=self.omega, a=self.a),
+            ],
         )
 
 

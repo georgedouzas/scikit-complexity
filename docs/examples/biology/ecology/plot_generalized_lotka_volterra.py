@@ -282,8 +282,8 @@ class GeneralizedLotkaVolterraSystem(BaseSystem):
         matrix = np.asarray(self.a, dtype=float)
         return System(
             self.label,
-            elements=[species],
-            interactions=[
+            components=[
+                species,
                 MicrobialGrowthInteraction('growth', target='species', b=[float(value) for value in self.b]),
                 GeneralizedLotkaVolterraInteraction('glv', target='species', a=matrix),
             ],

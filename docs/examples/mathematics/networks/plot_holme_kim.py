@@ -299,5 +299,5 @@ for triad in [0.0, 1.0]:
 
 # Check that the growth system starts with its seed network.
 system = HolmeKimSystem().prepare().system_
-assert system.elements[0].space is system.space
-assert system.elements[1].on == 'edges'
+assert system.components[0].space is system.space
+assert system.components[1].on == 'edges'

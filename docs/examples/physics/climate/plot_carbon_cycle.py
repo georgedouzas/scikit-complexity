@@ -239,8 +239,10 @@ class CarbonCycleSystem(BaseSystem):
         """Return the system of the ocean and its carbon balance."""
         return System(
             self.label,
-            elements=[Element('ocean', values={'c': self.c, 'w': self.w})],
-            interactions=[CarbonCycleInteraction('carbon', target='ocean', c_x=self.c_x, nu=self.nu)],
+            components=[
+                Element('ocean', values={'c': self.c, 'w': self.w}),
+                CarbonCycleInteraction('carbon', target='ocean', c_x=self.c_x, nu=self.nu),
+            ],
         )
 
 

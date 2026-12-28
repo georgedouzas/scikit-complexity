@@ -333,7 +333,7 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
         prey, predators = cells[: self.prey], cells[self.prey :]
         return System(
             self.label,
-            elements=[
+            components=[
                 PreyElement(
                     'prey',
                     values={'x': prey[:, 0], 'y': prey[:, 1]},
@@ -346,8 +346,9 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
                     n_members=self.predators,
                     space=space,
                 ),
+                *self._get_prey('prey'),
+                *self._get_predators('predators', 'prey'),
             ],
-            interactions=[*self._get_prey('prey'), *self._get_predators('predators', 'prey')],
             space=space,
         )
 

@@ -327,7 +327,7 @@ class SIRSystem(BaseSystem):
             accept=self._get_step,
             constants={'m': settings['m']},
         )
-        return System(self.label, elements=[group], interactions=[infection, recovery, travel], space=space)
+        return System(self.label, components=[group, infection, recovery, travel], space=space)
 
     def _build_system(self) -> System:
         """Return the system of the compartments, or of the travellers in the mode `'agents'`."""
@@ -340,8 +340,7 @@ class SIRSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[NonnegativeElement(name, x=amount) for name, amount in species.items()],
-            interactions=interactions,
+            components=[*[NonnegativeElement(name, x=amount) for name, amount in species.items()], *interactions],
         )
 
 
@@ -433,8 +432,10 @@ def _run_until(system, until, dt=None, random_state=None):
 
 check_system(SIRSystem(mode='jump', random_state=0))
 jumps = System(
-    elements=[CompartmentElement('S', x=990), CompartmentElement('I', x=10), CompartmentElement('R')],
-    interactions=[
+    components=[
+        CompartmentElement('S', x=990),
+        CompartmentElement('I', x=10),
+        CompartmentElement('R'),
         InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005, mode='jump'),
         RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1, mode='jump'),
     ],
@@ -447,8 +448,10 @@ assert np.all(states == np.round(states))
 assert np.allclose(states.sum(axis=1), 1000)
 
 rates = System(
-    elements=[CompartmentElement('S', x=990), CompartmentElement('I', x=10), CompartmentElement('R')],
-    interactions=[
+    components=[
+        CompartmentElement('S', x=990),
+        CompartmentElement('I', x=10),
+        CompartmentElement('R'),
         InfectionInteraction('infection', susceptible='S', infected='I', beta=0.0005),
         RecoveryInteraction('recovery', infected='I', recovered='R', gamma=0.1),
     ],

@@ -225,8 +225,9 @@ class MutualismSystem(BaseSystem):
         """Return the system of two species that grow logistically and feed each other."""
         return System(
             self.label,
-            elements=[PopulationElement('first', x=self.first), PopulationElement('second', x=self.second)],
-            interactions=[
+            components=[
+                PopulationElement('first', x=self.first),
+                PopulationElement('second', x=self.second),
                 LogisticGrowthInteraction('growth_first', target='first', r=self.r1, K=self.K1),
                 LogisticGrowthInteraction('growth_second', target='second', r=self.r2, K=self.K2),
                 MutualismInteraction(

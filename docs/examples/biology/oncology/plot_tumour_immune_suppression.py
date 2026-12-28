@@ -711,7 +711,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 propensity=lambda s: s.target.C3 / s.tau3,
             ),
         ]
-        return System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
+        return System(self.label, components=[site, *interactions], solver=STIFF_SOLVER)
 
 
 SYSTEM = 'tumour_immune_suppression'

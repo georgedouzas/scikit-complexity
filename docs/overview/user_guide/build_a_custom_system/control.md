@@ -37,7 +37,7 @@ def warm(s):
 
 warming = Interaction('warming', roles={'target': 'heater'}, laws=warm)
 try:
-    System(elements=[Heater('heater', power=2.0)], interactions=[warming]).prepare()
+    System(components=[Heater('heater', power=2.0), warming]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -48,7 +48,7 @@ Drive data of `simulate` supply the value of a control input as the run goes, th
 before every frame. The data below switch the heater on at time 1.
 
 ```python continuation
-room = System(elements=[Heater('heater')], interactions=[warming]).prepare()
+room = System(components=[Heater('heater'), warming]).prepare()
 heated = room.simulate(np.arange(7) * 0.5, data={'heater.power': ([1.0], [1.0])})
 heated.get_values('heater.power').tolist()
 ```
@@ -95,8 +95,7 @@ def regulate(s):
 
 regulator = Interaction('regulator', roles={'target': 'plant'}, laws=regulate)
 plant = System(
-    elements=[PlantElement('plant')],
-    interactions=[regulator],
+    components=[PlantElement('plant'), regulator],
     solver=OptimalControlSolver(method='pontryagin'),
 )
 optimal = plant.prepare().simulate(horizon=np.arange(11) * 0.1)
@@ -160,8 +159,7 @@ def push(s):
 drift = Interaction('drift', roles={'target': 'plant'}, laws=push)
 try:
     System(
-        elements=[PlantElement('plant')],
-        interactions=[drift],
+        components=[PlantElement('plant'), drift],
         solver=OptimalControlSolver(method='pontryagin'),
     ).prepare().simulate(horizon=1.0)
 except SolverError as error:
@@ -201,7 +199,7 @@ def thermostat(s):
 constants = {'gain': 9.0, 'setpoint': 1.0}
 controller = Interaction('thermostat', roles={'target': 'room'}, constants=constants, laws=thermostat)
 room = Element('room', values={'T': 0.0, 'power': 0.0})
-heating = System(elements=[room], interactions=[controller], solver='runge_kutta', solver_params={'dt': 0.01})
+heating = System(components=[room, controller], solver='runge_kutta', solver_params={'dt': 0.01})
 heating.prepare().simulate(horizon=np.arange(4.0)).get_values('room.T').round(3).tolist()
 ```
 
@@ -244,7 +242,7 @@ class Push(Interaction):
         self.laws_ = [DynamicLaw(target=cart.x.diff(t, 2), rate=cart.force)]
 
 
-cart = System(elements=[Element('cart', values={'x': 0.0, 'force': 0.0})], interactions=[Push('push', target='cart')])
+cart = System(components=[Element('cart', values={'x': 0.0, 'force': 0.0}), Push('push', target='cart')])
 linear = linearization(
     cart,
     controls=['cart.force'],

@@ -208,7 +208,7 @@ class ASEPSystem(BaseSystem):
             ReservoirInteraction('entry', sites=('lane[0]',), inflow=self.alpha, exclusion=True),
             ReservoirInteraction('exit', sites=(f'lane[{self.n_sites - 1}]',), outflow=self.gamma, exclusion=True),
         ]
-        return System(self.label, elements=[lane], interactions=interactions)
+        return System(self.label, components=[lane, *interactions])
 
 
 SYSTEM = 'asep'

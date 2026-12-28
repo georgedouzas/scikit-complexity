@@ -27,8 +27,10 @@ INVALID = [
 def _get_system(law: object) -> System:
     """Return a system of one value `x` whose interaction states one law."""
     return System(
-        elements=[Element('x', values={'x': 1.0})],
-        interactions=[Interaction('change', roles={'target': 'x'}, laws=lambda s: [law(s.target.x)])],
+        components=[
+            Element('x', values={'x': 1.0}),
+            Interaction('change', roles={'target': 'x'}, laws=lambda s: [law(s.target.x)]),
+        ],
     )
 
 

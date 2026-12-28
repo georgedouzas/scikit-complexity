@@ -230,7 +230,7 @@ class LorenzSystem(BaseSystem):
         """Return the components of the system built from its model constants."""
         lorenz = LorenzElement('lorenz', x=self.x, y=self.y, z=self.z)
         flow = LorenzInteraction('flow', sigma=self.sigma, rho=self.rho, beta=self.beta)
-        return System(self.label, elements=[lorenz], interactions=[flow])
+        return System(self.label, components=[lorenz, flow])
 
 
 SYSTEM = 'lorenz'
@@ -295,13 +295,13 @@ assert (late > 5).any()
 assert (late < -5).any()
 
 # Check that the Lorenz flow with `rho < 1` decays to the origin.
-system = System(elements=[LorenzElement('lorenz')], interactions=[LorenzInteraction('flow', rho=0.5)])
+system = System(components=[LorenzElement('lorenz'), LorenzInteraction('flow', rho=0.5)])
 trajectory = system.prepare().simulate(horizon=np.arange(31.0))
 final = [trajectory.get_values(f'lorenz.{name}')[-1] for name in 'xyz']
 np.testing.assert_allclose(final, 0.0, atol=1e-3)
 
 # Check that the Lorenz flow with `1 < rho < 24.74` settles on `x = y = sqrt(beta (rho - 1))`, `z = rho - 1`.
-system = System(elements=[LorenzElement('lorenz')], interactions=[LorenzInteraction('flow', rho=10.0)])
+system = System(components=[LorenzElement('lorenz'), LorenzInteraction('flow', rho=10.0)])
 trajectory = system.prepare().simulate(horizon=np.arange(61.0))
 beta = 8 / 3
 np.testing.assert_allclose(trajectory.get_values('lorenz.x')[-1], np.sqrt(beta * 9.0), rtol=1e-3)

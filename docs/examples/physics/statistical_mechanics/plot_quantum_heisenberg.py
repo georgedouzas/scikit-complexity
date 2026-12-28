@@ -472,7 +472,7 @@ class QuantumHeisenbergSystem(BaseSystem):
         ]
         if self.gamma > 0:
             interactions.append(DephasingInteraction('dephasing', target='chain', gamma=self.gamma))
-        return System(self.label, elements=[chain], interactions=interactions)
+        return System(self.label, components=[chain, *interactions])
 
     def _prepare(self, context: None = None) -> None:
         """Prepare the chain and start it from its ground state when `initial` is `'ground'`.
@@ -591,7 +591,7 @@ class _ClassicalInteraction(Interaction):
 
 def _qubit(*interactions):
     """Return a qubit under some interactions."""
-    return System(elements=[QubitElement('q')], interactions=list(interactions))
+    return System(components=[QubitElement('q'), *list(interactions)])
 
 
 check_system(QuantumHeisenbergSystem())
@@ -650,7 +650,7 @@ assert isinstance(qubit, HilbertSpaceProtocol)
 qubit = QubitElement('q', **QUBIT)
 assert qubit.get_params()['dimension'] == 2
 assert list(qubit._get_hints()) == ['psi']
-cavity = System(elements=[ModeElement('cavity', psi=1, **mode_space(3))])
+cavity = System(components=[ModeElement('cavity', psi=1, **mode_space(3))])
 assert OperatorCompiler().prepare(cavity).apply().problem_.dimensions == (4,)
 problem = OperatorCompiler().prepare(_qubit(_DriveInteraction('drive', target='q'))).apply().problem_
 assert np.allclose(problem.get_generator_at(0.0, problem.initial_constants).toarray(), [[0, 1], [1, 0]])
@@ -673,7 +673,7 @@ assert math.isclose(sector.energies[0], 1.0, rel_tol=1e-6)
 twelve = QuantumHeisenbergSystem(n_sites=12).prepare().system_
 large = operator_measures(twelve, kind='spectrum', n_states=1, sector=(total_magnetization, 0.0))
 assert abs(large.energies[0] / 12 - (0.25 - np.log(2))) <= 0.02
-classical = System(elements=[Element('rabbits', values={'x': 10.0})])
+classical = System(components=[Element('rabbits', values={'x': 10.0})])
 with expect_error(ParamError):
     operator_measures(four, kind='spectrum', constants={'exchange.K': 1.0})
 with expect_error(AnalysisError, 'eigenvalue'):
@@ -693,7 +693,7 @@ assert np.ptp(run.get_values('energy')) < 1e-8
 assert np.ptp(run.get_values('sz'), axis=0).max() < 1e-8
 assert math.isclose(run.get_values('energy')[0], ground.energy, rel_tol=1e-6)
 singlet = np.array([0, 1, -1, 0]) / np.sqrt(2)
-pair = System(elements=[_SpinsElement('pair', n_members=2)]).prepare()
+pair = System(components=[_SpinsElement('pair', n_members=2)]).prepare()
 run = pair.prepare({'system.state': singlet}).simulate(horizon=np.arange(2.0))
 assert np.allclose(operator_measures(run, kind='entanglement', subsystems=['pair[0]']).entropy, np.log(2), atol=1e-12)
 assert np.allclose(operator_measures(run, kind='entanglement', subsystems=['pair']).entropy, 0, atol=1e-10)

@@ -266,7 +266,7 @@ class WillingMajoritySystem(BaseSystem):
             group_size=self.group_size,
             willingness=np.where(stubborn, 0.0, self.willingness),
         )
-        return System(self.label, elements=[voters], interactions=[majority])
+        return System(self.label, components=[voters, majority])
 
 
 SYSTEM = 'willing_majority'

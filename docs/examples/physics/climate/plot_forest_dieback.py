@@ -160,8 +160,7 @@ class ForestDiebackSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[ForestCoverElement('forest', v=self.v)],
-            interactions=[growth],
+            components=[ForestCoverElement('forest', v=self.v), growth],
         )
 
 

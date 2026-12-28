@@ -224,8 +224,7 @@ class ContinuousTimeRandomWalkSystem(BaseSystem):
         jumps = WaitingJumpInteraction('jumps', target='walkers', alpha=self.alpha, tau0=self.tau0, sigma=self.sigma)
         return System(
             self.label,
-            elements=[walkers],
-            interactions=[jumps],
+            components=[walkers, jumps],
             space=ContinuousSpace(n_dim=self.n_dim),
         )
 

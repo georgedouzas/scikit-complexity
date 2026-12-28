@@ -176,12 +176,12 @@ class TapCatalysisSystem(BaseSystem):
         space = NetworkSpace(nx.empty_graph(self.m0, create_using=nx.DiGraph))
         return System(
             self.label,
-            elements=[
+            components=[
                 Element('goods', space=space),
                 Element('catalysis', space=space, on='edges'),
                 Element('functions', space=space, on='hyperedges'),
+                *growth,
             ],
-            interactions=growth,
             space=space,
         )
 

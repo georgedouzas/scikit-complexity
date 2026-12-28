@@ -203,10 +203,8 @@ class RockPaperScissorsSystem(BaseSystem):
         strategies = check_random_state(self.random_state).integers(0, STRATEGIES, size=tuple(self.shape)).astype(float)
         return System(
             self.label,
-            elements=[
+            components=[
                 CyclicSpeciesElement('lattice', strategy=strategies, space=LatticeSpace(tuple(self.shape))),
-            ],
-            interactions=[
                 CyclicInvasionInteraction('invasion', target='lattice'),
             ],
             solver=LatticeSolver(schedules={'invasion': 'random-sequential'}),

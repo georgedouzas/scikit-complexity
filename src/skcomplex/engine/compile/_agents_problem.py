@@ -71,7 +71,7 @@ class AgentsProblemPass(BasePass):
         >>> gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
         ...     update=give)])
         >>> traders = Element('traders', values={'wealth': 1.0}, n_members=10)
-        >>> system = System(elements=[traders], interactions=[gifts])
+        >>> system = System(components=[traders, gifts])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [agents.path for agents in compilation.problem.agents]
         ['traders']

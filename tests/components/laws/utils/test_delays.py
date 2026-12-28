@@ -29,7 +29,7 @@ def _system(rate, backend='auto', **values):
         roles={'target': 'd'},
         laws=lambda s: [DynamicLaw(target=s.target.out.diff(s.t), rate=rate(s))],
     )
-    return System(elements=[Element('d', values={'out': 0.0, **values})], interactions=[integrate], backend=backend)
+    return System(components=[Element('d', values={'out': 0.0, **values}), integrate], backend=backend)
 
 
 def _delayed(kind):

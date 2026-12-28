@@ -56,7 +56,7 @@ class HyperedgeTables:
         >>> nodes = Element('nodes', values={'infected': [1.0, 0.0, 0.0, 0.0]}, space=space)
         >>> infection = Interaction('infection', among='nodes', along='hyperedges', laws=lambda s: [DynamicLaw(jumps={
         ...     'jump': {'frequency': 0.1 * s.others[0].infected, 'change': {s.member.infected: 1}}})])
-        >>> system = System(elements=[nodes], interactions=[infection])
+        >>> system = System(components=[nodes, infection])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [scope.rows for scope, _ in compilation.scopes if scope.hyperedge == 'hyperedge']
         [2, 1]

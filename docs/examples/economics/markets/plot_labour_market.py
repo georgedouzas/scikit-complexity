@@ -502,8 +502,7 @@ class LabourMarketSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[firms, workers],
-            interactions=[offers, market],
+            components=[firms, workers, offers, market],
             solver=MesaSolver(phases={'offers': {'laws': ['offers']}, 'matching': {'laws': ['matching']}}),
         )
 

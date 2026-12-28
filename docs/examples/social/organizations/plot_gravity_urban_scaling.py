@@ -236,7 +236,7 @@ class GravityUrbanScalingSystem(BaseSystem):
             space=space,
         )
         contact = GravityContactInteraction('contact', target='residents', reach=2.0 * radius, gamma=self.gamma)
-        return System(self.label, elements=[residents], interactions=[contact], space=space)
+        return System(self.label, components=[residents, contact], space=space)
 
 
 SYSTEM = 'gravity_urban_scaling'

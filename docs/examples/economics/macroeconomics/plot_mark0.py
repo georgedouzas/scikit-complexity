@@ -654,7 +654,7 @@ class Mark0System(BaseSystem):
             kappa=self.kappa,
             credit=self.credit,
         )
-        return System(self.label, elements=[firms], interactions=[economy])
+        return System(self.label, components=[firms, economy])
 
 
 SYSTEM = 'mark0'

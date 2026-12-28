@@ -37,7 +37,7 @@ dispersal = Interaction(
     roles={'target': 'habitats'},
     laws=lambda s: [DynamicLaw(target=s.target.prey.diff(s.t), rate=neighbors(s.target.other.prey - s.target.prey))],
 )
-ecosystem = System('ecosystem', elements=[habitats], interactions=[births, hunting, dispersal])
+ecosystem = System('ecosystem', components=[habitats, births, hunting, dispersal])
 ecosystem.prepare().simulate(horizon=np.arange(3) * 2.0).get_values('habitats.prey').mean(axis=1).round(2).tolist()
 ```
 
@@ -59,7 +59,7 @@ withdrawals = Interaction(
     roles={'target': 'account'},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-120.0)],
 )
-savings = System('savings', elements=[account], interactions=[interest, withdrawals])
+savings = System('savings', components=[account, interest, withdrawals])
 savings.prepare().simulate(horizon=np.arange(3) * 5.0).get_values('account.x').round(2).tolist()
 ```
 
@@ -75,7 +75,7 @@ ecosystem.form_, type(ecosystem.solver_).__name__
 
 The rate laws of the ecosystem make ordinary differential equations, so `ScipyODESolver` integrates it.
 
-A system nests other systems through `systems`, and an interaction names an element of a nested system by its path, such
+A system nests other systems through `components`, and an interaction names an element of a nested system by its path, such
 as `savings/account`. A family fund grows by 10 percent a year of the balance of the nested account, a matching gift
 that the account itself does not pay.
 
@@ -86,7 +86,7 @@ deposit = Interaction(
     roles={'target': 'fund', 'source': 'savings/account'},
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.1 * s.source.x)],
 )
-family = System('family', elements=[fund], systems=[savings], interactions=[deposit]).prepare()
+family = System('family', components=[fund, deposit, savings]).prepare()
 trajectory = family.simulate(horizon=np.arange(3.0))
 trajectory.get_values('savings/account.x').round(2).tolist(), trajectory.get_values('fund.x').round(2).tolist()
 ```
@@ -108,7 +108,7 @@ typo = Interaction(
     laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.05 * s.target.x)],
 )
 try:
-    System(elements=[account], interactions=[typo]).prepare()
+    System(components=[account, typo]).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -255,7 +255,7 @@ class OutbreakSystem(BaseSystem):
             roles={'target': 'infected'},
             laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=growth(s))],
         )
-        return System(self.label, elements=[infected], interactions=[spread])
+        return System(self.label, components=[infected, spread])
 
 
 outbreak = OutbreakSystem()
@@ -312,7 +312,7 @@ class CoolingSystem(BaseSystem):
             roles={'target': 'coffee'},
             laws=lambda s: [DynamicLaw(target=s.target.T.diff(s.t), rate=newton(s))],
         )
-        return System(self.label, elements=[cup], interactions=[cooling])
+        return System(self.label, components=[cup, cooling])
 
 
 cup = CoolingSystem()
@@ -338,11 +338,11 @@ copy.get_params(), type(copy.prepare().system_).__name__
 
 The clone has the cooling rate 0.05 that `set_params` gave the cup, and its components form a `System`.
 
-A system class nests inside a `System` through `systems`, and its states are named by its path, such as
+A system class nests inside a `System` through `components`, and its states are named by its path, such as
 `outbreak/infected.x`. Its params are what calibration fits and what experiments sweep.
 
 ```python continuation
-town = System('town', systems=[OutbreakSystem()]).prepare()
+town = System('town', components=[OutbreakSystem()]).prepare()
 town.simulate(horizon=np.arange(2) * 10.0).get_values('outbreak/infected.x').round(1).tolist()
 ```
 
@@ -428,7 +428,7 @@ class OutbreakSystem(BaseSystem):
             roles={'target': 'infected'},
             laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=growth(s))],
         )
-        return System(self.label, elements=[infected], interactions=[spread])
+        return System(self.label, components=[infected, spread])
 
 
 outbreak = OutbreakSystem().prepare()
@@ -485,7 +485,7 @@ class PendulumSystem(BaseSystem):
             roles={'target': 'bob'},
             laws=lambda s: [DynamicLaw(target=s.target.theta.diff(s.t, 2), rate=-9.81 / self.length * s.target.theta)],
         )
-        return System(self.label, elements=[bob], interactions=[gravity])
+        return System(self.label, components=[bob, gravity])
 
 
 pendulum = PendulumSystem().prepare()

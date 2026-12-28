@@ -76,7 +76,7 @@ def test_large_transport_steps_stay_stable_and_conserve_total() -> None:
     start = np.outer(2.0 + np.sin(np.arange(size) * spacing), np.ones(8))
     gas = AmountElement('gas', x=start, space=space)
     stream = _transport('s', 'gas', lambda s: [coordinate('v') * s.target.x, 0])
-    system = System(elements=[gas], interactions=[stream], solver=SemiLagrangianSolver(dt=5 * spacing))
+    system = System(components=[gas, stream], solver=SemiLagrangianSolver(dt=5 * spacing))
     trajectory = system.prepare().simulate(horizon=np.append(np.arange(0.0, 4.0, 5 * spacing), 4.0))
     final = trajectory.get_values('gas.x')[-1].reshape(size, 8)
     assert np.abs(final).max() < 1.01 * start.max()
@@ -93,7 +93,7 @@ def test_nonlinear_flux_raises_a_named_error() -> None:
     space = LatticeSpace((16,), spacing=0.1, discretization='finite-volume')
     wave = AmountElement('wave', x=1.0 + np.sin(2 * np.pi * np.arange(16) / 16), space=space)
     burgers = _transport('b', 'wave', lambda s: [s.target.x**2 / 2])
-    system = System(elements=[wave], interactions=[burgers], solver=SemiLagrangianSolver(dt=0.1))
+    system = System(components=[wave, burgers], solver=SemiLagrangianSolver(dt=0.1))
     with pytest.raises(SolverError, match='not a linear drift'):
         system.prepare().simulate(horizon=0.1)
 
@@ -104,7 +104,7 @@ def test_partial_cells_raise_a_named_error() -> None:
     space = TriangleSpace(position, [('x', 8, 0.0, 1.0, False), ('y', 8, 0.0, 1.0, False)])
     groups = AmountElement('groups', x=2.0 * (space.prepare().volumes_ > 0), space=space)
     flow = _transport('flow', 'groups', lambda s: [0, 1.0 * s.target.x, -1.0 * s.target.x])
-    system = System(elements=[groups], interactions=[flow], solver=SemiLagrangianSolver(dt=0.1))
+    system = System(components=[groups, flow], solver=SemiLagrangianSolver(dt=0.1))
     with pytest.raises(SolverError, match='partial cells'):
         system.prepare().simulate(horizon=0.1)
 
@@ -121,7 +121,7 @@ def test_landau_damping_with_large_steps() -> None:
     start = np.outer(1.0 + 0.01 * np.cos(0.5 * x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
     gas = AmountElement('gas', x=start, space=space)
     drift = _transport('vlasov', 'gas', lambda s: [component * s.target.x for component in poisson_drift(s)])
-    system = System(elements=[gas], interactions=[drift], solver=SemiLagrangianSolver(dt=0.25))
+    system = System(components=[gas, drift], solver=SemiLagrangianSolver(dt=0.25))
     trajectory = system.prepare().simulate(horizon=_horizon(30, 0.25))
     values = np.asarray(trajectory.get_values('gas.x')).reshape(-1, positions, velocities)
     density = values.sum(axis=2) * space.spacings_[1]

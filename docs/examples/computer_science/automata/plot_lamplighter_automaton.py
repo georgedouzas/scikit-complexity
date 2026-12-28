@@ -198,8 +198,10 @@ class LamplighterAutomatonSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=cells, space=space)],
-            interactions=[ParityRuleInteraction('parity', target='cells', neighborhood=LAMPLIGHTER_MEMORY)],
+            components=[
+                BinaryCellElement('cells', alive=cells, space=space),
+                ParityRuleInteraction('parity', target='cells', neighborhood=LAMPLIGHTER_MEMORY),
+            ],
         )
 
 
@@ -225,8 +227,8 @@ alive = trajectory.get_values('cells.alive')
 quotient = CayleySpace(lamplighter().PermGroupOnLevel(3)).prepare()
 memory = MemoryNeighborhood(('1', 'a', 'b'))
 parity = System(
-    elements=[Element('cells', values={'alive': 0}, space=quotient)],
-    interactions=[
+    components=[
+        Element('cells', values={'alive': 0}, space=quotient),
         Interaction(
             'parity',
             roles={'target': 'cells'},
@@ -266,7 +268,7 @@ def _run(system, until):
 
 check_system(LamplighterAutomatonSystem(radius=7, density=0.1, random_state=0))
 system = LamplighterAutomatonSystem(radius=5, random_state=0)
-space = system.prepare().system_.elements[0].space
+space = system.prepare().system_.components[0].space
 table = space._get_index_table(MemoryNeighborhood(('1', 'a', 'b')))
 interior = (table < space.size_).all(axis=1)
 rng = np.random.default_rng(0)

@@ -240,7 +240,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
                 ],
             ),
         ]
-        return System(self.label, elements=[classes], interactions=interactions)
+        return System(self.label, components=[classes, *interactions])
 
 
 SYSTEM = 'heterogeneous_mean_field_sir'

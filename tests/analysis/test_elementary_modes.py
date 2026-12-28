@@ -52,7 +52,7 @@ def _toy(switch=1.0, side=0.0):
     """Return the system of the toy network."""
     net = Element('net', values={**dict.fromkeys(NAMES, 0.0), 'switch': switch, 'side': side})
     program = Interaction('program', roles={'target': 'net'}, laws=_network_laws)
-    return System(elements=[net], interactions=[program])
+    return System(components=[net, program])
 
 
 def _column(analysis, name):

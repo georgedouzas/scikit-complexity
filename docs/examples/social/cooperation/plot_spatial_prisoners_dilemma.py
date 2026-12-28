@@ -197,8 +197,10 @@ def _final(space, values, rule, until, seed=0, **arguments):
     """Return the strategies after imitation by a rule for some time, in continuous or in discrete time."""
     discrete = arguments.get('probability') is not None
     system = System(
-        elements=[PlayerElement('players', n_members=len(values['state']), space=space, **values)],
-        interactions=[ImitationInteraction('imitation', target='players', rule=rule, **arguments)],
+        components=[
+            PlayerElement('players', n_members=len(values['state']), space=space, **values),
+            ImitationInteraction('imitation', target='players', rule=rule, **arguments),
+        ],
         random_state=seed,
     )
     trajectory = system.prepare().simulate(np.arange(until + 1.0) if discrete else np.array([0.0, until]))
@@ -285,7 +287,7 @@ def test_fermi_copies_a_random_neighbour_with_the_fermi_probability_from_either_
     """Test that in one step members of both states on a mixed lattice switch with the exact Fermi probability."""
     strategies = (np.random.default_rng(SEED).random((150, 150)) < 0.5).astype(float)
     system = System(
-        elements=[
+        components=[
             PlayerElement(
                 'players',
                 n_members=strategies.size,
@@ -293,8 +295,8 @@ def test_fermi_copies_a_random_neighbour_with_the_fermi_probability_from_either_
                 state=strategies.ravel(),
                 payoff=strategies.ravel(),
             ),
+            ImitationInteraction('imitation', target='players', rule='fermi', probability=1.0),
         ],
-        interactions=[ImitationInteraction('imitation', target='players', rule='fermi', probability=1.0)],
         random_state=SEED,
     )
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))
@@ -311,8 +313,7 @@ def test_agents_copy_a_random_neighbour_with_the_fermi_probability_from_either_s
     space = LatticeSpace((size, size), boundary='periodic', metric='manhattan')
     group = _agents(space, _cells(cells), state=strategies.ravel(), payoff=strategies.ravel())
     system = System(
-        elements=[group],
-        interactions=[ImitationInteraction('imitation', target='players', rule='fermi', schedule='synchronous')],
+        components=[group, ImitationInteraction('imitation', target='players', rule='fermi', schedule='synchronous')],
         random_state=SEED,
     )
     trajectory = system.prepare().simulate(1)
@@ -353,7 +354,7 @@ def test_agents_copy_the_neighbour_of_larger_payoff_with_a_schedule() -> None:
         space = LatticeSpace((3, 3), boundary='periodic', metric='manhattan')
         group = _agents(space, _cells(cells), state=(payoffs > 0).astype(float), payoff=payoffs)
         imitation = ImitationInteraction('imitation', target='players', rule=rule, schedule='synchronous')
-        system = System(elements=[group], interactions=[imitation], random_state=0)
+        system = System(components=[group, imitation], random_state=0)
         trajectory = system.prepare().simulate(30)
         final = dict(zip(cells, trajectory.get_agents('players', 30).values['state'], strict=True))
         assert {cell for cell, state in final.items() if state} == {(1, 1), (0, 1), (2, 1), (1, 0), (1, 2)}
@@ -382,8 +383,10 @@ def test_get_laws_reads_a_renamed_target_and_probability() -> None:
             PeerImitationInteraction('imitation', peers='players', rule=rule, openness=probability),
         ):
             system = System(
-                elements=[PlayerElement('players', n_members=10, space=LatticeSpace(10), **_alternating(10))],
-                interactions=[imitation],
+                components=[
+                    PlayerElement('players', n_members=10, space=LatticeSpace(10), **_alternating(10)),
+                    imitation,
+                ],
                 random_state=SEED,
             )
             trajectory = system.prepare().simulate(horizon=np.arange(6.0))
@@ -400,7 +403,7 @@ def test_imitate_reads_a_renamed_target_and_probability_with_a_schedule() -> Non
             ImitationInteraction('imitation', target='players', rule=rule, schedule='synchronous', probability=0.5),
             PeerImitationInteraction('imitation', peers='players', rule=rule, schedule='synchronous', openness=0.5),
         ):
-            system = System(elements=[_grid_players(space)], interactions=[imitation], random_state=SEED)
+            system = System(components=[_grid_players(space), imitation], random_state=SEED)
             trajectory = system.prepare().simulate(10)
             finals.append(trajectory.get_agents('players', 10).values['state'])
         np.testing.assert_array_equal(finals[1], finals[0])
@@ -418,7 +421,7 @@ def _chain(schedule: str, seed: int, ties: str = 'first', payoffs: tuple[float, 
         schedule=schedule,
         ties=ties,
     )
-    system = System(elements=[group], interactions=[imitation], random_state=seed)
+    system = System(components=[group, imitation], random_state=seed)
     trajectory = system.prepare().simulate(1)
     return trajectory.get_agents('players', 1).values['state'].tolist()
 
@@ -446,7 +449,7 @@ def test_agent_imitation_reads_the_neighbours_of_its_layer() -> None:
     space = NetworkSpace(nx.path_graph(3), layers={'work': work})
     group = _agents(space, {'node': [0, 1, 2]}, state=[1.0, 0.0, 0.0])
     imitation = ImitationInteraction('imitation', target='players', schedule='synchronous', layer='work')
-    system = System(elements=[group], interactions=[imitation])
+    system = System(components=[group, imitation])
     trajectory = system.set_params(random_state=0).prepare().simulate(1)
     assert trajectory.get_agents('players', 1).values['state'].tolist() == [0.0, 0.0, 1.0]
 

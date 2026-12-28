@@ -211,7 +211,7 @@ class YeastCellCycleSystem(BaseSystem):
             )
             for name in YEAST_NODES
         ]
-        return System(self.label, elements=nodes, interactions=functions)
+        return System(self.label, components=[*nodes, *functions])
 
 
 SYSTEM = 'yeast_cell_cycle'

@@ -611,8 +611,7 @@ class ObesitySystem(BaseSystem):
         }
         return System(
             self.label,
-            elements=[people, restaurants],
-            interactions=[*interactions, meals],
+            components=[people, restaurants, *interactions, meals],
             space=space,
             solver=MesaSolver(phases=phases),
         )

@@ -295,5 +295,5 @@ assert largest > 2 * max(degree for _, degree in uniform.degree)
 
 # Check that the growth system starts with its seed network.
 system = VertexCopyingSystem().prepare().system_
-assert system.elements[0].space is system.space
-assert system.elements[1].on == 'edges'
+assert system.components[0].space is system.space
+assert system.components[1].on == 'edges'

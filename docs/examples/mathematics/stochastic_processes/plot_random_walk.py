@@ -441,7 +441,7 @@ class RandomWalkSystem(BaseSystem):
                 n_members=self.n_walkers,
                 space=ContinuousSpace(n_dim=1),
             )
-            return System(self.label, elements=[walkers], interactions=[self._get_steps()])
+            return System(self.label, components=[walkers, self._get_steps()])
         graph = nx.karate_club_graph() if self.graph is None else self.graph
         if self.walk == 'master':
             return self._get_master_system(graph)
@@ -454,8 +454,7 @@ class RandomWalkSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[walkers],
-            interactions=[NetworkStepInteraction('walk', target='walkers')],
+            components=[walkers, NetworkStepInteraction('walk', target='walkers')],
             space=space,
         )
 
@@ -539,8 +538,7 @@ class RandomWalkSystem(BaseSystem):
         nodes = NodeRankElement('nodes', rank=self._get_master_start(graph), degree=degrees, space=NetworkSpace(graph))
         return System(
             self.label,
-            elements=[nodes],
-            interactions=[PagerankInteraction('links', target='nodes', damping=1.0, n_nodes=size)],
+            components=[nodes, PagerankInteraction('links', target='nodes', damping=1.0, n_nodes=size)],
         )
 
 

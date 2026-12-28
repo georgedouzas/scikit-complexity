@@ -218,8 +218,8 @@ class ColoredNoiseLangevinSystem(BaseSystem):
         noise = check_random_state(self.random_state).normal(0.0, math.sqrt(self.D / self.tau), self.n_particles)
         return System(
             self.label,
-            elements=[ColoredNoiseParticleElement('particles', xi=noise, n_members=self.n_particles)],
-            interactions=[
+            components=[
+                ColoredNoiseParticleElement('particles', xi=noise, n_members=self.n_particles),
                 ColoredNoiseInteraction('langevin', target='particles', gamma=self.gamma, D=self.D, tau=self.tau),
             ],
         )

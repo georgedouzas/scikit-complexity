@@ -73,7 +73,7 @@ class _RenewalRecord(BaseRecord):
         ...     return [DynamicLaw(jumps={'jumps': {'waiting': draw('wait', 'pareto', b=0.5), 'reset': step}})]
         >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=laws)
         >>> walkers = Element('walkers', values={'x': 0.0}, n_members=3)
-        >>> system = System(elements=[walkers], interactions=[jumps], random_state=0)
+        >>> system = System(components=[walkers, jumps], random_state=0)
         >>> trajectory = system.prepare().simulate(horizon=10)
         >>> type(trajectory.events[0]).__name__, trajectory.events[0].label
         ('_RenewalRecord', 'jumps')
@@ -159,7 +159,7 @@ class RenewalKernel(BaseKernel):
         ...     return [DynamicLaw(jumps={'jumps': {'waiting': draw('wait', 'pareto', b=0.5), 'reset': step}})]
         >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=laws)
         >>> walkers = Element('walkers', values={'x': 0.0}, n_members=3)
-        >>> system = System(elements=[walkers], interactions=[jumps], random_state=0)
+        >>> system = System(components=[walkers, jumps], random_state=0)
         >>> kernel = system.prepare().simulate(horizon=0).problem.renewals[0]
         >>> kernel.label, kernel.members
         ('jumps', 3)

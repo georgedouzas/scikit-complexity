@@ -161,7 +161,7 @@ class AdlerEquationSystem(BaseSystem):
         """Return the system of the phase difference of an oscillator and its drive."""
         difference = Element('difference', values={'phi': self.phi})
         locking = AdlerInteraction('locking', target='difference', detuning=self.detuning, epsilon=self.epsilon)
-        return System(self.label, elements=[difference], interactions=[locking])
+        return System(self.label, components=[difference, locking])
 
 
 SYSTEM = 'adler_equation'

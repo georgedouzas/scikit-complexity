@@ -26,7 +26,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 - [x] 3.2 Make `Element`, `Interaction`, and `System` named uses of `BaseSystem` in `skcomplex.systems`, with a `_check`
   that rejects components of another kind, and their default drawings, and verify the scenarios "An interaction inside
   an element", "An element inside an interaction", and "Mixed kinds"
-- [ ] 3.3 Replace `elements`, `interactions`, and `systems` of `System` by `components`, keep `_build_system` of the
+- [x] 3.3 Replace `elements`, `interactions`, and `systems` of `System` by `components`, keep `_build_system` of the
   ready-made classes returning the components, and verify the scenario "Generic composite" and the co-simulation tests
 - [ ] 3.4 Let elements and interactions hold any law and interactions hold states, and verify the scenarios "Radioactive
   decay", "An element reads its surroundings", and "Synapse strength"

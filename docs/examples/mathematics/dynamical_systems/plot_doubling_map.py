@@ -180,8 +180,10 @@ class DoublingMapSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[Element('points', values={'x': start}, n_members=self.n_points)],
-            interactions=[DoublingMapInteraction('doubling', target='points', q=self.q)],
+            components=[
+                Element('points', values={'x': start}, n_members=self.n_points),
+                DoublingMapInteraction('doubling', target='points', q=self.q),
+            ],
         )
 
 

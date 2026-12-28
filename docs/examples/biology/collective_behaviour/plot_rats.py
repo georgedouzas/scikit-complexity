@@ -272,7 +272,7 @@ class RatsSystem(BaseSystem):
             k=self.calming,
             mode=self.mode,
         )
-        return System(self.label, elements=groups, interactions=[alarm, calming_reaction])
+        return System(self.label, components=[*groups, alarm, calming_reaction])
 
 
 SYSTEM = 'rats'

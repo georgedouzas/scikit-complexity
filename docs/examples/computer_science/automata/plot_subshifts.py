@@ -194,8 +194,10 @@ class SubshiftsSystem(BaseSystem):
         """Return the system of an empty ring of the golden mean shift and its random flips."""
         return System(
             self.label,
-            elements=[GoldenCellElement('cells', space=LatticeSpace(self.n_cells))],
-            interactions=[GoldenMeanMoveInteraction('flips', target='cells')],
+            components=[
+                GoldenCellElement('cells', space=LatticeSpace(self.n_cells)),
+                GoldenMeanMoveInteraction('flips', target='cells'),
+            ],
             solver=LatticeSolver(schedules={'flips': 'random-sequential'}),
         )
 

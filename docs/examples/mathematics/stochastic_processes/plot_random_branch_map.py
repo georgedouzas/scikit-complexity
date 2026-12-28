@@ -200,8 +200,10 @@ class RandomBranchMapSystem(BaseSystem):
         start = check_random_state(self.random_state).uniform(0.0, 1.0, self.n_orbits)
         return System(
             self.label,
-            elements=[RandomBranchMapElement('orbits', x=start, n_members=self.n_orbits)],
-            interactions=[RandomBranchMapInteraction('map', target='orbits', p1=self.p1, mu=self.mu)],
+            components=[
+                RandomBranchMapElement('orbits', x=start, n_members=self.n_orbits),
+                RandomBranchMapInteraction('map', target='orbits', p1=self.p1, mu=self.mu),
+            ],
         )
 
 

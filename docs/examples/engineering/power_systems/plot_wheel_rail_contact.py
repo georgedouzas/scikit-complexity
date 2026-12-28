@@ -314,7 +314,7 @@ class WheelRailContactSystem(BaseSystem):
             k=6000.0,
             b=300.0,
         )
-        return System(self.label, elements=[rail], interactions=[wheels, ballast, pad])
+        return System(self.label, components=[rail, wheels, ballast, pad])
 
 
 SYSTEM = 'wheel_rail_contact'

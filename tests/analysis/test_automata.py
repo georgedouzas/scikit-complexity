@@ -335,7 +335,7 @@ def _random_boolean_network(
         inputs=inputs,
         table=table,
     )
-    return System(elements=[nodes], interactions=[functions], backend=NumpyBackend(), random_state=random_state)
+    return System(components=[nodes, functions], backend=NumpyBackend(), random_state=random_state)
 
 
 def _yeast_cell_cycle() -> System:
@@ -351,7 +351,7 @@ def _yeast_cell_cycle() -> System:
         )
         for name in YEAST_NODES
     ]
-    return System(elements=nodes, interactions=functions)
+    return System(components=[*nodes, *functions])
 
 
 def _lamplighter(gap: ModuleType) -> object:
@@ -390,13 +390,13 @@ def _automaton_system(space, neighborhood, value, **settings):
     """Return the system of an automaton of a space, a neighbourhood, and a rule with its settings."""
     laws = functools.partial(_rule_laws, value=value, neighborhood=neighborhood, **settings)
     interaction = Interaction('rule', roles={'target': 'cells'}, laws=laws)
-    return System(elements=[CellElement('cells', space=space)], interactions=[interaction])
+    return System(components=[CellElement('cells', space=space), interaction])
 
 
 def _subshift_system(space, neighborhood, forbidden, states=2):
     """Return the system of a group of cells whose state has a subshift as its allowed values."""
     domain = Subshift(neighborhood, forbidden, states)
-    return System(elements=[SubshiftCellElement('cells', subshift=domain, space=space)])
+    return System(components=[SubshiftCellElement('cells', subshift=domain, space=space)])
 
 
 class GoldenCellElement(Element):
@@ -409,7 +409,7 @@ class GoldenCellElement(Element):
 
 def test_automaton_reads_a_subshift_in_the_annotation_of_a_plain_element():
     """Test that six cells of the golden mean shift hold 21 words, and that two adjacent ones are not one of them."""
-    golden = System(elements=[GoldenCellElement('cells', space=LatticeSpace(6, boundary='fixed'))])
+    golden = System(components=[GoldenCellElement('cells', space=LatticeSpace(6, boundary='fixed'))])
     assert _automaton('count', golden).count == 21
     assert not _automaton('admissible', golden, kind_params={'configuration': np.array([0, 1, 1, 0, 0, 0])}).admissible
 
@@ -422,13 +422,13 @@ def _automaton(kind, source, **settings):
 def _law(system):
     """Return the local rule that the one interaction of a system sets on the cells."""
     namespace = SimpleNamespace(target=SimpleNamespace(alive=var('alive')), t=var('t'))
-    (law,) = clone(system.interactions[0])._prepare_in(namespace).laws_[0]._get_terms()
+    (law,) = clone(system._get_interactions()[0])._prepare_in(namespace).laws_[0]._get_terms()
     return LocalRuleLaw._get_local_rule_of(law)
 
 
 def _step(system, configuration):
     """Return the image of a configuration under one run of the law of a system."""
-    inputs = {'space': system.elements[0].space, 'alive': np.asarray(configuration)}
+    inputs = {'space': system._get_elements()[0].space, 'alive': np.asarray(configuration)}
     return _law(system)._get_value(inputs)
 
 
@@ -869,8 +869,8 @@ def test_rules_that_are_no_map_of_configurations_raise():
         rule,
         rule='totalistic',
     )
-    first = double.interactions[0]
-    double.interactions = [first, Interaction('again', roles=first.roles, laws=first.laws)]
+    first = double._get_interactions()[0]
+    double.components = [*double._get_elements(), first, Interaction('again', roles=first.roles, laws=first.laws)]
     with pytest.raises(AnalysisError, match='one local rule'):
         automaton(double)
 
@@ -1017,7 +1017,7 @@ def test_automaton_of_a_system_with_plain_cells():
             ),
         ],
     )
-    system = System(elements=[Element('cells', values={'alive': 0}, space=LatticeSpace(7))], interactions=[interaction])
+    system = System(components=[Element('cells', values={'alive': 0}, space=LatticeSpace(7)), interaction])
     assert _automaton('surjective', system, kind_params={'infinite': True}).surjective
     assert not _automaton('injective', system, kind_params={'infinite': True}).injective
 
@@ -1025,7 +1025,7 @@ def test_automaton_of_a_system_with_plain_cells():
 def test_automaton_of_an_interaction_that_sets_an_update_with_a_neighbourhood():
     """Test that an interaction whose `_prepare` sets an update law with a neighbourhood is an automaton."""
     cells = Element('cells', values={'alive': np.zeros(5, dtype=int)}, space=LatticeSpace(5))
-    system = System(elements=[cells], interactions=[ParityInteraction('parity', target='cells')])
+    system = System(components=[cells, ParityInteraction('parity', target='cells')])
     declared = _automaton_system(
         LatticeSpace(5),
         Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))}),

@@ -318,7 +318,7 @@ class GimballedGyroscopeSystem(BaseSystem):
             C1=self.C1,
             A2=self.A2,
         )
-        return System(self.label, elements=[gyroscope], interactions=[motion])
+        return System(self.label, components=[gyroscope, motion])
 
 
 SYSTEM = 'gimballed_gyroscope'

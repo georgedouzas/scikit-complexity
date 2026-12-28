@@ -529,8 +529,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
         )
         return System(
             label,
-            elements=[firms],
-            interactions=[choice, beliefs],
+            components=[firms, choice, beliefs],
             solver=MesaSolver(phases={'choose': {'laws': ['choose']}, 'learn': {'laws': ['learn']}}),
         )
 
@@ -556,8 +555,7 @@ class OligopolyEquilibriaSystem(BaseSystem):
         indifference = IndifferenceInteraction('indifference', alpha=self.alpha, beta=beta, n_firms=float(self.n_firms))
         return System(
             self.label,
-            elements=[CournotBestResponseElement('cournot'), points],
-            interactions=[best_responses, indifference],
+            components=[CournotBestResponseElement('cournot'), points, best_responses, indifference],
             observables=observables,
         )
 

@@ -207,8 +207,7 @@ class InverseJuliaSystem(BaseSystem):
         inverse = InverseJuliaInteraction('inverse', target='points', omega=complex(self.omega), p=self.p)
         return System(
             self.label,
-            elements=[InverseJuliaPointElement('points', z=start, n_members=self.n_points)],
-            interactions=[inverse],
+            components=[InverseJuliaPointElement('points', z=start, n_members=self.n_points), inverse],
         )
 
 

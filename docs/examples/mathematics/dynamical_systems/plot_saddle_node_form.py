@@ -161,8 +161,10 @@ class SaddleNodeFormSystem(BaseSystem):
         """Return the system of the flow and its laws."""
         return System(
             self.label,
-            elements=[Element('form', values={'x': self.x})],
-            interactions=[SaddleNodeFormInteraction('saddle_node_form', target='form', mu=self.mu)],
+            components=[
+                Element('form', values={'x': self.x}),
+                SaddleNodeFormInteraction('saddle_node_form', target='form', mu=self.mu),
+            ],
         )
 
 

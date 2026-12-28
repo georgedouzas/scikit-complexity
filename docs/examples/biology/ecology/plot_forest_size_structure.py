@@ -319,8 +319,7 @@ class ForestSizeStructureSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[forest],
-            interactions=[grow, demographics],
+            components=[forest, grow, demographics],
         )
 
 
@@ -343,7 +342,7 @@ trajectory = (
 # canopy space, should barely change. In the bulk, the tree-size distribution should fall as a power of the height,
 # close to `h^-(1 + 2H) = h^-3` among the tall trees.
 
-space = system.elements[0].space.prepare()
+space = system.components[0].space.prepare()
 heights = space.coordinates_['h']
 positions = (np.arange(POSITIONS) + 0.5) * 10 / POSITIONS
 density = trajectory.get_values('forest.x')[-1].reshape(POSITIONS, HEIGHTS)
@@ -410,9 +409,9 @@ assert element.get_params() == {'label': 'a', 'x': 0.5, 'n_members': None, 'spac
 # Check that the realization on a lattice of classes holds one value per class.
 density = PopulationDensityElement('density', x=np.full(4, 0.25), space=LatticeSpace(4, boundary='fixed'))
 decay = ReactionInteraction('decay', target='density', reactants={'x': 1}, k=1.0)
-trajectory = System(elements=[density], interactions=[decay]).prepare().simulate(horizon=np.arange(2.0))
+trajectory = System(components=[density, decay]).prepare().simulate(horizon=np.arange(2.0))
 np.testing.assert_allclose(trajectory.get_lattice('density.x')[-1], np.full(4, 0.25 * np.exp(-1.0)), rtol=1e-4)
 
 # Check that preparing rejects a negative value.
 with expect_error(ValidationError):
-    System(elements=[PopulationDensityElement('a', x=-1.0)]).prepare()
+    System(components=[PopulationDensityElement('a', x=-1.0)]).prepare()

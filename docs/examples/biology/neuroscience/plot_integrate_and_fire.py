@@ -230,7 +230,7 @@ class IntegrateAndFireSystem(BaseSystem):
             I=self.I,
         )
         spike = SpikeResetInteraction('spike', target='neuron', threshold=self.threshold, after=self.reset)
-        return System(self.label, elements=[neuron], interactions=[membrane, spike])
+        return System(self.label, components=[neuron, membrane, spike])
 
 
 SYSTEM = 'integrate_and_fire'

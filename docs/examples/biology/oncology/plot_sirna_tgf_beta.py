@@ -400,7 +400,7 @@ class SirnaTGFBetaSystem(BaseSystem):
                 k=self.du,
             ),
         ]
-        return System(self.label, elements=[site], interactions=interactions)
+        return System(self.label, components=[site, *interactions])
 
 
 SYSTEM = 'sirna_tgf_beta'

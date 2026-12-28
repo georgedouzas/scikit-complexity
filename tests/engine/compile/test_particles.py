@@ -31,7 +31,7 @@ def _get_walkers(boundary, order):
         ]
 
     drift = Interaction('drift', roles={'target': 'walkers'}, laws=laws)
-    return System(elements=[walkers], interactions=[drift], space=box).prepare()
+    return System(components=[walkers, drift], space=box).prepare()
 
 
 def test_periodic_boundary_wraps_scalar_positions_named_after_the_axes():
@@ -53,5 +53,5 @@ def test_periodic_boundary_leaves_agents_to_their_space():
     box = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
     walkers = Element('walkers', values={'x': [8.5, 1.0], 'y': [5.0, 5.0]}, n_members=2, space=box)
     walk = Interaction('walk', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(target=s.target, update=_step)])
-    trajectory = System(elements=[walkers], interactions=[walk], space=box).prepare().simulate(horizon=2)
+    trajectory = System(components=[walkers, walk], space=box).prepare().simulate(horizon=2)
     np.testing.assert_allclose(trajectory.get_agents('walkers', 2).locations, [[0.5, 5.0], [3.0, 5.0]])

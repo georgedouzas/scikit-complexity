@@ -182,8 +182,8 @@ class CubicAutocatalysisSystem(BaseSystem):
         """
         return System(
             self.label,
-            elements=[CubicAutocatalysisElement('reactor', a=self.a, b=self.b)],
-            interactions=[
+            components=[
+                CubicAutocatalysisElement('reactor', a=self.a, b=self.b),
                 CubicAutocatalysisInteraction('autocatalysis', target='reactor', substrate='a', autocatalyst='b'),
                 ReactionInteraction('decay', target='reactor', reactants={'b': 1}, k=self.k),
                 MassExchangeInteraction(
@@ -294,13 +294,13 @@ assert washed.get_values('reactor.b')[-1] < 1e-3
 
 reaction = CubicAutocatalysisInteraction('autocatalysis', target='reactor', substrate='v', autocatalyst='u', k=0.5)
 reactor = Element('reactor', values={'u': 1.0, 'v': 1.0})
-states = System(elements=[reactor], interactions=[reaction]).prepare().simulate(horizon=_horizon(0.0001, 0.0001)).states
+states = System(components=[reactor, reaction]).prepare().simulate(horizon=_horizon(0.0001, 0.0001)).states
 np.testing.assert_allclose((states[-1] - states[0]) / 1e-4, [0.5, -0.5], rtol=1e-2)
 np.testing.assert_allclose(states.sum(axis=1), 2.0)
 
 values = {'u': np.array([0.0, 1.0, 2.0]), 'v': 1.0}
 cells = Element('cells', values=values, space=LatticeSpace((3,)))
 reaction = CubicAutocatalysisInteraction('autocatalysis', target='cells', substrate='v', autocatalyst='u')
-sites = System(elements=[cells], interactions=[reaction]).prepare().simulate(horizon=_horizon(0.0001, 0.0001))
+sites = System(components=[cells, reaction]).prepare().simulate(horizon=_horizon(0.0001, 0.0001))
 change = (sites.get_lattice('cells.v')[-1] - 1.0) / 1e-4
 np.testing.assert_allclose(change, -values['u'] ** 2, rtol=1e-3, atol=1e-9)

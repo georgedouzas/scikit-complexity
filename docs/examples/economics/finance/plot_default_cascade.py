@@ -292,7 +292,7 @@ class DefaultCascadeSystem(BaseSystem):
             threshold=self.threshold,
             recovery=self.recovery,
         )
-        return System(self.label, elements=[banks], interactions=[cascade])
+        return System(self.label, components=[banks, cascade])
 
 
 SYSTEM = 'default_cascade'

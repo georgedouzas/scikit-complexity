@@ -242,7 +242,7 @@ class NoisyBooleanNetworkSystem(BaseSystem):
             inputs=scipy.sparse.csr_array(inputs),
             eta=self.eta,
         )
-        return System(self.label, elements=[nodes], interactions=[majority])
+        return System(self.label, components=[nodes, majority])
 
 
 SYSTEM = 'noisy_boolean_network'

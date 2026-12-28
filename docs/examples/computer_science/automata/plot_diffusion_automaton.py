@@ -209,8 +209,10 @@ class DiffusionAutomatonSystem(BaseSystem):
         level[rows : rows + self.width, columns : columns + self.width] = 1.0
         return System(
             self.label,
-            elements=[DiffusionCellElement('cells', level=level.ravel(), space=LatticeSpace(tuple(self.shape)))],
-            interactions=[DiscreteDiffusionInteraction('diffusion', target='cells', r=self.r)],
+            components=[
+                DiffusionCellElement('cells', level=level.ravel(), space=LatticeSpace(tuple(self.shape))),
+                DiscreteDiffusionInteraction('diffusion', target='cells', r=self.r),
+            ],
         )
 
 

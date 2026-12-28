@@ -112,7 +112,7 @@ class ReductionLowering(
         >>> coupling = Interaction('coupling', roles={'target': 'oscillators'}, constants={'K': 1.0}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.theta.diff(s.t), rate=s.K / reduction(1, kind='count') * (reduction(sin(
         ...     s.target.theta)) * cos(s.target.theta) - reduction(cos(s.target.theta)) * sin(s.target.theta)))])
-        >>> system = System(elements=[oscillators], interactions=[coupling])
+        >>> system = System(components=[oscillators, coupling])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> len(ReductionLowering().prepare(compilation).apply(compilation.drawn).found_)
         3

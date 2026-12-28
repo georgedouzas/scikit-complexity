@@ -32,8 +32,7 @@ def fly(s):
 
 fliers = Element('fliers', values={'x': 0.0}, n_members=100)
 system = System(
-    elements=[fliers],
-    interactions=[Interaction('flight', roles={'target': 'fliers'}, laws=fly)],
+    components=[fliers, Interaction('flight', roles={'target': 'fliers'}, laws=fly)],
     random_state=0,
 )
 flight = system.prepare().simulate(horizon=np.arange(21.0))
@@ -93,7 +92,7 @@ class Trapping(Interaction):
 
 
 walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
-system = System(elements=[walkers], interactions=[Trapping('trapping', target='walkers')], random_state=0).prepare()
+system = System(components=[walkers, Trapping('trapping', target='walkers')], random_state=0).prepare()
 walk = system.simulate(horizon=np.arange(11) * 100.0)
 renewals = walk.get_values('jumps.renewals')
 system.form_, int(renewals[1]), int(renewals[-1] - renewals[-2]), int(renewals[-1])
@@ -141,8 +140,7 @@ roughness = Interaction(
     laws=lambda s: [DynamicLaw(target=s.target.x, noise=1, noise_params={'hurst': 0.3})],
 )
 system = System(
-    elements=[walkers],
-    interactions=[roughness],
+    components=[walkers, roughness],
     solver=FractionalEulerMaruyamaSolver(dt=0.01),
     random_state=0,
 )
@@ -190,7 +188,7 @@ def relax(s):
 
 relaxation = Interaction('relaxation', roles={'target': 'a'}, laws=relax)
 solver = FractionalSolver(method='l1', dt=0.01, method_params={'memory': 10.0})
-system = System(elements=[Element('a', values={'x': 1.0})], interactions=[relaxation], solver=solver)
+system = System(components=[Element('a', values={'x': 1.0}), relaxation], solver=solver)
 relaxing = system.prepare().simulate(horizon=np.arange(21.0))
 solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['a.x'].rhs()
 exact = solution.subs({solution.variables()[0]: 20.0})

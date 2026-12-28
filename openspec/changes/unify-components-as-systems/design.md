@@ -155,6 +155,15 @@ the paths the census resolves for every law, `states_`, and `constants_`, and re
 view, each `Element(values=...)` into `states=` and `constants=`, each binding into a `space` view, and each composite
 into `components=`. It reports every law it cannot express, and the change is done only when that report is empty.
 
+The pass `components` of the script turns every call of `System` with `elements=`, `interactions=`, or `systems=`
+into one `components=` list, elements first, then interactions, then nested systems, innermost calls first, in code,
+doctests, and Markdown blocks. A `CompositeSystem` of the engine keeps its three lists, since it is the compiled form
+and no user builds it. A script that read `system.elements[0]` reads `system.components[0]`, at the place the
+component has in the list, and a script that walks the elements of systems of different sizes keeps the elements by
+kind, such as `[node for node in system.components if isinstance(node, Element)]`. The private methods of
+`BaseSystem` take names no component uses, such as `_get_run_setting` and `_learn_history`, since an element or an
+interaction is now a `BaseSystem` and its own private methods would otherwise hide them.
+
 ## Risks / Trade-offs
 
 - A one-off interaction can no longer be rebound with `set_params`, since its paths name the elements. Reuse goes

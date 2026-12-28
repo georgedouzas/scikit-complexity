@@ -348,7 +348,7 @@ class NKLandscapeSystem(BaseSystem):
             k=float(self.k),
             seed=float(self.landscape_seed),
         )
-        return System(self.label, elements=[climbers], interactions=[climbing])
+        return System(self.label, components=[climbers, climbing])
 
     def get_fitness(self, genome: int | Sequence[int] | npt.ArrayLike) -> float:
         """Return the fitness of a genome on the landscape the climbers walk.

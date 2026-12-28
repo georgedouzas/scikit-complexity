@@ -248,8 +248,7 @@ class DiffusionLimitedAggregationSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[walkers],
-            interactions=[StickingWalkInteraction('walk', target='walkers')],
+            components=[walkers, StickingWalkInteraction('walk', target='walkers')],
         )
 
 

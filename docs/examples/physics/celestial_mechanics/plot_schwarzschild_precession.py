@@ -183,8 +183,7 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         geodesic = GeodesicInteraction('geodesic', target='particle', space=space)
         return System(
             self.label,
-            elements=[particle],
-            interactions=[geodesic],
+            components=[particle, geodesic],
             space=space,
         )
 
@@ -298,7 +297,7 @@ def _geodesic_run(space, x, tangent, until):
     """Return the positions and tangents of a point that follows the geodesics of a space."""
     point = Element('point', values={'x': x, "x'": tangent})
     geodesic = GeodesicInteraction('geodesic', target='point', space=space)
-    system = System(elements=[point], interactions=[geodesic], space=space, solver=GEODESIC).prepare()
+    system = System(components=[point, geodesic], space=space, solver=GEODESIC).prepare()
     trajectory = system.simulate(horizon=np.arange(0.0, until + until / 50 / 2, until / 50))
     return np.hstack([trajectory.get_values('point.x'), trajectory.get_values("point.x'")])
 
@@ -369,7 +368,7 @@ def _check_spacetime():
     states = _geodesic_run(minkowski, [0.0, 1.0], [1.0, 1.0], 1.0)
     np.testing.assert_allclose(-(states[:, 1] ** 2) * states[:, 2] ** 2 + states[:, 3] ** 2, 0.0, atol=1e-8)
     assert states[-1, 1] > 1.0
-    space = GeodesicInteraction('geodesic', target='point', space=plane).prepare().space.prepare()
+    space = plane.prepare()
     assert space.christoffel_[0][1][1] == -r
     assert math.isclose(float(space.christoffel_[1][0][1].subs(r=2.0)), 0.5)
     for geodesic, error, message in [
@@ -381,7 +380,7 @@ def _check_spacetime():
             geodesic.prepare()
     point = Element('point', values={'x': [1.0, 0.0, 0.0]})
     geodesic = GeodesicInteraction('geodesic', target='point', space=plane)
-    system = System(elements=[point], interactions=[geodesic], space=ContinuousSpace(n_dim=3))
+    system = System(components=[point, geodesic], space=ContinuousSpace(n_dim=3))
     with expect_error(ValidationError, '3 components for the 2 coordinates'):
         system.prepare()
 

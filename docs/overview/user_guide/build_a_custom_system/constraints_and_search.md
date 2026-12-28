@@ -31,7 +31,7 @@ def cooled(s):
 candidates = Element('candidates', values={'x': np.zeros(20)}, space=LatticeSpace(20))
 anneal = Interaction('anneal', roles={'target': 'candidates'}, constants={'T': 1.0}, laws=cooled)
 solver = MetropolisSolver(moves={'candidates.x': 'gaussian'})
-system = System(elements=[candidates], interactions=[anneal], solver=solver, random_state=0)
+system = System(components=[candidates, anneal], solver=solver, random_state=0)
 values = system.prepare().simulate(horizon=200).get_values('candidates.x')
 round(float(abs(values[0] - 2).mean()), 2), round(float(abs(values[-1] - 2).mean()), 2)
 ```
@@ -78,7 +78,7 @@ def fly(system):
 start = np.random.default_rng(1).uniform(-5.12, 5.12, (40, 2))
 candidates = Element('candidates', values={'x': start, 'v': np.zeros((40, 2)), 'best': start}, n_members=40)
 search = Interaction('search', roles={'target': 'candidates'}, laws=lambda s: [DynamicLaw(target=s, update=fly)])
-swarm = System(elements=[candidates], interactions=[search], random_state=1)
+swarm = System(components=[candidates, search], random_state=1)
 found = swarm.prepare().simulate(horizon=np.arange(21.0)).get_values('candidates.best')
 round(float(rastrigin(start).min()), 1), round(float(rastrigin(found[-1].reshape(40, 2)).min()), 1)
 ```

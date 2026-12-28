@@ -45,7 +45,7 @@ class InvariantObserver(BaseObserver):
         ...     rate=reduction(s.target.x, 'mean') - s.target.x)])
         >>> tanks = Element('tanks', values={'x': [1.0, 3.0]}, n_members=2)
         >>> total = Observable('total', group='tanks', variable='x', kind='sum')
-        >>> system = System(elements=[tanks], interactions=[mixing], observables=[total])
+        >>> system = System(components=[tanks, mixing], observables=[total])
         >>> observer = InvariantObserver({'total': 1e-6})
         >>> _ = system.prepare().simulate(1.0, observers=[observer])
         >>> observer.initial_['total']

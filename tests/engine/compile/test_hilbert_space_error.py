@@ -28,6 +28,6 @@ class SpinSpace:
 
 def test_compiler_rejects_too_large_spaces():
     """Test that a space above the dimension limit raises an error naming the group, its dimension, and the limit."""
-    system = System(elements=[Element('chain', values={'psi': 'up', 'hilbert': SpinSpace()}, space=LatticeSpace(40))])
+    system = System(components=[Element('chain', values={'psi': 'up', 'hilbert': SpinSpace()}, space=LatticeSpace(40))])
     with pytest.raises(HilbertSpaceError, match=r'chain of dimension 1099511627776.*max_dimension = 16777216'):
         OperatorCompiler(max_dimension=2**24).prepare(system).apply()

@@ -102,7 +102,7 @@ def test_curvature_of_a_trajectory_reads_the_group_and_its_period():
         roles={'target': 'links'},
         laws=lambda s: [DynamicLaw(target=s.target.theta.diff(s.t), rate=0.5)],
     )
-    trajectory = System(elements=[links], interactions=[rate]).prepare().simulate(horizon=_horizon(1, 0.1))
+    trajectory = System(components=[links, rate]).prepare().simulate(horizon=_horizon(1, 0.1))
     curvature = cell_complex(trajectory, kind='curvature', variables='links.theta')
     assert curvature.share.shape == trajectory.times.shape
     assert np.all(curvature.share == 0.0)

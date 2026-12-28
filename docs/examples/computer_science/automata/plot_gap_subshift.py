@@ -256,8 +256,7 @@ class GapSubshiftSystem(BaseSystem):
         shift = GapShiftInteraction('shift', target='cells', hazards=tuple(hazards.tolist()), n_cells=self.n_cells)
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=cells, space=space)],
-            interactions=[shift],
+            components=[BinaryCellElement('cells', alive=cells, space=space), shift],
         )
 
 

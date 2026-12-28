@@ -65,8 +65,7 @@ def _decaying_turbulence(random_state: int, shape: tuple[int, int] = (64, 64), m
     space = LatticeSpace(shape, spacing=(2 * math.pi / shape[0], 2 * math.pi / shape[1]), discretization='spectral')
     flow = Interaction('advection', roles={'target': 'flow'}, constants={'nu': 1e-3}, laws=_turbulence_laws)
     return System(
-        elements=[Element('flow', values={'omega': vorticity.ravel()}, space=space)],
-        interactions=[flow],
+        components=[Element('flow', values={'omega': vorticity.ravel()}, space=space), flow],
         solver=SplitSolver(method='etdrk4', dt=0.05),
     )
 
@@ -104,7 +103,7 @@ def _rayleigh_benard(Ra: float, shape: tuple[int, int]) -> System:
         constants={'Ra': Ra, 'Pr': 1.0},
         laws=_convection_laws,
     )
-    return System(elements=[flow], interactions=[convection], solver=SplitSolver(method='etdrk4', dt=0.005))
+    return System(components=[flow, convection], solver=SplitSolver(method='etdrk4', dt=0.005))
 
 
 def _kuramoto_sivashinsky_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -123,8 +122,10 @@ def _kuramoto_sivashinsky(solver: BaseSolver | None = None) -> System:
     u = np.cos(positions / 16) * (1 + np.sin(positions / 16))
     space = LatticeSpace(128, spacing=spacing, discretization='spectral')
     return System(
-        elements=[Element('line', values={'u': u}, space=space)],
-        interactions=[Interaction('equation', roles={'target': 'line'}, laws=_kuramoto_sivashinsky_laws)],
+        components=[
+            Element('line', values={'u': u}, space=space),
+            Interaction('equation', roles={'target': 'line'}, laws=_kuramoto_sivashinsky_laws),
+        ],
         solver=SplitSolver(method='etdrk4', dt=0.25) if solver is None else solver,
     )
 
@@ -140,7 +141,7 @@ def _burgers() -> System:
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
     )
     line = Element('line', values={'u': 1.5 + np.sin(centers)}, space=space)
-    return System(elements=[line], interactions=[transport], solver=FINITE_VOLUME_SOLVER)
+    return System(components=[line, transport], solver=FINITE_VOLUME_SOLVER)
 
 
 def _shallow_water_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -163,7 +164,7 @@ def _dam_break() -> System:
     )
     channel = Element('channel', values={'h': depth, 'q': np.zeros(400)}, space=space)
     water = Interaction('water', roles={'target': 'channel'}, constants={'g': 9.81}, laws=_shallow_water_laws)
-    return System(elements=[channel], interactions=[water], solver=FINITE_VOLUME_SOLVER)
+    return System(components=[channel, water], solver=FINITE_VOLUME_SOLVER)
 
 
 def _swift_hohenberg_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -177,7 +178,7 @@ def _swift_hohenberg(random_state: int) -> System:
     u = 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=(64, 64))
     space = LatticeSpace((64, 64), spacing=16 * math.pi / 64, discretization='spectral')
     energy = Interaction('energy', roles={'target': 'cells'}, constants={'r': 0.3}, laws=_swift_hohenberg_laws)
-    return System(elements=[Element('cells', values={'u': u.ravel()}, space=space)], interactions=[energy])
+    return System(components=[Element('cells', values={'u': u.ravel()}, space=space), energy])
 
 
 def _l_shaped_plate(refine: int) -> System:
@@ -190,7 +191,7 @@ def _l_shaped_plate(refine: int) -> System:
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=laplacian(s.target.u))],
     )
     plate = Element('plate', values={'u': 0.0}, space=mesh)
-    return System(elements=[plate], interactions=[conduction], solver=SplitSolver(dt=0.05))
+    return System(components=[plate, conduction], solver=SplitSolver(dt=0.05))
 
 
 def _colony_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -222,7 +223,7 @@ def _colony(shape: tuple[int, int]) -> System:
         ],
     )
     colony = Interaction('colony', roles={'cells': 'cells', 'medium': 'medium'}, laws=_colony_laws)
-    return System(elements=[cells, medium], interactions=[colony, spread], space=space)
+    return System(components=[cells, medium, colony, spread], space=space)
 
 
 def test_split_solver_linear_part_matches_linear_rates():
@@ -285,8 +286,7 @@ def _heat_rod(space: LatticeSpace, solver: object = 'auto', **values: object) ->
         laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=laplacian(s.target.u))],
     )
     return System(
-        elements=[Element('rod', values={'u': 0.0, **values}, space=space)],
-        interactions=[heat],
+        components=[Element('rod', values={'u': 0.0, **values}, space=space), heat],
         solver=solver,
     )
 

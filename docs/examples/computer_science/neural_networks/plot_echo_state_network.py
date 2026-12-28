@@ -272,7 +272,7 @@ class EchoStateNetworkSystem(BaseSystem):
             frequency=self.frequency,
             w_in=rng.uniform(-self.input_scaling, self.input_scaling, self.n_units),
         )
-        return System(self.label, elements=[units], interactions=[reservoir])
+        return System(self.label, components=[units, reservoir])
 
 
 SYSTEM = 'echo_state_network'

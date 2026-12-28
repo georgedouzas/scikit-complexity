@@ -178,8 +178,10 @@ class HenonMapSystem(BaseSystem):
         """Return the system of the map and its laws."""
         return System(
             self.label,
-            elements=[Element('map', values={'x': self.x, 'y': self.y})],
-            interactions=[HenonMapInteraction('henon', target='map', a=self.a, b=self.b)],
+            components=[
+                Element('map', values={'x': self.x, 'y': self.y}),
+                HenonMapInteraction('henon', target='map', a=self.a, b=self.b),
+            ],
         )
 
 

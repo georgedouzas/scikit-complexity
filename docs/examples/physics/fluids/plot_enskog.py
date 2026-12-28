@@ -175,8 +175,7 @@ class EnskogSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[gas],
-            interactions=[stream, collide],
+            components=[gas, stream, collide],
         )
 
 
@@ -287,11 +286,11 @@ class MeetingInteraction(EncounterInteraction):
 def _densities(encounter, until, initial=(0.2, 0.3, 0.5)):
     """Return the candidate densities over time, meeting a constant field of density 1."""
     system = System(
-        elements=[
+        components=[
             NonnegativeElement('candidates', x=list(initial), space=LatticeSpace(CLASSES, boundary='fixed')),
             NonnegativeElement('field', x=[1.0], n_members=1),
+            encounter,
         ],
-        interactions=[encounter],
         space=LatticeSpace(CLASSES, boundary='fixed'),
     )
     trajectory = system.prepare().simulate(horizon=np.arange(0.0, until + 0.5 / 2, 0.5))
@@ -381,7 +380,7 @@ def test_linear_encounter_erases_polarization_at_the_rate_of_the_noise() -> None
     gas = NonnegativeElement('gas', x=start, space=space)
     diffusion = EncounterInteraction('noise', candidate='gas', rate=lambda _: 2.0, kernel=lambda _: noise.T)
     trajectory = (
-        System(elements=[gas], interactions=[diffusion], solver=RungeKuttaSolver(dt=0.01))
+        System(components=[gas, diffusion], solver=RungeKuttaSolver(dt=0.01))
         .prepare()
         .simulate(horizon=_horizon(1, 0.01))
     )
@@ -401,9 +400,7 @@ def test_encounter_pairs_classes_at_the_same_position() -> None:
     kernel[:, :, 1] = 1.0
     move = EncounterInteraction('move', candidate='gas', field='gas', rate=lambda _: 1.0, kernel=lambda _: kernel)
     trajectory = (
-        System(elements=[gas], interactions=[move], solver=RungeKuttaSolver(dt=0.01))
-        .prepare()
-        .simulate(horizon=_horizon(1, 0.01))
+        System(components=[gas, move], solver=RungeKuttaSolver(dt=0.01)).prepare().simulate(horizon=_horizon(1, 0.01))
     )
     final = trajectory.get_values('gas.x')[-1].reshape(2, 2)
     assert np.allclose(final.sum(axis=1), [1.0, 1.0], rtol=1e-6, atol=1e-12)
@@ -423,7 +420,7 @@ def test_encounter_rate_reads_the_coordinate_of_the_candidate_class() -> None:
         rate=lambda _: coordinate('c'),
         outcome='destructive',
     )
-    system = System(elements=[gas, level], interactions=[remove], solver=RungeKuttaSolver(dt=0.01))
+    system = System(components=[gas, level, remove], solver=RungeKuttaSolver(dt=0.01))
     final = system.prepare().simulate(horizon=0.1)
     expected = np.exp(-0.1 * 2.0 * np.array([1.0, 3.0]))
     assert np.allclose(final.get_values('gas.x')[-1], expected, rtol=1e-6, atol=0)
@@ -489,9 +486,7 @@ def test_bkw_solution_within_1e_4_and_density_constant() -> None:
     gas = NonnegativeElement('gas', x=start[None], space=space)
     collide = EncounterInteraction('c', candidate='gas', cross_section=maxwell)
     trajectory = (
-        System(elements=[gas], interactions=[collide], solver=RungeKuttaSolver(dt=0.1))
-        .prepare()
-        .simulate(horizon=_horizon(5, 0.1))
+        System(components=[gas, collide], solver=RungeKuttaSolver(dt=0.1)).prepare().simulate(horizon=_horizon(5, 0.1))
     )
     final = trajectory.get_values('gas.x')[-1].reshape(SIZE, SIZE)
     assert np.abs(final - bkw(5.0, vx, vy)).max() < 1e-4
@@ -505,16 +500,10 @@ def test_density_factor_speeds_relaxation_twice() -> None:
     gas = NonnegativeElement('gas', x=start[None], space=space)
     plain = EncounterInteraction('c', candidate='gas', cross_section=maxwell)
     faster = EncounterInteraction('c', candidate='gas', cross_section=maxwell, factor=lambda _: 2.0)
-    slow = (
-        System(elements=[gas], interactions=[plain], solver=RungeKuttaSolver(dt=0.1))
-        .prepare()
-        .simulate(horizon=_horizon(2, 0.1))
-    )
+    slow = System(components=[gas, plain], solver=RungeKuttaSolver(dt=0.1)).prepare().simulate(horizon=_horizon(2, 0.1))
     first = slow.get_values('gas.x')[-1]
     fast = (
-        System(elements=[gas], interactions=[faster], solver=RungeKuttaSolver(dt=0.05))
-        .prepare()
-        .simulate(horizon=_horizon(1, 0.05))
+        System(components=[gas, faster], solver=RungeKuttaSolver(dt=0.05)).prepare().simulate(horizon=_horizon(1, 0.05))
     )
     second = fast.get_values('gas.x')[-1]
     assert np.abs(first - second).max() / np.abs(first - start.ravel()).max() < 0.01
@@ -524,7 +513,7 @@ def test_collision_without_velocity_axes_is_a_law_space_issue() -> None:
     """Report a collision on a lattice without class axes, with the fix of an interval axis."""
     gas = NonnegativeElement('gas', x=1.0, space=LatticeSpace((4,)))
     collide = EncounterInteraction('c', candidate='gas', cross_section=maxwell)
-    report = PassCompiler().prepare(System(elements=[gas], interactions=[collide])).report_
+    report = PassCompiler().prepare(System(components=[gas, collide])).report_
     issues = [issue for issue in report.issues if issue.code == 'law-space']
     assert issues
     assert '(name, size, low, high, False)' in issues[0].fix
@@ -535,7 +524,7 @@ def test_collision_on_periodic_axis_is_a_law_space_issue() -> None:
     axes = [('vx', 8, -1.0, 1.0, False), ('vy', 8, 0.0, 6.0, True)]
     gas = NonnegativeElement('gas', x=1.0, space=PhaseSpace(LatticeSpace((1,)), axes))
     collide = EncounterInteraction('c', candidate='gas', cross_section=maxwell)
-    report = PassCompiler().prepare(System(elements=[gas], interactions=[collide])).report_
+    report = PassCompiler().prepare(System(components=[gas, collide])).report_
     assert any(issue.code == 'law-space' for issue in report.issues)
 
 

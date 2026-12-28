@@ -170,8 +170,10 @@ class ElementaryAutomatonSystem(BaseSystem):
             values[self.n_cells // 2] = 1.0
         return System(
             self.label,
-            elements=[BinaryCellElement('cells', alive=values, space=LatticeSpace(self.n_cells))],
-            interactions=[ElementaryRuleInteraction('rule', target='cells', rule=self.rule)],
+            components=[
+                BinaryCellElement('cells', alive=values, space=LatticeSpace(self.n_cells)),
+                ElementaryRuleInteraction('rule', target='cells', rule=self.rule),
+            ],
         )
 
 

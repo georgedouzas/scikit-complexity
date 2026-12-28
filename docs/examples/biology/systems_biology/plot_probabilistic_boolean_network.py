@@ -301,7 +301,7 @@ class ProbabilisticBooleanNetworkSystem(BaseSystem):
             )
             for name, candidates in chosen.items()
         ]
-        return System(self.label, elements=nodes, interactions=functions)
+        return System(self.label, components=[*nodes, *functions])
 
 
 SYSTEM = 'probabilistic_boolean_network'

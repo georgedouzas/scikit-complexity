@@ -303,8 +303,9 @@ class ProduceMarketSystem(BaseSystem):
         shoppers = ShopperElement('shoppers', wanted=lists, n_members=self.n_shoppers)
         return System(
             self.label,
-            elements=[stalls, shoppers],
-            interactions=[
+            components=[
+                stalls,
+                shoppers,
                 ShoppingInteraction('shopping', target='shoppers', stalls='stalls', stock=stocks, markup=markups),
             ],
         )

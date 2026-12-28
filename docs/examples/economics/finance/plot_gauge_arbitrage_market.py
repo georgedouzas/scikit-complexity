@@ -262,7 +262,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
     @staticmethod
     def _get_market_observables(system: System) -> list[Observable]:
         """Return the total of the good and the Gauss residual against its excess density."""
-        space = system.elements[0].space.prepare()
+        space = system.components[0].space.prepare()
         return [
             Observable('total_good', function=GaugeArbitrageMarketSystem._get_total_good),
             Observable(
@@ -359,8 +359,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         ]
         system = System(
             self.label,
-            elements=[sites, links],
-            interactions=interactions,
+            components=[sites, links, *interactions],
         )
         return system.set_params(observables=tuple(GaugeArbitrageMarketSystem._get_market_observables(system)))
 
@@ -405,7 +404,7 @@ assert np.abs(market.get_values('links.A')[-1]).max() > 0.01
 diffusion, charge = 0.5, 0.2
 built = GaugeArbitrageMarketSystem(shape=(4, 4), D=diffusion, q=charge, random_state=0).prepare().system_
 problem = PassCompiler().prepare(built).apply().problem_
-edges, faces = built.elements[0].space.incidences_[:2]
+edges, faces = built.components[0].space.incidences_[:2]
 state = problem.initial_state.copy()
 n_sites, n_links = edges.shape[1], edges.shape[0]
 state[n_sites : n_sites + n_links] = np.random.default_rng(1).normal(size=n_links)

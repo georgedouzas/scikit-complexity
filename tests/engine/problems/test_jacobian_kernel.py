@@ -37,8 +37,7 @@ def _system(label, laws, values, size=None, space=None, **settings):
     """Return one element of values, of a size or on a space, whose interaction `laws` sets its laws."""
     element = Element(label, values=values, n_members=size, space=space)
     return System(
-        elements=[element],
-        interactions=[Interaction('laws', roles={'target': label}, laws=laws)],
+        components=[element, Interaction('laws', roles={'target': label}, laws=laws)],
         **settings,
     )
 
@@ -109,7 +108,7 @@ def _pair_ring(size):
         ],
     )
     space = ContinuousSpace(extent=(float(size),), boundary='periodic')
-    return System(elements=[ring], interactions=[coupling], space=space)
+    return System(components=[ring, coupling], space=space)
 
 
 @pytest.mark.slow
@@ -186,8 +185,7 @@ def _kuramoto_sivashinsky(n_modes, length=32 * np.pi):
         ],
     )
     return System(
-        elements=[Element('line', values={'u': u}, space=space)],
-        interactions=[transport, linear],
+        components=[Element('line', values={'u': u}, space=space), transport, linear],
         solver=KURAMOTO_SIVASHINSKY_SOLVER,
     )
 

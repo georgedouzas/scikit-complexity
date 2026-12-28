@@ -208,8 +208,10 @@ class TwoPhaseZoneExchangeSystem(BaseSystem):
         """Return the zones and their exchange of particles."""
         return System(
             self.label,
-            elements=[ZoneElement('zones', n_members=self.n_zones)],
-            interactions=[ZoneExchangeInteraction('exchange', target='zones', Na=self.Na, p=self.p, k=self.k)],
+            components=[
+                ZoneElement('zones', n_members=self.n_zones),
+                ZoneExchangeInteraction('exchange', target='zones', Na=self.Na, p=self.p, k=self.k),
+            ],
         )
 
 

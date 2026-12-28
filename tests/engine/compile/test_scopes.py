@@ -24,7 +24,7 @@ def _tank(washout):
         laws=lambda s: [DynamicLaw(target=s.target.u, rate=s.F)],
     )
     drain = Interaction('washout', roles={'target': 'tank'}, laws=washout)
-    return System(elements=[Element('tank', values={'u': 0.0})], interactions=[feed, drain])
+    return System(components=[Element('tank', values={'u': 0.0}), feed, drain])
 
 
 def _washout(s):

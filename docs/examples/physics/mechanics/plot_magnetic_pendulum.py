@@ -229,8 +229,8 @@ class MagneticPendulumSystem(systems.BaseSystem):
         plane = ('x', 'y')
         return systems.System(
             self.label,
-            elements=[Element('bob', values={'x': self.x, 'y': self.y})],
-            interactions=[
+            components=[
+                Element('bob', values={'x': self.x, 'y': self.y}),
                 InertiaInteraction('inertia', target='bob'),
                 RestoringForceInteraction('string', target='bob', k=self.omega**2, coordinates=plane),
                 LinearDragInteraction('friction', target='bob', gamma=self.q, coordinates=plane),

@@ -170,8 +170,10 @@ class LogisticMapSystem(BaseSystem):
         size = None if np.ndim(self.x) == 0 else len(np.asarray(self.x))
         return System(
             self.label,
-            elements=[Element('map', values={'x': self.x}, n_members=size)],
-            interactions=[LogisticMapInteraction('logistic', target='map', r=self.r)],
+            components=[
+                Element('map', values={'x': self.x}, n_members=size),
+                LogisticMapInteraction('logistic', target='map', r=self.r),
+            ],
         )
 
 

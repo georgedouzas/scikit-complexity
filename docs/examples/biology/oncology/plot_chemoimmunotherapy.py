@@ -577,8 +577,7 @@ class ChemoimmunotherapySystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[tumour],
-            interactions=interactions,
+            components=[tumour, *interactions],
         )
 
 

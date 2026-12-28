@@ -237,12 +237,10 @@ class CometsSystem(BaseSystem):
         space = LatticeSpace(self.shape, spacing=self.box)
         return System(
             self.label,
-            elements=[
+            components=[
                 ColonyCellElement('cells', values=network.get_values(), space=space),
                 BiomassElement('biomass', x=initial, space=space),
                 SubstrateElement('glucose', c=np.full(self.shape, concentration), space=space),
-            ],
-            interactions=[
                 network,
                 ExchangeInteraction(
                     'uptake',

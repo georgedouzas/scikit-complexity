@@ -53,7 +53,7 @@ class CurieWeissSystem(BaseSystem):
             laws=_glauber,
         )
         spins = Element('spins', values={'spin': initial}, space=LatticeSpace(self.n_spins))
-        return System(self.label, elements=[spins], interactions=[flips])
+        return System(self.label, components=[spins, flips])
 
 
 def _glauber(s: SimpleNamespace) -> list[BaseTerm]:
@@ -108,7 +108,7 @@ def test_scores_of_stochastic_sir_replicates():
 def test_ensemble_of_ornstein_uhlenbeck_replicates():
     """Test that the ensemble of 200 Ornstein-Uhlenbeck replicates gives one series per replicate with its seed."""
     process = Interaction('process', roles={'target': 'ou'}, laws=_ornstein_uhlenbeck)
-    system = System(elements=[Element('ou', values={'x': 1.0})], interactions=[process])
+    system = System(components=[Element('ou', values={'x': 1.0}), process])
     scoring = {'x': lambda trajectory: trajectory.get_values('ou.x')}
     result = ensemble(system, replicates=200, scoring=scoring, random_state=0, horizon=np.arange(21) * 0.1)
     values = result['score_x']
@@ -136,7 +136,7 @@ def test_ensemble_of_a_deterministic_system_names_the_randomness():
 
 def test_ensemble_of_a_deterministic_system_with_a_solver_that_draws():
     """Test that a solver decides an ensemble of a deterministic system by whether it draws, as KineticSolver does."""
-    system = System(elements=[AmountElement('stock', x=1.0)], solver=ScipyODESolver())
+    system = System(components=[AmountElement('stock', x=1.0)], solver=ScipyODESolver())
     assert not ScipyODESolver().get_tags().solver_tags.draws
     assert KineticSolver().get_tags().solver_tags.draws
     with pytest.raises(TagError, match='randomness'):
@@ -155,7 +155,7 @@ def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
 
     monkeypatch.setattr(System, '_prepare', counted)
     events = EventsInteraction('events', roles={'target': 'counters'}, laws=_events)
-    counters = System(elements=[Element('counters', values={'count': 0}, n_members=3)], interactions=[events])
+    counters = System(components=[Element('counters', values={'count': 0}, n_members=3), events])
     scoring = {'count': lambda trajectory: trajectory.get_values('counters.count')}
     result = ensemble(counters, replicates=5, scoring=scoring, random_state=0, horizon=10)
     assert len(calls) == 5

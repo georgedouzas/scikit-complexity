@@ -321,7 +321,7 @@ class KirschnerPanettaSystem(BaseSystem):
                 k=self.du,
             ),
         ]
-        return System(self.label, elements=[site], interactions=interactions, solver=STIFF_SOLVER)
+        return System(self.label, components=[site, *interactions], solver=STIFF_SOLVER)
 
 
 SYSTEM = 'kirschner_panetta'

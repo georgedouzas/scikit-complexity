@@ -319,8 +319,7 @@ class DryActiveNematicsSystem(BaseSystem):
         ]
         return System(
             self.label,
-            elements=[nematic],
-            interactions=interactions,
+            components=[nematic, *interactions],
             backend=NumbaBackend(),
         )
 

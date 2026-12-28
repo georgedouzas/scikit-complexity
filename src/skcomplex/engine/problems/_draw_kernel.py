@@ -90,7 +90,7 @@ class DrawKernel(BaseKernel):
         >>> from skcomplex.systems import System
         >>> walk = Interaction('walk', roles={'target': 'walker'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     update=s.target.x + draw('step', 'norm'))])
-        >>> system = System(elements=[Element('walker', values={'x': 0.0})], interactions=[walk])
+        >>> system = System(components=[Element('walker', values={'x': 0.0}), walk])
         >>> kernel = system.prepare().simulate(horizon=0).problem.draws
         >>> type(kernel).__name__, kernel.sampled
         ('DrawKernel', ())

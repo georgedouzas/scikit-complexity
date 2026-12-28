@@ -94,7 +94,7 @@ def _growth(label: str = 'g', target: str = 'a') -> Interaction:
 
 def _growing() -> System:
     """Return a population `a` that grows exponentially."""
-    return System(elements=[PopulationElement('a')], interactions=[_growth()])
+    return System(components=[PopulationElement('a'), _growth()])
 
 
 def _triplet_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -111,8 +111,8 @@ def _higher_order_community() -> System:
     species = Element('species', values={'x': rng.random(N_SPECIES)}, n_members=N_SPECIES)
     target = {'target': 'species'}
     return System(
-        elements=[species],
-        interactions=[
+        components=[
+            species,
             Interaction('growth', roles=target, constants={'r': 1.0}, laws=_exponential_growth_laws),
             Interaction('triplets', roles=target, constants={'a': tensor}, laws=_triplet_laws),
         ],
@@ -129,8 +129,10 @@ def _wolves_and_sheep() -> System:
     space = LatticeSpace((5, 5), boundary='periodic')
     labels = ('grass', 'sheep', 'wolves')
     return System(
-        elements=[Element(label, n_members=3, space=space) for label in labels],
-        interactions=[_staying(label) for label in labels],
+        components=[
+            *[Element(label, n_members=3, space=space) for label in labels],
+            *[_staying(label) for label in labels],
+        ],
     )
 
 
@@ -138,7 +140,7 @@ def _voters(graph: nx.Graph) -> System:
     """Return one voter per node of a network, half of them of opinion 1."""
     size = graph.number_of_nodes()
     voters = VoterElement('voters', opinion=(np.arange(size) % 2).astype(float), n_members=size)
-    return System(elements=[voters], interactions=[_staying('voters')], space=NetworkSpace(graph))
+    return System(components=[voters, _staying('voters')], space=NetworkSpace(graph))
 
 
 def _flip_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -157,7 +159,7 @@ def _elementary_automaton() -> System:
     alive[N_CELLS // 2] = 1.0
     cells = Element('cells', values={'alive': alive}, space=LatticeSpace(N_CELLS))
     rule = Interaction('rule', roles={'target': 'cells'}, laws=_flip_laws)
-    return System(elements=[cells], interactions=[rule])
+    return System(components=[cells, rule])
 
 
 def _moran_population() -> System:
@@ -165,7 +167,7 @@ def _moran_population() -> System:
     traits = np.zeros(10)
     traits[0] = 1.0
     population = IndividualElement('population', trait=traits, n_members=10)
-    return System(elements=[population], interactions=[_staying('population')])
+    return System(components=[population, _staying('population')])
 
 
 class LoggedPaths:
@@ -240,8 +242,8 @@ def test_rerun_observer_interval_thins_frames(tmp_path):
 def test_scalars_visual_logs_nested_paths():
     """Test that scalar states are logged under the element path."""
     recording = LoggedPaths()
-    meadow = System('meadow', elements=[PopulationElement('rabbits')], interactions=[_still('rabbits')])
-    system = System(systems=[meadow])
+    meadow = System('meadow', components=[PopulationElement('rabbits'), _still('rabbits')])
+    system = System(components=[meadow])
     trajectory = system.prepare().simulate(horizon=0.0)
     element = trajectory.problem.elements[0]
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], trajectory.problem)
@@ -253,8 +255,10 @@ def test_scalars_visual_logs_nested_paths():
 def test_points_visual_logs_positions(n_dim, archetype):
     """Test that positions are logged as points of their dimension."""
     system = System(
-        elements=[BodyElement('ball', x=np.zeros(n_dim))],
-        interactions=[Interaction('push', roles={'target': 'ball'}, constants={'F': 1.0}, laws=_push_laws)],
+        components=[
+            BodyElement('ball', x=np.zeros(n_dim)),
+            Interaction('push', roles={'target': 'ball'}, constants={'F': 1.0}, laws=_push_laws),
+        ],
         space=ContinuousSpace(n_dim=n_dim),
     )
     trajectory = system.prepare().simulate(horizon=0.0)
@@ -336,7 +340,7 @@ def test_rerun_observer_spawns_viewer_next_to_interpreter(monkeypatch, tmp_path)
     calls = []
     monkeypatch.setattr(rr, 'spawn', lambda **kwargs: calls.append(kwargs))
     observer = RerunObserver('test', spawn=True)
-    _run(System(elements=[PopulationElement('a')]), observer, until=0.0)
+    _run(System(components=[PopulationElement('a')]), observer, until=0.0)
     assert calls[0]['executable_path'] == str(viewer)
     assert calls[0]['recording'] is observer.recording_
 
@@ -347,7 +351,7 @@ def test_rerun_observer_spawns_viewer_from_path(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, 'executable', str(tmp_path / 'python'))
     calls = []
     monkeypatch.setattr(rr, 'spawn', lambda **kwargs: calls.append(kwargs))
-    _run(System(elements=[PopulationElement('a')]), RerunObserver('test', spawn=True), until=0.0)
+    _run(System(components=[PopulationElement('a')]), RerunObserver('test', spawn=True), until=0.0)
     assert calls[0]['executable_path'] is None
 
 
@@ -365,7 +369,7 @@ def test_rerun_observer_warns_when_a_viewer_cannot_be_reached(monkeypatch):
     monkeypatch.setattr(rr.RecordingStream, 'flush', flush)
     with pytest.warns(UserWarning, match='unable to connect'):
         trajectory = _run(
-            System(elements=[PopulationElement('a')]),
+            System(components=[PopulationElement('a')]),
             RerunObserver('test', spawn=True),
             until=0.0,
         )
@@ -382,7 +386,7 @@ def test_rerun_observer_spawns_no_viewer_without_a_display(monkeypatch):
     monkeypatch.setattr(rr, 'spawn', lambda **kwargs: calls.append(kwargs))
     with pytest.warns(UserWarning, match='needs a display'):
         trajectory = _run(
-            System(elements=[PopulationElement('a')]),
+            System(components=[PopulationElement('a')]),
             RerunObserver('test', spawn=True),
             until=0.0,
         )
@@ -395,14 +399,14 @@ def test_rerun_observer_waits_for_a_file_without_limit(monkeypatch, tmp_path):
     calls = []
     monkeypatch.setattr(rr.RecordingStream, 'flush', lambda _, **kwargs: calls.append(kwargs))
     observer = RerunObserver('test', save_path=tmp_path / 'run.rrd')
-    _run(System(elements=[PopulationElement('a')]), observer, until=0.0)
+    _run(System(components=[PopulationElement('a')]), observer, until=0.0)
     assert calls == [{}]
 
 
 def _gas():
     """Return a compiled gas of two particles."""
     gas = BodyElement('gas', x=np.zeros((2, 2)), n_members=2)
-    return System(elements=[gas], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=0).problem
+    return System(components=[gas], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=0).problem
 
 
 def test_rerun_observer_builds_the_visuals_the_elements_name():
@@ -472,7 +476,7 @@ def test_points_colored_by_speed_follow_the_color_scale():
         roles={'target': 'gas'},
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0)],
     )
-    system = System(elements=[gas], interactions=[inertia], space=ContinuousSpace(n_dim=2))
+    system = System(components=[gas, inertia], space=ContinuousSpace(n_dim=2))
     trajectory = system.prepare().simulate(horizon=0.0)
     frame = Frame(0, 0.0, trajectory.states[-1], trajectory.constants[-1], trajectory.problem)
     recording = LoggedPaths()
@@ -540,8 +544,8 @@ def test_removed_agents_disappear_from_logs(monkeypatch, tmp_path):
         monkeypatch,
         tmp_path,
         System(
-            elements=[Element('mortals', n_members=3)],
-            interactions=[
+            components=[
+                Element('mortals', n_members=3),
                 Interaction(
                     'death',
                     roles={'target': 'mortals'},
@@ -565,7 +569,7 @@ def _turning(label, z=1.0 + 0.0j, space=None):
         roles={'target': label},
         laws=lambda s: [DynamicLaw(target=s.target.z, rate=I * s.target.z)],
     )
-    return System(elements=[Element(label, values={'z': z}, space=space)], interactions=[turning])
+    return System(components=[Element(label, values={'z': z}, space=space), turning])
 
 
 def _logged(monkeypatch, tmp_path, system):
@@ -660,11 +664,12 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
     )
     growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
     system = System(
-        elements=[
+        components=[
             Element('nodes', values={'age': 0.0}, **owned),
             Element('links', on='edges', **owned),
+            ageing,
+            growth,
         ],
-        interactions=[ageing, growth],
         space=space if on_system else None,
         random_state=0,
     )
@@ -716,8 +721,7 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
     )
     blueprint = default_blueprint(
         System(
-            elements=[WalkerElement('walkers', x=np.zeros((3, 2)), n_members=3)],
-            interactions=[rest],
+            components=[WalkerElement('walkers', x=np.zeros((3, 2)), n_members=3), rest],
             space=ContinuousSpace(n_dim=2),
         ),
     )
@@ -756,8 +760,10 @@ def test_default_blueprint_puts_spatial_views_above_series():
 def test_default_blueprint_splits_series_by_six():
     """Test that a type with more than six series is split over several views named after the class."""
     system = System(
-        elements=[PopulationElement(f'p{index}') for index in range(8)],
-        interactions=[_growth(f'g{index}', f'p{index}') for index in range(8)],
+        components=[
+            *[PopulationElement(f'p{index}') for index in range(8)],
+            *[_growth(f'g{index}', f'p{index}') for index in range(8)],
+        ],
     )
     names = [str(view.name) for view in _views(default_blueprint(system))]
     assert names == ['PopulationElement 1', 'PopulationElement 2']
@@ -871,7 +877,7 @@ def test_rerun_observer_reads_a_radius_from_the_constants_of_an_element():
             self.R_0 = R_0
 
     cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, n_members=2)
-    problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=0).problem
+    problem = System(components=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=0).problem
     visual = RerunObserver().prepare(problem).visuals_[0]
     assert visual.radius == pytest.approx(1.5)
 
@@ -890,7 +896,7 @@ def test_rerun_observer_reads_a_radius_from_the_constants_of_an_interaction():
 
     growth = Interaction('growth', roles={'target': 'cells'}, constants={'R_0': 3.0}, laws=lambda s: [])
     cells = CellElement('cells', x=np.zeros((2, 2)), n_members=2)
-    system = System(elements=[cells], interactions=[growth], space=ContinuousSpace(n_dim=2))
+    system = System(components=[cells, growth], space=ContinuousSpace(n_dim=2))
     for diameter in (3.0, 5.0):
         problem = system.set_params(growth__R_0=diameter).prepare().simulate(horizon=0).problem
         assert RerunObserver().prepare(problem).visuals_[0].radius == pytest.approx(diameter / 2)
@@ -917,6 +923,6 @@ def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
             self.R_0 = R_0
 
     cells = CellElement('cells', x=np.zeros((2, 2)), R_0=3.0, n_members=2)
-    problem = System(elements=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=0).problem
+    problem = System(components=[cells], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=0).problem
     visual = RerunObserver().prepare(problem).visuals_[0]
     assert (visual.radius, visual.title) == (pytest.approx(1.5), 'R_0 / 2')

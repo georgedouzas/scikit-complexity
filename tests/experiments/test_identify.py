@@ -80,8 +80,10 @@ def _driven_runs():
     solver = ScipyODESolver(method='DOP853', rtol=1e-12, atol=1e-12)
     return [
         System(
-            elements=[DrivenElement('driven', x=start)],
-            interactions=[Interaction('drive', roles={'target': 'driven'}, laws=_driven_laws)],
+            components=[
+                DrivenElement('driven', x=start),
+                Interaction('drive', roles={'target': 'driven'}, laws=_driven_laws),
+            ],
             solver=solver,
         )
         .prepare()
@@ -103,8 +105,10 @@ def _linear_trajectory():
     """Return a trajectory of the linear system `dx/dt = A x`, sampled every 0.05 for 10 time units."""
     solver = ScipyODESolver(method='DOP853', rtol=1e-12, atol=1e-12)
     system = System(
-        elements=[Element('linear', values={'x': 1.0, 'y': 0.5, 'z': -1.0})],
-        interactions=[Interaction('flow', roles={'target': 'linear'}, laws=_linear_laws)],
+        components=[
+            Element('linear', values={'x': 1.0, 'y': 0.5, 'z': -1.0}),
+            Interaction('flow', roles={'target': 'linear'}, laws=_linear_laws),
+        ],
         solver=solver,
     )
     return system.prepare().simulate(horizon=_horizon(10, 0.05))
@@ -327,7 +331,7 @@ def test_identify_fits_several_runs():
     stacked = identify(_data(np.stack(runs), ['x'], dt=0.1), method='dmd')
     assert stacked['eigenvalues'].tolist() == result['eigenvalues'].tolist()
     assert result['eigenvalues'].real.round(8).tolist() == [-0.5]
-    assert result['system'].elements[0].values['x'] == 1.0
+    assert result['system']._get_elements()[0].values['x'] == 1.0
 
 
 def test_identify_rejects_runs_of_other_variables():

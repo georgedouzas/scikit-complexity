@@ -61,7 +61,7 @@ class MatrixVisual(BaseVisual):
         >>> coupling = Interaction('coupling', roles={'target': 'cells'}, constants={'A': [[0.0, 1.0], [1.0, 0.0]]},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.target.x)])
         >>> cells = Element('cells', values={'x': [1.0, 2.0]}, n_members=2)
-        >>> problem = System(elements=[cells], interactions=[coupling]).prepare().simulate(horizon=0).problem
+        >>> problem = System(components=[cells, coupling]).prepare().simulate(horizon=0).problem
         >>> MatrixVisual('A', path='coupling').prepare(problem).name_
         'coupling.A'
     """

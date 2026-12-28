@@ -319,7 +319,7 @@ class FairFoodProgramSystem(BaseSystem):
             need=np.floor(needs),
             acres=np.ceil(grown),
         )
-        return System(self.label, elements=[shops, farms], interactions=[market])
+        return System(self.label, components=[shops, farms, market])
 
 
 SYSTEM = 'fair_food_program'

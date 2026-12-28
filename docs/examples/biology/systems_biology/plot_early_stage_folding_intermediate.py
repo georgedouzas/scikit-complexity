@@ -406,14 +406,12 @@ class EarlyStageFoldingIntermediateSystem(BaseSystem):
         energies = -np.log(read_cell_probabilities(self.cells))
         return System(
             self.label,
-            elements=[
+            components=[
                 PathCellElement(
                     'residues',
                     amino=amino[None],
                     space=LatticeSpace((1, len(names)), boundary='fixed'),
                 ),
-            ],
-            interactions=[
                 SequenceSamplingInteraction(
                     'sampling',
                     target='residues',
@@ -542,7 +540,7 @@ def _bits(shape=(1, 20), objective=None, intensity=INFINITE, **settings):
         intensity=intensity,
         **settings,
     )
-    return System(elements=[bits], interactions=[sampling])
+    return System(components=[bits, sampling])
 
 
 check_system(EarlyStageFoldingIntermediateSystem())
@@ -644,7 +642,7 @@ sampling = SequenceSamplingInteraction(
     objective=score,
     move=_flip_site,
 )
-system = System(elements=[bits], interactions=[sampling], random_state=0)
+system = System(components=[bits, sampling], random_state=0)
 system.prepare().simulate(horizon=1)
 assert set(seen) == {(4,)}
 
@@ -664,7 +662,7 @@ for move, settings in [
         move=move,
         **settings,
     )
-    system = System(elements=[spins], interactions=[sampling], random_state=0)
+    system = System(components=[spins, sampling], random_state=0)
     trajectory = system.prepare().simulate(horizon=4)
     assert np.all(np.sum(np.diff(trajectory.get_lattice('spins.s'), axis=0) != 0, axis=2) <= 1)
 
@@ -693,24 +691,24 @@ sampling = SequenceSamplingInteraction(
     objective=lambda row: 0.0,
     move=_mutate,
 )
-system = System(elements=[letters], interactions=[sampling], random_state=0)
+system = System(components=[letters, sampling], random_state=0)
 trajectory = system.prepare().simulate(horizon=5)
 assert set(trajectory.get_values('letters.letter').ravel()) <= set(LETTERS)
 
 # A row score of a value raises an error, also when the compiler prepares the system on its space.
 with expect_error(ValidationError, 'callable'):
-    _bits(objective=1.0).interactions[0].prepare()
+    _bits(objective=1.0).components[1].prepare()
 with expect_error(ValidationError, r'walk: .*callable'):
     PassCompiler().prepare(_bits(objective=1.0))
 
 # A row score proposes at least one move.
 with expect_error(ValidationError, "proposals of sequence sampling 'walk' are 0"):
-    _bits(proposals=0).interactions[0].prepare()
+    _bits(proposals=0).components[1].prepare()
 
 # A row score takes no heat-bath rule without its values, and no cluster move.
 for settings in [{'rule': 'heat-bath'}, {'move': 'cluster'}]:
     with expect_error(ValidationError, 'row score'):
-        _bits(**settings).interactions[0].prepare()
+        _bits(**settings).components[1].prepare()
 
 # The heat-bath rule on a row samples the mean number of ones at intensity 1.
 system = _bits(intensity=1.0, rule='heat-bath', move='random-value', values=(0.0, 1.0))
@@ -734,7 +732,7 @@ sampling = SequenceSamplingInteraction(
     objective=np.sum,
     move=_flip_site,
 )
-system = System(elements=[spins], interactions=[sampling])
+system = System(components=[spins, sampling])
 report = PassCompiler().prepare(system).report_
 assert 'law-space' in {issue.code for issue in report.issues}
 

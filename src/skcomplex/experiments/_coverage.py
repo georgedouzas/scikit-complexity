@@ -223,7 +223,7 @@ def posterior_coverage(
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(elements=[Element('population', values={'x': 10.0})], interactions=[growth])
+        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
         >>> settings = dict(method='variational', method_params={'n_samples': 100, 'n_steps': 300}, n=3, noise=5.0)
         >>> result = posterior_coverage(system, {'growth__r': (0.5, 1.0)}, list(range(11)), **settings)
         >>> result.ranks['growth__r'].shape

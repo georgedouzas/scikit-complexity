@@ -168,8 +168,10 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         """Return the system of the flow and its laws."""
         return System(
             self.label,
-            elements=[Element('growth', values={'x': self.x})],
-            interactions=[FiniteTimeBlowUpInteraction('finite_time_blow_up', target='growth', a=self.a, p=self.p)],
+            components=[
+                Element('growth', values={'x': self.x}),
+                FiniteTimeBlowUpInteraction('finite_time_blow_up', target='growth', a=self.a, p=self.p),
+            ],
         )
 
 

@@ -234,8 +234,7 @@ class BrownianNearWallSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[WallParticleElement('particle', z=self.z)],
-            interactions=[mobility],
+            components=[WallParticleElement('particle', z=self.z), mobility],
         )
 
 

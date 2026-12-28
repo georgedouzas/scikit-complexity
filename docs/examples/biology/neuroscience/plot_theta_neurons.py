@@ -211,8 +211,8 @@ class ThetaNeuronsSystem(BaseSystem):
         excitabilities = np.asarray(self._get_lorentzian_quantiles(self.eta, self.delta, self.n_neurons))
         return System(
             self.label,
-            elements=[neurons],
-            interactions=[
+            components=[
+                neurons,
                 ThetaNeuronInteraction('phases', target='neurons', eta=excitabilities),
                 PulseCouplingInteraction('coupling', neurons='neurons', kappa=self.kappa, n=self.n),
             ],

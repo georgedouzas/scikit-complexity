@@ -49,8 +49,7 @@ class BounceInteraction(Interaction):
 def _ball(law, backend='auto'):
     """Return the system of a ball whose crossing has the given form."""
     return System(
-        elements=[Element('ball', values={'y': 1.0, 'v': 0.0})],
-        interactions=[BounceInteraction('bounce', target='ball', law=law)],
+        components=[Element('ball', values={'y': 1.0, 'v': 0.0}), BounceInteraction('bounce', target='ball', law=law)],
         backend=backend,
     )
 
@@ -85,7 +84,7 @@ def test_crossing_with_a_function_reads_every_member_of_a_group():
         return [RateTerm(s.target.y, -1.0), EventTerm(guard, {s.target.y: lambda t, values: 5.0}, -1)]
 
     herd = Element('herd', values={'y': [1.0, 2.0]}, n_members=2)
-    system = System(elements=[herd], interactions=[Interaction('fall', roles={'target': 'herd'}, laws=laws)])
+    system = System(components=[herd, Interaction('fall', roles={'target': 'herd'}, laws=laws)])
     trajectory = system.prepare().simulate(horizon=_horizon(1.5, 0.01))
     assert np.asarray(trajectory.get_values('herd.y'))[-1] == pytest.approx([4.5, 0.5], abs=1e-6)
 

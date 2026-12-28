@@ -22,7 +22,7 @@ EMISSION = [[0.7, 0.3], [0.2, 0.8]]
 def _system(label, values, laws, *, size=None, backend='auto'):
     """Return one element, or a group of a size, whose rule returns laws of its namespace."""
     rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
-    return System(elements=[Element(label, values=values, n_members=size)], interactions=[rule], backend=backend)
+    return System(components=[Element(label, values=values, n_members=size), rule], backend=backend)
 
 
 def _uniform(label='a'):
@@ -68,7 +68,7 @@ class ChainInteraction(Interaction):
 
 def _chain():
     """Return a Markov chain of two symbols."""
-    return System(elements=[Element('c', values={'x': 0})], interactions=[ChainInteraction('chain')])
+    return System(components=[Element('c', values={'x': 0}), ChainInteraction('chain')])
 
 
 class HiddenInteraction(Interaction):
@@ -93,8 +93,7 @@ class HiddenInteraction(Interaction):
 def _hidden(**settings):
     """Return a hidden Markov source."""
     return System(
-        elements=[Element('s', values={'h': 0, 'o': 0})],
-        interactions=[HiddenInteraction('source', **settings)],
+        components=[Element('s', values={'h': 0, 'o': 0}), HiddenInteraction('source', **settings)],
     )
 
 
@@ -327,11 +326,11 @@ def test_compiler_agrees_across_backends_on_draws_of_hyperedges_of_several_sizes
 
     def system(backend):
         return System(
-            elements=[
+            components=[
                 Element('nodes', values={'x': np.arange(1.0, 7.0)}, space=space),
                 Element('links', values={'x': 0.0}, space=space, on='edges'),
+                KeptRegulationInteraction('regulation', part=part),
             ],
-            interactions=[KeptRegulationInteraction('regulation', part=part)],
             backend=backend,
         )
 

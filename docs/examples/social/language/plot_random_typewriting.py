@@ -277,7 +277,7 @@ class RandomTypewritingSystem(BaseSystem):
             space_bar=self.space,
             keystrokes=self.keystrokes,
         )
-        return System(self.label, elements=[words], interactions=[typing])
+        return System(self.label, components=[words, typing])
 
 
 SYSTEM = 'random_typewriting'

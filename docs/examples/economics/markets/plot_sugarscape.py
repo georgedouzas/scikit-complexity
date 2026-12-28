@@ -546,8 +546,9 @@ class SugarscapeSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[patches, foragers],
-            interactions=[
+            components=[
+                patches,
+                foragers,
                 *self._get_foraging(vision, metabolism, lifespan),
                 RegrowthInteraction(
                     'growback',

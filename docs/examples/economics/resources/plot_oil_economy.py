@@ -335,8 +335,7 @@ def _population(flows, constants=None):
     """Return a population whose flows and their constants are given."""
     population = Element('population', values={'n': 10.0, 'm': 0.0})
     return System(
-        elements=[population],
-        interactions=[FlowInteraction('flows', target='population', flows=flows, constants=constants)],
+        components=[population, FlowInteraction('flows', target='population', flows=flows, constants=constants)],
     )
 
 

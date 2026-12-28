@@ -297,7 +297,7 @@ class NewtonsCradleSystem(systems.BaseSystem):
             )
             for index in range(self.n_balls - 1)
         ]
-        return systems.System(self.label, elements=elements, interactions=[*swings, *collisions])
+        return systems.System(self.label, components=[*elements, *swings, *collisions])
 
 
 SYSTEM = 'newtons_cradle'

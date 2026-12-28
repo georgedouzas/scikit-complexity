@@ -267,7 +267,7 @@ class LqrOscillatorSystem(BaseSystem):
         motion = DrivenOscillatorInteraction('motion', target='oscillator', omega=self.omega, zeta=self.zeta)
 
         linear = linearization(
-            System(elements=[oscillator], interactions=[motion]),
+            System(components=[oscillator, motion]),
             controls=['oscillator.force'],
             state_weights=self.q * np.eye(2),
             control_weights=[[self.r]],
@@ -287,8 +287,7 @@ class LqrOscillatorSystem(BaseSystem):
         )
         return System(
             self.label,
-            elements=[oscillator],
-            interactions=[regulator, motion],
+            components=[oscillator, regulator, motion],
         )
 
 
@@ -305,8 +304,8 @@ trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.05, observers=
 # the state, should fall as `exp(2 Re(lambda) t)` once the faster mode has died out.
 
 composite = system.prepare().system_
-regulator, motion = composite.interactions
-linear = linearization(System(elements=composite.elements, interactions=[motion]), controls=['oscillator.force'])
+regulator, motion = composite.components[1:3]
+linear = linearization(System(components=[*composite.components[:1], motion]), controls=['oscillator.force'])
 gain = np.array([regulator.gain])
 slowest = max(np.linalg.eigvals(linear.A - linear.B @ gain).real)
 times, energy = trajectory.times, trajectory.get_values('energy')
@@ -336,8 +335,10 @@ free = LqrOscillatorSystem(r=1e6).prepare().simulate(horizon=np.arange(201) * 0.
 assert free.get_values('energy')[-1] > 0.4
 
 plant = System(
-    elements=list(LqrOscillatorSystem().prepare().system_.elements),
-    interactions=[DrivenOscillatorInteraction('motion', target='oscillator')],
+    components=[
+        *list(LqrOscillatorSystem().prepare().system_.components[:1]),
+        DrivenOscillatorInteraction('motion', target='oscillator'),
+    ],
 )
 assert linearization(plant, controls=['oscillator.force']).controllability == 2
 

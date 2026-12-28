@@ -313,7 +313,7 @@ class LightSeekingRobotsSystem(BaseSystem):
             R=self.R,
             delay=self.delay,
         )
-        return System(self.label, elements=[robots], interactions=[light])
+        return System(self.label, components=[robots, light])
 
 
 SYSTEM = 'light_seeking_robots'

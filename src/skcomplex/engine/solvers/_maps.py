@@ -52,7 +52,7 @@ class IterationSolver(Solver):
         >>> logistic = Interaction('logistic', roles={'target': 'map'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     update=3.7 * s.target.x * (1 - s.target.x))])
         >>> map_ = Element('map', values={'x': 0.2})
-        >>> system = System(elements=[map_], interactions=[logistic], solver=IterationSolver()).prepare()
+        >>> system = System(components=[map_, logistic], solver=IterationSolver()).prepare()
         >>> system.simulate(horizon=2).get_values('map.x').round(3).tolist()
         [0.2, 0.592, 0.894]
     """

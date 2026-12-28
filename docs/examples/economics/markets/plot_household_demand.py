@@ -379,7 +379,7 @@ class HouseholdDemandSystem(BaseSystem):
             elasticity=slopes,
         )
 
-        return System(self.label, elements=[households], interactions=[demand])
+        return System(self.label, components=[households, demand])
 
 
 SYSTEM = 'household_demand'

@@ -176,8 +176,8 @@ class NeutralMacroecologySystem(BaseSystem):
         """Return the system of many species under neutral birth."""
         return System(
             self.label,
-            elements=[NeutralSpeciesElement('species', x=self.n, n_members=self.species)],
-            interactions=[
+            components=[
+                NeutralSpeciesElement('species', x=self.n, n_members=self.species),
                 NeutralBirthInteraction('birth', target='species', b0=self.b0, b1=self.b1),
                 NeutralDeathInteraction('death', target='species', d0=self.d0, d1=self.d1),
             ],
@@ -252,8 +252,8 @@ np.testing.assert_allclose(trajectory.get_values('species.x')[-3:].mean(), 10, r
 
 # Check that births and deaths keep integer counts that stay at zero or above.
 system = System(
-    elements=[Element('species', values={'x': 5.0}, n_members=10)],
-    interactions=[
+    components=[
+        Element('species', values={'x': 5.0}, n_members=10),
         NeutralBirthInteraction('birth', target='species', b0=0.5, b1=0.9),
         NeutralDeathInteraction('death', target='species', d0=0.1, d1=1.0),
     ],
@@ -265,8 +265,10 @@ assert counts.min() >= 0
 
 # Check that deaths without births leave no individual after a long run.
 system = System(
-    elements=[Element('species', values={'x': 3.0})],
-    interactions=[NeutralDeathInteraction('death', target='species', d0=1.0, d1=1.0)],
+    components=[
+        Element('species', values={'x': 3.0}),
+        NeutralDeathInteraction('death', target='species', d0=1.0, d1=1.0),
+    ],
     random_state=0,
 )
 assert system.prepare().simulate(horizon=50.0).get_values('species.x')[-1] == 0

@@ -217,7 +217,7 @@ class IzhikevichSystem(BaseSystem):
         neuron = IzhikevichElement('neuron', v=self.v, u=self.b * self.v if self.u is None else self.u)
         membrane = IzhikevichInteraction('membrane', target='neuron', a=self.a, b=self.b, I=self.I)
         spike = SpikeResetInteraction('spike', target='neuron', threshold=PEAK, after=self.c, kicked='u', kick=self.d)
-        return System(self.label, elements=[neuron], interactions=[membrane, spike])
+        return System(self.label, components=[neuron, membrane, spike])
 
 
 SYSTEM = 'izhikevich'

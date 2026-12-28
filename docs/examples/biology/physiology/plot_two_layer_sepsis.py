@@ -431,8 +431,10 @@ class TwoLayerSepsisSystem(BaseSystem):
         immune_links = CytokineLinkElement('immune_links', kappa=rng.uniform(-1, 1, edges), space=space, on='immune')
         return System(
             self.label,
-            elements=[cells, parenchymal_links, immune_links],
-            interactions=[
+            components=[
+                cells,
+                parenchymal_links,
+                immune_links,
                 CellRotationInteraction('rotation', target='cells', omega=frequencies),
                 AdaptivePhaseCouplingInteraction(
                     'parenchymal_coupling',

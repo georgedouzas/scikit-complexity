@@ -232,8 +232,7 @@ class PolymerAssemblyPoolSystem(BaseSystem):
         pool = PolymerElement('pool', n_members=1)
         return System(
             self.label,
-            elements=[pool],
-            interactions=[PolymerJoiningInteraction('joining', polymers='pool', mode=self.mode)],
+            components=[pool, PolymerJoiningInteraction('joining', polymers='pool', mode=self.mode)],
         )
 
 

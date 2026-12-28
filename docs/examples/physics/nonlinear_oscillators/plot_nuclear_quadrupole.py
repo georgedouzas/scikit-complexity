@@ -249,8 +249,7 @@ class NuclearQuadrupoleSystem(BaseSystem):
         motion = QuadrupoleMotionInteraction('motion', target='nucleus', B=self.B)
         return System(
             self.label,
-            elements=[nucleus],
-            interactions=[motion],
+            components=[nucleus, motion],
         )
 
 

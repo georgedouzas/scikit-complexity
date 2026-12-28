@@ -433,7 +433,7 @@ class DifferentiableCovidAbmSystem(BaseSystem):
             gamma=self.gamma,
         )
         count = CaseCountInteraction('count', target='cases', source='people', children=children.astype(float))
-        return System(self.label, elements=[people, CaseCountElement('cases')], interactions=[spread, count])
+        return System(self.label, components=[people, CaseCountElement('cases'), spread, count])
 
 
 SYSTEM = 'differentiable_covid_abm'

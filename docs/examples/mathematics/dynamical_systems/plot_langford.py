@@ -232,8 +232,8 @@ class LangfordSystem(BaseSystem):
         """Return the system of the flow and its laws."""
         return System(
             self.label,
-            elements=[Element('langford', values={'x': self.x, 'y': self.y, 'z': self.z})],
-            interactions=[
+            components=[
+                Element('langford', values={'x': self.x, 'y': self.y, 'z': self.z}),
                 LangfordInteraction(
                     'flow',
                     target='langford',

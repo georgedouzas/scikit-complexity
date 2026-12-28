@@ -67,7 +67,7 @@ def _observed(values: np.ndarray, axis: tuple, function: Callable[[SimpleNamespa
     """Return an observable of a constant density on one class axis at every cell."""
     space = PhaseSpace(LatticeSpace((1,)), [axis]).prepare()
     observables = [Observable('value', function, group='g', kind=np.asarray)]
-    system = System(elements=[AmountElement('g', x=values, space=space)], observables=observables).prepare()
+    system = System(components=[AmountElement('g', x=values, space=space)], observables=observables).prepare()
     trajectory = system.set_params(observables=observables).prepare().simulate(horizon=_horizon(0.1, 0.1))
     return np.asarray(trajectory.get_values('value'), dtype=float)[-1].ravel()
 
@@ -111,8 +111,7 @@ def test_integral_transform_with_an_antisymmetric_kernel_conserves_the_total() -
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=rate(s))],
     )
     system = System(
-        elements=[AmountElement('g', x=start, space=space)],
-        interactions=[transform],
+        components=[AmountElement('g', x=start, space=space), transform],
         solver=RungeKuttaSolver(dt=0.05),
     )
     final = system.prepare().simulate(horizon=np.arange(6.0))

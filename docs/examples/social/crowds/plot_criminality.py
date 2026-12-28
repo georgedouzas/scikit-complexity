@@ -458,7 +458,7 @@ class CriminalitySystem(BaseSystem):
     @staticmethod
     def _get_sizes_of(system: System) -> tuple[int, int]:
         """Return the number of criminality classes and of efficacy classes of a system."""
-        sizes = {item.label: int(item.n_members or np.size(getattr(item, 'x', ()))) for item in system.elements}
+        sizes = {item.label: int(item.n_members or np.size(getattr(item, 'x', ()))) for item in system.components[:2]}
         return sizes['citizens'], sizes['security']
 
     def __init__(
@@ -514,15 +514,13 @@ class CriminalitySystem(BaseSystem):
         citizens[0], citizens[-1] = 1.0 - self.criminals, self.criminals
         system = System(
             self.label,
-            elements=[
+            components=[
                 ActivityDensityElement('citizens', x=citizens, space=LatticeSpace(self.classes, boundary='fixed')),
                 ActivityDensityElement(
                     'security',
                     x=np.full(self.forces, self.security / self.forces),
                     space=LatticeSpace(self.forces, boundary='fixed'),
                 ),
-            ],
-            interactions=[
                 CriminalContagionInteraction(
                     'contagion',
                     candidate='citizens',
@@ -650,7 +648,7 @@ assert isinstance(element, NonnegativeElement)
 assert element.get_params() == {'label': 'a', 'x': 0.5, 'n_members': None, 'space': None}
 density = ActivityDensityElement('density', x=np.full(4, 0.25), space=LatticeSpace(4, boundary='fixed'))
 decay = ReactionInteraction('decay', target='density', reactants={'x': 1}, k=1.0)
-decayed = System(elements=[density], interactions=[decay]).prepare().simulate(horizon=np.arange(2.0))
+decayed = System(components=[density, decay]).prepare().simulate(horizon=np.arange(2.0))
 np.testing.assert_allclose(decayed.get_lattice('density.x')[-1], np.full(4, 0.25 * np.exp(-1.0)), rtol=1e-4)
 with expect_error(ValidationError):
-    System(elements=[ActivityDensityElement('a', x=-1.0)]).prepare()
+    System(components=[ActivityDensityElement('a', x=-1.0)]).prepare()

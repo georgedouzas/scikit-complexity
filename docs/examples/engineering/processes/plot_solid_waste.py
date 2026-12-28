@@ -332,7 +332,7 @@ class SolidWasteSystem(BaseSystem):
             composting_share=self.composting_share,
             landfill_capacity=self.landfill_capacity,
         )
-        return System(self.label, elements=[city], interactions=[flows])
+        return System(self.label, components=[city, flows])
 
 
 SYSTEM = 'solid_waste'

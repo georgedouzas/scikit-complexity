@@ -152,10 +152,8 @@ class DePillisRadunskayaSystem(BaseSystem):
         """Return the system of the de Pillis-Radunskaya system of immune."""
         return System(
             self.label,
-            elements=[
+            components=[
                 TumourImmuneChemotherapyElement('patient', E=self.E, A=self.A, N=self.N, u=self.u),
-            ],
-            interactions=[
                 TumourImmuneChemotherapyInteraction('dynamics', target='patient', s=self.s, r1=self.r1, a2=self.a2),
             ],
         )

@@ -241,7 +241,7 @@ class UndecidedFlowsSystem(BaseSystem):
             constants={'omega': self.omega, 'gamma': self.gamma, 'eta': self.eta, 'drive': 1.0 if self.driven else 0.0},
             laws=self._get_flows,
         )
-        return System(self.label, elements=[population], interactions=[flows])
+        return System(self.label, components=[population, flows])
 
 
 SYSTEM = 'undecided_flows'

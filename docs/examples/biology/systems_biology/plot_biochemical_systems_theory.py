@@ -413,7 +413,7 @@ class BiochemicalSystemsTheorySystem(BaseSystem):
                 gamma=tuple(self.gamma),
                 orders=tuple(tuple(row) for row in self.orders),
             )
-        return System(self.label, elements=species, interactions=[rates])
+        return System(self.label, components=[*species, rates])
 
 
 SYSTEM = 'biochemical_systems_theory'

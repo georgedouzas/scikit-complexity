@@ -187,8 +187,8 @@ class HenonHeilesSystem(BaseSystem):
         """Return the system of a star in a galactic potential, integrated by the symplectic Yoshida method."""
         return System(
             self.label,
-            elements=[HenonHeilesElement('star', x=self.x, y=self.y, px=self.px, py=self.py)],
-            interactions=[
+            components=[
+                HenonHeilesElement('star', x=self.x, y=self.y, px=self.px, py=self.py),
                 HamiltonianInteraction(
                     'motion',
                     target='star',
@@ -319,8 +319,12 @@ free = [
 ]
 coupled = (
     System(
-        elements=[_OscillatorElement('left', q=1.0), _OscillatorElement('right', q=1.0)],
-        interactions=[*free, _SpringCouplingInteraction('spring', first='left', second='right')],
+        components=[
+            _OscillatorElement('left', q=1.0),
+            _OscillatorElement('right', q=1.0),
+            *free,
+            _SpringCouplingInteraction('spring', first='left', second='right'),
+        ],
         solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
     )
     .prepare()
@@ -329,7 +333,7 @@ coupled = (
 np.testing.assert_allclose(coupled.get_values('left.q')[-1], np.cos(1.0), atol=1e-7)
 np.testing.assert_allclose(coupled.get_values('left.p')[-1], -np.sin(1.0), atol=1e-7)
 rotor = HamiltonianInteraction('rotor', target='wheel', hamiltonian=lambda s: s.target.p**2 / 2 - cos(s.target.q))
-wheel = System(elements=[_RotorElement('wheel')], interactions=[rotor]).prepare().simulate(horizon=_horizon(20, 0.01))
+wheel = System(components=[_RotorElement('wheel'), rotor]).prepare().simulate(horizon=_horizon(20, 0.01))
 angles = wheel.get_values('wheel.q')
 assert np.abs(angles).max() <= np.pi
 assert np.abs(np.diff(angles)).max() > np.pi
@@ -349,7 +353,7 @@ push = Interaction(
 )
 mass = Element('mass', values={'q': 1.0, "q'": 0.0, 'p': 0.0})
 with expect_error(ValidationError, r'mass\.q has rate laws of order 1 and of order 2(.|\n)*Write each law on the same'):
-    System(elements=[mass], interactions=[energy_law, push]).prepare()
+    System(components=[mass, energy_law, push]).prepare()
 
 # The invariants of `noether` and `poisson_brackets`, on a Kepler orbit, a rotating frame, and the Hénon-Heiles star.
 
@@ -368,7 +372,7 @@ def _kepler_system():
         - s.G * s.mass / sqrt(s.target.x**2 + s.target.y**2),
         constants={'G': 1.0, 'mass': 1000.0},
     )
-    return System(elements=[planet], interactions=[gravity]).prepare()
+    return System(components=[planet, gravity]).prepare()
 
 
 def _rotating_lagrangian(s):
@@ -383,7 +387,7 @@ def _rotating_lagrangian(s):
 def _lagrangian_three_body():
     """Return the restricted three-body problem written with an Euler-Lagrange interaction."""
     motion = EulerLagrangeInteraction('motion', target='body', states=('x', 'y'), lagrangian=_rotating_lagrangian)
-    return System(elements=[Element('body', values={'x': 0.5, 'y': 0.0})], interactions=[motion])
+    return System(components=[Element('body', values={'x': 0.5, 'y': 0.0}), motion])
 
 
 planet = _kepler_system()

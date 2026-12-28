@@ -40,7 +40,7 @@ centers, v = np.arange(32) * 2 * np.pi / 32, space.coordinates_['v']
 start = np.outer(1.0 + 0.5 * np.sin(centers), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
 gas = Element('gas', values={'f': start}, space=space)
 streaming = Interaction('stream', roles={'target': 'gas'}, laws=stream)
-system = System(elements=[gas], interactions=[streaming], solver=RungeKuttaSolver(dt=0.01))
+system = System(components=[gas, streaming], solver=RungeKuttaSolver(dt=0.01))
 final = system.prepare().simulate(horizon=np.arange(6) * 0.1).get_values('gas.f')[-1]
 abs(final.sum() / start.sum() - 1.0) < 1e-12
 ```
@@ -117,7 +117,7 @@ gain = rho - rho.subs({z: u, u: z}, hold=False)
 space = PhaseSpace(LatticeSpace((1,)), [('z', 50, 0.0, 1.0, False)])
 groups = Element('groups', values={'f': np.ones((1, 50))}, space=space)
 conflict = Interaction('conflict', roles={'target': 'groups'}, laws=fight)
-system = System(elements=[groups], interactions=[conflict], solver=RungeKuttaSolver(dt=0.05))
+system = System(components=[groups, conflict], solver=RungeKuttaSolver(dt=0.05))
 final = system.prepare().simulate(horizon=np.arange(6.0)).get_values('groups.f')[-1]
 round(float(final.sum() / 50), 10), bool(final[-1] > final[0])
 ```
@@ -186,7 +186,7 @@ axes = [('x', 20, 0.0, 1.0, False), ('y', 20, 0.0, 1.0, False)]
 simplex = TriangleSpace(LatticeSpace((1,)), axes).prepare()
 groups = Element('groups', values={'f': 2.0 * (simplex.volumes_ > 0)}, space=simplex)
 conflict = Interaction('conflict', roles={'target': 'groups'}, laws=fight)
-system = System(elements=[groups], interactions=[conflict], solver=RungeKuttaSolver(dt=0.01))
+system = System(components=[groups, conflict], solver=RungeKuttaSolver(dt=0.01))
 density = np.asarray(system.prepare().simulate(horizon=np.arange(2.0)).get_values('groups.f'))[-1]
 round(float((density.ravel() * simplex.volumes_.ravel()).sum() / 20**2), 6)
 ```
@@ -261,7 +261,7 @@ vx, vy = np.meshgrid(space.coordinates_['vx'], space.coordinates_['vy'], indexin
 beams = np.exp(-((vx - 1.5) ** 2 + vy**2) / 2) + np.exp(-((vx + 1.5) ** 2 + vy**2) / 2)
 gas = Element('gas', values={'f': beams[np.newaxis] / beams.sum()}, space=space)
 collisions = Interaction('collisions', roles={'target': 'gas'}, laws=collide)
-system = System(elements=[gas], interactions=[collisions], solver=RungeKuttaSolver(dt=0.1), backend='numpy')
+system = System(components=[gas, collisions], solver=RungeKuttaSolver(dt=0.1), backend='numpy')
 f = system.prepare().simulate(horizon=np.arange(0, 41, 10.0)).get_values('gas.f').reshape(5, 32, 32)
 mass = f.sum(axis=(1, 2))
 flatness = (f * vx**4).sum(axis=(1, 2)) / (f * vx**2).sum(axis=(1, 2)) ** 2
