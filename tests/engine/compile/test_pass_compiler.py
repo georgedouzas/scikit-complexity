@@ -38,6 +38,7 @@ from skcomplex.components.laws.utils import (
 from skcomplex.components.spaces import (
     BaseSpace,
     CellComplexSpace,
+    CellSpace,
     ContinuousSpace,
     LatticeSpace,
     Neighborhood,
@@ -601,10 +602,13 @@ def _spread(layer: str | None = None) -> Interaction:
     """Return the spread of the value of a node to its neighbours along the edges of a layer."""
     return Interaction(
         'spread',
-        among='nodes',
-        along='edges',
-        along_params=None if layer is None else {'layer': layer},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.source.x - s.target.x)],
+        space=CellSpace(kind='edges', params=None if layer is None else {'layer': layer}),
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('nodes.x', at='target'),
+                rate=s.get_value('nodes.x', at='source') - s.get_value('nodes.x', at='target'),
+            ),
+        ],
     )
 
 
@@ -612,10 +616,17 @@ def _consensus() -> Interaction:
     """Return the pull of the members of every hyperedge towards their mean."""
     return Interaction(
         'consensus',
-        among='nodes',
-        along='hyperedges',
+        space=CellSpace(kind='hyperedges'),
         laws=lambda s: [
-            DynamicLaw(target=s.member.x, rate=reduction(s.members.x, kind='mean', over=s.members) - s.member.x),
+            DynamicLaw(
+                target=s.get_value('nodes.x', at='member'),
+                rate=reduction(
+                    s.get_value('nodes.x', at='members'),
+                    kind='mean',
+                    over=s.get_value('nodes', at='members'),
+                )
+                - s.get_value('nodes.x', at='member'),
+            ),
         ],
     )
 

@@ -24,7 +24,7 @@ from shared.mathematics.growth import BarabasiAlbertSystem
 from shared.mathematics.networks import VertexElement
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, neighbors, where
-from skcomplex.components.spaces import NetworkSpace
+from skcomplex.components.spaces import CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -133,9 +133,19 @@ class GraphletArrivalSystem(BaseSystem):
     @staticmethod
     def _get_graphlet(s: SimpleNamespace) -> dict[str, object]:
         """Return the arrival of a node of age 0 that joins a young node, or an old node with young neighbours."""
-        old_with_young = where(s.j.age > JOINING_AGE, 1, 0) * neighbors(where(s.j.other.age < JOINING_AGE, 1, 0))
-        weight = s.alpha * where(s.j.age < JOINING_AGE, 1, 0) + (1 - s.alpha) * old_with_young
-        return {'probability': 1, 'change': {edge(s.created, s.j): 1}, 'weight': weight, 'reset': {s.created.age: 0}}
+        old_with_young = where(s.get_value('nodes.age', at='j') > JOINING_AGE, 1, 0) * neighbors(
+            where(s.get_value('nodes.other', at='j').age < JOINING_AGE, 1, 0),
+        )
+        weight = (
+            s.get_value('alpha') * where(s.get_value('nodes.age', at='j') < JOINING_AGE, 1, 0)
+            + (1 - s.get_value('alpha')) * old_with_young
+        )
+        return {
+            'probability': 1,
+            'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1},
+            'weight': weight,
+            'reset': {s.get_value('nodes.age', at='created'): 0},
+        }
 
     def _build_system(self) -> System:
         """Return growth by the arrival of three-node graphlets, a tree of exponent rising with alpha."""
@@ -149,7 +159,7 @@ class GraphletArrivalSystem(BaseSystem):
         graphlet = Interaction(
             'graphlet',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             constants={'alpha': self.alpha},
             laws=lambda s: [DynamicLaw(jumps={'graphlet': self._get_graphlet(s)})],
         )

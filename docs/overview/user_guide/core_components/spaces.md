@@ -14,10 +14,11 @@ end to the cooler one at the rate of their difference.
 ```python
 import numpy as np
 
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.spaces import CellSpace
+from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import Element
 from skcomplex.systems import Interaction
-from skcomplex.components.laws import DynamicLaw
-from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 
 ring = LatticeSpace(5, boundary='periodic')
@@ -127,23 +128,30 @@ once for every edge of the network, and its laws read the two ends of the edge a
 import numpy as np
 import networkx as nx
 
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.spaces import CellSpace
+from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import Element
 from skcomplex.systems import Interaction
-from skcomplex.components.laws import DynamicLaw
-from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
 
 def infect(s):
     return [
-        DynamicLaw(target=s.target.x.diff(s.t), rate=0.5 * (1 - s.target.x) * s.source.x),
-        DynamicLaw(target=s.source.x.diff(s.t), rate=0.5 * (1 - s.source.x) * s.target.x),
+        DynamicLaw(
+            target=s.get_value('people.x', at='target').diff(s.get_value('time')),
+            rate=0.5 * (1 - s.get_value('people.x', at='target')) * s.get_value('people.x', at='source'),
+        ),
+        DynamicLaw(
+            target=s.get_value('people.x', at='source').diff(s.get_value('time')),
+            rate=0.5 * (1 - s.get_value('people.x', at='source')) * s.get_value('people.x', at='target'),
+        ),
     ]
 
 
 contacts = NetworkSpace(nx.star_graph(3))
 people = Element('people', values={'x': [1.0, 0.0, 0.0, 0.0]}, space=contacts)
-infection = Interaction('infection', among='people', laws=infect, along='edges')
+infection = Interaction('infection', space=CellSpace(kind='edges'), laws=infect)
 system = System(components=[people, infection]).prepare()
 system.simulate(horizon=np.arange(3) * 2.0).get_values('people.x').round(2).tolist()
 ```

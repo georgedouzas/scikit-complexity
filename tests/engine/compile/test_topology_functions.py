@@ -10,7 +10,7 @@ from skcomplex.analysis import fit_law
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import JumpTerm, UpdateTerm
 from skcomplex.components.laws.utils import neighbors, reduction
-from skcomplex.components.spaces import Neighborhood, NetworkSpace
+from skcomplex.components.spaces import CellSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.systems import Element, Interaction, System
@@ -134,9 +134,14 @@ def test_requests_remove_and_add_edges_and_nodes():
     """Test that update laws of nodes and edges remove edges and nodes, and add edges to present nodes only."""
     pruning = Interaction(
         'pruning',
-        among='nodes',
-        along='edges',
-        laws=lambda s: [UpdateTerm(None, s.source.x * s.target.x, request='remove-edge')],
+        space=CellSpace(kind='edges'),
+        laws=lambda s: [
+            UpdateTerm(
+                None,
+                s.get_value('nodes.x', at='source') * s.get_value('nodes.x', at='target'),
+                request='remove-edge',
+            ),
+        ],
     )
     leaving = Interaction(
         'leaving',

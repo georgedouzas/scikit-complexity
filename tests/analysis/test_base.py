@@ -34,7 +34,7 @@ from skcomplex.analysis._discovery import ANALYSES
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import neighbors, reduction, where
-from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.errors import AnalysisError, TagError, ValidationError
 from skcomplex.systems import BaseSystem, Element, Interaction, System
@@ -274,14 +274,20 @@ def _ring(*, n_oscillators: int = 20, R: int = 3, random_state: int | None = Non
 
 def _rewiring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rewiring of an edge whose two voters disagree."""
-    return [UpdateTerm(None, (s.source.opinion - s.target.opinion) ** 2, request='rewire')]
+    return [
+        UpdateTerm(
+            None,
+            (s.get_value('voters.opinion', at='source') - s.get_value('voters.opinion', at='target')) ** 2,
+            request='rewire',
+        ),
+    ]
 
 
 def _coevolving_voters(*, random_state: int | None = None) -> System:
     """Return the voters `voters` of a regular network, whose edges move away from voters who disagree."""
     graph = nx.random_regular_graph(4, 30, seed=1)
     voters = Element('voters', values={'opinion': np.array([0.0, 1.0] * 15)}, space=NetworkSpace(graph))
-    rewiring = Interaction('rewiring', among='voters', along='edges', laws=_rewiring_laws)
+    rewiring = Interaction('rewiring', space=CellSpace(kind='edges'), laws=_rewiring_laws)
     return System(components=[voters, rewiring], random_state=random_state)
 
 

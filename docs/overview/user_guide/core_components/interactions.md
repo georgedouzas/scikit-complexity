@@ -14,9 +14,10 @@ compartments, the mass action of epidemiology.
 ```python
 import numpy as np
 
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.spaces import CellSpace
 from skcomplex.systems import Element
 from skcomplex.systems import Interaction
-from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -232,17 +233,19 @@ belongs to when it cooperates, and each pot, tripled, is shared among the member
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
+from skcomplex.components.spaces import CellSpace
 from skcomplex.components.spaces import LatticeSpace
 
 play = Interaction(
     'play',
-    among='players',
-    along='neighborhoods',
+    space=CellSpace(kind='neighborhoods'),
     laws=lambda s: [
         DynamicLaw(
-            target=s.member.payoff,
-            update=3.0 * reduction(s.members.strategy, over=s.members) / reduction(1, kind='count', over=s.members)
-            - s.member.strategy,
+            target=s.get_value('players.payoff', at='member'),
+            update=3.0
+            * reduction(s.get_value('players.strategy', at='members'), over=s.get_value('players', at='members'))
+            / reduction(1, kind='count', over=s.get_value('players', at='members'))
+            - s.get_value('players.strategy', at='member'),
         ),
     ],
 )
@@ -272,15 +275,24 @@ of opinion, citizens discuss in groups of three and every group adopts the opini
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
+from skcomplex.components.spaces import CellSpace
 
 talks = Interaction(
     'talks',
-    among='citizens',
-    along='partition',
-    along_params={'size': 3},
+    space=CellSpace(kind='partition', params={'size': 3}),
     laws=lambda s: [
         DynamicLaw(
-            target=s.member.opinion, update=where(reduction(s.members.opinion, kind='mean', over=s.members) > 0.5, 1, 0)
+            target=s.get_value('citizens.opinion', at='member'),
+            update=where(
+                reduction(
+                    s.get_value('citizens.opinion', at='members'),
+                    kind='mean',
+                    over=s.get_value('citizens', at='members'),
+                )
+                > 0.5,
+                1,
+                0,
+            ),
         )
     ],
 )

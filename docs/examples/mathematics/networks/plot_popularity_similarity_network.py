@@ -25,7 +25,7 @@ from shared.mathematics.networks import VertexElement
 from skcomplex.analysis import network_measures, renormalization
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, edge, logistic
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver
@@ -205,19 +205,27 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
 
     def _get_arrival(self, s: SimpleNamespace, arrivals: int) -> dict:
         """Return the arrival of a node at a random angle that joins `edges` nodes by their hyperbolic distance."""
-        candidate = SimpleNamespace(t=s.t, age=s.j.age, angle=s.j.angle, source=SimpleNamespace(angle=s.created.angle))
+        candidate = SimpleNamespace(
+            t=s.get_value('time'),
+            age=s.get_value('nodes.age', at='j'),
+            angle=s.get_value('nodes.angle', at='j'),
+            source=SimpleNamespace(angle=s.get_value('nodes.angle', at='created')),
+        )
         weight = self._get_similarity_weight(
             candidate,
             arrivals,
             edges=self.edges,
-            fading=1 / (s.exponent - 1),
-            temperature=s.temperature,
+            fading=1 / (s.get_value('exponent') - 1),
+            temperature=s.get_value('temperature'),
         )
         return {
             'probability': 1,
-            'change': {edge(s.created, s.j): self.edges},
+            'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): self.edges},
             'weight': weight,
-            'reset': {s.created.age: 0, s.created.angle: draw('angle', 'uniform', loc=0.0, scale=2 * np.pi)},
+            'reset': {
+                s.get_value('nodes.age', at='created'): 0,
+                s.get_value('nodes.angle', at='created'): draw('angle', 'uniform', loc=0.0, scale=2 * np.pi),
+            },
         }
 
     def _build_system(self) -> System:
@@ -251,7 +259,7 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         growth = Interaction(
             'growth',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             constants={'exponent': self.exponent, 'temperature': self.temperature},
             laws=lambda s: [DynamicLaw(jumps={'arrive': self._get_arrival(s, seed_nodes + 1)})],
         )

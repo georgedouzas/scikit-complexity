@@ -239,7 +239,8 @@ class GenericInteraction(BaseInteraction):
         """Return the interaction the engine compiles, its cells as bindings.
 
         A space of cells or a neighbourhood binds the group that the laws read at the positions of a cell, so the
-        engine runs the laws along the cells as it runs those of `along` and `within`.
+        engine runs the laws along the cells as it runs those of `along` and `within`. Pairs that create a member
+        bind the group read at their start `i`, and with none, the laws run once per step for one pair.
         """
         space = self.space
         if not isinstance(space, CellSpace | BaseNeighborhood):
@@ -247,13 +248,17 @@ class GenericInteraction(BaseInteraction):
         compiled = copy.copy(self)
         compiled.space = None
         groups = self._get_cell_groups()
+        if isinstance(space, CellSpace) and space._get_kind() == 'pairs' and self._get_binding('created') is not None:
+            starts = [head for head, _, at in self._get_read_paths() if at == PAIR_START]
+            groups = tuple(dict.fromkeys(starts))
         if compiled.among is None and groups:
             compiled.among = groups[0]
         if isinstance(space, BaseNeighborhood):
             compiled.within = space
             return compiled
-        clone(space).prepare()
-        space._check_hyperedges()
+        if space.space is not None:
+            clone(space).prepare()
+            space._check_hyperedges()
         along, settings = space._get_along()
         compiled.along, compiled.along_params = along, settings or None
         return compiled

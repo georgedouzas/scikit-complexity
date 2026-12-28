@@ -17,12 +17,13 @@ as a matrix, and NumPy finds the two lowest energies of a chain of four spins.
 ```python fixture:extra_physics_quantum
 import numpy as np
 
-from skcomplex.systems import Element
-from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
+from skcomplex.components.spaces import CellSpace
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.compile import OperatorCompiler
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.systems import System
 from skcomplex.types import Observable
 
@@ -40,14 +41,18 @@ class SpinHalf:
 
 
 def heisenberg(s):
-    first, second = s.source.psi, s.target.psi
-    return [DynamicLaw(rate=s.J * sum(local_operator(first, name) * local_operator(second, name) for name in 'xyz'))]
+    first, second = s.get_value('chain.psi', at='source'), s.get_value('chain.psi', at='target')
+    return [
+        DynamicLaw(
+            rate=s.get_value('J') * sum(local_operator(first, name) * local_operator(second, name) for name in 'xyz')
+        )
+    ]
 
 
 def spin_chain(n_sites, observables=()):
     values = {'psi': ['up', 'down'] * (n_sites // 2), 'hilbert': SpinHalf()}
     spins = Element('chain', values=values, space=LatticeSpace(n_sites))
-    exchange = Interaction('exchange', among='chain', along='edges', constants={'J': 1.0}, laws=heisenberg)
+    exchange = Interaction('exchange', space=CellSpace(kind='edges'), constants={'J': 1.0}, laws=heisenberg)
     return System(components=[spins, exchange], observables=observables)
 
 

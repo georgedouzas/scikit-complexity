@@ -197,8 +197,8 @@ class GenericElement(BaseElement):
             compiled.states = compiled.constants = None
             compiled.n_members = cast('int | None', given.get(MEMBERS, self.n_members))
         if isinstance(self.space, CellSpace):
-            cells = clone(self.space).prepare()
-            if cells.size_ is None:
+            cells = self.space if self.space.space is None else clone(self.space).prepare()
+            if self.space.space is not None and cells.size_ is None:
                 raise cells._get_unlinked_error()
             compiled.space, compiled.on = self.space.space, self.space._get_on()
         return compiled

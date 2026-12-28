@@ -107,6 +107,7 @@ class _Module:
     offsets: list[int] = field(default_factory=list)
     drop: bool = False
     cells: bool = False
+    needs_cells: bool = False
 
 
 def _get_offsets(code: str) -> list[int]:
@@ -555,7 +556,7 @@ def _get_one_off(
         return None
     cells = any(keyword.arg in CELL_ARGUMENTS for keyword in node.keywords)
     kept = {name: label for name, label in roles.items() if name not in (POSITIONS if cells else CREATED)}
-    view = _get_cell_view(module, node) if module.cells and cells else None
+    view = _get_cell_view(module, node, roles) if module.cells and cells else None
     if module.cells and cells and view is None:
         module.report.add(
             module.path,
@@ -564,6 +565,8 @@ def _get_one_off(
             'runs on cells of a space the script cannot name',
         )
     positions = dict.fromkeys(set(POSITIONS) - CELL_NAMES, view[0]) if view is not None else None
+    if positions is not None:
+        positions.update({name: label for name, label in roles.items() if name in POSITIONS})
     given = next((item.value for item in node.keywords if item.arg == 'constants'), None)
     keys = given.keys if isinstance(given, ast.Dict) else []
     names = frozenset(key.value for key in keys if isinstance(key, ast.Constant) and isinstance(key.value, str))
@@ -726,22 +729,41 @@ def _get_space_of(module: _Module, call: ast.Call, label: str) -> str | None:
     return found.pop() if len(found) == 1 else None
 
 
-def _get_cell_view(module: _Module, call: ast.Call) -> tuple[str, str] | None:
-    """Return the group at the ends of the cells of a call and the source of its space view, or `None`."""
-    among, along, settings = (
-        _get_literal(call, 'among'),
-        _get_literal(call, 'along'),
-        _get_literal(call, 'along_params'),
-    )
+def _get_settings(given: ast.expr | None) -> dict[str, str] | None:
+    """Return the source of each setting of `along_params`, or `None` for settings that are no dict of names."""
+    if given is None or (isinstance(given, ast.Constant) and given.value is None):
+        return {}
+    if not isinstance(given, ast.Dict) or not all(isinstance(key, ast.Constant) for key in given.keys):
+        return None
+    return {
+        str(cast(ast.Constant, key).value): ast.unparse(value)
+        for key, value in zip(given.keys, given.values, strict=True)
+    }
+
+
+def _get_cell_view(module: _Module, call: ast.Call, roles: dict[str, str]) -> tuple[str, str] | None:
+    """Return the group at the ends of the cells of a call and the source of its space view, or `None`.
+
+    With no `among`, the group is the one the role `created` or `target` binds. With no space in reach, the view is
+    `CellSpace(kind=...)`, the cells of the space of the system.
+    """
+    among, along = _get_literal(call, 'among'), _get_literal(call, 'along')
+    given = next((item.value for item in call.keywords if item.arg == 'along_params'), None)
+    settings = _get_settings(given)
     within = next((item.value for item in call.keywords if item.arg == 'within'), None)
+    among = among if among is not None else roles.get('created', roles.get('target'))
     if not isinstance(among, str) or (along is None) == (within is None):
         return None
     if within is not None:
         return among, ast.unparse(within)
     space = _get_space_of(module, call, among)
-    if not isinstance(along, str) or space is None or not isinstance(settings or {}, dict):
+    if not isinstance(along, str) or settings is None:
         return None
-    params = ''.join(f', {key}={value!r}' for key, value in dict(settings or {}).items())
+    params = ''.join(f', {key}={value}' for key, value in settings.items())
+    if space is None:
+        module.needs_cells = True
+        given_params = ', '.join(f'{key!r}: {value}' for key, value in settings.items())
+        return among, f'CellSpace(kind={along!r}' + (f', params={{{given_params}}})' if settings else ')')
     return among, f'{space}.get_cells({along!r}{params})'
 
 
@@ -922,9 +944,31 @@ def rewrite_code(
     )
     edits = _get_class_edits(module) + _get_one_off_edits(module) + _get_element_edits(module)
     edits += _get_list_edits(module)
+    if module.needs_cells and any('CellSpace(' in text for *_, text in edits):
+        edits += _get_import_edits(module)
     for start, end, text in sorted(set(edits), reverse=True):
         code = code[:start] + text + code[end:]
     return code
+
+
+def _get_import_edits(module: _Module) -> list[tuple[int, int, str]]:
+    """Return the edit that imports `CellSpace` before the first import of the package, or none."""
+    imported = any(
+        isinstance(node, ast.ImportFrom) and any(alias.name == 'CellSpace' for alias in node.names)
+        for node in ast.walk(module.tree)
+    )
+    first = next(
+        (
+            node
+            for node in module.tree.body
+            if isinstance(node, ast.ImportFrom) and (node.module or '').startswith('skcomplex')
+        ),
+        None,
+    )
+    if imported or first is None:
+        return []
+    start = _get_span(module.code, module.offsets, first)[0]
+    return [(start, start, 'from skcomplex.components.spaces import CellSpace\n')]
 
 
 def get_files(paths: list[str]) -> list[Path]:

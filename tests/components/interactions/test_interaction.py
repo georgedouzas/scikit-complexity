@@ -15,7 +15,7 @@ from sklearn.base import clone
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import neighbors, reduction
-from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.errors import LabelError, RoleError, ValidationError
@@ -396,11 +396,16 @@ def test_an_interaction_without_a_class_runs_along_edges():
     nodes = Element('nodes', values={'x': start}, space=NetworkSpace(graph))
     exchange = Interaction(
         'exchange',
-        among='nodes',
-        along='edges',
+        space=CellSpace(kind='edges'),
         laws=lambda s: [
-            DynamicLaw(target=s.target.x, rate=s.source.x - s.target.x),
-            DynamicLaw(target=s.source.x, rate=s.target.x - s.source.x),
+            DynamicLaw(
+                target=s.get_value('nodes.x', at='target'),
+                rate=s.get_value('nodes.x', at='source') - s.get_value('nodes.x', at='target'),
+            ),
+            DynamicLaw(
+                target=s.get_value('nodes.x', at='source'),
+                rate=s.get_value('nodes.x', at='target') - s.get_value('nodes.x', at='source'),
+            ),
         ],
     )
     last = System(components=[nodes, exchange]).prepare().simulate(horizon=_horizon(0.5, 0.01))
@@ -544,9 +549,14 @@ def test_interaction_along_edges_removes_the_edges_whose_ends_disagree():
     voters = Element('voters', values={'opinion': opinions}, space=NetworkSpace(graph))
     pruning = Interaction(
         'pruning',
-        among='voters',
-        along='edges',
-        laws=lambda s: [UpdateTerm(None, (s.source.opinion - s.target.opinion) ** 2, request='remove-edge')],
+        space=CellSpace(kind='edges'),
+        laws=lambda s: [
+            UpdateTerm(
+                None,
+                (s.get_value('voters.opinion', at='source') - s.get_value('voters.opinion', at='target')) ** 2,
+                request='remove-edge',
+            ),
+        ],
     )
     trajectory = System(components=[voters, pruning], random_state=0).prepare().simulate(horizon=1)
     network = trajectory.get_network(-1)

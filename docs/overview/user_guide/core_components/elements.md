@@ -13,9 +13,10 @@ interaction at the rate $r x$.
 ```python
 import numpy as np
 
+from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.spaces import CellSpace
 from skcomplex.systems import Element
 from skcomplex.systems import Interaction
-from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
 
@@ -164,15 +165,20 @@ degree plus one.
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge
+from skcomplex.components.spaces import CellSpace
 
 
 def attach(s):
-    jump = {'probability': 1.0, 'change': {edge(s.created, s.j): 1}, 'weight': s.j.degree + 1}
+    jump = {
+        'probability': 1.0,
+        'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1},
+        'weight': s.get_value('nodes.degree', at='j') + 1,
+    }
     return [DynamicLaw(jumps={'attach': jump})]
 
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
-growth = Interaction('attach', roles={'created': 'nodes'}, along='pairs', laws=attach)
+growth = Interaction('attach', roles={'created': 'nodes'}, space=CellSpace(kind='pairs'), laws=attach)
 web = System(components=[nodes, growth], random_state=0).prepare()
 grown = web.simulate(horizon=499).get_network(-1).get_graph()
 grown.number_of_nodes(), max(degree for _, degree in grown.degree())

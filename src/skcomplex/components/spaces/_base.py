@@ -411,7 +411,8 @@ class CellSpace(BaseSpace):
 
     Args:
         space:
-            The space the cells come from, such as a network.
+            The space the cells come from, such as a network, or `None` for the space of the system that holds the
+            component.
 
         kind:
             The kind of the cells: `'sites'` for every site, `'edges'` for every edge, `'hyperedges'` for every
@@ -440,7 +441,7 @@ class CellSpace(BaseSpace):
 
     def __init__(
         self,
-        space: BaseSpace,
+        space: BaseSpace | None = None,
         *,
         kind: str = 'sites',
         params: Mapping[str, object] | None = None,
@@ -493,10 +494,11 @@ class CellSpace(BaseSpace):
 
         Raises:
             ValidationError:
-                The space is no space, a setting is unknown, or a size is no whole number of at least two.
+                The space is neither a space nor `None`, a setting is unknown, or a size is no whole number of at least
+                two.
         """
         super()._check()
-        if not isinstance(self.space, BaseSpace) or isinstance(self.space, CellSpace):
+        if not isinstance(self.space, BaseSpace | None) or isinstance(self.space, CellSpace):
             error_msg = (
                 f'The cells take the space they come from, not {self.space!r}. Ask a space for them, such as '
                 "network.get_cells('edges')."
@@ -555,9 +557,16 @@ class CellSpace(BaseSpace):
 
         Raises:
             SpaceError:
-                The cells are edges, hyperedges, a layer, or pairs of a space that is no network, or a layer that the
-                network does not have.
+                The cells have no space of their own, so only their system places them, or they are edges,
+                hyperedges, a layer, or pairs of a space that is no network, or a layer that the network does not
+                have.
         """
+        if self.space is None:
+            error_msg = (
+                f'The cells {self.kind!r} have no space, so they take the space of the system that holds their '
+                "component. Prepare the system, or give them a space, such as network.get_cells('edges')."
+            )
+            raise SpaceError(error_msg)
         space = clone(self.space).prepare()
         kind = self._get_kind()
         graphs = getattr(space, 'graphs_', None)

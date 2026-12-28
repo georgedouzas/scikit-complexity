@@ -19,7 +19,7 @@ from shared.mathematics.networks import VertexElement
 from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, edge, neighbors
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ValidationError
@@ -257,15 +257,19 @@ class BarabasiAlbertSystem(BaseSystem):
         if self.attachment == 'uniform':
             return None
         if self.fitness:
-            return s.j.fitness * (s.j.degree + s.offset)
-        return s.j.degree + s.offset
+            return s.get_value('nodes.fitness', at='j') * (s.get_value('nodes.degree', at='j') + s.get_value('offset'))
+        return s.get_value('nodes.degree', at='j') + s.get_value('offset')
 
     def _get_arrival(self, s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the arrival of a node of age 0 that joins `edges` nodes its weight draws."""
-        reset = {s.created.age: 0}
+        reset = {s.get_value('nodes.age', at='created'): 0}
         if self.fitness:
-            reset[s.created.fitness] = draw('fitness', 'uniform', loc=0.0, scale=1.0)
-        jump = {'probability': 1, 'change': {edge(s.created, s.j): self.edges}, 'reset': reset}
+            reset[s.get_value('nodes.fitness', at='created')] = draw('fitness', 'uniform', loc=0.0, scale=1.0)
+        jump = {
+            'probability': 1,
+            'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): self.edges},
+            'reset': reset,
+        }
         weight = self._get_weight(s)
         return [DynamicLaw(jumps={'arrive': jump if weight is None else {**jump, 'weight': weight}})]
 
@@ -274,7 +278,7 @@ class BarabasiAlbertSystem(BaseSystem):
         return Interaction(
             'growth',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             constants={'offset': self.offset},
             laws=self._get_arrival,
         )

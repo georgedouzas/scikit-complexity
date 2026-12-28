@@ -10,7 +10,7 @@ import pytest
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import JumpTerm, UpdateTerm
 from skcomplex.components.laws.utils import edge, hyperedge, node
-from skcomplex.components.spaces import NetworkSpace
+from skcomplex.components.spaces import CellSpace, NetworkSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
 
@@ -126,9 +126,17 @@ def test_degree_counts_the_edges_left_at_every_step(backend):
     )
     cut = Interaction(
         'cut',
-        among='nodes',
-        along='edges',
-        laws=lambda s: [DynamicLaw(jumps={'cut': {'probability': 0.5, 'change': {edge(s.source, s.target): -1}}})],
+        space=CellSpace(kind='edges'),
+        laws=lambda s: [
+            DynamicLaw(
+                jumps={
+                    'cut': {
+                        'probability': 0.5,
+                        'change': {edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='target')): -1},
+                    },
+                },
+            ),
+        ],
     )
     system = System(components=[nodes, degree, cut], backend=backend, random_state=0)
     trajectory = system.prepare().simulate(horizon=HORIZON)

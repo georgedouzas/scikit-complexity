@@ -22,7 +22,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, move_links, neighbors, node
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver
@@ -162,12 +162,18 @@ class NodeMergingSystem(BaseSystem):
         graph = nx.random_labeled_tree(self.n_nodes, seed=check_random_state(self.random_state))
         merging = Interaction(
             'merging',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
-                        'merge': {'probability': 1, 'change': {**move_links(s.j, s.i), node(s.j): -1}, 'fire': 'one'},
+                        'merge': {
+                            'probability': 1,
+                            'change': {
+                                **move_links(s.get_value('nodes', at='j'), s.get_value('nodes', at='i')),
+                                node(s.get_value('nodes', at='j')): -1,
+                            },
+                            'fire': 'one',
+                        },
                     },
                 ),
             ],
@@ -175,9 +181,18 @@ class NodeMergingSystem(BaseSystem):
         arrival = Interaction(
             'arrival',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
-                DynamicLaw(jumps={'arrive': {'probability': 1, 'change': {edge(s.created, s.j): self.edges}}}),
+                DynamicLaw(
+                    jumps={
+                        'arrive': {
+                            'probability': 1,
+                            'change': {
+                                edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): self.edges,
+                            },
+                        },
+                    },
+                ),
             ],
         )
         space = NetworkSpace(graph)

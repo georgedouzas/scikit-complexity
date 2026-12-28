@@ -10,7 +10,7 @@ from skcomplex.analysis import fit_law
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import copy_links, draw, edge, hyperedge, move_links, neighbors, node, paths
-from skcomplex.components.spaces import NetworkSpace
+from skcomplex.components.spaces import CellSpace, NetworkSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
 
@@ -22,15 +22,14 @@ MORE_FORMS = {
     'closure': (
         Interaction(
             'a',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 1,
-                            'change': {edge(s.j, s.k): 1},
-                            'otherwise': {edge(s.i, s.j): 1},
+                            'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='k')): 1},
+                            'otherwise': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
                             'fire': 'one',
                         },
                     },
@@ -47,9 +46,17 @@ MORE_FORMS = {
     'closure alone': (
         Interaction(
             'a',
-            among='nodes',
-            along='pairs',
-            laws=lambda s: [DynamicLaw(jumps={'j': {'probability': 0.2, 'change': {edge(s.j, s.k): 1}}})],
+            space=CellSpace(kind='pairs'),
+            laws=lambda s: [
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 0.2,
+                            'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='k')): 1},
+                        },
+                    },
+                ),
+            ],
         ),
         Interaction(
             'a',
@@ -61,15 +68,16 @@ MORE_FORMS = {
     'hyperedge': (
         Interaction(
             'a',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 0.1,
-                            'change': {hyperedge(s.i, s.j, size=3): 1},
-                            'weight': s.j.degree,
+                            'change': {
+                                hyperedge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j'), size=3): 1,
+                            },
+                            'weight': s.get_value('nodes.degree', at='j'),
                         },
                     },
                 ),
@@ -93,14 +101,16 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 1,
-                            'change': {hyperedge(s.created, s.j, size=3): 1},
-                            'reset': {s.created.age: 2},
+                            'change': {
+                                hyperedge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j'), size=3): 1,
+                            },
+                            'reset': {s.get_value('nodes.age', at='created'): 2},
                         },
                     },
                 ),
@@ -122,12 +132,21 @@ MORE_FORMS = {
     'parent': (
         Interaction(
             'a',
-            among='nodes',
+            space=CellSpace(kind='pairs'),
             roles={'created': 'nodes'},
-            along='pairs',
             laws=lambda s: [
                 DynamicLaw(
-                    jumps={'j': {'probability': 0.1, 'change': copy_links(s.i, s.created, keep=0.5, parent=0.4)}},
+                    jumps={
+                        'j': {
+                            'probability': 0.1,
+                            'change': copy_links(
+                                s.get_value('nodes', at='i'),
+                                s.get_value('nodes', at='created'),
+                                keep=0.5,
+                                parent=0.4,
+                            ),
+                        },
+                    },
                 ),
             ],
         ),
@@ -149,13 +168,16 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 1,
-                            'change': {hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1},
+                            'change': {
+                                hyperedge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j'), size=3): 1,
+                                edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1,
+                            },
                         },
                     },
                 ),
@@ -168,13 +190,16 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 1,
-                            'change': {hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1},
+                            'change': {
+                                hyperedge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j'), size=3): 1,
+                                edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1,
+                            },
                             'weight': 0.3,
                             'draw': 'each',
                         },
@@ -199,14 +224,14 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 1,
-                            'change': {edge(s.created, s.j): 1},
-                            'weight': neighbors(s.j.other.age + 1),
+                            'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1},
+                            'weight': neighbors(s.get_value('nodes.other', at='j').age + 1),
                         },
                     },
                 ),
@@ -228,15 +253,22 @@ MORE_FORMS = {
     'one copy joining each node': (
         Interaction(
             'a',
-            among='nodes',
+            space=CellSpace(kind='pairs'),
             roles={'created': 'nodes'},
-            along='pairs',
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 1,
-                            'change': {**copy_links(s.i, s.created, keep=0.5, parent=0.4), edge(s.created, s.j): 1},
+                            'change': {
+                                **copy_links(
+                                    s.get_value('nodes', at='i'),
+                                    s.get_value('nodes', at='created'),
+                                    keep=0.5,
+                                    parent=0.4,
+                                ),
+                                edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1,
+                            },
                             'weight': 0.2,
                             'fire': 'one',
                             'draw': 'each',
@@ -346,15 +378,15 @@ FORMS = {
         Interaction(
             'g',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'arrive': {
                             'probability': 1,
-                            'change': {edge(s.created, s.j): 2},
-                            'weight': s.j.degree,
-                            'reset': {s.created.age: 0},
+                            'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 2},
+                            'weight': s.get_value('nodes.degree', at='j'),
+                            'reset': {s.get_value('nodes.age', at='created'): 0},
                         },
                     },
                 ),
@@ -394,10 +426,17 @@ FORMS = {
     'edges from a node': (
         Interaction(
             'e',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
-                DynamicLaw(jumps={'link': {'probability': 0.1, 'change': {edge(s.i, s.j): 1}, 'weight': s.j.degree}}),
+                DynamicLaw(
+                    jumps={
+                        'link': {
+                            'probability': 0.1,
+                            'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                            'weight': s.get_value('nodes.degree', at='j'),
+                        },
+                    },
+                ),
             ],
         ),
         Interaction(
@@ -412,15 +451,21 @@ FORMS = {
     'duplication': (
         Interaction(
             'd',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             roles={'created': 'nodes'},
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'copy': {
                             'probability': 0.1,
-                            'change': {**copy_links(s.i, s.created, keep=0.5), edge(s.created, s.j): 1},
+                            'change': {
+                                **copy_links(
+                                    s.get_value('nodes', at='i'),
+                                    s.get_value('nodes', at='created'),
+                                    keep=0.5,
+                                ),
+                                edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1,
+                            },
                         },
                     },
                 ),
@@ -437,15 +482,19 @@ FORMS = {
         Interaction(
             'g',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
-                        'arrive': {'probability': 1, 'change': {edge(s.created, s.j): 1}, 'weight': s.j.degree},
+                        'arrive': {
+                            'probability': 1,
+                            'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1},
+                            'weight': s.get_value('nodes.degree', at='j'),
+                        },
                         'close': {
                             'probability': 0.7,
-                            'change': {edge(s.created, s.j): 2},
-                            'weight': paths(s.created, s.j),
+                            'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 2},
+                            'weight': paths(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')),
                         },
                     },
                 ),
@@ -467,10 +516,19 @@ FORMS = {
     'contraction': (
         Interaction(
             'c',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
-                DynamicLaw(jumps={'merge': {'probability': 0.05, 'change': {**move_links(s.j, s.i), node(s.j): -1}}}),
+                DynamicLaw(
+                    jumps={
+                        'merge': {
+                            'probability': 0.05,
+                            'change': {
+                                **move_links(s.get_value('nodes', at='j'), s.get_value('nodes', at='i')),
+                                node(s.get_value('nodes', at='j')): -1,
+                            },
+                        },
+                    },
+                ),
             ],
         ),
         Interaction(
@@ -483,11 +541,17 @@ FORMS = {
     'each': (
         Interaction(
             'a',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
-                    jumps={'j': {'probability': 0.3, 'change': {edge(s.i, s.j): 1}, 'weight': 0.1, 'draw': 'each'}},
+                    jumps={
+                        'j': {
+                            'probability': 0.3,
+                            'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                            'weight': 0.1,
+                            'draw': 'each',
+                        },
+                    },
                 ),
             ],
         ),
@@ -522,10 +586,17 @@ FORMS = {
     'in': (
         Interaction(
             'a',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
-                DynamicLaw(jumps={'j': {'probability': 0.3, 'change': {edge(s.j, s.i): 1}, 'weight': s.j.degree}}),
+                DynamicLaw(
+                    jumps={
+                        'j': {
+                            'probability': 0.3,
+                            'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='i')): 1},
+                            'weight': s.get_value('nodes.degree', at='j'),
+                        },
+                    },
+                ),
             ],
         ),
         Interaction(
@@ -545,14 +616,16 @@ FORMS = {
     'both': (
         Interaction(
             'a',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 0.3,
-                            'change': {edge(s.i, s.j): 1, edge(s.j, s.i): 1},
+                            'change': {
+                                edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1,
+                                edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='i')): 1,
+                            },
                             'weight': 0.2,
                             'draw': 'each',
                         },
@@ -577,12 +650,16 @@ FORMS = {
     'candidates': (
         Interaction(
             'a',
-            among='nodes',
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
-                        'j': {'probability': 0.3, 'change': {edge(s.i, s.j): 1}, 'candidates': 3, 'score': s.j.age},
+                        'j': {
+                            'probability': 0.3,
+                            'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                            'candidates': 3,
+                            'score': s.get_value('nodes.age', at='j'),
+                        },
                     },
                 ),
             ],
@@ -599,17 +676,19 @@ FORMS = {
     'replacement': (
         Interaction(
             'a',
-            among='nodes',
+            space=CellSpace(kind='pairs'),
             roles={'created': 'nodes'},
-            along='pairs',
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 0.3,
-                            'change': {node(s.i): -1, edge(s.created, s.j): 2},
-                            'weight': s.j.degree,
-                            'reset': {s.created.age: 5},
+                            'change': {
+                                node(s.get_value('nodes', at='i')): -1,
+                                edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 2,
+                            },
+                            'weight': s.get_value('nodes.degree', at='j'),
+                            'reset': {s.get_value('nodes.age', at='created'): 5},
                         },
                     },
                 ),
@@ -718,18 +797,32 @@ def _get_prevalence(w: float, seed: int) -> float:
         return [DynamicLaw(jumps=jumps)]
 
     def rewire(s):
-        away = {edge(s.source, s.target): -1, edge(s.source, s.j): 1}
-        back = {edge(s.source, s.target): -1, edge(s.target, s.j): 1}
+        away = {
+            edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='target')): -1,
+            edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='j')): 1,
+        }
+        back = {
+            edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='target')): -1,
+            edge(s.get_value('nodes', at='target'), s.get_value('nodes', at='j')): 1,
+        }
         jumps = {
-            'away': {'frequency': w * (1 - s.source.i) * s.target.i, 'change': away, 'weight': 1 - s.j.i},
-            'back': {'frequency': w * s.source.i * (1 - s.target.i), 'change': back, 'weight': 1 - s.j.i},
+            'away': {
+                'frequency': w * (1 - s.get_value('nodes.i', at='source')) * s.get_value('nodes.i', at='target'),
+                'change': away,
+                'weight': 1 - s.get_value('nodes.i', at='j'),
+            },
+            'back': {
+                'frequency': w * s.get_value('nodes.i', at='source') * (1 - s.get_value('nodes.i', at='target')),
+                'change': back,
+                'weight': 1 - s.get_value('nodes.i', at='j'),
+            },
         }
         return [DynamicLaw(jumps=jumps)]
 
     infected = (np.random.default_rng(seed).random(200) < 0.2).astype(float)
     interactions = [
         Interaction('spread', laws=spread),
-        Interaction('rewiring', among='nodes', along='edges', laws=rewire),
+        Interaction('rewiring', space=CellSpace(kind='edges'), laws=rewire),
     ]
     graph = nx.gnp_random_graph(200, 0.04, seed=seed)
     values = {'i': infected, 'beta': 0.3, 'gamma': 1.0}
@@ -797,10 +890,20 @@ def test_weight_reads_the_start_of_the_edge():
     links = Element('links', space=space.get_cells('edges'))
 
     def laws(s):
-        weight = (s.j.age - s.i.age) ** 2
-        return [DynamicLaw(jumps={'far': {'probability': 1.0, 'change': {edge(s.i, s.j): 1}, 'weight': weight}})]
+        weight = (s.get_value('nodes.age', at='j') - s.get_value('nodes.age', at='i')) ** 2
+        return [
+            DynamicLaw(
+                jumps={
+                    'far': {
+                        'probability': 1.0,
+                        'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                        'weight': weight,
+                    },
+                },
+            ),
+        ]
 
-    pairing = Interaction('far', among='nodes', along='pairs', laws=laws)
+    pairing = Interaction('far', space=space.get_cells('pairs'), laws=laws)
     system = System(components=[nodes, links, pairing], space=space, random_state=0)
     network = system.prepare().simulate(horizon=1).get_network(-1)
     assert {(0, 3), (3, 0)} & set(zip(network.sources.tolist(), network.targets.tolist(), strict=True))
@@ -877,7 +980,11 @@ def test_start_values_are_checked(reset, message):
     [
         (lambda: Interaction('p', along='pairs', laws=[]), 'Name their group with `among`'),
         (
-            lambda: Interaction('p', among='nodes', along='pairs', laws=lambda s: [DynamicLaw(target=s.i.age, rate=1)]),
+            lambda: Interaction(
+                'p',
+                space=CellSpace(kind='pairs'),
+                laws=lambda s: [DynamicLaw(target=s.get_value('nodes.age', at='i'), rate=1)],
+            ),
             'whose laws are jumps of a `DynamicLaw`',
         ),
     ],
@@ -899,11 +1006,16 @@ def test_weight_reads_the_start_values_of_a_created_node(backend):
     links = Element('links', space=space.get_cells('edges'))
 
     def laws(s):
-        weight = 1 / (1 + (s.j.age - s.created.age) ** 2) ** 4
-        jump = {'probability': 1, 'change': {edge(s.created, s.j): 1}, 'weight': weight, 'reset': {s.created.age: 9}}
+        weight = 1 / (1 + (s.get_value('nodes.age', at='j') - s.get_value('nodes.age', at='created')) ** 2) ** 4
+        jump = {
+            'probability': 1,
+            'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1},
+            'weight': weight,
+            'reset': {s.get_value('nodes.age', at='created'): 9},
+        }
         return [DynamicLaw(jumps={'arrive': jump})]
 
-    arrival = Interaction('arrival', roles={'created': 'nodes'}, along='pairs', laws=laws)
+    arrival = Interaction('arrival', roles={'created': 'nodes'}, space=space.get_cells('pairs'), laws=laws)
     system = System(components=[nodes, links, arrival], space=space, random_state=0, backend=backend)
     network = system.prepare().simulate(horizon=1).get_network(-1)
     assert list(zip(network.sources.tolist(), network.targets.tolist(), strict=True)) == [(3, 4)]
@@ -914,16 +1026,23 @@ def test_rewiring_along_edges_runs_as_a_rewiring(backend):
     """Test that a jump that removes its edge and adds one from its source to `s.j` rewires as the request does."""
 
     def laws(s):
-        change = {edge(s.source, s.target): -1, edge(s.source, s.j): 1}
-        return [DynamicLaw(jumps={'rewire': {'probability': 0.2, 'change': change, 'weight': s.j.degree}})]
+        change = {
+            edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='target')): -1,
+            edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='j')): 1,
+        }
+        return [
+            DynamicLaw(
+                jumps={'rewire': {'probability': 0.2, 'change': change, 'weight': s.get_value('nodes.degree', at='j')}},
+            ),
+        ]
 
     old = Interaction(
         'r',
         among='nodes',
-        along='edges',
+        space=CellSpace(kind='edges'),
         laws=lambda s: [UpdateTerm(None, 0.2, request='rewire', request_params={'toward': lambda node: neighbors(1)})],
     )
-    new = Interaction('r', among='nodes', along='edges', laws=laws)
+    new = Interaction('r', space=CellSpace(kind='edges'), laws=laws)
     edges = _get_edges(new, backend, SPARSE, HORIZON)
     assert edges == _get_edges(old, backend, SPARSE, HORIZON)
     assert edges[-1] != edges[0]
@@ -934,10 +1053,14 @@ def test_paths_close_triangles(backend):
     """Test that a weight of `paths(s.i, s.j)` joins nodes two steps apart on a path, closing triangles."""
 
     def laws(s):
-        jump = {'probability': 0.3, 'change': {edge(s.i, s.j): 1}, 'weight': paths(s.i, s.j)}
+        jump = {
+            'probability': 0.3,
+            'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+            'weight': paths(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')),
+        }
         return [DynamicLaw(jumps={'close': jump})]
 
-    closing = Interaction('close', among='nodes', along='pairs', laws=laws)
+    closing = Interaction('close', space=CellSpace(kind='pairs'), laws=laws)
     before, after = _get_edges(closing, backend, nx.path_graph(8), 1)
     added = set(after) - set(before)
     assert added
@@ -1145,17 +1268,16 @@ def test_one_member_draws_whole_pairs_among_candidates():
     """Test that a jump fired for one member a step with candidates adds one edge a step between random pairs."""
     linking = Interaction(
         'linking',
-        among='nodes',
-        along='pairs',
+        space=CellSpace(kind='pairs'),
         laws=lambda s: [
             DynamicLaw(
                 jumps={
                     'link': {
                         'probability': 1,
-                        'change': {edge(s.i, s.j): 1},
+                        'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
                         'fire': 'one',
                         'candidates': 3,
-                        'score': s.i.age + s.j.age,
+                        'score': s.get_value('nodes.age', at='i') + s.get_value('nodes.age', at='j'),
                     },
                 },
             ),

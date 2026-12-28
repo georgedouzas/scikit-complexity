@@ -47,9 +47,10 @@ rate=r)` gives the rate of its derivative of order `k`. A sample of 8 grams of a
 0.5, so its mass `m` follows $m' = -0.5\, m$.
 
 ```python
+from skcomplex.components.laws import DynamicLaw, StaticLaw
+from skcomplex.components.spaces import CellSpace
 from skcomplex.systems import Element
 from skcomplex.systems import Interaction
-from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 
 decay = Interaction(
@@ -926,21 +927,30 @@ together, here in the majority vote of Galam. The laws read the member they chan
 `s.members`.
 
 ```python
-from skcomplex.systems import Element
-from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
+from skcomplex.components.spaces import CellSpace
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.systems import System
 
 
 def majority(s):
     return [
-        DynamicLaw(target=s.member.s, update=where(reduction(s.members.s, kind='mean', over=s.members) > 1 / 2, 1, 0))
+        DynamicLaw(
+            target=s.get_value('voters.s', at='member'),
+            update=where(
+                reduction(s.get_value('voters.s', at='members'), kind='mean', over=s.get_value('voters', at='members'))
+                > 1 / 2,
+                1,
+                0,
+            ),
+        )
     ]
 
 
 voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, n_members=3)
-galam = Interaction('galam', among='voters', along='partition', along_params={'size': 3}, laws=majority)
+galam = Interaction('galam', space=CellSpace(kind='partition', params={'size': 3}), laws=majority)
 trajectory = System(components=[voters, galam], random_state=0).prepare().simulate(horizon=1)
 trajectory.get_values('voters.s')[-1].tolist()
 ```

@@ -25,7 +25,7 @@ from shared.biology.networks import EdgeDrawInteraction, WeightedEdgeElement
 from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, neighbors, node, reduction, where
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -265,10 +265,9 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                 ),
                 Interaction(
                     'extinction',
-                    among='species',
+                    space=CellSpace(kind='pairs'),
                     roles={'created': 'species'},
                     laws=self._get_extinction,
-                    along='pairs',
                     constants={'threshold': self.threshold},
                 ),
             ],
@@ -277,8 +276,11 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
     def _get_extinction(self, s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the replacement of a species whose abundance falls below `threshold` by a new species."""
         replace = {
-            'probability': where(s.i.x < s.threshold, 1, 0),
-            'change': {node(s.i): -1, edge(s.created, s.j): self.k},
+            'probability': where(s.get_value('species.x', at='i') < s.get_value('threshold'), 1, 0),
+            'change': {
+                node(s.get_value('species', at='i')): -1,
+                edge(s.get_value('species', at='created'), s.get_value('species', at='j')): self.k,
+            },
         }
         return [DynamicLaw(jumps={'replace': replace})]
 

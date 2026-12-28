@@ -16,7 +16,7 @@ from scipy.sparse import csgraph
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, NoiseTerm, RateTerm
 from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
-from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.solvers import RungeKuttaSolver, SplitSolver
 from skcomplex.systems import Element, Interaction, System
@@ -289,8 +289,14 @@ def _replicator(*, V: float = 2.0, C: float = 3.0) -> System:
 def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the exchange along an edge, which moves the values of its two ends toward each other."""
     return [
-        DynamicLaw(target=s.target.x, rate=s.source.x - s.target.x),
-        DynamicLaw(target=s.source.x, rate=s.target.x - s.source.x),
+        DynamicLaw(
+            target=s.get_value('nodes.x', at='target'),
+            rate=s.get_value('nodes.x', at='source') - s.get_value('nodes.x', at='target'),
+        ),
+        DynamicLaw(
+            target=s.get_value('nodes.x', at='source'),
+            rate=s.get_value('nodes.x', at='target') - s.get_value('nodes.x', at='source'),
+        ),
     ]
 
 
@@ -298,7 +304,7 @@ def _network_diffusion() -> System:
     """Return the nodes `nodes` of the karate club graph, whose values diffuse along its edges."""
     graph = nx.karate_club_graph()
     nodes = Element('nodes', values={'x': np.linspace(0.0, 1.0, graph.number_of_nodes())}, space=NetworkSpace(graph))
-    exchange = Interaction('exchange', among='nodes', along='edges', laws=_exchange_laws)
+    exchange = Interaction('exchange', space=CellSpace(kind='edges'), laws=_exchange_laws)
     return System(components=[nodes, exchange])
 
 

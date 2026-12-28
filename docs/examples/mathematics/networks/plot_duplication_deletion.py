@@ -23,7 +23,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import copy_links, edge, neighbors, node
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -183,8 +183,16 @@ class DuplicationDeletionSystem(BaseSystem):
 
     def _get_duplicate(self, s: SimpleNamespace) -> dict[str, object]:
         """Return the copy of one node a step, keeping each link with `inherit` and joining each node with `new`."""
-        change = {**copy_links(s.target, s.created, keep=self.inherit, parent=self.parent), edge(s.created, s.j): 1}
-        return {'probability': 1, 'change': change, 'weight': s.new, 'fire': 'one', 'draw': 'each'}
+        change = {
+            **copy_links(
+                s.get_value('nodes', at='target'),
+                s.get_value('nodes', at='created'),
+                keep=self.inherit,
+                parent=self.parent,
+            ),
+            edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1,
+        }
+        return {'probability': 1, 'change': change, 'weight': s.get_value('new'), 'fire': 'one', 'draw': 'each'}
 
     def _build_system(self) -> System:
         """Return the steady-state duplication-deletion network of Jensen."""
@@ -207,7 +215,7 @@ class DuplicationDeletionSystem(BaseSystem):
         birth = Interaction(
             'birth',
             roles={'target': 'nodes', 'created': 'nodes'},
-            along='pairs',
+            space=CellSpace(kind='pairs'),
             constants={'new': self.new},
             laws=lambda s: [DynamicLaw(jumps={'duplicate': self._get_duplicate(s)})],
         )

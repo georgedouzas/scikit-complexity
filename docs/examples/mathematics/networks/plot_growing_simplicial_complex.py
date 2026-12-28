@@ -202,14 +202,17 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         growth = Interaction(
             'growth',
             roles={'created': 'nodes'},
-            along='pairs',
+            space=space.get_cells('pairs'),
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'glue': {
                             'probability': 1,
-                            'change': {hyperedge(s.created, s.j, size=3): 1, edge(s.created, s.j): 1},
-                            'reset': {s.created.age: 0},
+                            'change': {
+                                hyperedge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j'), size=3): 1,
+                                edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1,
+                            },
+                            'reset': {s.get_value('nodes.age', at='created'): 0},
                         },
                     },
                 ),
