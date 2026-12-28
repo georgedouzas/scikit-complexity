@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import inspect
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
@@ -19,7 +20,7 @@ from ..components.laws.terms import BaseTerm
 from ..components.spaces import BaseNeighborhood, BaseSpace
 from ..engine.backends import BaseBackend
 from ..engine.solvers import BaseSolver
-from ..types import Observable
+from ..types import Declaration, Observable
 from ._base import AUTO, BaseSystem
 from ._system import System
 
@@ -169,6 +170,16 @@ class Element(GenericElement, BaseSystem):
         """
         super()._check()
         self._check_components(BaseElement, 'elements')
+
+    def _get_declared(self) -> Mapping[str, tuple[object, Declaration]]:
+        """Return the states and constants the element declares, with their domains."""
+        declared: dict[str, tuple[object, Declaration]] = {}
+        for kind, mapping in (('state', self.states), ('constant', self.constants)):
+            for name, value in (mapping or {}).items():
+                if isinstance(name, str) and name.isidentifier() and name != MEMBERS:
+                    domain = self._get_domain_of(inspect.Parameter.empty, value)
+                    declared[name] = (value, {'kind': kind, 'domain': domain})
+        return declared
 
     def _get_compiled_components(self) -> list[BaseComponent]:
         """Return the compiled element, and the interaction that runs its laws if any."""

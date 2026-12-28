@@ -200,3 +200,4 @@ class Interaction(GenericInteraction, BaseSystem):
         self._check()
         self._compile_system()
         self._prepare_in(None)
+        self.participants_ = self._get_named_components()

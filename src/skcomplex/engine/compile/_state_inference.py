@@ -32,7 +32,7 @@ from ...components.laws.terms import (
 from ...components.laws.utils._history import delayed, derivative, lag
 from ...components.spaces import BaseSpace, CellComplexSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from ...enums import VariableKind
-from ...errors import SkcomplexError, SpaceError, ValidationError
+from ...errors import ParamError, SkcomplexError, SpaceError, ValidationError
 from ...types import Declaration, MatrixGroup, Member, Period, Quantity, Tensor
 from .._utils import binding_of, bound_labels, declarations_of
 from ..compile._laws import _BilinearLaw
@@ -638,13 +638,19 @@ class _StateInference:
         steps = self._get_steps(compilation)
         delays = self._get_delays(compilation)
         controls = self._get_controls(compilation)
+        changed = {
+            entry.name: record.path
+            for record in Compilation._get_required(compilation.census, 'census').records
+            for entry in record.targets
+        }
 
         def declare(element: GenericElement, path: str, space: BaseSpace | None) -> list[BaseElement]:
+            self._check_constants(element, path, changed)
             agent = path in agents and not self._is_field(element, kinds)
             delayed = frozenset(name.removeprefix(f'{path}.') for name in delays if name.startswith(f'{path}.'))
             return self._get_declared_elements(
                 element,
-                (lambda name: 1) if agent else (lambda name: orders.get(f'{path}.{name}')),
+                (lambda name: 1) if agent else (lambda name: self._get_declared_order(element, path, name, orders)),
                 lambda name: max(
                     lags.get(f'{path}.{name}', 0),
                     self._get_memory(element, name, delayed) if agent else 0,
@@ -664,6 +670,30 @@ class _StateInference:
             )
 
         return self._replace(system, declare, kinds=kinds)
+
+    @staticmethod
+    def _check_constants(element: GenericElement, path: str, changed: Mapping[str, str]) -> None:
+        """Raise an error for a constant of an element that a law changes.
+
+        Raises:
+            ParamError:
+                A law changes a value the element gives in `constants`, named with the law and the fix.
+        """
+        for name in sorted(element._declared_constants):
+            law = changed.get(f'{path}.{name}')
+            if law is not None:
+                error_msg = (
+                    f'The laws of {law} change {path}.{name}, but {element.label!r} gives {name!r} in constants, '
+                    f'which keep one value through a run. Move {name!r} into states, such as '
+                    f'Element({element.label!r}, states={{{name!r}: ...}}).'
+                )
+                raise ParamError(error_msg)
+
+    @staticmethod
+    def _get_declared_order(element: GenericElement, path: str, name: str, orders: Mapping[str, float]) -> float | None:
+        """Return the order of a value the laws read, or 1 for a declared state."""
+        order = orders.get(f'{path}.{name}')
+        return 1 if order is None and name in element._declared_states else order
 
     @staticmethod
     def _is_field(element: GenericElement, kinds: frozenset[str]) -> bool:

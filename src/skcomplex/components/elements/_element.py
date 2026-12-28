@@ -80,6 +80,10 @@ class GenericElement(BaseElement):
     values: Mapping[str, object] | None = None
     """Values by name whose kind the laws decide, or `None` for none."""
 
+    _declared_states: frozenset[str] = frozenset()
+
+    _declared_constants: frozenset[str] = frozenset()
+
     n_members: int | None = None
     """The number of members, each with its own values, or `None` for one."""
 
@@ -188,6 +192,8 @@ class GenericElement(BaseElement):
         given = {**(self.states or {}), **(self.constants or {})}
         if self.states is not None or self.constants is not None:
             compiled.values = self._get_given_values() or None
+            compiled._declared_states = frozenset(name for name in self.states or {} if name != MEMBERS)
+            compiled._declared_constants = frozenset(name for name in self.constants or {} if name != MEMBERS)
             compiled.states = compiled.constants = None
             compiled.n_members = cast('int | None', given.get(MEMBERS, self.n_members))
         if isinstance(self.space, CellSpace):

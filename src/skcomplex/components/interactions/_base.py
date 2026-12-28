@@ -87,6 +87,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     """
 
     _law_classes: ClassVar[tuple[type[BaseTerm], ...]] = ()
+    _unbound_participants: tuple[str, ...] = ()
     laws_: Sequence[BaseTerm | DynamicLaw | StaticLaw]
 
     _declared_from: tuple[list[object], Mapping[str, tuple[object, Declaration]]] | None = None
@@ -212,7 +213,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     def _get_participants(self) -> tuple[str, ...]:
         """Return the labels of the participants that no role binds."""
-        return tuple(getattr(self, 'participants_', ()))
+        return self._unbound_participants
 
     @staticmethod
     def _get_participant_role(label: str) -> str:
@@ -221,7 +222,23 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
     def _set_participants(self, participants: Sequence[str]) -> None:
         """Set the participants that no role binds, as the system finds them."""
-        self.participants_ = tuple(participants)
+        self._unbound_participants = tuple(participants)
+
+    def _get_named_components(self) -> tuple[str, ...]:
+        """Return the labels of the components the laws name outside the interaction.
+
+        They are the labels its roles bind and the heads of the paths its laws read, a member such as `'nodes[12]'`
+        read as its group.
+        """
+        bound = {
+            label
+            for name, fields in self.get_declarations().items()
+            if fields['kind'] == 'role'
+            for label in (self._get_binding(name),)
+            if isinstance(label, str)
+        }
+        read = {label.partition('[')[0] for label in self._get_read_labels()}
+        return tuple(sorted((bound | read) - {self.label}))
 
     def _get_read_paths(self) -> tuple[tuple[str, int | None, str | None], ...]:
         """Return the head, the member, and the position of every path the laws read.

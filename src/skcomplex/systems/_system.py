@@ -397,8 +397,17 @@ class System(BaseSystem):
         )
         self.backend_ = self._backend or self._get_backend_of(self._problem)
         self._set_learned(self._problem)
+        self._set_participants()
         self.system_ = self
         self._prepared_from = self._get_snapshot()
+
+    def _set_participants(self) -> None:
+        """Set `participants_` of every interaction of the system and its nested systems."""
+        for component in self._get_components():
+            if isinstance(component, BaseInteraction):
+                component.participants_ = component._get_named_components()
+            elif isinstance(component, System):
+                component._set_participants()
 
     def get_params(self, deep: bool = True) -> dict[str, object]:
         """Return the params of the system and of its components by nested names.

@@ -38,7 +38,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 
 ## 4. Declared states and constants
 
-- [ ] 4.1 Read the kind of every value from `states` and `constants` or the annotations in the census, make a state that
+- [x] 4.1 Read the kind of every value from `states` and `constants` or the annotations in the census, make a state that
   no law changes keep its start value, and verify the scenarios "Element stores its arguments" and "Velocity as a
   derivative"
 - [ ] 4.2 Raise `ParamError` at `prepare` for a law that changes a constant, remove the adaptive flag of the layout and

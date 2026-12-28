@@ -4,9 +4,11 @@
 # License: MIT
 
 import numpy as np
+import pytest
 
 from skcomplex.components.laws import DynamicLaw
-from skcomplex.systems import Element, System
+from skcomplex.errors import ParamError
+from skcomplex.systems import Element, Interaction, System
 
 
 def test_lone_element_runs():
@@ -46,3 +48,40 @@ def test_element_law_reads_its_surroundings():
     trajectory = System(components=[plant, weather]).prepare().simulate(horizon=np.arange(4.0))
     growth = np.diff(trajectory.get_values('plant.size'))
     assert np.all(np.diff(growth) > 0)
+
+
+def test_element_declares_its_states_and_constants():
+    """Test that an element names its states and constants by kind before any system prepares it."""
+    ball = Element('ball', states={'x': 10.0}, constants={'m': 1.0})
+    assert list(ball.get_states()) == ['x']
+    assert {name: fields['kind'] for name, fields in ball.get_declarations().items()} == {
+        'x': 'state',
+        'm': 'constant',
+    }
+
+
+def test_declared_state_with_no_law_keeps_its_start_value():
+    """Test that a state no law changes is a state with a trajectory that keeps its start value."""
+    gravity = Interaction(
+        'gravity',
+        constants={'g': 9.81},
+        laws=lambda system: [
+            DynamicLaw(target=system.get_value('ball.x', order=2), rate=-system.get_value('gravity.g')),
+        ],
+    )
+    system = System(components=[Element('ball', states={'x': 10.0, 'y': 3.0}), gravity]).prepare()
+    assert set(system.states_) == {'ball.x', "ball.x'", 'ball.y'}
+    trajectory = system.simulate(horizon=1.0)
+    np.testing.assert_allclose(trajectory.get_values('ball.y'), 3.0)
+    np.testing.assert_allclose(trajectory.get_values("ball.x'")[-1], -9.81, rtol=1e-4)
+
+
+def test_law_that_changes_a_constant_raises_an_error():
+    """Test that a law changing a value given in `constants` raises an error that names the law and the fix."""
+    loss = Interaction(
+        'loss',
+        laws=lambda system: [DynamicLaw(target=system.get_value('ball.m', order=1), rate=-0.1)],
+    )
+    ball = Element('ball', states={'x': 1.0}, constants={'m': 1.0})
+    with pytest.raises(ParamError, match=r"laws of loss change ball\.m.*Move 'm' into states"):
+        System(components=[ball, loss]).prepare()
