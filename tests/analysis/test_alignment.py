@@ -61,7 +61,6 @@ def _xy(
     angles = check_random_state(system_params.get('random_state')).uniform(0, 2 * np.pi, size=sides)
     sampling = Interaction(
         'sampling',
-        roles={'target': 'spins'},
         constants={'J': J, 'temperature': temperature},
         laws=_xy_laws,
     )
@@ -130,7 +129,6 @@ def _optimal_velocity(
     )
     following = Interaction(
         'follow',
-        roles={'target': 'cars'},
         constants={'a': a, 'V0': V0, 'hc': hc, 'road_length': length},
         laws=_optimal_velocity_laws,
     )

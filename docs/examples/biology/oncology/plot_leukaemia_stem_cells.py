@@ -265,7 +265,6 @@ class LeukaemiaStemCellsSystem(BaseSystem):
         interactions = [
             Interaction(
                 'normal_renewal',
-                roles={'target': 'niche'},
                 constants={'r1': self.r1, 'beta1': self.beta1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -295,7 +294,6 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             ),
             Interaction(
                 'normal_division',
-                roles={'target': 'niche'},
                 constants={'r2': self.r2, 'beta2': self.beta2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -314,7 +312,6 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             ),
             Interaction(
                 'progenitor_growth',
-                roles={'target': 'niche'},
                 constants={'r3': self.r3},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('niche.NPr'), rate=s.get_value('r3') * s.get_value('niche.NPr')),
@@ -322,7 +319,6 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             ),
             Interaction(
                 'progenitor_loss',
-                roles={'target': 'niche'},
                 constants={'d2': self.d2},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('niche.NPr'), rate=-s.get_value('d2') * s.get_value('niche.NPr')),
@@ -330,7 +326,6 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             ),
             Interaction(
                 'maturation',
-                roles={'target': 'niche'},
                 constants={'m2': self.m2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -347,7 +342,6 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             ),
             Interaction(
                 'leukaemic_renewal',
-                roles={'target': 'niche'},
                 constants={'r4': self.r4},
                 laws=lambda s: [
                     DynamicLaw(
@@ -379,7 +373,6 @@ class LeukaemiaStemCellsSystem(BaseSystem):
             ),
             Interaction(
                 'leukaemic_division',
-                roles={'target': 'niche'},
                 constants={'r5': self.r5},
                 laws=lambda s: [
                     DynamicLaw(

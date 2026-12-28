@@ -100,7 +100,6 @@ def _counter():
     """Return a counter that grows by one at the rate 1, a Poisson process."""
     count = Interaction(
         'count',
-        roles={'target': 'counter'},
         laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.get_value('counter.n'): 1}}})],
     )
     return System(components=[Element('counter', values={'n': 0.0}), count])

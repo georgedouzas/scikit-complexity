@@ -98,7 +98,6 @@ def test_number_of_members_is_a_state_that_rules_change():
     herd = Element('herd', states={'n_members': 10})
     breeding = Interaction(
         'breeding',
-        roles={'target': 'herd'},
         laws=lambda system: [DynamicLaw(target=system.get_value('herd'), update=_breed)],
     )
     trajectory = System(components=[herd, breeding], random_state=0).prepare().simulate(horizon=3)

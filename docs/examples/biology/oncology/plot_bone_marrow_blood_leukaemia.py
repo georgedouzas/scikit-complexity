@@ -303,7 +303,6 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
         interactions = [
             Interaction(
                 'marrow_growth',
-                roles={'target': 'patient'},
                 constants={'r1': self.r1, 'b1': self.b1, 'b2': self.b2, 'theta1': self.theta1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -333,7 +332,6 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             ),
             Interaction(
                 'release',
-                roles={'target': 'patient'},
                 constants={'m2': self.m2, 'r2': self.r2, 'theta2': self.theta2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -347,7 +345,6 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             ),
             Interaction(
                 'arrival',
-                roles={'target': 'patient'},
                 constants={'tau1': self.tau1, 'alpha1': self.alpha1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -390,7 +387,6 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             ),
             Interaction(
                 'leukaemic_growth',
-                roles={'target': 'patient'},
                 constants={'r3': self.r3, 'b3': self.b3, 'theta3': self.theta3},
                 laws=lambda s: [
                     DynamicLaw(
@@ -410,7 +406,6 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             ),
             Interaction(
                 'conversion_arrival',
-                roles={'target': 'patient'},
                 constants={'m5': self.m5, 'alpha2': self.alpha2, 'tau2': self.tau2, 'r4': self.r4},
                 laws=lambda s: [
                     DynamicLaw(
@@ -433,7 +428,6 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             ),
             Interaction(
                 'stem_growth',
-                roles={'target': 'patient'},
                 constants={'r5': self.r5, 'b4': self.b4},
                 laws=lambda s: [
                     DynamicLaw(
@@ -446,7 +440,6 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
             ),
             Interaction(
                 'conversion',
-                roles={'target': 'patient'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('patient.AS'),

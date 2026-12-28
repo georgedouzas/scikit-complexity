@@ -230,7 +230,6 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
         interactions = [
             Interaction(
                 'dependent_growth',
-                roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'b': self.b, 'c1': self.c1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -263,7 +262,6 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'independent_growth',
-                roles={'target': 'tumour'},
                 constants={'r2': self.r2, 'c2': self.c2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -280,7 +278,6 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'androgen_production',
-                roles={'target': 'tumour'},
                 constants={'du': self.du, 'U0': self.U0},
                 laws=lambda s: [
                     DynamicLaw(
@@ -291,7 +288,6 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'suppression',
-                roles={'target': 'tumour'},
                 constants={'a': self.a},
                 laws=lambda s: [
                     DynamicLaw(

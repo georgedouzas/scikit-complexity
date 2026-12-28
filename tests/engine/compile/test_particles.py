@@ -54,7 +54,6 @@ def test_periodic_boundary_leaves_agents_to_their_space():
     walkers = Element('walkers', values={'x': [8.5, 1.0], 'y': [5.0, 5.0]}, n_members=2, space=box)
     walk = Interaction(
         'walk',
-        roles={'target': 'walkers'},
         laws=lambda s: [DynamicLaw(target=s.get_value('walkers'), update=_step)],
     )
     trajectory = System(components=[walkers, walk], space=box).prepare().simulate(horizon=2)

@@ -197,7 +197,6 @@ class VertexCopyingSystem(BaseSystem):
         )
         inverse = Interaction(
             'inverse',
-            roles={'target': 'nodes'},
             laws=lambda s: [
                 DynamicLaw(target=s.get_value('nodes.inverse'), update=1 / (neighbors(1) + SMALLEST_DEGREE)),
             ],

@@ -401,12 +401,10 @@ class PheromoneForagingSystem(BaseSystem):
                 ),
                 Interaction(
                     'carrying',
-                    roles={'target': 'colony/ants'},
                     laws=lambda s: [DynamicLaw(target=s.get_value('colony/ants'), update=self._carry)],
                 ),
                 Interaction(
                     'arrival',
-                    roles={'target': 'colony/ants'},
                     laws=lambda s: [DynamicLaw(target=s.get_value('colony/ants'), update=self._arrive)],
                 ),
                 System('colony', components=[ants], space=grid),

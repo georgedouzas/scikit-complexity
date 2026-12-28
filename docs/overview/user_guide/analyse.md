@@ -37,10 +37,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -69,7 +69,7 @@ from skcomplex.errors import TagError
 
 
 def get_events(s):
-    x, y = s.hares.x, s.lynx.x
+    x, y = s.get_value('hares.x'), s.get_value('lynx.x')
     births, hunting = DynamicLaw(jumps={'jump': {'frequency': 0.55 * x, 'change': {x: +1}}}), DynamicLaw(
         jumps={'jump': {'frequency': 0.028 * x * y, 'change': {x: -1}}}
     )
@@ -83,7 +83,7 @@ jumps = System(
     components=[
         Element('hares', values={'x': 30}),
         Element('lynx', values={'x': 4}),
-        Interaction('events', roles={'hares': 'hares', 'lynx': 'lynx'}, laws=get_events),
+        Interaction('events', laws=get_events),
     ],
 )
 try:
@@ -128,11 +128,11 @@ from skcomplex.systems import System
 
 
 def trap(s):
-    return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-4.0 * s.target.x)]
+    return [DynamicLaw(target=s.get_value('p.x').diff(s.get_value('time'), 2), rate=-4.0 * s.get_value('p.x'))]
 
 
 oscillator = System(
-    components=[Element('p', values={'x': [1.0]}), Interaction('trap', roles={'target': 'p'}, laws=trap)],
+    components=[Element('p', values={'x': [1.0]}), Interaction('trap', laws=trap)],
     space=ContinuousSpace(n_dim=1),
 )
 equation = symbolic(oscillator).equations['p.x[0]']
@@ -177,9 +177,13 @@ from skcomplex.analysis import stability
 
 bifurcation = Interaction(
     'bifurcation',
-    roles={'target': 'state'},
     constants={'a': 1.0, 'b': 1.0},
-    laws=lambda s: [DynamicLaw(target=s.target.m.diff(s.t), rate=s.a * s.target.m - s.b * s.target.m**3)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('state.m').diff(s.get_value('time')),
+            rate=s.get_value('a') * s.get_value('state.m') - s.get_value('b') * s.get_value('state.m') ** 3,
+        )
+    ],
 )
 pitchfork = System(components=[Element('state', values={'m': 0.1}), bifurcation])
 normal = stability(pitchfork)
@@ -204,9 +208,13 @@ from skcomplex.analysis import stability
 
 locking = Interaction(
     'locking',
-    roles={'target': 'difference'},
     constants={'detuning': 0.5, 'epsilon': 1.0},
-    laws=lambda s: [DynamicLaw(target=s.target.phi.diff(s.t), rate=s.detuning + s.epsilon * sin(s.target.phi))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('difference.phi').diff(s.get_value('time')),
+            rate=s.get_value('detuning') + s.get_value('epsilon') * sin(s.get_value('difference.phi')),
+        )
+    ],
 )
 locked = stability(System(components=[Element('difference', values={'phi': 0.0}), locking]))
 [str(point['difference.phi']) for point in locked.fixed_points], locked.classifications
@@ -233,15 +241,14 @@ from skcomplex.components.spaces import NetworkSpace
 
 
 def get_folds(s):
-    x = s.target.x
-    push = neighbors(s.d * (s.target.other.x + 1))
-    return [DynamicLaw(target=x.diff(s.t), rate=x - x**3 + (4 / 27) ** 0.5 * s.c + push)]
+    x = s.get_value('elements.x')
+    push = neighbors(s.get_value('d') * (s.get_value('elements.other').x + 1))
+    return [DynamicLaw(target=x.diff(s.get_value('time')), rate=x - x**3 + (4 / 27) ** 0.5 * s.get_value('c') + push)]
 
 
 tipping = Interaction(
     'tipping',
-    roles={'target': 'elements'},
-    constants={'c': PerMember('target', [1.2, 0.0, 0.0, 0.0]), 'd': 0.17},
+    constants={'c': PerMember('elements', [1.2, 0.0, 0.0, 0.0]), 'd': 0.17},
     laws=get_folds,
 )
 elements = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(4)))
@@ -274,26 +281,29 @@ from skcomplex.experiments import orbit_diagram
 
 
 def get_convection(s):
-    x, y, z = s.target.x, s.target.y, s.target.z
+    x, y, z = s.get_value('lorenz.x'), s.get_value('lorenz.y'), s.get_value('lorenz.z')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=10 * (y - x)),
-        DynamicLaw(target=y.diff(s.t), rate=x * (28 - z) - y),
-        DynamicLaw(target=z.diff(s.t), rate=x * y - 8 / 3 * z),
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=10 * (y - x)),
+        DynamicLaw(target=y.diff(s.get_value('time')), rate=x * (28 - z) - y),
+        DynamicLaw(target=z.diff(s.get_value('time')), rate=x * y - 8 / 3 * z),
     ]
 
 
 lorenz = System(
     components=[
         Element('lorenz', values={'x': 1.0, 'y': 1.0, 'z': 1.0}),
-        Interaction('flow', roles={'target': 'lorenz'}, laws=get_convection),
+        Interaction('flow', laws=get_convection),
     ],
 )
 exponents = lyapunov(lorenz, kind_params={'until': 200}).exponents.round(2).tolist()
 growth = Interaction(
     'logistic',
-    roles={'target': 'map'},
     constants={'r': 3.7},
-    laws=lambda s: [DynamicLaw(target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('map.x'), update=s.get_value('r') * s.get_value('map.x') * (1 - s.get_value('map.x'))
+        )
+    ],
 )
 logistic_map = System(components=[Element('map', values={'x': 0.3}), growth])
 periods = orbit_diagram(logistic_map, 'logistic.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32).periods
@@ -321,11 +331,16 @@ from skcomplex.components.laws.utils import mod
 
 
 def turn(s):
-    theta = s.target.theta
-    return [DynamicLaw(target=theta, update=mod(theta + s.Omega - s.K / (2 * pi) * sin(2 * pi * theta), 1))]
+    theta = s.get_value('map.theta')
+    return [
+        DynamicLaw(
+            target=theta,
+            update=mod(theta + s.get_value('Omega') - s.get_value('K') / (2 * pi) * sin(2 * pi * theta), 1),
+        )
+    ]
 
 
-rotation = Interaction('rotation', roles={'target': 'map'}, constants={'Omega': 0.25, 'K': 0.9}, laws=turn)
+rotation = Interaction('rotation', constants={'Omega': 0.25, 'K': 0.9}, laws=turn)
 circle_map = System(components=[Element('map', values={'theta': 0.1}), rotation])
 windings = []
 for Omega in (0.1, 0.3, 0.5):
@@ -351,18 +366,18 @@ eigenvalue of the Laplacian of the network. Here Rössler flows are coupled thro
 
 ```python continuation
 def get_band(s):
-    x, y, z = s.target.x, s.target.y, s.target.z
+    x, y, z = s.get_value('rossler.x'), s.get_value('rossler.y'), s.get_value('rossler.z')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=-y - z),
-        DynamicLaw(target=y.diff(s.t), rate=x + 0.2 * y),
-        DynamicLaw(target=z.diff(s.t), rate=0.2 + z * (x - 5.7)),
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=-y - z),
+        DynamicLaw(target=y.diff(s.get_value('time')), rate=x + 0.2 * y),
+        DynamicLaw(target=z.diff(s.get_value('time')), rate=0.2 + z * (x - 5.7)),
     ]
 
 
 rossler = System(
     components=[
         Element('rossler', values={'x': 1.0, 'y': 1.0, 'z': 1.0}),
-        Interaction('flow', roles={'target': 'rossler'}, laws=get_band),
+        Interaction('flow', laws=get_band),
     ],
 )
 alphas = 0.4 * nx.laplacian_spectrum(nx.cycle_graph(6))[1:]
@@ -404,10 +419,14 @@ from skcomplex.analysis import section
 
 
 def get_spring(s):
-    x, t = s.target.x, s.t
+    x, t = s.get_value('duffing.x'), s.get_value('time')
     return [
         DynamicLaw(
-            target=x.diff(t, 2), rate=-s.delta * x.diff(t) - s.alpha * x - s.beta * x**3 + s.gamma * cos(s.omega * t)
+            target=x.diff(t, 2),
+            rate=-s.get_value('delta') * x.diff(t)
+            - s.get_value('alpha') * x
+            - s.get_value('beta') * x**3
+            + s.get_value('gamma') * cos(s.get_value('omega') * t),
         )
     ]
 
@@ -416,7 +435,7 @@ constants = {'delta': 0.3, 'alpha': -1.0, 'beta': 1.0, 'gamma': 0.5, 'omega': 1.
 duffing = System(
     components=[
         Element('duffing', values={'x': 1.0, "x'": 0.0}),
-        Interaction('spring', roles={'target': 'duffing'}, constants=constants, laws=get_spring),
+        Interaction('spring', constants=constants, laws=get_spring),
     ],
 )
 points = section(duffing, kind='stroboscopic', kind_params={'period': 2 * math.pi / 1.2, 'n_points': 200})
@@ -631,8 +650,12 @@ from skcomplex.systems import System
 
 alignment = Interaction(
     'alignment',
-    roles={'target': 'spins'},
-    laws=lambda s: [StaticLaw(objective=-s.target.spin * neighbors(s.target.other.spin), over=s.target.spin)],
+    laws=lambda s: [
+        StaticLaw(
+            objective=-s.get_value('spins.spin') * neighbors(s.get_value('spins.other').spin),
+            over=s.get_value('spins.spin'),
+        )
+    ],
 )
 start = np.random.default_rng(0).choice([-1.0, 1.0], 32 * 32)
 ising = System(
@@ -1160,8 +1183,7 @@ from skcomplex.systems import System
 
 tick = Interaction(
     'tick',
-    roles={'target': 'counter'},
-    laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.target.n: 1}}})],
+    laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.get_value('counter.n'): 1}}})],
 )
 counter = System(components=[Element('counter', values={'n': 0.0}), tick])
 settings = {'observable': 'counter.n', 'tilts': 0.5, 'n_clones': 200, 'until': 10.0}
@@ -1254,17 +1276,17 @@ from skcomplex.systems import System
 
 
 def get_reactions(s):
-    u, v = s.target.u, s.target.v
+    u, v = s.get_value('cells.u'), s.get_value('cells.v')
     return [
-        DynamicLaw(target=u.diff(s.t), rate=1 - (s.b + 1) * u + u**2 * v + laplacian(u)),
-        DynamicLaw(target=v.diff(s.t), rate=s.b * u - u**2 * v + 8 * laplacian(v)),
+        DynamicLaw(target=u.diff(s.get_value('time')), rate=1 - (s.get_value('b') + 1) * u + u**2 * v + laplacian(u)),
+        DynamicLaw(target=v.diff(s.get_value('time')), rate=s.get_value('b') * u - u**2 * v + 8 * laplacian(v)),
     ]
 
 
 brusselator = System(
     components=[
         Element('cells', values={'u': 1.0, 'v': 1.9}, space=LatticeSpace((128,))),
-        Interaction('reactions', roles={'target': 'cells'}, constants={'b': 1.9}, laws=get_reactions),
+        Interaction('reactions', constants={'b': 1.9}, laws=get_reactions),
     ],
 )
 relation = stability(brusselator, kind='dispersion')
@@ -1356,7 +1378,7 @@ space = ContinuousSpace(extent=(30.0, 30.0), boundary='periodic')
 birds = System(
     components=[
         Element('flock', values=start, n_members=40, space=space),
-        Interaction('flight', roles={'target': 'flock'}, laws=lambda s: [DynamicLaw(target=s.target, update=fly)]),
+        Interaction('flight', laws=lambda s: [DynamicLaw(target=s.get_value('flock'), update=fly)]),
     ],
     space=space,
     random_state=0,

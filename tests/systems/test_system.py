@@ -66,7 +66,6 @@ def ball_system() -> System:
     """Return a system of a ball thrown upwards under gravity, with its values given as data."""
     fall = Interaction(
         'fall',
-        roles={'target': 'ball'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-s.get_value('ball.g')),
         ],
@@ -640,7 +639,6 @@ def test_observables_read_the_constants_of_interactions():
     """An observable reads a constant of an interaction by its label, as it reads a state by its element."""
     fishing = Interaction(
         'fishing',
-        roles={'target': 'fish'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('fish.n').diff(s.get_value('time')),

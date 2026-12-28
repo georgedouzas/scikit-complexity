@@ -178,7 +178,6 @@ def test_prepare_rejects_a_state_that_reads_itself():
     """Test that a damping rate, which reads its own state, admits no split."""
     damping = Interaction(
         'damping',
-        roles={'target': 'mass'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('mass.px').diff(s.get_value('time')), rate=-s.get_value('mass.px')),
         ],

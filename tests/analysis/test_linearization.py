@@ -23,7 +23,6 @@ def _oscillators():
     """Return an oscillator `a` that a force drives and a free oscillator `b`."""
     driven = Interaction(
         'driven',
-        roles={'target': 'a'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('a.x').diff(s.get_value('time'), 2),
@@ -33,7 +32,6 @@ def _oscillators():
     )
     free = Interaction(
         'free',
-        roles={'target': 'b'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('b.x').diff(s.get_value('time'), 2),

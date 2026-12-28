@@ -420,7 +420,6 @@ def _check_simulate_holds_an_inertia_of_the_element_fixed_beside_a_constraint() 
     )
     hold = Interaction(
         'hold',
-        roles={'node': 'node', 'wheel': 'wheel'},
         laws=lambda s: [
             StaticLaw(
                 constraint=s.get_value('node.v') == s.get_value('wheel.q').diff(s.get_value('time')),

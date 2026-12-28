@@ -293,7 +293,6 @@ class GliomaChemovirotherapySystem(BaseSystem):
         interactions = [
             Interaction(
                 'glia_growth',
-                roles={'target': 'brain'},
                 constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [
                     DynamicLaw(
@@ -341,7 +340,6 @@ class GliomaChemovirotherapySystem(BaseSystem):
             ),
             Interaction(
                 'glioma_growth',
-                roles={'target': 'brain'},
                 constants={'r2': self.r2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -385,7 +383,6 @@ class GliomaChemovirotherapySystem(BaseSystem):
             ),
             Interaction(
                 'burst',
-                roles={'target': 'brain'},
                 constants={'beta_v': self.beta_v},
                 laws=lambda s: [
                     DynamicLaw(

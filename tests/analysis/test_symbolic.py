@@ -119,7 +119,6 @@ def _lennard_jones_fluid() -> System:
     )
     pairs = Interaction(
         'lj',
-        roles={'target': 'fluid'},
         constants={'epsilon': 1.0, 'sigma': 1.0},
         laws=_lennard_jones_laws,
     )
@@ -164,7 +163,7 @@ def _heisenberg_chain() -> System:
         constants={'J': 1.0, 'delta': 1.0},
         laws=_exchange_laws,
     )
-    field = Interaction('field', roles={'target': 'chain'}, constants={'h': 0.0}, laws=_field_laws)
+    field = Interaction('field', constants={'h': 0.0}, laws=_field_laws)
     return System(components=[chain, exchange, field])
 
 
@@ -180,7 +179,7 @@ def _squared_output(unit: SimpleNamespace) -> Expression:
 
 def _trainer() -> System:
     """Return a system that trains the weight of a nested unit by gradient steps."""
-    readout = Interaction('readout', roles={'target': 'unit'}, constants={'w': 0.5}, laws=_readout_laws)
+    readout = Interaction('readout', constants={'w': 0.5}, laws=_readout_laws)
     net = System('net', components=[Element('unit', values={'x': 1.0, 'y': 0.0}), readout])
     loss = Observable('error', group='unit', kind='sum', expression=_squared_output)
     return System(components=[net], solver=GradientDescentSolver(system='net', trained=['readout.w'], loss=loss))
@@ -190,7 +189,6 @@ def _free_particle(*interactions: Interaction) -> System:
     """Return a body at a position of one component on a line, with no force on it but the interactions given."""
     free = Interaction(
         'free',
-        roles={'target': 'p'},
         laws=lambda s: [DynamicLaw(target=s.get_value('p.x').diff(s.get_value('time'), 2), rate=0)],
     )
     interactions = interactions or (free,)
@@ -202,7 +200,7 @@ def _free_particle(*interactions: Interaction) -> System:
 
 def _push(force: float) -> Interaction:
     """Return the constant force `push` of the value `force` on the body `p`."""
-    return Interaction('push', roles={'target': 'p'}, constants={'F': force}, laws=_constant_force_laws)
+    return Interaction('push', constants={'F': force}, laws=_constant_force_laws)
 
 
 def test_equations_of_logistic_growth():
@@ -290,7 +288,6 @@ def test_solve_symbolically_not_ode_raises_error():
     """Test that only ODE systems are solved."""
     growth = Interaction(
         'g',
-        roles={'target': 's'},
         constants={'mu': 0.05, 'sigma': 0.2},
         laws=_geometric_brownian_motion_laws,
     )

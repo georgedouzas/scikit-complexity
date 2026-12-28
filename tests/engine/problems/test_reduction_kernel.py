@@ -196,7 +196,7 @@ class ReaderInteraction(Interaction):
 def _group_of(laws, size=10, values=None):
     """Return a system of one group of units whose laws, a function of the namespace of the group, read reductions."""
     values = RNG.normal(size=size) if values is None else np.asarray(values, dtype=float)
-    interaction = Interaction('laws', roles={'target': 'units'}, laws=lambda s: laws(s.get_value('units')))
+    interaction = Interaction('laws', laws=lambda s: laws(s.get_value('units')))
     return System(components=[UnitElement('units', x=values, n_members=size), interaction]), values
 
 
@@ -210,7 +210,6 @@ def _rotation():
     """Return the turning of the phases of the oscillators at their frequencies."""
     return Interaction(
         'rotation',
-        roles={'target': 'oscillators'},
         laws=lambda s: [DynamicLaw(target=s.get_value('oscillators.theta'), rate=s.get_value('oscillators.omega'))],
     )
 
@@ -449,7 +448,6 @@ def test_interaction_reads_second_group_through_reductions():
             SourceMeanInteraction('coupling', target='first', source='second'),
             Interaction(
                 'still',
-                roles={'target': 'second'},
                 laws=lambda s: [DynamicLaw(target=s.get_value('second.x'), rate=0)],
             ),
         ],
@@ -490,7 +488,6 @@ def test_observable_read_in_its_own_partition():
     savers = Element('savers', values={'W': RNG.uniform(1, 2, 5), 'r': RNG.uniform(0, 0.2, 5)}, n_members=5)
     saving = Interaction(
         'saving',
-        roles={'target': 'savers'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('savers.W'), rate=s.get_value('savers.r') * s.get_value('savers.W')),
         ],

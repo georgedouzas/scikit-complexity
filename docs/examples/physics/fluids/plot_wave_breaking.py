@@ -181,7 +181,6 @@ class WaveBreakingSystem(BaseSystem):
                 train,
                 Interaction(
                     'action',
-                    roles={'target': 'train'},
                     constants={'g': self.g},
                     laws=lambda s: [
                         DynamicLaw(

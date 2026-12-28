@@ -198,7 +198,6 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         edges = Element('links', space=space, on='edges')
         degree = Interaction(
             'degree',
-            roles={'target': 'nodes'},
             laws=lambda s: [DynamicLaw(target=s.get_value('nodes.degree'), update=neighbors(1))],
         )
         return System(

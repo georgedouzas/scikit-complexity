@@ -19,7 +19,6 @@ def _tank(washout):
     """Return a tank fed at the rate `F` of the interaction `feed` and washed out by a rate that reads it."""
     feed = Interaction(
         'feed',
-        roles={'target': 'tank'},
         constants={'F': 0.5},
         laws=lambda s: [DynamicLaw(target=s.get_value('tank.u'), rate=s.get_value('F'))],
     )

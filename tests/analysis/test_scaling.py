@@ -31,7 +31,6 @@ def _ott_antonsen(r: float, K: float, Delta: float) -> System:
     """Return the Ott-Antonsen order parameter `field` of Kuramoto oscillators with Lorentzian frequencies."""
     flow = Interaction(
         'flow',
-        roles={'target': 'field'},
         constants={'mu': K / 2 - Delta, 'kappa': K / 2},
         laws=_ott_antonsen_laws,
     )

@@ -202,7 +202,6 @@ class AllenCahnSystem(BaseSystem):
         if temperature:
             noise = Interaction(
                 'noise',
-                roles={'target': 'mixture'},
                 constants={'temperature': temperature},
                 laws=lambda s: [
                     DynamicLaw(

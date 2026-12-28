@@ -308,7 +308,6 @@ class SirnaTGFBetaSystem(BaseSystem):
         interactions = [
             Interaction(
                 'stimulation',
-                roles={'target': 'site'},
                 constants={'alpha': self.alpha, 'gamma1': self.gamma1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -327,7 +326,6 @@ class SirnaTGFBetaSystem(BaseSystem):
             ),
             Interaction(
                 'effector_proliferation',
-                roles={'target': 'site'},
                 constants={'g1': self.g1, 'rho1': self.rho1, 'rmax': self.rmax, 'g2': self.g2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -346,7 +344,6 @@ class SirnaTGFBetaSystem(BaseSystem):
             ),
             Interaction(
                 'tumour_growth',
-                roles={'target': 'site'},
                 constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [
                     DynamicLaw(
@@ -375,7 +372,6 @@ class SirnaTGFBetaSystem(BaseSystem):
             ),
             Interaction(
                 'il2_production',
-                roles={'target': 'site'},
                 constants={'rho3': self.rho3, 'g5': self.g5, 'gamma2': self.gamma2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -398,7 +394,6 @@ class SirnaTGFBetaSystem(BaseSystem):
             ),
             Interaction(
                 'tgf_beta_production',
-                roles={'target': 'site'},
                 constants={'rho4': self.rho4, 'mu': self.mu, 'psi': self.psi, 'gamma3': self.gamma3},
                 laws=lambda s: [
                     DynamicLaw(

@@ -480,7 +480,6 @@ class CouzinLeadershipSystem(BaseSystem):
                 ),
                 Interaction(
                     'deviation',
-                    roles={'target': 'shoal'},
                     laws=lambda s: [
                         DynamicLaw(
                             target=s.get_value('shoal'),

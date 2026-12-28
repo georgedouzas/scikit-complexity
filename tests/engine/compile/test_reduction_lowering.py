@@ -81,7 +81,6 @@ def test_reduction_lowering_reads_a_state_with_its_own_edges_beyond_them(kind, p
     boundary = {'u': (kind, 0.5) if kind == 'fixed' else kind}
     rule = Interaction(
         'c',
-        roles={'target': 'm'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('m.u'), rate=neighbors(s.get_value('m.other').u ** 2, kind='sum')),
         ],

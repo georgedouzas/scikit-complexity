@@ -88,19 +88,16 @@ def _elman(n_bits: int, random_state: int | None = None) -> System:
             Element('outputs', values={'y': 0.5, 'c': 0.0, 'target': 0.0}, n_members=1),
             Interaction(
                 'input',
-                roles={'target': 'hidden', 'source': 'inputs'},
                 constants={'D': rng.normal(0.0, WEIGHT_SCALE, (N_HIDDEN, 1))},
                 laws=_input_laws,
             ),
             Interaction(
                 'recurrence',
-                roles={'target': 'hidden'},
                 constants={'A': rng.normal(0.0, WEIGHT_SCALE, (N_HIDDEN, N_HIDDEN))},
                 laws=_recurrence_laws,
             ),
             Interaction(
                 'readout',
-                roles={'target': 'outputs', 'source': 'hidden'},
                 constants={'W': rng.normal(0.0, WEIGHT_SCALE, (1, N_HIDDEN))},
                 laws=_readout_laws,
             ),

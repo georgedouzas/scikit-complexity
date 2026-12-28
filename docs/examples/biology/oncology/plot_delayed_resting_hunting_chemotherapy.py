@@ -308,7 +308,6 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
             ),
             Interaction(
                 'resting_growth',
-                roles={'target': 'patient'},
                 constants={'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -321,7 +320,6 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
             ),
             Interaction(
                 'tumour_growth',
-                roles={'target': 'patient'},
                 constants={'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [
                     DynamicLaw(

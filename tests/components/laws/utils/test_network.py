@@ -506,7 +506,6 @@ FORMS = {
     'one': (
         Interaction(
             'a',
-            roles={'target': 'nodes'},
             laws=lambda s: [
                 DynamicLaw(jumps={'j': {'probability': 1, 'change': {node(s.get_value('nodes')): -1}, 'fire': 'one'}}),
             ],
@@ -1127,7 +1126,6 @@ def test_one_removal_per_step():
     """Test that removing one drawn node a step leaves `30 - t` nodes after `t` steps."""
     removal = Interaction(
         'removal',
-        roles={'target': 'nodes'},
         laws=lambda s: [
             DynamicLaw(jumps={'die': {'probability': 1, 'change': {node(s.get_value('nodes')): -1}, 'fire': 'one'}}),
         ],
@@ -1168,7 +1166,6 @@ def test_jump_removes_the_hyperedge_it_binds():
     elements = [Element('nodes', space=space), Element('groups', space=space, on='hyperedges')]
     dissolve = Interaction(
         'dissolve',
-        roles={'target': 'groups'},
         laws=lambda s: [
             DynamicLaw(jumps={'dissolve': {'probability': 1, 'change': {hyperedge(s.get_value('groups')): -1}}}),
         ],

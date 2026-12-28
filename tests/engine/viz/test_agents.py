@@ -35,7 +35,6 @@ def _town() -> System:
     )
     resting = Interaction(
         'resting',
-        roles={'target': 'people'},
         laws=lambda s: [DynamicLaw(target=s.get_value('people'), update=_rest)],
     )
     return System(components=[people, resting])
@@ -102,7 +101,6 @@ def test_agents_visual_has_a_three_dimensional_view():
     """Test that the view of agents in a three-dimensional space is a 3D spatial view with their path as origin."""
     resting = Interaction(
         'resting',
-        roles={'target': 'flock'},
         laws=lambda s: [DynamicLaw(target=s.get_value('flock'), update=_rest)],
     )
     system = System(

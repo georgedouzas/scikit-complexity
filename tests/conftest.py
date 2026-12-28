@@ -766,8 +766,7 @@ def _logistic_map(
     size = None if np.ndim(x) == 0 else len(np.asarray(x))
     logistic = Interaction(
         'logistic',
-        roles={'target': 'map'},
-        constants={'r': PerMember('target', r)},
+        constants={'r': PerMember('map', r)},
         laws=_logistic_map_laws,
     )
     return System(
@@ -831,7 +830,6 @@ def _lorenz(
             Element('lorenz', values={'x': x, 'y': y, 'z': z}),
             Interaction(
                 'flow',
-                roles={'target': 'lorenz'},
                 constants={'sigma': sigma, 'rho': rho, 'beta': beta},
                 laws=_lorenz_laws,
             ),
@@ -852,7 +850,7 @@ def _poisson_process(
         label,
         components=[
             Element('counters', values={'count': 0}, n_members=n_processes),
-            Interaction('events', roles={'target': 'counters'}, constants={'rate': rate}, laws=_poisson_laws),
+            Interaction('events', constants={'rate': rate}, laws=_poisson_laws),
         ],
         **system_params,
     )
@@ -896,7 +894,6 @@ def _ising(
     system_params['observables'] = system_params.get('observables') or (energy,)
     sampling = Interaction(
         'sampling',
-        roles={'target': 'spins'},
         constants={'J': J, 'h': h, 'temperature': temperature},
         laws=_ising_laws,
     )
@@ -1050,7 +1047,7 @@ def _vicsek(
             Observable('nematic_order', _nematic_order),
         ),
     )
-    propulsion = Interaction('propulsion', roles={'target': 'flock'}, constants={'speed': v0}, laws=_propulsion_laws)
+    propulsion = Interaction('propulsion', constants={'speed': v0}, laws=_propulsion_laws)
     alignment = DrawingInteraction(
         'alignment',
         roles={'target': 'flock'},

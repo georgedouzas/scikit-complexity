@@ -231,7 +231,6 @@ parity = System(
         Element('cells', values={'alive': 0}, space=quotient),
         Interaction(
             'parity',
-            roles={'target': 'cells'},
             laws=lambda s: [
                 DynamicLaw(
                     target=s.get_value('cells.alive'),

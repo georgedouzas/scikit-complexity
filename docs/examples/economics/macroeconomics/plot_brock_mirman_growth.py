@@ -262,7 +262,6 @@ class BrockMirmanGrowthSystem(BaseSystem):
                 ),
                 Interaction(
                     'productivity',
-                    roles={'target': 'economy'},
                     laws=lambda s: [
                         DynamicLaw(
                             target=s.get_value('economy.regime'),

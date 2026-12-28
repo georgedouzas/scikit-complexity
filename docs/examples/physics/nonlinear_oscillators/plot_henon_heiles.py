@@ -348,7 +348,6 @@ with expect_error(ValidationError, 'differ in size'):
 energy_law = HamiltonianInteraction('energy', target='mass', hamiltonian=lambda s: s.target.p**2 + s.target.q**2)
 push = Interaction(
     'push',
-    roles={'target': 'mass'},
     laws=lambda s: [DynamicLaw(target=s.get_value('mass.q').diff(s.get_value('time'), 2), rate=0.0)],
 )
 mass = Element('mass', values={'q': 1.0, "q'": 0.0, 'p': 0.0})

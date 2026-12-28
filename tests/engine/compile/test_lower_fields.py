@@ -37,7 +37,6 @@ def _system() -> System:
     space = LatticeSpace((4, 4))
     spread = Interaction(
         'spread',
-        roles={'target': 'amount'},
         laws=lambda s: [DynamicLaw(target=s.get_value('amount.x'), rate=laplacian(s.get_value('amount.x')))],
     )
     return System(
@@ -62,7 +61,6 @@ def _neighbor_rate(function, space):
     field = np.sin(3 * np.arange(16) * 2 * np.pi / 16)
     rule = Interaction(
         'c',
-        roles={'target': 'm'},
         laws=lambda s: [DynamicLaw(target=s.get_value('m.u'), rate=neighbors(function(s.get_value('m')), kind='sum'))],
     )
     problem = System(components=[Element('m', values={'u': field}, space=space), rule]).prepare()._problem

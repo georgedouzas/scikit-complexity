@@ -280,7 +280,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
         interactions = [
             Interaction(
                 'stimulus',
-                roles={'target': 'organism'},
                 constants={
                     'period': self.period,
                     'width': self.width,
@@ -317,7 +316,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             ),
             Interaction(
                 'capacity_growth',
-                roles={'target': 'organism'},
                 constants={'eta': eta},
                 laws=lambda s: [
                     DynamicLaw(
@@ -328,7 +326,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             ),
             Interaction(
                 'capacity_relaxation',
-                roles={'target': 'organism'},
                 constants={'c0': self.c0, 'tau': self.tau},
                 laws=lambda s: [
                     DynamicLaw(
@@ -339,7 +336,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             ),
             Interaction(
                 'restoration',
-                roles={'target': 'organism'},
                 constants={'kappa': self.kappa},
                 laws=lambda s: [
                     DynamicLaw(
@@ -350,7 +346,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             ),
             Interaction(
                 'restoration_cost',
-                roles={'target': 'organism'},
                 constants={'price': self.price},
                 laws=lambda s: [
                     DynamicLaw(
@@ -361,7 +356,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             ),
             Interaction(
                 'repair_cost',
-                roles={'target': 'organism'},
                 constants={'repair': self.repair, 'theta': self.theta},
                 laws=lambda s: [
                     DynamicLaw(
@@ -377,7 +371,6 @@ class AdaptiveResponseCostsSystem(BaseSystem):
             ),
             Interaction(
                 'preparation_cost',
-                roles={'target': 'organism'},
                 constants={'upkeep': self.upkeep, 'anticipation': anticipation},
                 laws=lambda s: [
                     DynamicLaw(

@@ -688,7 +688,6 @@ def test_get_declared_keeps_one_walker_with_a_vector_position_of_one_component_i
     space = ContinuousSpace((1.0,), boundary=boundary)
     drift = Interaction(
         'drift',
-        roles={'target': 'walker'},
         laws=lambda s: [DynamicLaw(target=s.get_value('walker.x'), rate=1.0)],
     )
     walker = Element('walker', values={'x': [0.25]}, space=space)
@@ -1571,7 +1570,6 @@ def test_law_reading_an_observable_changes_a_plain_value():
             Element('tally', values={'n': 0.0}),
             Interaction(
                 'tick',
-                roles={'target': 'tally'},
                 laws=lambda s: [DynamicLaw(target=s.get_value('tally.n'), update=3 - s.get_value('tally.n'))],
             ),
         ],
@@ -1612,7 +1610,6 @@ def _residents(region: object, size: int = 30) -> System:
     residents = Element('residents', values={'steps': 0.0, 'region': region}, n_members=size, space=space)
     settle = Interaction(
         'settle',
-        roles={'target': 'residents'},
         laws=lambda s: [DynamicLaw(target=s.get_value('residents'), update=_settle)],
     )
     return System(components=[residents, settle])
@@ -1660,7 +1657,6 @@ def test_the_past_value_of_a_delayed_value_is_its_history_before_the_start(histo
     values = {'I': 0.01} if history is None else {'I': 0.01, 'I[-1]': history}
     spread = Interaction(
         'spread',
-        roles={'target': 'flu'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('flu.I').diff(s.get_value('time')),
@@ -1677,7 +1673,6 @@ def test_the_history_of_a_delayed_value_may_be_a_function_of_time():
     values = {'I': 0.01, 'I[-1]': lambda t: 0.01 * (1 + t)}
     spread = Interaction(
         'spread',
-        roles={'target': 'flu'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('flu.I').diff(s.get_value('time')),
@@ -1693,7 +1688,6 @@ def test_a_past_value_of_a_value_read_without_delay_is_refused():
     """Test that `'I[-1]'` of a value the laws read with no delay or lag is refused."""
     decay = Interaction(
         'decay',
-        roles={'target': 'flu'},
         laws=lambda s: [DynamicLaw(target=s.get_value('flu.I').diff(s.get_value('time')), rate=-s.get_value('flu.I'))],
     )
     system = System(components=[Element('flu', values={'I': 0.01, 'I[-1]': 0.0}), decay])
@@ -1718,7 +1712,6 @@ def test_agents_change_their_velocity_named_with_a_prime():
     )
     flight = Interaction(
         'flight',
-        roles={'target': 'birds'},
         laws=lambda s: [DynamicLaw(target=s.get_value('birds'), update=_fly)],
     )
     system = System(components=[birds, flight]).prepare()
@@ -1761,7 +1754,6 @@ def test_a_single_element_keeps_its_vector_value_over_the_default_of_its_class()
     """Test that one element with a vector value starts at that value, not at the default of its class."""
     drift = Interaction(
         'drift',
-        roles={'target': 'probe'},
         laws=lambda s: [DynamicLaw(target=s.get_value('probe.x').diff(s.get_value('time')), rate=[1.0, 1.0])],
     )
     system = System(
@@ -1783,7 +1775,6 @@ def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change(
     ground = Element('ground', values={'level': 0.0, 'rate': 0.5}, space=LatticeSpace((3, 3)))
     decay = Interaction(
         'decay',
-        roles={'target': 'ground'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('ground.level'),
@@ -1836,12 +1827,10 @@ def test_rate_laws_of_two_orders_on_one_state_are_rejected():
     """Test that a rate of `x` beside a rate of `x''` is rejected with the state, both orders, and the fix."""
     drift = Interaction(
         'drift',
-        roles={'target': 'ball'},
         laws=lambda s: [DynamicLaw(target=s.get_value('ball.x'), rate=1.0)],
     )
     gravity = Interaction(
         'gravity',
-        roles={'target': 'ball'},
         laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-9.81)],
     )
     system = System(components=[Element('ball', values={'x': 10.0}), drift, gravity])
@@ -1854,12 +1843,10 @@ def test_rate_laws_of_one_order_on_one_state_add_up():
     """Test that two rates of the same derivative of a state add up."""
     gravity = Interaction(
         'gravity',
-        roles={'target': 'ball'},
         laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-9.81)],
     )
     lift = Interaction(
         'lift',
-        roles={'target': 'ball'},
         laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=9.81)],
     )
     system = System(components=[Element('ball', values={'x': 10.0}), gravity, lift]).prepare()
@@ -1887,7 +1874,6 @@ def test_agents_remember_as_many_values_as_the_oldest_past_value_given():
     """Test that an agent value given with the past value of index `-3` keeps its last 3 values."""
     spending = Interaction(
         'spend',
-        roles={'target': 'savers'},
         laws=lambda s: [DynamicLaw(target=s.get_value('savers'), update=_spend)],
     )
     savers = Element('savers', values={'money': 5.0, 'money[-3]': 5.0}, n_members=2)

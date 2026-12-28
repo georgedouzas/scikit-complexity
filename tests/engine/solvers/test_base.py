@@ -78,7 +78,6 @@ def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
     """Return the Mackey-Glass equation of the concentration `cells.x`, whose history is its initial value."""
     production = Interaction(
         'production',
-        roles={'target': 'cells'},
         constants={'beta': 0.2, 'gamma': 0.1, 'n': 10.0, 'tau': tau},
         laws=_mackey_glass_laws,
     )
@@ -100,7 +99,6 @@ def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
     """Return Hutchinson's delayed logistic equation of the population `population`, from 50 towards 100."""
     growth = Interaction(
         'growth',
-        roles={'target': 'population'},
         constants={'r': r, 'K': 100.0, 'tau': tau},
         laws=_delayed_logistic_laws,
     )
@@ -128,7 +126,7 @@ def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _bouncing_ball(solver: BaseSolver | str = 'auto') -> System:
     """Return a ball dropped from the height 1 that falls under gravity and bounces with restitution 0.8."""
     ball = Element('ball', values={'h': 1.0, "h'": 0.0})
-    motion = Interaction('motion', roles={'target': 'ball'}, constants={'g': 9.81, 'e': 0.8}, laws=_bouncing_ball_laws)
+    motion = Interaction('motion', constants={'g': 9.81, 'e': 0.8}, laws=_bouncing_ball_laws)
     return System(components=[ball, motion], solver=solver)
 
 
@@ -143,7 +141,7 @@ def _bathtub_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _bathtub(water: float) -> System:
     """Return a tub of water `tub.water` with equal inflow and outflow of 5 gallons per minute."""
-    flows = Interaction('flows', roles={'target': 'tub'}, constants={'inflow': 5.0, 'outflow': 5.0}, laws=_bathtub_laws)
+    flows = Interaction('flows', constants={'inflow': 5.0, 'outflow': 5.0}, laws=_bathtub_laws)
     return System(components=[TubElement('tub', water=water), flows])
 
 

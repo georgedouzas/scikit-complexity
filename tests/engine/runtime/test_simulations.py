@@ -188,7 +188,7 @@ def _economy() -> System:
             SectorElement('firms', deposits=20.0, values={'loans': 50.0, 'sales': 40.0}),
             SectorElement('bank', deposits=10.0),
             Interaction('circuit', roles=sectors, constants=shares, laws=_get_circuit_laws),
-            Interaction('ledger', roles={'firms': 'firms', 'households': 'households'}, laws=_get_ledger_laws),
+            Interaction('ledger', laws=_get_ledger_laws),
         ],
         solver=EULER,
     )
@@ -201,7 +201,7 @@ def _market() -> System:
 
 def _asset(**system_params: object) -> System:
     """Return an asset whose price follows geometric Brownian motion from 100."""
-    gbm = Interaction('gbm', roles={'target': 'asset'}, constants={'mu': 0.05, 'sigma': 0.2}, laws=_get_brownian_laws)
+    gbm = Interaction('gbm', constants={'mu': 0.05, 'sigma': 0.2}, laws=_get_brownian_laws)
     return System(components=[Element('asset', values={'price': 100.0}), gbm], **system_params)
 
 
@@ -210,7 +210,6 @@ def _life(shape: tuple[int, int], **system_params: object) -> System:
     alive = (check_random_state(system_params.get('random_state')).random(shape) < 0.3).astype(float)
     life = Interaction(
         'rule',
-        roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('cells.alive'),
@@ -229,7 +228,6 @@ def _pushed_gas(n=500):
     gas = BodyElement('gas', x=np.zeros((n, 2)), values={"x'": np.zeros((n, 2))}, n_members=n)
     push = Interaction(
         'push',
-        roles={'target': 'gas'},
         constants={'F': [1.0, 0.0]},
         laws=lambda s: [
             DynamicLaw(
@@ -294,7 +292,6 @@ def _logistic():
     """Return a logistic population."""
     growth = Interaction(
         'growth',
-        roles={'target': 'rabbits'},
         constants={'r': 1.0, 'K': 100.0},
         laws=_get_logistic_laws,
     )
@@ -526,7 +523,6 @@ def test_simulation_agent_constants_follow_drive_data():
     """Test that a driven agent group constant is read by the rules of the run."""
     saving = Interaction(
         'saving',
-        roles={'target': 'savers'},
         laws=lambda s: [DynamicLaw(target=s.get_value('savers'), update=_save)],
     )
     system = System(
@@ -600,7 +596,7 @@ def test_simulate_drives_a_bounded_control():
     """Test that a driven control takes its value at every frame, which laws read and trajectories record."""
     data = {'heater.power': ([0.0, 1.0], [0.0, 1.0])}
     heater = HeaterElement('heater')
-    system = System(components=[heater, Interaction('heating', roles={'target': 'heater'}, laws=_heating)])
+    system = System(components=[heater, Interaction('heating', laws=_heating)])
     trajectory = system.prepare().simulate(_horizon(3, 0.5), data)
     np.testing.assert_array_equal(trajectory.get_values('heater.power'), [0, 0, 1, 1, 1, 1, 1])
     assert trajectory.get_values('heater.T')[2] == pytest.approx(0.0)
@@ -853,7 +849,6 @@ def _get_growing():
     links = Element('links', values={'w': 1.0}, space=space, on='edges')
     aging = Interaction(
         'aging',
-        roles={'target': 'nodes'},
         laws=lambda s: [DynamicLaw(target=s.get_value('nodes.age'), update=s.get_value('nodes.age') + 1)],
     )
     return System(components=[nodes, links, aging, AttachmentInteraction('attach')])

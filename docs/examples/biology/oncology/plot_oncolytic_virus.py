@@ -181,7 +181,6 @@ class OncolyticVirusSystem(BaseSystem):
         interactions = [
             Interaction(
                 'uninfected_growth',
-                roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.AU'),
@@ -191,7 +190,6 @@ class OncolyticVirusSystem(BaseSystem):
             ),
             Interaction(
                 'infected_growth',
-                roles={'target': 'tumour'},
                 constants={'r': self.r},
                 laws=lambda s: [
                     DynamicLaw(

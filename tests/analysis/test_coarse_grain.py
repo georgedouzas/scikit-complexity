@@ -154,7 +154,6 @@ def test_density_over_a_state_of_a_trajectory():
     traders = Element('traders', values={'wealth': wealth}, n_members=50)
     hold = Interaction(
         'hold',
-        roles={'target': 'traders'},
         laws=lambda s: [DynamicLaw(target=s.get_value('traders.wealth').diff(s.get_value('time')), rate=0)],
     )
     trajectory = System(components=[traders, hold]).prepare().simulate(horizon=np.arange(3.0))

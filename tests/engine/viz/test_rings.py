@@ -64,7 +64,6 @@ def _chimera_ring(n_oscillators: int, R: int, random_state: int | None = None) -
     )
     rotation = Interaction(
         'rotation',
-        roles={'target': 'ring'},
         constants={'omega': 0.0},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('ring.theta').diff(s.get_value('time')), rate=SR(s.get_value('omega'))),

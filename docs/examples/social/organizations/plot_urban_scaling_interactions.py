@@ -296,17 +296,14 @@ class UrbanScalingInteractionsSystem(BaseSystem):
         )
         ageing = Interaction(
             'ageing',
-            roles={'target': 'residents'},
             laws=lambda s: [DynamicLaw(target=s.get_value('residents.age'), update=s.get_value('residents.age') + 1)],
         )
         degree = Interaction(
             'degree',
-            roles={'target': 'residents'},
             laws=lambda s: [DynamicLaw(target=s.get_value('residents.degree'), update=neighbors(1))],
         )
         meetings = Interaction(
             'meetings',
-            roles={'target': 'residents'},
             constants={'meeting': self.meeting},
             laws=lambda s: [
                 DynamicLaw(

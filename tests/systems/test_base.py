@@ -297,7 +297,6 @@ def test_get_tags_reads_the_laws_of_a_one_off_interaction_once_prepared() -> Non
     """The kinds of laws a one-off interaction learns only when it is prepared are unknown until the system is."""
     flip = Interaction(
         'flip',
-        roles={'target': 'voter'},
         laws=lambda s: [DynamicLaw(target=s.get_value('voter.n'), update=1 - s.get_value('voter.n'))],
     )
     system = System(components=[Element('voter', values={'n': 0}), flip])
@@ -310,7 +309,6 @@ def test_get_tags_drops_the_learned_tags_once_a_constant_changes() -> None:
     """A constant set after `prepare` makes the system give its declared tags, not the tags of the old compile."""
     flip = Interaction(
         'flip',
-        roles={'target': 'voter'},
         laws=lambda s: [DynamicLaw(target=s.get_value('voter.n'), update=1 - s.get_value('voter.n'))],
     )
     system = System(components=[Element('voter', values={'n': 0}), flip]).prepare()
@@ -337,7 +335,6 @@ def test_simulate_a_static_system_needs_no_end_time():
     """Test that a system that only minimises an objective simulates with no horizon to its one frame."""
     bowl = Interaction(
         'bowl',
-        roles={'target': 'p'},
         laws=lambda s: [StaticLaw(objective=(s.get_value('p.x') - 2) ** 2, over=s.get_value('p.x'))],
     )
     trajectory = System(components=[Element('p', values={'x': 0.0}), bowl]).prepare().simulate()
@@ -455,7 +452,6 @@ def test_prepare_rejects_start_data_of_the_wrong_number_of_members():
     """Test that start data with another number of values along `member` than the group raise an error."""
     grow = Interaction(
         'grow',
-        roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('cells.x').diff(s.get_value('time')), rate=s.get_value('cells.x')),
         ],
@@ -523,7 +519,6 @@ def _agent(**settings: Any) -> System:
     """Return an agent whose update law adds half the driven reward to its adaptive weight `w`."""
     learn = Interaction(
         'learn',
-        roles={'target': 'agent'},
         constants={'reward': 0.0, 'rate': 0.5},
         laws=lambda s: [
             DynamicLaw(
@@ -553,7 +548,6 @@ def test_prepare_rejects_nudging_of_a_form_without_rates():
         _agent(learning='nudging').prepare(history)
     decay = Interaction(
         'decay',
-        roles={'target': 'atoms'},
         laws=lambda s: [
             DynamicLaw(jumps={'jump': {'frequency': s.get_value('atoms.n'), 'change': {s.get_value('atoms.n'): -1}}}),
         ],

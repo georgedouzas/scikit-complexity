@@ -34,8 +34,8 @@ class Growth(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=s.r * x)]
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x)]
 
 
 rabbits = System(
@@ -272,7 +272,12 @@ class Turn(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.target.omega)]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.theta').diff(s.get_value('time')),
+                rate=s.get_value(f'{self.target}.omega'),
+            )
+        ]
 
 
 clock = System(components=[Clock('clock'), Turn('turn')]).prepare()
@@ -380,7 +385,7 @@ class Ordering(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        Q = s.target.Q
+        Q = s.get_value(f'{self.target}.Q')
         self.laws_ = [DynamicLaw(target=Q, rate=-((Q * Q).trace() - 0.5) * Q)]
 
 

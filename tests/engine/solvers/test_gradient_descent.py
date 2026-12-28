@@ -102,19 +102,16 @@ def _elman(
             Element('outputs', values={'y': 0.5, 'c': 0.0, 'target': 0.0}, n_members=1),
             Interaction(
                 'input',
-                roles={'target': 'hidden', 'source': 'inputs'},
                 constants={'D': rng.normal(0.0, WEIGHT_SCALE, (n_hidden, 1))},
                 laws=_input_laws,
             ),
             Interaction(
                 'recurrence',
-                roles={'target': 'hidden'},
                 constants={'A': rng.normal(0.0, WEIGHT_SCALE, (n_hidden, n_hidden))},
                 laws=_recurrence_laws,
             ),
             Interaction(
                 'readout',
-                roles={'target': 'outputs', 'source': 'hidden'},
                 constants={'W': rng.normal(0.0, WEIGHT_SCALE, (1, n_hidden))},
                 laws=_readout_laws,
             ),
@@ -263,8 +260,8 @@ def _fitting(learning_rate=0.05, optimizer='adam'):
         'lv',
         components=[
             PairElement('pair', **{name: 1.3 * value for name, value in RATES.items()}),
-            Interaction('prey_rate', roles={'target': 'pair'}, laws=_prey_rate),
-            Interaction('predator_rate', roles={'target': 'pair'}, laws=_predator_rate),
+            Interaction('prey_rate', laws=_prey_rate),
+            Interaction('predator_rate', laws=_predator_rate),
         ],
     )
     data = _training(

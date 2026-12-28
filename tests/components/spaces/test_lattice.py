@@ -176,7 +176,7 @@ def _heat(s):
 
 def _heated(space):
     """Return a prepared system of a field `u`, zero at first, that diffuses on a space."""
-    heat = Interaction('heat', roles={'target': 'f'}, laws=_heat)
+    heat = Interaction('heat', laws=_heat)
     return System(components=[Element('f', values={'u': 0.0}, space=space), heat]).prepare()
 
 

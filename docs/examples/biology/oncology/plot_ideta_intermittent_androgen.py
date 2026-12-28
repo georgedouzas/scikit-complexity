@@ -263,7 +263,6 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
         interactions = [
             Interaction(
                 'dependent_growth',
-                roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'k1': self.k1, 'k2': self.k2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -296,7 +295,6 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
             ),
             Interaction(
                 'independent_growth',
-                roles={'target': 'tumour'},
                 constants={'r2': self.r2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -315,7 +313,6 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
             ),
             Interaction(
                 'androgen_production',
-                roles={'target': 'tumour'},
                 constants={'du': self.du, 'U0': self.U0},
                 laws=lambda s: [
                     DynamicLaw(
@@ -326,7 +323,6 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
             ),
             Interaction(
                 'suppression',
-                roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.U'),

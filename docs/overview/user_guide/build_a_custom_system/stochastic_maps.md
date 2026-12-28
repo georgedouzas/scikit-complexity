@@ -36,8 +36,8 @@ class Persistence(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        d, x = s.target.d, s.target.x
-        turn = where(draw('turn', 'bernoulli', p=1 - s.q) > 0, -d, d)
+        d, x = s.get_value(f'{self.target}.d'), s.get_value(f'{self.target}.x')
+        turn = where(draw('turn', 'bernoulli', p=1 - s.get_value('q')) > 0, -d, d)
         self.laws_ = [
             DynamicLaw(target=d, update=turn),
             DynamicLaw(target=x, update=x + turn + draw('jitter', 'norm', loc=0, scale=0.1)),
@@ -107,11 +107,13 @@ class Weather(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        hidden = draw_row('hidden', [[s.stay, 1 - s.stay], [0.4, 0.6]], s.target.hidden)
+        hidden = draw_row(
+            'hidden', [[s.get_value('stay'), 1 - s.get_value('stay')], [0.4, 0.6]], s.get_value(f'{self.target}.hidden')
+        )
         symbol = draw_row('symbol', [[0.7, 0.3], [0.2, 0.8]], hidden)
         self.laws_ = [
-            DynamicLaw(target=s.target.hidden, update=hidden),
-            DynamicLaw(target=s.target.symbol, update=symbol),
+            DynamicLaw(target=s.get_value(f'{self.target}.hidden'), update=hidden),
+            DynamicLaw(target=s.get_value(f'{self.target}.symbol'), update=symbol),
         ]
 
 

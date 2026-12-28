@@ -249,7 +249,6 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         """Return the update that sets the degree of every node from its edges."""
         return Interaction(
             'degree',
-            roles={'target': 'nodes'},
             laws=lambda s: [DynamicLaw(target=s.get_value('nodes.degree'), update=neighbors(1))],
         )
 

@@ -109,7 +109,7 @@ def _harvesting(
         'land',
         components=[
             Element('stock', values={'n': K}),
-            Interaction('growth', roles={'target': 'stock'}, constants={'r': r, 'K': K}, laws=_stock_growth_laws),
+            Interaction('growth', constants={'r': r, 'K': K}, laws=_stock_growth_laws),
         ],
     )
     village = System(
@@ -118,7 +118,6 @@ def _harvesting(
     )
     harvest = Interaction(
         'harvest',
-        roles={'target': 'land/stock', 'harvesters': 'village/farmers'},
         constants={'effort': effort},
         laws=_harvest_laws,
     )
@@ -336,7 +335,6 @@ def test_reduction_of_element_group_reads_other_partition():
     """
     tally = Interaction(
         'tally',
-        roles={'target': 'ledger/tally', 'source': 'herds/herd'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('ledger/tally.k'), update=reduction(s.get_value('herds/herd.x'))),
         ],
@@ -351,7 +349,6 @@ def test_held_observable_reduces_element_group():
     """Test that an observable reducing an element group with a function is held for a role of another partition."""
     copy = Interaction(
         'copy',
-        roles={'target': 'ledger/tally', 'source': 'herds/largest'},
         laws=lambda s: [DynamicLaw(target=s.get_value('ledger/tally.k'), update=s.get_value('herds/largest.value'))],
     )
     largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
@@ -475,7 +472,7 @@ def test_cosimulation_nested_system_keeps_its_metropolis_solver(temperature, ord
     """Test that a magnet nested beside a clock is sampled by its own Metropolis solver, ordered only when cold."""
     ring = Element('ring', values={'s': np.ones(16), 'T': temperature}, space=LatticeSpace(16))
     ising = Interaction('ising', roles={'target': 'ring'}, laws=_ising)
-    tick = Interaction('tick', roles={'target': 'clock'}, laws=_tick)
+    tick = Interaction('tick', laws=_tick)
     solver = MetropolisSolver(moves={'ring.s': 'flip'})
     system = System(
         components=[

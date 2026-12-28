@@ -272,7 +272,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
         interactions = [
             Interaction(
                 'tumour_growth',
-                roles={'target': 'site'},
                 constants={'r1': self.r1},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.AU'), rate=s.get_value('r1') * s.get_value('site.AU')),
@@ -319,7 +318,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             ),
             Interaction(
                 'virus_release',
-                roles={'target': 'site'},
                 constants={'r2': self.r2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -337,7 +335,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             ),
             Interaction(
                 'effector_recruitment',
-                roles={'target': 'site'},
                 constants={'a3': self.a3},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.E'), rate=s.get_value('a3') * s.get_value('site.AV')),
@@ -345,7 +342,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             ),
             Interaction(
                 'naive_activation',
-                roles={'target': 'site'},
                 constants={'m': self.m},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.E'), rate=s.get_value('m') * s.get_value('site.EN')),
@@ -353,7 +349,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             ),
             Interaction(
                 'dendritic_activation',
-                roles={'target': 'site'},
                 constants={'a4': self.a4},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.E'), rate=s.get_value('a4') * s.get_value('site.D')),
@@ -367,7 +362,6 @@ class OncolyticVirusDendriticSystem(BaseSystem):
             ),
             Interaction(
                 'naive_recruitment',
-                roles={'target': 'site'},
                 constants={'a5': self.a5},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.EN'), rate=s.get_value('a5') * s.get_value('site.AV')),

@@ -85,7 +85,6 @@ def test_bad_component_fails_before_it_is_prepared():
     """Test that a component with a bad label raises from `prepare` of its system, before it sets any attribute."""
     interaction = Interaction(
         1,
-        roles={'target': 'stock'},
         laws=lambda s: [DynamicLaw(target=s.get_value('stock.n').diff(s.get_value('time')), rate=1.0)],
     )
     system = System(components=[Element('stock', values={'n': 0.0}), interaction])

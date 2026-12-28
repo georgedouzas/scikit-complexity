@@ -33,7 +33,6 @@ def _circle_map(Omega: float, K: float, until: int = 1000) -> TrajectoryResult:
     """Return a run of the sine circle map."""
     equations = Interaction(
         'equations',
-        roles={'target': 'map'},
         constants={'Omega': Omega, 'K': K},
         laws=_circle_map_laws,
     )

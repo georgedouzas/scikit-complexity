@@ -393,7 +393,6 @@ class ChemoimmunotherapySystem(BaseSystem):
         interactions = [
             Interaction(
                 'tumour_growth',
-                roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -428,7 +427,6 @@ class ChemoimmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'nk_production',
-                roles={'target': 'tumour'},
                 constants={'m1': self.m1},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('tumour.N'), rate=s.get_value('m1') * s.get_value('tumour.C')),
@@ -442,7 +440,6 @@ class ChemoimmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'nk_recruitment',
-                roles={'target': 'tumour'},
                 constants={'r2': self.r2, 'g2': self.g2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -471,7 +468,6 @@ class ChemoimmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'effector_recruitment',
-                roles={'target': 'tumour'},
                 constants={'r3': self.r3, 'g3': self.g3},
                 laws=lambda s: [
                     DynamicLaw(
@@ -524,7 +520,6 @@ class ChemoimmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'effector_activation',
-                roles={'target': 'tumour'},
                 constants={'r4': self.r4, 'r5': self.r5},
                 laws=lambda s: [
                     DynamicLaw(
@@ -555,7 +550,6 @@ class ChemoimmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'lymphocyte_production',
-                roles={'target': 'tumour'},
                 constants={'s1': self.s1},
                 laws=lambda s: [DynamicLaw(target=s.get_value('tumour.C'), rate=s.get_value('s1'))],
             ),

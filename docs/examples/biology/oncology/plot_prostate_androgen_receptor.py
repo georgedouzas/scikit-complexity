@@ -478,7 +478,6 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
             ),
             Interaction(
                 'independent_growth',
-                roles={'target': 'prostate'},
                 constants={'psi1_i': self.psi1_i, 'phi1_i': self.phi1_i, 'b3': self.b3},
                 laws=lambda s: [
                     DynamicLaw(
@@ -511,7 +510,6 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
             ),
             Interaction(
                 'psa_production',
-                roles={'target': 'prostate'},
                 constants={
                     'sigma': self.sigma,
                     'beta_n': self.beta_n,

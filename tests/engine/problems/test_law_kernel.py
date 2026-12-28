@@ -313,7 +313,6 @@ def _burgers(scheme, scheme_params=None):
     field = Element('line', values={'u': 1.0 + 0.5 * np.sin(centers)}, space=space)
     flux = Interaction(
         'flux',
-        roles={'target': 'line'},
         laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
     )
     system = System(components=[field, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))

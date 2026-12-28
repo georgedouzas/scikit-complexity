@@ -97,8 +97,8 @@ $x'' = -x - x'$, so its speed `x'` is a state the observable can read.
 
 ```python continuation
 def swing(s):
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=-x - x.diff(s.t))]
+    x = s.get_value('oscillator.x')
+    return [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=-x - x.diff(s.get_value('time')))]
 
 
 def speed(s):
@@ -108,7 +108,7 @@ def speed(s):
 oscillator = System(
     components=[
         Element('oscillator', values={'x': 1.0}),
-        Interaction('swing', roles={'target': 'oscillator'}, laws=swing),
+        Interaction('swing', laws=swing),
     ],
     observables=[Observable('speed', speed)],
 )
@@ -172,7 +172,12 @@ a speed that scales every frequency, and the mean angular velocity of the oscill
 
 ```python continuation
 def spin(s):
-    return [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.speed * s.target.omega)]
+    return [
+        DynamicLaw(
+            target=s.get_value('phases.theta').diff(s.get_value('time')),
+            rate=s.get_value('speed') * s.get_value('phases.omega'),
+        )
+    ]
 
 
 def angular_velocity(member):
@@ -182,7 +187,7 @@ def angular_velocity(member):
 spun = System(
     components=[
         Element('phases', values=values, n_members=100),
-        Interaction('spin', roles={'target': 'phases'}, constants={'speed': 2.0}, laws=spin),
+        Interaction('spin', constants={'speed': 2.0}, laws=spin),
     ],
     observables=[Observable('velocity', angular_velocity, group='phases')],
 )
@@ -217,8 +222,14 @@ class MeanField(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        theta = s.target.theta
-        self.laws_ = [DynamicLaw(target=theta.diff(s.t), rate=s.K * (s.Y.value * cos(theta) - s.X.value * sin(theta)))]
+        theta = s.get_value(f'{self.target}.theta')
+        self.laws_ = [
+            DynamicLaw(
+                target=theta.diff(s.get_value('time')),
+                rate=s.get_value('K')
+                * (s.get_value(f'{self.Y}.value') * cos(theta) - s.get_value(f'{self.X}.value') * sin(theta)),
+            )
+        ]
 
 
 def cosine(member):
@@ -362,8 +373,11 @@ from skcomplex.components.spaces import ContinuousSpace
 
 
 def spring(s):
-    pull = 4.0 * (s.b.x - s.a.x)
-    return [DynamicLaw(target=s.a.x.diff(s.t, 2), rate=pull), DynamicLaw(target=s.b.x.diff(s.t, 2), rate=-pull)]
+    pull = 4.0 * (s.get_value('b.x') - s.get_value('a.x'))
+    return [
+        DynamicLaw(target=s.get_value('a.x').diff(s.get_value('time'), 2), rate=pull),
+        DynamicLaw(target=s.get_value('b.x').diff(s.get_value('time'), 2), rate=-pull),
+    ]
 
 
 speed = ('points', {'position': 'x', 'color_by': "x'"})
@@ -371,7 +385,7 @@ molecule = System(
     components=[
         Element('a', values={'x': [0.0, 0.0, 0.0]}),
         Element('b', values={'x': [1.5, 0.0, 0.0], "x'": [0.0, 0.5, 0.0]}),
-        Interaction('spring', roles={'a': 'a', 'b': 'b'}, laws=spring),
+        Interaction('spring', laws=spring),
     ],
     space=ContinuousSpace(n_dim=3),
 )

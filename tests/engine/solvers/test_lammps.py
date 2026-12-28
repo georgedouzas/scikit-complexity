@@ -334,7 +334,7 @@ def test_lammps_walls_confine_atoms_on_their_own():
     'interaction',
     [
         Interaction('trap', roles={'target': 'gas'}, constants={'k': 2.0}, laws=_trap_laws),
-        Interaction('push', roles={'target': 'gas'}, laws=_push_laws),
+        Interaction('push', laws=_push_laws),
         DampingInteraction('air', target='gas', gamma=0.3),
     ],
     ids=['external', 'addforce', 'viscous'],

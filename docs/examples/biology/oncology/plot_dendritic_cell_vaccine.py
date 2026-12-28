@@ -293,7 +293,6 @@ class DendriticCellVaccineSystem(BaseSystem):
             DosingInteraction('helper_influx', target='site', state='EH', dose=self.s1),
             Interaction(
                 'helper_proliferation',
-                roles={'target': 'site'},
                 constants={'rho1': self.rho1, 'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -315,7 +314,6 @@ class DendriticCellVaccineSystem(BaseSystem):
             DosingInteraction('cytotoxic_influx', target='site', state='E', dose=self.s2),
             Interaction(
                 'cytotoxic_proliferation',
-                roles={'target': 'site'},
                 constants={'rho2': self.rho2, 'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -337,7 +335,6 @@ class DendriticCellVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'tumour_growth',
-                roles={'target': 'site'},
                 constants={'r3': self.r3, 'b3': self.b3},
                 laws=lambda s: [
                     DynamicLaw(
@@ -376,7 +373,6 @@ class DendriticCellVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'il2_production',
-                roles={'target': 'site'},
                 constants={'r4': self.r4},
                 laws=lambda s: [
                     DynamicLaw(

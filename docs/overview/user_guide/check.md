@@ -30,10 +30,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -118,11 +118,12 @@ from skcomplex.systems import System
 hares = Element('hares', values={'x': 30.0})
 flow = Interaction(
     'births',
-    roles={'target': 'hares'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=0.55 * s.get_value('hares.x'))
+    ],
 )
 step = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=1.55 * s.target.x)]
+    'births', laws=lambda s: [DynamicLaw(target=s.get_value('hares.x'), update=1.55 * s.get_value('hares.x'))]
 )
 System(components=[hares, flow]).prepare().form_, System(components=[hares, step]).prepare().form_
 ```
@@ -137,15 +138,20 @@ rebuild the model with one-off interactions and break one thing at a time.
 
 ```python continuation
 def births_laws(s):
-    return [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)]
+    return [DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=0.55 * s.get_value('hares.x'))]
 
 
 def hunting_laws(s):
-    return [DynamicLaw(target=s.prey.x.diff(s.t), rate=-0.028 * s.prey.x * s.predator.x)]
+    return [
+        DynamicLaw(
+            target=s.get_value('hares.x').diff(s.get_value('time')),
+            rate=-0.028 * s.get_value('hares.x') * s.get_value('lynx.x'),
+        )
+    ]
 
 
-births = Interaction('births', roles={'target': 'hares'}, laws=births_laws)
-hunting = Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, laws=hunting_laws)
+births = Interaction('births', laws=births_laws)
+hunting = Interaction('hunting', laws=hunting_laws)
 lynx = Element('lynx', values={'x': 4.0})
 pair = System(components=[hares, lynx, births, hunting]).prepare()
 round(float(pair.simulate(horizon=1).get_values('hares.x')[-1]), 1)
@@ -156,14 +162,14 @@ so the hares grow at the net rate $0.55 - 0.028 \cdot 4.0$, from 30.0 to 46.5 th
 
 ### A value the element does not have
 
-The most frequent error is a role bound to an element that lacks the value the interaction reads. The births below
-change the value `n` of the hares, which have `x`.
+The most frequent error is a path to a value the element does not have. The births below change the value `n` of the
+hares, which have `x`.
 
 ```python continuation
 from skcomplex.errors import RoleElementError
 
 wrong_state = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=0.55)]
+    'births', laws=lambda s: [DynamicLaw(target=s.get_value('hares.n').diff(s.get_value('time')), rate=0.55)]
 )
 try:
     System(components=[hares, wrong_state]).prepare()
@@ -172,28 +178,28 @@ except RoleElementError as error:
 message
 ```
 
-The error has the code `role-element`. Its message says that the role `target` of births reads the state `n`, but the
-element hares bound to it carries `x`. The fix reads `s.target.x`, or gives the element a value `n`. A function passed
-as `laws` is checked in the same way, and an error of another kind inside a law reaches the caller unchanged.
+The error has the code `role-element`. Its message says that the laws of births read the path `hares.n`, but hares
+carries `x`. The fix reads `hares.x`, or gives the element a value `n`. A class that names its elements in arguments is
+checked in the same way, and an error of another kind inside a law reaches the caller unchanged.
 
-### A role bound to a missing element
+### A path to a missing component
 
-A role names an element by its [label](glossary.md#label), so a typing error or a forgotten element leaves it bound to
+A path names a component by its [label](glossary.md#label), so a typing error or a forgotten element leaves it naming
 nothing. The lynx are left out of the system below.
 
 ```python continuation
-from skcomplex.errors import RoleError
+from skcomplex.errors import LabelError
 
 try:
     System(components=[hares, hunting]).prepare()
-except RoleError as error:
+except LabelError as error:
     message = str(error)
 message.splitlines()[-1]
 ```
 
-The code is `role`. The message says that hunting binds the role `predator` to `lynx`, which is not an element or group
-path relative to the root system. The fix adds the element `lynx` to the system, or binds the role to the label of an
-element it holds. A [nested system](glossary.md#nested-system) is reached by a path such as `village/farmers`.
+The code is `label`. The message says that the laws of hunting read the path `lynx.x`, but no component in reach is
+`lynx`. The fix adds the element `lynx` to the system, or reads the label of an element it holds. A
+[nested system](glossary.md#nested-system) is reached by a path such as `village/farmers.x`.
 
 ### Two components with one label
 

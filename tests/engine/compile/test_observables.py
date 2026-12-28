@@ -108,7 +108,6 @@ def _road_step() -> System:
     """Return a car that rises towards a road step, with the energy of its tire, which reads the time, observed."""
     tire = Interaction(
         'tire',
-        roles={'target': 'car'},
         constants={'kt': 2.0, 'at': 0.5, 'height': 0.1},
         laws=_road_laws,
     )
@@ -549,7 +548,6 @@ def test_observable_evaluator_get_held_reductions_of():
     )
     harvest = Interaction(
         'harvest',
-        roles={'target': 'land/soil', 'harvesters': 'village/farmers'},
         laws=_harvest_laws,
     )
     land = System('land', components=[Element('soil', values={'x': 1.0})])
@@ -856,7 +854,6 @@ def test_agent_group_observable_reads_the_constants_of_an_interaction():
     group = Element('u', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
     drag = Interaction(
         'drag',
-        roles={'target': 'u'},
         constants={'k': 2.0},
         laws=lambda s: [DynamicLaw(target=s.get_value('u'), update=_leave)],
     )

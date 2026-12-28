@@ -167,7 +167,6 @@ def _xy(shape, random_state=None):
     angles = check_random_state(random_state).uniform(0, 2 * np.pi, size=(shape, shape))
     sampling = Interaction(
         'sampling',
-        roles={'target': 'spins'},
         constants={'J': 1.0, 'temperature': 1.0},
         laws=_xy_laws,
     )

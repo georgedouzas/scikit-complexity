@@ -162,7 +162,6 @@ class BurgersSystem(BaseSystem):
                 BurgersElement('line', u=self.mean + self.amplitude * np.sin(centers), space=space),
                 Interaction(
                     'transport',
-                    roles={'target': 'line'},
                     laws=lambda s: [
                         DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2])),
                     ],

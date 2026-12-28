@@ -44,13 +44,15 @@ from skcomplex.types import Observable
 
 
 def align(s):
-    spin = s.target.spin
-    return [StaticLaw(objective=-spin * neighbors(s.target.other.spin) / s.temperature, over=spin)]
+    spin = s.get_value('spins.spin')
+    return [
+        StaticLaw(objective=-spin * neighbors(s.get_value('spins.other').spin) / s.get_value('temperature'), over=spin)
+    ]
 
 
 def get_lattice(side=16, temperature=1.8):
     spins = Element('spins', values={'spin': np.ones(side**2)}, space=LatticeSpace((side, side)))
-    coupling = Interaction('coupling', roles={'target': 'spins'}, constants={'temperature': temperature}, laws=align)
+    coupling = Interaction('coupling', constants={'temperature': temperature}, laws=align)
     return System(
         components=[spins, coupling],
         observables=[Observable('magnetization', group='spins', variable='spin', kind='mean')],

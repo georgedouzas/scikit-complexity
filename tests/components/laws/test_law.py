@@ -29,7 +29,7 @@ def _get_system(law: object) -> System:
     return System(
         components=[
             Element('x', values={'x': 1.0}),
-            Interaction('change', roles={'target': 'x'}, laws=lambda s: [law(s.get_value('x.x'))]),
+            Interaction('change', laws=lambda s: [law(s.get_value('x.x'))]),
         ],
     )
 

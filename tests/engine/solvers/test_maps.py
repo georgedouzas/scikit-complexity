@@ -60,7 +60,7 @@ def test_iteration_applies_one_step_per_unit_time():
     system = System(
         components=[
             Element('m', values={'price': 1.0}),
-            Interaction('c', roles={'target': 'm'}, constants={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
+            Interaction('c', constants={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
         ],
     )
     problem = system.prepare()._problem

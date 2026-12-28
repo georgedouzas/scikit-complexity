@@ -291,7 +291,6 @@ class CellCycleChemotherapySystem(BaseSystem):
                 ),
                 Interaction(
                     'dormant_daughters',
-                    roles={'target': 'tumour'},
                     constants={'b0': self.b0, 'u': self.u1},
                     laws=lambda s: [
                         DynamicLaw(
@@ -306,7 +305,6 @@ class CellCycleChemotherapySystem(BaseSystem):
                 ),
                 Interaction(
                     'cycling_daughters',
-                    roles={'target': 'tumour'},
                     constants={'b1': self.b1},
                     laws=lambda s: [
                         DynamicLaw(

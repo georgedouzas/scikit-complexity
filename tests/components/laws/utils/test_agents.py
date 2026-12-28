@@ -108,7 +108,6 @@ def test_invariant_of_agents_names_the_observable_and_the_change():
     banks = Element('banks', values={'assets': 10.0, 'liabilities': 8.0, 'equity': 2.0}, n_members=1)
     losses = Interaction(
         'losses',
-        roles={'target': 'banks'},
         laws=lambda s: [DynamicLaw(target=s.get_value('banks'), update=_lose)],
     )
     system = System(components=[banks, losses]).prepare()

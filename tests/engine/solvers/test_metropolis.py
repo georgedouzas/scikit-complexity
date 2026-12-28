@@ -56,7 +56,7 @@ def test_metropolis_moves_the_members_of_a_group_by_their_moves():
         rule='heat-bath',
         values={'sites.color': (0, 1, 2)},
     )
-    potts = Interaction('potts', roles={'target': 'sites'}, laws=_potts)
+    potts = Interaction('potts', laws=_potts)
     system = System(components=[sites, potts], solver=solver, random_state=0).prepare()
     values = system.simulate(horizon=50).get_values('sites.color')
     assert type(system.solver_).__name__ == '_MemberMetropolisSolver'

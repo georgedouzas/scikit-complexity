@@ -468,7 +468,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
         interactions = [
             Interaction(
                 'tumour_growth',
-                roles={'target': 'site'},
                 constants={'r1': self.r1, 'p': self.p, 'n': self.n, 'r2': self.r2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -503,7 +502,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'antigen_uptake',
-                roles={'target': 'site'},
                 constants={
                     'alpha_a': self.alpha_a,
                     'C2_50': self.C2_50,
@@ -543,7 +541,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'cytotoxic_priming',
-                roles={'target': 'site'},
                 constants={'a2': self.a2, 'EMC': self.EMC, 'g4': self.g4, 'EMR': self.EMR},
                 laws=lambda s: [
                     DynamicLaw(
@@ -579,7 +576,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'helper_priming',
-                roles={'target': 'site'},
                 constants={'a4': self.a4},
                 laws=lambda s: [
                     DynamicLaw(
@@ -608,7 +604,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'helper_maturation',
-                roles={'target': 'site'},
                 constants={'a5': self.a5},
                 laws=lambda s: [
                     DynamicLaw(
@@ -636,7 +631,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'regulatory_priming',
-                roles={'target': 'site'},
                 constants={'a7': self.a7},
                 laws=lambda s: [
                     DynamicLaw(
@@ -664,7 +658,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'regulatory_maturation',
-                roles={'target': 'site'},
                 constants={'a8': self.a8},
                 laws=lambda s: [
                     DynamicLaw(
@@ -683,7 +676,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'il2_secretion',
-                roles={'target': 'site'},
                 constants={'a9': self.a9, 'CC3_50': self.CC3_50, 'CC2_50': self.CC2_50},
                 laws=lambda s: [
                     DynamicLaw(
@@ -706,7 +698,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'regulatory_il10',
-                roles={'target': 'site'},
                 constants={'r3': self.r3},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.C2'), rate=s.get_value('r3') * s.get_value('site.ER')),
@@ -714,7 +705,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'tumour_il10',
-                roles={'target': 'site'},
                 constants={'r4': self.r4},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.C2'), rate=s.get_value('r4') * s.get_value('site.A')),
@@ -729,7 +719,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'regulatory_tgf_beta',
-                roles={'target': 'site'},
                 constants={'r5': self.r5},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.C3'), rate=s.get_value('r5') * s.get_value('site.ER')),
@@ -737,7 +726,6 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'tumour_tgf_beta',
-                roles={'target': 'site'},
                 constants={'r6': self.r6},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.C3'), rate=s.get_value('r6') * s.get_value('site.A')),

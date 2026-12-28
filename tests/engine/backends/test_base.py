@@ -86,7 +86,6 @@ def _ring():
     shift = Neighborhood('lattice', {'offsets': ((-1,),)})
     rule = Interaction(
         'rule',
-        roles={'target': 'ring'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('ring.value'),

@@ -35,7 +35,7 @@ def _life(shape: tuple[int, int], random_state: int) -> System:
     """Return Conway's Game of Life on a torus, every cell alive with the chance 0.3."""
     alive = (check_random_state(random_state).random(shape) < 0.3).astype(float)
     cells = Element('cells', values={'alive': alive.ravel()}, space=LatticeSpace(shape))
-    life = Interaction('rule', roles={'target': 'cells'}, laws=_life_laws)
+    life = Interaction('rule', laws=_life_laws)
     return System(components=[cells, life], random_state=random_state)
 
 
@@ -68,7 +68,6 @@ def _falling_trajectory() -> TrajectoryResult:
     """Return the trajectory of a body falling for one second."""
     gravity = Interaction(
         'gravity',
-        roles={'target': 'body'},
         laws=lambda s: [DynamicLaw(target=s.get_value('body.h').diff(s.get_value('time'), 2), rate=-9.81)],
     )
     system = System(components=[Element('body', values={'h': 1.0}), gravity]).prepare()
@@ -108,7 +107,6 @@ def _herd(rule) -> TrajectoryResult:
     """Return the trajectory of two agents that follow a rule for two steps."""
     rules = Interaction(
         'rules',
-        roles={'target': 'herd'},
         laws=lambda s: [DynamicLaw(target=s.get_value('herd'), update=rule)],
     )
     system = System(components=[Element('herd', values={'age': 0.0}, n_members=2), rules])

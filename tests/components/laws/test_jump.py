@@ -47,7 +47,6 @@ def test_jump_moving_a_quantity_between_two_stocks_conserves_their_total():
     stocks = Element('stocks', values={'a': 50.0, 'b': 0.0})
     move = Interaction(
         'move',
-        roles={'target': 'stocks'},
         laws=lambda s: [
             JumpTerm(
                 0.1 * s.get_value('stocks.a'),

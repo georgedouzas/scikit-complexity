@@ -830,7 +830,6 @@ def test_increment_flow_steps_in_discrete_time_and_records_its_amount():
     """Test that a tank drained by half its level every step halves and records the amount it lost."""
     drain = Interaction(
         'drain',
-        roles={'target': 'tank'},
         laws=lambda s: [
             UpdateTerm({s.get_value('tank.level'): -1}, s.get_value('tank.level') / 2, increment=True, label='drain'),
         ],
@@ -869,7 +868,6 @@ def test_increment_flow_moves_a_value_of_a_finite_set():
     """Test that a flow in discrete time moves a value allowed only 0 and 1, since it adds no rate."""
     flip = Interaction(
         'flip',
-        roles={'off': 'off', 'on': 'on'},
         laws=lambda s: [
             UpdateTerm(
                 {s.get_value('off.lit'): -1, s.get_value('on.lit'): 1},
@@ -912,7 +910,7 @@ def _book(s):
 
 def test_discrete_flows_are_per_step_and_join_the_updates():
     """Test that in a discrete map a flow moves its amount once per step and money changes only by lending."""
-    book = Interaction('book', roles={'target': 'ledger'}, laws=_book)
+    book = Interaction('book', laws=_book)
     trajectory = System(components=[LedgerElement('ledger'), book]).prepare().simulate(horizon=np.arange(6.0))
     assert trajectory.get_values('ledger.a').tolist() == pytest.approx([10.0] * 6)
     assert trajectory.get_values('ledger.b').tolist() == pytest.approx([0.0, 1.0, 2.0, 3.0, 4.0, 5.0])
@@ -946,7 +944,7 @@ def _life(s):
 def test_population_births_dominate_and_set_the_net_inflow():
     """Test that births dominate deaths, and that the net inflow of people is births minus deaths."""
     system = System(
-        components=[PeopleElement('pop'), Interaction('life', roles={'target': 'pop'}, laws=_life)],
+        components=[PeopleElement('pop'), Interaction('life', laws=_life)],
     )
     dominance = loops(system.prepare().simulate(horizon=np.arange(6.0)), kind='dominance')
     assert dominance.gains[-1] == pytest.approx([0.03, -0.01])
@@ -971,7 +969,7 @@ def _clipped(s):
 @pytest.mark.slow
 def test_conservation_observer_detects_drift_beyond_the_flows():
     """Test that clipping a stock outside its flows destroys water, which the conservation observer reports."""
-    clip = Interaction('clip', roles={'target': 'tub'}, laws=_clipped)
+    clip = Interaction('clip', laws=_clipped)
     system = System(components=[TubElement('tub'), clip]).prepare()
     with pytest.raises(ConservationError, match="'water' drifted"):
         system.simulate(observers=[ConservationObserver()], horizon=np.arange(6.0))

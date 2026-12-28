@@ -100,7 +100,6 @@ def _jump_system(solver: GillespieSolver | str = 'auto') -> System:
     """Return a system of one jump interaction."""
     jump = Interaction(
         'drop',
-        roles={'target': 'tank'},
         laws=lambda s: [
             DynamicLaw(jumps={'jump': {'frequency': s.get_value('tank.x'), 'change': {s.get_value('tank.x'): -1.0}}}),
         ],

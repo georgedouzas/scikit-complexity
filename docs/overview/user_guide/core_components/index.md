@@ -127,10 +127,10 @@ class PredationInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        prey, predators = s.target.prey, s.target.predators
+        prey, predators = s.get_value(f'{self.target}.prey'), s.get_value(f'{self.target}.predators')
         self.laws_ = [
-            DynamicLaw(target=prey.diff(s.t), rate=prey * (1.0 - predators)),
-            DynamicLaw(target=predators.diff(s.t), rate=predators * (prey - 1.0)),
+            DynamicLaw(target=prey.diff(s.get_value('time')), rate=prey * (1.0 - predators)),
+            DynamicLaw(target=predators.diff(s.get_value('time')), rate=predators * (prey - 1.0)),
         ]
 
 

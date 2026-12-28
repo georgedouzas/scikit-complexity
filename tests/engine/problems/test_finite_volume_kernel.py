@@ -88,12 +88,10 @@ def _shallow_water(n_cells, solver=FINITE_VOLUME_SOLVER):
     channel = Element('channel', values={'h': depth, 'q': np.zeros(n_cells)}, space=space)
     mass = Interaction(
         'mass',
-        roles={'target': 'channel'},
         laws=lambda s: [DynamicLaw(target=s.get_value('channel.h'), rate=-divergence([s.get_value('channel.q')]))],
     )
     momentum = Interaction(
         'momentum',
-        roles={'target': 'channel'},
         constants={'g': 9.81},
         laws=lambda s: [
             DynamicLaw(
@@ -118,7 +116,6 @@ def _burgers(n_cells):
     line = Element('line', values={'u': 1.5 + np.sin(centers)}, space=space)
     transport = Interaction(
         'transport',
-        roles={'target': 'line'},
         laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
     )
     return System(components=[line, transport], solver=FINITE_VOLUME_SOLVER)
@@ -196,7 +193,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
     values = {f'u{index}': 1.0 + 0.2 * np.sin(centers + index) for index in range(N_STATES)}
     space = LatticeSpace(n, spacing=2 * math.pi / n, discretization='finite-volume')
     field = Element('line', values=values, space=space)
-    flux = Interaction('flux', roles={'target': 'line'}, laws=_cyclic_laws)
+    flux = Interaction('flux', laws=_cyclic_laws)
     system = System(components=[field, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     _, volume = _volume(system)
     trajectory = system.simulate(horizon=_horizon(0.5, 0.5))
@@ -223,7 +220,6 @@ def test_max_speed_divides_by_the_smallest_cell_volume(space_type):
     groups = AmountElement('groups', space=space)
     flow = Interaction(
         'flow',
-        roles={'target': 'groups'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('groups.x'),

@@ -394,7 +394,6 @@ class LQRadiosensitizerSystem(BaseSystem):
         interactions = [
             Interaction(
                 'growth',
-                roles={'target': 'tumour'},
                 constants={'r': self.r, 'a_gamma': self.a_gamma},
                 laws=lambda s: [
                     DynamicLaw(
@@ -409,7 +408,6 @@ class LQRadiosensitizerSystem(BaseSystem):
             ),
             Interaction(
                 'transit',
-                roles={'target': 'tumour'},
                 constants={'m1': self.m1},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('tumour.A5'), rate=-s.get_value('m1') * s.get_value('tumour.A5')),

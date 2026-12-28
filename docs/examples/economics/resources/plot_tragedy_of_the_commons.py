@@ -683,7 +683,6 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             ),
             Interaction(
                 'clearing',
-                roles={'target': 'herders'},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('herders'), update=TragedyOfTheCommonsSystem._clear, label='herding'),
                 ],

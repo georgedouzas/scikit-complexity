@@ -410,7 +410,6 @@ def _flight(**members):
     """Return points under a uniform pull of 1 along the second axis, the acceleration `x'' = (0, -1)`."""
     gravity = Interaction(
         'gravity',
-        roles={'target': 'ball'},
         laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=vector([0, -1]))],
     )
     return System(components=[PointElement('ball', **members), gravity], space=ContinuousSpace(n_dim=2))

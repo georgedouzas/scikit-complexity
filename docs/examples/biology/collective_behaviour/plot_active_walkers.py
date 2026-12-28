@@ -427,7 +427,6 @@ class ActiveWalkersSystem(BaseSystem):
                 ),
                 Interaction(
                     'arrival',
-                    roles={'target': 'people/walkers'},
                     laws=lambda s: [DynamicLaw(target=s.get_value('people/walkers'), update=self._arrive)],
                 ),
                 System('people', components=[walkers], space=grid),

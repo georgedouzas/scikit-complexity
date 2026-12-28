@@ -34,8 +34,8 @@ class Birth(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        n = s.target.n
-        self.laws_ = [DynamicLaw(target=n.diff(s.t), rate=s.rate * n)]
+        n = s.get_value(f'{self.target}.n')
+        self.laws_ = [DynamicLaw(target=n.diff(s.get_value('time')), rate=s.get_value('rate') * n)]
 
 
 deer = Species('deer', n=40.0)
@@ -87,8 +87,8 @@ class SwitchedBirth(Birth):
     def _prepare(self, s):
         super()._prepare(s)
         if self.stochastic:
-            n = s.target.n
-            self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': s.rate * n, 'change': {n: 1}}})]
+            n = s.get_value(f'{self.target}.n')
+            self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': s.get_value('rate') * n, 'change': {n: 1}}})]
 
 
 clone(SwitchedBirth('birth', target='deer', stochastic=True))
@@ -116,8 +116,8 @@ class Interest(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        balances = [getattr(s.target, name) for name in self.names]
-        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=s.rate * x) for x in balances]
+        balances = [getattr(s.get_value(self.target), name) for name in self.names]
+        self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('rate') * x) for x in balances]
 
 
 data = {'savings': 1000.0, 'pension': 2000.0}
@@ -188,7 +188,10 @@ class Cull(Interaction):
         super()._prepare(s)
         name = f'{self.target}.n'
         self.laws_ = [
-            DynamicLaw(target=s.target.n.diff(s.t), rate=lambda t, values: -1.0 if values[name] > 50 else 0.0)
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.n').diff(s.get_value('time')),
+                rate=lambda t, values: -1.0 if values[name] > 50 else 0.0,
+            )
         ]
 
 
@@ -225,9 +228,9 @@ class Ranching(Interaction):
         super()._prepare(s)
         grow = Call(lambda t, values: values['rate'] * values['target.n'], relative=True)
         full = Call(lambda t, values: values['target.n'] - 200.0, relative=True)
-        n = s.target.n
+        n = s.get_value(f'{self.target}.n')
         self.laws_ = [
-            DynamicLaw(target=n.diff(s.t), rate=grow),
+            DynamicLaw(target=n.diff(s.get_value('time')), rate=grow),
             DynamicLaw(events={'sale': {'when': full, 'reset': {n: lambda t, values: 100.0}, 'direction': 1}}),
         ]
 
@@ -280,7 +283,7 @@ class Walk(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
+        x = s.get_value(f'{self.target}.x')
         self.laws_ = [
             DynamicLaw(
                 target=x,
@@ -314,12 +317,12 @@ class Trading(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        n = s.target.n
+        n = s.get_value(f'{self.target}.n')
         if self.even_out:
             change = reduction(n, kind=np.median) - n
         else:
-            change = Call(lambda t, n, rate: rate * n, (n, s.rate), vectorized=True)
-        self.laws_ = [DynamicLaw(target=n.diff(s.t), rate=change)]
+            change = Call(lambda t, n, rate: rate * n, (n, s.get_value('rate')), vectorized=True)
+        self.laws_ = [DynamicLaw(target=n.diff(s.get_value('time')), rate=change)]
 
 
 sizes = []
@@ -344,7 +347,13 @@ class Division(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         doubled = Call(lambda t, values: values['target.n'], relative=True)
-        self.laws_ = [DynamicLaw(jumps={'division': {'frequency': s.rate, 'change': {s.target.n: doubled}}})]
+        self.laws_ = [
+            DynamicLaw(
+                jumps={
+                    'division': {'frequency': s.get_value('rate'), 'change': {s.get_value(f'{self.target}.n'): doubled}}
+                }
+            )
+        ]
 
 
 colony = System(
@@ -405,9 +414,11 @@ class Crowding(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        n = s.target.n
-        crowded = where(n > s.capacity, -sqrt(n - s.capacity), 0.1 * n * exp(-n / s.capacity))
-        self.laws_ = [DynamicLaw(target=n.diff(s.t), rate=crowded)]
+        n = s.get_value(f'{self.target}.n')
+        crowded = where(
+            n > s.get_value('capacity'), -sqrt(n - s.get_value('capacity')), 0.1 * n * exp(-n / s.get_value('capacity'))
+        )
+        self.laws_ = [DynamicLaw(target=n.diff(s.get_value('time')), rate=crowded)]
 
 
 Crowding('crowding', target='deer')
@@ -492,8 +503,8 @@ class Rotation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        z = s.target.z
-        self.laws_ = [DynamicLaw(target=z.diff(s.t), rate=I * s.omega * z)]
+        z = s.get_value(f'{self.target}.z')
+        self.laws_ = [DynamicLaw(target=z.diff(s.get_value('time')), rate=I * s.get_value('omega') * z)]
 
 
 phase = System(
@@ -573,8 +584,11 @@ from skcomplex.components.laws import DynamicLaw
 
 fibonacci = Interaction(
     'fibonacci',
-    roles={'target': 'fib'},
-    laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.x + s.target.x(t=s.t - 1))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('fib.x'), update=s.get_value('fib.x') + s.get_value('fib.x')(t=s.get_value('time') - 1)
+        )
+    ],
 )
 numbers = System(components=[Element('fib', values={'x': 1, 'x[-1]': 0}), fibonacci]).prepare()
 numbers.simulate(horizon=6).get_values('fib.x').tolist()

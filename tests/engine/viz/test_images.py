@@ -106,7 +106,6 @@ def _elementary_automaton(n_cells: int = 101) -> System:
     alive[n_cells // 2] = 1.0
     rule = Interaction(
         'rule',
-        roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('cells.alive'), update=_wolfram, update_params={'neighborhood': ELEMENTARY}),
         ],
@@ -126,7 +125,6 @@ def _power_series_automaton(n_cells: int, order: int) -> System:
 
     rule = Interaction(
         'difference',
-        roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('cells.value'), update=difference, update_params={'neighborhood': FORWARD}),
         ],
@@ -245,7 +243,6 @@ def test_image_visual_colors_angles_cyclically():
     spins = XYSpinElement('spins', theta=np.array([-3.1, 3.1, 0.0, 1.5]), space=LatticeSpace((2, 2)))
     sampling = Interaction(
         'sampling',
-        roles={'target': 'spins'},
         constants={'J': 1.0, 'temperature': 0.5},
         laws=_xy_laws,
     )

@@ -492,7 +492,6 @@ class InsiderSabotageSystem(BaseSystem):
             MovementInteraction('working', target='employees', schedule='member'),
             Interaction(
                 'workday',
-                roles={'target': 'employees'},
                 constants={
                     'culture': self.culture,
                     'change': self.change,

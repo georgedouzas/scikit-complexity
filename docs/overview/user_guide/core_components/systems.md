@@ -24,18 +24,30 @@ prey = [1.5, 1.0, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
 habitats = Element('habitats', values={'prey': prey, 'predators': 0.5}, space=LatticeSpace((3, 3)))
 births = Interaction(
     'births',
-    roles={'target': 'habitats'},
-    laws=lambda s: [DynamicLaw(target=s.target.prey.diff(s.t), rate=s.target.prey * (1.0 - s.target.predators))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('habitats.prey').diff(s.get_value('time')),
+            rate=s.get_value('habitats.prey') * (1.0 - s.get_value('habitats.predators')),
+        )
+    ],
 )
 hunting = Interaction(
     'hunting',
-    roles={'target': 'habitats'},
-    laws=lambda s: [DynamicLaw(target=s.target.predators.diff(s.t), rate=s.target.predators * (s.target.prey - 1.0))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('habitats.predators').diff(s.get_value('time')),
+            rate=s.get_value('habitats.predators') * (s.get_value('habitats.prey') - 1.0),
+        )
+    ],
 )
 dispersal = Interaction(
     'dispersal',
-    roles={'target': 'habitats'},
-    laws=lambda s: [DynamicLaw(target=s.target.prey.diff(s.t), rate=neighbors(s.target.other.prey - s.target.prey))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('habitats.prey').diff(s.get_value('time')),
+            rate=neighbors(s.get_value('habitats.other').prey - s.get_value('habitats.prey')),
+        )
+    ],
 )
 ecosystem = System('ecosystem', components=[habitats, births, hunting, dispersal])
 ecosystem.prepare().simulate(horizon=np.arange(3) * 2.0).get_values('habitats.prey').mean(axis=1).round(2).tolist()
@@ -51,13 +63,13 @@ draw it down.
 account = Element('account', values={'x': 1000.0})
 interest = Interaction(
     'interest',
-    roles={'target': 'account'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.05 * s.target.x)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('account.x').diff(s.get_value('time')), rate=0.05 * s.get_value('account.x'))
+    ],
 )
 withdrawals = Interaction(
     'withdrawals',
-    roles={'target': 'account'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-120.0)],
+    laws=lambda s: [DynamicLaw(target=s.get_value('account.x').diff(s.get_value('time')), rate=-120.0)],
 )
 savings = System('savings', components=[account, interest, withdrawals])
 savings.prepare().simulate(horizon=np.arange(3) * 5.0).get_values('account.x').round(2).tolist()
@@ -83,8 +95,9 @@ that the account itself does not pay.
 fund = Element('fund', values={'x': 0.0})
 deposit = Interaction(
     'deposit',
-    roles={'target': 'fund', 'source': 'savings/account'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.1 * s.source.x)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('fund.x').diff(s.get_value('time')), rate=0.1 * s.get_value('savings/account.x'))
+    ],
 )
 family = System('family', components=[fund, deposit, savings]).prepare()
 trajectory = family.simulate(horizon=np.arange(3.0))
@@ -104,8 +117,9 @@ from skcomplex.errors import ValidationError
 
 typo = Interaction(
     'interest',
-    roles={'target': 'acount'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.05 * s.target.x)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('acount.x').diff(s.get_value('time')), rate=0.05 * s.get_value('acount.x'))
+    ],
 )
 try:
     System(components=[account, typo]).prepare()
@@ -184,7 +198,7 @@ one value per edge, and its laws read it by its name alone.
 import networkx as nx
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
-from skcomplex.systems import Element, System
+from skcomplex.systems import Element, Interaction, System
 
 
 def strengthen(system):
@@ -506,8 +520,12 @@ class PendulumSystem(BaseSystem):
         bob = Element('bob', values={'theta': 0.1})
         gravity = Interaction(
             'gravity',
-            roles={'target': 'bob'},
-            laws=lambda s: [DynamicLaw(target=s.target.theta.diff(s.t, 2), rate=-9.81 / self.length * s.target.theta)],
+            laws=lambda s: [
+                DynamicLaw(
+                    target=s.get_value('bob.theta').diff(s.get_value('time'), 2),
+                    rate=-9.81 / self.length * s.get_value('bob.theta'),
+                )
+            ],
         )
         return System(self.label, components=[bob, gravity])
 

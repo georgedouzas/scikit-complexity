@@ -38,10 +38,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -192,7 +192,7 @@ def copy_neighbor(agent, system):
 
 election = System(
     components=[Element('voters', values={'opinion': 0.0}, n_members=11), Interaction(
-            'voting', roles={'target': 'voters'}, laws=lambda s: [DynamicLaw(target=s.target, update=copy_neighbor)]
+            'voting', laws=lambda s: [DynamicLaw(target=s.get_value('voters'), update=copy_neighbor)]
         )],
     space=NetworkSpace(nx.star_graph(10)),
     random_state=0,
@@ -226,11 +226,11 @@ from skcomplex.systems import BaseSystem
 
 
 def get_flow(s):
-    x, y, z = s.target.x, s.target.y, s.target.z
+    x, y, z = s.get_value('lorenz.x'), s.get_value('lorenz.y'), s.get_value('lorenz.z')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=s.sigma * (y - x)),
-        DynamicLaw(target=y.diff(s.t), rate=x * (s.rho - z) - y),
-        DynamicLaw(target=z.diff(s.t), rate=x * y - s.beta * z),
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('sigma') * (y - x)),
+        DynamicLaw(target=y.diff(s.get_value('time')), rate=x * (s.get_value('rho') - z) - y),
+        DynamicLaw(target=z.diff(s.get_value('time')), rate=x * y - s.get_value('beta') * z),
     ]
 
 
@@ -244,7 +244,7 @@ class Lorenz(BaseSystem):
     def _build_system(self):
         start = {'x': self.x, 'y': self.y, 'z': self.z}
         constants = {'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3}
-        flow = Interaction('flow', roles={'target': 'lorenz'}, constants=constants, laws=get_flow)
+        flow = Interaction('flow', constants=constants, laws=get_flow)
         return System(self.label, components=[Element('lorenz', values=start), flow])
 
 
@@ -280,7 +280,8 @@ from skcomplex.types import Observable
 
 unit = Element('unit', values={'x': 1.0, 'a': 0.5, 'observed': 0.0})
 decay = Interaction(
-    'decay', roles={'target': 'unit'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.a * s.target.x)]
+    'decay',
+    laws=lambda s: [DynamicLaw(target=s.get_value('unit.x'), update=s.get_value('unit.a') * s.get_value('unit.x'))],
 )
 error = Observable('error', lambda s: (s.unit.x - s.unit.observed) ** 2)
 solver = GradientDescentSolver(
@@ -391,9 +392,15 @@ from skcomplex.systems import System
 
 bind = Interaction(
     'bind',
-    roles={'a': 'A', 'b': 'B', 'c': 'C'},
     laws=lambda s: [
-        DynamicLaw(jumps={'jump': {'frequency': 0.01 * s.a.n * s.b.n, 'change': {s.a.n: -1, s.b.n: -1, s.c.n: +1}}})
+        DynamicLaw(
+            jumps={
+                'jump': {
+                    'frequency': 0.01 * s.get_value('A.n') * s.get_value('B.n'),
+                    'change': {s.get_value('A.n'): -1, s.get_value('B.n'): -1, s.get_value('C.n'): +1},
+                }
+            }
+        )
     ],
 )
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]
@@ -481,17 +488,16 @@ The amounts become counts of animals, as if the records described a small local 
 
 ```python continuation fixture:extra_learning
 def get_reactions(s):
-    x, y = s.hares.x, s.lynx.x
-    births = DynamicLaw(jumps={'jump': {'frequency': s.r * x, 'change': {x: +1}}})
-    hunting = DynamicLaw(jumps={'jump': {'frequency': s.a * x * y, 'change': {x: -1}}})
-    feeding = DynamicLaw(jumps={'jump': {'frequency': s.b * x * y, 'change': {y: +1}}})
-    deaths = DynamicLaw(jumps={'jump': {'frequency': s.d * y, 'change': {y: -1}}})
+    x, y = s.get_value('hares.x'), s.get_value('lynx.x')
+    births = DynamicLaw(jumps={'jump': {'frequency': s.get_value('r') * x, 'change': {x: +1}}})
+    hunting = DynamicLaw(jumps={'jump': {'frequency': s.get_value('a') * x * y, 'change': {x: -1}}})
+    feeding = DynamicLaw(jumps={'jump': {'frequency': s.get_value('b') * x * y, 'change': {y: +1}}})
+    deaths = DynamicLaw(jumps={'jump': {'frequency': s.get_value('d') * y, 'change': {y: -1}}})
     return [births, hunting, feeding, deaths]
 
 
 reactions = Interaction(
     'reactions',
-    roles={'hares': 'hares', 'lynx': 'lynx'},
     constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=get_reactions,
 )
@@ -598,11 +604,15 @@ rng = np.random.default_rng(0)
 box = ContinuousSpace(extent=[1.0, 1.0], boundary='reflecting')
 start = {'x': rng.uniform(0.0, 1.0, (50_000, 2)), "x'": rng.normal(0.0, 1.0, (50_000, 2))}
 gas = System(
-    components=[Element('gas', values=start, n_members=50_000, space=box), Interaction(
+    components=[
+        Element('gas', values=start, n_members=50_000, space=box),
+        Interaction(
             'flight',
-            roles={'target': 'gas'},
-            laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0 * s.target.x)],
-        )],
+            laws=lambda s: [
+                DynamicLaw(target=s.get_value('gas.x').diff(s.get_value('time'), 2), rate=0 * s.get_value('gas.x'))
+            ],
+        ),
+    ],
     space=box,
     solver=RungeKuttaSolver(dt=0.01),
     backend=NumbaBackend(),
@@ -643,7 +653,12 @@ class Saturation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target.n.diff(s.t), rate=Call(saturating, (s.target.n, s.r)))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.n').diff(s.get_value('time')),
+                rate=Call(saturating, (s.get_value(f'{self.target}.n'), s.get_value('r'))),
+            )
+        ]
 
 
 herds = Element('herds', values={'n': 1.0}, n_members=2000)
@@ -703,8 +718,10 @@ class Drag(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=-s.gamma * x.diff(s.t))]
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=-s.get_value('gamma') * x.diff(s.get_value('time')))
+        ]
 
 
 def get_pair_coefficients(value):
@@ -779,18 +796,24 @@ def collect(agent, system):
 
 growth = Interaction(
     'growth',
-    roles={'target': 'stock'},
-    laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n * (1 - s.target.n / 1000))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('stock.n').diff(s.get_value('time')),
+            rate=s.get_value('stock.n') * (1 - s.get_value('stock.n') / 1000),
+        )
+    ],
 )
-income = Interaction(
-    'income', roles={'target': 'farmers'}, laws=lambda s: [DynamicLaw(target=s.target, update=collect)]
-)
+income = Interaction('income', laws=lambda s: [DynamicLaw(target=s.get_value('farmers'), update=collect)])
 harvest = Interaction(
     'harvest',
-    roles={'stock': 'land/stock', 'farmers': 'village/farmers'},
     constants={'effort': 0.05},
     laws=lambda s: [
-        DynamicLaw(target=s.stock.n.diff(s.t), rate=-s.effort * reduction(1, kind='count', over=s.farmers) * s.stock.n)
+        DynamicLaw(
+            target=s.get_value('land/stock.n').diff(s.get_value('time')),
+            rate=-s.get_value('effort')
+            * reduction(1, kind='count', over=s.get_value('village/farmers'))
+            * s.get_value('land/stock.n'),
+        )
     ],
 )
 land = System('land', components=[Element('stock', values={'n': 1000.0}), growth])
@@ -838,7 +861,9 @@ class Thermostat(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.heater.power, update=(s.room.T < 5) * 1.0)]
+        self.laws_ = [
+            DynamicLaw(target=s.get_value(f'{self.heater}.power'), update=(s.get_value(f'{self.room}.T') < 5) * 1.0)
+        ]
 
 
 house = System(

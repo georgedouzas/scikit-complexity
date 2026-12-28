@@ -364,7 +364,6 @@ class FoodSecuritySystem(BaseSystem):
             ),
             Interaction(
                 'land_use',
-                roles={'target': 'rice'},
                 constants={**LAND_USE},
                 laws=lambda s: [
                     DynamicLaw(
@@ -381,7 +380,6 @@ class FoodSecuritySystem(BaseSystem):
             ),
             Interaction(
                 'births',
-                roles={'target': 'rice'},
                 constants={'growth_rate': GROWTH_RATE},
                 laws=lambda s: [
                     DynamicLaw(

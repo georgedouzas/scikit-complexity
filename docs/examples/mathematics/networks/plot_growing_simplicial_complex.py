@@ -185,12 +185,10 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         return [
             Interaction(
                 'ageing',
-                roles={'target': 'nodes'},
                 laws=lambda s: [DynamicLaw(target=s.get_value('nodes.age'), increment=s.get_value('nodes.age') + 1)],
             ),
             Interaction(
                 'degree',
-                roles={'target': 'nodes'},
                 laws=lambda s: [DynamicLaw(target=s.get_value('nodes.degree'), update=neighbors(1))],
             ),
         ]

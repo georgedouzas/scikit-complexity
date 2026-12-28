@@ -54,7 +54,6 @@ def _local_rule(label, rule, neighborhood, schedule=None):
     """Return the interaction of a local rule of the value of the cells over a neighbourhood."""
     return Interaction(
         label,
-        roles={'target': 'cells'},
         laws=lambda s: [UpdateTerm(s.get_value('cells.value'), rule, neighborhood=neighborhood, schedule=schedule)],
     )
 
@@ -156,7 +155,6 @@ def test_function_rule_updates_a_power_series_state():
     cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(6))
     rule = Interaction(
         'difference',
-        roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('cells.value'), update=difference, update_params={'neighborhood': FORWARD}),
         ],
@@ -173,7 +171,6 @@ def test_lookup_rules_reject_power_series_states():
     cells = PowerSeriesCellElement('cells', space=LatticeSpace(5))
     rule = Interaction(
         'sum',
-        roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('cells.value'),

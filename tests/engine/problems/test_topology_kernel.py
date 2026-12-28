@@ -108,7 +108,6 @@ def test_topology_kernel_marks_the_node_a_request_fired_for():
     request = {'mark': 'joined'}
     linking = Interaction(
         'linking',
-        roles={'target': 'nodes'},
         laws=lambda s: [UpdateTerm(None, 1 - s.get_value('nodes.joined'), request='add-edge', request_params=request)],
     )
     system = System('system', components=[nodes, links, linking], space=space, random_state=0)

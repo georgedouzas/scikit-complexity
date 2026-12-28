@@ -25,9 +25,14 @@ class MackeyGlass(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        past = x(t=s.t - s.tau)
-        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=s.beta * past / (1 + past**s.n) - s.gamma * x)]
+        x = s.get_value(f'{self.target}.x')
+        past = x(t=s.get_value('time') - s.get_value('tau'))
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(s.get_value('time')),
+                rate=s.get_value('beta') * past / (1 + past ** s.get_value('n')) - s.get_value('gamma') * x,
+            )
+        ]
 
 
 cells = System(
@@ -55,15 +60,15 @@ from skcomplex.systems import System
 
 
 def bounce(s):
-    h = s.target.h
-    speed = h.diff(s.t)
+    h = s.get_value('ball.h')
+    speed = h.diff(s.get_value('time'))
     return [
-        DynamicLaw(target=h.diff(s.t, 2), rate=-s.g),
-        DynamicLaw(events={'impact': {'when': h, 'reset': {speed: -s.e * speed}, 'direction': -1}}),
+        DynamicLaw(target=h.diff(s.get_value('time'), 2), rate=-s.get_value('g')),
+        DynamicLaw(events={'impact': {'when': h, 'reset': {speed: -s.get_value('e') * speed}, 'direction': -1}}),
     ]
 
 
-fall = Interaction('fall', roles={'target': 'ball'}, constants={'g': 9.81, 'e': 0.8}, laws=bounce)
+fall = Interaction('fall', constants={'g': 9.81, 'e': 0.8}, laws=bounce)
 ball = System(components=[Element('ball', values={'h': 1.0}), fall])
 trajectory = ball.prepare().simulate(horizon=3)
 [round(event.time, 6) for event in trajectory.events]
@@ -83,16 +88,15 @@ $v$ charges towards the input $I$ with the time constant $\tau$, so $\tau v' = I
 
 ```python continuation
 def fire(s):
-    v = s.target.v
+    v = s.get_value('neuron.v')
     return [
-        DynamicLaw(target=v.diff(s.t), rate=(s.I - v) / s.tau),
-        DynamicLaw(events={'spike': {'when': v - s.threshold, 'reset': {v: 0.0}, 'direction': 1}}),
+        DynamicLaw(target=v.diff(s.get_value('time')), rate=(s.get_value('I') - v) / s.get_value('tau')),
+        DynamicLaw(events={'spike': {'when': v - s.get_value('threshold'), 'reset': {v: 0.0}, 'direction': 1}}),
     ]
 
 
 membrane = Interaction(
     'membrane',
-    roles={'target': 'neuron'},
     constants={'I': 1.5, 'tau': 10.0, 'threshold': 1.0},
     laws=fire,
 )
@@ -165,9 +169,13 @@ class ChannelNoise(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        v = s.target.v
-        noise, convention = s.sigma * (s.E - v), {'convention': self.convention}
-        self.laws_ = [DynamicLaw(target=v.diff(s.t), rate=-v / s.tau, noise=noise, noise_params=convention)]
+        v = s.get_value(f'{self.target}.v')
+        noise, convention = s.get_value('sigma') * (s.get_value('E') - v), {'convention': self.convention}
+        self.laws_ = [
+            DynamicLaw(
+                target=v.diff(s.get_value('time')), rate=-v / s.get_value('tau'), noise=noise, noise_params=convention
+            )
+        ]
 
 
 cells = Element('cells', values={'v': 0.0}, n_members=10000)
@@ -227,10 +235,16 @@ class SharedFlow(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        first, second = s.flow.dW[0], s.flow.dW[1]
+        first, second = s.get_value('flow').dW[0], s.get_value('flow').dW[1]
         self.laws_ = [
-            DynamicLaw(target=s.first.x, noise=sqrt(2 * s.D), noise_params={'process': first}),
-            DynamicLaw(target=s.second.x, noise=sqrt(2 * s.D), noise_params={'process': second}),
+            DynamicLaw(
+                target=s.get_value(f'{self.first}.x'), noise=sqrt(2 * s.get_value('D')), noise_params={'process': first}
+            ),
+            DynamicLaw(
+                target=s.get_value(f'{self.second}.x'),
+                noise=sqrt(2 * s.get_value('D')),
+                noise_params={'process': second},
+            ),
         ]
 
 
@@ -283,15 +297,15 @@ from skcomplex.systems import System
 
 
 def diffuse(s):
-    rho = s.target.rho
+    rho = s.get_value('gas.rho')
     return [
-        DynamicLaw(target=rho.diff(s.t), rate=s.D * laplacian(rho)),
-        DynamicLaw(target=rho, noise=sqrt(2 * s.T), noise_params={'conserved': True}),
+        DynamicLaw(target=rho.diff(s.get_value('time')), rate=s.get_value('D') * laplacian(rho)),
+        DynamicLaw(target=rho, noise=sqrt(2 * s.get_value('T')), noise_params={'conserved': True}),
     ]
 
 
 gas = Element('gas', values={'rho': 1.0}, space=LatticeSpace((16, 16)))
-diffusion = Interaction('diffusion', roles={'target': 'gas'}, constants={'D': 1.0, 'T': 0.1}, laws=diffuse)
+diffusion = Interaction('diffusion', constants={'D': 1.0, 'T': 0.1}, laws=diffuse)
 system = System(components=[gas, diffusion], solver=SDESolver(dt=0.01), random_state=0)
 density = system.prepare().simulate(horizon=5).get_values('gas.rho')
 round(float(density[-1].sum()), 6), bool(density[-1].std() > 0)

@@ -191,7 +191,6 @@ class DuplicationDeletionSystem(BaseSystem):
         graph = nx.gnp_random_graph(self.n_nodes, self.density, seed=check_random_state(self.random_state))
         death = Interaction(
             'death',
-            roles={'target': 'nodes'},
             constants={'kill': self.kill},
             laws=lambda s: [
                 DynamicLaw(
@@ -217,7 +216,6 @@ class DuplicationDeletionSystem(BaseSystem):
         edges = Element('links', space=space, on='edges')
         degree = Interaction(
             'degree',
-            roles={'target': 'nodes'},
             laws=lambda s: [DynamicLaw(target=s.get_value('nodes.degree'), update=neighbors(1))],
         )
         return System(

@@ -182,8 +182,10 @@ class AveragingInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        self.laws_ = [DynamicLaw(target=x, update=(x + neighbors(s.target.other.x, kind='mean')) / 2)]
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(target=x, update=(x + neighbors(s.get_value(f'{self.target}.other').x, kind='mean')) / 2)
+        ]
 
 
 friends = NetworkSpace(nx.path_graph(3))

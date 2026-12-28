@@ -176,7 +176,6 @@ def test_update_with_arrays_gives_a_function_of_two_arguments_the_whole_array():
     """Test that `arrays=True` hands the whole array of a row of cells to a function of two arguments."""
     rule = Interaction(
         'shift',
-        roles={'target': 'row'},
         laws=lambda s: [UpdateTerm(s.get_value('row.x'), _shift, arrays=True)],
     )
     row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=LatticeSpace(5))
@@ -237,7 +236,6 @@ def _record(stochastic, settings):
     row = Element('row', values={'x': np.zeros(5), 'k': 2.0}, space=ROW)
     law = Interaction(
         'rule',
-        roles={'target': 'row'},
         laws=lambda s: [UpdateTerm(s.get_value('row.x'), rule, stochastic=stochastic, **settings)],
     )
     system = System(components=[row, law], random_state=0)
@@ -264,7 +262,6 @@ def test_update_rule_with_kwargs_ignores_the_keywords_it_does_not_name():
     """Test that a rule naming none of the keywords runs, as `**kwargs` takes them."""
     rule = Interaction(
         'shift',
-        roles={'target': 'row'},
         laws=lambda s: [UpdateTerm(s.get_value('row.x'), lambda x, left, right, **kwargs: left, neighborhood=AROUND)],
     )
     row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=ROW)
@@ -299,7 +296,6 @@ def test_update_rule_naming_random_without_stochastic_receives_none():
     row = Element('row', values={'x': np.zeros(5)}, space=ROW)
     law = Interaction(
         'draw',
-        roles={'target': 'row'},
         laws=lambda s: [UpdateTerm(s.get_value('row.x'), record, arrays=True)],
     )
     System(components=[row, law]).prepare().simulate(horizon=1)

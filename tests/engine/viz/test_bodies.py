@@ -52,21 +52,21 @@ def _double_pendulum() -> System:
     pendulum = Element('pendulum', values={'theta1': 1.0, 'theta2': 0.5})
     params = {'l1': 1.0, 'l2': 1.0, 'g': 9.81}
     return System(
-        components=[pendulum, Interaction('swing', roles={'target': 'pendulum'}, constants=params, laws=_swing_laws)],
+        components=[pendulum, Interaction('swing', constants=params, laws=_swing_laws)],
     )
 
 
 def _billiard() -> System:
     """Return the particle `particle` that moves in the plane inside a unit circle."""
     particle = Element('particle', values={'x': 0.2, 'y': 0.1})
-    drift = Interaction('drift', roles={'target': 'particle'}, constants={'u': 0.6, 'w': 0.8}, laws=_drift_laws)
+    drift = Interaction('drift', constants={'u': 0.6, 'w': 0.8}, laws=_drift_laws)
     return System(components=[particle, drift])
 
 
 def _charge() -> System:
     """Return the charge `charge` with the three coordinates `x`, `y`, and `z`."""
     charge = Element('charge', values={'x': 1.0, 'y': 0.0, 'z': 0.0})
-    gyration = Interaction('gyration', roles={'target': 'charge'}, constants={'w': 0.1}, laws=_gyration_laws)
+    gyration = Interaction('gyration', constants={'w': 0.1}, laws=_gyration_laws)
     return System(components=[charge, gyration])
 
 
@@ -193,7 +193,6 @@ def test_bodies_visual_reads_the_constants_of_the_interactions_that_bind_its_ele
     """Test that the positions read the length `l` of the swing that binds the bob, after `set_params` too."""
     swing = Interaction(
         'swing',
-        roles={'target': 'bob'},
         constants={'l': 2.0},
         laws=lambda s: [DynamicLaw(target=s.get_value('bob.theta'), rate=0 * s.get_value('l'))],
     )

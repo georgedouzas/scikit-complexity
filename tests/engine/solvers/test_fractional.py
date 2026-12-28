@@ -55,7 +55,6 @@ def _counter(label: str) -> System:
     """Return a value that counts the steps of a discrete map."""
     count = Interaction(
         'count',
-        roles={'target': 'c'},
         laws=lambda s: [DynamicLaw(target=s.get_value('c.k'), update=s.get_value('c.k') + 1)],
     )
     return System(label, components=[Element('c', values={'k': 0.0}), count])

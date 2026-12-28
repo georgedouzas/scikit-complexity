@@ -342,8 +342,7 @@ def test_get_constant_reads_the_vector_of_one_agent_from_an_entry_of_params():
     """Test that a rule reads the components of its own row of an entry of `params` per member, after `set_params`."""
     taxes = Interaction(
         'taxes',
-        roles={'target': 'agents'},
-        constants={'taxes': PerMember('target', [[0.25, 0.5], [0.0, 1.0]])},
+        constants={'taxes': PerMember('agents', [[0.25, 0.5], [0.0, 1.0]])},
         laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=_pay_taxes)],
     )
     system = System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), taxes])
@@ -365,8 +364,7 @@ def test_get_constant_raises_for_a_vector_per_member_with_no_index():
     """
     taxes = Interaction(
         'taxes',
-        roles={'target': 'agents'},
-        constants={'taxes': PerMember('target', np.ones((2, 2)))},
+        constants={'taxes': PerMember('agents', np.ones((2, 2)))},
         laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=_pay_all_taxes)],
     )
     system = System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), taxes])
@@ -398,8 +396,7 @@ def _fee_system(rule):
     """Return two agents with a fee per member of 0.25 that a rule reads and sets."""
     levy = Interaction(
         'levy',
-        roles={'target': 'agents'},
-        constants={'fee': PerMember('target', [0.25, 0.25])},
+        constants={'fee': PerMember('agents', [0.25, 0.25])},
         laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=rule)],
     )
     return System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), levy])
@@ -756,7 +753,6 @@ def test_non_agent_state_may_take_agent_view_name():
     cells = Element('cells', values={'alive': 1.0}, n_members=2)
     decay = Interaction(
         'decay',
-        roles={'target': 'cells'},
         laws=lambda s: [DynamicLaw(target=s.get_value('cells.alive'), rate=-s.get_value('cells.alive'))],
     )
     assert System(components=[cells, decay]).prepare().states_ == ('cells.alive[i]',)
@@ -1889,7 +1885,6 @@ def test_rules_read_values_by_path():
     traders = Element('traders', values={'wealth': 2.0}, n_members=2)
     rule = Interaction(
         'record',
-        roles={'target': 'traders'},
         constants={'rate': 0.5},
         laws=lambda s: [DynamicLaw(target=s.get_value('traders'), update=record)],
     )

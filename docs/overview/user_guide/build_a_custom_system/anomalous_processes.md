@@ -26,13 +26,13 @@ from skcomplex.systems import System
 
 
 def fly(s):
-    x = s.target.x
+    x = s.get_value('fliers.x')
     return [DynamicLaw(target=x, update=x + draw('jump', 'levy_stable', alpha=1.5, beta=0.0))]
 
 
 fliers = Element('fliers', values={'x': 0.0}, n_members=100)
 system = System(
-    components=[fliers, Interaction('flight', roles={'target': 'fliers'}, laws=fly)],
+    components=[fliers, Interaction('flight', laws=fly)],
     random_state=0,
 )
 flight = system.prepare().simulate(horizon=np.arange(21.0))
@@ -85,7 +85,7 @@ class Trapping(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, waiting = s.target.x, draw('wait', 'pareto', b=s.alpha)
+        x, waiting = s.get_value(f'{self.target}.x'), draw('wait', 'pareto', b=s.get_value('alpha'))
         self.laws_ = [
             DynamicLaw(jumps={'jumps': {'waiting': waiting, 'reset': {x: x + draw('jump', 'norm', loc=0, scale=1)}}})
         ]
@@ -136,8 +136,7 @@ from skcomplex.systems import System
 walkers = Element('walkers', values={'x': 0.0}, n_members=500)
 roughness = Interaction(
     'roughness',
-    roles={'target': 'walkers'},
-    laws=lambda s: [DynamicLaw(target=s.target.x, noise=1, noise_params={'hurst': 0.3})],
+    laws=lambda s: [DynamicLaw(target=s.get_value('walkers.x'), noise=1, noise_params={'hurst': 0.3})],
 )
 system = System(
     components=[walkers, roughness],

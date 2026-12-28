@@ -266,7 +266,6 @@ class ChemovirotherapySystem(BaseSystem):
         interactions = [
             Interaction(
                 'tumour_growth',
-                roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [
                     DynamicLaw(
@@ -309,7 +308,6 @@ class ChemovirotherapySystem(BaseSystem):
             ),
             Interaction(
                 'burst',
-                roles={'target': 'tumour'},
                 constants={'beta_v': self.beta_v},
                 laws=lambda s: [
                     DynamicLaw(
@@ -332,7 +330,6 @@ class ChemovirotherapySystem(BaseSystem):
             ),
             Interaction(
                 'infusion',
-                roles={'target': 'tumour'},
                 constants={'u1': self.u1},
                 laws=lambda s: [
                     DynamicLaw(

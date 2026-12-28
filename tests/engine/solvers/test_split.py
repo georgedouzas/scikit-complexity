@@ -63,7 +63,7 @@ def _decaying_turbulence(random_state: int, shape: tuple[int, int] = (64, 64), m
     values = np.fft.irfftn(spectrum, s=shape, axes=range(2))
     vorticity = 5 * values / np.abs(values).max()
     space = LatticeSpace(shape, spacing=(2 * math.pi / shape[0], 2 * math.pi / shape[1]), discretization='spectral')
-    flow = Interaction('advection', roles={'target': 'flow'}, constants={'nu': 1e-3}, laws=_turbulence_laws)
+    flow = Interaction('advection', constants={'nu': 1e-3}, laws=_turbulence_laws)
     return System(
         components=[Element('flow', values={'omega': vorticity.ravel()}, space=space), flow],
         solver=SplitSolver(method='etdrk4', dt=0.05),
@@ -102,7 +102,6 @@ def _rayleigh_benard(Ra: float, shape: tuple[int, int]) -> System:
     flow = Element('flow', values={'omega': 0.0, 'theta': temperature.ravel()}, space=space)
     convection = Interaction(
         'convection',
-        roles={'target': 'flow'},
         constants={'Ra': Ra, 'Pr': 1.0},
         laws=_convection_laws,
     )
@@ -127,7 +126,7 @@ def _kuramoto_sivashinsky(solver: BaseSolver | None = None) -> System:
     return System(
         components=[
             Element('line', values={'u': u}, space=space),
-            Interaction('equation', roles={'target': 'line'}, laws=_kuramoto_sivashinsky_laws),
+            Interaction('equation', laws=_kuramoto_sivashinsky_laws),
         ],
         solver=SplitSolver(method='etdrk4', dt=0.25) if solver is None else solver,
     )
@@ -140,7 +139,6 @@ def _burgers() -> System:
     space = LatticeSpace(200, spacing=spacing, discretization='finite-volume')
     transport = Interaction(
         'transport',
-        roles={'target': 'line'},
         laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
     )
     line = Element('line', values={'u': 1.5 + np.sin(centers)}, space=space)
@@ -166,7 +164,7 @@ def _dam_break() -> System:
         discretization='finite-volume',
     )
     channel = Element('channel', values={'h': depth, 'q': np.zeros(400)}, space=space)
-    water = Interaction('water', roles={'target': 'channel'}, constants={'g': 9.81}, laws=_shallow_water_laws)
+    water = Interaction('water', constants={'g': 9.81}, laws=_shallow_water_laws)
     return System(components=[channel, water], solver=FINITE_VOLUME_SOLVER)
 
 
@@ -185,7 +183,7 @@ def _swift_hohenberg(random_state: int) -> System:
     """Return the Swift-Hohenberg equation at `r = 0.3` on a spectral square of side 16 pi from small noise."""
     u = 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=(64, 64))
     space = LatticeSpace((64, 64), spacing=16 * math.pi / 64, discretization='spectral')
-    energy = Interaction('energy', roles={'target': 'cells'}, constants={'r': 0.3}, laws=_swift_hohenberg_laws)
+    energy = Interaction('energy', constants={'r': 0.3}, laws=_swift_hohenberg_laws)
     return System(components=[Element('cells', values={'u': u.ravel()}, space=space), energy])
 
 
@@ -195,7 +193,6 @@ def _l_shaped_plate(refine: int) -> System:
     mesh = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', harmonic)})
     conduction = Interaction(
         'conduction',
-        roles={'target': 'plate'},
         laws=lambda s: [DynamicLaw(target=s.get_value('plate.u'), rate=laplacian(s.get_value('plate.u')))],
     )
     plate = Element('plate', values={'u': 0.0}, space=mesh)
@@ -224,13 +221,12 @@ def _colony(shape: tuple[int, int]) -> System:
     medium = Element('medium', values={'glucose': np.full(math.prod(shape), 5.0)}, space=space)
     spread = Interaction(
         'spread',
-        roles={'cells': 'cells', 'medium': 'medium'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('cells.biomass'), rate=0.1 * laplacian(s.get_value('cells.biomass'))),
             DynamicLaw(target=s.get_value('medium.glucose'), rate=laplacian(s.get_value('medium.glucose'))),
         ],
     )
-    colony = Interaction('colony', roles={'cells': 'cells', 'medium': 'medium'}, laws=_colony_laws)
+    colony = Interaction('colony', laws=_colony_laws)
     return System(components=[cells, medium, colony, spread], space=space)
 
 
@@ -290,7 +286,6 @@ def _heat_rod(space: LatticeSpace, solver: object = 'auto', **values: object) ->
     """Return a rod on a space whose values `u` diffuse."""
     heat = Interaction(
         'heat',
-        roles={'target': 'rod'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('rod.u').diff(s.get_value('time')), rate=laplacian(s.get_value('rod.u'))),
         ],

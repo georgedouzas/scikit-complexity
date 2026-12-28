@@ -32,10 +32,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -194,10 +194,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -273,10 +273,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -353,10 +353,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -443,10 +443,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -511,10 +511,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 

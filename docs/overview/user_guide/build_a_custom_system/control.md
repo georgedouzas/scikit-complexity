@@ -32,10 +32,15 @@ class Heater(Element):
 
 
 def warm(s):
-    return [DynamicLaw(target=s.target.T.diff(s.t), rate=s.target.power - s.target.T)]
+    return [
+        DynamicLaw(
+            target=s.get_value('heater.T').diff(s.get_value('time')),
+            rate=s.get_value('heater.power') - s.get_value('heater.T'),
+        )
+    ]
 
 
-warming = Interaction('warming', roles={'target': 'heater'}, laws=warm)
+warming = Interaction('warming', laws=warm)
 try:
     System(components=[Heater('heater', power=2.0), warming]).prepare()
 except ValidationError as error:
@@ -88,12 +93,12 @@ class PlantElement(Element):
 
 
 def regulate(s):
-    plant = s.target
+    plant = s.get_value('plant')
     cost = StaticLaw(objective=integral((plant.x**2 + plant.u**2) / 2), over=[plant.u])
-    return [DynamicLaw(target=plant.x.diff(s.t), rate=plant.u), cost]
+    return [DynamicLaw(target=plant.x.diff(s.get_value('time')), rate=plant.u), cost]
 
 
-regulator = Interaction('regulator', roles={'target': 'plant'}, laws=regulate)
+regulator = Interaction('regulator', laws=regulate)
 plant = System(
     components=[PlantElement('plant'), regulator],
     solver=OptimalControlSolver(method='pontryagin'),
@@ -153,10 +158,10 @@ from skcomplex.errors import SolverError
 
 
 def push(s):
-    return [DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.u)]
+    return [DynamicLaw(target=s.get_value('plant.x').diff(s.get_value('time')), rate=s.get_value('plant.u'))]
 
 
-drift = Interaction('drift', roles={'target': 'plant'}, laws=push)
+drift = Interaction('drift', laws=push)
 try:
     System(
         components=[PlantElement('plant'), drift],
@@ -189,15 +194,15 @@ from skcomplex.systems import System
 
 
 def thermostat(s):
-    room = s.target
+    room = s.get_value('room')
     return [
-        DynamicLaw(target=room.T.diff(s.t), rate=room.power - room.T),
-        DynamicLaw(target=room.power, update=s.gain * (s.setpoint - room.T)),
+        DynamicLaw(target=room.T.diff(s.get_value('time')), rate=room.power - room.T),
+        DynamicLaw(target=room.power, update=s.get_value('gain') * (s.get_value('setpoint') - room.T)),
     ]
 
 
 constants = {'gain': 9.0, 'setpoint': 1.0}
-controller = Interaction('thermostat', roles={'target': 'room'}, constants=constants, laws=thermostat)
+controller = Interaction('thermostat', constants=constants, laws=thermostat)
 room = Element('room', values={'T': 0.0, 'power': 0.0})
 heating = System(components=[room, controller], solver='runge_kutta', solver_params={'dt': 0.01})
 heating.prepare().simulate(horizon=np.arange(4.0)).get_values('room.T').round(3).tolist()
@@ -238,7 +243,7 @@ class Push(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        cart, t = s.target, s.t
+        cart, t = s.get_value(self.target), s.get_value('time')
         self.laws_ = [DynamicLaw(target=cart.x.diff(t, 2), rate=cart.force)]
 
 

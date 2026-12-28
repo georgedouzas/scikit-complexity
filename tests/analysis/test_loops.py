@@ -29,7 +29,7 @@ def _adoption_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _bass_diffusion(*, market: float = 1000.0, adopters: float = 0.0, p: float = 0.03, q: float = 0.38) -> System:
     """Return the Bass diffusion of a product through the market `market`, one adoption flow between two stocks."""
     stocks = Element('market', values={'P': market - adopters, 'A': adopters})
-    flows = Interaction('flows', roles={'target': 'market'}, constants={'p': p, 'q': q}, laws=_adoption_laws)
+    flows = Interaction('flows', constants={'p': p, 'q': q}, laws=_adoption_laws)
     return System('system', components=[stocks, flows])
 
 

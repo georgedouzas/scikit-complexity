@@ -79,13 +79,12 @@ def _harvesting() -> System:
             Element('stock', values={'n': 1000.0}),
             Interaction(
                 'growth',
-                roles={'target': 'stock'},
                 constants={'r': 1.0, 'K': 1000.0},
                 laws=_stock_growth_laws,
             ),
         ],
     )
-    harvest = Interaction('harvest', roles={'target': 'land/stock'}, constants={'effort': 0.05}, laws=_harvest_laws)
+    harvest = Interaction('harvest', constants={'effort': 0.05}, laws=_harvest_laws)
     return System(components=[harvest, land])
 
 

@@ -219,7 +219,6 @@ class TCRGeneTherapySystem(BaseSystem):
             DosingInteraction('influx', target='site', state='E', dose=s),
             Interaction(
                 'stimulation',
-                roles={'target': 'site'},
                 constants={'alpha': self.alpha},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.E'), rate=s.get_value('alpha') * s.get_value('site.A')),
@@ -241,7 +240,6 @@ class TCRGeneTherapySystem(BaseSystem):
             ),
             Interaction(
                 'tumour_growth',
-                roles={'target': 'site'},
                 constants={'r2': self.r2, 'b': self.b},
                 laws=lambda s: [
                     DynamicLaw(

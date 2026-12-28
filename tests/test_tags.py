@@ -61,7 +61,6 @@ CELLS = Element(
 )
 LIFE = Interaction(
     'life',
-    roles={'target': 'cells'},
     laws=lambda s: [
         DynamicLaw(
             target=s.get_value('cells.alive'),

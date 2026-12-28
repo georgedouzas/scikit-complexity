@@ -323,7 +323,6 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
 
     walk = Interaction(
         'walk',
-        roles={'target': 'walkers'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('walkers.x'),

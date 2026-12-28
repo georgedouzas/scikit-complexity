@@ -64,7 +64,6 @@ def _regulated_plant(solver='auto'):
     plant = Element('plant', values={'x': 1.0, 'u': 0.0})
     regulator = Interaction(
         'regulator',
-        roles={'target': 'plant'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('plant.x').diff(s.get_value('time')), rate=s.get_value('plant.u')),
             StaticLaw(
@@ -95,7 +94,6 @@ def test_optimal_control_bounds_a_control_by_its_allowed_values():
     plant = CappedPlantElement('plant')
     regulator = Interaction(
         'regulator',
-        roles={'target': 'plant'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('plant.x').diff(s.get_value('time')), rate=s.get_value('plant.u')),
             StaticLaw(
@@ -172,7 +170,7 @@ def _harvest(s):
 
 def _linear_quadratic(solver):
     """Return the scalar linear-quadratic problem `x' = u`, `x(0) = 1`, with cost `∫ (x^2 + u^2) / 2 dt`."""
-    regulator = Interaction('regulator', roles={'target': 'plant'}, laws=_regulate)
+    regulator = Interaction('regulator', laws=_regulate)
     return System(components=[IntegratorElement('plant'), regulator], solver=solver).prepare()
 
 
@@ -225,7 +223,7 @@ def test_collocation_with_trust_region_method():
 def test_collocation_harvests_bang_bang():
     """Test that the optimal effort switches between its bounds and holds the resource at the singular level."""
     solver = OptimalControlSolver(method_params={'nodes': 101, 'scheme': 'trapezoidal'})
-    harvest = Interaction('harvest', roles={'target': 'fishery'}, laws=_harvest)
+    harvest = Interaction('harvest', laws=_harvest)
     system = System(components=[FisheryElement('fishery'), harvest], solver=solver)
     trajectory = system.prepare().simulate(horizon=_horizon(20, 0.5))
     effort, resource = trajectory.get_values('fishery.effort'), trajectory.get_values('fishery.x')
@@ -312,7 +310,7 @@ def test_pontryagin_projects_the_control_onto_its_bounds(linear_quadratic):
 @pytest.mark.slow
 def test_pontryagin_rejects_stationarity_without_unique_solution():
     """Test that a Hamiltonian with several stationary controls is rejected with a pointer to collocation."""
-    regulator = Interaction('regulator', roles={'target': 'plant'}, laws=_quartic)
+    regulator = Interaction('regulator', laws=_quartic)
     system = System(
         components=[QuarticElement('plant'), regulator],
         solver=OptimalControlSolver(method='pontryagin'),

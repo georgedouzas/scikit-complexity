@@ -342,7 +342,6 @@ class ProstateCellQuotaSystem(BaseSystem):
         interactions = [
             Interaction(
                 'dependent_growth',
-                roles={'target': 'tumour'},
                 constants={'rm': self.rm, 'q1': self.q1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -377,7 +376,6 @@ class ProstateCellQuotaSystem(BaseSystem):
             ),
             Interaction(
                 'independent_growth',
-                roles={'target': 'tumour'},
                 constants={'q2': self.q2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -407,7 +405,6 @@ class ProstateCellQuotaSystem(BaseSystem):
             ),
             Interaction(
                 'dependent_use',
-                roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.Q1'),
@@ -418,7 +415,6 @@ class ProstateCellQuotaSystem(BaseSystem):
             ),
             Interaction(
                 'degradation',
-                roles={'target': 'tumour'},
                 constants={'d3': self.d3},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('tumour.Q1'), rate=-s.get_value('d3') * s.get_value('tumour.Q1')),
@@ -427,7 +423,6 @@ class ProstateCellQuotaSystem(BaseSystem):
             ),
             Interaction(
                 'independent_uptake',
-                roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.Q2'),
@@ -442,7 +437,6 @@ class ProstateCellQuotaSystem(BaseSystem):
             ),
             Interaction(
                 'independent_use',
-                roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.Q2'),
@@ -453,7 +447,6 @@ class ProstateCellQuotaSystem(BaseSystem):
             ),
             Interaction(
                 'psa_leak',
-                roles={'target': 'tumour'},
                 constants={'r0': self.r0},
                 laws=lambda s: [
                     DynamicLaw(
@@ -464,7 +457,6 @@ class ProstateCellQuotaSystem(BaseSystem):
             ),
             Interaction(
                 'psa_production',
-                roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'rho1': self.rho1, 'theta': self.theta, 'r2': self.r2, 'rho2': self.rho2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -486,7 +478,6 @@ class ProstateCellQuotaSystem(BaseSystem):
             ),
             Interaction(
                 'androgen',
-                roles={'target': 'tumour'},
                 constants={
                     'Umin': self.Umin,
                     'period': self.period,

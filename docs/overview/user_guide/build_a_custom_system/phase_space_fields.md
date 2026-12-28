@@ -30,8 +30,8 @@ from skcomplex.systems import System
 
 
 def stream(s):
-    f = s.target.f
-    return [DynamicLaw(target=f.diff(s.t), rate=-divergence([coordinate('v') * f, 0]))]
+    f = s.get_value('gas.f')
+    return [DynamicLaw(target=f.diff(s.get_value('time')), rate=-divergence([coordinate('v') * f, 0]))]
 
 
 position = LatticeSpace((32,), spacing=2 * np.pi / 32, discretization='finite-volume')
@@ -39,7 +39,7 @@ space = PhaseSpace(position, [('v', 64, -6.0, 6.0, False)]).prepare()
 centers, v = np.arange(32) * 2 * np.pi / 32, space.coordinates_['v']
 start = np.outer(1.0 + 0.5 * np.sin(centers), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
 gas = Element('gas', values={'f': start}, space=space)
-streaming = Interaction('stream', roles={'target': 'gas'}, laws=stream)
+streaming = Interaction('stream', laws=stream)
 system = System(components=[gas, streaming], solver=RungeKuttaSolver(dt=0.01))
 final = system.prepare().simulate(horizon=np.arange(6) * 0.1).get_values('gas.f')[-1]
 abs(final.sum() / start.sum() - 1.0) < 1e-12
@@ -251,8 +251,10 @@ from skcomplex.systems import System
 
 
 def collide(s):
-    f = s.target.f
-    return [DynamicLaw(target=f.diff(s.t), rate=collision_integral(f, lambda speed, cosine: 1 / (2 * pi)))]
+    f = s.get_value('gas.f')
+    return [
+        DynamicLaw(target=f.diff(s.get_value('time')), rate=collision_integral(f, lambda speed, cosine: 1 / (2 * pi)))
+    ]
 
 
 axes = [('vx', 32, -6.0, 6.0, False), ('vy', 32, -6.0, 6.0, False)]
@@ -260,7 +262,7 @@ space = PhaseSpace(LatticeSpace((1,)), axes).prepare()
 vx, vy = np.meshgrid(space.coordinates_['vx'], space.coordinates_['vy'], indexing='ij')
 beams = np.exp(-((vx - 1.5) ** 2 + vy**2) / 2) + np.exp(-((vx + 1.5) ** 2 + vy**2) / 2)
 gas = Element('gas', values={'f': beams[np.newaxis] / beams.sum()}, space=space)
-collisions = Interaction('collisions', roles={'target': 'gas'}, laws=collide)
+collisions = Interaction('collisions', laws=collide)
 system = System(components=[gas, collisions], solver=RungeKuttaSolver(dt=0.1), backend='numpy')
 f = system.prepare().simulate(horizon=np.arange(0, 41, 10.0)).get_values('gas.f').reshape(5, 32, 32)
 mass = f.sum(axis=(1, 2))

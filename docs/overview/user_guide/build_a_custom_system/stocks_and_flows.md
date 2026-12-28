@@ -42,14 +42,14 @@ def observed_birth_rate(s):
 
 
 def turnover(s):
-    n = s.target.n
+    n = s.get_value('crowd.n')
     return [
-        DynamicLaw(target={n: +1}, rate=birth_rate(n, s.b), label='births'),
-        DynamicLaw(target={n: -1}, rate=s.d * n, label='deaths'),
+        DynamicLaw(target={n: +1}, rate=birth_rate(n, s.get_value('b')), label='births'),
+        DynamicLaw(target={n: -1}, rate=s.get_value('d') * n, label='deaths'),
     ]
 
 
-flows = Interaction('flows', roles={'target': 'crowd'}, constants={'b': 0.03, 'd': 0.01}, laws=turnover)
+flows = Interaction('flows', constants={'b': 0.03, 'd': 0.01}, laws=turnover)
 crowd = System(components=[Population('crowd', n=10.0), flows]).prepare()
 observed = [Observable('birth_rate', observed_birth_rate)]
 trajectory = crowd.set_params(observables=observed).prepare().simulate(horizon=np.arange(11.0))
@@ -139,15 +139,15 @@ through both populations.
 
 ```python continuation
 def hunt(s):
-    x, y = s.prey.x, s.predators.x
+    x, y = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-        DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+        DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
     ]
 
 
 rates = {'r': 1.1, 'a': 0.4, 'b': 0.1, 'd': 0.4}
-hunting = Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, constants=rates, laws=hunt)
+hunting = Interaction('hunting', constants=rates, laws=hunt)
 animals = [Element('prey', values={'x': 10.0}), Element('predators', values={'x': 5.0})]
 predation = loops(System(components=[*animals, hunting]), kind_params={'state': [1.0, 1.0]})
 dict(zip(predation.loops, predation.polarities, strict=True))
@@ -201,7 +201,7 @@ class Trader(Element):
         self.equity = equity
 
 
-lending = Interaction('lending', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s.target, update=lend)])
+lending = Interaction('lending', laws=lambda s: [DynamicLaw(target=s.get_value('traders'), update=lend)])
 market = System(components=[Trader('traders', n_members=3), lending]).prepare()
 traders = market.simulate(horizon=3)
 float(traders.get_agents('traders', 3).values['cash'].sum())

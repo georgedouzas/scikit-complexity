@@ -33,7 +33,7 @@ def _logistic(s):
 
 def logistic_map():
     """Return the logistic map of the element `map`, with `x = 0.2` and `r = 3`."""
-    logistic = Interaction('logistic', roles={'target': 'map'}, laws=_logistic)
+    logistic = Interaction('logistic', laws=_logistic)
     return System(components=[Element('map', values={'x': 0.2, 'r': 3.0}), logistic])
 
 
@@ -45,7 +45,7 @@ def _decay(s):
 
 def decaying_vector():
     """Return the decay of the element `bob`, whose state `x` of shape `(2,)` starts at `[1.0, 1.5]`."""
-    decay = Interaction('decay', roles={'target': 'bob'}, laws=_decay)
+    decay = Interaction('decay', laws=_decay)
     return System(components=[Element('bob', values={'x': np.array([1.0, 1.5])}), decay])
 
 

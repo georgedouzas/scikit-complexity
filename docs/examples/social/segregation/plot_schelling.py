@@ -630,7 +630,6 @@ class SchellingSystem(BaseSystem):
         )
         block = Interaction(
             'block',
-            roles={'target': 'dwellers'},
             laws=lambda s: [DynamicLaw(target=s.get_value('dwellers'), update=moves._set_block, label=PHASE)],
         )
         return System(

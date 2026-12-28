@@ -138,7 +138,6 @@ def test_requests_remove_and_add_edges_and_nodes():
     )
     leaving = Interaction(
         'leaving',
-        roles={'target': 'nodes'},
         laws=lambda s: [UpdateTerm(None, s.get_value('nodes.x'), request='remove-node')],
     )
     elements = _network(NetworkSpace(nx.path_graph(6)), {'x': np.array([1, 1, 0, 0, 0, 1])})
@@ -150,7 +149,6 @@ def test_requests_remove_and_add_edges_and_nodes():
 
     joining = Interaction(
         'joining',
-        roles={'target': 'nodes'},
         laws=lambda s: [
             UpdateTerm(None, s.get_value('nodes.x'), request='add-edge', request_params={'values': (('w', 5.0),)}),
         ],
@@ -222,7 +220,6 @@ def test_reductions_over_growing_groups_count_present_members():
     """Test that a total over a growing group sums the present members only."""
     counting = Interaction(
         'counting',
-        roles={'counter': 'counter', 'nodes': 'nodes'},
         laws=lambda s: [DynamicLaw(target=s.get_value('counter.count'), update=reduction(s.get_value('nodes.x')))],
     )
     elements = [*_network(NetworkSpace(nx.complete_graph(3))), Element('counter', values={'count': 0.0})]
@@ -236,7 +233,6 @@ def _reading(over, space):
     """Return nodes whose value is the reduction of the values of their neighbours over a neighbourhood."""
     reading = Interaction(
         'reading',
-        roles={'target': 'nodes'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('nodes.x'),

@@ -235,7 +235,6 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
         interactions = [
             Interaction(
                 'trigger',
-                roles={'target': 'blood'},
                 constants={'injury': self.injury, 'injury_time': self.injury_time, 'duration': self.duration},
                 laws=lambda s: [
                     DynamicLaw(

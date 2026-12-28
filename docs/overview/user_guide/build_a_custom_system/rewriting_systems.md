@@ -24,7 +24,7 @@ productions = {'A': 'AB', 'B': 'A'}
 
 
 def grow(s):
-    counts = {symbol: getattr(s.target, symbol) for symbol in productions}
+    counts = {symbol: getattr(s.get_value('algae'), symbol) for symbol in productions}
     return [
         DynamicLaw(target=state, update=sum(counts[old] * new.count(symbol) for old, new in productions.items()))
         for symbol, state in counts.items()
@@ -37,7 +37,7 @@ def rewrite(word, productions, generations):
     return word
 
 
-growth = Interaction('growth', roles={'target': 'algae'}, laws=grow)
+growth = Interaction('growth', laws=grow)
 algae = System(components=[Element('algae', values={'A': 1.0, 'B': 0.0}), growth]).prepare()
 trajectory = algae.simulate(horizon=5)
 sizes = trajectory.get_values('algae.A') + trajectory.get_values('algae.B')
@@ -79,9 +79,9 @@ class Shrinking(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, stem = s.target.x, s.target.stem
+        x, stem = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.stem')
         self.laws_ = [
-            DynamicLaw(target=x, update=where(x > 0.1, s.ratio * x, x)),
+            DynamicLaw(target=x, update=where(x > 0.1, s.get_value('ratio') * x, x)),
             DynamicLaw(target=stem, update=where(x > 0.1, stem + x, stem)),
         ]
 
@@ -125,8 +125,8 @@ from skcomplex.systems import System
 
 def bend(s):
     return [
-        DynamicLaw(target=s.target.segments, update=4 * s.target.segments),
-        DynamicLaw(target=s.target.step, update=s.target.step / 3),
+        DynamicLaw(target=s.get_value('koch.segments'), update=4 * s.get_value('koch.segments')),
+        DynamicLaw(target=s.get_value('koch.step'), update=s.get_value('koch.step') / 3),
     ]
 
 
@@ -141,7 +141,7 @@ def draw_curve(word, step, angle):
 
 
 koch = Element('koch', values={'segments': 1.0, 'step': 1.0})
-curve = System(components=[koch, Interaction('bend', roles={'target': 'koch'}, laws=bend)]).prepare()
+curve = System(components=[koch, Interaction('bend', laws=bend)]).prepare()
 segments, step = (curve.simulate(horizon=4).get_values(f'koch.{name}')[-1] for name in ('segments', 'step'))
 
 word = 'F'
@@ -182,7 +182,7 @@ def clear_middles(t, values):
 
 
 removal = Interaction(
-    'removal', roles={'target': 'cantor'}, laws=lambda s: [DynamicLaw(target=s.target.kept, update=clear_middles)]
+    'removal', laws=lambda s: [DynamicLaw(target=s.get_value('cantor.kept'), update=clear_middles)]
 )
 interval = Element('cantor', values={'kept': np.ones(729)}, space=LatticeSpace(729, boundary='fixed'))
 kept = System(components=[interval, removal]).prepare().simulate(horizon=5).get_values('cantor.kept')

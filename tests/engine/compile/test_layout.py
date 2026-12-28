@@ -40,7 +40,6 @@ def _counts(**values):
     """Return a count element whose three values stay constant."""
     constant = Interaction(
         'constant',
-        roles={'target': 'a'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('a.amount'), update=s.get_value('a.amount')),
             DynamicLaw(target=s.get_value('a.events'), update=s.get_value('a.events')),
@@ -277,7 +276,6 @@ def test_a_law_counts_the_members_of_a_group_with_no_values():
     request = {'independent': True}
     growth = Interaction(
         'growth',
-        roles={'target': 'nodes'},
         laws=lambda s: [
             JumpTerm(
                 where(reduction(1, kind='count', over=s.get_value('nodes')) < 5, 1.0, 0),
@@ -298,7 +296,6 @@ def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():
     """Test that a rate that counts the members of a bare group with no space reads their number."""
     counting = Interaction(
         'counting',
-        roles={'target': 'stock', 'source': 'cells'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('stock.x'), rate=reduction(1, kind='count', over=s.get_value('cells'))),
         ],

@@ -361,7 +361,7 @@ class LayoutPass(BasePass):
         component = node.component
         if not isinstance(component, BaseInteraction):
             return {}
-        roles = declarations_of(node.component_type, VariableKind.ROLE)
+        roles = declarations_of(component, VariableKind.ROLE)
         bound = {role: binding_of(component, role) for role in roles}
         sizes = {
             role: groups[f'{node.scope}{label}']

@@ -165,7 +165,6 @@ def _ticking():
     """Return a clock with a zero rate, which makes its system run in continuous time and record every frame."""
     tick = Interaction(
         'ticking',
-        roles={'target': 'clock'},
         laws=lambda s: [DynamicLaw(target=s.get_value('clock.n'), rate=0.0)],
     )
     return Element('clock', values={'n': 0.0}), tick
@@ -365,7 +364,6 @@ def test_nonlinear_block_without_a_solution_raises_an_error():
     """Test that a nonlinear equation with no real solution raises a solver error that names its unknown."""
     hopeless = Interaction(
         'equation',
-        roles={'target': 'hopeless'},
         laws=lambda s: [StaticLaw(constraint=s.get_value('hopeless.y') ** 2 == -1.0, over=s.get_value('hopeless.y'))],
     )
     with pytest.raises(SolverError, match='did not converge'):
@@ -376,7 +374,6 @@ def test_guard_reads_the_symbolic_solution_of_an_algebraic_state():
     """Test that the guard of an event reads an algebraic state as its solution."""
     stop = Interaction(
         'stop',
-        roles={'target': 'watch'},
         laws=lambda s: [DynamicLaw(events={'event': {'when': s.get_value('watch.y') - 3.0, 'stop': True}})],
     )
     trajectory = _run(_watcher(False, stop), until=5.0, dt=0.25)
@@ -387,7 +384,6 @@ def test_guard_of_a_nonlinear_solution_raises_an_error():
     """Test that a guard that reads an algebraic state of a nonlinear block raises an error."""
     stop = Interaction(
         'stop',
-        roles={'target': 'watch'},
         laws=lambda s: [DynamicLaw(events={'event': {'when': s.get_value('watch.y') - 3.0}})],
     )
     with pytest.raises(ValidationError, match='a nonlinear solve determines these algebraic states'):
@@ -398,7 +394,6 @@ def test_rate_law_on_an_algebraic_state_raises_a_named_error():
     """Test that a law that integrates an algebraic state raises an error that names it and its equations."""
     laws = Interaction(
         'integration',
-        roles={'target': 'integrated'},
         laws=lambda s: [
             StaticLaw(constraint=s.get_value('integrated.x') == 0.0, over=s.get_value('integrated.x')),
             DynamicLaw(target=s.get_value('integrated.x'), rate=1.0),
@@ -447,7 +442,6 @@ def test_coupled_problem_records_the_algebraic_states_of_its_partition():
     )
     waiting = Interaction(
         'waiting',
-        roles={'target': 'farmers'},
         laws=lambda s: [DynamicLaw(target=s.get_value('farmers'), update=lambda agent, system: None)],
     )
     agents = System('village', components=[Element('farmers', values={'x': 0.0}, n_members=2), waiting])
@@ -461,7 +455,6 @@ def test_noise_law_reads_a_symbolic_solution():
     """Test that a noise law reads an algebraic state as its solution."""
     laws = Interaction(
         'noise',
-        roles={'target': 'watch'},
         laws=lambda s: [
             StaticLaw(constraint=s.get_value('watch.y') == 0.0, over=s.get_value('watch.y')),
             DynamicLaw(target=s.get_value('watch.x'), noise=s.get_value('watch.y')),

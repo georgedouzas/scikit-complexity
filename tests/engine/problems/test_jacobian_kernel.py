@@ -96,7 +96,6 @@ def _pair_ring(size):
     ring = Element('ring', values=values, n_members=size)
     coupling = Interaction(
         'coupling',
-        roles={'target': 'ring'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('ring.theta'),
@@ -174,12 +173,10 @@ def _kuramoto_sivashinsky(n_modes, length=32 * np.pi):
     space = LatticeSpace(n_modes, spacing=spacing, discretization='spectral')
     transport = Interaction(
         'transport',
-        roles={'target': 'line'},
         laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
     )
     linear = Interaction(
         'linear',
-        roles={'target': 'line'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('line.u').diff(s.get_value('time')),

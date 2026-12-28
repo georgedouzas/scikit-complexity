@@ -413,7 +413,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         interactions = [
             Interaction(
                 'tumour_growth',
-                roles={'target': 'tumour'},
                 constants={'v1': self.v1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -440,7 +439,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'stimulation',
-                roles={'target': 'tumour'},
                 constants={'xi_s': self.xi_s},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('tumour.Vb'), rate=s.get_value('xi_s') * s.get_value('tumour.A')),
@@ -462,7 +460,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'immune_growth',
-                roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'c1': self.c1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -481,13 +478,11 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'immune_source',
-                roles={'target': 'tumour'},
                 constants={'s_e': self.s_e},
                 laws=lambda s: [DynamicLaw(target=s.get_value('tumour.E'), rate=s.get_value('s_e'))],
             ),
             Interaction(
                 'immune_boost',
-                roles={'target': 'tumour'},
                 constants={'a3': self.a3, 'u50': self.u50_im},
                 laws=lambda s: [
                     DynamicLaw(
@@ -514,7 +509,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'elimination_an',
-                roles={'target': 'tumour'},
                 constants={'alpha_an': self.alpha_an, 'beta_an': self.beta_an, 'tox_an': self.tox_an},
                 laws=lambda s: [
                     DynamicLaw(
@@ -542,7 +536,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'resistance_an',
-                roles={'target': 'tumour'},
                 constants={'u_theta': self.u_theta},
                 laws=lambda s: [
                     DynamicLaw(
@@ -566,7 +559,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'elimination_im',
-                roles={'target': 'tumour'},
                 constants={'alpha_im': self.alpha_im, 'beta_im': self.beta_im, 'tox_im': self.tox_im},
                 laws=lambda s: [
                     DynamicLaw(
@@ -594,7 +586,6 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'resistance_im',
-                roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.R_im'),

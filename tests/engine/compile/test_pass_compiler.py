@@ -662,7 +662,6 @@ def _traders():
     traders = Element('traders', values={'wealth': 1.0}, n_members=3)
     spend = Interaction(
         'spend',
-        roles={'target': 'traders'},
         laws=lambda s: [DynamicLaw(target=s.get_value('traders'), update=lambda agent, system: None)],
     )
     return System(components=[traders, spend])
@@ -742,7 +741,6 @@ def test_rate_of_a_value_of_a_finite_set_is_an_issue_of_its_domain():
     """Test that a rate law on a value allowed only 0 and 1 is rejected, since a rate moves it continuously."""
     turn = Interaction(
         'turn',
-        roles={'target': 'switch'},
         laws=lambda s: [DynamicLaw(target=s.get_value('switch.lit'), rate=1.0)],
     )
     system = System(components=[Switch('switch'), turn])
@@ -754,7 +752,6 @@ def test_census_of_plain_elements_holds_an_observable_a_role_binds():
     """Test that a role bound to an observable of another nested system lets its law make a plain value a state."""
     copy = Interaction(
         'copy',
-        roles={'target': 'ledger/tally', 'source': 'herds/largest'},
         laws=lambda s: [DynamicLaw(target=s.get_value('ledger/tally.k'), update=s.get_value('herds/largest.value'))],
     )
     herds = System(
@@ -763,7 +760,6 @@ def test_census_of_plain_elements_holds_an_observable_a_role_binds():
             Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3),
             Interaction(
                 'growth',
-                roles={'target': 'herd'},
                 laws=lambda s: [DynamicLaw(target=s.get_value('herd.x'), rate=0.0)],
             ),
         ],
@@ -867,7 +863,6 @@ def test_compiler_reports_an_operand_over_two_spaces():
     second, _ = _nonlocal_field('b', lambda s: 0 * s.u, LatticeSpace(8))
     cross = Interaction(
         'cross',
-        roles={'first': 'a', 'second': 'b'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('a.u'), rate=inverse_helmholtz(s.get_value('a.u') + s.get_value('b.u'), 1)),
         ],
@@ -1619,7 +1614,6 @@ def test_compile_update_of_single_element_from_group_raises_error():
     """Test that an update cannot set a single element from a group."""
     update = Interaction(
         'sum',
-        roles={'target': 'herds', 'total': 'total'},
         laws=lambda s: [DynamicLaw(target=s.get_value('total.x'), update=s.get_value('herds.x'))],
     )
     system = System(
@@ -2349,7 +2343,6 @@ def test_pass_compiler_compiles_a_system_of_words_by_the_compiler_its_words_name
     assert str(alone.form) == 'rewriting system'
     decay = Interaction(
         'decay',
-        roles={'target': 'probe'},
         laws=lambda s: [DynamicLaw(target=s.get_value('probe.y'), rate=-s.get_value('probe.y'))],
     )
     beside = System(components=[Element('probe', values={'y': 1.0}), decay, _pond()])

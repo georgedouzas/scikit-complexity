@@ -30,7 +30,7 @@ class Walk(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.move)]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.move)]
 
     def move(self, agent, system):
         agent.x += self.step * system.random_state.normal()
@@ -77,7 +77,7 @@ class Branching(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.reproduce)]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.reproduce)]
 
     def reproduce(self, agent, system):
         for _ in range(system.random_state.poisson(self.m)):
@@ -125,7 +125,7 @@ class Forage(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.forage)]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.forage)]
 
     def forage(self, agent, system):
         cells = agent.get_neighbor_cells()
@@ -185,7 +185,7 @@ class Drift(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.move)]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.move)]
 
     def move(self, agent, system):
         agent.x += self.step
@@ -227,7 +227,7 @@ class Growth(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.grow)]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.grow)]
 
     def grow(self, plant, system):
         plant.height += plant.rate
@@ -296,7 +296,7 @@ class Quote(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.quote, label='quote')]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.quote, label='quote')]
 
     def quote(self, trader, system):
         trader.bid = system.random_state.uniform(0, trader.value)
@@ -310,7 +310,7 @@ class Settle(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.settle, label='settle')]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.settle, label='settle')]
 
     def settle(self, clerk, system):
         clerk.best = max(trader.bid for trader in system.get_agents('traders'))
@@ -360,7 +360,7 @@ class Flip(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.flip)]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.flip)]
 
     def flip(self, coin, system):
         coin.heads += int(system.random_state.random() < self.bias)

@@ -574,7 +574,6 @@ def test_an_interaction_without_a_class_runs_like_a_subclass():
     """Test that a rule given by `roles` and `laws` gives the trajectory of the same rule written as a class."""
     one_off = Interaction(
         'gravity',
-        roles={'target': 'ball'},
         laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-9.81)],
     )
     trajectories = [
@@ -670,7 +669,6 @@ def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
     cells = Element('cells', values={'x': np.ones(3)}, space=LatticeSpace((3,)))
     halving = Interaction(
         'halving',
-        roles={'target': 'cells'},
         constants={'p': 0.5},
         laws=lambda s: [DynamicLaw(target=s.get_value('cells.x'), update=scale, update_params={'arrays': True})],
     )
@@ -682,7 +680,6 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
     """Test that a list in `params` is a vector constant whose components the laws read."""
     growth = Interaction(
         'growth',
-        roles={'target': 'fish'},
         constants={'r': [0.5, 1.0]},
         laws=lambda s: [
             DynamicLaw(

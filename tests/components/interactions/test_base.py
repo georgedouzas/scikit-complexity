@@ -669,7 +669,6 @@ def _get_delayed_decay(shift):
     """Return the run of a decay that reads its value a shift of time before."""
     decay = Interaction(
         'decay',
-        roles={'target': 'n'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('n.x').diff(s.get_value('time')),
@@ -724,7 +723,6 @@ def test_subclass_of_a_rate_law_on_a_derivative_moves_the_state():
     def run(law):
         harvest = Interaction(
             'harvest',
-            roles={'target': 'hares'},
             laws=lambda s: [law(s.get_value('hares.x').diff(s.get_value('time')), -s.get_value('hares.x'))],
         )
         system = System(components=[Element('hares', values={'x': 1.0}), harvest]).prepare()

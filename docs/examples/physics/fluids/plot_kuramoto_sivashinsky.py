@@ -161,14 +161,12 @@ class KuramotoSivashinskySystem(BaseSystem):
         space = LatticeSpace(self.n_modes, spacing=spacing, discretization='spectral')
         transport = Interaction(
             'transport',
-            roles={'target': 'line'},
             laws=lambda s: [
                 DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2])),
             ],
         )
         linear = Interaction(
             'linear',
-            roles={'target': 'line'},
             laws=lambda s: [
                 DynamicLaw(
                     target=s.get_value('line.u').diff(s.get_value('time')),

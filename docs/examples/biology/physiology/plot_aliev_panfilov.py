@@ -263,7 +263,6 @@ class AlievPanfilovSystem(BaseSystem):
         )
         diffusion = Interaction(
             'diffusion',
-            roles={'target': 'tissue'},
             laws=lambda s: [
                 DynamicLaw(target=s.get_value('tissue.u'), rate=self.D * laplacian(s.get_value('tissue.u'))),
             ],

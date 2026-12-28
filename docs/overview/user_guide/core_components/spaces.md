@@ -49,9 +49,10 @@ cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace
 pair = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 rule90 = Interaction(
     'rule90',
-    roles={'target': 'cells'},
     laws=lambda s: [
-        DynamicLaw(target=s.target.c, update={1: 1}, update_params={'neighborhood': pair, 'rule': 'totalistic'})
+        DynamicLaw(
+            target=s.get_value('cells.c'), update={1: 1}, update_params={'neighborhood': pair, 'rule': 'totalistic'}
+        )
     ],
 )
 automaton = System(components=[cells, rule90]).prepare()
@@ -237,7 +238,7 @@ from skcomplex.systems import System
 
 moving = {'x': [[0.9, 0.5], [0.2, 0.5]], "x'": [[1.0, 0.0], [0.0, 1.0]]}
 coast = Interaction(
-    'coast', roles={'target': 'atoms'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0.0)]
+    'coast', laws=lambda s: [DynamicLaw(target=s.get_value('atoms.x').diff(s.get_value('time'), 2), rate=0.0)]
 )
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
 atoms = Element('atoms', values=moving, n_members=2, space=box)
@@ -283,7 +284,7 @@ residents = Element(
     'residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, n_members=30, space=town
 )
 living = Interaction(
-    'living', roles={'target': 'residents'}, laws=lambda s: [DynamicLaw(target=s.target, update=settle)]
+    'living', laws=lambda s: [DynamicLaw(target=s.get_value('residents'), update=settle)]
 )
 start = System(components=[residents, living], random_state=0).prepare().simulate(horizon=1)
 x = start.get_agents('residents', 0).locations[:, 0]
@@ -400,8 +401,8 @@ class Conduction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        u = s.target.u
-        self.laws_ = [DynamicLaw(target=u.diff(s.t), rate=s.D * laplacian(u))]
+        u = s.get_value(f'{self.target}.u')
+        self.laws_ = [DynamicLaw(target=u.diff(s.get_value('time')), rate=s.get_value('D') * laplacian(u))]
 
 
 shape = skfem.MeshTri.init_lshaped().refined(1)
@@ -681,8 +682,7 @@ sides = Neighborhood('lattice', {'offsets': [(-1,), (1,)]})
 parity = lambda left, right, **kwargs: (left + right) % 2
 rule90 = Interaction(
     'rule90',
-    roles={'target': 'cells'},
-    laws=lambda s: [DynamicLaw(target=s.target.c, update=parity, update_params={'neighborhood': sides})],
+    laws=lambda s: [DynamicLaw(target=s.get_value('cells.c'), update=parity, update_params={'neighborhood': sides})],
 )
 system = System(components=[cells, rule90]).prepare()
 system.simulate(horizon=2).get_values('cells.c').astype(int).tolist()
@@ -698,10 +698,11 @@ river = Element('river', values={'c': [0, 1, 1, 0, 0, 0]}, space=LatticeSpace(6)
 upwind = Neighborhood('lattice', {'offsets': [(-1,)]})
 flow = Interaction(
     'flow',
-    roles={'target': 'river'},
     laws=lambda s: [
         DynamicLaw(
-            target=s.target.c, update=lambda upstream, **kwargs: upstream, update_params={'neighborhood': upwind}
+            target=s.get_value('river.c'),
+            update=lambda upstream, **kwargs: upstream,
+            update_params={'neighborhood': upwind},
         )
     ],
 )
@@ -950,8 +951,7 @@ pile = Element('pile', values={'h': [0, 0, 0, 0, 4, 0, 0, 0, 0]}, space=board)
 cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 toppling = Interaction(
     'toppling',
-    roles={'target': 'pile'},
-    laws=lambda s: [DynamicLaw(target=s.target.h, update=topple, update_params={'neighborhood': cross})],
+    laws=lambda s: [DynamicLaw(target=s.get_value('pile.h'), update=topple, update_params={'neighborhood': cross})],
 )
 sandpile = System(components=[pile, toppling]).prepare()
 sandpile.simulate(horizon=1).get_values('pile.h')[-1].reshape(3, 3).tolist()
@@ -978,8 +978,7 @@ people = Element('people', values={'o': camps}, space=LatticeSpace((4, 4)))
 moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
 vote = Interaction(
     'vote',
-    roles={'target': 'people'},
-    laws=lambda s: [DynamicLaw(target=s.target.o, update=majority, update_params={'neighborhood': moore})],
+    laws=lambda s: [DynamicLaw(target=s.get_value('people.o'), update=majority, update_params={'neighborhood': moore})],
 )
 opinions = System(components=[people, vote]).prepare().simulate(horizon=1)
 opinions.get_values('people.o')[-1].reshape(4, 4).astype(int).tolist()

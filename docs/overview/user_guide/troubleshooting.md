@@ -28,8 +28,9 @@ from skcomplex.systems import System
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births',
-    roles={'target': 'hares'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=0.55 * s.get_value('hares.x'))
+    ],
 )
 system = System(components=[hares, births])
 try:
@@ -61,8 +62,9 @@ from skcomplex.systems import System
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births',
-    roles={'target': 'hares'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=0.55 * s.get_value('hares.x'))
+    ],
 )
 system = System(components=[hares, births])
 try:
@@ -192,8 +194,7 @@ from skcomplex.systems import System
 
 hold = Interaction(
     'hold',
-    roles={'target': 'level'},
-    laws=lambda s: [StaticLaw(constraint=s.target.x == 2.0, over=s.target.x)],
+    laws=lambda s: [StaticLaw(constraint=s.get_value('level.x') == 2.0, over=s.get_value('level.x'))],
 )
 level = System(components=[Element('level', values={'x': 0.0}), hold]).prepare()
 level.simulate(horizon=np.arange(2.0)).get_values('level.x').tolist()
@@ -302,13 +303,13 @@ class Strain(Element):
 
 
 def twist(s):
-    S = s.target.S
+    S = s.get_value('sheet.S')
     return [DynamicLaw(target=S, rate=matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]]))]
 
 
 sheet = Strain('sheet', space=LatticeSpace((4, 4)))
 try:
-    System(components=[sheet, Interaction('twist', roles={'target': 'sheet'}, laws=twist)]).prepare()
+    System(components=[sheet, Interaction('twist', laws=twist)]).prepare()
 except TensorSymmetryError as error:
     message = str(error)
 message.split(' on the tensor state ')[-1]
@@ -372,7 +373,11 @@ class NilpotentRule(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(-1, self.n))})
-        self.laws_ = [DynamicLaw(target=s.target.alive, update=get_next, update_params={'neighborhood': window})]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.alive'), update=get_next, update_params={'neighborhood': window}
+            )
+        ]
 
 
 def get_ring(n):
@@ -422,8 +427,8 @@ class Coupling(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=reduction(x, weights=s.a) - x)]
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time')), rate=reduction(x, weights=s.get_value('a')) - x)]
 
 
 coupling = Coupling('coupling', a=np.ones((4, 4)) / 4)
@@ -460,8 +465,9 @@ hares = Element('hares', values={'x': 30.0})
 twins = Element('hares', values={'x': 4.0})
 births = Interaction(
     'births',
-    roles={'target': 'hares'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=0.55 * s.get_value('hares.x'))
+    ],
 )
 try:
     System(components=[hares, twins, births]).prepare()
@@ -517,7 +523,7 @@ from skcomplex.systems import System
 
 hares = Element('hares', values={'x': 30.0})
 wrong_state = Interaction(
-    'births', roles={'target': 'hares'}, laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=0.55)]
+    'births', laws=lambda s: [DynamicLaw(target=s.get_value('hares.n').diff(s.get_value('time')), rate=0.55)]
 )
 try:
     System(components=[hares, wrong_state]).prepare()
@@ -548,8 +554,9 @@ from skcomplex.systems import System
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births',
-    roles={'target': 'hares'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=0.55 * s.get_value('hares.x'))
+    ],
 )
 system = System(components=[hares, births])
 try:
@@ -588,7 +595,7 @@ def age(agent, system):
 def run(extent):
     space = ContinuousSpace(extent=extent, regions={'park': box(0, 0, 2, 2)})
     agents = Element('agents', values={'region': 'park', 'age': 0}, n_members=10, space=space)
-    aging = Interaction('aging', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target, update=age)])
+    aging = Interaction('aging', laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=age)])
     return System(components=[agents, aging], random_state=0).prepare().simulate(horizon=1)
 
 
@@ -669,12 +676,17 @@ from skcomplex.systems import System
 
 
 def grow(s):
-    return [DynamicLaw(target=s.target.x.diff(s.t), rate=draw('kick', 'norm', loc=0.55, scale=0.1) * s.target.x)]
+    return [
+        DynamicLaw(
+            target=s.get_value('hares.x').diff(s.get_value('time')),
+            rate=draw('kick', 'norm', loc=0.55, scale=0.1) * s.get_value('hares.x'),
+        )
+    ]
 
 
 hares = Element('hares', values={'x': 30.0})
 try:
-    System(components=[hares, Interaction('births', roles={'target': 'hares'}, laws=grow)]).prepare()
+    System(components=[hares, Interaction('births', laws=grow)]).prepare()
 except IncompatibleLawsError as error:
     message = str(error)
 message.splitlines()[-1]
@@ -713,7 +725,7 @@ class SpinHalf:
 
 spin = Element('spin', values={'psi': 'up', 'hilbert': SpinHalf()})
 kick = Interaction(
-    'kick', roles={'target': 'spin'}, laws=lambda s: [DynamicLaw(target=s.target.psi, noise=0.1, label='kick')]
+    'kick', laws=lambda s: [DynamicLaw(target=s.get_value('spin.psi'), noise=0.1, label='kick')]
 )
 try:
     System(components=[spin, kick]).prepare()
@@ -788,7 +800,10 @@ from skcomplex.errors import SolverError
 from skcomplex.systems import System
 
 spread = Interaction(
-    'spread', roles={'target': 'fire'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.x**2)]
+    'spread',
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('fire.x').diff(s.get_value('time')), rate=s.get_value('fire.x') ** 2)
+    ],
 )
 system = System(components=[Element('fire', values={'x': 1.0}), spread])
 try:
@@ -818,10 +833,10 @@ from skcomplex.systems import System
 
 
 def dispatch(s):
-    coal, gas = s.target.coal, s.target.gas
+    coal, gas = s.get_value('grid.coal'), s.get_value('grid.gas')
     return [
         StaticLaw(objective=20 * coal + 50 * gas, over=[coal, gas]),
-        StaticLaw(constraint=coal + gas == s.target.demand, over=coal),
+        StaticLaw(constraint=coal + gas == s.get_value('grid.demand'), over=coal),
         StaticLaw(constraint=coal <= 100, over=coal),
         StaticLaw(constraint=gas <= 50, over=gas),
         StaticLaw(constraint=coal >= 0, over=coal),
@@ -831,7 +846,7 @@ def dispatch(s):
 
 def run(demand):
     grid = Element('grid', values={'coal': 0.0, 'gas': 0.0, 'demand': demand})
-    interaction = Interaction('dispatch', roles={'target': 'grid'}, laws=dispatch)
+    interaction = Interaction('dispatch', laws=dispatch)
     return System(components=[grid, interaction]).prepare().simulate(horizon=0.0)
 
 
@@ -864,8 +879,7 @@ from skcomplex.systems import System
 
 noise = Interaction(
     'noise',
-    roles={'target': 'walkers'},
-    laws=lambda s: [DynamicLaw(target=s.target.x, noise=1.4, noise_params={'hurst': 0.3})],
+    laws=lambda s: [DynamicLaw(target=s.get_value('walkers.x'), noise=1.4, noise_params={'hurst': 0.3})],
 )
 walkers = System(
     components=[Element('walkers', values={'x': np.zeros(10)}, n_members=10), noise],
@@ -900,8 +914,9 @@ from skcomplex.systems import System
 hares = Element('hares', values={'x': 30.0})
 births = Interaction(
     'births',
-    roles={'target': 'hares'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=0.55 * s.get_value('hares.x'))
+    ],
 )
 growth = System(components=[hares, births]).prepare()
 recorder = RecorderObserver()
@@ -959,8 +974,9 @@ from skcomplex.systems import System
 def build(r):
     births = Interaction(
         'births',
-        roles={'target': 'hares'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=r * s.target.x)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=r * s.get_value('hares.x'))
+        ],
     )
     System(components=[Element('hares', values={'x': 30.0}), births])
 

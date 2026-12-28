@@ -199,7 +199,6 @@ class FisheryCapitalSystem(BaseSystem):
 
         fish = Interaction(
             'fish',
-            roles={'target': 'fishery'},
             laws=lambda s: [
                 DynamicLaw(
                     target={s.get_value('fishery.resource'): +1},
@@ -228,7 +227,6 @@ class FisheryCapitalSystem(BaseSystem):
         )
         depreciation = Interaction(
             'depreciation',
-            roles={'target': 'fishery'},
             constants={'lifetime': self.lifetime},
             laws=lambda s: [
                 DynamicLaw(

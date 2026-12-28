@@ -30,11 +30,11 @@ class ConversionInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        target, source = s.target.x, s.source.x
-        flow = s.a * target * source
+        target, source = s.get_value(f'{self.target}.x'), s.get_value(f'{self.source}.x')
+        flow = s.get_value('a') * target * source
         self.laws_ = [
-            DynamicLaw(target=target.diff(s.t), rate=-flow),
-            DynamicLaw(target=source.diff(s.t), rate=flow),
+            DynamicLaw(target=target.diff(s.get_value('time')), rate=-flow),
+            DynamicLaw(target=source.diff(s.get_value('time')), rate=flow),
         ]
 
 
@@ -109,11 +109,11 @@ class PredationInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        prey, predator = s.prey.x, s.predator.x
+        prey, predator = s.get_value('prey').x, s.get_value('predator').x
         meetings = prey * predator
         self.laws_ = [
-            DynamicLaw(target=prey.diff(s.t), rate=-s.a * meetings),
-            DynamicLaw(target=predator.diff(s.t), rate=s.b * meetings),
+            DynamicLaw(target=prey.diff(s.get_value('time')), rate=-s.get_value('a') * meetings),
+            DynamicLaw(target=predator.diff(s.get_value('time')), rate=s.get_value('b') * meetings),
         ]
 
 
@@ -158,7 +158,6 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.types import PerMember
 
-
 Rate = Annotated[object, PerMember('target'), RealSet.closed_open(0, oo)]
 
 
@@ -170,7 +169,12 @@ class SpeciesGrowthInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target.x.diff(s.t), rate=s.r * s.target.x)]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.x').diff(s.get_value('time')),
+                rate=s.get_value('r') * s.get_value(f'{self.target}.x'),
+            )
+        ]
 
 
 species = Element('species', values={'x': np.ones(3)}, n_members=3)
@@ -196,9 +200,13 @@ and its values, and the entry then compiles as a `PerMember` argument does.
 ```python continuation
 drift = Interaction(
     'drift',
-    roles={'target': 'particles'},
-    constants={'v': PerMember('target', [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.v[0] + 2 * s.v[1])],
+    constants={'v': PerMember('particles', [[1.0, 0.0], [0.0, 1.0], [1.0, 1.0]])},
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('particles.x').diff(s.get_value('time')),
+            rate=s.get_value('v')[0] + 2 * s.get_value('v')[1],
+        )
+    ],
 )
 particles = Element('particles', values={'x': np.zeros(3)}, n_members=3)
 moving = System(components=[particles, drift]).prepare()

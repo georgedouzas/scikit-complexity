@@ -164,7 +164,6 @@ def test_linear_program_is_solved_at_every_time_of_a_run():
     plant = Element('plant', values={'v': 0.0, 'w': 0.0, 'cap': 1.0})
     grow = Interaction(
         'grow',
-        roles={'target': 'plant'},
         laws=lambda s: [DynamicLaw(target=s.get_value('plant.cap').diff(s.get_value('time')), rate=1.0)],
     )
     program = Interaction('lp', roles={'target': 'plant'}, laws=_get_dispatch)
@@ -223,7 +222,6 @@ def test_inequality_of_another_interaction_joins_the_program_of_its_target():
     program = Interaction('lp', roles={'target': 'plant'}, laws=_get_dispatch)
     limit = Interaction(
         'limit',
-        roles={'target': 'plant'},
         laws=lambda s: [StaticLaw(constraint=s.get_value('plant.v') <= 1, over=s.get_value('plant.v'))],
     )
     trajectory = System(components=[plant, program, limit]).prepare().simulate(horizon=0.0)
@@ -234,7 +232,6 @@ def test_inequality_outside_a_program_names_its_target():
     """Test that an inequality of an interaction without an objective and without a target is refused."""
     limit = Interaction(
         'limit',
-        roles={'target': 'plant'},
         laws=lambda s: [StaticLaw(constraint=s.get_value('plant.v') <= 1)],
     )
     with pytest.raises(ValidationError, match='in `over`'):
@@ -267,7 +264,7 @@ def _reflected(s):
 def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
     """Test that `UpdateTerm(x, abs(x))` beside rate laws reflects a walker at a wall after each step."""
     walker = Element('walker', values={'x': 0.1})
-    wall = Interaction('wall', roles={'target': 'walker'}, laws=_reflected)
+    wall = Interaction('wall', laws=_reflected)
     system = System(components=[walker, wall], random_state=1).prepare()
     positions = np.ravel(system.simulate(horizon=20.0).get_values('walker.x'))
     assert system.form_ == 'stochastic differential equations'
@@ -285,7 +282,6 @@ def test_update_law_that_steps_a_state_rates_change_is_rejected(update):
     """Test that a step of a state that a rate also changes, which is no correction, is a conflict of law kinds."""
     clash = Interaction(
         'clash',
-        roles={'target': 'node'},
         laws=lambda s: [DynamicLaw(target=s.get_value('node.x'), rate=1.0), update(s.get_value('node.x'))],
     )
     system = System(components=[Element('node', values={'x': 0.0}), clash])
@@ -297,14 +293,12 @@ def test_update_law_of_a_discrete_child_stays_a_map():
     """Test that an update law of a nested system that steps stays a map beside a continuous parent."""
     decay = Interaction(
         'decay',
-        roles={'target': 'tank'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('tank.v').diff(s.get_value('time')), rate=-0.1 * s.get_value('tank.v')),
         ],
     )
     double = Interaction(
         'double',
-        roles={'target': 'count'},
         laws=lambda s: [DynamicLaw(target=s.get_value('count.n'), update=2 * s.get_value('count.n'))],
     )
     child = System('counter', components=[Element('count', values={'n': 1.0}), double])
@@ -330,14 +324,12 @@ def test_census_corrects_after_each_step_an_input_of_an_element_that_equations_m
     mass = Element('mass', values={'x': 1.0, 'force': 0.0})
     motion = Interaction(
         'motion',
-        roles={'target': 'mass'},
         laws=lambda s: [
             StaticLaw(constraint=s.get_value('mass.x').diff(s.get_value('time'), 2) == s.get_value('mass.force')),
         ],
     )
     feedback = Interaction(
         'feedback',
-        roles={'target': 'mass'},
         laws=lambda s: [DynamicLaw(target=s.get_value('mass.force'), update=-s.get_value('mass.x'))],
     )
     system = System(components=[mass, motion, feedback], solver=RungeKuttaSolver(dt=0.01))
@@ -349,7 +341,6 @@ def test_a_named_jump_of_three_stocks_runs_as_its_mean():
     """Test that a named jump that joins two stocks into a third runs as the rates of its mean with an ODE solver."""
     bind = Interaction(
         'bind',
-        roles={'a': 'A', 'b': 'B', 'c': 'C'},
         laws=lambda s: [
             DynamicLaw(
                 jumps={

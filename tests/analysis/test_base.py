@@ -221,7 +221,7 @@ def _robots(*, n_robots: int = 6) -> System:
         n_members=n_robots,
         space=ContinuousSpace(n_dim=2),
     )
-    drive = Interaction('drive', roles={'target': 'robots'}, constants={'speed': 1.0, 'turn': 0.1}, laws=_drive_laws)
+    drive = Interaction('drive', constants={'speed': 1.0, 'turn': 0.1}, laws=_drive_laws)
     return System(components=[robots, drive])
 
 
@@ -244,7 +244,7 @@ def _cars(*, n_cars: int = 10, length: float = 50.0) -> System:
         n_members=n_cars,
         space=ContinuousSpace(extent=(length,)),
     )
-    following = Interaction('follow', roles={'target': 'cars'}, constants={'a': 1.0, 'v0': 2.0}, laws=_following_laws)
+    following = Interaction('follow', constants={'a': 1.0, 'v0': 2.0}, laws=_following_laws)
     return System(components=[cars, following])
 
 
@@ -316,7 +316,7 @@ def _noisy_drift_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _noisy_drift(*, random_state: int | None = None) -> System:
     """Return the group `variables` of noisy variables, whose interaction is written as a function of laws."""
-    drift = Interaction('drift', roles={'target': 'variables'}, laws=_noisy_drift_laws)
+    drift = Interaction('drift', laws=_noisy_drift_laws)
     variables = Element('variables', values={'x': 1.0}, n_members=4)
     return System(components=[variables, drift], random_state=random_state)
 
@@ -584,7 +584,6 @@ def test_snapshots_read_headings_from_roles_alone():
     walkers = PhasedElement('walkers', n_members=3, space=ContinuousSpace(extent=(1.0, 1.0)))
     still = Interaction(
         'still',
-        roles={'target': 'walkers'},
         laws=lambda s: [DynamicLaw(target=s.get_value('walkers'), update=_stay)],
     )
     trajectory = System(components=[walkers, still], random_state=0).prepare().simulate(horizon=2)

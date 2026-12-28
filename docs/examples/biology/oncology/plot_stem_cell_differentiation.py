@@ -493,7 +493,6 @@ class StemCellDifferentiationSystem(BaseSystem):
             ),
             Interaction(
                 'normal_basal_growth',
-                roles={'target': 'tissue'},
                 constants={'r2': self.r2, 'Nbmax': self.Nbmax},
                 laws=lambda s: [
                     DynamicLaw(
@@ -533,7 +532,6 @@ class StemCellDifferentiationSystem(BaseSystem):
             ),
             Interaction(
                 'malignant_renewal',
-                roles={'target': 'tissue'},
                 constants={'r3': self.r3, 'APmax': self.APmax},
                 laws=lambda s: [
                     DynamicLaw(
@@ -582,7 +580,6 @@ class StemCellDifferentiationSystem(BaseSystem):
             ),
             Interaction(
                 'malignant_basal_growth',
-                roles={'target': 'tissue'},
                 constants={'r4': self.r4, 'Abmax': self.Abmax},
                 laws=lambda s: [
                     DynamicLaw(

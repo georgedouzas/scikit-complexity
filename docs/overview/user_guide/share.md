@@ -138,14 +138,20 @@ class HareLynxSystem(BaseSystem):
         interactions = [
             Interaction(
                 'births',
-                roles={'target': 'hares'},
-                laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=alpha * s.target.x)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('hares.x').diff(s.get_value('time')), rate=alpha * s.get_value('hares.x')
+                    )
+                ],
             ),
             Interaction('predation', roles={'prey': 'hares', 'predator': 'lynx'}, laws=predation),
             Interaction(
                 'deaths',
-                roles={'target': 'lynx'},
-                laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-gamma * s.target.x)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('lynx.x').diff(s.get_value('time')), rate=-gamma * s.get_value('lynx.x')
+                    )
+                ],
             ),
         ]
         return System(self.label, components=[*elements, *interactions])
@@ -192,10 +198,10 @@ and reads the form of the prepared system.
 
 ```python continuation
 def hunt(s):
-    hares, lynx = s.prey.x, s.predator.x
+    hares, lynx = s.get_value('hares.x'), s.get_value('lynx.x')
     return [
-        DynamicLaw(target=hares.diff(s.t), rate=0.55 * hares - 0.028 * hares * lynx),
-        DynamicLaw(target=lynx.diff(s.t), rate=0.024 * hares * lynx - 0.80 * lynx),
+        DynamicLaw(target=hares.diff(s.get_value('time')), rate=0.55 * hares - 0.028 * hares * lynx),
+        DynamicLaw(target=lynx.diff(s.get_value('time')), rate=0.024 * hares * lynx - 0.80 * lynx),
     ]
 
 
@@ -203,7 +209,7 @@ reference = System(
     components=[
         Element('hares', values={'x': 30.0}),
         Element('lynx', values={'x': 4.0}),
-        Interaction('hunting', roles={'prey': 'hares', 'predator': 'lynx'}, laws=hunt),
+        Interaction('hunting', laws=hunt),
     ],
 )
 years = np.arange(21.0)

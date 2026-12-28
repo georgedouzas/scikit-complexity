@@ -232,7 +232,6 @@ laplacian = System(
         Element('cells', values={'value': 0}, space=LatticeSpace(101)),
         Interaction(
             'laplacian',
-            roles={'target': 'cells'},
             laws=lambda s: [
                 DynamicLaw(
                     target=s.get_value('cells.value'),

@@ -60,7 +60,6 @@ def _system(space, element=AngleElement, part='edges', values=None):
     state = 'theta' if element is AngleElement else 'u'
     rate = Interaction(
         'rate',
-        roles={'target': 'cells'},
         laws=lambda s: [DynamicLaw(target=getattr(s.get_value('cells'), state), rate=0.1)],
     )
     return System(components=[group, rate])

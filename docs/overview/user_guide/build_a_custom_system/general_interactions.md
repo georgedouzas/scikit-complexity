@@ -75,9 +75,13 @@ from skcomplex.systems import System
 
 smoothing = Interaction(
     'smoothing',
-    roles={'target': 'belief'},
     constants={'goal': 10.0, 'tau': 0.5},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=(s.goal - s.target.x) / s.tau)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('belief.x').diff(s.get_value('time')),
+            rate=(s.get_value('goal') - s.get_value('belief.x')) / s.get_value('tau'),
+        )
+    ],
 )
 system = System(components=[Element('belief', values={'x': 0.0}), smoothing]).prepare()
 round(float(system.simulate(horizon=5.0).get_values('belief.x')[-1]), 3)
@@ -107,8 +111,11 @@ q = var('q')
 slope = (q**2 / 2).diff(q)
 well = Interaction(
     'well',
-    roles={'target': 'walker'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-slope.subs(q=s.target.x))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('walker.x').diff(s.get_value('time')), rate=-slope.subs(q=s.get_value('walker.x'))
+        )
+    ],
 )
 flow = System(components=[Element('walker', values={'x': 1.0}), well]).prepare()
 round(float(flow.simulate(horizon=1.0).get_values('walker.x')[-1]), 4)
@@ -122,8 +129,11 @@ mass when it is not one. The trajectory reports the velocity as `"point.x'"`.
 ```python continuation
 spring = Interaction(
     'spring',
-    roles={'target': 'point'},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-slope.subs(q=s.target.x))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('point.x').diff(s.get_value('time'), 2), rate=-slope.subs(q=s.get_value('point.x'))
+        )
+    ],
 )
 newton = System(components=[Element('point', values={'x': 1.0}), spring]).prepare()
 round(float(newton.simulate(horizon=np.append(np.arange(315) * 0.01, 3.1416)).get_values('point.x')[-1]), 3)
@@ -152,8 +162,8 @@ class Swing(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        q = s.target.q
-        self.laws_ = [DynamicLaw(target=q.diff(s.t, 2), rate=-sin(q))]
+        q = s.get_value(f'{self.target}.q')
+        self.laws_ = [DynamicLaw(target=q.diff(s.get_value('time'), 2), rate=-sin(q))]
 
 
 pendulum = System(components=[Element('bob', values={'q': 0.1}), Swing('swing')]).prepare()
@@ -187,7 +197,13 @@ class Gravity(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y, px, py, t = s.target.x, s.target.y, s.target.px, s.target.py, s.t
+        x, y, px, py, t = (
+            s.get_value(f'{self.target}.x'),
+            s.get_value(f'{self.target}.y'),
+            s.get_value(f'{self.target}.px'),
+            s.get_value(f'{self.target}.py'),
+            s.get_value('time'),
+        )
         r3 = sqrt(x**2 + y**2) ** 3
         self.laws_ = [
             DynamicLaw(target=x.diff(t), rate=px),
@@ -229,13 +245,13 @@ motion = momentum.diff(q) * velocity + momentum.diff(velocity) * acceleration - 
 
 
 def swing(s):
-    angle = s.target.q
-    values = {q: angle, velocity: angle.diff(s.t), acceleration: angle.diff(s.t, 2)}
+    angle = s.get_value('bob.q')
+    values = {q: angle, velocity: angle.diff(s.get_value('time')), acceleration: angle.diff(s.get_value('time'), 2)}
     return [StaticLaw(constraint=motion.subs(values) == 0, over=angle)]
 
 
 bob = Element('bob', values={'q': 0.1})
-pendulum = System(components=[bob, Interaction('swing', roles={'target': 'bob'}, laws=swing)]).prepare()
+pendulum = System(components=[bob, Interaction('swing', laws=swing)]).prepare()
 round(float(pendulum.simulate(horizon=3.2).get_values('bob.q')[-1]), 2)
 ```
 
@@ -281,9 +297,13 @@ from skcomplex.systems import System
 
 expansion = Interaction(
     'expansion',
-    roles={'target': 'universe'},
     constants={'H': 1.0},
-    laws=lambda s: [DynamicLaw(target=s.target.a.diff(s.t, 2), rate=-(s.H**2) / (2 * s.target.a**2))],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('universe.a').diff(s.get_value('time'), 2),
+            rate=-(s.get_value('H') ** 2) / (2 * s.get_value('universe.a') ** 2),
+        )
+    ],
 )
 universe = Element('universe', values={'a': 1.0, "a'": 1.0})
 system = System(components=[universe, expansion]).prepare()
@@ -355,8 +375,9 @@ from skcomplex.systems import System
 
 newton = Interaction(
     'newton',
-    roles={'target': 'guess'},
-    laws=lambda s: [DynamicLaw(target=s.target.x, update=(s.target.x + 2 / s.target.x) / 2)],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('guess.x'), update=(s.get_value('guess.x') + 2 / s.get_value('guess.x')) / 2)
+    ],
 )
 system = System(components=[Element('guess', values={'x': 1.0}), newton]).prepare()
 system.simulate(horizon=3).get_values('guess.x').round(6).tolist()
@@ -406,9 +427,10 @@ from skcomplex.systems import System
 nearest = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 parity = Interaction(
     'parity',
-    roles={'target': 'cells'},
     laws=lambda s: [
-        DynamicLaw(target=s.target.c, update={1: 1}, update_params={'neighborhood': nearest, 'rule': 'totalistic'})
+        DynamicLaw(
+            target=s.get_value('cells.c'), update={1: 1}, update_params={'neighborhood': nearest, 'rule': 'totalistic'}
+        )
     ],
 )
 cells = Element('cells', values={'c': np.eye(5)[2]}, space=LatticeSpace(5))
@@ -442,15 +464,15 @@ from skcomplex.systems import System
 
 
 def kuramoto(s):
-    theta = s.target.theta
+    theta = s.get_value('oscillators.theta')
     pull = (reduction(sin(theta)) * cos(theta) - reduction(cos(theta)) * sin(theta)) / (reduction(1, kind='count') - 1)
-    return [DynamicLaw(target=theta.diff(s.t), rate=s.target.omega + 2.0 * pull)]
+    return [DynamicLaw(target=theta.diff(s.get_value('time')), rate=s.get_value('oscillators.omega') + 2.0 * pull)]
 
 
 rng = np.random.default_rng(0)
 values = {'theta': rng.uniform(-np.pi, np.pi, 50), 'omega': rng.normal(0.0, 0.5, 50)}
 oscillators = Element('oscillators', values=values, n_members=50)
-coupling = Interaction('kuramoto', roles={'target': 'oscillators'}, laws=kuramoto)
+coupling = Interaction('kuramoto', laws=kuramoto)
 system = System(components=[oscillators, coupling]).prepare()
 phases = system.simulate(horizon=np.arange(11.0)).get_values('oscillators.theta')[-1]
 round(float(np.abs(np.exp(1j * phases).mean())), 2)
@@ -538,8 +560,7 @@ from skcomplex.systems import System
 
 arrivals = Interaction(
     'arrivals',
-    roles={'target': 'queue'},
-    laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 2.0, 'change': {s.target.x: 1}}})],
+    laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 2.0, 'change': {s.get_value('queue.x'): 1}}})],
 )
 queue = System(components=[Element('queue', values={'x': 0.0}), arrivals], random_state=0).prepare()
 counts = queue.simulate(horizon=np.arange(6.0)).get_values('queue.x')
@@ -572,13 +593,13 @@ from skcomplex.systems import System
 
 
 def leave(s):
-    state = s.target.state
+    state = s.get_value('holders.state')
     return [DynamicLaw(target=state, update=where(state == 1, 1 + draw('leave', 'bernoulli', p=0.2), state))]
 
 
 holders = Element('holders', values={'state': 1}, n_members=1000)
 system = System(
-    components=[holders, Interaction('move', roles={'target': 'holders'}, laws=leave)],
+    components=[holders, Interaction('move', laws=leave)],
     random_state=0,
 )
 values = system.prepare().simulate(horizon=3).get_values('holders.state')
@@ -591,12 +612,12 @@ In continuous time the same move is a jump of each member that fires at the rate
 
 ```python continuation
 def leave_in_time(s):
-    state = s.target.state
+    state = s.get_value('holders.state')
     return [DynamicLaw(jumps={'leave': {'frequency': where(state == 1, 0.2, 0), 'change': {state: 1}}})]
 
 
 system = System(
-    components=[holders, Interaction('move', roles={'target': 'holders'}, laws=leave_in_time)],
+    components=[holders, Interaction('move', laws=leave_in_time)],
     random_state=0,
 )
 values = system.prepare().simulate(horizon=np.arange(4.0)).get_values('holders.state')
@@ -622,15 +643,15 @@ from skcomplex.systems import System
 
 
 def tick(s):
-    x = s.target.x
+    x = s.get_value('clock.x')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=1.0),
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=1.0),
         DynamicLaw(events={'wrap': {'when': x - 1, 'reset': {x: 0}, 'direction': 1}}),
-        DynamicLaw(events={'kick': {'when': s.t - 1.5, 'reset': {x: x + 0.25}, 'direction': 1}}),
+        DynamicLaw(events={'kick': {'when': s.get_value('time') - 1.5, 'reset': {x: x + 0.25}, 'direction': 1}}),
     ]
 
 
-ticking = Interaction('ticking', roles={'target': 'clock'}, laws=tick)
+ticking = Interaction('ticking', laws=tick)
 system = System(components=[Element('clock', values={'x': 0.0}), ticking]).prepare()
 events = system.simulate(horizon=np.append(np.arange(5) * 0.5, 2.2)).events
 [(event.label, round(event.time, 3)) for event in events]
@@ -665,15 +686,15 @@ from skcomplex.systems import System
 
 
 def potts(s):
-    colour = s.target.colour
-    alike = neighbors(where(s.target.other.colour == colour, 1, 0))
-    return [StaticLaw(objective=-alike / s.T, over=colour)]
+    colour = s.get_value('tiles.colour')
+    alike = neighbors(where(s.get_value('tiles.other').colour == colour, 1, 0))
+    return [StaticLaw(objective=-alike / s.get_value('T'), over=colour)]
 
 
 start = np.random.default_rng(0).integers(0, 3, 256).astype(float)
 tiles = Element('tiles', values={'colour': start}, space=LatticeSpace((16, 16)))
 solver = MetropolisSolver(moves={'tiles.colour': 'random-value'}, values={'tiles.colour': [0.0, 1.0, 2.0]})
-potts_model = Interaction('potts', roles={'target': 'tiles'}, constants={'T': 0.5}, laws=potts)
+potts_model = Interaction('potts', constants={'T': 0.5}, laws=potts)
 system = System(components=[tiles, potts_model], solver=solver, random_state=0)
 shares = []
 for temperature in (0.5, 2.0):
@@ -708,8 +729,7 @@ from skcomplex.systems import System
 tides = np.array([1.2, 2.5, 1.1, -0.4, 0.9])
 replay = Interaction(
     'replay',
-    roles={'target': 'harbour'},
-    laws=lambda s: [DynamicLaw(target=s.target.level, update=lambda t, values: tides[min(int(t), 4)])],
+    laws=lambda s: [DynamicLaw(target=s.get_value('harbour.level'), update=lambda t, values: tides[min(int(t), 4)])],
 )
 system = System(components=[Element('harbour', values={'level': 0.0}), replay]).prepare()
 system.simulate(horizon=7).get_values('harbour.level').tolist()
@@ -742,7 +762,7 @@ class Step(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.step)]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.step)]
 
     def step(self, agent, system):
         agent.x += 1
@@ -750,7 +770,7 @@ class Step(Interaction):
 
 
 symbolic = Interaction(
-    'step', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.x + 1)]
+    'step', laws=lambda s: [DynamicLaw(target=s.get_value('walkers.x'), update=s.get_value('walkers.x') + 1)]
 )
 walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, n_members=3)
 mapped = System(components=[walkers, symbolic]).prepare()
@@ -783,14 +803,14 @@ from skcomplex.systems import System
 
 
 def learn(s):
-    first, second = s.target.first, s.target.second
+    first, second = s.get_value('learners.first'), s.get_value('learners.second')
     return [
-        DynamicLaw(target=first, update=first + s.rate * (1.0 - first)),
-        DynamicLaw(target=second, update=second + s.rate * (2.0 - second)),
+        DynamicLaw(target=first, update=first + s.get_value('rate') * (1.0 - first)),
+        DynamicLaw(target=second, update=second + s.get_value('rate') * (2.0 - second)),
     ]
 
 
-learning = Interaction('learning', roles={'target': 'learners'}, constants={'rate': 0.5}, laws=learn)
+learning = Interaction('learning', constants={'rate': 0.5}, laws=learn)
 learners = Element('learners', values={'first': 0.0, 'second': 0.0}, n_members=2)
 trajectory = System(components=[learners, learning]).prepare().simulate(horizon=10)
 first, second = trajectory.get_values('learners.first')[-1][0], trajectory.get_values('learners.second')[-1][0]
@@ -874,7 +894,7 @@ class Hops(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        n = s.target.occupied
+        n = s.get_value(f'{self.target}.occupied')
         hop = n * (1 - shift_member(n, 1)) * draw('hop', 'bernoulli', p=self.p)
         self.laws_ = [DynamicLaw(target=n, update=n - hop + shift_member(hop, -1))]
 
@@ -1030,7 +1050,7 @@ class Film(Element):
 
 
 def stir(s):
-    Q = s.target.Q
+    Q = s.get_value('film.Q')
     force = tensor_divergence(Q)
     velocity = leray_projection(force.apply_map(lambda item: inverse_helmholtz(-item)))
     return [
@@ -1044,7 +1064,7 @@ x, y = np.meshgrid(np.arange(size) * spacing, np.arange(size) * spacing, indexin
 start = np.stack([0.1 * np.cos(x).ravel(), 0.1 * np.sin(y).ravel()], axis=1)
 lattice = LatticeSpace((size, size), spacing=spacing, discretization='spectral')
 film = Film('film', Q=start, space=lattice)
-system = System(components=[film, Interaction('stir', roles={'target': 'film'}, laws=stir)]).prepare()
+system = System(components=[film, Interaction('stir', laws=stir)]).prepare()
 trajectory = system.simulate(horizon=0.2)
 bool(np.max(np.abs(trajectory.get_values('film.Q')[-1])) < np.max(np.abs(start)))
 ```

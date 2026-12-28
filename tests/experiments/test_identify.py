@@ -82,7 +82,7 @@ def _driven_runs():
         System(
             components=[
                 DrivenElement('driven', x=start),
-                Interaction('drive', roles={'target': 'driven'}, laws=_driven_laws),
+                Interaction('drive', laws=_driven_laws),
             ],
             solver=solver,
         )
@@ -107,7 +107,7 @@ def _linear_trajectory():
     system = System(
         components=[
             Element('linear', values={'x': 1.0, 'y': 0.5, 'z': -1.0}),
-            Interaction('flow', roles={'target': 'linear'}, laws=_linear_laws),
+            Interaction('flow', laws=_linear_laws),
         ],
         solver=solver,
     )

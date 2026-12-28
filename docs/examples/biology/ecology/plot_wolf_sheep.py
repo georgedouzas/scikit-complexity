@@ -642,7 +642,6 @@ def _feeding(uptake: float, gain: float, regrowth: float = 0.0) -> Interaction:
 
     return Interaction(
         'feeding',
-        roles={'target': 'foragers', 'cells': 'cells'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('cells'), update=regrow),
             DynamicLaw(target=s.get_value('foragers'), update=feed),
@@ -658,7 +657,6 @@ def _upkeep(amount: float) -> Interaction:
 
     return Interaction(
         'upkeep',
-        roles={'target': 'foragers'},
         laws=lambda s: [DynamicLaw(target=s.get_value('foragers'), update=pay)],
     )
 

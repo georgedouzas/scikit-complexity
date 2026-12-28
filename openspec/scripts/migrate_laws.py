@@ -20,6 +20,7 @@ the report, with the reason. Run it from the root of the repository:
 from __future__ import annotations
 
 import ast
+import re
 import sys
 from collections import Counter
 from dataclasses import dataclass, field
@@ -27,6 +28,9 @@ from pathlib import Path
 
 MIN_ARGUMENTS = 3
 MODES = ('rewrite', 'report', 'drop')
+SUFFIXES = ('.py', '.md')
+BLOCK_SEPARATOR = '\n# migrate-laws block\n'
+FENCE = re.compile(r'^```python[^\n]*\n(?P<code>.*?)^```', re.MULTILINE | re.DOTALL)
 TIME = 't'
 HOOK = '_prepare'
 COMPONENT_ROOTS = frozenset({'Interaction', 'BaseInteraction', 'GenericInteraction'})
@@ -115,12 +119,20 @@ def _is_role(annotation: ast.expr | None) -> tuple[bool, bool]:
     return True, any(token in text for token in ('tuple[', 'list[', 'Sequence[', '...'))
 
 
+def _get_code(path: Path) -> str:
+    """Return the code of a file, the Python blocks of a Markdown page joined."""
+    text = path.read_text()
+    if path.suffix != '.md':
+        return text
+    return BLOCK_SEPARATOR.join(block.group('code') for block in FENCE.finditer(text))
+
+
 def index_classes(files: list[Path]) -> dict[str, _Class]:
     """Return what every class of the files declares, by name."""
     classes: dict[str, _Class] = {}
     for path in files:
         try:
-            tree = ast.parse(path.read_text())
+            tree = ast.parse(_get_code(path))
         except SyntaxError:
             continue
         for node in ast.walk(tree):
@@ -428,7 +440,9 @@ def _get_one_off_edits(module: _Module) -> list[tuple[int, int, str]]:
             module.report.add(module.path, target.lineno, getattr(target, 'name', 'lambda'), rewriter.reason)
             continue
         edits.extend(rewriter.edits)
-        if module.drop and not cells and kept == roles:
+        source = ast.unparse(target) + ''.join(text for *_, text in rewriter.edits)
+        named = all(f"'{label}" in source or f'"{label}' in source for label in roles.values())
+        if module.drop and not cells and kept == roles and named:
             edits.extend(_get_dropped_roles(module, node, roles))
     return edits
 
@@ -489,7 +503,7 @@ def index_imports(files: list[Path]) -> frozenset[str]:
     names: set[str] = set()
     for path in files:
         try:
-            tree = ast.parse(path.read_text())
+            tree = ast.parse(_get_code(path))
         except SyntaxError:
             continue
         for node in ast.walk(tree):
@@ -506,8 +520,30 @@ def rewrite_file(
     *,
     drop: bool = False,
 ) -> str:
-    """Return the code of a file with its law functions rewritten."""
-    code = path.read_text()
+    """Return the text of a file with its law functions rewritten, the blocks of a Markdown page as one module."""
+    text = path.read_text()
+    if path.suffix == '.md':
+        blocks = list(FENCE.finditer(text))
+        joined = BLOCK_SEPARATOR.join(block.group('code') for block in blocks)
+        rewritten = rewrite_code(path, joined, classes, report, shared, drop=drop).split(BLOCK_SEPARATOR)
+        if len(rewritten) != len(blocks):
+            return text
+        for block, code in reversed(list(zip(blocks, rewritten, strict=True))):
+            text = text[: block.start('code')] + code + text[block.end('code') :]
+        return text
+    return rewrite_code(path, text, classes, report, shared, drop=drop)
+
+
+def rewrite_code(
+    path: Path,
+    code: str,
+    classes: dict[str, _Class],
+    report: _Report,
+    shared: frozenset[str],
+    *,
+    drop: bool = False,
+) -> str:
+    """Return a code with its law functions rewritten."""
     if HOOK not in code and 'laws=' not in code:
         return code
     try:
@@ -526,7 +562,7 @@ def get_files(paths: list[str]) -> list[Path]:
     files: list[Path] = []
     for name in paths:
         path = Path(name)
-        files.extend(sorted(path.rglob('*.py')) if path.is_dir() else [path])
+        files.extend(sorted(item for item in path.rglob('*') if item.suffix in SUFFIXES) if path.is_dir() else [path])
     return files
 
 

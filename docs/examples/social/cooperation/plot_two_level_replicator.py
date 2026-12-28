@@ -211,7 +211,6 @@ class TwoLevelReplicatorSystem(BaseSystem):
         )
         between = Interaction(
             'between',
-            roles={'target': 'groups'},
             constants={'group_strength': self.group_strength},
             laws=lambda s: [
                 DynamicLaw(

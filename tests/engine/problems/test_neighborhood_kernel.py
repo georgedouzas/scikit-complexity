@@ -108,7 +108,6 @@ def test_neighborhood_kernel_get_cone_direction():
     walkers = Element('walkers', values={'x': np.zeros((2, 2)), 'theta': [0.0, 1.0]}, n_members=2, space=space)
     turn = Interaction(
         'turn',
-        roles={'target': 'walkers'},
         laws=lambda s: [DynamicLaw(target=s.get_value('walkers.theta'), rate=1.0)],
     )
     system = System(components=[walkers, turn], space=space)
@@ -150,7 +149,6 @@ def test_radius_reductions_read_the_values_on_the_axes_as_positions(backend, bou
     near = Neighborhood('radius', {'radius': 1.5})
     tally = Interaction(
         'tally',
-        roles={'target': 'walkers'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('walkers.count'), update=neighbors(1, neighborhood=near)),
             DynamicLaw(

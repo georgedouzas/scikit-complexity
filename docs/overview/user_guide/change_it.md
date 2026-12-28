@@ -32,7 +32,12 @@ class Growth(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target.x.diff(s.t), rate=s.r * s.target.x)]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.x').diff(s.get_value('time')),
+                rate=s.get_value('r') * s.get_value(f'{self.target}.x'),
+            )
+        ]
 
 
 class Predation(Interaction):
@@ -46,10 +51,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=-s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=-s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -91,8 +96,10 @@ class LogisticGrowth(Growth):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=s.r * x * (1 - x / s.K))]
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))
+        ]
 
 
 prey, predators, growth, predation = system.components
@@ -115,15 +122,24 @@ from skcomplex.systems import System
 
 arrivals = Interaction(
     'arrivals',
-    roles={'queue': 'desk'},
     constants={'rate': 2.0},
-    laws=lambda s: [DynamicLaw(jumps={'arrival': {'frequency': s.rate, 'change': {s.queue.n: +1}}})],
+    laws=lambda s: [
+        DynamicLaw(jumps={'arrival': {'frequency': s.get_value('rate'), 'change': {s.get_value('desk.n'): +1}}})
+    ],
 )
 service = Interaction(
     'service',
-    roles={'queue': 'desk'},
     constants={'rate': 0.25},
-    laws=lambda s: [DynamicLaw(jumps={'departure': {'frequency': s.rate * s.queue.n, 'change': {s.queue.n: -1}}})],
+    laws=lambda s: [
+        DynamicLaw(
+            jumps={
+                'departure': {
+                    'frequency': s.get_value('rate') * s.get_value('desk.n'),
+                    'change': {s.get_value('desk.n'): -1},
+                }
+            }
+        )
+    ],
 )
 desk = Element('desk', values={'n': 0})
 counted = System(components=[desk, arrivals, service], random_state=0)
@@ -230,10 +246,12 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        contacts = s.predator.n * s.prey.n
+        contacts = s.get_value('predator').n * s.get_value(f'{self.prey}.n')
         self.laws_ = [
-            DynamicLaw(target=s.prey.n.diff(s.t), rate=-s.a * contacts),
-            DynamicLaw(target=s.predator.n.diff(s.t), rate=s.b * contacts),
+            DynamicLaw(
+                target=s.get_value(f'{self.prey}.n').diff(s.get_value('time')), rate=-s.get_value('a') * contacts
+            ),
+            DynamicLaw(target=s.get_value('predator').n.diff(s.get_value('time')), rate=s.get_value('b') * contacts),
         ]
 
 

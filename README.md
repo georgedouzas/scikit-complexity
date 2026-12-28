@@ -87,10 +87,10 @@ from skcomplex.components.laws import DynamicLaw
 
 
 def laws(s):
-    return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)]
+    return [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-s.get_value('g'))]
 
 
-gravity = Interaction('gravity', roles={'target': 'ball'}, constants={'g': 9.81}, laws=laws)
+gravity = Interaction('gravity', constants={'g': 9.81}, laws=laws)
 ```
 
 A `System` holds elements and interactions, as a scikit-learn `Pipeline` holds its steps.
@@ -368,12 +368,12 @@ class Epidemic(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        S, I, R = s.target.S, s.target.I, s.target.R
-        infections = s.beta * S * I / (S + I + R)
+        S, I, R = s.get_value(f'{self.target}.S'), s.get_value(f'{self.target}.I'), s.get_value(f'{self.target}.R')
+        infections = s.get_value('beta') * S * I / (S + I + R)
         self.laws_ = [
-            DynamicLaw(target=S.diff(s.t), rate=-infections),
-            DynamicLaw(target=I.diff(s.t), rate=infections - s.gamma * I),
-            DynamicLaw(target=R.diff(s.t), rate=s.gamma * I),
+            DynamicLaw(target=S.diff(s.get_value('time')), rate=-infections),
+            DynamicLaw(target=I.diff(s.get_value('time')), rate=infections - s.get_value('gamma') * I),
+            DynamicLaw(target=R.diff(s.get_value('time')), rate=s.get_value('gamma') * I),
         ]
 
 
@@ -412,8 +412,14 @@ class Market(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        price = s.target.price
-        self.laws_ = [DynamicLaw(target=price.diff(s.t), rate=s.mu * price, noise=s.sigma * price)]
+        price = s.get_value(f'{self.target}.price')
+        self.laws_ = [
+            DynamicLaw(
+                target=price.diff(s.get_value('time')),
+                rate=s.get_value('mu') * price,
+                noise=s.get_value('sigma') * price,
+            )
+        ]
 
 
 stock = Element('stock', values={'price': 100.0})
@@ -444,8 +450,8 @@ class Breeding(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        self.laws_ = [DynamicLaw(target=x, update=s.r * x * (1 - x))]
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [DynamicLaw(target=x, update=s.get_value('r') * x * (1 - x))]
 
 
 insects = Element('insects', values={'x': 0.2})
@@ -521,8 +527,8 @@ class Conduction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        u = s.target.u
-        self.laws_ = [DynamicLaw(target=u.diff(s.t), rate=s.D * laplacian(u))]
+        u = s.get_value(f'{self.target}.u')
+        self.laws_ = [DynamicLaw(target=u.diff(s.get_value('time')), rate=s.get_value('D') * laplacian(u))]
 
 
 start = np.zeros(21)
@@ -566,9 +572,9 @@ class Ising(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        spin = s.target.spin
-        energy = -s.J * spin * sum(neighbors(spin, kind='each', neighborhood=NEAREST))
-        self.laws_ = [StaticLaw(objective=energy / s.T, over=spin)]
+        spin = s.get_value(f'{self.target}.spin')
+        energy = -s.get_value('J') * spin * sum(neighbors(spin, kind='each', neighborhood=NEAREST))
+        self.laws_ = [StaticLaw(objective=energy / s.get_value('T'), over=spin)]
 
 
 spins = Element('spins', values={'spin': np.ones(256)}, space=LatticeSpace((16, 16)))

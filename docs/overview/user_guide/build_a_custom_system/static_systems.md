@@ -24,12 +24,12 @@ from skcomplex.systems import System
 
 
 def survive(s):
-    survival, dose = s.target.survival, s.target.dose
+    survival, dose = s.get_value('cells.survival'), s.get_value('cells.dose')
     return [StaticLaw(constraint=survival == exp(-0.3 * dose - 0.03 * dose**2), over=survival)]
 
 
 cells = Element('cells', values={'survival': 0.0, 'dose': 2.0})
-tissue = System(components=[cells, Interaction('radiation', roles={'target': 'cells'}, laws=survive)])
+tissue = System(components=[cells, Interaction('radiation', laws=survive)])
 result = sweep(tissue, {'cells__dose': [0.0, 2.0]}, scoring={'survival': 'cells.survival'}, horizon=0.0)
 result['score_survival'].round(4).tolist()
 ```
@@ -80,16 +80,15 @@ energies = np.random.default_rng(0).normal(0.0, np.sqrt(n_spins / 2), 2**n_spins
 
 
 def entropy_law(s):
-    weight = -s.energy / s.temperature
-    log_partition = reduction(weight, kind='logsumexp', over=s.levels)
-    energy = reduction(s.energy * exp(weight - log_partition), over=s.levels)
-    entropy = (log_partition + energy / s.temperature) / n_spins
-    return [StaticLaw(constraint=s.target.entropy == entropy, over=s.target.entropy)]
+    weight = -s.get_value('energy') / s.get_value('temperature')
+    log_partition = reduction(weight, kind='logsumexp', over=s.get_value('levels'))
+    energy = reduction(s.get_value('energy') * exp(weight - log_partition), over=s.get_value('levels'))
+    entropy = (log_partition + energy / s.get_value('temperature')) / n_spins
+    return [StaticLaw(constraint=s.get_value('average.entropy') == entropy, over=s.get_value('average.entropy'))]
 
 
 sums = Interaction(
     'sums',
-    roles={'target': 'average', 'levels': 'levels'},
     constants={'temperature': 2.0, 'energy': PerMember('levels', energies)},
     laws=entropy_law,
 )

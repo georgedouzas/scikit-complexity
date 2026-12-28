@@ -33,7 +33,6 @@ def _traders(rule):
     """Return a prepared system of four traders who hold wealth and follow a rule at every step."""
     gifts = Interaction(
         'gifts',
-        roles={'target': 'traders'},
         laws=lambda s: [DynamicLaw(target=s.get_value('traders'), update=rule)],
     )
     return System(components=[Element('traders', values={'wealth': 10.0}, n_members=4), gifts]).prepare()
@@ -67,7 +66,6 @@ def test_invariant_observer_checks_continuous_runs():
     """Test that a rate law that changes an invariant state raises a conservation error at the first breaking frame."""
     filling = Interaction(
         'filling',
-        roles={'target': 'tank'},
         laws=lambda s: [DynamicLaw(target=s.get_value('tank.a'), rate=1.0)],
     )
     level = Observable('level', group='tank', variable='a', kind='sum')

@@ -24,12 +24,12 @@ from skcomplex.systems import System
 
 
 def cooled(s):
-    x = s.target.x
-    return [StaticLaw(objective=(x - 2) ** 2 / (s.T / (1 + s.t)), over=x)]
+    x = s.get_value('candidates.x')
+    return [StaticLaw(objective=(x - 2) ** 2 / (s.get_value('T') / (1 + s.get_value('time'))), over=x)]
 
 
 candidates = Element('candidates', values={'x': np.zeros(20)}, space=LatticeSpace(20))
-anneal = Interaction('anneal', roles={'target': 'candidates'}, constants={'T': 1.0}, laws=cooled)
+anneal = Interaction('anneal', constants={'T': 1.0}, laws=cooled)
 solver = MetropolisSolver(moves={'candidates.x': 'gaussian'})
 system = System(components=[candidates, anneal], solver=solver, random_state=0)
 values = system.prepare().simulate(horizon=200).get_values('candidates.x')

@@ -393,7 +393,6 @@ def test_system_runs_a_one_off_interaction_of_a_qubit():
     """Test that a one-off interaction binds a qubit by its roles and gives its generator, as `x` flips it."""
     flip = Interaction(
         'flip',
-        roles={'target': 'q'},
         laws=lambda s: [DynamicLaw(rate=2 * local_operator(s.get_value('q.psi'), 'x'))],
     )
     system = System(components=[QubitElement('q'), flip]).prepare()

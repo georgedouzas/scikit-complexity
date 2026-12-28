@@ -1007,9 +1007,13 @@ class PassCompiler(BaseCompiler):
         for state in needs['states']:
             if state in carried or Layout.get_internal_name(state) in carried:
                 continue
+            label = node.component._get_participant_label(role) if isinstance(node.component, BaseInteraction) else None
             message = (
                 f'The role {role!r} of {node.path} reads the state {state!r}, but the element {bound.path} bound to it '
                 f'carries {", ".join(carried) or "nothing"}.'
+                if label is None
+                else f'The laws of {node.path} read the path {f"{label}.{state}"!r}, but {bound.path} carries '
+                f'{", ".join(carried) or "nothing"}.'
             )
             code, fix = FIXES[RoleElementError]
             issues.append(Issue(code, node.path, message, fix, error=RoleElementError))

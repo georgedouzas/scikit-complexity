@@ -423,7 +423,6 @@ with expect_error(ValidationError, 'goal'):
 advection = AdvectionInteraction('drift', target='tube', state='u', drift=lambda s: s.target.v)
 flux = Interaction(
     'drift',
-    roles={'target': 'tube'},
     laws=lambda s: [
         DynamicLaw(target=s.get_value('tube.u'), rate=-divergence([s.get_value('tube.v') * s.get_value('tube.u')])),
     ],

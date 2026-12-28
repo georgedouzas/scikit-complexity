@@ -303,7 +303,6 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
             ),
             Interaction(
                 'senescence',
-                roles={'target': 'patient'},
                 constants={'d1': self.d1, 'lifespan': self.lifespan},
                 laws=lambda s: [
                     DynamicLaw(
@@ -315,7 +314,6 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
             ),
             Interaction(
                 'new_volume',
-                roles={'target': 'patient'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('patient.MCV'),
@@ -328,7 +326,6 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
             ),
             Interaction(
                 'senescent_volume',
-                roles={'target': 'patient'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('patient.MCV'),
@@ -342,7 +339,6 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
             ),
             Interaction(
                 'random_volume',
-                roles={'target': 'patient'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('patient.MCV'),

@@ -43,7 +43,7 @@ def _double_well_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _double_well() -> System:
     """Return the unforced Duffing oscillator `duffing` in a double well, at rest at `x = 1`."""
-    well = Interaction('well', roles={'target': 'duffing'}, constants={'delta': 0.3}, laws=_double_well_laws)
+    well = Interaction('well', constants={'delta': 0.3}, laws=_double_well_laws)
     return System(components=[Element('duffing', values={'x': 1.0, "x'": 0.0}), well])
 
 
@@ -61,7 +61,7 @@ def _tipping_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _tipping_network(graph: nx.Graph) -> System:
     """Return the tipping elements `elements` on the nodes of a graph, all untipped at `x = -1`."""
     elements = Element('elements', values={'x': np.full(len(graph), -1.0)}, space=NetworkSpace(graph))
-    coupling = Interaction('coupling', roles={'target': 'elements'}, constants={'d': 0.2}, laws=_tipping_laws)
+    coupling = Interaction('coupling', constants={'d': 0.2}, laws=_tipping_laws)
     return System(components=[elements, coupling])
 
 
@@ -93,7 +93,7 @@ def _decay(s):
 
 def decaying_vector():
     """Return the decay of the element `bob`, whose state `x` of shape `(2,)` starts at `[1.0, 1.5]`."""
-    decay = Interaction('decay', roles={'target': 'bob'}, laws=_decay)
+    decay = Interaction('decay', laws=_decay)
     return System(components=[Element('bob', values={'x': np.array([1.0, 1.5])}), decay])
 
 
@@ -148,7 +148,6 @@ def test_counting_states_start_from_integers():
     """Test that the starts of a state whose domain holds integers are integers within the bounds."""
     arrivals = Interaction(
         'arrivals',
-        roles={'target': 'queue'},
         laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.get_value('queue.count'): 1}}})],
     )
     system = System(components=[ArrivalsElement('queue'), arrivals])

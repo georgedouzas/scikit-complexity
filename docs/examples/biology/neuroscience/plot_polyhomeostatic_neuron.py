@@ -216,7 +216,6 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
             ),
             Interaction(
                 'gain_plasticity',
-                roles={'target': 'neuron'},
                 constants={'eps_a': self.eps_a, 'mu': self.mu},
                 laws=lambda s: [
                     DynamicLaw(
@@ -232,7 +231,6 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
             ),
             Interaction(
                 'threshold_plasticity',
-                roles={'target': 'neuron'},
                 constants={'eps_b': self.eps_b},
                 laws=lambda s: [
                     DynamicLaw(

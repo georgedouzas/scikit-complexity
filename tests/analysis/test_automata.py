@@ -1008,7 +1008,6 @@ def test_automaton_of_a_system_with_plain_cells():
     neighborhood = Neighborhood('lattice', {'offsets': ((-1,), (1,))})
     interaction = Interaction(
         'rule',
-        roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('cells.alive'),

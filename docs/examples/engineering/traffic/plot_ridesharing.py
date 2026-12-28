@@ -601,7 +601,6 @@ class RidesharingSystem(BaseSystem):
                 ),
                 Interaction(
                     'waiting',
-                    roles={'target': 'riders'},
                     laws=lambda s: [DynamicLaw(target=s.get_value('riders'), update=self._wait, label='drive')],
                 ),
                 MatchingInteraction(

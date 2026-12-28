@@ -33,7 +33,10 @@ def squared_error(s):
 kept = 0.8 ** np.arange(1, 11)
 cohort = Element('cohort', values={'x': 1.0, 'a': 0.5, 'observed': 0.0})
 churn = Interaction(
-    'churn', roles={'target': 'cohort'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.a * s.target.x)]
+    'churn',
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('cohort.x'), update=s.get_value('cohort.a') * s.get_value('cohort.x'))
+    ],
 )
 retention = System('retention', components=[cohort, churn])
 solver = GradientDescentSolver(

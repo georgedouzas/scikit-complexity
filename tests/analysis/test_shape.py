@@ -86,7 +86,6 @@ def test_shape_reads_a_lattice_state_of_a_trajectory():
     """Test that a lattice state whose last axis holds coordinates is read as frames by points by dimensions."""
     drive = Interaction(
         's',
-        roles={'target': 'chain'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('chain.x'), update=s.get_value('chain.x') + s.get_value('chain.stretch')),
         ],

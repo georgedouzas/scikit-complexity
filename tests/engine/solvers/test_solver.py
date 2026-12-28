@@ -93,16 +93,16 @@ def _system(kind, backend):
     start = [1.0, 0.5, -0.2]
     if kind == 'ode':
         beads = Element('beads', values={'x': start, 'v': [0.0, 0.0, 0.0]}, n_members=3)
-        motion = Interaction('motion', roles={'target': 'beads'}, laws=_bead_laws)
+        motion = Interaction('motion', laws=_bead_laws)
         return System(components=[beads, motion], backend=backend)
     if kind == 'sde':
         walkers = Element('walkers', values={'x': start}, n_members=3)
-        motion = Interaction('motion', roles={'target': 'walkers'}, laws=_walker_laws)
+        motion = Interaction('motion', laws=_walker_laws)
         return System(components=[walkers, motion], backend=backend)
     return System(
         components=[
             Element('m', values={'price': 1.0}),
-            Interaction('c', roles={'target': 'm'}, constants={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
+            Interaction('c', constants={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
         ],
         backend=backend,
     )

@@ -122,7 +122,6 @@ def test_degree_counts_the_edges_left_at_every_step(backend):
     nodes = Element('nodes', values={'d': 0.0}, space=NetworkSpace(nx.star_graph(4)))
     degree = Interaction(
         'degree',
-        roles={'target': 'nodes'},
         laws=lambda s: [DynamicLaw(target=s.get_value('nodes.d'), update=s.get_value('nodes.degree'))],
     )
     cut = Interaction(

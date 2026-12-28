@@ -260,7 +260,6 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                 EdgeDrawInteraction('draw', among='species'),
                 Interaction(
                     'ageing',
-                    roles={'target': 'species'},
                     laws=lambda s: [
                         DynamicLaw(target=s.get_value('species.age'), increment=s.get_value('species.age') + 1),
                     ],

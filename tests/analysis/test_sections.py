@@ -33,7 +33,7 @@ def _duffing_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _duffing(gamma: float = 0.5) -> System:
     """Return the forced Duffing oscillator `duffing` from `x = 1` at rest, forced at the amplitude `gamma`."""
     settings = {'delta': 0.3, 'alpha': -1.0, 'beta': 1.0, 'gamma': gamma, 'omega': 1.2}
-    equations = Interaction('equations', roles={'target': 'duffing'}, constants=settings, laws=_duffing_laws)
+    equations = Interaction('equations', constants=settings, laws=_duffing_laws)
     return System(components=[Element('duffing', values={'x': 1.0, "x'": 0.0}), equations])
 
 

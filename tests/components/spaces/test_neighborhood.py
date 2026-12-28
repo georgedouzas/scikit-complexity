@@ -165,7 +165,7 @@ def _system(positions, side, boundary, backend='auto', tags=None):
         n_members=size,
         space=ContinuousSpace(extent=(side, side), boundary=boundary),
     )
-    counting = Interaction('counting', roles={'target': 'cells'}, laws=_count)
+    counting = Interaction('counting', laws=_count)
     return System(components=[cells, counting], backend=backend)
 
 
@@ -241,7 +241,6 @@ def test_adjacency_neighbourhood_of_a_missing_layer_lists_the_layers():
     people = Element('people', values={'x': [1.0, 0.0, 0.0, 0.0, 0.0]}, space=space)
     spread = Interaction(
         'spread',
-        roles={'target': 'people'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('people.x'),

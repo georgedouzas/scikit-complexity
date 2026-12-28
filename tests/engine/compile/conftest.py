@@ -97,7 +97,6 @@ def phase_system(z: complex = 1.0 + 0j, omega: float = 2.0, **settings: object) 
     """Return a complex amplitude `osc.z` that turns as `dz/dt = i omega z`."""
     turn = Interaction(
         'turn',
-        roles={'target': 'osc'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('osc.z'), rate=I * s.get_value('osc.omega') * s.get_value('osc.z')),
         ],

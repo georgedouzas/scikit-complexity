@@ -99,7 +99,6 @@ def test_curvature_of_a_trajectory_reads_the_group_and_its_period():
     links = AngleLinkElement('links', space=space)
     rate = Interaction(
         'rate',
-        roles={'target': 'links'},
         laws=lambda s: [DynamicLaw(target=s.get_value('links.theta').diff(s.get_value('time')), rate=0.5)],
     )
     trajectory = System(components=[links, rate]).prepare().simulate(horizon=_horizon(1, 0.1))

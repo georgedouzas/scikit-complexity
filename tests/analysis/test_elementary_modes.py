@@ -51,7 +51,7 @@ def _network_laws(s):
 def _toy(switch=1.0, side=0.0):
     """Return the system of the toy network."""
     net = Element('net', values={**dict.fromkeys(NAMES, 0.0), 'switch': switch, 'side': side})
-    program = Interaction('program', roles={'target': 'net'}, laws=_network_laws)
+    program = Interaction('program', laws=_network_laws)
     return System(components=[net, program])
 
 

@@ -50,7 +50,6 @@ def _cusp_form(beta1: float, beta2: float) -> System:
     """Return the cusp normal form `x' = beta1 + beta2 x - x^3` of the element `form`."""
     cusp = Interaction(
         'cusp_form',
-        roles={'target': 'form'},
         constants={'beta1': beta1, 'beta2': beta2},
         laws=lambda s: [
             DynamicLaw(
@@ -74,8 +73,7 @@ def _tipping_cascade(c: Sequence[float], d: float) -> System:
     elements = Element('elements', values={'x': np.full(4, -1.0)}, space=NetworkSpace(nx.path_graph(4)))
     cascade = Interaction(
         'coupling',
-        roles={'target': 'elements'},
-        constants={'d': d, 'c': PerMember('target', np.asarray(c, dtype=float))},
+        constants={'d': d, 'c': PerMember('elements', np.asarray(c, dtype=float))},
         laws=_cascade_push,
     )
     return System(components=[elements, cascade])
@@ -347,7 +345,6 @@ def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
     plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
     fisher = Interaction(
         'fisher',
-        roles={'target': 'plate'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('plate.u').diff(s.get_value('time')),
@@ -376,7 +373,6 @@ def test_dispersion_relation_reads_a_constant_of_another_interaction():
     plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
     growth = Interaction(
         'growth',
-        roles={'target': 'plate'},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value('plate.u').diff(s.get_value('time')),
@@ -385,7 +381,7 @@ def test_dispersion_relation_reads_a_constant_of_another_interaction():
         ],
         constants={'D': 1.0, 'r': 0.5},
     )
-    spread = Interaction('spread', roles={'target': 'plate'}, laws=_spread)
+    spread = Interaction('spread', laws=_spread)
     relation = stability(System(components=[plate, growth, spread]), kind='dispersion')
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
 
@@ -500,7 +496,6 @@ def test_stability_writes_out_a_neighbour_mean():
     maps = Element('maps', values={'x': list(x)}, space=NetworkSpace(graph))
     coupling = Interaction(
         'coupling',
-        roles={'target': 'maps'},
         constants={'r': 3.5, 'epsilon': 0.3},
         laws=_coupled_logistic_maps,
     )
@@ -529,7 +524,7 @@ def _maximum_push(s: SimpleNamespace) -> list[BaseTerm]:
 def test_stability_rejects_a_neighbour_maximum():
     """Test that a neighbour maximum, which has no explicit sum, raises an error naming it."""
     elements = Element('elements', values={'x': [0.0, 0.1, 0.2]}, space=NetworkSpace(nx.path_graph(3)))
-    push = Interaction('push', roles={'target': 'elements'}, laws=_maximum_push)
+    push = Interaction('push', laws=_maximum_push)
     system = System(components=[elements, push])
     with pytest.raises(AnalysisError, match="kind 'max'"):
         stability(system)

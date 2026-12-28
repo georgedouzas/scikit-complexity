@@ -370,7 +370,6 @@ class TamoxifenCellCycleSystem(BaseSystem):
             ),
             Interaction(
                 'effector_source',
-                roles={'target': 'tumour'},
                 constants={'s': self.s},
                 laws=lambda s: [DynamicLaw(target=s.get_value('tumour.E'), rate=s.get_value('s'))],
             ),

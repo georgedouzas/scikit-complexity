@@ -279,7 +279,6 @@ class InfluentialsSystem(BaseSystem):
         learning = BeliefLearningInteraction('learning', target='people', influence=weights)
         caring = Interaction(
             'caring',
-            roles={'target': 'people'},
             laws=lambda s: [DynamicLaw(target=s.get_value('people'), update=self._update_care)],
         )
         return System(self.label, components=[people, learning, caring], space=space)

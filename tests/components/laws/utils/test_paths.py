@@ -105,7 +105,6 @@ def test_shortest_paths_follow_a_network_whose_nodes_are_removed(backend):
     nodes = Element('nodes', values={'a': 0.0}, space=NetworkSpace(graph))
     load = Interaction(
         'load',
-        roles={'target': 'nodes'},
         laws=lambda s: [DynamicLaw(target=s.get_value('nodes.a'), update=shortest_paths(1))],
     )
     removal = Interaction(

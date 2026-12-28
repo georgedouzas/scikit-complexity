@@ -53,7 +53,7 @@ def _relaxation_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _daisyworld() -> System:
     """Return the planet `planet` with the white and black daisies."""
     planet = Element('planet', values={'white': 0.2, 'black': 0.2})
-    bloom = Interaction('bloom', roles={'target': 'planet'}, constants={'a': 0.1, 'b': 0.2}, laws=_bloom_laws)
+    bloom = Interaction('bloom', constants={'a': 0.1, 'b': 0.2}, laws=_bloom_laws)
     return System(components=[planet, bloom])
 
 
@@ -96,7 +96,7 @@ def _ring() -> System:
     """Return the ring `ring` of `N_SITES` sites, a vector state `x`."""
     values = np.full(N_SITES, 8.0)
     values[0] += 0.01
-    relaxation = Interaction('relaxation', roles={'target': 'ring'}, constants={'F': 8.0}, laws=_relaxation_laws)
+    relaxation = Interaction('relaxation', constants={'F': 8.0}, laws=_relaxation_laws)
     return System(
         components=[Element('ring', values={'x': values}), relaxation],
         space=ContinuousSpace(n_dim=N_SITES),

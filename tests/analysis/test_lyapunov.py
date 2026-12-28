@@ -29,7 +29,6 @@ def _henon_map(a: float = 1.4, b: float = 0.3) -> System:
     """Return the Hénon map `x' = 1 - a x^2 + y`, `y' = b x` of the element `map`."""
     henon = Interaction(
         'henon',
-        roles={'target': 'map'},
         constants={'a': a, 'b': b},
         laws=lambda s: [
             DynamicLaw(
@@ -56,7 +55,6 @@ def _rossler() -> System:
     """Return the Rössler flow of the element `rossler`."""
     flow = Interaction(
         'flow',
-        roles={'target': 'rossler'},
         constants={'omega': 1.0, 'a': 0.2, 'b': 0.2, 'c': 5.7},
         laws=_rossler_laws,
     )
@@ -72,7 +70,7 @@ def _jerk_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _sprott_jerk(A: float = 0.6) -> System:
     """Return Sprott's jerk equation of the element `jerk`."""
     jerk = Element('jerk', values={'x': 0.0, "x'": 0.0, "x''": 1.0})
-    law = Interaction('jerk_law', roles={'target': 'jerk'}, constants={'A': A}, laws=_jerk_laws)
+    law = Interaction('jerk_law', constants={'A': A}, laws=_jerk_laws)
     return System(components=[jerk, law])
 
 
@@ -95,7 +93,6 @@ def _decay(size: int) -> System:
             Element('group', values={'x': np.linspace(1.0, 2.0, size)}, n_members=size),
             Interaction(
                 'decay',
-                roles={'target': 'group'},
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('group.x').diff(s.get_value('time')),

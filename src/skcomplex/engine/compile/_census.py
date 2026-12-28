@@ -808,9 +808,13 @@ class CensusPass(BasePass):
                     f'constant {error.name!r}. Its constants are: {carried}.'
                 )
                 raise LabelError(error_msg) from error
+            label = component._get_participant_label(role) if isinstance(component, BaseInteraction) else None
             error_msg = (
                 f'The role {role!r} of {scope.owner} reads the state {error.name!r}, but the element bound to it '
                 f'carries {carried}.'
+                if label is None
+                else f'The laws of {scope.owner} read the path {f"{label}.{error.name}"!r}, but {label} carries '
+                f'{carried}.'
             )
             raise RoleElementError(error_msg) from error
 

@@ -455,7 +455,6 @@ class DelayedDCVaccineSystem(BaseSystem):
         interactions = [
             Interaction(
                 'tumour_growth',
-                roles={'target': 'site'},
                 constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [
                     DynamicLaw(
@@ -492,7 +491,6 @@ class DelayedDCVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'nk_proliferation',
-                roles={'target': 'site'},
                 constants={'rho1': self.rho1, 'tau1': self.tau1, 'g2': self.g2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -536,7 +534,6 @@ class DelayedDCVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'primed_expansion',
-                roles={'target': 'site'},
                 constants={'rho3': self.rho3, 'tau2': self.tau2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -553,7 +550,6 @@ class DelayedDCVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'dendritic_expansion',
-                roles={'target': 'site'},
                 constants={'m1': self.m1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -570,7 +566,6 @@ class DelayedDCVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'il2_expansion',
-                roles={'target': 'site'},
                 constants={'rho4': self.rho4, 'g4': self.g4},
                 laws=lambda s: [
                     DynamicLaw(
@@ -626,7 +621,6 @@ class DelayedDCVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'cytotoxic_secretion',
-                roles={'target': 'site'},
                 constants={'rho5': self.rho5, 'g6': self.g6},
                 laws=lambda s: [
                     DynamicLaw(
@@ -656,7 +650,6 @@ class DelayedDCVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'antigen_expansion',
-                roles={'target': 'site'},
                 constants={'rho7': self.rho7, 'tau3': self.tau3, 'g8': self.g8},
                 laws=lambda s: [
                     DynamicLaw(
@@ -670,7 +663,6 @@ class DelayedDCVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'il2_regulatory_expansion',
-                roles={'target': 'site'},
                 constants={'rho8': self.rho8, 'g9': self.g9},
                 laws=lambda s: [
                     DynamicLaw(
@@ -709,7 +701,6 @@ class DelayedDCVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'primed_helper_expansion',
-                roles={'target': 'site'},
                 constants={'m2': self.m2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -734,7 +725,6 @@ class DelayedDCVaccineSystem(BaseSystem):
             ),
             Interaction(
                 'helper_expansion',
-                roles={'target': 'site'},
                 constants={'rho10': self.rho10},
                 laws=lambda s: [
                     DynamicLaw(

@@ -370,7 +370,6 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
         within = SelectionDriftInteraction('within', target='groups', state='x', drift=lambda _: drift)
         between = Interaction(
             'between',
-            roles={'target': 'groups'},
             constants={'group_strength': self.group_strength},
             laws=lambda s: [
                 DynamicLaw(

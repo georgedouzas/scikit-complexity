@@ -21,7 +21,7 @@ rng = np.random.default_rng(0)
 values = {'x': rng.uniform(0, 1, (1_000, 2)), "x'": rng.normal(0, 1, (1_000, 2))}
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
 coast = Interaction(
-    'coast', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0.0)]
+    'coast', laws=lambda s: [DynamicLaw(target=s.get_value('gas.x').diff(s.get_value('time'), 2), rate=0.0)]
 )
 gas = System(components=[Element('gas', values=values, n_members=1_000, space=box), coast]).prepare()
 trajectory = gas.simulate(horizon=0.5)
@@ -89,10 +89,10 @@ class Replication(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.population.x
+        x = s.get_value(f'{self.population}.x')
         self.laws_ = [
             DynamicLaw(
-                target=x.diff(s.t),
+                target=x.diff(s.get_value('time')),
                 rate=x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))),
             )
         ]
@@ -188,8 +188,13 @@ class Drive(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=-x + reduction(s.source.x, weights=s.W))]
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(s.get_value('time')),
+                rate=-x + reduction(s.get_value(f'{self.source}.x'), weights=s.get_value('W')),
+            )
+        ]
 
 
 W = np.array([[1.0, 0.0], [0.5, 0.5], [0.0, 2.0]])
@@ -225,9 +230,9 @@ class Triplets(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        competition = contraction(s.T, x, x) / reduction(1, kind='count', over=s.target)
-        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=x * (1 - x) + x * competition)]
+        x = s.get_value(f'{self.target}.x')
+        competition = contraction(s.get_value('T'), x, x) / reduction(1, kind='count', over=s.get_value(self.target))
+        self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time')), rate=x * (1 - x) + x * competition)]
 
 
 species = Element('species', values={'x': 0.1}, n_members=4)
@@ -324,11 +329,11 @@ class Following(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, v = s.cars.x, s.cars.v
-        headway = mod(shift_member(x, 1) - x, s.length)
+        x, v = s.get_value(f'{self.cars}.x'), s.get_value(f'{self.cars}.v')
+        headway = mod(shift_member(x, 1) - x, s.get_value('length'))
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=v),
-            DynamicLaw(target=v.diff(s.t), rate=tanh(headway - 2.0) + tanh(2.0) - v),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=v),
+            DynamicLaw(target=v.diff(s.get_value('time')), rate=tanh(headway - 2.0) + tanh(2.0) - v),
         ]
 
 
@@ -469,16 +474,16 @@ from skcomplex.systems import System
 
 
 def reflected(s):
-    x = s.target.x
+    x = s.get_value('walkers.x')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=-0.5),
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=-0.5),
         DynamicLaw(target=x, noise=1.0),
         DynamicLaw(target=x, update=abs(x)),
     ]
 
 
 walkers = Element('walkers', values={'x': 0.1}, n_members=1000)
-wall = Interaction('wall', roles={'target': 'walkers'}, laws=reflected)
+wall = Interaction('wall', laws=reflected)
 system = System(components=[walkers, wall], random_state=0).prepare()
 trajectory = system.simulate(horizon=np.arange(1001) * 0.01)
 x = trajectory.get_values('walkers.x')

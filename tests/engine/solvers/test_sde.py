@@ -30,7 +30,7 @@ def _gbm_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _gbm(*, price: float = 1.0, mu: float = 0.05, sigma: float = 0.2, backend: BaseBackend | str = 'auto') -> System:
     """Return the price `s.price` of an asset that follows geometric Brownian motion."""
-    gbm = Interaction('gbm', roles={'target': 's'}, constants={'mu': mu, 'sigma': sigma}, laws=_gbm_laws)
+    gbm = Interaction('gbm', constants={'mu': mu, 'sigma': sigma}, laws=_gbm_laws)
     return System(components=[Element('s', values={'price': price}), gbm], backend=backend)
 
 
@@ -115,7 +115,7 @@ def test_shared_process_keeps_difference(backend, method):
     system = System(
         components=[
             Element('pair', values={'x': 1.0, 'y': 1.0}),
-            Interaction('noise', roles={'target': 'pair'}, laws=_common_noise),
+            Interaction('noise', laws=_common_noise),
         ],
         solver=SDESolver(method=method, dt=0.01),
         backend=backend(),

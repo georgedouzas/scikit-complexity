@@ -27,7 +27,6 @@ def test_conservation_observer_keeps_the_totals():
     observer = ConservationObserver()
     faucet = Interaction(
         'faucet',
-        roles={'target': 'tub'},
         laws=lambda s: [
             DynamicLaw(
                 target={s.get_value('tub.water'): +1},
@@ -38,7 +37,6 @@ def test_conservation_observer_keeps_the_totals():
     )
     drain = Interaction(
         'drain',
-        roles={'source': 'tub'},
         laws=lambda s: [
             DynamicLaw(
                 target={s.get_value('tub.water'): -1},

@@ -158,7 +158,7 @@ def _elementary_automaton() -> System:
     alive = np.zeros(N_CELLS)
     alive[N_CELLS // 2] = 1.0
     cells = Element('cells', values={'alive': alive}, space=LatticeSpace(N_CELLS))
-    rule = Interaction('rule', roles={'target': 'cells'}, laws=_flip_laws)
+    rule = Interaction('rule', laws=_flip_laws)
     return System(components=[cells, rule])
 
 
@@ -257,7 +257,7 @@ def test_points_visual_logs_positions(n_dim, archetype):
     system = System(
         components=[
             BodyElement('ball', x=np.zeros(n_dim)),
-            Interaction('push', roles={'target': 'ball'}, constants={'F': 1.0}, laws=_push_laws),
+            Interaction('push', constants={'F': 1.0}, laws=_push_laws),
         ],
         space=ContinuousSpace(n_dim=n_dim),
     )
@@ -473,7 +473,6 @@ def test_points_colored_by_speed_follow_the_color_scale():
     gas = BodyElement('gas', x=np.zeros((3, 2)), values={"x'": [[0.1, 0.0], [1.0, 0.0], [2.0, 0.0]]}, n_members=3)
     inertia = Interaction(
         'inertia',
-        roles={'target': 'gas'},
         laws=lambda s: [DynamicLaw(target=s.get_value('gas.x').diff(s.get_value('time'), 2), rate=0)],
     )
     system = System(components=[gas, inertia], space=ContinuousSpace(n_dim=2))
@@ -548,7 +547,6 @@ def test_removed_agents_disappear_from_logs(monkeypatch, tmp_path):
                 Element('mortals', n_members=3),
                 Interaction(
                     'death',
-                    roles={'target': 'mortals'},
                     laws=lambda s: [DynamicLaw(target=s.get_value('mortals'), update=die)],
                 ),
             ],
@@ -659,7 +657,6 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
     owned = {} if on_system else {'space': space}
     ageing = Interaction(
         'ageing',
-        roles={'target': 'nodes'},
         laws=lambda s: [DynamicLaw(target=s.get_value('nodes.age'), update=s.get_value('nodes.age') + 1)],
     )
     growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
@@ -716,7 +713,6 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
 
     rest = Interaction(
         'rest',
-        roles={'target': 'walkers'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('walkers.x'), rate=0 * s.get_value('walkers.x')),
             DynamicLaw(target=s.get_value('walkers.energy'), rate=0),

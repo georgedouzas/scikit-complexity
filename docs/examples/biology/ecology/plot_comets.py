@@ -255,7 +255,6 @@ class CometsSystem(BaseSystem):
                 GrowthInteraction('growth', cell='cells', biomass='biomass', reaction=GROWTH),
                 Interaction(
                     'biomass_spread',
-                    roles={'target': 'biomass'},
                     laws=lambda s: [
                         DynamicLaw(
                             target=s.get_value('biomass.x'),
@@ -265,7 +264,6 @@ class CometsSystem(BaseSystem):
                 ),
                 Interaction(
                     'glucose_spread',
-                    roles={'target': 'glucose'},
                     laws=lambda s: [
                         DynamicLaw(
                             target=s.get_value('glucose.c'),

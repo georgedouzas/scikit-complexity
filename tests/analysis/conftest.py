@@ -175,7 +175,6 @@ def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
     """Return the phase difference `difference` of two oscillators that lock through the Adler equation."""
     locking = Interaction(
         'locking',
-        roles={'target': 'difference'},
         constants={'detuning': detuning, 'epsilon': epsilon},
         laws=_adler_laws,
     )
@@ -197,7 +196,6 @@ def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> Syst
     """Return the Van der Pol oscillator `oscillator`, started at `x = 2` at rest."""
     drive = Interaction(
         'drive',
-        roles={'target': 'oscillator'},
         constants={'mu': mu, 'A': A, 'omega': omega},
         laws=_van_der_pol_laws,
     )
@@ -373,7 +371,7 @@ def _foraging(*, shape: tuple[int, int] = (20, 10), n_ants: int = 10, random_sta
     level = np.zeros(shape)
     level[shape[0] // 2, shape[1] // 2] = 1.0
     pheromone = Element('pheromone', values={'level': level}, space=LatticeSpace(shape, boundary='fixed'))
-    diffusion = Interaction('diffusion', roles={'target': 'pheromone'}, constants={'D': 0.05}, laws=_pheromone_laws)
+    diffusion = Interaction('diffusion', constants={'D': 0.05}, laws=_pheromone_laws)
     return System(
         components=[
             DrawingInteraction('search', roles={'target': 'colony/ants'}, laws=_wandering_laws),

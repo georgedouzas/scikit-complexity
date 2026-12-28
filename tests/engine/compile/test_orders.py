@@ -71,7 +71,7 @@ def test_hyperedges_read_the_derivatives_of_their_other_members():
         n_members=2,
         space=ContinuousSpace(n_dim=2),
     )
-    align = Interaction('align', roles={'target': 'birds'}, laws=_velocity_alignment)
+    align = Interaction('align', laws=_velocity_alignment)
     trajectory = System(components=[birds, align]).prepare().simulate(horizon=_horizon(0.01, 0.01))
     velocities = trajectory.get_values("birds.x'")[-1]
     assert velocities[0, 0] == pytest.approx(1.0 - 2.0 * 0.01, abs=1e-3)

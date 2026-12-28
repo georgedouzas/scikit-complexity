@@ -75,9 +75,9 @@ class Exchange(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        f = s.population.f
-        rate = bilinear(s.eta, exchange_table(0.2, 0.3), f, f, conserved=True)
-        self.laws_ = [DynamicLaw(target=f.diff(s.t), rate=rate)]
+        f = s.get_value(f'{self.population}.f')
+        rate = bilinear(s.get_value('eta'), exchange_table(0.2, 0.3), f, f, conserved=True)
+        self.laws_ = [DynamicLaw(target=f.diff(s.get_value('time')), rate=rate)]
 
 
 economy = System(components=[wealth, Exchange('exchange')]).prepare()
@@ -151,8 +151,10 @@ class Persuasion(Interaction):
             for k in range(3):
                 outcomes[h, k, h + int(np.sign(k - h))] += 0.5
                 outcomes[h, k, h] += 0.5
-        f = s.people.f
-        self.laws_ = [DynamicLaw(target=f.diff(s.t), rate=bilinear(1.0, outcomes, f, f, conserved=True))]
+        f = s.get_value(f'{self.people}.f')
+        self.laws_ = [
+            DynamicLaw(target=f.diff(s.get_value('time')), rate=bilinear(1.0, outcomes, f, f, conserved=True))
+        ]
 
 
 opinions = Element('opinions', values={'f': [0.6, 0.1, 0.3]}, space=LatticeSpace(3))
@@ -182,10 +184,10 @@ class Coagulation(Interaction):
         merged = np.zeros((6, 6, 6))
         for h, k in zip(*np.nonzero(fits)):
             merged[h, k, h + k + 1] = 1.0
-        n = s.particles.f
-        gain = bilinear(fits * s.kernel / 2, merged, n, n)
-        loss = bilinear(-fits * s.kernel, None, n, n)
-        derivative = n.diff(s.t)
+        n = s.get_value(f'{self.particles}.f')
+        gain = bilinear(fits * s.get_value('kernel') / 2, merged, n, n)
+        loss = bilinear(-fits * s.get_value('kernel'), None, n, n)
+        derivative = n.diff(s.get_value('time'))
         self.laws_ = [DynamicLaw(target=derivative, rate=gain), DynamicLaw(target=derivative, rate=loss)]
 
 
@@ -241,8 +243,14 @@ class Policy(Interaction):
             outcome = candidate + 1 if candidate < 3 else candidate - 1 if candidate >= 6 else candidate
             rates[candidate, 0] = float(outcome != candidate)
             table[candidate, 0, outcome] = 1.0
-        form = bilinear(rates * s.tax, table, s.population.f, s.government.f, conserved=True)
-        self.laws_ = [DynamicLaw(target=s.population.f.diff(s.t), rate=form)]
+        form = bilinear(
+            rates * s.get_value('tax'),
+            table,
+            s.get_value(f'{self.population}.f'),
+            s.get_value(f'{self.government}.f'),
+            conserved=True,
+        )
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.population}.f').diff(s.get_value('time')), rate=form)]
 
 
 government = Element('government', values={'f': 1.0}, space=LatticeSpace(1))

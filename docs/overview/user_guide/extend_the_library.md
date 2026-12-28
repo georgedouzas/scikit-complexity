@@ -33,7 +33,9 @@ class Inflow(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.stock.level.diff(s.t), rate=s.q)]
+        self.laws_ = [
+            DynamicLaw(target=s.get_value(f'{self.stock}.level').diff(s.get_value('time')), rate=s.get_value('q'))
+        ]
 
 
 inflow = System(components=[Element('tank', values={'level': 1.0}), Inflow('fill', stock='tank')])
@@ -51,9 +53,8 @@ interchangeable.
 ```python continuation
 fill = Interaction(
     'fill',
-    roles={'stock': 'tank'},
     constants={'q': 1.0},
-    laws=lambda s: [DynamicLaw(target=s.stock.level.diff(s.t), rate=s.q)],
+    laws=lambda s: [DynamicLaw(target=s.get_value('tank.level').diff(s.get_value('time')), rate=s.get_value('q'))],
 )
 one_off = System(components=[Element('tank', values={'level': 1.0}), fill])
 levels = one_off.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')
@@ -85,10 +86,9 @@ from skcomplex.systems import System
 try:
     flip = Interaction(
         'flip',
-        roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(
-                target=s.target.x,
+                target=s.get_value('cells.x'),
                 update=lambda x, **kwargs: 1 - x,
                 update_params={'neighborhood': Neighborhood('radius', {'radius': 1})},
                 label='flip',
@@ -127,7 +127,9 @@ class BitFlip(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target.bit, update=1 - s.target.bit)]
+        self.laws_ = [
+            DynamicLaw(target=s.get_value(f'{self.target}.bit'), update=1 - s.get_value(f'{self.target}.bit'))
+        ]
 
 
 flip = BitFlip('flip', target='bits')
@@ -226,7 +228,7 @@ starts = np.empty(2, dtype=object)
 starts[:] = [(), (7,)]
 queues = QueueElement('queues', orders=starts, n_members=2)
 ordering = Interaction(
-    'ordering', roles={'target': 'queues'}, laws=lambda s: [DynamicLaw(target=s.target, update=record)]
+    'ordering', laws=lambda s: [DynamicLaw(target=s.get_value('queues'), update=record)]
 )
 trajectory = System(components=[queues, ordering], random_state=0).prepare().simulate(horizon=1)
 trajectory.get_agents('queues', 1).values['orders'].tolist()

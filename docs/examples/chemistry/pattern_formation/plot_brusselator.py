@@ -151,7 +151,6 @@ class BrusselatorSystem(BaseSystem):
         return [
             Interaction(
                 'u_diffusion',
-                roles={'target': 'cells'},
                 constants={'Du': self.Du},
                 laws=lambda s: [
                     DynamicLaw(
@@ -162,7 +161,6 @@ class BrusselatorSystem(BaseSystem):
             ),
             Interaction(
                 'v_diffusion',
-                roles={'target': 'cells'},
                 constants={'Dv': self.Dv},
                 laws=lambda s: [
                     DynamicLaw(

@@ -223,7 +223,6 @@ class RadiotherapyCompetitionSystem(BaseSystem):
         interactions = [
             Interaction(
                 'normal_growth',
-                roles={'target': 'tissue'},
                 constants={'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -250,7 +249,6 @@ class RadiotherapyCompetitionSystem(BaseSystem):
             ),
             Interaction(
                 'tumour_growth',
-                roles={'target': 'tissue'},
                 constants={'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [
                     DynamicLaw(

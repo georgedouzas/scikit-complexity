@@ -48,7 +48,7 @@ def _henon(*, a: float = 1.4, b: float = 0.3, label: str = 'henon_map') -> Syste
         label,
         components=[
             Element('map', values={'x': 0.0, 'y': 0.0}),
-            Interaction('henon', roles={'target': 'map'}, constants={'a': a, 'b': b}, laws=_henon_laws),
+            Interaction('henon', constants={'a': a, 'b': b}, laws=_henon_laws),
         ],
     )
 

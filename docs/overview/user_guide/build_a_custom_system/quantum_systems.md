@@ -134,13 +134,16 @@ solver evolves the density matrix of the chain.
 
 ```python continuation fixture:extra_physics_quantum
 def dephasing(s):
-    jumps = {f'dephase_{i}': {'frequency': 1.0, 'change': local_operator(m.psi, 'z')} for i, m in enumerate(s.target)}
+    jumps = {
+        f'dephase_{i}': {'frequency': 1.0, 'change': local_operator(m.psi, 'z')}
+        for i, m in enumerate(s.get_value('chain'))
+    }
     return [DynamicLaw(jumps=jumps)]
 
 
-noise = Interaction('noise', roles={'target': 'chain'}, laws=dephasing)
+noise = Interaction('noise', laws=dephasing)
 closed = spin_chain(4)
-dephased = System(components=[*closed.elements, *closed.interactions, noise]).prepare()
+dephased = System(components=[*closed.components, noise]).prepare()
 dephased.simulate(horizon=np.arange(3.0)).get_values('purity').round(3).tolist()
 ```
 

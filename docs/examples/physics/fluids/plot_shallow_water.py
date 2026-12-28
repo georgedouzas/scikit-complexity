@@ -188,12 +188,10 @@ class ShallowWaterSystem(BaseSystem):
         channel = ShallowWaterElement('channel', h=depth, q=np.zeros(self.n_cells), space=space)
         mass = Interaction(
             'mass',
-            roles={'target': 'channel'},
             laws=lambda s: [DynamicLaw(target=s.get_value('channel.h'), rate=-divergence([s.get_value('channel.q')]))],
         )
         momentum = Interaction(
             'momentum',
-            roles={'target': 'channel'},
             constants={'g': self.g},
             laws=lambda s: [
                 DynamicLaw(

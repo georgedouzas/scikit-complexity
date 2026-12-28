@@ -54,8 +54,8 @@ def cayley_graph(generators, radius=None):
 
 
 def majority(s):
-    alive = s.target.alive
-    total, count = alive + neighbors(s.target.other.alive), 1 + neighbors(1)
+    alive = s.get_value('cells.alive')
+    total, count = alive + neighbors(s.get_value('cells.other').alive), 1 + neighbors(1)
     return [DynamicLaw(target=alive, update=where(2 * total > count, 1, where(2 * total < count, 0, alive)))]
 
 
@@ -63,7 +63,7 @@ free = libgap.FreeGroup(['a', 'b'])
 tree, words, sizes = cayley_graph(dict(zip('ab', libgap.GeneratorsOfGroup(free))), radius=4)
 start = np.random.default_rng(0).integers(0, 2, len(tree))
 cells = Element('cells', values={'alive': start}, space=NetworkSpace(tree))
-automaton = System(components=[cells, Interaction('majority', roles={'target': 'cells'}, laws=majority)])
+automaton = System(components=[cells, Interaction('majority', laws=majority)])
 sizes, automaton.prepare().simulate(horizon=np.arange(4.0)).get_values('cells.alive').shape
 ```
 
@@ -162,9 +162,12 @@ class Cells(Element):
 def cellular_automaton(space, neighborhood, value, rule, alive=0):
     step = Interaction(
         'rule',
-        roles={'target': 'cells'},
         laws=lambda s: [
-            DynamicLaw(target=s.target.alive, update=value, update_params={'neighborhood': neighborhood, 'rule': rule})
+            DynamicLaw(
+                target=s.get_value('cells.alive'),
+                update=value,
+                update_params={'neighborhood': neighborhood, 'rule': rule},
+            )
         ],
     )
     return System(components=[Cells('cells', alive=alive, space=space), step])
@@ -251,9 +254,10 @@ class Cells(Element):
 def local_rule(label, value, neighborhood, **options):
     return Interaction(
         label,
-        roles={'target': 'cells'},
         laws=lambda s: [
-            DynamicLaw(target=s.target.alive, update=value, update_params={'neighborhood': neighborhood, **options})
+            DynamicLaw(
+                target=s.get_value('cells.alive'), update=value, update_params={'neighborhood': neighborhood, **options}
+            )
         ],
     )
 

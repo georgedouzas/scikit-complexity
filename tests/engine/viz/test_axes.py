@@ -40,7 +40,6 @@ def _film():
     field = _NematicElement('film', Q=Q, rho=rho, p=p, space=LatticeSpace((8, 8)))
     decay = Interaction(
         'decay',
-        roles={'target': 'film'},
         laws=lambda s: [
             DynamicLaw(target=s.get_value('film.Q'), rate=-s.get_value('film.Q')),
             DynamicLaw(target=s.get_value('film.rho'), rate=0.0 * s.get_value('film.rho')),

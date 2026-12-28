@@ -268,7 +268,6 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
             ),
             Interaction(
                 'meal',
-                roles={'target': 'organism'},
                 constants={'meal': self.meal, 'meal_time': self.meal_time, 'duration': self.duration},
                 laws=lambda s: [
                     DynamicLaw(
@@ -280,7 +279,6 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
             ),
             Interaction(
                 'exercise',
-                roles={'target': 'organism'},
                 constants={'exercise': self.exercise, 'exercise_time': self.exercise_time},
                 laws=lambda s: [
                     DynamicLaw(

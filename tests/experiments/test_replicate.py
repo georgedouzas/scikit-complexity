@@ -75,7 +75,6 @@ def test_replicate_prepared_takes_one_starting_derivative_per_member():
     """Test that replicated masses that coast take their own starting velocity `mass.x'`."""
     coast = Interaction(
         'coast',
-        roles={'target': 'mass'},
         laws=lambda s: [DynamicLaw(target=s.get_value('mass.x').diff(s.get_value('time'), 2), rate=0)],
     )
     system = System(components=[Element('mass', values={'x': 0.0}), coast])

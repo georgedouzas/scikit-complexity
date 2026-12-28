@@ -27,7 +27,6 @@ def _market(random_state: int) -> System:
     """Return the asset `asset` whose price follows geometric Brownian motion from 100 at drift 0.05, volatility 0.2."""
     gbm = Interaction(
         'gbm',
-        roles={'target': 'asset'},
         constants={'mu': 0.05, 'sigma': 0.2},
         laws=_geometric_brownian_motion_laws,
     )

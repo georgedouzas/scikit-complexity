@@ -49,7 +49,7 @@ def _exponential_growth(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _population(r: float) -> System:
     """Return the population `a` of size 1 that grows exponentially at the rate `r` of the interaction `g`."""
-    growth = Interaction('g', roles={'target': 'a'}, constants={'r': r}, laws=_exponential_growth)
+    growth = Interaction('g', constants={'r': r}, laws=_exponential_growth)
     return System(components=[Element('a', values={'x': 1.0}), growth])
 
 

@@ -133,7 +133,6 @@ def test_fractional_euler_maruyama_rejects_a_changed_hurst_index():
     """Test that a change of the Hurst index after the increments were drawn raises an error."""
     noise = Interaction(
         'noise',
-        roles={'target': 'w'},
         laws=lambda s: [DynamicLaw(target=s.get_value('w.x'), noise=1, noise_params={'hurst': s.get_value('w.H')})],
     )
     solver = FractionalEulerMaruyamaSolver(dt=0.1, horizon=10)

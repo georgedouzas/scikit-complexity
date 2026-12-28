@@ -82,7 +82,6 @@ def test_rates_add_to_equation():
     """Test that a rate law on a state with an equation adds to the solved highest derivative."""
     push = Interaction(
         'push',
-        roles={'target': 'bob'},
         laws=lambda s: [RateTerm(s.get_value('bob.theta').diff(s.get_value('time'), 2), 1.0)],
     )
     trajectory = _run('bob', PENDULUM | {'theta': 0.0}, _written, 0.1, 0.01, interactions=[push])

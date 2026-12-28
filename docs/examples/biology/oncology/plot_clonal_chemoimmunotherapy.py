@@ -255,7 +255,6 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
         interactions = [
             Interaction(
                 'first_growth',
-                roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [
                     DynamicLaw(
@@ -298,7 +297,6 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'second_growth',
-                roles={'target': 'tumour'},
                 constants={'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [
                     DynamicLaw(
@@ -340,7 +338,6 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'immune_growth',
-                roles={'target': 'tumour'},
                 constants={'r3': self.r3, 'theta': self.theta},
                 laws=lambda s: [
                     DynamicLaw(
@@ -353,7 +350,6 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
             ),
             Interaction(
                 'immune_stimulation',
-                roles={'target': 'tumour'},
                 constants={'s1': self.s1, 's2': self.s2},
                 laws=lambda s: [
                     DynamicLaw(

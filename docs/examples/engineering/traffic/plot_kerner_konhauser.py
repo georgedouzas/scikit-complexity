@@ -211,12 +211,10 @@ class KernerKonhauserSystem(BaseSystem):
         )
         density = Interaction(
             'density',
-            roles={'target': 'road'},
             laws=lambda s: [DynamicLaw(target=s.get_value('road.rho'), rate=-divergence([s.get_value('road.q')]))],
         )
         flow = Interaction(
             'flow',
-            roles={'target': 'road'},
             constants={'c0': self.c0},
             laws=lambda s: [
                 DynamicLaw(
@@ -240,7 +238,6 @@ class KernerKonhauserSystem(BaseSystem):
         )
         viscosity = Interaction(
             'viscosity',
-            roles={'target': 'road'},
             constants={'mu': self.mu},
             laws=lambda s: [
                 DynamicLaw(

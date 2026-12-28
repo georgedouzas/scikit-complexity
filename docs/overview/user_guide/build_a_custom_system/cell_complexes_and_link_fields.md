@@ -63,10 +63,10 @@ from skcomplex.systems import System
 
 
 def maxwell(s):
-    A, E = s.target.A, s.target.E
+    A, E = s.get_value('links.A'), s.get_value('links.E')
     return [
-        DynamicLaw(target=A.diff(s.t), rate=-E),
-        DynamicLaw(target=E.diff(s.t), rate=codifferential(exterior_derivative(A))),
+        DynamicLaw(target=A.diff(s.get_value('time')), rate=-E),
+        DynamicLaw(target=E.diff(s.get_value('time')), rate=codifferential(exterior_derivative(A))),
     ]
 
 
@@ -74,7 +74,7 @@ space = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 potential = np.random.default_rng(0).normal(size=128)
 links = Element('links', values={'A': potential, 'E': 0.0}, space=space, on='edges')
 system = System(
-    components=[links, Interaction('maxwell', roles={'target': 'links'}, laws=maxwell)])
+    components=[links, Interaction('maxwell', laws=maxwell)])
 trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)
 bool(np.abs(space.incidences_[0].T @ trajectory.get_values('links.E').T).max() < 1e-10)
 ```
@@ -132,7 +132,7 @@ class AngleLinkElement(Element):
 
 
 def wilson(s):
-    theta = s.target.theta
+    theta = s.get_value('links.theta')
     return [
         StaticLaw(
             objective=-2.0 * neighbors(cos(exterior_derivative(theta)), neighborhood=Neighborhood('coface')), over=theta
@@ -142,7 +142,7 @@ def wilson(s):
 
 space = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 links = AngleLinkElement('links', theta=np.zeros(128), space=space, on='edges')
-action = Interaction('wilson', roles={'target': 'links'}, laws=wilson)
+action = Interaction('wilson', laws=wilson)
 solver = MetropolisSolver(moves={'links.theta': 'rotate'}, schedule='colored', width=1.5)
 system = System(components=[links, action], solver=solver, random_state=0)
 states = system.prepare().simulate(horizon=200).get_values('links.theta')

@@ -47,7 +47,6 @@ def _schnakenberg(
     cells = Element('cells', values={'u': u, 'v': v}, space=LatticeSpace(shape))
     reactions = Interaction(
         'equations',
-        roles={'target': 'cells'},
         constants={'a': a, 'b': b, 'Du': Du, 'Dv': Dv},
         laws=_schnakenberg_laws,
     )
@@ -81,7 +80,6 @@ def _crowd(*, n_agents: int, backend: BaseBackend, random_state: int) -> System:
     )
     forces = Interaction(
         'forces',
-        roles={'target': 'agents'},
         constants={'epsilon': 25.0, 'exponent': 1.5, 'radius': 0.025},
         laws=_crowd_laws,
     )

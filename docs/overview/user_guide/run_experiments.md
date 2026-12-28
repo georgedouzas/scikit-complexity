@@ -41,10 +41,10 @@ class Predation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, y = s.prey.x, s.predators.x
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(s.t), rate=s.r * x - s.a * x * y),
-            DynamicLaw(target=y.diff(s.t), rate=s.b * x * y - s.d * y),
+            DynamicLaw(target=x.diff(s.get_value('time')), rate=s.get_value('r') * x - s.get_value('a') * x * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('b') * x * y - s.get_value('d') * y),
         ]
 
 
@@ -234,18 +234,17 @@ from skcomplex.components.laws import DynamicLaw
 
 
 def get_events(s):
-    x, y = s.prey.x, s.predators.x
+    x, y = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(jumps={'jump': {'frequency': s.r * x, 'change': {x: +1}}}),
-        DynamicLaw(jumps={'jump': {'frequency': s.a * x * y, 'change': {x: -1}}}),
-        DynamicLaw(jumps={'jump': {'frequency': s.b * x * y, 'change': {y: +1}}}),
-        DynamicLaw(jumps={'jump': {'frequency': s.d * y, 'change': {y: -1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': s.get_value('r') * x, 'change': {x: +1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': s.get_value('a') * x * y, 'change': {x: -1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': s.get_value('b') * x * y, 'change': {y: +1}}}),
+        DynamicLaw(jumps={'jump': {'frequency': s.get_value('d') * y, 'change': {y: -1}}}),
     ]
 
 
 events = Interaction(
     'events',
-    roles={'prey': 'prey', 'predators': 'predators'},
     constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=get_events,
 )
@@ -398,12 +397,16 @@ from skcomplex.components.spaces import NetworkSpace
 
 
 def get_folds(s):
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=x - x**3 + neighbors(0.2 * (s.target.other.x + 1)))]
+    x = s.get_value('elements.x')
+    return [
+        DynamicLaw(
+            target=x.diff(s.get_value('time')), rate=x - x**3 + neighbors(0.2 * (s.get_value('elements.other').x + 1))
+        )
+    ]
 
 
 tipping = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(2)))
-chain = System(components=[tipping, Interaction('cascade', roles={'target': 'elements'}, laws=get_folds)])
+chain = System(components=[tipping, Interaction('cascade', laws=get_folds)])
 bounds = {'elements.x': (-2.0, 2.0), 'elements.x[1]': (0.5, 1.5)}
 first = basin_stability(chain, bounds, lambda run: 'any', n=3, horizon=1, random_state=0).rows[0]
 sorted(first), bool(0.5 <= first['elements.x[1]'] <= 1.5)
@@ -429,9 +432,13 @@ from skcomplex.experiments import orbit_diagram
 
 crowding = Interaction(
     'crowding',
-    roles={'target': 'prey'},
     constants={'r': 0.55, 'K': 200.0},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.r * s.target.x**2 / s.K)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('prey.x').diff(s.get_value('time')),
+            rate=-s.get_value('r') * s.get_value('prey.x') ** 2 / s.get_value('K'),
+        )
+    ],
 )
 crowded = System(components=[*system.components, crowding])
 diagram = orbit_diagram(

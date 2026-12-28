@@ -51,8 +51,8 @@ def _barabasi_albert(*, edges: int = 2, seed_nodes: int = 3, offset: float = 0.0
     links = Element('links', space=space, on='edges')
     interactions = [
         Interaction('growth', constants={'offset': offset}, laws=partial(_growth_laws, edges)),
-        Interaction('ageing', roles={'target': 'nodes'}, laws=_ageing_laws),
-        Interaction('degree', roles={'target': 'nodes'}, laws=_degree_laws),
+        Interaction('ageing', laws=_ageing_laws),
+        Interaction('degree', laws=_degree_laws),
     ]
     return System('system', components=[nodes, links, *interactions], space=space, random_state=random_state)
 

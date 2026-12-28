@@ -335,7 +335,6 @@ class AntiPD1CheckpointSystem(BaseSystem):
             ),
             Interaction(
                 'tumour_growth',
-                roles={'target': 'site'},
                 constants={'r3': self.r3, 'b': self.b},
                 laws=lambda s: [
                     DynamicLaw(

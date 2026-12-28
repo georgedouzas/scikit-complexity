@@ -156,7 +156,6 @@ def _get_flow_interactions(
         DiffusivityInteraction('viscosity', target='flow', state='omega', coefficient=Pr),
         Interaction(
             'buoyancy',
-            roles={'target': 'flow'},
             constants={'Ra': Ra, 'Pr': Pr},
             laws=lambda s: [
                 DynamicLaw(

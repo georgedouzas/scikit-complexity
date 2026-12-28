@@ -257,7 +257,6 @@ class KirschnerPanettaSystem(BaseSystem):
         interactions = [
             Interaction(
                 'stimulation',
-                roles={'target': 'site'},
                 constants={'alpha_a': self.alpha_a},
                 laws=lambda s: [
                     DynamicLaw(target=s.get_value('site.E'), rate=s.get_value('alpha_a') * s.get_value('site.A')),
@@ -287,7 +286,6 @@ class KirschnerPanettaSystem(BaseSystem):
             ),
             Interaction(
                 'tumour_growth',
-                roles={'target': 'site'},
                 constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [
                     DynamicLaw(

@@ -349,7 +349,6 @@ class DelayedMetastasisSystem(BaseSystem):
             return [
                 Interaction(
                     f'growth_{cells}',
-                    roles={'target': 'patient'},
                     constants={'r': r, 'b': b},
                     laws=lambda s: [
                         DynamicLaw(
@@ -397,7 +396,6 @@ class DelayedMetastasisSystem(BaseSystem):
                 if name == 'Up'
                 else Interaction(
                     f'clearance_{name}',
-                    roles={'target': 'patient'},
                     laws=lambda s: [
                         DynamicLaw(
                             target=vars(s.get_value('patient'))[name],
@@ -425,7 +423,6 @@ class DelayedMetastasisSystem(BaseSystem):
             ),
             Interaction(
                 'arrival',
-                roles={'target': 'patient'},
                 constants={'epsilon': self.epsilon, 'tau': self.tau},
                 laws=lambda s: [
                     DynamicLaw(

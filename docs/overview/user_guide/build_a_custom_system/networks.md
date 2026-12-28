@@ -261,16 +261,19 @@ from skcomplex.systems import System
 
 
 def triads(s):
-    theta, others = s.target.theta, s.target.others
+    theta, others = s.get_value('oscillators.theta'), s.get_value('oscillators.others')
     return [
-        DynamicLaw(target=theta.diff(s.t), rate=hyperedges(sin(others[0].theta + others[1].theta - 2 * theta), size=3))
+        DynamicLaw(
+            target=theta.diff(s.get_value('time')),
+            rate=hyperedges(sin(others[0].theta + others[1].theta - 2 * theta), size=3),
+        )
     ]
 
 
 triangles = [list(nodes) for nodes in itertools.combinations(range(5), 3)]
 space = NetworkSpace(nx.complete_graph(5), hyperedges=triangles)
 oscillators = Element('oscillators', values={'theta': np.linspace(0, 1, 5)}, space=space)
-coupling = Interaction('triads', roles={'target': 'oscillators'}, laws=triads)
+coupling = Interaction('triads', laws=triads)
 problem = System(components=[oscillators, coupling]).prepare().simulate(horizon=0.0).problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
 np.round(problem.states.read(drift, 'oscillators.theta'), 3).tolist()
@@ -291,14 +294,14 @@ $$p_i \leftarrow p_i + \beta (1 - p_i) \sum_{e \ni i} \sum_{j \in e, j \ne i} p_
 
 ```python continuation
 def sis(s):
-    p, members = s.target.p, s.target.members
+    p, members = s.get_value('people.p'), s.get_value('people.members')
     contacts = hyperedges(reduction(members.p, over=members) - p)
-    return [DynamicLaw(target=p, update=p + s.beta * (1 - p) * contacts - s.gamma * p)]
+    return [DynamicLaw(target=p, update=p + s.get_value('beta') * (1 - p) * contacts - s.get_value('gamma') * p)]
 
 
 groups = NetworkSpace(nx.complete_graph(5), hyperedges=[[0, 1, 2], [1, 2, 3, 4], [0, 4]])
 people = Element('people', values={'p': [1.0, 0.0, 0.0, 0.0, 0.0]}, space=groups)
-spread = Interaction('sis', roles={'target': 'people'}, constants={'beta': 0.2, 'gamma': 0.1}, laws=sis)
+spread = Interaction('sis', constants={'beta': 0.2, 'gamma': 0.1}, laws=sis)
 run = System(components=[people, spread]).prepare().simulate(horizon=30)
 run.get_values('people.p')[1].round(2).tolist(), run.get_values('people.p')[-1].round(2).tolist()
 ```
@@ -404,7 +407,7 @@ def play(s):
 
 
 def imitate(s):
-    player = s.target
+    player = s.get_value('players')
     behind = player.payoff < neighbors(player.other.payoff, kind='mean')
     majority = where(neighbors(player.other.s, kind='mean') > 0.5, 1, 0)
     return [DynamicLaw(target=player.s, update=where(behind, majority, player.s), label='imitate')]
@@ -415,7 +418,7 @@ lattice = LatticeSpace((20, 20), metric='manhattan')
 players = Element('players', values={'s': strategies, 'payoff': 0.0}, space=lattice)
 interactions = [
     Interaction('play', among='players', along='neighborhoods', laws=play),
-    Interaction('imitation', roles={'target': 'players'}, laws=imitate),
+    Interaction('imitation', laws=imitate),
 ]
 solver = IterationSolver(phases={'play': {'laws': ['play']}, 'imitate': {'laws': ['imitate']}})
 system = System(components=[players, *interactions], solver=solver, random_state=0)
@@ -461,7 +464,13 @@ class BondExchange(Interaction):
     def _prepare(self, s):
         super()._prepare(s)
         self.laws_ = [
-            DynamicLaw(target=s.nodes.u.diff(s.t), rate=neighbors(s.nodes.other.u - s.nodes.u, weights=s.links.w))
+            DynamicLaw(
+                target=s.get_value(f'{self.nodes}.u').diff(s.get_value('time')),
+                rate=neighbors(
+                    s.get_value(f'{self.nodes}.other').u - s.get_value(f'{self.nodes}.u'),
+                    weights=s.get_value(f'{self.links}.w'),
+                ),
+            )
         ]
 
 
@@ -578,8 +587,8 @@ from skcomplex.systems import System
 
 
 def overload(s):
-    failure = where(shortest_paths(1) > s.target.capacity, 1, 0)
-    return [DynamicLaw(jumps={'fail': {'probability': failure, 'change': {node(s.target): -1}}})]
+    failure = where(shortest_paths(1) > s.get_value('nodes.capacity'), 1, 0)
+    return [DynamicLaw(jumps={'fail': {'probability': failure, 'change': {node(s.get_value('nodes')): -1}}})]
 
 
 graph = nx.barabasi_albert_graph(100, 2, seed=0)
@@ -589,7 +598,7 @@ capacity[max(loads, key=loads.get)] = -1.0
 space = NetworkSpace(graph)
 nodes = Element('nodes', values={'capacity': capacity}, space=space)
 links = Element('links', space=space, on='edges')
-cascade = Interaction('overload', roles={'target': 'nodes'}, laws=overload)
+cascade = Interaction('overload', laws=overload)
 trajectory = System(components=[nodes, links, cascade], space=space).prepare().simulate(horizon=10)
 [len(trajectory.get_network(frame).nodes) for frame in range(4)]
 ```
@@ -628,8 +637,9 @@ from skcomplex.systems import System
 nodes = Element('nodes', values={'a': [1.0, 0, 0, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(6)))
 death = Interaction(
     'death',
-    roles={'target': 'nodes'},
-    laws=lambda s: [DynamicLaw(jumps={'die': {'probability': s.target.a, 'change': {node(s.target): -1}}})],
+    laws=lambda s: [
+        DynamicLaw(jumps={'die': {'probability': s.get_value('nodes.a'), 'change': {node(s.get_value('nodes')): -1}}})
+    ],
 )
 network = System(components=[nodes, death]).prepare().simulate(horizon=1).get_network(-1)
 network.nodes.size, network.sources.size
@@ -974,8 +984,7 @@ nodes = Element('nodes', values={'cluster_size': 1.0}, space=space)
 links = Element('links', space=space, on='edges')
 size = Interaction(
     'size',
-    roles={'target': 'nodes'},
-    laws=lambda s: [DynamicLaw(target=s.target.cluster_size, update=components(1, kind='size'))],
+    laws=lambda s: [DynamicLaw(target=s.get_value('nodes.cluster_size'), update=components(1, kind='size'))],
 )
 linking = Interaction('linking', among='nodes', along='pairs', laws=link)
 system = System(components=[nodes, links, size, linking], space=space, random_state=0)
@@ -1078,7 +1087,7 @@ class Gossip(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.target, update=self.listen)]
+        self.laws_ = [DynamicLaw(target=s.get_value(self.target), update=self.listen)]
 
     def listen(self, agent, system):
         known = {story.topic for story in agent.get_agents_here('stories')}

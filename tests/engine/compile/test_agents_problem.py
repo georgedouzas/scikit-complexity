@@ -18,7 +18,6 @@ def test_mesa_backend_rejects_complex_agent_state():
     walkers = Element('walkers', values={'z': np.zeros(3, dtype=complex)}, n_members=3)
     rule = Interaction(
         'turn',
-        roles={'target': 'walkers'},
         laws=lambda s: [DynamicLaw(target=s.get_value('walkers'), update=_turn)],
     )
     with pytest.raises(BackendError, match=r'walkers.*complex state z.*Mesa'):

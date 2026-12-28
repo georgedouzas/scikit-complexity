@@ -6,6 +6,7 @@
 import copy
 import functools
 import inspect
+import re
 from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import fields as dataclass_fields
 from dataclasses import is_dataclass, replace
@@ -43,6 +44,9 @@ COMPOSITE_SEPARATOR = '__'
 ACTIVE = '_active'
 WIENER_SIZE = 3
 CACHE_ATTRIBUTES = frozenset({'_declared_from', '_declared_fields'})
+MAX_PROBES = 32
+PACKAGE = 'skcomplex.'
+LITERAL_PATH = re.compile(r"""get_value\(\s*(['"])(?P<path>[^'"{}]+)\1(?P<rest>[^)]*)\)""")
 PROBE_ERRORS = (
     AttributeError,
     IndexError,
@@ -225,6 +229,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         """Return the private role of a participant, `'nodes_12'` for `'nodes[12]'`."""
         return ''.join(character if character.isalnum() else '_' for character in label).strip('_')
 
+    def _get_participant_label(self, role: str) -> str | None:
+        """Return the label of the participant a private role binds, or `None` for a role of its own."""
+        participants = getattr(self, '_unbound_participants', ())
+        return next((label for label in participants if self._get_participant_role(label) == role), None)
+
     def _set_participants(self, participants: Sequence[str]) -> None:
         """Set the participants that no role binds, as the system finds them."""
         self._unbound_participants = tuple(participants)
@@ -250,25 +259,70 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
         A probe of the law function finds them before any namespace exists. It reads the paths that `get_value` names
         and gives a fresh symbol for every value, so the arithmetic of a law runs, until it meets a value it cannot
-        give, so a law function written against the namespace of its roles reads none.
+        give, so a law function written against the namespace of its roles reads none. A component read whole gives a
+        namespace, and a value the laws read of it joins the namespace before the probe runs again. The paths the
+        source of the laws names literally join them, since a function such as `reduction` may stop the probe first.
         """
+        names = {name: SR.var(name) for name, fields in self.get_declarations().items() if fields['kind'] != 'role'}
+        held: dict[str, SimpleNamespace] = {}
+        paths: list[tuple[str, int | None, str | None]] = []
+        for _ in range(MAX_PROBES):
+            paths, missing = self._get_probed_paths(names, held)
+            if missing is None:
+                break
+            space, name = missing
+            setattr(space, name, SR.var(f'read_{name}'))
+        return tuple(dict.fromkeys([*paths, *self._get_source_paths(names)]))
+
+    def _get_source_paths(self, names: Mapping[str, Expression]) -> list[tuple[str, int | None, str | None]]:
+        """Return the paths of components the source of the laws names as literal strings."""
+        sources = [self.laws] if callable(getattr(self, 'laws', None)) else []
+        hook = type(self)._prepare
+        if not hook.__module__.startswith(PACKAGE):
+            sources.append(hook)
+        paths: list[tuple[str, int | None, str | None]] = []
+        for law in sources:
+            try:
+                source = inspect.getsource(cast(Callable[..., object], law))
+            except (OSError, TypeError):
+                continue
+            for match in LITERAL_PATH.finditer(source):
+                path, rest = match.group('path'), match.group('rest')
+                head, tail = BaseInteraction._get_flat_path(path).partition('.')[::2]
+                if 'at=' in rest or 'member=' in rest or head in names or head == TIME_PATH or not head.isidentifier():
+                    continue
+                if tail or head != self.label:
+                    paths.append((head, None, None))
+        return paths
+
+    def _get_probed_paths(
+        self,
+        names: Mapping[str, Expression],
+        held: dict[str, SimpleNamespace],
+    ) -> tuple[list[tuple[str, int | None, str | None]], tuple[SimpleNamespace, str] | None]:
+        """Return the paths one probe of the laws reads, and a value it misses, or `None`."""
         paths: list[tuple[str, int | None, str | None]] = []
 
-        def record(path: str, *, member: int | None = None, at: str | None = None, **_: object) -> Expression:
+        def record(path: str, *, member: int | None = None, at: str | None = None, **_: object) -> object:
             head, rest = BaseInteraction._get_flat_path(path).partition('.')[::2]
             if rest or (head not in names and head != TIME_PATH):
                 paths.append((head, member, at))
+            if not rest and head not in names and head != TIME_PATH:
+                return held.setdefault(head, SimpleNamespace())
             return SR.var(f'read_{len(paths)}')
 
-        names = {name: SR.var(name) for name, fields in self.get_declarations().items() if fields['kind'] != 'role'}
         probe = SimpleNamespace(**names, t=SR.var('t'), **{VALUE_READER: record})
         probed = copy.copy(self)
         probed._ends_with_members = False
         try:
             probed._prepare_in(probe)
+        except AttributeError as error:
+            obj, name = getattr(error, 'obj', None), error.name
+            known = any(obj is space for space in held.values())
+            return paths, (cast(SimpleNamespace, obj), name) if known and name is not None else None
         except PROBE_ERRORS:
-            return tuple(dict.fromkeys(paths))
-        return tuple(dict.fromkeys(paths))
+            return paths, None
+        return paths, None
 
     @staticmethod
     def _get_flat_path(path: str) -> str:

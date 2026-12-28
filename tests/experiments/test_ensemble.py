@@ -48,7 +48,6 @@ class CurieWeissSystem(BaseSystem):
         initial = check_random_state(self.random_state).choice([-1.0, 1.0], size=self.n_spins)
         flips = Interaction(
             'flips',
-            roles={'target': 'spins'},
             constants={'temperature': self.temperature},
             laws=_glauber,
         )
@@ -107,7 +106,7 @@ def test_scores_of_stochastic_sir_replicates():
 @pytest.mark.slow
 def test_ensemble_of_ornstein_uhlenbeck_replicates():
     """Test that the ensemble of 200 Ornstein-Uhlenbeck replicates gives one series per replicate with its seed."""
-    process = Interaction('process', roles={'target': 'ou'}, laws=_ornstein_uhlenbeck)
+    process = Interaction('process', laws=_ornstein_uhlenbeck)
     system = System(components=[Element('ou', values={'x': 1.0}), process])
     scoring = {'x': lambda trajectory: trajectory.get_values('ou.x')}
     result = ensemble(system, replicates=200, scoring=scoring, random_state=0, horizon=np.arange(21) * 0.1)

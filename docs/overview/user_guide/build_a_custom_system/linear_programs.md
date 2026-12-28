@@ -31,10 +31,10 @@ class Routing(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        direct, detour = s.routes.direct, s.routes.detour
+        direct, detour = s.get_value(f'{self.routes}.direct'), s.get_value(f'{self.routes}.detour')
         self.laws_ = [
             StaticLaw(objective=-(direct + detour), over=[direct, detour]),
-            StaticLaw(constraint=direct <= s.capacity, over=direct),
+            StaticLaw(constraint=direct <= s.get_value('capacity'), over=direct),
             StaticLaw(constraint=detour <= 4, over=detour),
             StaticLaw(constraint=direct >= 0, over=direct),
             StaticLaw(constraint=detour >= 0, over=detour),
@@ -72,12 +72,12 @@ class Demand(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        direct, detour = s.routes.direct, s.routes.detour
+        direct, detour = s.get_value(f'{self.routes}.direct'), s.get_value(f'{self.routes}.detour')
         self.laws_ = [
             StaticLaw(objective=-(direct + detour), over=[direct, detour], objective_params={'infeasible': 'zero'}),
             StaticLaw(constraint=direct <= 3, over=direct),
             StaticLaw(constraint=detour <= 4, over=detour),
-            StaticLaw(constraint=direct >= s.demand, over=direct),
+            StaticLaw(constraint=direct >= s.get_value('demand'), over=direct),
             StaticLaw(constraint=detour >= 0, over=detour),
         ]
 
@@ -100,7 +100,7 @@ order of the constraints.
 class PricedRouting(Routing):
     def _prepare(self, s):
         super()._prepare(s)
-        direct, detour = s.routes.direct, s.routes.detour
+        direct, detour = s.get_value(f'{self.routes}.direct'), s.get_value(f'{self.routes}.detour')
         self.laws_[0] = StaticLaw(objective=-(direct + detour), over=[direct, detour], objective_params={'duals': True})
 
 
@@ -126,8 +126,8 @@ class Closure(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        detour = s.routes.detour
-        self.laws_ = [StaticLaw(constraint=detour <= s.limit, over=detour)]
+        detour = s.get_value(f'{self.routes}.detour')
+        self.laws_ = [StaticLaw(constraint=detour <= s.get_value('limit'), over=detour)]
 
 
 closed = System(components=[routes, Routing('routing'), Closure('closure')]).prepare()
@@ -167,13 +167,21 @@ from skcomplex.components.laws import DynamicLaw
 store = Element('store', values={'stock': 0.0})
 fill = Interaction(
     'fill',
-    roles={'store': 'store', 'routes': 'flows'},
-    laws=lambda s: [DynamicLaw(target=s.store.stock.diff(s.t), rate=s.routes.direct + s.routes.detour)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('store.stock').diff(s.get_value('time')),
+            rate=s.get_value('flows.direct') + s.get_value('flows.detour'),
+        )
+    ],
 )
 step = Interaction(
     'step',
-    roles={'store': 'store', 'routes': 'flows'},
-    laws=lambda s: [DynamicLaw(target=s.store.stock, update=s.store.stock + s.routes.direct + s.routes.detour)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('store.stock'),
+            update=s.get_value('store.stock') + s.get_value('flows.direct') + s.get_value('flows.detour'),
+        )
+    ],
 )
 filled = System(components=[routes, store, Routing('routing'), fill]).prepare()
 stepped = System(components=[routes, store, Routing('routing'), step]).prepare()
@@ -206,7 +214,7 @@ from skcomplex.errors import ValidationError
 class OpenClosure(Closure):
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [StaticLaw(constraint=s.routes.detour <= s.limit)]
+        self.laws_ = [StaticLaw(constraint=s.get_value(f'{self.routes}.detour') <= s.get_value('limit'))]
 
 
 try:
@@ -248,17 +256,17 @@ from skcomplex.systems import System
 
 
 def balance(s):
-    uptake, growth, leak = s.cell.uptake, s.cell.growth, s.cell.leak
+    uptake, growth, leak = s.get_value('cell.uptake'), s.get_value('cell.growth'), s.get_value('cell.leak')
     return [
         StaticLaw(objective=-growth, over=[uptake, growth, leak]),
         StaticLaw(constraint=uptake - growth - leak == 0, over=uptake),
-        StaticLaw(constraint=uptake <= s.supply, over=uptake),
+        StaticLaw(constraint=uptake <= s.get_value('supply'), over=uptake),
         *(StaticLaw(constraint=flux >= 0, over=flux) for flux in (uptake, growth, leak)),
     ]
 
 
 cell = Element('cell', values={'uptake': 0.0, 'growth': 0.0, 'leak': 0.0})
-metabolism = Interaction('metabolism', roles={'cell': 'cell'}, constants={'supply': 10.0}, laws=balance)
+metabolism = Interaction('metabolism', constants={'supply': 10.0}, laws=balance)
 fluxes = System(components=[cell, metabolism]).prepare().simulate(horizon=0.0)
 [float(fluxes.get_values(f'cell.{name}')[-1]) for name in ('uptake', 'growth', 'leak')]
 ```
