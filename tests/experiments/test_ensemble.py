@@ -58,9 +58,9 @@ class CurieWeissSystem(BaseSystem):
 
 def _glauber(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the flips of up spins and of down spins at the Glauber rate in the mean field of the other spins."""
-    spin = s.target.spin
+    spin = s.get_value('spins.spin')
     field = reduction(spin, kind='mean') - spin / reduction(1, kind='count')
-    rate = 1 / (1 + exp(2 * spin * field / s.temperature))
+    rate = 1 / (1 + exp(2 * spin * field / s.get_value('temperature')))
     return [
         DynamicLaw(jumps={'jump': {'frequency': where(spin > 0, rate, 0), 'change': {spin: -2}}}),
         DynamicLaw(jumps={'jump': {'frequency': where(spin < 0, rate, 0), 'change': {spin: 2}}}),
@@ -74,8 +74,8 @@ def _events(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _ornstein_uhlenbeck(s):
     """Return the drift and the noise of a process that relaxes to zero with white noise."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x), DynamicLaw(target=x, noise=0.5)]
+    x = s.get_value('ou.x')
+    return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-x), DynamicLaw(target=x, noise=0.5)]
 
 
 def infected(trajectory):

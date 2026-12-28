@@ -256,7 +256,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
         def record(path: str, *, member: int | None = None, at: str | None = None, **_: object) -> Expression:
             head, rest = BaseInteraction._get_flat_path(path).partition('.')[::2]
-            if rest:
+            if rest or (head not in names and head != TIME_PATH):
                 paths.append((head, member, at))
             return SR.var(f'read_{len(paths)}')
 
@@ -321,7 +321,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         if at is not None:
             return getattr(namespace, at), names
         if not rest:
-            return namespace, (head,)
+            role = (
+                None
+                if hasattr(namespace, head)
+                else self._get_role_bound_to(head if member is None else f'{head}[{member}]')
+            )
+            return namespace, (head if role is None else role,)
         if head == self.label:
             return namespace, names
         role = self._get_role_bound_to(head if member is None else f'{head}[{member}]')
@@ -348,11 +353,12 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
     ) -> object:
         """Return the value a law reads by path in the namespace of the place it runs in.
 
-        A path is `<component>.<value>`, a value of the interaction itself, or `time`. `order` gives a derivative in
-        time, `lag` the value that many steps back, `member` one member of a group, `offset` the member that many places
-        further along the group, and `at` the member at a position of the cell the law runs over, such as `'created'`.
+        A path is `<component>.<value>`, a value of the interaction itself, a component alone, or `time`. `order`
+        gives a derivative in time, `lag` the value that many steps back, `member` one member of a group, `offset` the
+        member that many places further along the group, and `at` the member at a position of the cell the law runs
+        over, such as `'created'`.
         """
-        time = namespace.t
+        time = getattr(namespace, 't', SR.var('t'))
         if path == TIME_PATH:
             return time
         holder, names = self._get_holder_of(namespace, self._get_flat_path(path), member, at)
@@ -831,6 +837,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 An argument is invalid, named in the message.
         """
         if isinstance(context, SimpleNamespace):
+            if not hasattr(context, VALUE_READER):
+                setattr(context, VALUE_READER, functools.partial(self._get_value_of, context))
             super()._prepare_in(context)
             self._check_laws(context)
             self._gate = self._get_member_gate(context)

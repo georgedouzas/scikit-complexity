@@ -269,7 +269,7 @@ class CayleyRuleInteraction(Interaction):
         super()._prepare(context)
         self.laws_ = [
             DynamicLaw(
-                target=context.target.alive,
+                target=context.get_value(f'{self.target}.alive'),
                 update=self.value,
                 update_params={'neighborhood': self.neighborhood, 'rule': self.rule},
             ),

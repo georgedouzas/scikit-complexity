@@ -103,12 +103,12 @@ class RecoveryInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        node = context.target
+        node = context.get_value(self.target)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 jumps={
                     'jump': {
-                        'frequency': context.recovery * where(node.infected == 1, 1, 0),
+                        'frequency': context.get_value('recovery') * where(node.infected == 1, 1, 0),
                         'change': {node.infected: -1},
                     },
                 },

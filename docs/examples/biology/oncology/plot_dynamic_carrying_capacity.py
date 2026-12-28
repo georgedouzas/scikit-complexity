@@ -101,8 +101,11 @@ class VascularSupportInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        n, K = s.tumour.x, s.vasculature.K
-        self.laws_ = [DynamicLaw(target=n, rate=s.r * n * log(K / n)), DynamicLaw(target=K, rate=s.d * n ** (2 / 3))]
+        n, K = s.get_value(f'{self.tumour}.x'), s.get_value(f'{self.vasculature}.K')
+        self.laws_ = [
+            DynamicLaw(target=n, rate=s.get_value('r') * n * log(K / n)),
+            DynamicLaw(target=K, rate=s.get_value('d') * n ** (2 / 3)),
+        ]
 
 
 class DynamicCarryingCapacitySystem(BaseSystem):

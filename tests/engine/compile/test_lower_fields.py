@@ -24,7 +24,7 @@ class ChosenGrowthInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the program of the choice and the rate of the amount."""
         super()._prepare(context)
-        v, x = context.choice.v, context.amount.x
+        v, x = context.get_value(f'{self.choice}.v'), context.get_value(f'{self.amount}.x')
         self.laws_ = [
             StaticLaw(objective=[-v], over=[v]),
             StaticLaw(constraint=v <= RATE),
@@ -38,7 +38,7 @@ def _system() -> System:
     spread = Interaction(
         'spread',
         roles={'target': 'amount'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=laplacian(s.target.x))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('amount.x'), rate=laplacian(s.get_value('amount.x')))],
     )
     return System(
         components=[
@@ -63,7 +63,7 @@ def _neighbor_rate(function, space):
     rule = Interaction(
         'c',
         roles={'target': 'm'},
-        laws=lambda s: [DynamicLaw(target=s.target.u, rate=neighbors(function(s.target), kind='sum'))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('m.u'), rate=neighbors(function(s.get_value('m')), kind='sum'))],
     )
     problem = System(components=[Element('m', values={'u': field}, space=space), rule]).prepare()._problem
     return np.ravel(problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'm.u'))

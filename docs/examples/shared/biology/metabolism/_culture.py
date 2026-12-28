@@ -130,8 +130,10 @@ class GrowthInteraction(Interaction):
                 The namespace of the cell and the biomass.
         """
         super()._prepare(context)
-        flux = getattr(context.cell, FluxBalanceInteraction.get_flux_name(self.reaction))
-        self.laws_: list[DynamicLaw | StaticLaw] = [DynamicLaw(target=context.biomass.x, rate=flux * context.biomass.x)]
+        flux = getattr(context.get_value('cell'), FluxBalanceInteraction.get_flux_name(self.reaction))
+        self.laws_: list[DynamicLaw | StaticLaw] = [
+            DynamicLaw(target=context.get_value('biomass').x, rate=flux * context.get_value('biomass').x),
+        ]
 
 
 class ExchangeInteraction(Interaction):
@@ -198,11 +200,14 @@ class ExchangeInteraction(Interaction):
                 The namespace of the roles and constants.
         """
         super()._prepare(context)
-        flux = getattr(context.cell, FluxBalanceInteraction.get_flux_name(self.reaction))
-        amount, biomass = context.substrate.c, context.biomass.x
+        flux = getattr(context.get_value(self.cell), FluxBalanceInteraction.get_flux_name(self.reaction))
+        amount, biomass = context.get_value(f'{self.substrate}.c'), context.get_value(f'{self.biomass}.x')
         held = where(amount > 0, amount, 0)
         laws: list[DynamicLaw | StaticLaw] = [
-            StaticLaw(constraint=flux >= -context.vmax * held / (context.km + held), over=flux),
+            StaticLaw(
+                constraint=flux >= -context.get_value('vmax') * held / (context.get_value('km') + held),
+                over=flux,
+            ),
         ]
         if self.interval is not None:
             laws.append(StaticLaw(constraint=flux >= -held / (biomass * float(self.interval)), over=flux))
@@ -357,7 +362,7 @@ class ObjectiveFloorInteraction(Interaction):
         """
         super()._prepare(context)
         weights = self.weights or {}
-        fluxes = [getattr(context.cell, FluxBalanceInteraction.get_flux_name(name)) for name in weights]
+        fluxes = [getattr(context.get_value(self.cell), FluxBalanceInteraction.get_flux_name(name)) for name in weights]
         terms = [float(weight) * flux for weight, flux in zip(weights.values(), fluxes, strict=True)]
         self.laws_: list[DynamicLaw | StaticLaw] = [
             StaticLaw(constraint=sum(terms[1:], terms[0]) >= float(self.floor), over=fluxes[0]),
@@ -404,8 +409,8 @@ class SwitchInteraction(Interaction):
         super()._prepare(context)
         self.laws_: list[DynamicLaw | StaticLaw] = [
             DynamicLaw(
-                target=getattr(context.cell, FluxBalanceInteraction.get_gene_name(gene)),
-                update=1 - context.node.x,
+                target=getattr(context.get_value('cell'), FluxBalanceInteraction.get_gene_name(gene)),
+                update=1 - context.get_value('node').x,
             )
             for gene in self.genes
         ]

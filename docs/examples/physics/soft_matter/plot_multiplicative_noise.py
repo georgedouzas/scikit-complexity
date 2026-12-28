@@ -108,10 +108,14 @@ class ModulatedNoiseInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x = s.target.x
+        x = s.get_value(f'{self.target}.x')
         self.laws_ = [
-            DynamicLaw(target=x, noise=s.s0 + s.ds * (x / s.L - 0.5), noise_params={'convention': self.convention}),
-            DynamicLaw(target=x, update=where(x < 0, -x, where(x > s.L, 2 * s.L - x, x))),
+            DynamicLaw(
+                target=x,
+                noise=s.get_value('s0') + s.get_value('ds') * (x / s.get_value('L') - 0.5),
+                noise_params={'convention': self.convention},
+            ),
+            DynamicLaw(target=x, update=where(x < 0, -x, where(x > s.get_value('L'), 2 * s.get_value('L') - x, x))),
         ]
 
 

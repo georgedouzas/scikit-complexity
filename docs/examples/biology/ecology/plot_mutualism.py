@@ -86,11 +86,11 @@ class MutualismInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        first, second = s.first.x, s.second.x
-        encounters = s.a * s.b * first * second
+        first, second = s.get_value(f'{self.first}.x'), s.get_value(f'{self.second}.x')
+        encounters = s.get_value('a') * s.get_value('b') * first * second
         self.laws_ = [
-            DynamicLaw(target=first, rate=encounters / (1 + s.a * s.handling * second)),
-            DynamicLaw(target=second, rate=encounters / (1 + s.a * s.handling * first)),
+            DynamicLaw(target=first, rate=encounters / (1 + s.get_value('a') * s.get_value('handling') * second)),
+            DynamicLaw(target=second, rate=encounters / (1 + s.get_value('a') * s.get_value('handling') * first)),
         ]
 
 

@@ -125,12 +125,15 @@ class ColpittsDynamicsInteraction(Interaction):
                 The namespace of the oscillator.
         """
         super()._prepare(context)
-        o, t = context.target, context.t
+        o, t = context.get_value(self.target), context.get_value('time')
         conduction = where(o.z < -1, -1 - o.z, 0)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=o.x.diff(t), rate=context.omega * o.y - context.a * conduction),
-            DynamicLaw(target=o.y.diff(t), rate=context.c - context.omega * o.x - o.z - context.b * o.y),
-            DynamicLaw(target=o.z.diff(t), rate=context.epsilon * (o.y - context.d)),
+            DynamicLaw(target=o.x.diff(t), rate=context.get_value('omega') * o.y - context.get_value('a') * conduction),
+            DynamicLaw(
+                target=o.y.diff(t),
+                rate=context.get_value('c') - context.get_value('omega') * o.x - o.z - context.get_value('b') * o.y,
+            ),
+            DynamicLaw(target=o.z.diff(t), rate=context.get_value('epsilon') * (o.y - context.get_value('d'))),
         ]
 
 

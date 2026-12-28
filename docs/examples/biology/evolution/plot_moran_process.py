@@ -587,7 +587,7 @@ class ScoringInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the scoring of the strategy in its phase."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.score, label='scoring')]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.score, label='scoring')]
 
     def score(self, agent: BitStringView, system: SystemView) -> None:
         """Set the fitness to the count of ones."""

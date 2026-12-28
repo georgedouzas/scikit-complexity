@@ -401,7 +401,12 @@ class MultidrugResistanceSystem(BaseSystem):
                 Interaction(
                     f'toxicity_{drug}',
                     roles={'target': 'tumour'},
-                    laws=lambda s: [DynamicLaw(target=vars(s.target)[f'TX{drug}'], rate=vars(s.target)[f'U{drug}'])],
+                    laws=lambda s: [
+                        DynamicLaw(
+                            target=vars(s.get_value('tumour'))[f'TX{drug}'],
+                            rate=vars(s.get_value('tumour'))[f'U{drug}'],
+                        ),
+                    ],
                 ),
                 ReactionInteraction(
                     f'recovery_{drug}',

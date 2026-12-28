@@ -132,8 +132,8 @@ class GlauberMasterInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
-        reads = (s.P, context.U)
+        s = context.get_value(self.target)
+        reads = (s.P, context.get_value('U'))
         self.laws_ = [
             DynamicLaw(
                 target=s.P,

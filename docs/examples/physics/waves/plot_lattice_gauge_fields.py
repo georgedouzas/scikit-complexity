@@ -147,9 +147,12 @@ class MaxwellInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        potential = context.target.A
+        potential = context.get_value(f'{self.target}.A')
         self.laws_ = [
-            DynamicLaw(target=potential.diff(context.t, 2), rate=-codifferential(exterior_derivative(potential))),
+            DynamicLaw(
+                target=potential.diff(context.get_value('time'), 2),
+                rate=-codifferential(exterior_derivative(potential)),
+            ),
         ]
 
 

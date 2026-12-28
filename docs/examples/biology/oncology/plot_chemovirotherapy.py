@@ -269,7 +269,12 @@ class ChemovirotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'b': self.b},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.AU, rate=s.r1 * s.target.AU * (1 - s.b * (s.target.AU + s.target.AV))),
+                    DynamicLaw(
+                        target=s.get_value('tumour.AU'),
+                        rate=s.get_value('r1')
+                        * s.get_value('tumour.AU')
+                        * (1 - s.get_value('b') * (s.get_value('tumour.AU') + s.get_value('tumour.AV'))),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -306,7 +311,12 @@ class ChemovirotherapySystem(BaseSystem):
                 'burst',
                 roles={'target': 'tumour'},
                 constants={'beta_v': self.beta_v},
-                laws=lambda s: [DynamicLaw(target=s.target.V, rate=s.beta_v * s.lysis.k * s.target.AV)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('tumour.V'),
+                        rate=s.get_value('beta_v') * s.get_value('lysis').k * s.get_value('tumour.AV'),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'virus_clearance',
@@ -326,8 +336,9 @@ class ChemovirotherapySystem(BaseSystem):
                 constants={'u1': self.u1},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.U,
-                        rate=s.u1 * self._get_infusion_shape(s.drug_clearance.k, s.t, self.infusion),
+                        target=s.get_value('tumour.U'),
+                        rate=s.get_value('u1')
+                        * self._get_infusion_shape(s.get_value('drug_clearance').k, s.get_value('time'), self.infusion),
                     ),
                 ],
             ),

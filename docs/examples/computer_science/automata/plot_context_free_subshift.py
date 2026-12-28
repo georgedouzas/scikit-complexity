@@ -131,7 +131,7 @@ class ContextFreeMoveInteraction(Interaction):
             'lattice',
             {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, self.n_cells))},
         )
-        symbol = context.target.symbol
+        symbol = context.get_value(f'{self.target}.symbol')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=symbol,

@@ -89,14 +89,22 @@ def _shallow_water(n_cells, solver=FINITE_VOLUME_SOLVER):
     mass = Interaction(
         'mass',
         roles={'target': 'channel'},
-        laws=lambda s: [DynamicLaw(target=s.target.h, rate=-divergence([s.target.q]))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('channel.h'), rate=-divergence([s.get_value('channel.q')]))],
     )
     momentum = Interaction(
         'momentum',
         roles={'target': 'channel'},
         constants={'g': 9.81},
         laws=lambda s: [
-            DynamicLaw(target=s.target.q, rate=-divergence([s.target.q**2 / s.target.h + s.g * s.target.h**2 / 2])),
+            DynamicLaw(
+                target=s.get_value('channel.q'),
+                rate=-divergence(
+                    [
+                        s.get_value('channel.q') ** 2 / s.get_value('channel.h')
+                        + s.get_value('g') * s.get_value('channel.h') ** 2 / 2,
+                    ],
+                ),
+            ),
         ],
     )
     return System(components=[channel, mass, momentum], solver=solver)
@@ -111,14 +119,14 @@ def _burgers(n_cells):
     transport = Interaction(
         'transport',
         roles={'target': 'line'},
-        laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
     )
     return System(components=[line, transport], solver=FINITE_VOLUME_SOLVER)
 
 
 def _cyclic_laws(s):
     """Return one conservation law per state, the Burgers flux plus the next state, with no closed-form eigenvalues."""
-    states = [getattr(s.target, f'u{index}') for index in range(N_STATES)]
+    states = [getattr(s.get_value('line'), f'u{index}') for index in range(N_STATES)]
     return [
         DynamicLaw(target=state, rate=-divergence([state**2 / 2 + states[(index + 1) % N_STATES] / 2]))
         for index, state in enumerate(states)
@@ -216,7 +224,12 @@ def test_max_speed_divides_by_the_smallest_cell_volume(space_type):
     flow = Interaction(
         'flow',
         roles={'target': 'groups'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([0, 0.5 * s.target.x, -0.25 * s.target.x]))],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('groups.x'),
+                rate=-divergence([0, 0.5 * s.get_value('groups.x'), -0.25 * s.get_value('groups.x')]),
+            ),
+        ],
     )
     problem, volume = _volume(System(components=[groups, flow]))
     speed = volume.get_max_speed(problem.initial_state, problem.initial_constants)

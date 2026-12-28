@@ -36,7 +36,7 @@ def _town() -> System:
     resting = Interaction(
         'resting',
         roles={'target': 'people'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_rest)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('people'), update=_rest)],
     )
     return System(components=[people, resting])
 
@@ -103,7 +103,7 @@ def test_agents_visual_has_a_three_dimensional_view():
     resting = Interaction(
         'resting',
         roles={'target': 'flock'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_rest)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('flock'), update=_rest)],
     )
     system = System(
         components=[Element('flock', n_members=2), resting],

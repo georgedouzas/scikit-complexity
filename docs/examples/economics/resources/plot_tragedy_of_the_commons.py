@@ -253,7 +253,9 @@ class RegrassingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._grow, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(self.target), update=self._grow, label=self.phase),
+        ]
 
     def _grow(self, agent: PastureView, system: SystemView) -> None:
         """Grow the grass logistically up to the capacity.
@@ -682,7 +684,9 @@ class TragedyOfTheCommonsSystem(BaseSystem):
             Interaction(
                 'clearing',
                 roles={'target': 'herders'},
-                laws=lambda s: [DynamicLaw(target=s.target, update=TragedyOfTheCommonsSystem._clear, label='herding')],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('herders'), update=TragedyOfTheCommonsSystem._clear, label='herding'),
+                ],
             ),
         ]
 

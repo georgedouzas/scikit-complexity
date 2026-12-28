@@ -238,8 +238,8 @@ class _DecayInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        c = context.target.c
-        self.laws_ = [DynamicLaw(target=c.diff(context.t), rate=-c)]
+        c = context.get_value(f'{self.target}.c')
+        self.laws_ = [DynamicLaw(target=c.diff(context.get_value('time')), rate=-c)]
 
 
 class _CoastInteraction(Interaction):
@@ -251,7 +251,9 @@ class _CoastInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x.diff(context.t, 2), rate=0)]
+        self.laws_ = [
+            DynamicLaw(target=context.get_value(f'{self.target}.x').diff(context.get_value('time'), 2), rate=0),
+        ]
 
 
 def _run_pulses(pulse, until):

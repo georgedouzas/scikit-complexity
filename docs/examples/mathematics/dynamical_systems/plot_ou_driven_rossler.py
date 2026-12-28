@@ -69,11 +69,11 @@ class OUDriveInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        y, eta = context.target.y, context.target.eta
+        y, eta = context.get_value(f'{self.target}.y'), context.get_value(f'{self.target}.eta')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=y, rate=eta),
-            DynamicLaw(target=eta, rate=-eta / context.tau),
-            DynamicLaw(target=eta, noise=context.rho / context.tau),
+            DynamicLaw(target=eta, rate=-eta / context.get_value('tau')),
+            DynamicLaw(target=eta, noise=context.get_value('rho') / context.get_value('tau')),
         ]
 
 

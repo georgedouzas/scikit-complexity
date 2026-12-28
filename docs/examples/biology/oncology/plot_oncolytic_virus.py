@@ -182,14 +182,24 @@ class OncolyticVirusSystem(BaseSystem):
             Interaction(
                 'uninfected_growth',
                 roles={'target': 'tumour'},
-                laws=lambda s: [DynamicLaw(target=s.target.AU, rate=s.target.AU * (1 - s.target.AU - s.target.AV))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('tumour.AU'),
+                        rate=s.get_value('tumour.AU') * (1 - s.get_value('tumour.AU') - s.get_value('tumour.AV')),
+                    ),
+                ],
             ),
             Interaction(
                 'infected_growth',
                 roles={'target': 'tumour'},
                 constants={'r': self.r},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.AV, rate=s.r * s.target.AV * (1 - s.target.AU - s.target.AV)),
+                    DynamicLaw(
+                        target=s.get_value('tumour.AV'),
+                        rate=s.get_value('r')
+                        * s.get_value('tumour.AV')
+                        * (1 - s.get_value('tumour.AU') - s.get_value('tumour.AV')),
+                    ),
                 ],
             ),
             ReactionInteraction(

@@ -34,7 +34,7 @@ def _rate_of_w(rate, space, values, **settings):
     laws = Interaction(
         'rate',
         roles={'target': 'm'},
-        laws=lambda s: [DynamicLaw(target=s.target.w.diff(s.t), rate=rate(s.target))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('m.w').diff(s.get_value('time')), rate=rate(s.get_value('m')))],
     )
     problem = System(components=[field, laws], backend=NumpyBackend()).prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)

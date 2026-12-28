@@ -103,10 +103,18 @@ class ElasticCollisionInteraction(Interaction):
                 The namespace of the two balls, the time `t`, and the diameter.
         """
         super()._prepare(context)
-        t, left, right = context.t, context.left.x, context.right.x
+        t, left, right = (
+            context.get_value('time'),
+            context.get_value(f'{self.left}.x'),
+            context.get_value(f'{self.right}.x'),
+        )
         swap = {left.diff(t): right.diff(t), right.diff(t): left.diff(t)}
         self.laws_ = [
-            DynamicLaw(events={'event': {'when': right - left - context.diameter, 'reset': swap, 'direction': -1}}),
+            DynamicLaw(
+                events={
+                    self.label: {'when': right - left - context.get_value('diameter'), 'reset': swap, 'direction': -1},
+                },
+            ),
         ]
 
 
@@ -156,8 +164,13 @@ class HangingSwingInteraction(Interaction):
                 The namespace of the ball, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=-context.g * (x - context.rest) / context.length)]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(context.get_value('time'), 2),
+                rate=-context.get_value('g') * (x - context.get_value('rest')) / context.get_value('length'),
+            ),
+        ]
 
 
 class NewtonsCradleSystem(systems.BaseSystem):

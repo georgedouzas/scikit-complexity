@@ -76,7 +76,7 @@ def test_replicate_prepared_takes_one_starting_derivative_per_member():
     coast = Interaction(
         'coast',
         roles={'target': 'mass'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('mass.x').diff(s.get_value('time'), 2), rate=0)],
     )
     system = System(components=[Element('mass', values={'x': 0.0}), coast])
     replicated = _replicate_prepared(system, 2, {"mass.x'": np.array([1.0, -2.0])}).prepare()

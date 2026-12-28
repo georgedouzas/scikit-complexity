@@ -78,8 +78,13 @@ def _inertia(target: str) -> Interaction:
 
 def _constant_force_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of a body by the constant force `F` over its mass."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=vector(SR, [s.F] * len(x)) / s.inertia.mass)]
+    x = s.get_value('p.x')
+    return [
+        DynamicLaw(
+            target=x.diff(s.get_value('time'), 2),
+            rate=vector(SR, [s.get_value('F')] * len(x)) / s.get_value('inertia').mass,
+        ),
+    ]
 
 
 def _trap_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -90,14 +95,16 @@ def _trap_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _lennard_jones_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Lennard-Jones force of the neighbours within the cutoff on every particle."""
-    x = s.target.x
-    separation = x - s.target.other.x
+    x = s.get_value('fluid.x')
+    separation = x - s.get_value('fluid.other').x
     r = sqrt(separation.dot_product(separation))
     distance = SR.var('r', domain='positive')
-    energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
+    energy = (
+        4 * s.get_value('epsilon') * ((s.get_value('sigma') / distance) ** 12 - (s.get_value('sigma') / distance) ** 6)
+    )
     slope = energy.diff(distance).subs({distance: r})
     force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': 2.5}))
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=force / s.inertia.mass)]
+    return [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=force / s.get_value('inertia').mass)]
 
 
 def _lennard_jones_fluid() -> System:
@@ -121,8 +128,11 @@ def _lennard_jones_fluid() -> System:
 
 def _geometric_brownian_motion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu S` and the noise `sigma S dW` of the price `S`."""
-    price = s.target.price
-    return [DynamicLaw(target=price, rate=s.mu * price), DynamicLaw(target=price, noise=s.sigma * price)]
+    price = s.get_value('s.price')
+    return [
+        DynamicLaw(target=price, rate=s.get_value('mu') * price),
+        DynamicLaw(target=price, noise=s.get_value('sigma') * price),
+    ]
 
 
 def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -138,7 +148,9 @@ def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _field_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the field `-h Σ S^z` on the spins of a chain."""
-    return [DynamicLaw(rate=-s.h * sum(local_operator(member.psi, 'z') for member in s.target))]
+    return [
+        DynamicLaw(rate=-s.get_value('h') * sum(local_operator(member.psi, 'z') for member in s.get_value('chain'))),
+    ]
 
 
 def _heisenberg_chain() -> System:
@@ -158,7 +170,7 @@ def _heisenberg_chain() -> System:
 
 def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the output `y = w x` of a unit."""
-    return [DynamicLaw(target=s.target.y, update=s.w * s.target.x)]
+    return [DynamicLaw(target=s.get_value('unit.y'), update=s.get_value('w') * s.get_value('unit.x'))]
 
 
 def _squared_output(unit: SimpleNamespace) -> Expression:
@@ -179,7 +191,7 @@ def _free_particle(*interactions: Interaction) -> System:
     free = Interaction(
         'free',
         roles={'target': 'p'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('p.x').diff(s.get_value('time'), 2), rate=0)],
     )
     interactions = interactions or (free,)
     return System(
@@ -311,7 +323,12 @@ def test_sage_expression_compiles_like_number():
         def _prepare(self, context: SimpleNamespace) -> None:
             """Set an acceleration with a Sage value."""
             super()._prepare(context)
-            self.laws_ = [DynamicLaw(target=context.target.x.diff(context.t, 2), rate=[force])]
+            self.laws_ = [
+                DynamicLaw(
+                    target=context.get_value(f'{self.target}.x').diff(context.get_value('time'), 2),
+                    rate=[force],
+                ),
+            ]
 
     sage_system = _free_particle(SageForceInteraction('push', target='p'))
     expected = system.prepare().simulate(horizon=1).get_values('p.x')

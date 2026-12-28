@@ -125,8 +125,8 @@ class EmploymentTakeoverInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        colour = context.target.colour
-        reads = (colour, context.employer)
+        colour = context.get_value(f'{self.target}.colour')
+        reads = (colour, context.get_value('employer'))
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=colour,

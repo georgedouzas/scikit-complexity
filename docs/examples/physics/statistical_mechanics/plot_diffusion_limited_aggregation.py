@@ -118,7 +118,7 @@ class StickingWalkInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self._walk)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self._walk)]
 
     def _walk(self, agent: WalkerView, system: SystemView) -> None:
         """Stick next to the aggregate, or step to a random neighbouring cell.

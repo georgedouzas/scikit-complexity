@@ -133,12 +133,17 @@ class ActivePercolationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        rho, nu = s.target.rho, s.target.nu
+        s, t = context, context.get_value('time')
+        rho, nu = s.get_value(f'{self.target}.rho'), s.get_value(f'{self.target}.nu')
         self.laws_ = [
-            DynamicLaw(target=rho.diff(t), rate=(s.a + s.b * nu) * rho - s.c * rho**2 + s.d * laplacian(rho)),
-            DynamicLaw(target=rho, noise=s.e * sqrt(rho)),
-            DynamicLaw(target=nu.diff(t), rate=laplacian(nu) + s.f - s.g * rho),
+            DynamicLaw(
+                target=rho.diff(t),
+                rate=(s.get_value('a') + s.get_value('b') * nu) * rho
+                - s.get_value('c') * rho**2
+                + s.get_value('d') * laplacian(rho),
+            ),
+            DynamicLaw(target=rho, noise=s.get_value('e') * sqrt(rho)),
+            DynamicLaw(target=nu.diff(t), rate=laplacian(nu) + s.get_value('f') - s.get_value('g') * rho),
             DynamicLaw(target=rho, update=(rho + abs(rho)) / 2),
             DynamicLaw(target=nu, update=(nu + abs(nu)) / 2),
         ]

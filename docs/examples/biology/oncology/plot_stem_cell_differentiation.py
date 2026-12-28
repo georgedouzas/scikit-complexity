@@ -496,7 +496,12 @@ class StemCellDifferentiationSystem(BaseSystem):
                 roles={'target': 'tissue'},
                 constants={'r2': self.r2, 'Nbmax': self.Nbmax},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.NBs, rate=s.r2 * (1 - s.target.NBs / s.Nbmax) * s.target.NBs),
+                    DynamicLaw(
+                        target=s.get_value('tissue.NBs'),
+                        rate=s.get_value('r2')
+                        * (1 - s.get_value('tissue.NBs') / s.get_value('Nbmax'))
+                        * s.get_value('tissue.NBs'),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -531,7 +536,12 @@ class StemCellDifferentiationSystem(BaseSystem):
                 roles={'target': 'tissue'},
                 constants={'r3': self.r3, 'APmax': self.APmax},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.APr, rate=s.r3 * (1 - s.target.APr / s.APmax) * s.target.APr),
+                    DynamicLaw(
+                        target=s.get_value('tissue.APr'),
+                        rate=s.get_value('r3')
+                        * (1 - s.get_value('tissue.APr') / s.get_value('APmax'))
+                        * s.get_value('tissue.APr'),
+                    ),
                 ],
             ),
             Interaction(
@@ -575,7 +585,12 @@ class StemCellDifferentiationSystem(BaseSystem):
                 roles={'target': 'tissue'},
                 constants={'r4': self.r4, 'Abmax': self.Abmax},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.ABs, rate=s.r4 * (1 - s.target.ABs / s.Abmax) * s.target.ABs),
+                    DynamicLaw(
+                        target=s.get_value('tissue.ABs'),
+                        rate=s.get_value('r4')
+                        * (1 - s.get_value('tissue.ABs') / s.get_value('Abmax'))
+                        * s.get_value('tissue.ABs'),
+                    ),
                 ],
             ),
             ReactionInteraction(

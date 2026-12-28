@@ -44,7 +44,7 @@ class SpeciesElement(Element):
 
 def _exponential_growth(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of a population at the constant per-capita rate `r`."""
-    return [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)]
+    return [DynamicLaw(target=s.get_value('a.x'), rate=s.get_value('r') * s.get_value('a.x'))]
 
 
 def _population(r: float) -> System:
@@ -186,8 +186,8 @@ class ExplosionInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate `n**2`."""
         super()._prepare(context)
-        x = context.target.x
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.t), rate=x**2)]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.get_value('time')), rate=x**2)]
 
 
 def test_scipy_ode_failure_raises_error():
@@ -453,7 +453,14 @@ class LevelInteraction(Interaction):
         """Set the event that ends the run when the total of the line reaches the level."""
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            DynamicLaw(events={'event': {'when': reduction(context.line.u) - context.level, 'stop': True}}),
+            DynamicLaw(
+                events={
+                    'event': {
+                        'when': reduction(context.get_value(f'{self.line}.u')) - context.get_value('level'),
+                        'stop': True,
+                    },
+                },
+            ),
         ]
 
 

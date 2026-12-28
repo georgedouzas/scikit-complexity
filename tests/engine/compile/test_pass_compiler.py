@@ -480,7 +480,12 @@ class GrowthInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of growth."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.n, rate=context.r * context.target.n)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.n'),
+                rate=context.get_value('r') * context.get_value(f'{self.target}.n'),
+            ),
+        ]
 
 
 def _codes(report):
@@ -547,7 +552,7 @@ class MisuseInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.n, rate=context.noise.dW)]
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.n'), rate=context.get_value('noise').dW)]
 
 
 class CoupledInteraction(Interaction):
@@ -565,9 +570,9 @@ class CoupledInteraction(Interaction):
         s = context
         self.laws_ = [
             DynamicLaw(
-                target=s.target.n,
-                noise=s.other.n,
-                noise_params={'convention': 'stratonovich', 'process': s.noise.dW},
+                target=s.get_value(f'{self.target}.n'),
+                noise=s.get_value(f'{self.other}.n'),
+                noise_params={'convention': 'stratonovich', 'process': s.get_value('noise').dW},
             ),
         ]
 
@@ -583,7 +588,13 @@ class SingleInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the noise."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.n, noise=1.0, noise_params={'process': context.noise.dW})]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.n'),
+                noise=1.0,
+                noise_params={'process': context.get_value('noise').dW},
+            ),
+        ]
 
 
 def _spread(layer: str | None = None) -> Interaction:
@@ -652,7 +663,7 @@ def _traders():
     spend = Interaction(
         'spend',
         roles={'target': 'traders'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=lambda agent, system: None)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('traders'), update=lambda agent, system: None)],
     )
     return System(components=[traders, spend])
 
@@ -729,7 +740,11 @@ class Switch(Element):
 
 def test_rate_of_a_value_of_a_finite_set_is_an_issue_of_its_domain():
     """Test that a rate law on a value allowed only 0 and 1 is rejected, since a rate moves it continuously."""
-    turn = Interaction('turn', roles={'target': 'switch'}, laws=lambda s: [DynamicLaw(target=s.target.lit, rate=1.0)])
+    turn = Interaction(
+        'turn',
+        roles={'target': 'switch'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('switch.lit'), rate=1.0)],
+    )
     system = System(components=[Switch('switch'), turn])
     with pytest.raises(ValidationError, match=r'changes switch\.lit continuously.*\{0, 1\}.*\[law-domain\]'):
         system.prepare()
@@ -740,13 +755,17 @@ def test_census_of_plain_elements_holds_an_observable_a_role_binds():
     copy = Interaction(
         'copy',
         roles={'target': 'ledger/tally', 'source': 'herds/largest'},
-        laws=lambda s: [DynamicLaw(target=s.target.k, update=s.source.value)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('ledger/tally.k'), update=s.get_value('herds/largest.value'))],
     )
     herds = System(
         'herds',
         components=[
             Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3),
-            Interaction('growth', roles={'target': 'herd'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=0.0)]),
+            Interaction(
+                'growth',
+                roles={'target': 'herd'},
+                laws=lambda s: [DynamicLaw(target=s.get_value('herd.x'), rate=0.0)],
+            ),
         ],
     )
     ledger = System('ledger', components=[Element('tally', values={'k': 0.0})])
@@ -849,7 +868,9 @@ def test_compiler_reports_an_operand_over_two_spaces():
     cross = Interaction(
         'cross',
         roles={'first': 'a', 'second': 'b'},
-        laws=lambda s: [DynamicLaw(target=s.first.u, rate=inverse_helmholtz(s.first.u + s.second.u, 1))],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('a.u'), rate=inverse_helmholtz(s.get_value('a.u') + s.get_value('b.u'), 1)),
+        ],
     )
     report = PassCompiler().prepare(System(components=[first, second, cross])).report_
     assert [issue.code for issue in report.errors] == ['operator-spaces']
@@ -1152,8 +1173,17 @@ class RecorderInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Record the symbols and set a zero rate on the position."""
         super()._prepare(context)
-        RECEIVED.update(x=context.target.x, m=context.target.m, t=context.t)
-        self.laws_ = [DynamicLaw(target=context.target.x, rate=0 * context.target.x)]
+        if 'target' not in vars(context):
+            self.laws_ = []
+            return
+        RECEIVED.update(
+            x=context.get_value(f'{self.target}.x'),
+            m=context.get_value(f'{self.target}.m'),
+            t=context.get_value('time'),
+        )
+        self.laws_ = [
+            DynamicLaw(target=context.get_value(f'{self.target}.x'), rate=0 * context.get_value(f'{self.target}.x')),
+        ]
 
 
 @pytest.mark.parametrize(
@@ -1590,7 +1620,7 @@ def test_compile_update_of_single_element_from_group_raises_error():
     update = Interaction(
         'sum',
         roles={'target': 'herds', 'total': 'total'},
-        laws=lambda s: [DynamicLaw(target=s.total.x, update=s.target.x)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('total.x'), update=s.get_value('herds.x'))],
     )
     system = System(
         components=[AmountElement('herds', x=np.zeros(2), n_members=2), AmountElement('total'), update],
@@ -2320,7 +2350,7 @@ def test_pass_compiler_compiles_a_system_of_words_by_the_compiler_its_words_name
     decay = Interaction(
         'decay',
         roles={'target': 'probe'},
-        laws=lambda s: [DynamicLaw(target=s.target.y, rate=-s.target.y)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('probe.y'), rate=-s.get_value('probe.y'))],
     )
     beside = System(components=[Element('probe', values={'y': 1.0}), decay, _pond()])
     problem = PassCompiler().prepare(beside).apply().problem_

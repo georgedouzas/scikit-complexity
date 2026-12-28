@@ -171,7 +171,7 @@ def test_lattice_space_with_the_edge_of_each_state_joins_its_members_periodicall
 
 def _heat(s):
     """Return the diffusion of a field `u`."""
-    return [DynamicLaw(target=s.target.u.diff(s.t), rate=laplacian(s.target.u))]
+    return [DynamicLaw(target=s.get_value('f.u').diff(s.get_value('time')), rate=laplacian(s.get_value('f.u')))]
 
 
 def _heated(space):

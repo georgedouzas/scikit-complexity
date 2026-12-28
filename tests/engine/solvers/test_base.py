@@ -64,9 +64,14 @@ class TubElement(Element):
 
 def _mackey_glass_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the delayed production and loss of blood cells, `x' = beta x_tau / (1 + x_tau^n) - gamma x`."""
-    x = s.target.x
-    history = x(t=s.t - s.tau)
-    return [DynamicLaw(target=x, rate=s.beta * history / (1 + history**s.n) - s.gamma * x)]
+    x = s.get_value('cells.x')
+    history = x(t=s.get_value('time') - s.get_value('tau'))
+    return [
+        DynamicLaw(
+            target=x,
+            rate=s.get_value('beta') * history / (1 + history ** s.get_value('n')) - s.get_value('gamma') * x,
+        ),
+    ]
 
 
 def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
@@ -82,8 +87,13 @@ def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
 
 def _delayed_logistic_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return Hutchinson's delayed logistic growth `x' = r x (1 - x(t - tau) / K)`."""
-    x = s.target.x
-    return [DynamicLaw(target=x, rate=s.r * x * (1 - x(t=s.t - s.tau) / s.K))]
+    x = s.get_value('population.x')
+    return [
+        DynamicLaw(
+            target=x,
+            rate=s.get_value('r') * x * (1 - x(t=s.get_value('time') - s.get_value('tau')) / s.get_value('K')),
+        ),
+    ]
 
 
 def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
@@ -99,12 +109,18 @@ def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
 
 def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the fall of the height `h` under gravity and the impact on the floor that scales its speed by `e`."""
-    height = s.target.h
-    velocity = height.diff(s.t)
+    height = s.get_value('ball.h')
+    velocity = height.diff(s.get_value('time'))
     return [
-        DynamicLaw(target=height.diff(s.t, 2), rate=-s.g),
+        DynamicLaw(target=height.diff(s.get_value('time'), 2), rate=-s.get_value('g')),
         DynamicLaw(
-            events={'impact': {'when': height, 'reset': {velocity: velocity - (1 + s.e) * velocity}, 'direction': -1}},
+            events={
+                'impact': {
+                    'when': height,
+                    'reset': {velocity: velocity - (1 + s.get_value('e')) * velocity},
+                    'direction': -1,
+                },
+            },
         ),
     ]
 
@@ -118,10 +134,10 @@ def _bouncing_ball(solver: BaseSolver | str = 'auto') -> System:
 
 def _bathtub_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the faucet that opens after five minutes and the drain that empties the tub while there is water."""
-    water = s.target.water
+    water = s.get_value('tub.water')
     return [
-        DynamicLaw(target=water, rate=s.inflow * step(s.t, 5.0)),
-        DynamicLaw(target=water, rate=-where(water > 0, s.outflow, 0)),
+        DynamicLaw(target=water, rate=s.get_value('inflow') * step(s.get_value('time'), 5.0)),
+        DynamicLaw(target=water, rate=-where(water > 0, s.get_value('outflow'), 0)),
     ]
 
 

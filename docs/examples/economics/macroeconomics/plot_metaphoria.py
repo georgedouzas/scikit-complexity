@@ -659,7 +659,9 @@ class ProductionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._produce, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(self.target), update=self._produce, label=self.phase),
+        ]
 
     def _borrow(self, agent: BusinessView, bank: CentralBankView, amount: float) -> None:
         """Borrow an amount the bank creates as money and records as a loan."""

@@ -99,8 +99,8 @@ class LevyJumpInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = context.target.x
-        length = draw('length', 'pareto', b=context.mu, scale=context.l0)
+        x = context.get_value(f'{self.target}.x')
+        length = draw('length', 'pareto', b=context.get_value('mu'), scale=context.get_value('l0'))
         steps = self._get_direction(len(list(x)))
         self.laws_ = [
             DynamicLaw(

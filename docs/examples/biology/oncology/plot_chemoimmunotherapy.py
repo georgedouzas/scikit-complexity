@@ -395,7 +395,14 @@ class ChemoimmunotherapySystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'b1': self.b1},
-                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r1 * s.target.A * (1 - s.b1 * s.target.A))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('tumour.A'),
+                        rate=s.get_value('r1')
+                        * s.get_value('tumour.A')
+                        * (1 - s.get_value('b1') * s.get_value('tumour.A')),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'nk_kill',
@@ -423,7 +430,9 @@ class ChemoimmunotherapySystem(BaseSystem):
                 'nk_production',
                 roles={'target': 'tumour'},
                 constants={'m1': self.m1},
-                laws=lambda s: [DynamicLaw(target=s.target.N, rate=s.m1 * s.target.C)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('tumour.N'), rate=s.get_value('m1') * s.get_value('tumour.C')),
+                ],
             ),
             ReactionInteraction(
                 'nk_death',
@@ -436,7 +445,13 @@ class ChemoimmunotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 constants={'r2': self.r2, 'g2': self.g2},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.N, rate=s.r2 * s.target.A**2 / (s.g2 + s.target.A**2) * s.target.N),
+                    DynamicLaw(
+                        target=s.get_value('tumour.N'),
+                        rate=s.get_value('r2')
+                        * s.get_value('tumour.A') ** 2
+                        / (s.get_value('g2') + s.get_value('tumour.A') ** 2)
+                        * s.get_value('tumour.N'),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -460,11 +475,22 @@ class ChemoimmunotherapySystem(BaseSystem):
                 constants={'r3': self.r3, 'g3': self.g3},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.E,
-                        rate=s.r3
-                        * (self._get_effector_kill(s.effector_kill, s.target) * s.target.A) ** 2
-                        / (s.g3 + (self._get_effector_kill(s.effector_kill, s.target) * s.target.A) ** 2)
-                        * s.target.E,
+                        target=s.get_value('tumour.E'),
+                        rate=s.get_value('r3')
+                        * (
+                            self._get_effector_kill(s.get_value('effector_kill'), s.get_value('tumour'))
+                            * s.get_value('tumour.A')
+                        )
+                        ** 2
+                        / (
+                            s.get_value('g3')
+                            + (
+                                self._get_effector_kill(s.get_value('effector_kill'), s.get_value('tumour'))
+                                * s.get_value('tumour.A')
+                            )
+                            ** 2
+                        )
+                        * s.get_value('tumour.E'),
                     ),
                 ],
             ),
@@ -501,7 +527,11 @@ class ChemoimmunotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 constants={'r4': self.r4, 'r5': self.r5},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.E, rate=(s.r4 * s.target.N + s.r5 * s.target.C) * s.target.A),
+                    DynamicLaw(
+                        target=s.get_value('tumour.E'),
+                        rate=(s.get_value('r4') * s.get_value('tumour.N') + s.get_value('r5') * s.get_value('tumour.C'))
+                        * s.get_value('tumour.A'),
+                    ),
                 ],
             ),
             MichaelisMentenInteraction(
@@ -527,7 +557,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 'lymphocyte_production',
                 roles={'target': 'tumour'},
                 constants={'s1': self.s1},
-                laws=lambda s: [DynamicLaw(target=s.target.C, rate=s.s1)],
+                laws=lambda s: [DynamicLaw(target=s.get_value('tumour.C'), rate=s.get_value('s1'))],
             ),
             ReactionInteraction(
                 'lymphocyte_death',

@@ -52,6 +52,10 @@ def test_periodic_boundary_leaves_agents_to_their_space():
     """Test that agents whose rule walks `x` past a periodic wall run, with no boundary law on their positions."""
     box = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
     walkers = Element('walkers', values={'x': [8.5, 1.0], 'y': [5.0, 5.0]}, n_members=2, space=box)
-    walk = Interaction('walk', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(target=s.target, update=_step)])
+    walk = Interaction(
+        'walk',
+        roles={'target': 'walkers'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('walkers'), update=_step)],
+    )
     trajectory = System(components=[walkers, walk], space=box).prepare().simulate(horizon=2)
     np.testing.assert_allclose(trajectory.get_agents('walkers', 2).locations, [[0.5, 5.0], [3.0, 5.0]])

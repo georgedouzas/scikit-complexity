@@ -74,7 +74,7 @@ class LogKillInteraction(Interaction):
                 The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x, rate=self._get_rate(context))]
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.x'), rate=self._get_rate(context))]
 
     def _get_rate(self, s: SimpleNamespace) -> Expression:
         """Return the rate `-a x U(t)`.
@@ -87,8 +87,8 @@ class LogKillInteraction(Interaction):
             rate:
                 The rate of the size of the tumour.
         """
-        exposure = pulse_train(s.t, self.period, self.width, start=self.start)
-        return -s.a * s.dose * exposure * s.target.x
+        exposure = pulse_train(s.get_value('time'), self.period, self.width, start=self.start)
+        return -s.get_value('a') * s.get_value('dose') * exposure * s.get_value(f'{self.target}.x')
 
 
 class GompertzGrowthInteraction(GrowthInteraction):

@@ -99,7 +99,17 @@ class ScaledNoiseInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.x, noise=sqrt(2 * s.K * s.alpha * (s.t + s.t0) ** (s.alpha - 1)))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.x'),
+                noise=sqrt(
+                    2
+                    * s.get_value('K')
+                    * s.get_value('alpha')
+                    * (s.get_value('time') + s.get_value('t0')) ** (s.get_value('alpha') - 1),
+                ),
+            ),
+        ]
 
 
 class ScaledBrownianMotionSystem(BaseSystem):

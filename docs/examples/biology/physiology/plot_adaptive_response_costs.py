@@ -290,8 +290,15 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 },
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.e,
-                        rate=(1 - s.anticipation) * pulse_train(s.t, s.period, s.width, s.height, start=s.start),
+                        target=s.get_value('organism.e'),
+                        rate=(1 - s.get_value('anticipation'))
+                        * pulse_train(
+                            s.get_value('time'),
+                            s.get_value('period'),
+                            s.get_value('width'),
+                            s.get_value('height'),
+                            start=s.get_value('start'),
+                        ),
                     ),
                 ],
             ),
@@ -312,26 +319,44 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 'capacity_growth',
                 roles={'target': 'organism'},
                 constants={'eta': eta},
-                laws=lambda s: [DynamicLaw(target=s.target.c, rate=s.eta * s.target.e**2)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('organism.c'),
+                        rate=s.get_value('eta') * s.get_value('organism.e') ** 2,
+                    ),
+                ],
             ),
             Interaction(
                 'capacity_relaxation',
                 roles={'target': 'organism'},
                 constants={'c0': self.c0, 'tau': self.tau},
-                laws=lambda s: [DynamicLaw(target=s.target.c, rate=(s.c0 - s.target.c) / s.tau)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('organism.c'),
+                        rate=(s.get_value('c0') - s.get_value('organism.c')) / s.get_value('tau'),
+                    ),
+                ],
             ),
             Interaction(
                 'restoration',
                 roles={'target': 'organism'},
                 constants={'kappa': self.kappa},
-                laws=lambda s: [DynamicLaw(target=s.target.S, rate=s.kappa * (1 - s.target.S))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('organism.S'),
+                        rate=s.get_value('kappa') * (1 - s.get_value('organism.S')),
+                    ),
+                ],
             ),
             Interaction(
                 'restoration_cost',
                 roles={'target': 'organism'},
                 constants={'price': self.price},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.restore_cost, rate=s.price * s.restoration.kappa * (1 - s.target.S)),
+                    DynamicLaw(
+                        target=s.get_value('organism.restore_cost'),
+                        rate=s.get_value('price') * s.get_value('restoration').kappa * (1 - s.get_value('organism.S')),
+                    ),
                 ],
             ),
             Interaction(
@@ -340,8 +365,13 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 constants={'repair': self.repair, 'theta': self.theta},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.repair_cost,
-                        rate=s.repair * where(s.target.e > s.theta, s.target.e - s.theta, 0),
+                        target=s.get_value('organism.repair_cost'),
+                        rate=s.get_value('repair')
+                        * where(
+                            s.get_value('organism.e') > s.get_value('theta'),
+                            s.get_value('organism.e') - s.get_value('theta'),
+                            0,
+                        ),
                     ),
                 ],
             ),
@@ -351,8 +381,13 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 constants={'upkeep': self.upkeep, 'anticipation': anticipation},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.prepare_cost,
-                        rate=s.upkeep * (s.target.c - s.capacity_relaxation.c0 + s.anticipation),
+                        target=s.get_value('organism.prepare_cost'),
+                        rate=s.get_value('upkeep')
+                        * (
+                            s.get_value('organism.c')
+                            - s.get_value('capacity_relaxation').c0
+                            + s.get_value('anticipation')
+                        ),
                     ),
                 ],
             ),

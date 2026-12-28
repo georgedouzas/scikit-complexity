@@ -83,8 +83,8 @@ class HyperedgeGoodsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        member = context.target
-        pot = context.synergy * reduction(member.members.strategy, over=member.members)
+        member = context.get_value(self.target)
+        pot = context.get_value('synergy') * reduction(member.members.strategy, over=member.members)
         share = pot / reduction(1, kind='count', over=member.members) - member.strategy
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=member.payoff, update=hyperedges(share), label=self.phase)]
 

@@ -117,16 +117,30 @@ class CarbonCycleInteraction(Interaction):
                 The namespace of the ocean, the time `t`, and the constants.
         """
         super()._prepare(context)
-        c, w, t = context.target.c, context.target.w, context.t
-        burial = context.b * hill(c, context.c_p, context.gamma)
-        respiration = context.theta * (1 - hill(c, context.c_x, context.gamma))
-        buffer = context.f0 * hill(c, context.c_f, context.beta)
+        c, w, t = (
+            context.get_value(f'{self.target}.c'),
+            context.get_value(f'{self.target}.w'),
+            context.get_value('time'),
+        )
+        burial = context.get_value('b') * hill(c, context.get_value('c_p'), context.get_value('gamma'))
+        respiration = context.get_value('theta') * (1 - hill(c, context.get_value('c_x'), context.get_value('gamma')))
+        buffer = context.get_value('f0') * hill(c, context.get_value('c_f'), context.get_value('beta'))
         self.laws_ = [
             DynamicLaw(
                 target=c.diff(t),
-                rate=buffer * (context.mu * (1 - burial - respiration - context.nu) + w - context.w0),
+                rate=buffer
+                * (
+                    context.get_value('mu') * (1 - burial - respiration - context.get_value('nu'))
+                    + w
+                    - context.get_value('w0')
+                ),
             ),
-            DynamicLaw(target=w.diff(t), rate=context.mu * (1 - burial + respiration + context.nu) - w + context.w0),
+            DynamicLaw(
+                target=w.diff(t),
+                rate=context.get_value('mu') * (1 - burial + respiration + context.get_value('nu'))
+                - w
+                + context.get_value('w0'),
+            ),
         ]
 
 

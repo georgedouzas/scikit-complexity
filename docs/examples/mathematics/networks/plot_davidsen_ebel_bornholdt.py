@@ -199,7 +199,7 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         degree = Interaction(
             'degree',
             roles={'target': 'nodes'},
-            laws=lambda s: [DynamicLaw(target=s.target.degree, update=neighbors(1))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('nodes.degree'), update=neighbors(1))],
         )
         return System(
             self.label,

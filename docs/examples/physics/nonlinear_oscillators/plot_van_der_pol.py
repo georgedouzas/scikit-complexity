@@ -260,9 +260,14 @@ class ForcedVanDerPolInteraction(Interaction):
                 The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        damping = context.mu * (1 - x**2) * x.diff(t)
-        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=damping - x + context.A * cos(context.omega * t))]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        damping = context.get_value('mu') * (1 - x**2) * x.diff(t)
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(t, 2),
+                rate=damping - x + context.get_value('A') * cos(context.get_value('omega') * t),
+            ),
+        ]
 
 
 class FractionalVanDerPolInteraction(Interaction):
@@ -313,11 +318,15 @@ class FractionalVanDerPolInteraction(Interaction):
                 The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, y, t = context.target.x, context.target.y, context.t
-        force = context.A * cos(context.omega * t)
+        x, y, t = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value('time'),
+        )
+        force = context.get_value('A') * cos(context.get_value('omega') * t)
         self.laws_ = [
             DynamicLaw(target=fractional(x, self.order), rate=y),
-            DynamicLaw(target=fractional(y, self.order), rate=context.mu * (1 - x**2) * y - x + force),
+            DynamicLaw(target=fractional(y, self.order), rate=context.get_value('mu') * (1 - x**2) * y - x + force),
         ]
 
 

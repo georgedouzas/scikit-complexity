@@ -98,10 +98,16 @@ class CompetitionInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        first, second = s.first.x, s.second.x
+        first, second = s.get_value(f'{self.first}.x'), s.get_value(f'{self.second}.x')
         self.laws_ = [
-            DynamicLaw(target=first, rate=s.r1 * first * (1 - (first + s.alpha12 * second) / s.K1)),
-            DynamicLaw(target=second, rate=s.r2 * second * (1 - (second + s.alpha21 * first) / s.K2)),
+            DynamicLaw(
+                target=first,
+                rate=s.get_value('r1') * first * (1 - (first + s.get_value('alpha12') * second) / s.get_value('K1')),
+            ),
+            DynamicLaw(
+                target=second,
+                rate=s.get_value('r2') * second * (1 - (second + s.get_value('alpha21') * first) / s.get_value('K2')),
+            ),
         ]
 
 

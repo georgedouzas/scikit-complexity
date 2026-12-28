@@ -83,8 +83,10 @@ class WaveTensionInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        u = context.target.u
-        self.laws_ = [DynamicLaw(target=u.diff(context.t, 2), rate=context.c**2 * laplacian(u))]
+        u = context.get_value(f'{self.target}.u')
+        self.laws_ = [
+            DynamicLaw(target=u.diff(context.get_value('time'), 2), rate=context.get_value('c') ** 2 * laplacian(u)),
+        ]
 
 
 class StandingWavesSystem(BaseSystem):

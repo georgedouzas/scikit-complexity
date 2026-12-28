@@ -57,8 +57,13 @@ class AdlerInteraction(Interaction):
                 The namespace of the phase difference, the time `t`, and the constants.
         """
         super()._prepare(context)
-        phi = context.target.phi
-        self.laws_ = [DynamicLaw(target=phi.diff(context.t), rate=context.detuning + context.epsilon * sin(phi))]
+        phi = context.get_value(f'{self.target}.phi')
+        self.laws_ = [
+            DynamicLaw(
+                target=phi.diff(context.get_value('time')),
+                rate=context.get_value('detuning') + context.get_value('epsilon') * sin(phi),
+            ),
+        ]
 
 
 class AdlerEquationSystem(BaseSystem):

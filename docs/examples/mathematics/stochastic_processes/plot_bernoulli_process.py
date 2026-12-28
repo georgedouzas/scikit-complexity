@@ -100,7 +100,7 @@ class BernoulliTrialInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._run_trial)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._run_trial)]
 
     def _run_trial(self, agent: BernoulliTrialView, system: SystemView) -> None:
         """Run one trial of a sequence and count its success."""

@@ -114,11 +114,11 @@ class SKReinforcementInteraction(Interaction):
                 The namespace of the agents and the time `t`.
         """
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         reward = reduction(s.sigma, weights=self.couplings)
-        up = 1 / (1 + exp(-2 * s.Q / context.temperature))
+        up = 1 / (1 + exp(-2 * s.Q / context.get_value('temperature')))
         self.laws_ = [
-            DynamicLaw(target=s.Q, update=(1 - context.alpha) * s.Q + context.alpha * reward),
+            DynamicLaw(target=s.Q, update=(1 - context.get_value('alpha')) * s.Q + context.get_value('alpha') * reward),
             DynamicLaw(target=s.sigma, update=where(draw('u', 'uniform') < up, 1, -1)),
         ]
 

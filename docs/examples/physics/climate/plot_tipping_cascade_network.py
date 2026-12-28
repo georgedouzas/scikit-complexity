@@ -109,9 +109,9 @@ class TippingCascadeInteraction(Interaction):
                 The namespace of the elements, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, c = context.target.x, context.c
-        push = neighbors(context.d * (context.target.other.x + 1))
-        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=-(x**3) + x + FOLD * c + push)]
+        x, c = context.get_value(f'{self.target}.x'), context.get_value('c')
+        push = neighbors(context.get_value('d') * (context.get_value(f'{self.target}.other').x + 1))
+        self.laws_ = [DynamicLaw(target=x.diff(context.get_value('time')), rate=-(x**3) + x + FOLD * c + push)]
 
 
 class TippingCascadeNetworkSystem(BaseSystem):

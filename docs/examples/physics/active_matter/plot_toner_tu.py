@@ -140,20 +140,26 @@ class TonerTuInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        rho, vx, vy = s.target.rho, s.target.vx, s.target.vy
+        rho, vx, vy = (
+            s.get_value(f'{self.target}.rho'),
+            s.get_value(f'{self.target}.vx'),
+            s.get_value(f'{self.target}.vy'),
+        )
         velocity = [vx, vy]
-        pressure = gradient(s.sigma * rho, 2)
+        pressure = gradient(s.get_value('sigma') * rho, 2)
         speed_squared = vx**2 + vy**2
-        laws: list[DynamicLaw] = [DynamicLaw(target=rho.diff(s.t), rate=-divergence([rho * vx, rho * vy]))]
+        laws: list[DynamicLaw] = [
+            DynamicLaw(target=rho.diff(s.get_value('time')), rate=-divergence([rho * vx, rho * vy])),
+        ]
         for axis, component in enumerate(velocity):
-            transport = advection(component, [s.lam * item for item in velocity])
-            growth = (s.a * (rho - s.rho_c) - s.beta * speed_squared) * component
+            transport = advection(component, [s.get_value('lam') * item for item in velocity])
+            growth = (s.get_value('a') * (rho - s.get_value('rho_c')) - s.get_value('beta') * speed_squared) * component
             laws += [
                 DynamicLaw(
-                    target=component.diff(s.t),
-                    rate=-transport + growth - pressure[axis] + s.D * laplacian(component),
+                    target=component.diff(s.get_value('time')),
+                    rate=-transport + growth - pressure[axis] + s.get_value('D') * laplacian(component),
                 ),
-                DynamicLaw(target=component, noise=sqrt(2 * s.noise)),
+                DynamicLaw(target=component, noise=sqrt(2 * s.get_value('noise'))),
             ]
         self.laws_ = laws
 

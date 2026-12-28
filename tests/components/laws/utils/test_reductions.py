@@ -147,7 +147,7 @@ class ReducingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of `out` to the reduction."""
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         self.laws_ = [DynamicLaw(target=s.out, update=neighbors(s.other.w, kind=self.reduce, neighborhood=self.over))]
 
 
@@ -382,7 +382,12 @@ def test_interaction_reduces_over_the_neighbours_of_its_group():
             """Set the laws of the diffusion interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [DynamicLaw(target=s.target.y, rate=neighbors(s.target.other.y - s.target.y))]
+            self.laws_ = [
+                DynamicLaw(
+                    target=s.get_value(f'{self.target}.y'),
+                    rate=neighbors(s.get_value(f'{self.target}.other').y - s.get_value(f'{self.target}.y')),
+                ),
+            ]
 
     group = Element('g', values={'y': [0.0, 1.0, 4.0]}, space=NetworkSpace(nx.path_graph(3)))
     system = System(components=[group, BondExchangeInteraction('d', target='g')])
@@ -573,7 +578,9 @@ class PairwiseInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of every member."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.group.x, rate=self.reduction(context.group))]
+        self.laws_ = [
+            DynamicLaw(target=context.get_value(f'{self.group}.x'), rate=self.reduction(context.get_value(self.group))),
+        ]
 
 
 def _pairwise_expected(name, values):
@@ -761,7 +768,7 @@ class AroundInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of `x`, a reduction over the hyperedges around the member."""
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         terms = {
             'triad': lambda: hyperedges(sin(s.others[0].x + s.others[1].x - 2 * s.x), size=3),
             'pull': lambda: hyperedges(
@@ -897,7 +904,7 @@ class NeighbourSetInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of `w`, a reduction over the sets of neighbours of the member."""
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         over = Neighborhood('radius', {'radius': self.radius})
         terms = {
             'flank': lambda: hyperedges(self._flank(s), size=3, neighborhood=over),
@@ -1020,8 +1027,13 @@ class LogPartitionInteraction(Interaction):
         """Set the equation of the reduction."""
         super()._prepare(context)
         s = context
-        value = reduction(s.energies.energy, kind='logsumexp', over=s.energies)
-        self.laws_ = [StaticLaw(constraint=s.target.value == value, over=s.target.value)]
+        value = reduction(s.get_value(f'{self.energies}.energy'), kind='logsumexp', over=s.get_value(self.energies))
+        self.laws_ = [
+            StaticLaw(
+                constraint=s.get_value(f'{self.target}.value') == value,
+                over=s.get_value(f'{self.target}.value'),
+            ),
+        ]
 
 
 @pytest.mark.parametrize('backend', [NumpyBackend, NumbaBackend])
@@ -1061,14 +1073,29 @@ class BoltzmannInteraction(Interaction):
         """Set the equations of the log partition function, the mean energy, and the entropy per spin."""
         super()._prepare(context)
         s = context
-        weight = -s.levels.energy / s.temperature
-        log_partition = reduction(weight, kind='logsumexp', over=s.levels)
-        energy = reduction(s.levels.energy * exp(weight - log_partition), over=s.levels)
-        entropy = (s.target.log_partition + s.target.energy / s.temperature) / s.n_spins
+        weight = -s.get_value(f'{self.levels}.energy') / s.get_value('temperature')
+        log_partition = reduction(weight, kind='logsumexp', over=s.get_value(self.levels))
+        energy = reduction(
+            s.get_value(f'{self.levels}.energy') * exp(weight - log_partition),
+            over=s.get_value(self.levels),
+        )
+        entropy = (
+            s.get_value(f'{self.target}.log_partition')
+            + s.get_value(f'{self.target}.energy') / s.get_value('temperature')
+        ) / s.get_value('n_spins')
         self.laws_ = [
-            StaticLaw(constraint=s.target.log_partition == log_partition, over=s.target.log_partition),
-            StaticLaw(constraint=s.target.energy == energy, over=s.target.energy),
-            StaticLaw(constraint=s.target.entropy == entropy, over=s.target.entropy),
+            StaticLaw(
+                constraint=s.get_value(f'{self.target}.log_partition') == log_partition,
+                over=s.get_value(f'{self.target}.log_partition'),
+            ),
+            StaticLaw(
+                constraint=s.get_value(f'{self.target}.energy') == energy,
+                over=s.get_value(f'{self.target}.energy'),
+            ),
+            StaticLaw(
+                constraint=s.get_value(f'{self.target}.entropy') == entropy,
+                over=s.get_value(f'{self.target}.entropy'),
+            ),
         ]
 
 

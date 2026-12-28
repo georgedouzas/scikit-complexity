@@ -125,7 +125,12 @@ class TurningInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the turning of the heading of the target."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.theta.diff(context.t), rate=context.omega)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.theta').diff(context.get_value('time')),
+                rate=context.get_value('omega'),
+            ),
+        ]
 
 
 swimmer = ActiveParticleElement('swimmer', x=[0.0, 0.0], theta=0.0)

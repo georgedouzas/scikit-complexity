@@ -106,8 +106,11 @@ class OverloadInteraction(Interaction):
                 The namespace of the nodes, and the capacity of every node.
         """
         super()._prepare(context)
-        member = context.target
-        fail = {'probability': where(shortest_paths(1) > context.capacity, 1, 0), 'change': {node(member): -1}}
+        member = context.get_value(self.target)
+        fail = {
+            'probability': where(shortest_paths(1) > context.get_value('capacity'), 1, 0),
+            'change': {node(member): -1},
+        }
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=member.load, update=shortest_paths(1)),
             DynamicLaw(target=member.giant, update=components(1, kind='largest')),

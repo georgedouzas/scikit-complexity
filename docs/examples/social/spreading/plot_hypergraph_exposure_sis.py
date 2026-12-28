@@ -115,16 +115,16 @@ class ExposureInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        member = context.target
+        member = context.get_value(self.target)
         others = reduction(member.members.infected, over=member.members) - member.infected
         share = others / (reduction(1, kind='count', over=member.members) - 1)
-        dose = hyperedges(context.rate * share**context.exponent)
+        dose = hyperedges(context.get_value('rate') * share ** context.get_value('exponent'))
         exposure = draw('exposure', 'uniform')
         infection = where(exposure < 1 - exp(-dose), 1, 0)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=member.infected,
-                update=where(member.infected == 1, where(exposure < context.recovery, 0, 1), infection),
+                update=where(member.infected == 1, where(exposure < context.get_value('recovery'), 0, 1), infection),
             ),
         ]
 

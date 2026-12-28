@@ -62,7 +62,7 @@ class DoublingMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, q = context.target.x, context.q
+        x, q = context.get_value(f'{self.target}.x'), context.get_value('q')
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, update=mod(2 * floor(q * x + 1 / 2), q) / q)]
 
 

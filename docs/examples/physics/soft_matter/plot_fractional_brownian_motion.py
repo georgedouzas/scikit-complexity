@@ -94,7 +94,13 @@ class FractionalNoiseInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x, noise=sqrt(2 * context.D), noise_params={'hurst': context.H})]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x'),
+                noise=sqrt(2 * context.get_value('D')),
+                noise_params={'hurst': context.get_value('H')},
+            ),
+        ]
 
 
 class FractionalBrownianMotionSystem(BaseSystem):

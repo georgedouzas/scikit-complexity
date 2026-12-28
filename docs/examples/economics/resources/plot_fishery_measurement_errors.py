@@ -129,27 +129,30 @@ class QuotaHarvestInteraction(Interaction):
                 The namespace of the fishery and of the constants of the harvest.
         """
         super()._prepare(context)
-        s, fishery = context, context.target
+        s, fishery = context, context.get_value(self.target)
         quota = self._get_quota(context)
-        growth = fishery.x * (1 - fishery.x / s.K)
+        growth = fishery.x * (1 - fishery.x / s.get_value('K'))
         noisy = (
             fishery.x
-            + (s.r0 * growth - quota) * s.step
-            + s.sigma_r * growth * sqrt(s.step) * draw('growth', 'norm', loc=0, scale=1)
+            + (s.get_value('r0') * growth - quota) * s.get_value('step')
+            + s.get_value('sigma_r') * growth * sqrt(s.get_value('step')) * draw('growth', 'norm', loc=0, scale=1)
         )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=fishery.x, update=where(both(fishery.x > 0, noisy > 0), noisy, 0)),
             DynamicLaw(target=fishery.catch, update=quota),
         ]
 
-    @staticmethod
-    def _get_quota(s: SimpleNamespace) -> Expression:
+    def _get_quota(self, s: SimpleNamespace) -> Expression:
         """Return the quota `x~ - K / 2` from the measured stock.
 
         It is floored at zero without restocking.
         """
-        quota = s.target.x + draw('error', 'norm', loc=0, scale=1) * s.error - s.K / 2
-        return where(quota > 0, quota, s.restocking * quota)
+        quota = (
+            s.get_value(f'{self.target}.x')
+            + draw('error', 'norm', loc=0, scale=1) * s.get_value('error')
+            - s.get_value('K') / 2
+        )
+        return where(quota > 0, quota, s.get_value('restocking') * quota)
 
 
 def _get_extinct_share(stocks: object) -> float:

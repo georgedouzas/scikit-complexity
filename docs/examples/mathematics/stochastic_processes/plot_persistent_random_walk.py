@@ -95,9 +95,12 @@ class PersistentStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        d, x = context.target.d, context.target.x
+        d, x = context.get_value(f'{self.target}.d'), context.get_value(f'{self.target}.x')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=d, update=d * (1 - 2 * draw('turn', 'bernoulli', p=1 - context.persistence))),
+            DynamicLaw(
+                target=d,
+                update=d * (1 - 2 * draw('turn', 'bernoulli', p=1 - context.get_value('persistence'))),
+            ),
             DynamicLaw(target=x, update=x + d),
         ]
 

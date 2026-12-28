@@ -295,7 +295,14 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 'glia_growth',
                 roles={'target': 'brain'},
                 constants={'r1': self.r1, 'b': self.b},
-                laws=lambda s: [DynamicLaw(target=s.target.G, rate=s.r1 * s.target.G * (1 - s.b * s.target.G))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('brain.G'),
+                        rate=s.get_value('r1')
+                        * s.get_value('brain.G')
+                        * (1 - s.get_value('b') * s.get_value('brain.G')),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'glia_competition',
@@ -338,8 +345,10 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 constants={'r2': self.r2},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.AU,
-                        rate=s.r2 * s.target.AU * (1 - s.glia_growth.b * (s.target.AU + s.target.AV)),
+                        target=s.get_value('brain.AU'),
+                        rate=s.get_value('r2')
+                        * s.get_value('brain.AU')
+                        * (1 - s.get_value('glia_growth').b * (s.get_value('brain.AU') + s.get_value('brain.AV'))),
                     ),
                 ],
             ),
@@ -378,7 +387,12 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 'burst',
                 roles={'target': 'brain'},
                 constants={'beta_v': self.beta_v},
-                laws=lambda s: [DynamicLaw(target=s.target.V, rate=s.beta_v * s.lysis.k * s.target.AV)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('brain.V'),
+                        rate=s.get_value('beta_v') * s.get_value('lysis').k * s.get_value('brain.AV'),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'virus_clearance',

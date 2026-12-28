@@ -267,8 +267,15 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
                 constants={'r1': self.r1, 'k1': self.k1, 'k2': self.k2},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.AD,
-                        rate=s.r1 * (s.k1 + (1 - s.k1) * s.target.U / (s.target.U + s.k2)) * s.target.AD,
+                        target=s.get_value('tumour.AD'),
+                        rate=s.get_value('r1')
+                        * (
+                            s.get_value('k1')
+                            + (1 - s.get_value('k1'))
+                            * s.get_value('tumour.U')
+                            / (s.get_value('tumour.U') + s.get_value('k2'))
+                        )
+                        * s.get_value('tumour.AD'),
                     ),
                 ],
             ),
@@ -293,8 +300,10 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
                 constants={'r2': self.r2},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.AI,
-                        rate=s.r2 * (1 - s.target.U / s.androgen_production.U0) * s.target.AI,
+                        target=s.get_value('tumour.AI'),
+                        rate=s.get_value('r2')
+                        * (1 - s.get_value('tumour.U') / s.get_value('androgen_production').U0)
+                        * s.get_value('tumour.AI'),
                     ),
                 ],
             ),
@@ -308,15 +317,22 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
                 'androgen_production',
                 roles={'target': 'tumour'},
                 constants={'du': self.du, 'U0': self.U0},
-                laws=lambda s: [DynamicLaw(target=s.target.U, rate=-s.du * (s.target.U - s.U0))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('tumour.U'),
+                        rate=-s.get_value('du') * (s.get_value('tumour.U') - s.get_value('U0')),
+                    ),
+                ],
             ),
             Interaction(
                 'suppression',
                 roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.U,
-                        rate=-s.androgen_production.U0 * s.androgen_production.du * s.target.u,
+                        target=s.get_value('tumour.U'),
+                        rate=-s.get_value('androgen_production').U0
+                        * s.get_value('androgen_production').du
+                        * s.get_value('tumour.u'),
                     ),
                 ],
             ),

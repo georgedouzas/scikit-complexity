@@ -72,11 +72,15 @@ class StommelInteraction(Interaction):
                 The namespace of the boxes, the time `t`, and the constants.
         """
         super()._prepare(context)
-        T, S, t = context.target.T, context.target.S, context.t
+        T, S, t = (
+            context.get_value(f'{self.target}.T'),
+            context.get_value(f'{self.target}.S'),
+            context.get_value('time'),
+        )
         flow = abs_symbolic(T - S)
         self.laws_ = [
-            DynamicLaw(target=T.diff(t), rate=context.eta1 - T * (1 + flow)),
-            DynamicLaw(target=S.diff(t), rate=context.eta2 - S * (context.eta3 + flow)),
+            DynamicLaw(target=T.diff(t), rate=context.get_value('eta1') - T * (1 + flow)),
+            DynamicLaw(target=S.diff(t), rate=context.get_value('eta2') - S * (context.get_value('eta3') + flow)),
         ]
 
 

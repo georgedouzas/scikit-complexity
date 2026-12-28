@@ -70,9 +70,12 @@ class SwingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        node, t = context.target, context.t
+        node, t = context.get_value(self.target), context.get_value('time')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=node.phi.diff(t, 2), rate=context.P - context.gamma * node.phi.diff(t)),
+            DynamicLaw(
+                target=node.phi.diff(t, 2),
+                rate=context.get_value('P') - context.get_value('gamma') * node.phi.diff(t),
+            ),
         ]
 
 
@@ -116,10 +119,14 @@ class TransmissionLineInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        first, second, t = context.a.phi, context.b.phi, context.t
+        first, second, t = (
+            context.get_value(f'{self.a}.phi'),
+            context.get_value(f'{self.b}.phi'),
+            context.get_value('time'),
+        )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=first.diff(t, 2), rate=context.K * sin(second - first)),
-            DynamicLaw(target=second.diff(t, 2), rate=context.K * sin(first - second)),
+            DynamicLaw(target=first.diff(t, 2), rate=context.get_value('K') * sin(second - first)),
+            DynamicLaw(target=second.diff(t, 2), rate=context.get_value('K') * sin(first - second)),
         ]
 
 

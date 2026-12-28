@@ -120,14 +120,14 @@ class MinimalCouplingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        u, w = s.target.u, s.target.w
-        potential = s.A_x - s.E * ramp(t, 0, s.duration, s.duration)
-        drift = 2 * s.D * s.q * potential
-        phase = s.q * s.A_t - s.D * s.q**2 * potential**2
+        s, t = context, context.get_value('time')
+        u, w = s.get_value(f'{self.target}.u'), s.get_value(f'{self.target}.w')
+        potential = s.get_value('A_x') - s.get_value('E') * ramp(t, 0, s.get_value('duration'), s.get_value('duration'))
+        drift = 2 * s.get_value('D') * s.get_value('q') * potential
+        phase = s.get_value('q') * s.get_value('A_t') - s.get_value('D') * s.get_value('q') ** 2 * potential**2
         self.laws_ = [
-            DynamicLaw(target=u.diff(t), rate=-s.D * laplacian(w) + drift * gradient(u, 1)[0] - phase * w),
-            DynamicLaw(target=w.diff(t), rate=s.D * laplacian(u) + drift * gradient(w, 1)[0] + phase * u),
+            DynamicLaw(target=u.diff(t), rate=-s.get_value('D') * laplacian(w) + drift * gradient(u, 1)[0] - phase * w),
+            DynamicLaw(target=w.diff(t), rate=s.get_value('D') * laplacian(u) + drift * gradient(w, 1)[0] + phase * u),
         ]
 
 

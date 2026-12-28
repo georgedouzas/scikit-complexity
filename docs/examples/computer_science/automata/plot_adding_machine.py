@@ -105,7 +105,7 @@ class CarryInteraction(Interaction):
         """
         super()._prepare(context)
         lower = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.n_digits, 1))})
-        digit = context.target.digit
+        digit = context.get_value(f'{self.target}.digit')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=digit,

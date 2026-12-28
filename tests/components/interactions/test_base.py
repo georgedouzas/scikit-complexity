@@ -417,8 +417,8 @@ class PullInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull as the law of the interaction."""
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.g)]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.get_value('g'))]
 
 
 def test_prepare_sets_laws_from_a_namespace():
@@ -455,7 +455,7 @@ class RuleInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of the bound group, or of a namespace no role binds."""
         super()._prepare(context)
-        target = context.target if self.bound else SimpleNamespace()
+        target = context.get_value(self.target) if self.bound else SimpleNamespace()
         self.laws_ = [DynamicLaw(target=target, update=self.rule, label='move')]
 
 
@@ -510,7 +510,7 @@ class HalvingInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_ = [DynamicLaw(target=x, update=Call(_halve, (x,)))]
 
 
@@ -639,7 +639,13 @@ class _SharedNoiseInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x, noise=1.0, noise_params={'process': context.process.dW})]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x'),
+                noise=1.0,
+                noise_params={'process': context.get_value('process').dW},
+            ),
+        ]
 
 
 def test_an_argument_holding_wiener_processes_binds_them():
@@ -665,8 +671,11 @@ def _get_delayed_decay(shift):
         'decay',
         roles={'target': 'n'},
         laws=lambda s: [
-            DynamicLaw(target=s.target.x.diff(s.t), rate=-s.target.x(t=s.t - shift(s.target))),
-            DynamicLaw(target=s.target.tau.diff(s.t), rate=-0.1 * s.target.tau),
+            DynamicLaw(
+                target=s.get_value('n.x').diff(s.get_value('time')),
+                rate=-s.get_value('n.x')(t=s.get_value('time') - shift(s.get_value('n'))),
+            ),
+            DynamicLaw(target=s.get_value('n.tau').diff(s.get_value('time')), rate=-0.1 * s.get_value('n.tau')),
         ],
     )
     neuron = Element('n', values={'x': 1.0, 'tau': 0.5})
@@ -716,7 +725,7 @@ def test_subclass_of_a_rate_law_on_a_derivative_moves_the_state():
         harvest = Interaction(
             'harvest',
             roles={'target': 'hares'},
-            laws=lambda s: [law(s.target.x.diff(s.t), -s.target.x)],
+            laws=lambda s: [law(s.get_value('hares.x').diff(s.get_value('time')), -s.get_value('hares.x'))],
         )
         system = System(components=[Element('hares', values={'x': 1.0}), harvest]).prepare()
         return system.simulate(horizon=_horizon(1, 0.5)).get_values('hares.x')
@@ -736,7 +745,12 @@ class Contraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay at the first entry of the tensor."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x, rate=-context.a[0][0][0] * context.target.x)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x'),
+                rate=-context.get_value('a')[0][0][0] * context.get_value(f'{self.target}.x'),
+            ),
+        ]
 
 
 def test_array_argument_no_group_shapes_is_an_issue_of_the_shape_of_a_constant():

@@ -788,7 +788,7 @@ class _InflationInteraction(Interaction):
     def _prepare(self, context=None):
         """Set the pricing of every shop as its rule."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.inflate)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.inflate)]
 
     def inflate(self, agent, system):
         """Raise the price."""

@@ -118,8 +118,8 @@ class VorticityForcingInteraction(Interaction):
                 The namespace of the flow, the forcing, and the time `t`.
         """
         super()._prepare(context)
-        omega = context.target.omega
-        self.laws_ = [DynamicLaw(target=omega.diff(context.t), rate=context.f)]
+        omega = context.get_value(f'{self.target}.omega')
+        self.laws_ = [DynamicLaw(target=omega.diff(context.get_value('time')), rate=context.get_value('f'))]
 
 
 def _velocity(omega: Expression) -> tuple[Expression, Expression]:
@@ -159,7 +159,10 @@ def _get_flow_interactions(
             roles={'target': 'flow'},
             constants={'Ra': Ra, 'Pr': Pr},
             laws=lambda s: [
-                DynamicLaw(target=s.target.omega.diff(s.t), rate=s.Ra * s.Pr * gradient(s.target.theta, 2)[0]),
+                DynamicLaw(
+                    target=s.get_value('flow.omega').diff(s.get_value('time')),
+                    rate=s.get_value('Ra') * s.get_value('Pr') * gradient(s.get_value('flow.theta'), 2)[0],
+                ),
             ],
         ),
         AdvectionInteraction(

@@ -113,9 +113,9 @@ class TrapEscapeInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         reset = {item: draw(f'place{index}', 'uniform') for index, item in enumerate(s.x)}
-        waiting = draw('escape', 'expon', scale=context.tau0 * exp(s.E / context.temperature))
+        waiting = draw('escape', 'expon', scale=context.get_value('tau0') * exp(s.E / context.get_value('temperature')))
         self.laws_ = [
             DynamicLaw(jumps={self.label: {'waiting': waiting, 'reset': {**reset, s.E: draw('depth', 'expon')}}}),
         ]

@@ -108,13 +108,23 @@ class IntelligentDriverInteraction(Interaction):
                 The namespace of the cars, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x = s.target.x
+        s, t = context, context.get_value('time')
+        x = s.get_value(f'{self.target}.x')
         v = x.diff(t)
-        gap = s.s0 + v * s.T + v * (v - shift_member(v, 1)) / (2 * sqrt(s.a * s.b))
-        headway = OptimalVelocityInteraction._get_headway(x, s.road_length)
+        gap = (
+            s.get_value('s0')
+            + v * s.get_value('T')
+            + v * (v - shift_member(v, 1)) / (2 * sqrt(s.get_value('a') * s.get_value('b')))
+        )
+        headway = OptimalVelocityInteraction._get_headway(x, s.get_value('road_length'))
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=x.diff(t, 2), rate=s.a * (1 - (v / s.v0) ** s.delta - (gap / (headway - s.length)) ** 2)),
+            DynamicLaw(
+                target=x.diff(t, 2),
+                rate=s.get_value('a')
+                * (
+                    1 - (v / s.get_value('v0')) ** s.get_value('delta') - (gap / (headway - s.get_value('length'))) ** 2
+                ),
+            ),
         ]
 
 
@@ -364,12 +374,17 @@ class _PerCarDriverInteraction(Interaction):
         """Set the laws of the per car driver interaction."""
         super()._prepare(context)
         s = context
-        t, leader, follower = s.t, s.leader.x, s.follower.x
+        t, leader, follower = s.get_value('time'), s.get_value(f'{self.leader}.x'), s.get_value(f'{self.follower}.x')
         v, ahead = follower.diff(t), leader.diff(t)
-        gap = s.s0 + v * s.T + v * (v - ahead) / (2 * sqrt(s.a * s.b))
-        headway = leader - follower + s.offset - s.length
+        gap = (
+            s.get_value('s0') + v * s.get_value('T') + v * (v - ahead) / (2 * sqrt(s.get_value('a') * s.get_value('b')))
+        )
+        headway = leader - follower + s.get_value('offset') - s.get_value('length')
         self.laws_ = [
-            DynamicLaw(target=follower.diff(t, 2), rate=s.a * (1 - (v / s.v0) ** s.delta - (gap / headway) ** 2)),
+            DynamicLaw(
+                target=follower.diff(t, 2),
+                rate=s.get_value('a') * (1 - (v / s.get_value('v0')) ** s.get_value('delta') - (gap / headway) ** 2),
+            ),
         ]
 
 

@@ -99,9 +99,9 @@ def _pair_ring(size):
         roles={'target': 'ring'},
         laws=lambda s: [
             DynamicLaw(
-                target=s.target.theta,
+                target=s.get_value('ring.theta'),
                 rate=neighbors(
-                    sin(s.target.other.theta - s.target.theta),
+                    sin(s.get_value('ring.other').theta - s.get_value('ring.theta')),
                     neighborhood=Neighborhood('radius', {'radius': 2.5}),
                 ),
             ),
@@ -175,13 +175,16 @@ def _kuramoto_sivashinsky(n_modes, length=32 * np.pi):
     transport = Interaction(
         'transport',
         roles={'target': 'line'},
-        laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
     )
     linear = Interaction(
         'linear',
         roles={'target': 'line'},
         laws=lambda s: [
-            DynamicLaw(target=s.target.u.diff(s.t), rate=-laplacian(s.target.u) - laplacian(laplacian(s.target.u))),
+            DynamicLaw(
+                target=s.get_value('line.u').diff(s.get_value('time')),
+                rate=-laplacian(s.get_value('line.u')) - laplacian(laplacian(s.get_value('line.u'))),
+            ),
         ],
     )
     return System(

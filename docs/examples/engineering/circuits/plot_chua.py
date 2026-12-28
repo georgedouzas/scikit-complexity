@@ -99,14 +99,25 @@ class ChuaInteraction(Interaction):
                 The namespace of the circuit.
         """
         super()._prepare(context)
-        s, x, y, z = context, context.target.x, context.target.y, context.target.z
+        s, x, y, z = (
+            context,
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
-                target=x.diff(s.t),
-                rate=s.alpha * (y - x - s.m1 * x - (s.m0 - s.m1) * (abs(x + 1) - abs(x - 1)) / 2),
+                target=x.diff(s.get_value('time')),
+                rate=s.get_value('alpha')
+                * (
+                    y
+                    - x
+                    - s.get_value('m1') * x
+                    - (s.get_value('m0') - s.get_value('m1')) * (abs(x + 1) - abs(x - 1)) / 2
+                ),
             ),
-            DynamicLaw(target=y.diff(s.t), rate=x - y + z),
-            DynamicLaw(target=z.diff(s.t), rate=-s.beta * y),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=x - y + z),
+            DynamicLaw(target=z.diff(s.get_value('time')), rate=-s.get_value('beta') * y),
         ]
 
 
@@ -176,11 +187,20 @@ class MultiscrollChuaInteraction(Interaction):
                 The namespace of the circuit.
         """
         super()._prepare(context)
-        s, x, y, z = context, context.target.x, context.target.y, context.target.z
+        s, x, y, z = (
+            context,
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=x.diff(s.t), rate=s.alpha * (y - self._scroll_nonlinearity(x, s.a, s.b, s.c))),
-            DynamicLaw(target=y.diff(s.t), rate=x - y + z),
-            DynamicLaw(target=z.diff(s.t), rate=-s.beta * y),
+            DynamicLaw(
+                target=x.diff(s.get_value('time')),
+                rate=s.get_value('alpha')
+                * (y - self._scroll_nonlinearity(x, s.get_value('a'), s.get_value('b'), s.get_value('c'))),
+            ),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=x - y + z),
+            DynamicLaw(target=z.diff(s.get_value('time')), rate=-s.get_value('beta') * y),
         ]
 
 

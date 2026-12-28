@@ -24,7 +24,7 @@ class HeatElement(Element):
 
 def _diffusion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of `u` along the edges of a network at the rate `D`."""
-    return [DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))]
+    return [DynamicLaw(target=s.get_value('nodes.u'), rate=s.get_value('D') * laplacian(s.get_value('nodes.u')))]
 
 
 def _network_diffusion() -> System:

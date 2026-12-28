@@ -62,7 +62,7 @@ class LifeRuleInteraction(Interaction):
         """
         super()._prepare(context)
         rule = life(self.born, self.survive)
-        alive = context.target.alive
+        alive = context.get_value(f'{self.target}.alive')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=alive,

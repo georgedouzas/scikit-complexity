@@ -103,8 +103,8 @@ class WindStressInteraction(Interaction):
                 The namespace of the basin, the curl, and the time `t`.
         """
         super()._prepare(context)
-        zeta = context.target.zeta
-        self.laws_ = [DynamicLaw(target=zeta.diff(context.t), rate=context.curl)]
+        zeta = context.get_value(f'{self.target}.zeta')
+        self.laws_ = [DynamicLaw(target=zeta.diff(context.get_value('time')), rate=context.get_value('curl'))]
 
 
 def _get_sites(values: np.ndarray) -> np.ndarray:

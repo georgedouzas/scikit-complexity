@@ -384,7 +384,7 @@ class LifeInteraction(Interaction):
         super()._prepare(context)
         self.laws_ = [
             DynamicLaw(
-                target=context.target.alive,
+                target=context.get_value(f'{self.target}.alive'),
                 update=LIFE,
                 update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
             ),
@@ -432,12 +432,12 @@ class CarryInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule that reads the weights of the neighbours."""
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         self.laws_ = [
             DynamicLaw(
                 target=s.x,
                 update=self._carry,
-                update_params={'neighborhood': RING, 'reads': (s.x, context.weight)},
+                update_params={'neighborhood': RING, 'reads': (s.x, context.get_value('weight'))},
             ),
         ]
 

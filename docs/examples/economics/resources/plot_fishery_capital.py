@@ -202,11 +202,16 @@ class FisheryCapitalSystem(BaseSystem):
             roles={'target': 'fishery'},
             laws=lambda s: [
                 DynamicLaw(
-                    target={s.target.resource: +1},
-                    rate=s.target.resource * series(s.target.resource, RESOURCE_LEVELS, regenerations),
+                    target={s.get_value('fishery.resource'): +1},
+                    rate=s.get_value('fishery.resource')
+                    * series(s.get_value('fishery.resource'), RESOURCE_LEVELS, regenerations),
                     label='regeneration',
                 ),
-                DynamicLaw(target={s.target.resource: -1}, rate=harvest(s.target, yields), label='harvest'),
+                DynamicLaw(
+                    target={s.get_value('fishery.resource'): -1},
+                    rate=harvest(s.get_value('fishery'), yields),
+                    label='harvest',
+                ),
             ],
         )
         investment = Interaction(
@@ -226,7 +231,11 @@ class FisheryCapitalSystem(BaseSystem):
             roles={'target': 'fishery'},
             constants={'lifetime': self.lifetime},
             laws=lambda s: [
-                DynamicLaw(target={s.target.capital: -1}, rate=s.target.capital / s.lifetime, label='depreciation'),
+                DynamicLaw(
+                    target={s.get_value('fishery.capital'): -1},
+                    rate=s.get_value('fishery.capital') / s.get_value('lifetime'),
+                    label='depreciation',
+                ),
             ],
         )
         return System(

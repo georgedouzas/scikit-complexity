@@ -198,7 +198,9 @@ class VertexCopyingSystem(BaseSystem):
         inverse = Interaction(
             'inverse',
             roles={'target': 'nodes'},
-            laws=lambda s: [DynamicLaw(target=s.target.inverse, update=1 / (neighbors(1) + SMALLEST_DEGREE))],
+            laws=lambda s: [
+                DynamicLaw(target=s.get_value('nodes.inverse'), update=1 / (neighbors(1) + SMALLEST_DEGREE)),
+            ],
         )
         return BarabasiAlbertSystem._get_grown(nodes, growth, [inverse], label=self.label)
 

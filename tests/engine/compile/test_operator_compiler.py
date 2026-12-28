@@ -126,7 +126,10 @@ class DecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay."""
         super()._prepare(context)
-        decay = {'frequency': context.gamma, 'change': local_operator(context.target.psi, 'minus')}
+        decay = {
+            'frequency': context.get_value('gamma'),
+            'change': local_operator(context.get_value(f'{self.target}.psi'), 'minus'),
+        }
         self.laws_ = [DynamicLaw(jumps={'decay': decay})]
 
 
@@ -141,7 +144,7 @@ class RuleInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws the rule gives."""
         super()._prepare(context)
-        self.laws_ = self.rule(context.target)
+        self.laws_ = self.rule(context.get_value(self.target))
 
 
 def _qubit(laws):
@@ -391,7 +394,7 @@ def test_system_runs_a_one_off_interaction_of_a_qubit():
     flip = Interaction(
         'flip',
         roles={'target': 'q'},
-        laws=lambda s: [DynamicLaw(rate=2 * local_operator(s.target.psi, 'x'))],
+        laws=lambda s: [DynamicLaw(rate=2 * local_operator(s.get_value('q.psi'), 'x'))],
     )
     system = System(components=[QubitElement('q'), flip]).prepare()
     observable = Observable('sz', local_z, group='q', kind='sum')

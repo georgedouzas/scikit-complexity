@@ -297,8 +297,12 @@ class DendriticCellVaccineSystem(BaseSystem):
                 constants={'rho1': self.rho1, 'r1': self.r1, 'b1': self.b1},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.EH,
-                        rate=s.rho1 * s.target.ED * s.r1 * s.target.EH * (1 - s.b1 * s.target.EH),
+                        target=s.get_value('site.EH'),
+                        rate=s.get_value('rho1')
+                        * s.get_value('site.ED')
+                        * s.get_value('r1')
+                        * s.get_value('site.EH')
+                        * (1 - s.get_value('b1') * s.get_value('site.EH')),
                     ),
                 ],
             ),
@@ -315,13 +319,13 @@ class DendriticCellVaccineSystem(BaseSystem):
                 constants={'rho2': self.rho2, 'r2': self.r2, 'b2': self.b2},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.E,
-                        rate=s.rho2
-                        * s.target.C
-                        * (s.target.A + s.target.ED)
-                        * s.r2
-                        * s.target.E
-                        * (1 - s.b2 * s.target.E),
+                        target=s.get_value('site.E'),
+                        rate=s.get_value('rho2')
+                        * s.get_value('site.C')
+                        * (s.get_value('site.A') + s.get_value('site.ED'))
+                        * s.get_value('r2')
+                        * s.get_value('site.E')
+                        * (1 - s.get_value('b2') * s.get_value('site.E')),
                     ),
                 ],
             ),
@@ -335,7 +339,14 @@ class DendriticCellVaccineSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 constants={'r3': self.r3, 'b3': self.b3},
-                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r3 * s.target.A * (1 - s.b3 * s.target.A))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('site.A'),
+                        rate=s.get_value('r3')
+                        * s.get_value('site.A')
+                        * (1 - s.get_value('b3') * s.get_value('site.A')),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'kill',
@@ -367,7 +378,12 @@ class DendriticCellVaccineSystem(BaseSystem):
                 'il2_production',
                 roles={'target': 'site'},
                 constants={'r4': self.r4},
-                laws=lambda s: [DynamicLaw(target=s.target.C, rate=s.r4 * s.target.EH * s.target.ED)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('site.C'),
+                        rate=s.get_value('r4') * s.get_value('site.EH') * s.get_value('site.ED'),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'il2_consumption',

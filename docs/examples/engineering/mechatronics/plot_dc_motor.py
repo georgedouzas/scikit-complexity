@@ -362,7 +362,7 @@ class PendulumInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the equation of the pendulum."""
         super()._prepare(context)
-        q, t = context.target.q, context.t
+        q, t = context.get_value(f'{self.target}.q'), context.get_value('time')
         rate = -sin(q) - DAMPING * q.diff(t) + FORCE * cos(OMEGA * t)
         self.laws_ = [DynamicLaw(target=q.diff(t, 2), rate=rate)]
 
@@ -421,7 +421,12 @@ def _check_simulate_holds_an_inertia_of_the_element_fixed_beside_a_constraint() 
     hold = Interaction(
         'hold',
         roles={'node': 'node', 'wheel': 'wheel'},
-        laws=lambda s: [StaticLaw(constraint=s.node.v == s.wheel.q.diff(s.t), over=s.node.v)],
+        laws=lambda s: [
+            StaticLaw(
+                constraint=s.get_value('node.v') == s.get_value('wheel.q').diff(s.get_value('time')),
+                over=s.get_value('node.v'),
+            ),
+        ],
     )
     wheel = Element('wheel', values={'q': 0.0, "q'": 1.0, 'J': 2.0, 'b': 1.0})
     trajectory = _run_euler_lagrange([wheel, Element('node', values={'v': 1.0})], [rotor, hold], 2.0)

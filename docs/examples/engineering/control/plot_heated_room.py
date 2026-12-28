@@ -62,8 +62,10 @@ class HeatCapacityInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        T = context.node.T
-        self.laws_: list[DynamicLaw | StaticLaw] = [StaticLaw(constraint=-context.C * T.diff(context.t) == 0, over=T)]
+        T = context.get_value(f'{self.node}.T')
+        self.laws_: list[DynamicLaw | StaticLaw] = [
+            StaticLaw(constraint=-context.get_value('C') * T.diff(context.get_value('time')) == 0, over=T),
+        ]
 
 
 class ThermalConductorInteraction(Interaction):
@@ -97,8 +99,8 @@ class ThermalConductorInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        a, b = context.a.T, context.b.T
-        flow = context.G * (a - b)
+        a, b = context.get_value(f'{self.a}.T'), context.get_value(f'{self.b}.T')
+        flow = context.get_value('G') * (a - b)
         self.laws_: list[DynamicLaw | StaticLaw] = [
             StaticLaw(constraint=-flow == 0, over=a),
             StaticLaw(constraint=flow == 0, over=b),
@@ -143,8 +145,10 @@ class ConvectionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        T = context.node.T
-        self.laws_: list[DynamicLaw | StaticLaw] = [StaticLaw(constraint=-context.h * (T - context.fluid) == 0, over=T)]
+        T = context.get_value(f'{self.node}.T')
+        self.laws_: list[DynamicLaw | StaticLaw] = [
+            StaticLaw(constraint=-context.get_value('h') * (T - context.get_value('fluid')) == 0, over=T),
+        ]
 
 
 class HeatingResistorInteraction(BranchInteraction):
@@ -250,13 +254,13 @@ class SwitchInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        guard = context.sensor.T - context.threshold
+        guard = context.get_value(f'{self.sensor}.T') - context.get_value('threshold')
         self.laws_: list[DynamicLaw | StaticLaw] = [
             DynamicLaw(
                 events={
-                    'event': {
+                    self.label: {
                         'when': guard,
-                        'reset': {context.switch.closed: context.value},
+                        'reset': {context.get_value(f'{self.switch}.closed'): context.get_value('value')},
                         'direction': self.direction,
                     },
                 },

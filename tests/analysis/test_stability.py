@@ -52,16 +52,21 @@ def _cusp_form(beta1: float, beta2: float) -> System:
         'cusp_form',
         roles={'target': 'form'},
         constants={'beta1': beta1, 'beta2': beta2},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.beta1 + s.beta2 * s.target.x - s.target.x**3)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('form.x'),
+                rate=s.get_value('beta1') + s.get_value('beta2') * s.get_value('form.x') - s.get_value('form.x') ** 3,
+            ),
+        ],
     )
     return System(components=[Element('form', values={'x': 0.5}), cusp])
 
 
 def _cascade_push(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the tipping of every element, pushed by its neighbours `d (x_j + 1)` and its control `c`."""
-    x = s.target.x
-    push = neighbors(s.d * (s.target.other.x + 1))
-    return [DynamicLaw(target=x.diff(s.t), rate=-(x**3) + x + FOLD * s.c + push)]
+    x = s.get_value('elements.x')
+    push = neighbors(s.get_value('d') * (s.get_value('elements.other').x + 1))
+    return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-(x**3) + x + FOLD * s.get_value('c') + push)]
 
 
 def _tipping_cascade(c: Sequence[float], d: float) -> System:
@@ -78,9 +83,14 @@ def _tipping_cascade(c: Sequence[float], d: float) -> System:
 
 def _coupled_logistic_maps(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic map of every node mixed with the mean map of its neighbours."""
-    x, other = s.target.x, s.target.other.x
-    mean = neighbors(s.r * other * (1 - other), kind='mean')
-    return [DynamicLaw(target=x, update=(1 - s.epsilon) * (s.r * x * (1 - x)) + s.epsilon * mean)]
+    x, other = s.get_value('maps.x'), s.get_value('maps.other').x
+    mean = neighbors(s.get_value('r') * other * (1 - other), kind='mean')
+    return [
+        DynamicLaw(
+            target=x,
+            update=(1 - s.get_value('epsilon')) * (s.get_value('r') * x * (1 - x)) + s.get_value('epsilon') * mean,
+        ),
+    ]
 
 
 def _rate(label, state, rate, target='cells'):
@@ -315,8 +325,13 @@ class _Fisher(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        u, t = context.target.u, context.t
-        self.laws_ = [DynamicLaw(target=u.diff(t), rate=context.r * u * (1 - u) + context.D * laplacian(u))]
+        u, t = context.get_value(f'{self.target}.u'), context.get_value('time')
+        self.laws_ = [
+            DynamicLaw(
+                target=u.diff(t),
+                rate=context.get_value('r') * u * (1 - u) + context.get_value('D') * laplacian(u),
+            ),
+        ]
 
 
 def test_dispersion_relation_of_a_system_of_a_plain_element():
@@ -335,8 +350,9 @@ def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
         roles={'target': 'plate'},
         laws=lambda s: [
             DynamicLaw(
-                target=s.target.u.diff(s.t),
-                rate=s.r * s.target.u * (1 - s.target.u) + s.D * laplacian(s.target.u),
+                target=s.get_value('plate.u').diff(s.get_value('time')),
+                rate=s.get_value('r') * s.get_value('plate.u') * (1 - s.get_value('plate.u'))
+                + s.get_value('D') * laplacian(s.get_value('plate.u')),
             ),
         ],
         constants={'D': 1.0, 'r': 0.5},
@@ -347,7 +363,12 @@ def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
 
 def _spread(s):
     """Return the diffusion of the plate at the coefficient `D` of the interaction `growth`."""
-    return [DynamicLaw(target=s.target.u.diff(s.t), rate=s.growth.D * laplacian(s.target.u))]
+    return [
+        DynamicLaw(
+            target=s.get_value('plate.u').diff(s.get_value('time')),
+            rate=s.get_value('growth').D * laplacian(s.get_value('plate.u')),
+        ),
+    ]
 
 
 def test_dispersion_relation_reads_a_constant_of_another_interaction():
@@ -356,7 +377,12 @@ def test_dispersion_relation_reads_a_constant_of_another_interaction():
     growth = Interaction(
         'growth',
         roles={'target': 'plate'},
-        laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=s.r * s.target.u * (1 - s.target.u))],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('plate.u').diff(s.get_value('time')),
+                rate=s.get_value('r') * s.get_value('plate.u') * (1 - s.get_value('plate.u')),
+            ),
+        ],
         constants={'D': 1.0, 'r': 0.5},
     )
     spread = Interaction('spread', roles={'target': 'plate'}, laws=_spread)
@@ -491,8 +517,13 @@ def test_stability_writes_out_a_neighbour_mean():
 
 def _maximum_push(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the push of every element by the largest state of its neighbours."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x + neighbors(s.target.other.x, kind='max'))]
+    x = s.get_value('elements.x')
+    return [
+        DynamicLaw(
+            target=x.diff(s.get_value('time')),
+            rate=-x + neighbors(s.get_value('elements.other').x, kind='max'),
+        ),
+    ]
 
 
 def test_stability_rejects_a_neighbour_maximum():

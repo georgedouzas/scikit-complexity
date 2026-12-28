@@ -105,9 +105,9 @@ class ParallelHopInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        occupied = context.target.occupied
+        occupied = context.get_value(f'{self.target}.occupied')
         ahead = shift_member(occupied, 1, boundary=self.boundary)
-        leaves = occupied * (1 - ahead) * draw('hop', 'bernoulli', p=context.p)
+        leaves = occupied * (1 - ahead) * draw('hop', 'bernoulli', p=context.get_value('p'))
         self.laws_ = [DynamicLaw(target={occupied: -1, ahead: 1}, increment=leaves, label=self.label)]
 
 
@@ -140,8 +140,8 @@ class LaneEntryInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        occupied = context.target.occupied
-        enters = (1 - occupied) * draw('entry', 'bernoulli', p=context.alpha)
+        occupied = context.get_value(f'{self.target}.occupied')
+        enters = (1 - occupied) * draw('entry', 'bernoulli', p=context.get_value('alpha'))
         self.laws_ = [DynamicLaw(target={occupied: +1}, increment=enters, label=self.label)]
 
 
@@ -174,8 +174,8 @@ class LaneExitInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        occupied = context.target.occupied
-        leaves = occupied * draw('exit', 'bernoulli', p=context.beta)
+        occupied = context.get_value(f'{self.target}.occupied')
+        leaves = occupied * draw('exit', 'bernoulli', p=context.get_value('beta'))
         self.laws_ = [DynamicLaw(target={occupied: -1}, increment=leaves, label=self.label)]
 
 

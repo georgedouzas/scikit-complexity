@@ -49,7 +49,12 @@ def _trap_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _push_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the constant force `(0.5, -0.2)` on the gas."""
-    return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=vector(SR, [0.5, -0.2]) / s.inertia.mass)]
+    return [
+        DynamicLaw(
+            target=s.get_value('gas.x').diff(s.get_value('time'), 2),
+            rate=vector(SR, [0.5, -0.2]) / s.get_value('inertia').mass,
+        ),
+    ]
 
 
 class DampingInteraction(Interaction):
@@ -63,9 +68,14 @@ class DampingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drag divided by the mass of the target."""
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(context.t, 2), rate=-context.gamma * x.diff(context.t) / context.inertia.mass),
+            DynamicLaw(
+                target=x.diff(context.get_value('time'), 2),
+                rate=-context.get_value('gamma')
+                * x.diff(context.get_value('time'))
+                / context.get_value('inertia').mass,
+            ),
         ]
 
 
@@ -88,11 +98,11 @@ class LangevinThermostatInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drag `-gamma x'` and the noise `sqrt(2 gamma temperature)`, divided by the mass of the target."""
         super()._prepare(context)
-        s, t = context, context.t
-        x, m = s.target.x, s.inertia.mass
+        s, t = context, context.get_value('time')
+        x, m = s.get_value(f'{self.target}.x'), s.get_value('inertia').mass
         self.laws_ = [
-            DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t) / (1 / s.gamma) / m),
-            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.gamma * s.temperature) / m),
+            DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t) / (1 / s.get_value('gamma')) / m),
+            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.get_value('gamma') * s.get_value('temperature')) / m),
         ]
 
 

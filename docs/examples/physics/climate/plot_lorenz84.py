@@ -104,11 +104,16 @@ class Lorenz84Interaction(Interaction):
                 The namespace of the atmosphere, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, y, z, t = context.target.x, context.target.y, context.target.z, context.t
-        a, b = context.a, context.b
+        x, y, z, t = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+            context.get_value('time'),
+        )
+        a, b = context.get_value('a'), context.get_value('b')
         self.laws_ = [
-            DynamicLaw(target=x.diff(t), rate=-(y**2) - z**2 - a * x + a * context.F),
-            DynamicLaw(target=y.diff(t), rate=x * y - b * x * z - y + context.G),
+            DynamicLaw(target=x.diff(t), rate=-(y**2) - z**2 - a * x + a * context.get_value('F')),
+            DynamicLaw(target=y.diff(t), rate=x * y - b * x * z - y + context.get_value('G')),
             DynamicLaw(target=z.diff(t), rate=b * x * y + x * z - z),
         ]
 

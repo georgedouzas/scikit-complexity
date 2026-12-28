@@ -200,7 +200,7 @@ class PayneSystem(BaseSystem):
         density = Interaction(
             'density',
             roles={'target': 'road'},
-            laws=lambda s: [DynamicLaw(target=s.target.rho, rate=-divergence([s.target.q]))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('road.rho'), rate=-divergence([s.get_value('road.q')]))],
         )
         flow = Interaction(
             'flow',

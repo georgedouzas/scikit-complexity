@@ -203,11 +203,11 @@ def _draw_abundance(rng: np.random.Generator) -> float:
 
 def _drive_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the motion of every robot along its heading and the turn of its heading."""
-    robot = s.target
+    robot = s.get_value('robots')
     return [
-        DynamicLaw(target=robot.x, rate=s.speed * cos(robot.phi)),
-        DynamicLaw(target=robot.y, rate=s.speed * sin(robot.phi)),
-        DynamicLaw(target=robot.phi, rate=s.turn),
+        DynamicLaw(target=robot.x, rate=s.get_value('speed') * cos(robot.phi)),
+        DynamicLaw(target=robot.y, rate=s.get_value('speed') * sin(robot.phi)),
+        DynamicLaw(target=robot.phi, rate=s.get_value('turn')),
     ]
 
 
@@ -227,8 +227,13 @@ def _robots(*, n_robots: int = 6) -> System:
 
 def _following_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of every car toward the speed `v0`."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=s.a * (s.v0 - x.diff(s.t)))]
+    x = s.get_value('cars.x')
+    return [
+        DynamicLaw(
+            target=x.diff(s.get_value('time'), 2),
+            rate=s.get_value('a') * (s.get_value('v0') - x.diff(s.get_value('time'))),
+        ),
+    ]
 
 
 def _cars(*, n_cars: int = 10, length: float = 50.0) -> System:
@@ -302,7 +307,7 @@ def _vocabulary(*, random_state: int | None = None) -> System:
 
 def _noisy_drift_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return a cubic drift and a multiplicative noise of the variables."""
-    x = s.target.x
+    x = s.get_value('variables.x')
     return [
         DynamicLaw(target=x, rate=0.1 * x - x**3),
         DynamicLaw(target=x, noise=x, noise_params={'convention': 'stratonovich'}),
@@ -580,7 +585,7 @@ def test_snapshots_read_headings_from_roles_alone():
     still = Interaction(
         'still',
         roles={'target': 'walkers'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_stay)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('walkers'), update=_stay)],
     )
     trajectory = System(components=[walkers, still], random_state=0).prepare().simulate(horizon=2)
     snapshots = _read_snapshots(trajectory, 'walkers')

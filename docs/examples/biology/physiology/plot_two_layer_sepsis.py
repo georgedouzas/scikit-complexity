@@ -95,7 +95,7 @@ class CellRotationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.phi, rate=context.omega)]
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.phi'), rate=context.get_value('omega'))]
 
 
 class CytokineLinkElement(Element):

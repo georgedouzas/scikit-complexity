@@ -70,11 +70,11 @@ class CantorInteraction(Interaction):
         """
         super()._prepare(context)
         pieces = [
-            ('interval', {'scale': context.ratio}),
-            ('interval', {'scale': context.ratio, 'translation': (1 - context.ratio, 0)}),
+            ('interval', {'scale': context.get_value('ratio')}),
+            ('interval', {'scale': context.get_value('ratio'), 'translation': (1 - context.get_value('ratio'), 0)}),
         ]
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=context.target, update=Substitution('interval', pieces).rewrite),
+            DynamicLaw(target=context.get_value(self.target), update=Substitution('interval', pieces).rewrite),
         ]
 
 

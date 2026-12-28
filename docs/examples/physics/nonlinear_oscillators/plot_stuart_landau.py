@@ -70,8 +70,12 @@ class StuartLandauInteraction(Interaction):
                 The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, y, t = context.target.x, context.target.y, context.t
-        mu, omega, beta = context.mu, context.omega, context.beta
+        x, y, t = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value('time'),
+        )
+        mu, omega, beta = context.get_value('mu'), context.get_value('omega'), context.get_value('beta')
         saturation = x**2 + y**2
         self.laws_ = [
             DynamicLaw(target=x.diff(t), rate=mu * x - omega * y - saturation * (x - beta * y)),

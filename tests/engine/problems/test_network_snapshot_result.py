@@ -22,7 +22,7 @@ def _get_product(node: SimpleNamespace) -> object:
 
 def _size_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the size of the component of every node."""
-    return [DynamicLaw(target=s.target.cluster_size, update=components(1, kind='size'))]
+    return [DynamicLaw(target=s.get_value('nodes.cluster_size'), update=components(1, kind='size'))]
 
 
 def _percolation(n_nodes: int, random_state: int) -> System:

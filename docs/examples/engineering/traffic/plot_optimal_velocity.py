@@ -241,9 +241,11 @@ class _PerCarVelocityInteraction(Interaction):
         """Set the laws of the per car velocity interaction."""
         super()._prepare(context)
         s = context
-        t, leader, follower = s.t, s.leader.x, s.follower.x
-        optimal = s.V0 * (tanh(leader - follower + s.offset - s.hc) + tanh(s.hc))
-        self.laws_ = [DynamicLaw(target=follower.diff(t, 2), rate=s.a * (optimal - follower.diff(t)))]
+        t, leader, follower = s.get_value('time'), s.get_value(f'{self.leader}.x'), s.get_value(f'{self.follower}.x')
+        optimal = s.get_value('V0') * (
+            tanh(leader - follower + s.get_value('offset') - s.get_value('hc')) + tanh(s.get_value('hc'))
+        )
+        self.laws_ = [DynamicLaw(target=follower.diff(t, 2), rate=s.get_value('a') * (optimal - follower.diff(t)))]
 
 
 def _cars(trajectory, n_cars, variable):

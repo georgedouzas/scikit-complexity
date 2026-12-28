@@ -183,7 +183,12 @@ class WaveBreakingSystem(BaseSystem):
                     'action',
                     roles={'target': 'train'},
                     constants={'g': self.g},
-                    laws=lambda s: [DynamicLaw(target=s.target.k, rate=-divergence([sqrt(s.g * s.target.k)]))],
+                    laws=lambda s: [
+                        DynamicLaw(
+                            target=s.get_value('train.k'),
+                            rate=-divergence([sqrt(s.get_value('g') * s.get_value('train.k'))]),
+                        ),
+                    ],
                 ),
             ],
         )

@@ -154,8 +154,8 @@ class Gravity(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration as the law."""
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(t, 2), rate=-context.g)]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(t, 2), rate=-context.get_value('g'))]
 
 
 class Jerk(Interaction):
@@ -169,8 +169,8 @@ class Jerk(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the third derivative as the law."""
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        jerk = -context.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        jerk = -context.get_value('A') * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1
         self.laws_ = [DynamicLaw(target=x.diff(t, 3), rate=jerk)]
 
 
@@ -184,7 +184,7 @@ class Mixed(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set laws of two orders."""
         super()._prepare(context)
-        x, t = context.target.x, context.t
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
         self.laws_ = [DynamicLaw(target=x, rate=1.0), DynamicLaw(target=x.diff(t, 2), rate=1.0)]
 
 
@@ -200,8 +200,10 @@ class Accelerator(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next income as the law."""
         super()._prepare(context)
-        y, t = context.target.y, context.t
-        self.laws_ = [DynamicLaw(target=y, update=1 + context.a * y(t=t - 1) + context.b * y(t=t - 2))]
+        y, t = context.get_value(f'{self.target}.y'), context.get_value('time')
+        self.laws_ = [
+            DynamicLaw(target=y, update=1 + context.get_value('a') * y(t=t - 1) + context.get_value('b') * y(t=t - 2)),
+        ]
 
 
 class Feedback(Interaction):
@@ -215,8 +217,8 @@ class Feedback(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the delayed decay as the law."""
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        self.laws_ = [DynamicLaw(target=x, rate=-x(t=t - context.tau))]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        self.laws_ = [DynamicLaw(target=x, rate=-x(t=t - context.get_value('tau')))]
 
 
 class DelayedDamping(Interaction):
@@ -230,8 +232,8 @@ class DelayedDamping(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the delayed damping of the velocity as the law."""
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t)(t=t - context.tau))]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t)(t=t - context.get_value('tau')))]
 
 
 class Wave(Interaction):
@@ -245,8 +247,8 @@ class Wave(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of every site as the law."""
         super()._prepare(context)
-        u, t = context.target.u, context.t
-        self.laws_ = [DynamicLaw(target=u.diff(t, 2), rate=context.c**2 * laplacian(u))]
+        u, t = context.get_value(f'{self.target}.u'), context.get_value('time')
+        self.laws_ = [DynamicLaw(target=u.diff(t, 2), rate=context.get_value('c') ** 2 * laplacian(u))]
 
 
 def test_get_declared_makes_untouched_values_constants():
@@ -380,8 +382,8 @@ class ElementDelayFeedback(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay delayed by the value `tau` of the target as the law."""
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        self.laws_ = [DynamicLaw(target=x, rate=-x(t=t - context.target.tau))]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        self.laws_ = [DynamicLaw(target=x, rate=-x(t=t - context.get_value(f'{self.target}.tau')))]
 
 
 def test_get_declared_reads_a_delay_that_is_a_value_of_an_element():
@@ -455,8 +457,10 @@ class Diffusion(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the heat equation as the law."""
         super()._prepare(context)
-        u = context.target.u
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=u.diff(context.t), rate=context.D * laplacian(u))]
+        u = context.get_value(f'{self.target}.u')
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=u.diff(context.get_value('time')), rate=context.get_value('D') * laplacian(u)),
+        ]
 
 
 class Consensus(Interaction):
@@ -526,10 +530,10 @@ class Resistor(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the current out of `a` and into `b` as terms of their balances."""
         super()._prepare(context)
-        current = (context.a.v - context.b.v) / context.R
+        current = (context.get_value(f'{self.a}.v') - context.get_value(f'{self.b}.v')) / context.get_value('R')
         self.laws_: list[BaseTerm] = [
-            StaticLaw(constraint=-current == 0, over=context.a.v),
-            StaticLaw(constraint=current == 0, over=context.b.v),
+            StaticLaw(constraint=-current == 0, over=context.get_value(f'{self.a}.v')),
+            StaticLaw(constraint=current == 0, over=context.get_value(f'{self.b}.v')),
         ]
 
 
@@ -556,12 +560,15 @@ class VoltageSource(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the voltage as the equation of the current, and the current as terms of both balances."""
         super()._prepare(context)
-        current = context.branch.i
-        voltage = context.E * (1 + context.w * sin(context.t))
+        current = context.get_value(f'{self.branch}.i')
+        voltage = context.get_value('E') * (1 + context.get_value('w') * sin(context.get_value('time')))
         self.laws_: list[BaseTerm] = [
-            StaticLaw(constraint=context.plus.v - context.minus.v == voltage, over=current),
-            StaticLaw(constraint=current == 0, over=context.plus.v),
-            StaticLaw(constraint=-current == 0, over=context.minus.v),
+            StaticLaw(
+                constraint=context.get_value(f'{self.plus}.v') - context.get_value(f'{self.minus}.v') == voltage,
+                over=current,
+            ),
+            StaticLaw(constraint=current == 0, over=context.get_value(f'{self.plus}.v')),
+            StaticLaw(constraint=-current == 0, over=context.get_value(f'{self.minus}.v')),
         ]
 
 
@@ -577,8 +584,8 @@ class Ground(Interaction):
         """Set zero potential as the equation of the current, and the current as a term of the balance."""
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            StaticLaw(constraint=context.node.v == 0, over=context.branch.i),
-            StaticLaw(constraint=context.branch.i == 0, over=context.node.v),
+            StaticLaw(constraint=context.get_value(f'{self.node}.v') == 0, over=context.get_value(f'{self.branch}.i')),
+            StaticLaw(constraint=context.get_value(f'{self.branch}.i') == 0, over=context.get_value(f'{self.node}.v')),
         ]
 
 
@@ -595,9 +602,14 @@ class Loop(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the voltage law of the loop."""
         super()._prepare(context)
-        q, t = context.target.q, context.t
+        q, t = context.get_value(f'{self.target}.q'), context.get_value('time')
         self.laws_: list[BaseTerm] = [
-            StaticLaw(constraint=context.L * q.diff(t, 2) + context.R * q.diff(t) + q / context.C == 0),
+            StaticLaw(
+                constraint=context.get_value('L') * q.diff(t, 2)
+                + context.get_value('R') * q.diff(t)
+                + q / context.get_value('C')
+                == 0,
+            ),
         ]
 
 
@@ -645,7 +657,9 @@ class Walk(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set a noise of variance `2 D` per unit time on `x`."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.x, noise=sqrt(2 * context.D))]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=context.get_value(f'{self.target}.x'), noise=sqrt(2 * context.get_value('D'))),
+        ]
 
 
 @pytest.mark.slow
@@ -672,7 +686,11 @@ def test_get_declared_places_one_walker_in_a_space_without_sites():
 def test_get_declared_keeps_one_walker_with_a_vector_position_of_one_component_in_the_box(boundary, end):
     """Test that the position `[0.25]` of one walker on a line is a vector of one component the boundary acts on."""
     space = ContinuousSpace((1.0,), boundary=boundary)
-    drift = Interaction('drift', roles={'target': 'walker'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=1.0)])
+    drift = Interaction(
+        'drift',
+        roles={'target': 'walker'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('walker.x'), rate=1.0)],
+    )
     walker = Element('walker', values={'x': [0.25]}, space=space)
     system = System(components=[walker, drift], space=space).prepare()
     assert system.states_ == ('walker.x[i, 0]',)
@@ -763,7 +781,9 @@ class Count(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next count as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.n, update=context.target.n + 1)]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=context.get_value(f'{self.target}.n'), update=context.get_value(f'{self.target}.n') + 1),
+        ]
 
 
 def test_get_declared_reads_an_int_as_an_integer():
@@ -785,8 +805,8 @@ class Julia(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next point as the law."""
         super()._prepare(context)
-        z = context.target.z
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=z, update=z**2 + context.c)]
+        z = context.get_value(f'{self.target}.z')
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=z, update=z**2 + context.get_value('c'))]
 
 
 def test_get_declared_maps_a_complex_value():
@@ -817,7 +837,7 @@ class Wander(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the members as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target, update=self.wander)]
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.get_value(self.target), update=self.wander)]
 
     def wander(self, agent: WandererView, system: object) -> None:
         """Move an agent by its speed, or remove it once it passes ten."""
@@ -867,7 +887,7 @@ class Drift(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next position and the next velocity as the laws."""
         super()._prepare(context)
-        x, v = context.target.x, context.target.v
+        x, v = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.v')
         self.laws_: list[BaseTerm] = [DynamicLaw(target=x, update=x + v), DynamicLaw(target=v, update=v / 2)]
 
 
@@ -889,7 +909,7 @@ class Brake(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the motion and the force the controller sets."""
         super()._prepare(context)
-        cart, t = context.cart, context.t
+        cart, t = context.get_value(self.cart), context.get_value('time')
         speed = cart.x.diff(t)
         self.laws_: list[BaseTerm] = [
             DynamicLaw(target=speed.diff(t), rate=cart.force),
@@ -982,8 +1002,10 @@ class Percolation(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the membership of the giant component."""
         super()._prepare(context)
-        giant = components(context.links.active, kind='giant')
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.nodes.active, update=giant, label='percolation')]
+        giant = components(context.get_value(f'{self.links}.active'), kind='giant')
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=context.get_value(f'{self.nodes}.active'), update=giant, label='percolation'),
+        ]
 
 
 @pytest.mark.slow
@@ -1053,9 +1075,12 @@ class Transport(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of `u`."""
         super()._prepare(context)
-        u = context.target.u
+        u = context.get_value(f'{self.target}.u')
         self.laws_: list[BaseTerm] = [
-            DynamicLaw(target=u.diff(context.t), rate=-divergence([u**2 / 2]) if self.flux else laplacian(u)),
+            DynamicLaw(
+                target=u.diff(context.get_value('time')),
+                rate=-divergence([u**2 / 2]) if self.flux else laplacian(u),
+            ),
         ]
 
 
@@ -1141,8 +1166,8 @@ class Extraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the extraction as a flow or as a plain rate."""
         super()._prepare(context)
-        stock = context.target.stock
-        rate = context.r * stock
+        stock = context.get_value(f'{self.target}.stock')
+        rate = context.get_value('r') * stock
         law = (
             DynamicLaw(target={stock: -1}, rate=rate, label='extracted')
             if self.flow
@@ -1221,7 +1246,7 @@ class Spread(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set a local rule that reads the signal and the gate of every site and its neighbours."""
         super()._prepare(context)
-        cells = context.target
+        cells = context.get_value(self.target)
         around = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_ = [
             DynamicLaw(
@@ -1253,7 +1278,12 @@ class Relaxation(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay of the matrix as the law."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.S, rate=-context.rate * context.target.S)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.S'),
+                rate=-context.get_value('rate') * context.get_value(f'{self.target}.S'),
+            ),
+        ]
 
 
 @pytest.mark.parametrize('members', [{}, {'n_members': 3}, {'space': LatticeSpace(3)}])
@@ -1370,7 +1400,9 @@ class Spin(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the unit rate of the angles."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.theta.diff(context.t), rate=1)]
+        self.laws_ = [
+            DynamicLaw(target=context.get_value(f'{self.target}.theta').diff(context.get_value('time')), rate=1),
+        ]
 
 
 def test_get_declared_wraps_a_periodic_value_and_reads_it_as_a_phase():
@@ -1399,10 +1431,10 @@ class Echo(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the angle to a tenth of the delayed sum of the neighbours."""
         super()._prepare(context)
-        past = context.target.other.theta(t=context.t - 2)
+        past = context.get_value(f'{self.target}.other').theta(t=context.get_value('time') - 2)
         self.laws_ = [
             DynamicLaw(
-                target=context.target.theta,
+                target=context.get_value(f'{self.target}.theta'),
                 update=neighbors(past, neighborhood=Neighborhood('radius', {'radius': 1.5})) / 10,
             ),
         ]
@@ -1472,7 +1504,7 @@ class WorkInteraction(Interaction):
     def _prepare(self, context=None):
         """Set the work of every worker as its rule."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.work)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.work)]
 
     def work(self, worker, system):
         """Raise the count of every counter by one."""
@@ -1540,7 +1572,7 @@ def test_law_reading_an_observable_changes_a_plain_value():
             Interaction(
                 'tick',
                 roles={'target': 'tally'},
-                laws=lambda s: [DynamicLaw(target=s.target.n, update=3 - s.target.n)],
+                laws=lambda s: [DynamicLaw(target=s.get_value('tally.n'), update=3 - s.get_value('tally.n'))],
             ),
         ],
     )
@@ -1581,7 +1613,7 @@ def _residents(region: object, size: int = 30) -> System:
     settle = Interaction(
         'settle',
         roles={'target': 'residents'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_settle)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('residents'), update=_settle)],
     )
     return System(components=[residents, settle])
 
@@ -1629,7 +1661,12 @@ def test_the_past_value_of_a_delayed_value_is_its_history_before_the_start(histo
     spread = Interaction(
         'spread',
         roles={'target': 'flu'},
-        laws=lambda s: [DynamicLaw(target=s.target.I.diff(s.t), rate=-s.target.I + s.target.I(t=s.t - 1.0))],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('flu.I').diff(s.get_value('time')),
+                rate=-s.get_value('flu.I') + s.get_value('flu.I')(t=s.get_value('time') - 1.0),
+            ),
+        ],
     )
     system = System(components=[Element('flu', values=values), spread], solver=RungeKuttaSolver(dt=0.01))
     assert system.prepare().simulate(horizon=1.0).get_values('flu.I')[-1] == pytest.approx(expected, rel=1e-6)
@@ -1641,7 +1678,12 @@ def test_the_history_of_a_delayed_value_may_be_a_function_of_time():
     spread = Interaction(
         'spread',
         roles={'target': 'flu'},
-        laws=lambda s: [DynamicLaw(target=s.target.I.diff(s.t), rate=s.target.I(t=s.t - 1.0))],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('flu.I').diff(s.get_value('time')),
+                rate=s.get_value('flu.I')(t=s.get_value('time') - 1.0),
+            ),
+        ],
     )
     system = System(components=[Element('flu', values=values), spread], solver=RungeKuttaSolver(dt=0.01))
     assert system.prepare().simulate(horizon=1.0).get_values('flu.I')[-1] == pytest.approx(0.015, rel=1e-6)
@@ -1652,7 +1694,7 @@ def test_a_past_value_of_a_value_read_without_delay_is_refused():
     decay = Interaction(
         'decay',
         roles={'target': 'flu'},
-        laws=lambda s: [DynamicLaw(target=s.target.I.diff(s.t), rate=-s.target.I)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('flu.I').diff(s.get_value('time')), rate=-s.get_value('flu.I'))],
     )
     system = System(components=[Element('flu', values={'I': 0.01, 'I[-1]': 0.0}), decay])
     with pytest.raises(ValidationError, match='at index 1'):
@@ -1674,7 +1716,11 @@ def test_agents_change_their_velocity_named_with_a_prime():
         n_members=2,
         space=ContinuousSpace((10.0, 10.0), boundary='periodic'),
     )
-    flight = Interaction('flight', roles={'target': 'birds'}, laws=lambda s: [DynamicLaw(target=s.target, update=_fly)])
+    flight = Interaction(
+        'flight',
+        roles={'target': 'birds'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('birds'), update=_fly)],
+    )
     system = System(components=[birds, flight]).prepare()
     assert system.states_ == ('birds.x', 'birds.y', "birds.x'", "birds.y'")
     trajectory = system.simulate(horizon=3)
@@ -1716,7 +1762,7 @@ def test_a_single_element_keeps_its_vector_value_over_the_default_of_its_class()
     drift = Interaction(
         'drift',
         roles={'target': 'probe'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=[1.0, 1.0])],
+        laws=lambda s: [DynamicLaw(target=s.get_value('probe.x').diff(s.get_value('time')), rate=[1.0, 1.0])],
     )
     system = System(
         components=[_ProbeElement('probe', x=[3.0, 4.0]), drift],
@@ -1738,12 +1784,17 @@ def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change(
     decay = Interaction(
         'decay',
         roles={'target': 'ground'},
-        laws=lambda s: [DynamicLaw(target=s.target.level, rate=-s.target.rate * s.target.level)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('ground.level'),
+                rate=-s.get_value('ground.rate') * s.get_value('ground.level'),
+            ),
+        ],
     )
     marking = Interaction(
         'marking',
         roles={'target': 'colony/ants', 'ground': 'field/ground'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_mark)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('colony/ants'), update=_mark)],
     )
     system = System(
         components=[
@@ -1783,11 +1834,15 @@ def test_get_declared_keeps_a_value_a_rate_changes_beside_a_rule_of_the_same_int
 
 def test_rate_laws_of_two_orders_on_one_state_are_rejected():
     """Test that a rate of `x` beside a rate of `x''` is rejected with the state, both orders, and the fix."""
-    drift = Interaction('drift', roles={'target': 'ball'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=1.0)])
+    drift = Interaction(
+        'drift',
+        roles={'target': 'ball'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('ball.x'), rate=1.0)],
+    )
     gravity = Interaction(
         'gravity',
         roles={'target': 'ball'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-9.81)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-9.81)],
     )
     system = System(components=[Element('ball', values={'x': 10.0}), drift, gravity])
     with pytest.raises(ValidationError, match=r'ball\.x has rate laws of order 1 and of order 2') as error:
@@ -1800,12 +1855,12 @@ def test_rate_laws_of_one_order_on_one_state_add_up():
     gravity = Interaction(
         'gravity',
         roles={'target': 'ball'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-9.81)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-9.81)],
     )
     lift = Interaction(
         'lift',
         roles={'target': 'ball'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=9.81)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=9.81)],
     )
     system = System(components=[Element('ball', values={'x': 10.0}), gravity, lift]).prepare()
     assert system.simulate(horizon=np.arange(2.0)).get_values('ball.x').tolist() == pytest.approx([10.0, 10.0])
@@ -1833,7 +1888,7 @@ def test_agents_remember_as_many_values_as_the_oldest_past_value_given():
     spending = Interaction(
         'spend',
         roles={'target': 'savers'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_spend)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('savers'), update=_spend)],
     )
     savers = Element('savers', values={'money': 5.0, 'money[-3]': 5.0}, n_members=2)
     system = System(components=[savers, spending]).prepare()

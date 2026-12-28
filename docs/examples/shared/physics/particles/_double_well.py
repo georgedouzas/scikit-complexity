@@ -83,7 +83,10 @@ class DoubleWellInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x = s.target.x
-        drive = s.amplitude * cos(2 * math.pi * s.frequency * t)
-        self.laws_ = [DynamicLaw(target=x.diff(t), rate=x - x**3 + drive), DynamicLaw(target=x, noise=sqrt(2 * s.D))]
+        s, t = context, context.get_value('time')
+        x = s.get_value(f'{self.target}.x')
+        drive = s.get_value('amplitude') * cos(2 * math.pi * s.get_value('frequency') * t)
+        self.laws_ = [
+            DynamicLaw(target=x.diff(t), rate=x - x**3 + drive),
+            DynamicLaw(target=x, noise=sqrt(2 * s.get_value('D'))),
+        ]

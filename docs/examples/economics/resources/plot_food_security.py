@@ -368,13 +368,13 @@ class FoodSecuritySystem(BaseSystem):
                 constants={**LAND_USE},
                 laws=lambda s: [
                     DynamicLaw(
-                        target={s.target.available_land: -1, s.target.rice_area: +1},
-                        rate=s.target.available_land / s.conversion_time,
+                        target={s.get_value('rice.available_land'): -1, s.get_value('rice.rice_area'): +1},
+                        rate=s.get_value('rice.available_land') / s.get_value('conversion_time'),
                         label='development',
                     ),
                     DynamicLaw(
-                        target={s.target.rice_area: -1},
-                        rate=s.discard_rate * s.target.rice_area,
+                        target={s.get_value('rice.rice_area'): -1},
+                        rate=s.get_value('discard_rate') * s.get_value('rice.rice_area'),
                         label='discard',
                     ),
                 ],
@@ -385,8 +385,8 @@ class FoodSecuritySystem(BaseSystem):
                 constants={'growth_rate': GROWTH_RATE},
                 laws=lambda s: [
                     DynamicLaw(
-                        target={s.target.population: +1},
-                        rate=s.growth_rate * s.target.population,
+                        target={s.get_value('rice.population'): +1},
+                        rate=s.get_value('growth_rate') * s.get_value('rice.population'),
                         label='population_growth',
                     ),
                 ],

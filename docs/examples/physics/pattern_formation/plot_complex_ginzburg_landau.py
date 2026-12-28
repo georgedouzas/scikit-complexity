@@ -89,12 +89,18 @@ class GinzburgLandauInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        u, v = s.target.u, s.target.v
+        s, t = context, context.get_value('time')
+        u, v = s.get_value(f'{self.target}.u'), s.get_value(f'{self.target}.v')
         square = u**2 + v**2
         self.laws_ = [
-            DynamicLaw(target=u.diff(t), rate=u + laplacian(u) - s.b * laplacian(v) - square * (u - s.c * v)),
-            DynamicLaw(target=v.diff(t), rate=v + s.b * laplacian(u) + laplacian(v) - square * (s.c * u + v)),
+            DynamicLaw(
+                target=u.diff(t),
+                rate=u + laplacian(u) - s.get_value('b') * laplacian(v) - square * (u - s.get_value('c') * v),
+            ),
+            DynamicLaw(
+                target=v.diff(t),
+                rate=v + s.get_value('b') * laplacian(u) + laplacian(v) - square * (s.get_value('c') * u + v),
+            ),
         ]
 
 

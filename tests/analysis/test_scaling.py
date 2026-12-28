@@ -19,11 +19,11 @@ from skcomplex.systems import Element, Interaction, System
 
 def _ott_antonsen_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Stuart-Landau flow of the order parameter `z = x + i y` of non-rotating frequencies."""
-    x, y, t = s.target.x, s.target.y, s.t
-    saturation = s.kappa * (x**2 + y**2)
+    x, y, t = s.get_value('field.x'), s.get_value('field.y'), s.get_value('time')
+    saturation = s.get_value('kappa') * (x**2 + y**2)
     return [
-        DynamicLaw(target=x.diff(t), rate=s.mu * x - saturation * x),
-        DynamicLaw(target=y.diff(t), rate=s.mu * y - saturation * y),
+        DynamicLaw(target=x.diff(t), rate=s.get_value('mu') * x - saturation * x),
+        DynamicLaw(target=y.diff(t), rate=s.get_value('mu') * y - saturation * y),
     ]
 
 

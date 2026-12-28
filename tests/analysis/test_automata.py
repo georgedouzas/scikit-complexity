@@ -280,7 +280,7 @@ class TruthTablesInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next values of the nodes by their tables, which draw when annealed or asynchronous."""
         super()._prepare(context)
-        nodes = context.target
+        nodes = context.get_value(self.target)
         random = self.annealed or self.update == 'asynchronous'
         self.laws_ = [
             DynamicLaw(target=nodes.x, update=Call(self._get_next, (nodes.x,), random=random, vectorized=True)),
@@ -996,7 +996,7 @@ class ParityInteraction(Interaction):
         neighborhood = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
         self.laws_ = [
             DynamicLaw(
-                target=context.target.alive,
+                target=context.get_value(f'{self.target}.alive'),
                 update=parity,
                 update_params={'neighborhood': neighborhood, 'rule': 'totalistic'},
             ),
@@ -1011,7 +1011,7 @@ def test_automaton_of_a_system_with_plain_cells():
         roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(
-                target=s.target.alive,
+                target=s.get_value('cells.alive'),
                 update=(1, 1),
                 update_params={'neighborhood': neighborhood, 'rule': 'linear'},
             ),

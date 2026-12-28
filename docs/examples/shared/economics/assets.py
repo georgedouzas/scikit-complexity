@@ -90,13 +90,15 @@ class GeometricBrownianMotionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        price = context.target.price
+        price = context.get_value(f'{self.target}.price')
         process = None
         if self.process is not None:
-            process = context.process.dW if self.index is None else context.process.dW[self.index]
+            process = (
+                context.get_value('process').dW if self.index is None else context.get_value('process').dW[self.index]
+            )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=price, rate=context.mu * price),
-            DynamicLaw(target=price, noise=context.sigma * price, noise_params={'process': process}),
+            DynamicLaw(target=price, rate=context.get_value('mu') * price),
+            DynamicLaw(target=price, noise=context.get_value('sigma') * price, noise_params={'process': process}),
         ]
 
 

@@ -208,9 +208,9 @@ class ForagingInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=context.target, update=self._harvest, label=self.phase),
-            DynamicLaw(target=context.target, update=self._burn, label=self.phase),
-            DynamicLaw(target=context.target, update=self._grow_older, label=self.phase),
+            DynamicLaw(target=context.get_value(self.target), update=self._harvest, label=self.phase),
+            DynamicLaw(target=context.get_value(self.target), update=self._burn, label=self.phase),
+            DynamicLaw(target=context.get_value(self.target), update=self._grow_older, label=self.phase),
         ]
 
     @staticmethod

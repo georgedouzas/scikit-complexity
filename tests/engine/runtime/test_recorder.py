@@ -13,7 +13,11 @@ from ...conftest import _sir
 
 def _held(x: float = 1.0) -> System:
     """Return a population `a` whose rate is zero, so it holds its value at every frame."""
-    hold = Interaction('hold', roles={'target': 'a'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=0)])
+    hold = Interaction(
+        'hold',
+        roles={'target': 'a'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('a.x').diff(s.get_value('time')), rate=0)],
+    )
     return System(components=[Element('a', values={'x': x}), hold])
 
 

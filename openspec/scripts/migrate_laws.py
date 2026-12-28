@@ -1,0 +1,522 @@
+"""Rewrite the laws of interactions from the namespace of their roles to paths read with `get_value`.
+
+The change `unify-components-as-systems` makes laws name the values they read by path. This script rewrites, in place,
+the hook `_prepare(self, s)` of an interaction class and the function a one-off interaction gives as `laws=`. A value
+of a role, `s.<role>.<value>`, reads `s.get_value(f'{self.<role>}.<value>')` in a class and
+`s.get_value('<label>.<value>')` in a one-off interaction, which keeps its `roles` until they are removed. A role read
+whole, as `edge` takes it, reads `s.get_value(self.<role>)`, a constant `s.<name>` reads `s.get_value('<name>')`, and
+the time `s.t` reads `s.get_value('time')`. The positions of a cell stay as they are. A function the script cannot
+rewrite whole, such as one that passes the namespace to a function of another module, stays as it is and is listed in
+the report, with the reason. Run it from the root of the repository:
+
+    python openspec/scripts/migrate_laws.py report docs/examples tests
+    python openspec/scripts/migrate_laws.py rewrite docs/examples tests
+"""
+
+# Author: Georgios Douzas <gdouzas@icloud.com>
+# License: MIT
+
+from __future__ import annotations
+
+import ast
+import sys
+from collections import Counter
+from dataclasses import dataclass, field
+from pathlib import Path
+
+MIN_ARGUMENTS = 3
+TIME = 't'
+HOOK = '_prepare'
+COMPONENT_ROOTS = frozenset({'Interaction', 'BaseInteraction', 'GenericInteraction'})
+POSITIONS = frozenset(
+    {
+        'source',
+        'target',
+        'edge',
+        'first',
+        'second',
+        'member',
+        'others',
+        'members',
+        'created',
+        'hyperedge',
+        'i',
+        'j',
+        'k',
+    },
+)
+CELL_ARGUMENTS = ('among', 'along', 'within')
+CREATED = frozenset({'created'})
+KEPT_CALLS = frozenset({'_prepare', '_get_constant_symbol', '_get_member'})
+
+
+@dataclass
+class _Class:
+    """What the script knows of a class: its bases, its roles, and its other arguments."""
+
+    bases: list[str]
+    roles: set[str] = field(default_factory=set)
+    variadic: set[str] = field(default_factory=set)
+    arguments: set[str] = field(default_factory=set)
+
+
+@dataclass
+class _Report:
+    """The functions left as they were, each with its reason."""
+
+    entries: list[tuple[str, int, str, str]] = field(default_factory=list)
+
+    def add(self, path: Path, line: int, name: str, reason: str) -> None:
+        """Add a function left as it was."""
+        self.entries.append((str(path), line, name, reason))
+
+
+@dataclass
+class _Module:
+    """A module under rewrite, with what the script knows of every module."""
+
+    path: Path
+    code: str
+    tree: ast.Module
+    report: _Report
+    classes: dict[str, _Class]
+    shared: frozenset[str]
+    offsets: list[int] = field(default_factory=list)
+
+
+def _get_offsets(code: str) -> list[int]:
+    """Return the character offset of the start of every line of a code."""
+    offsets = [0]
+    for line in code.splitlines(keepends=True):
+        offsets.append(offsets[-1] + len(line))
+    return offsets
+
+
+def _get_span(code: str, offsets: list[int], node: ast.AST) -> tuple[int, int]:
+    """Return the character span of a node, whose columns count bytes of UTF-8."""
+    lines = code.splitlines(keepends=True)
+
+    def locate(line: int, column: int) -> int:
+        return offsets[line - 1] + len(lines[line - 1].encode()[:column].decode())
+
+    return locate(node.lineno, node.col_offset), locate(node.end_lineno or 0, node.end_col_offset or 0)
+
+
+def _is_role(annotation: ast.expr | None) -> tuple[bool, bool]:
+    """Return whether an annotation marks a role, and whether the role holds several labels."""
+    if annotation is None:
+        return False, False
+    text = ast.unparse(annotation)
+    if 'Role' not in text:
+        return False, False
+    return True, any(token in text for token in ('tuple[', 'list[', 'Sequence[', '...'))
+
+
+def index_classes(files: list[Path]) -> dict[str, _Class]:
+    """Return what every class of the files declares, by name."""
+    classes: dict[str, _Class] = {}
+    for path in files:
+        try:
+            tree = ast.parse(path.read_text())
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.ClassDef):
+                continue
+            known = _Class([ast.unparse(base).split('.')[-1] for base in node.bases])
+            for item in node.body:
+                if isinstance(item, ast.FunctionDef) and item.name == '__init__':
+                    for argument in [*item.args.args[1:], *item.args.kwonlyargs]:
+                        role, variadic = _is_role(argument.annotation)
+                        (known.roles if role else known.arguments).add(argument.arg)
+                        if variadic:
+                            known.variadic.add(argument.arg)
+            classes.setdefault(node.name, known)
+    return classes
+
+
+def _get_inherited(name: str, classes: dict[str, _Class], seen: frozenset[str] = frozenset()) -> _Class | None:
+    """Return the roles and arguments of a class with those of its bases, or `None` for no interaction."""
+    if name in COMPONENT_ROOTS:
+        return _Class([])
+    known = classes.get(name)
+    if known is None or name in seen:
+        return None
+    merged: _Class | None = None
+    for base in known.bases:
+        inherited = _get_inherited(base, classes, seen | {name})
+        if inherited is not None:
+            merged = merged or _Class([])
+            merged.roles |= inherited.roles
+            merged.variadic |= inherited.variadic
+            merged.arguments |= inherited.arguments
+    if merged is None:
+        return None
+    merged.roles |= known.roles
+    merged.variadic |= known.variadic
+    merged.arguments |= known.arguments
+    return merged
+
+
+class _LawRewriter:
+    """Rewrite the reads of one law function, or tell why it cannot."""
+
+    def __init__(
+        self,
+        module: _Module,
+        parameter: str,
+        *,
+        roles: dict[str, str | None],
+        variadic: set[str],
+        helpers: frozenset[str] = frozenset(),
+    ) -> None:
+        self.code = module.code
+        self.offsets = module.offsets
+        self.parameter = parameter
+        self.names = {parameter}
+        self.helpers = helpers
+        self.called: dict[str, int] = {}
+        self.roles = roles
+        self.variadic = variadic
+        self.edits: list[tuple[int, int, str]] = []
+        self.reason: str | None = None
+
+    def _get_path(self, role: str, name: str) -> str:
+        """Return the source of the path of a value of a role."""
+        label = self.roles[role]
+        return f"f'{{self.{role}}}.{name}'" if label is None else repr(f'{label}.{name}')
+
+    def _read(self, node: ast.Attribute, text: str) -> None:
+        """Replace a node by a read of the view."""
+        root = node
+        while isinstance(root, ast.Attribute):
+            root = root.value
+        start, end = _get_span(self.code, self.offsets, node)
+        self.edits.append((start, end, f'{ast.unparse(root)}.get_value({text})'))
+
+    def _is_root(self, node: ast.AST) -> bool:
+        return isinstance(node, ast.Name) and node.id in self.names
+
+    def _find_aliases(self, body: ast.AST) -> set[int]:
+        """Add the names bound to the namespace, such as `s = context`, and return the ids of their values."""
+        bound: set[int] = set()
+        changed = True
+        while changed:
+            changed = False
+            for node in ast.walk(body):
+                if not isinstance(node, ast.Assign) or len(node.targets) != 1:
+                    continue
+                pairs = [(node.targets[0], node.value)]
+                if isinstance(node.targets[0], ast.Tuple) and isinstance(node.value, ast.Tuple):
+                    pairs = list(zip(node.targets[0].elts, node.value.elts, strict=False))
+                for target, value in pairs:
+                    if isinstance(target, ast.Name) and self._is_root(value):
+                        bound.add(id(value))
+                        if target.id not in self.names:
+                            self.names.add(target.id)
+                            changed = True
+        return bound
+
+    def run(self, body: ast.AST) -> None:
+        """Collect the edits of the body, or the reason the body is left as it is."""
+        parents = {id(child): node for node in ast.walk(body) for child in ast.iter_child_nodes(node)}
+        bound = self._find_aliases(body)
+        tuples = {id(item) for item in self._get_bound_tuples(body)}
+        for node in ast.walk(body):
+            if self.reason is not None:
+                return
+            if not self._is_root(node) or not isinstance(node, ast.Name):
+                continue
+            if id(node) in bound or isinstance(node.ctx, ast.Store):
+                continue
+            parent = parents.get(id(node))
+            if isinstance(parent, ast.Tuple) and id(parent) in tuples:
+                continue
+            if isinstance(parent, ast.Call) and self._is_helper_call(parent, node):
+                continue
+            if isinstance(parent, ast.Attribute) and parent.value is node:
+                self._rewrite_attribute(parent, parents)
+                continue
+            if isinstance(parent, ast.Call) and self._is_kept_call(parent):
+                continue
+            if isinstance(parent, ast.arguments | ast.Lambda | ast.FunctionDef):
+                continue
+            self.reason = f'passes the namespace `{self.parameter}` on'
+
+    def _get_bound_tuples(self, body: ast.AST) -> list[ast.Tuple]:
+        """Return the tuples of values of tuple assignments."""
+        return [
+            node.value
+            for node in ast.walk(body)
+            if isinstance(node, ast.Assign)
+            and isinstance(node.value, ast.Tuple)
+            and isinstance(node.targets[0], ast.Tuple)
+        ]
+
+    def _is_helper_call(self, call: ast.Call, node: ast.Name) -> bool:
+        """Return whether a call passes the namespace to a helper method of the class, and note its position."""
+        func = call.func
+        if not (isinstance(func, ast.Attribute) and isinstance(func.value, ast.Name) and func.value.id == 'self'):
+            return False
+        if func.attr not in self.helpers or node not in call.args:
+            return False
+        self.called[func.attr] = call.args.index(node)
+        return True
+
+    def _is_kept_call(self, call: ast.Call) -> bool:
+        """Return whether a call takes the namespace and stays, such as `super()._prepare(s)`."""
+        return isinstance(call.func, ast.Attribute) and call.func.attr in KEPT_CALLS
+
+    def _rewrite_attribute(self, node: ast.Attribute, parents: dict[int, ast.AST]) -> None:
+        """Rewrite `s.<name>` or `s.<role>.<value>`."""
+        name = node.attr
+        if name == 'get_value':
+            return
+        if name == TIME:
+            self._read(node, repr('time'))
+            return
+        if name in self.roles:
+            parent = parents.get(id(node))
+            if name in self.variadic:
+                self.reason = f'reads the variadic role `{name}`'
+            elif isinstance(parent, ast.Attribute) and parent.value is node:
+                self._read(parent, self._get_path(name, parent.attr))
+            else:
+                label = self.roles[name]
+                self._read(node, f'self.{name}' if label is None else repr(label))
+            return
+        if name in POSITIONS:
+            self.reason = f'reads the position `{name}` of a cell'
+            return
+        if name.startswith('_'):
+            self.reason = f'reads the private name `{name}`'
+            return
+        parent = parents.get(id(node))
+        if isinstance(parent, ast.Call) and parent.func is node:
+            self.reason = f'calls `{self.parameter}.{name}`'
+            return
+        self._read(node, repr(name))
+
+
+def _get_parameter(function: ast.FunctionDef | ast.Lambda, method: bool) -> str | None:
+    """Return the name of the namespace parameter of a law function."""
+    arguments = function.args.args[1:] if method else function.args.args
+    return arguments[0].arg if arguments else None
+
+
+def _get_class_edits(module: _Module) -> list[tuple[int, int, str]]:
+    """Return the edits of the hooks `_prepare` of the interaction classes of a module."""
+    edits: list[tuple[int, int, str]] = []
+    for node in ast.walk(module.tree):
+        if not isinstance(node, ast.ClassDef):
+            continue
+        known = _get_inherited(node.name, module.classes)
+        methods = {item.name: item for item in node.body if isinstance(item, ast.FunctionDef)}
+        hook = methods.get(HOOK)
+        if known is None or hook is None or _get_parameter(hook, method=True) is None:
+            continue
+        if any(name in ast.unparse(node) for name in CELL_ARGUMENTS):
+            known = _Class([], known.roles - POSITIONS, known.variadic, known.arguments)
+        found, reason = _rewrite_hook(module, known, methods)
+        if reason is None:
+            edits.extend(found)
+        else:
+            module.report.add(module.path, hook.lineno, f'{node.name}.{HOOK}', reason)
+    return edits
+
+
+def _rewrite_hook(
+    module: _Module,
+    known: _Class,
+    methods: dict[str, ast.FunctionDef],
+) -> tuple[list[tuple[int, int, str]], str | None]:
+    """Return the edits of a hook and the helper methods it passes the namespace to, or the reason it stays."""
+    helpers = frozenset(name for name in methods if name not in {HOOK, '__init__'})
+    pending = [(methods[HOOK], str(_get_parameter(methods[HOOK], method=True)))]
+    done: set[str] = set()
+    found: list[tuple[int, int, str]] = []
+    while pending:
+        method, name = pending.pop()
+        done.add(method.name)
+        rewriter = _LawRewriter(
+            module,
+            name,
+            roles=dict.fromkeys(known.roles),
+            variadic=known.variadic,
+            helpers=helpers,
+        )
+        rewriter.run(method)
+        if rewriter.reason is not None:
+            return [], f'{rewriter.reason} in {method.name}'
+        found.extend(rewriter.edits)
+        if any('{self.' in text or '(self.' in text for *_, text in rewriter.edits):
+            found.extend(_get_unstatic(module, method))
+        for called, position in rewriter.called.items():
+            if _is_called_elsewhere(module, called):
+                return [], f'passes the namespace to `{called}`, which other code calls too'
+            static = any(ast.unparse(item) == 'staticmethod' for item in methods[called].decorator_list)
+            arguments = methods[called].args.args[0 if static else 1 :]
+            if called not in done and position < len(arguments):
+                pending.append((methods[called], arguments[position].arg))
+    return found, None
+
+
+def _is_called_elsewhere(module: _Module, name: str) -> bool:
+    """Return whether code of a module reads a method other than through `self`."""
+    return any(
+        isinstance(node, ast.Attribute)
+        and node.attr == name
+        and not (isinstance(node.value, ast.Name) and node.value.id == 'self')
+        for node in ast.walk(module.tree)
+    )
+
+
+def _get_unstatic(module: _Module, method: ast.FunctionDef) -> list[tuple[int, int, str]]:
+    """Return the edits that turn a static method into a method of the instance, which reads its roles."""
+    decorator = next((item for item in method.decorator_list if ast.unparse(item) == 'staticmethod'), None)
+    if decorator is None:
+        return []
+    start, end = _get_span(module.code, module.offsets, decorator)
+    line_end = module.code.index('\n', end) + 1
+    line_start = module.code.rindex('\n', 0, start) + 1
+    first = method.args.args[0] if method.args.args else None
+    if first is None:
+        return []
+    at = _get_span(module.code, module.offsets, first)[0]
+    return [(line_start, line_end, ''), (at, at, 'self, ')]
+
+
+def _get_roles_of(call: ast.Call) -> dict[str, str] | None:
+    """Return the labels a literal `roles=` of a call binds, or `None` when they are not literal strings."""
+    for keyword in call.keywords:
+        if keyword.arg == 'roles':
+            if not isinstance(keyword.value, ast.Dict):
+                return None
+            roles: dict[str, str] = {}
+            for key, value in zip(keyword.value.keys, keyword.value.values, strict=True):
+                if not (isinstance(key, ast.Constant) and isinstance(value, ast.Constant)):
+                    return None
+                if not isinstance(value.value, str):
+                    return None
+                roles[str(key.value)] = value.value
+            return roles
+    return {}
+
+
+def _get_one_off_edits(module: _Module) -> list[tuple[int, int, str]]:
+    """Return the edits of the law functions of one-off interactions."""
+    functions = {node.name: node for node in module.tree.body if isinstance(node, ast.FunctionDef)}
+    uses = Counter(
+        node.id for node in ast.walk(module.tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
+    )
+    edits: list[tuple[int, int, str]] = []
+    for node in ast.walk(module.tree):
+        if not (isinstance(node, ast.Call) and ast.unparse(node.func).split('.')[-1] == 'Interaction'):
+            continue
+        target, roles = _get_law_function(module, node, functions, uses)
+        parameter = None if target is None else _get_parameter(target, method=False)
+        if target is None or roles is None or parameter is None:
+            continue
+        cells = any(keyword.arg in CELL_ARGUMENTS for keyword in node.keywords)
+        kept = {name: label for name, label in roles.items() if name not in (POSITIONS if cells else CREATED)}
+        rewriter = _LawRewriter(module, parameter, roles=dict(kept), variadic=set())
+        rewriter.run(target)
+        if rewriter.reason is not None:
+            module.report.add(module.path, target.lineno, getattr(target, 'name', 'lambda'), rewriter.reason)
+            continue
+        edits.extend(rewriter.edits)
+    return edits
+
+
+def _get_law_function(
+    module: _Module,
+    call: ast.Call,
+    functions: dict[str, ast.FunctionDef],
+    uses: Counter[str],
+) -> tuple[ast.FunctionDef | ast.Lambda | None, dict[str, str] | None]:
+    """Return the law function of a call of `Interaction` and its roles, or `None` for one the script leaves."""
+    laws = next((keyword for keyword in call.keywords if keyword.arg == 'laws'), None)
+    roles = _get_roles_of(call)
+    if laws is None:
+        return None, None
+    if roles is None:
+        module.report.add(module.path, call.lineno, 'Interaction', 'binds roles that are not literal labels')
+        return None, None
+    if isinstance(laws.value, ast.Lambda):
+        return laws.value, roles
+    name = laws.value.id if isinstance(laws.value, ast.Name) else None
+    if name in module.shared and name in functions:
+        module.report.add(module.path, call.lineno, name, 'is a law function other modules import')
+        return None, None
+    if name in functions and uses[name] == 1:
+        return functions[name], roles
+    if roles:
+        module.report.add(module.path, call.lineno, 'Interaction', 'gives laws that are not a function of this module')
+    return None, None
+
+
+def index_imports(files: list[Path]) -> frozenset[str]:
+    """Return the names that any of the files imports from another module."""
+    names: set[str] = set()
+    for path in files:
+        try:
+            tree = ast.parse(path.read_text())
+        except SyntaxError:
+            continue
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                names.update(alias.name for alias in node.names)
+    return frozenset(names)
+
+
+def rewrite_file(path: Path, classes: dict[str, _Class], report: _Report, shared: frozenset[str]) -> str:
+    """Return the code of a file with its law functions rewritten."""
+    code = path.read_text()
+    if HOOK not in code and 'laws=' not in code:
+        return code
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return code
+    module = _Module(path, code, tree, report, classes, shared, _get_offsets(code))
+    edits = _get_class_edits(module) + _get_one_off_edits(module)
+    for start, end, text in sorted(set(edits), reverse=True):
+        code = code[:start] + text + code[end:]
+    return code
+
+
+def get_files(paths: list[str]) -> list[Path]:
+    """Return the Python files of the paths."""
+    files: list[Path] = []
+    for name in paths:
+        path = Path(name)
+        files.extend(sorted(path.rglob('*.py')) if path.is_dir() else [path])
+    return files
+
+
+def main() -> int:
+    """Rewrite or report the files of the paths given after the mode, `rewrite` or `report`."""
+    if len(sys.argv) < MIN_ARGUMENTS or sys.argv[1] not in ('rewrite', 'report'):
+        sys.stdout.write('Usage: python openspec/scripts/migrate_laws.py rewrite|report <paths>\n')
+        return 1
+    files = get_files(sys.argv[2:])
+    classes = index_classes(files)
+    shared = index_imports(files)
+    report = _Report()
+    changed = 0
+    for path in files:
+        code = rewrite_file(path, classes, report, shared)
+        if code != path.read_text():
+            changed += 1
+            if sys.argv[1] == 'rewrite':
+                path.write_text(code)
+    reasons = Counter(reason.split('`')[0].strip() for *_, reason in report.entries)
+    for path, line, name, reason in report.entries:
+        sys.stdout.write(f'{path}:{line}: {name} {reason}\n')
+    sys.stdout.write(f'{changed} files {"changed" if sys.argv[1] == "rewrite" else "to change"}.\n')
+    sys.stdout.write(f'{len(report.entries)} functions left as they were: {dict(reasons.most_common())}\n')
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

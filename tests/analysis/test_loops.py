@@ -21,8 +21,8 @@ REPRESSIONS = ((2, 0), (0, 1), (1, 2))
 
 def _adoption_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the adoption flow `(p + q A / (P + A)) P` from potential adopters to adopters."""
-    market = s.target
-    rate = (s.p + s.q * market.A / (market.P + market.A)) * market.P
+    market = s.get_value('market')
+    rate = (s.get_value('p') + s.get_value('q') * market.A / (market.P + market.A)) * market.P
     return [DynamicLaw(target={market.P: -1, market.A: 1}, rate=rate, label='adoption')]
 
 

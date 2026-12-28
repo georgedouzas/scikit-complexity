@@ -90,10 +90,10 @@ class ClimateFeedbackInteraction(Interaction):
                 The namespace of the anomaly, the time `t`, and the constants.
         """
         super()._prepare(context)
-        T = context.target.T
+        T = context.get_value(f'{self.target}.T')
         self.laws_ = [
-            DynamicLaw(target=T.diff(context.t), rate=(0.0 - T) / (1 / context.lam)),
-            DynamicLaw(target=T, noise=context.sigma),
+            DynamicLaw(target=T.diff(context.get_value('time')), rate=(0.0 - T) / (1 / context.get_value('lam'))),
+            DynamicLaw(target=T, noise=context.get_value('sigma')),
         ]
 
 

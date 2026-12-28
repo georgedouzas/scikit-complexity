@@ -105,11 +105,11 @@ class ObservedGrowthInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
-        waiting = draw('wait', 'expon', scale=1 / context.lam)
+        x = context.get_value(f'{self.target}.x')
+        waiting = draw('wait', 'expon', scale=1 / context.get_value('lam'))
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=x, rate=context.mu * x),
-            DynamicLaw(jumps={'observations': {'waiting': waiting, 'reset': {x: context.x0}}}),
+            DynamicLaw(target=x, rate=context.get_value('mu') * x),
+            DynamicLaw(jumps={'observations': {'waiting': waiting, 'reset': {x: context.get_value('x0')}}}),
         ]
 
 

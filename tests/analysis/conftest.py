@@ -63,10 +63,14 @@ class IntermittencyInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drift and the noise of the variables."""
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_ = [
-            DynamicLaw(target=x, rate=context.epsilon * x - x**3),
-            DynamicLaw(target=x, noise=sqrt(2 * context.D) * x, noise_params={'convention': 'stratonovich'}),
+            DynamicLaw(target=x, rate=context.get_value('epsilon') * x - x**3),
+            DynamicLaw(
+                target=x,
+                noise=sqrt(2 * context.get_value('D')) * x,
+                noise_params={'convention': 'stratonovich'},
+            ),
         ]
 
 
@@ -158,8 +162,13 @@ def _kuramoto(
 
 def _adler_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Adler equation `phi' = detuning + epsilon sin(phi)` of a phase difference."""
-    phi = s.target.phi
-    return [DynamicLaw(target=phi.diff(s.t), rate=s.detuning + s.epsilon * sin(phi))]
+    phi = s.get_value('difference.phi')
+    return [
+        DynamicLaw(
+            target=phi.diff(s.get_value('time')),
+            rate=s.get_value('detuning') + s.get_value('epsilon') * sin(phi),
+        ),
+    ]
 
 
 def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
@@ -175,8 +184,13 @@ def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
 
 def _van_der_pol_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the forced Van der Pol oscillator `x'' = mu (1 - x^2) x' - x + A cos(omega t)`."""
-    x, t = s.target.x, s.t
-    return [DynamicLaw(target=x.diff(t, 2), rate=s.mu * (1 - x**2) * x.diff(t) - x + s.A * cos(s.omega * t))]
+    x, t = s.get_value('oscillator.x'), s.get_value('time')
+    return [
+        DynamicLaw(
+            target=x.diff(t, 2),
+            rate=s.get_value('mu') * (1 - x**2) * x.diff(t) - x + s.get_value('A') * cos(s.get_value('omega') * t),
+        ),
+    ]
 
 
 def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> System:
@@ -345,7 +359,12 @@ def _wandering_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _pheromone_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of the pheromone at the rate `D`."""
-    return [DynamicLaw(target=s.target.level, rate=s.D * laplacian(s.target.level))]
+    return [
+        DynamicLaw(
+            target=s.get_value('pheromone.level'),
+            rate=s.get_value('D') * laplacian(s.get_value('pheromone.level')),
+        ),
+    ]
 
 
 def _foraging(*, shape: tuple[int, int] = (20, 10), n_ants: int = 10, random_state: int | None = None) -> System:

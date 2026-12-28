@@ -96,7 +96,7 @@ class MajorityRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        opinion = context.target.opinion
+        opinion = context.get_value(f'{self.target}.opinion')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=opinion,

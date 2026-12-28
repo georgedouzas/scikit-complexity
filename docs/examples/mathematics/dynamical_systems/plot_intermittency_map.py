@@ -61,8 +61,8 @@ class IntermittencyMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
-        z = context.z
+        x = context.get_value(f'{self.target}.x')
+        z = context.get_value('z')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=mod(x + x**z, 1)),
         ]

@@ -194,7 +194,15 @@ class DuplicationDeletionSystem(BaseSystem):
             roles={'target': 'nodes'},
             constants={'kill': self.kill},
             laws=lambda s: [
-                DynamicLaw(jumps={'die': {'probability': s.kill, 'change': {node(s.target): -1}, 'fire': 'one'}}),
+                DynamicLaw(
+                    jumps={
+                        'die': {
+                            'probability': s.get_value('kill'),
+                            'change': {node(s.get_value('nodes')): -1},
+                            'fire': 'one',
+                        },
+                    },
+                ),
             ],
         )
         birth = Interaction(
@@ -210,7 +218,7 @@ class DuplicationDeletionSystem(BaseSystem):
         degree = Interaction(
             'degree',
             roles={'target': 'nodes'},
-            laws=lambda s: [DynamicLaw(target=s.target.degree, update=neighbors(1))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('nodes.degree'), update=neighbors(1))],
         )
         return System(
             self.label,

@@ -136,11 +136,18 @@ class MemristiveDynamicsInteraction(Interaction):
                 The namespace of the circuit.
         """
         super()._prepare(context)
-        c, t = context.target, context.t
+        c, t = context.get_value(self.target), context.get_value('time')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=c.x.diff(t), rate=-(c.y + (context.a + 3 * context.b * c.w**2) * c.x) / context.epsilon),
-            DynamicLaw(target=c.y.diff(t), rate=context.alpha * (c.x - context.R * c.y - c.z + context.e)),
-            DynamicLaw(target=c.z.diff(t), rate=-context.beta * c.y),
+            DynamicLaw(
+                target=c.x.diff(t),
+                rate=-(c.y + (context.get_value('a') + 3 * context.get_value('b') * c.w**2) * c.x)
+                / context.get_value('epsilon'),
+            ),
+            DynamicLaw(
+                target=c.y.diff(t),
+                rate=context.get_value('alpha') * (c.x - context.get_value('R') * c.y - c.z + context.get_value('e')),
+            ),
+            DynamicLaw(target=c.z.diff(t), rate=-context.get_value('beta') * c.y),
             DynamicLaw(target=c.w.diff(t), rate=c.x),
         ]
 

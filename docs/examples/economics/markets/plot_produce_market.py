@@ -150,7 +150,7 @@ class ShoppingInteraction(Interaction):
                 The namespace of the shoppers and the stalls.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._shop)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._shop)]
 
     def _shop(self, agent: ShopperView, system: SystemView) -> None:
         """Visit a random stall not visited yet and buy every wanted item that it sells.

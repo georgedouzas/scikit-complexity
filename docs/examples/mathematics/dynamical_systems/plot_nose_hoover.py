@@ -54,7 +54,11 @@ class NoseHooverInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y, z = context.target.x, context.target.y, context.target.z
+        x, y, z = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=y),
             DynamicLaw(target=y, rate=y * z - x),

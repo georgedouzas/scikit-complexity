@@ -112,7 +112,10 @@ class DependencyFieldInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=context.species.h, update=neighbors(1, weights=context.couplings.w)),
+            DynamicLaw(
+                target=context.get_value(f'{self.species}.h'),
+                update=neighbors(1, weights=context.get_value(f'{self.couplings}.w')),
+            ),
         ]
 
 
@@ -241,7 +244,9 @@ class SoleManrubiaSystem(BaseSystem):
                 Interaction(
                     'ageing',
                     roles={'target': 'species'},
-                    laws=lambda s: [DynamicLaw(target=s.target.age, increment=s.target.age + 1)],
+                    laws=lambda s: [
+                        DynamicLaw(target=s.get_value('species.age'), increment=s.get_value('species.age') + 1),
+                    ],
                 ),
                 Interaction(
                     'extinction',

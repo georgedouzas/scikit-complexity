@@ -174,7 +174,11 @@ def _shift(values, **kwargs):
 
 def test_update_with_arrays_gives_a_function_of_two_arguments_the_whole_array():
     """Test that `arrays=True` hands the whole array of a row of cells to a function of two arguments."""
-    rule = Interaction('shift', roles={'target': 'row'}, laws=lambda s: [UpdateTerm(s.target.x, _shift, arrays=True)])
+    rule = Interaction(
+        'shift',
+        roles={'target': 'row'},
+        laws=lambda s: [UpdateTerm(s.get_value('row.x'), _shift, arrays=True)],
+    )
     row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=LatticeSpace(5))
     trajectory = System(components=[row, rule]).prepare().simulate(horizon=1)
     assert trajectory.get_values('row.x')[-1].tolist() == [4.0, 0.0, 1.0, 2.0, 3.0]
@@ -234,7 +238,7 @@ def _record(stochastic, settings):
     law = Interaction(
         'rule',
         roles={'target': 'row'},
-        laws=lambda s: [UpdateTerm(s.target.x, rule, stochastic=stochastic, **settings)],
+        laws=lambda s: [UpdateTerm(s.get_value('row.x'), rule, stochastic=stochastic, **settings)],
     )
     system = System(components=[row, law], random_state=0)
     tags = system.get_tags().system_tags
@@ -261,7 +265,7 @@ def test_update_rule_with_kwargs_ignores_the_keywords_it_does_not_name():
     rule = Interaction(
         'shift',
         roles={'target': 'row'},
-        laws=lambda s: [UpdateTerm(s.target.x, lambda x, left, right, **kwargs: left, neighborhood=AROUND)],
+        laws=lambda s: [UpdateTerm(s.get_value('row.x'), lambda x, left, right, **kwargs: left, neighborhood=AROUND)],
     )
     row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=ROW)
     trajectory = System(components=[row, rule]).prepare().simulate(horizon=1)
@@ -293,7 +297,11 @@ def test_update_rule_naming_random_without_stochastic_receives_none():
         return values
 
     row = Element('row', values={'x': np.zeros(5)}, space=ROW)
-    law = Interaction('draw', roles={'target': 'row'}, laws=lambda s: [UpdateTerm(s.target.x, record, arrays=True)])
+    law = Interaction(
+        'draw',
+        roles={'target': 'row'},
+        laws=lambda s: [UpdateTerm(s.get_value('row.x'), record, arrays=True)],
+    )
     System(components=[row, law]).prepare().simulate(horizon=1)
     assert received == [None]
 

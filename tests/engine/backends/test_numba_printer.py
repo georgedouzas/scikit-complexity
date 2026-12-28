@@ -21,13 +21,13 @@ SMALL_CROWD = {'n_agents': 30}
 
 def _schnakenberg_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Schnakenberg reactions `u' = a - u + u^2 v`, `v' = b - u^2 v`, and the diffusions of both."""
-    u, v = s.target.u, s.target.v
+    u, v = s.get_value('cells.u'), s.get_value('cells.v')
     autocatalysis = u**2 * v
     return [
-        DynamicLaw(target=u, rate=s.a - u + autocatalysis),
-        DynamicLaw(target=v, rate=s.b - autocatalysis),
-        DynamicLaw(target=u.diff(s.t), rate=s.Du * laplacian(u)),
-        DynamicLaw(target=v.diff(s.t), rate=s.Dv * laplacian(v)),
+        DynamicLaw(target=u, rate=s.get_value('a') - u + autocatalysis),
+        DynamicLaw(target=v, rate=s.get_value('b') - autocatalysis),
+        DynamicLaw(target=u.diff(s.get_value('time')), rate=s.get_value('Du') * laplacian(u)),
+        DynamicLaw(target=v.diff(s.get_value('time')), rate=s.get_value('Dv') * laplacian(v)),
     ]
 
 
@@ -56,14 +56,17 @@ def _schnakenberg(
 
 def _crowd_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the soft repulsion within `2 radius` and the flocking force of the velocities within `reach`."""
-    x = s.target.x
-    separation = x - s.target.other.x
+    x = s.get_value('agents.x')
+    separation = x - s.get_value('agents.other').x
     r = sqrt(separation.dot_product(separation))
-    push = s.epsilon * (1 - r / (2 * s.radius)) ** s.exponent * separation / r
+    push = s.get_value('epsilon') * (1 - r / (2 * s.get_value('radius'))) ** s.get_value('exponent') * separation / r
     repulsion = neighbors(push, neighborhood=Neighborhood('radius', {'radius': 0.05}))
-    summed = neighbors(s.target.other.x.diff(s.t), neighborhood=Neighborhood('radius', {'radius': 0.1}))
+    summed = neighbors(
+        s.get_value('agents.other').x.diff(s.get_value('time')),
+        neighborhood=Neighborhood('radius', {'radius': 0.1}),
+    )
     flocking = summed / sqrt(summed.dot_product(summed) + SOFTENING)
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=repulsion + flocking)]
+    return [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=repulsion + flocking)]
 
 
 def _crowd(*, n_agents: int, backend: BaseBackend, random_state: int) -> System:

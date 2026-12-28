@@ -483,7 +483,7 @@ class CouzinLeadershipSystem(BaseSystem):
                     roles={'target': 'shoal'},
                     laws=lambda s: [
                         DynamicLaw(
-                            target=s.target,
+                            target=s.get_value('shoal'),
                             update=lambda agent, system: setattr(
                                 agent,
                                 'deviation',

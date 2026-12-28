@@ -77,12 +77,16 @@ class ExclusionHopsInteraction(Interaction):
                 The namespace of the sites, the time `t`, and the constants.
         """
         super()._prepare(context)
-        n = context.sites.n
+        n = context.get_value(f'{self.sites}.n')
         right = shift_member(n, 1, boundary='fixed')
         full = shift_member(n, 1, boundary='fixed', fill=1.0)
         self.laws_ = [
-            DynamicLaw(jumps={'jump': {'frequency': context.p * n * (1 - full), 'change': {n: -1, right: 1}}}),
-            DynamicLaw(jumps={'jump': {'frequency': context.q * right * (1 - n), 'change': {right: -1, n: 1}}}),
+            DynamicLaw(
+                jumps={'jump': {'frequency': context.get_value('p') * n * (1 - full), 'change': {n: -1, right: 1}}},
+            ),
+            DynamicLaw(
+                jumps={'jump': {'frequency': context.get_value('q') * right * (1 - n), 'change': {right: -1, n: 1}}},
+            ),
         ]
 
 

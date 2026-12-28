@@ -60,8 +60,8 @@ class PredationInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        encounters = s.predator.x * s.prey.x
+        encounters = s.get_value(f'{self.predator}.x') * s.get_value(f'{self.prey}.x')
         self.laws_ = [
-            DynamicLaw(target=s.prey.x, rate=-s.a * encounters),
-            DynamicLaw(target=s.predator.x, rate=s.b * encounters),
+            DynamicLaw(target=s.get_value(f'{self.prey}.x'), rate=-s.get_value('a') * encounters),
+            DynamicLaw(target=s.get_value(f'{self.predator}.x'), rate=s.get_value('b') * encounters),
         ]

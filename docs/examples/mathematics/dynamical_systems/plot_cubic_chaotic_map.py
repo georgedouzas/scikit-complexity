@@ -91,9 +91,9 @@ class CubicWalkInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        u, x = context.target.u, context.target.x
+        u, x = context.get_value(f'{self.target}.u'), context.get_value(f'{self.target}.x')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=u, update=context.lam * u * (u - 1 / 2) * (u - 1) + u),
+            DynamicLaw(target=u, update=context.get_value('lam') * u * (u - 1 / 2) * (u - 1) + u),
             DynamicLaw(target=x, update=x + 2 * u - 1),
         ]
 

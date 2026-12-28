@@ -353,8 +353,10 @@ class DelayedMetastasisSystem(BaseSystem):
                     constants={'r': r, 'b': b},
                     laws=lambda s: [
                         DynamicLaw(
-                            target=vars(s.target)[cells],
-                            rate=s.r * vars(s.target)[cells] * (1 - s.b * vars(s.target)[cells]),
+                            target=vars(s.get_value('patient'))[cells],
+                            rate=s.get_value('r')
+                            * vars(s.get_value('patient'))[cells]
+                            * (1 - s.get_value('b') * vars(s.get_value('patient'))[cells]),
                         ),
                     ],
                 ),
@@ -397,7 +399,10 @@ class DelayedMetastasisSystem(BaseSystem):
                     f'clearance_{name}',
                     roles={'target': 'patient'},
                     laws=lambda s: [
-                        DynamicLaw(target=vars(s.target)[name], rate=-s.clearance_Up.k * vars(s.target)[name]),
+                        DynamicLaw(
+                            target=vars(s.get_value('patient'))[name],
+                            rate=-s.get_value('clearance_Up').k * vars(s.get_value('patient'))[name],
+                        ),
                     ],
                 )
             )
@@ -423,7 +428,12 @@ class DelayedMetastasisSystem(BaseSystem):
                 roles={'target': 'patient'},
                 constants={'epsilon': self.epsilon, 'tau': self.tau},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.As, rate=s.epsilon * s.emigration.k * s.target.Ap(t=s.t - s.tau)),
+                    DynamicLaw(
+                        target=s.get_value('patient.As'),
+                        rate=s.get_value('epsilon')
+                        * s.get_value('emigration').k
+                        * s.get_value('patient.Ap')(t=s.get_value('time') - s.get_value('tau')),
+                    ),
                 ],
             ),
         ]

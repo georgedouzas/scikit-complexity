@@ -47,7 +47,12 @@ def _get_settings_system(
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
-    return [DynamicLaw(target=s.target.price, update=(s.a - s.c - s.d * s.target.price) / s.b)]
+    return [
+        DynamicLaw(
+            target=s.get_value('m.price'),
+            update=(s.get_value('a') - s.get_value('c') - s.get_value('d') * s.get_value('m.price')) / s.get_value('b'),
+        ),
+    ]
 
 
 def test_iteration_applies_one_step_per_unit_time():

@@ -104,9 +104,14 @@ class FoldFollowerInteraction(Interaction):
                 The namespace of the follower and the leader, the time `t`, and the constants.
         """
         super()._prepare(context)
-        y = context.target.y
-        rate = -(y**3) + y + context.c + context.coupling * context.leader.x
-        self.laws_ = [DynamicLaw(target=y.diff(context.t), rate=rate), DynamicLaw(target=y, noise=context.sigma)]
+        y = context.get_value(f'{self.target}.y')
+        rate = (
+            -(y**3) + y + context.get_value('c') + context.get_value('coupling') * context.get_value(f'{self.leader}.x')
+        )
+        self.laws_ = [
+            DynamicLaw(target=y.diff(context.get_value('time')), rate=rate),
+            DynamicLaw(target=y, noise=context.get_value('sigma')),
+        ]
 
 
 class HopfFollowerElement(Element):
@@ -186,14 +191,24 @@ class HopfFollowerInteraction(Interaction):
                 The namespace of the follower and the leader, the time `t`, and the constants.
         """
         super()._prepare(context)
-        y, z, t = context.target.y, context.target.z, context.t
+        y, z, t = (
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+            context.get_value('time'),
+        )
         radius = y**2 + z**2
-        forcing = context.coupling * context.leader.x
+        forcing = context.get_value('coupling') * context.get_value(f'{self.leader}.x')
         self.laws_ = [
-            DynamicLaw(target=y.diff(t), rate=context.mu * y - context.omega * z - radius * y + forcing * y),
-            DynamicLaw(target=z.diff(t), rate=context.omega * y + context.mu * z - radius * z + forcing * z),
-            DynamicLaw(target=y, noise=context.sigma),
-            DynamicLaw(target=z, noise=context.sigma),
+            DynamicLaw(
+                target=y.diff(t),
+                rate=context.get_value('mu') * y - context.get_value('omega') * z - radius * y + forcing * y,
+            ),
+            DynamicLaw(
+                target=z.diff(t),
+                rate=context.get_value('omega') * y + context.get_value('mu') * z - radius * z + forcing * z,
+            ),
+            DynamicLaw(target=y, noise=context.get_value('sigma')),
+            DynamicLaw(target=z, noise=context.get_value('sigma')),
         ]
 
 

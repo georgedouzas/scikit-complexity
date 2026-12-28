@@ -139,7 +139,7 @@ def test_requests_remove_and_add_edges_and_nodes():
     leaving = Interaction(
         'leaving',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateTerm(None, s.target.x, request='remove-node')],
+        laws=lambda s: [UpdateTerm(None, s.get_value('nodes.x'), request='remove-node')],
     )
     elements = _network(NetworkSpace(nx.path_graph(6)), {'x': np.array([1, 1, 0, 0, 0, 1])})
     system = System(components=[*elements, _aging(), leaving, pruning], random_state=0)
@@ -151,7 +151,9 @@ def test_requests_remove_and_add_edges_and_nodes():
     joining = Interaction(
         'joining',
         roles={'target': 'nodes'},
-        laws=lambda s: [UpdateTerm(None, s.target.x, request='add-edge', request_params={'values': (('w', 5.0),)})],
+        laws=lambda s: [
+            UpdateTerm(None, s.get_value('nodes.x'), request='add-edge', request_params={'values': (('w', 5.0),)}),
+        ],
     )
     elements = _network(NetworkSpace(nx.empty_graph(4)), {'x': np.array([1, 0, 0, 0])})
     trajectory = System(components=[*elements, joining], random_state=0).prepare().simulate(horizon=np.arange(4.0))
@@ -221,7 +223,7 @@ def test_reductions_over_growing_groups_count_present_members():
     counting = Interaction(
         'counting',
         roles={'counter': 'counter', 'nodes': 'nodes'},
-        laws=lambda s: [DynamicLaw(target=s.counter.count, update=reduction(s.nodes.x))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('counter.count'), update=reduction(s.get_value('nodes.x')))],
     )
     elements = [*_network(NetworkSpace(nx.complete_graph(3))), Element('counter', values={'count': 0.0})]
     system = System(components=[*elements, _aging(), _growth(), counting], random_state=0).prepare()
@@ -235,7 +237,12 @@ def _reading(over, space):
     reading = Interaction(
         'reading',
         roles={'target': 'nodes'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, update=neighbors(s.target.other.x, neighborhood=over))],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('nodes.x'),
+                update=neighbors(s.get_value('nodes.other').x, neighborhood=over),
+            ),
+        ],
     )
     return System(components=[Element('nodes', values={'x': 0.0}, space=space), reading])
 

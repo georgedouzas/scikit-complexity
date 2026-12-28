@@ -98,7 +98,7 @@ class DiscreteDiffusionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        level = context.target.level
+        level = context.get_value(f'{self.target}.level')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=level,

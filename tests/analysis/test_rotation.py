@@ -20,8 +20,13 @@ from .conftest import _adler, _kuramoto, _van_der_pol
 
 def _circle_map_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the sine circle map `theta' = theta + Omega - K / (2 pi) sin 2 pi theta (mod 1)`."""
-    theta = s.target.theta
-    return [DynamicLaw(target=theta, update=mod(theta + s.Omega - s.K / (2 * pi) * sin(2 * pi * theta), 1))]
+    theta = s.get_value('map.theta')
+    return [
+        DynamicLaw(
+            target=theta,
+            update=mod(theta + s.get_value('Omega') - s.get_value('K') / (2 * pi) * sin(2 * pi * theta), 1),
+        ),
+    ]
 
 
 def _circle_map(Omega: float, K: float, until: int = 1000) -> TrajectoryResult:

@@ -184,7 +184,7 @@ class Give(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the giving rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.give)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.give)]
 
     def give(self, agent, system):
         """Give the transfer to a random agent of the group."""
@@ -213,7 +213,7 @@ class Pay(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the paying rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.pay)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.pay)]
 
     def pay(self, agent, system):
         """Pay the first fee."""
@@ -241,7 +241,7 @@ class Tax(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the paying rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.pay)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.pay)]
 
     def pay(self, agent, system):
         """Pay the transfer of the other interaction."""
@@ -297,7 +297,7 @@ class Levy(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the paying rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.pay)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.pay)]
 
     def pay(self, agent, system):
         """Pay the own fee, or create a newborn agent before paying."""
@@ -344,7 +344,7 @@ def test_get_constant_reads_the_vector_of_one_agent_from_an_entry_of_params():
         'taxes',
         roles={'target': 'agents'},
         constants={'taxes': PerMember('target', [[0.25, 0.5], [0.0, 1.0]])},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_pay_taxes)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=_pay_taxes)],
     )
     system = System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), taxes])
     trajectory = system.prepare().simulate(horizon=1)
@@ -367,7 +367,7 @@ def test_get_constant_raises_for_a_vector_per_member_with_no_index():
         'taxes',
         roles={'target': 'agents'},
         constants={'taxes': PerMember('target', np.ones((2, 2)))},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_pay_all_taxes)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=_pay_all_taxes)],
     )
     system = System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), taxes])
     with pytest.raises(SimulationError, match=r'Read one of them for the agent as taxes\[j\], with j below 2'):
@@ -400,7 +400,7 @@ def _fee_system(rule):
         'levy',
         roles={'target': 'agents'},
         constants={'fee': PerMember('target', [0.25, 0.25])},
-        laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=rule)],
     )
     return System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), levy])
 
@@ -757,7 +757,7 @@ def test_non_agent_state_may_take_agent_view_name():
     decay = Interaction(
         'decay',
         roles={'target': 'cells'},
-        laws=lambda s: [DynamicLaw(target=s.target.alive, rate=-s.target.alive)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('cells.alive'), rate=-s.get_value('cells.alive'))],
     )
     assert System(components=[cells, decay]).prepare().states_ == ('cells.alive[i]',)
 
@@ -894,7 +894,7 @@ class Budding(Interaction):
     def _prepare(self, context):
         """Set the rule of the agents."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.bud)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.bud)]
 
     def bud(self, agent, system):
         """Create a child at the cell `(3, 4)` while the agent is alone."""
@@ -921,7 +921,7 @@ class Hop(Interaction):
     def _prepare(self, context):
         """Set the rule of the walkers."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.hop)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.hop)]
 
     def hop(self, agent, system):
         """Move to the next town by changing the value `node`."""
@@ -988,7 +988,7 @@ class Echo(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the members."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.echo)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.echo)]
 
     def echo(self, agent, system):
         """Log the agent with the gain of the interaction."""
@@ -1577,7 +1577,7 @@ class AgentRule(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the members of the target group."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.rule, label=self.phase)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.rule, label=self.phase)]
 
 
 class Branching(Interaction):
@@ -1591,7 +1591,7 @@ class Branching(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of reproduction."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.reproduce)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.reproduce)]
 
     def reproduce(self, agent, system):
         """Create the offspring of one individual, one generation later, and remove the individual."""
@@ -1891,7 +1891,7 @@ def test_rules_read_values_by_path():
         'record',
         roles={'target': 'traders'},
         constants={'rate': 0.5},
-        laws=lambda s: [DynamicLaw(target=s.target, update=record)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('traders'), update=record)],
     )
     System(components=[traders, rule], random_state=0).prepare().simulate(horizon=1)
     assert read[0] == (2.0, 0.5, 1.0)

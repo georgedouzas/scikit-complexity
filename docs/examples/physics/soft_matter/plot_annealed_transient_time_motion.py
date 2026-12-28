@@ -101,9 +101,9 @@ class TransientDiffusionInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x, D = s.target.x, s.target.D
-        waiting = draw('wait', 'expon', scale=D ** (-s.gamma))
-        reset = {D: draw('coefficient', 'beta', a=s.sigma, b=1)}
+        x, D = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.D')
+        waiting = draw('wait', 'expon', scale=D ** (-s.get_value('gamma')))
+        reset = {D: draw('coefficient', 'beta', a=s.get_value('sigma'), b=1)}
         self.laws_ = [
             DynamicLaw(target=x, noise=sqrt(2 * D)),
             DynamicLaw(jumps={self.label: {'waiting': waiting, 'reset': reset}}),

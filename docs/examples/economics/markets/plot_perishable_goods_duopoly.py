@@ -396,7 +396,9 @@ class PerishableGoodsDuopolySystem(BaseSystem):
             'purchase',
             roles={'target': 'customers', 'products': 'products'},
             constants={'tau_a': self.tau_a},
-            laws=lambda s: [DynamicLaw(target=s.target, update=PerishableGoodsDuopolySystem._buy, label=PHASE)],
+            laws=lambda s: [
+                DynamicLaw(target=s.get_value('customers'), update=PerishableGoodsDuopolySystem._buy, label=PHASE),
+            ],
         )
         satisfaction_update = PayoffLearningInteraction(
             'satisfaction',

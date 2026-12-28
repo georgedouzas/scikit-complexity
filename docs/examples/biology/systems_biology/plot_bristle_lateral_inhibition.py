@@ -105,13 +105,13 @@ class LateralInhibitionInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        cell = s.cells
+        cell = s.get_value(self.cells)
         inhibition = reduction(
-            self._get_sigmoid(cell.a - 1 / 2, context.width),
+            self._get_sigmoid(cell.a - 1 / 2, context.get_value('width')),
             weights=np.asarray(self.kernel, dtype=float),
         )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=cell.a, rate=self._get_sigmoid(cell.a - inhibition, context.width) - cell.a),
+            DynamicLaw(target=cell.a, rate=self._get_sigmoid(cell.a - inhibition, context.get_value('width')) - cell.a),
         ]
 
     def _get_sigmoid(self, u: Expression, width: Expression) -> Expression:

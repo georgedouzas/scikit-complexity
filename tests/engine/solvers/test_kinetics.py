@@ -68,8 +68,8 @@ class ExchangeInteraction(Interaction):
         """Set the encounter."""
         super()._prepare(context)
         s = context
-        x = s.population.x
-        self.laws_ = [DynamicLaw(target=x, rate=bilinear(s.eta, _table(), x, x, conserved=True))]
+        x = s.get_value(f'{self.population}.x')
+        self.laws_ = [DynamicLaw(target=x, rate=bilinear(s.get_value('eta'), _table(), x, x, conserved=True))]
 
 
 class TurnoverInteraction(Interaction):
@@ -91,8 +91,14 @@ class TurnoverInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            DynamicLaw(target=s.population.x, rate=bilinear(0.6, None, s.population.x, s.field.x)),
-            DynamicLaw(target=s.population.x, rate=bilinear(-0.2, None, s.population.x, s.field.x)),
+            DynamicLaw(
+                target=s.get_value(f'{self.population}.x'),
+                rate=bilinear(0.6, None, s.get_value(f'{self.population}.x'), s.get_value(f'{self.field}.x')),
+            ),
+            DynamicLaw(
+                target=s.get_value(f'{self.population}.x'),
+                rate=bilinear(-0.2, None, s.get_value(f'{self.population}.x'), s.get_value(f'{self.field}.x')),
+            ),
         ]
 
 
@@ -111,7 +117,7 @@ class DecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.population.x, rate=-context.population.x)]
+        self.laws_ = [DynamicLaw(target=context.get_value('population').x, rate=-context.get_value('population').x)]
 
 
 def _profile():

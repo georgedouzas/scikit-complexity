@@ -374,8 +374,10 @@ class TrimorphicMultilevelSelectionSystem(BaseSystem):
             constants={'group_strength': self.group_strength},
             laws=lambda s: [
                 DynamicLaw(
-                    target=s.target.x,
-                    rate=s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('x', 'y')),
+                    target=s.get_value('groups.x'),
+                    rate=s.get_value('group_strength')
+                    * s.get_value('groups.x')
+                    * integral_transform(s.get_value('groups.x'), gain, ('x', 'y')),
                 ),
             ],
         )

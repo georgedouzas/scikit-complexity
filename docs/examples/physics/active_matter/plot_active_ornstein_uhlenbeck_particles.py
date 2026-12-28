@@ -123,12 +123,12 @@ class OrnsteinUhlenbeckPropulsionInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x, u = s.target.x, s.target.u
+        x, u = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.u')
         self.laws_ = [
             DynamicLaw(target=x, rate=u),
-            DynamicLaw(target=x, noise=sqrt(2 * s.D_t)),
-            DynamicLaw(target=u, rate=-u / s.tau),
-            DynamicLaw(target=u, noise=sqrt(2 * s.D) / s.tau),
+            DynamicLaw(target=x, noise=sqrt(2 * s.get_value('D_t'))),
+            DynamicLaw(target=u, rate=-u / s.get_value('tau')),
+            DynamicLaw(target=u, noise=sqrt(2 * s.get_value('D')) / s.get_value('tau')),
         ]
 
 

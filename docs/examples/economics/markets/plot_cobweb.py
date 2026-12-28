@@ -103,7 +103,11 @@ class CobwebInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=s.target.price, update=(s.a - s.c - s.d * s.target.price) / s.b),
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.price'),
+                update=(s.get_value('a') - s.get_value('c') - s.get_value('d') * s.get_value(f'{self.target}.price'))
+                / s.get_value('b'),
+            ),
         ]
 
 

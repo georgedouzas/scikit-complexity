@@ -75,10 +75,13 @@ class FractionalOscillatorInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, v = context.target.x, context.target.v
+        x, v = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.v')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=fractional(x, self.order), rate=v),
-            DynamicLaw(target=fractional(v, self.order), rate=-(context.omega**2) * x - 2 * context.gamma * v),
+            DynamicLaw(
+                target=fractional(v, self.order),
+                rate=-(context.get_value('omega') ** 2) * x - 2 * context.get_value('gamma') * v,
+            ),
         ]
 
 

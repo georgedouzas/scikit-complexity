@@ -121,8 +121,10 @@ class DelayedSynapseInteraction(Interaction):
                 The namespace of the source and the target.
         """
         super()._prepare(context)
-        delayed = context.source.s(t=context.t - context.D)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.v, rate=context.J * delayed)]
+        delayed = context.get_value(f'{self.source}.s')(t=context.get_value('time') - context.get_value('D'))
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(f'{self.target}.v'), rate=context.get_value('J') * delayed),
+        ]
 
 
 class DelayedLIFNetworkSystem(BaseSystem):

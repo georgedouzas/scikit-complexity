@@ -152,14 +152,21 @@ class SKLearningInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, agents = context, context.target
+        s, agents = context, context.get_value(self.target)
         field = reduction(agents.spin, weights=self.couplings)
         incentive, temperature = agents.incentive, agents.temperature
         if self.evolving:
-            least = both(agents.fitness <= reduction(agents.fitness, kind='min'), mod(s.t, self.settling + 1) < 1 / 2)
+            least = both(
+                agents.fitness <= reduction(agents.fitness, kind='min'),
+                mod(s.get_value('time'), self.settling + 1) < 1 / 2,
+            )
             incentive = where(least, 0, agents.incentive)
-            temperature = where(least, draw('newcomer', 'uniform', scale=s.max_temperature), agents.temperature)
-        learned = (1 - s.memory) * incentive + s.memory * field
+            temperature = where(
+                least,
+                draw('newcomer', 'uniform', scale=s.get_value('max_temperature')),
+                agents.temperature,
+            )
+        learned = (1 - s.get_value('memory')) * incentive + s.get_value('memory') * field
         action = self._get_softmax_action(learned, temperature)
         self.laws_ = [
             DynamicLaw(target=agents.incentive, update=learned),

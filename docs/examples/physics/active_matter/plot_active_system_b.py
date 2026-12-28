@@ -110,13 +110,15 @@ class ActiveCahnHilliardInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        phi = s.target.phi
+        phi = s.get_value(f'{self.target}.phi')
         slope = gradient(phi)
-        potential = -phi + phi**3 - s.kappa * laplacian(phi) + s.lam * sum(item**2 for item in slope)
-        active = [s.zeta * laplacian(phi) * item for item in slope]
+        potential = (
+            -phi + phi**3 - s.get_value('kappa') * laplacian(phi) + s.get_value('lam') * sum(item**2 for item in slope)
+        )
+        active = [s.get_value('zeta') * laplacian(phi) * item for item in slope]
         self.laws_ = [
-            DynamicLaw(target=phi.diff(s.t), rate=laplacian(potential) - divergence(active)),
-            DynamicLaw(target=phi, noise=sqrt(2 * s.D), noise_params={'conserved': True}),
+            DynamicLaw(target=phi.diff(s.get_value('time')), rate=laplacian(potential) - divergence(active)),
+            DynamicLaw(target=phi, noise=sqrt(2 * s.get_value('D')), noise_params={'conserved': True}),
         ]
 
 

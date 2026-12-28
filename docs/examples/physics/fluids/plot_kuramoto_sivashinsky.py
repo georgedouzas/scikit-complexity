@@ -162,13 +162,18 @@ class KuramotoSivashinskySystem(BaseSystem):
         transport = Interaction(
             'transport',
             roles={'target': 'line'},
-            laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
+            laws=lambda s: [
+                DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2])),
+            ],
         )
         linear = Interaction(
             'linear',
             roles={'target': 'line'},
             laws=lambda s: [
-                DynamicLaw(target=s.target.u.diff(s.t), rate=-laplacian(s.target.u) - laplacian(laplacian(s.target.u))),
+                DynamicLaw(
+                    target=s.get_value('line.u').diff(s.get_value('time')),
+                    rate=-laplacian(s.get_value('line.u')) - laplacian(laplacian(s.get_value('line.u'))),
+                ),
             ],
         )
         return System(

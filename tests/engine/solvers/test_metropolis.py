@@ -38,8 +38,13 @@ def test_metropolis_rejects_a_setting_that_is_not_positive(setting):
 
 def _potts(s):
     """Return the objective of a Potts color, minus its like neighbours over the temperature."""
-    color = s.target.color
-    return [StaticLaw(objective=-neighbors(where(s.target.other.color == color, 1, 0)) / s.target.T, over=color)]
+    color = s.get_value('sites.color')
+    return [
+        StaticLaw(
+            objective=-neighbors(where(s.get_value('sites.other').color == color, 1, 0)) / s.get_value('sites.T'),
+            over=color,
+        ),
+    ]
 
 
 def test_metropolis_moves_the_members_of_a_group_by_their_moves():

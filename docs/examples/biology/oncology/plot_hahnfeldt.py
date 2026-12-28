@@ -231,7 +231,12 @@ class HahnfeldtSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 constants={'lambda1': self.lambda1},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.A, rate=-s.lambda1 * s.target.A * log(s.target.A / s.target.Vb)),
+                    DynamicLaw(
+                        target=s.get_value('tumour.A'),
+                        rate=-s.get_value('lambda1')
+                        * s.get_value('tumour.A')
+                        * log(s.get_value('tumour.A') / s.get_value('tumour.Vb')),
+                    ),
                 ],
             ),
             ReactionInteraction('vessel_loss', target='tumour', reactants={'Vb': 1}, k=self.lambda2),
@@ -239,7 +244,9 @@ class HahnfeldtSystem(BaseSystem):
                 'stimulation',
                 roles={'target': 'tumour'},
                 constants={'xi_s': self.xi_s},
-                laws=lambda s: [DynamicLaw(target=s.target.Vb, rate=s.xi_s * s.target.A)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('tumour.Vb'), rate=s.get_value('xi_s') * s.get_value('tumour.A')),
+                ],
             ),
             ReactionInteraction(
                 'inhibition',

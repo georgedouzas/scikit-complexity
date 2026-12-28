@@ -32,8 +32,11 @@ def _henon_map(a: float = 1.4, b: float = 0.3) -> System:
         roles={'target': 'map'},
         constants={'a': a, 'b': b},
         laws=lambda s: [
-            DynamicLaw(target=s.target.x, update=1 - s.a * s.target.x**2 + s.target.y),
-            DynamicLaw(target=s.target.y, update=s.b * s.target.x),
+            DynamicLaw(
+                target=s.get_value('map.x'),
+                update=1 - s.get_value('a') * s.get_value('map.x') ** 2 + s.get_value('map.y'),
+            ),
+            DynamicLaw(target=s.get_value('map.y'), update=s.get_value('b') * s.get_value('map.x')),
         ],
     )
     return System(components=[Element('map', values={'x': 0.0, 'y': 0.0}), henon])
@@ -41,11 +44,11 @@ def _henon_map(a: float = 1.4, b: float = 0.3) -> System:
 
 def _rossler_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Rössler flow `x' = -omega y - z`, `y' = omega x + a y`, `z' = b + z (x - c)`."""
-    x, y, z = s.target.x, s.target.y, s.target.z
+    x, y, z = s.get_value('rossler.x'), s.get_value('rossler.y'), s.get_value('rossler.z')
     return [
-        DynamicLaw(target=x, rate=-s.omega * y - z),
-        DynamicLaw(target=y, rate=s.omega * x + s.a * y),
-        DynamicLaw(target=z, rate=s.b + z * (x - s.c)),
+        DynamicLaw(target=x, rate=-s.get_value('omega') * y - z),
+        DynamicLaw(target=y, rate=s.get_value('omega') * x + s.get_value('a') * y),
+        DynamicLaw(target=z, rate=s.get_value('b') + z * (x - s.get_value('c'))),
     ]
 
 
@@ -62,8 +65,8 @@ def _rossler() -> System:
 
 def _jerk_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return Sprott's jerk equation, the third derivative `-A x'' - x' + |x| - 1` of `x`."""
-    x, t = s.target.x, s.t
-    return [DynamicLaw(target=x.diff(t, 3), rate=-s.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
+    x, t = s.get_value('jerk.x'), s.get_value('time')
+    return [DynamicLaw(target=x.diff(t, 3), rate=-s.get_value('A') * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
 
 
 def _sprott_jerk(A: float = 0.6) -> System:
@@ -93,7 +96,12 @@ def _decay(size: int) -> System:
             Interaction(
                 'decay',
                 roles={'target': 'group'},
-                laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.target.x - s.target.x**3)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('group.x').diff(s.get_value('time')),
+                        rate=-s.get_value('group.x') - s.get_value('group.x') ** 3,
+                    ),
+                ],
             ),
         ],
     )

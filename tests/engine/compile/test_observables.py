@@ -95,7 +95,13 @@ def _road_energy(s: SimpleNamespace) -> Expression:
 
 def _road_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rise of a car towards a road that steps up at a time."""
-    return [DynamicLaw(target=s.target.y, rate=s.kt * (step(s.t, s.at, s.height) - s.target.y))]
+    return [
+        DynamicLaw(
+            target=s.get_value('car.y'),
+            rate=s.get_value('kt')
+            * (step(s.get_value('time'), s.get_value('at'), s.get_value('height')) - s.get_value('car.y')),
+        ),
+    ]
 
 
 def _road_step() -> System:
@@ -114,7 +120,12 @@ def _road_step() -> System:
 
 def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the harvest of the soil at a rate proportional to the number of farmers."""
-    return [DynamicLaw(target=s.target.x, rate=-0.1 * reduction(1, kind='count', over=s.harvesters) * s.target.x)]
+    return [
+        DynamicLaw(
+            target=s.get_value('land/soil.x'),
+            rate=-0.1 * reduction(1, kind='count', over=s.get_value('village/farmers')) * s.get_value('land/soil.x'),
+        ),
+    ]
 
 
 def _tuned_observables(system):
@@ -168,7 +179,7 @@ class ReadInteraction(Interaction):
         """Set the rate of the probe."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.probe.y, rate=abs(s.source.value))]
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.probe}.y'), rate=abs(s.get_value(f'{self.source}.value')))]
 
 
 def _double(s):
@@ -369,7 +380,12 @@ class MixedReductionInteraction(Interaction):
         """Set a rate that reads the reduction the interaction tests."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.x, rate=reduction(s.first.wealth + s.second.wealth))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.x'),
+                rate=reduction(s.get_value(f'{self.first}.wealth') + s.get_value(f'{self.second}.wealth')),
+            ),
+        ]
 
 
 class ForeignReductionInteraction(Interaction):
@@ -390,7 +406,12 @@ class ForeignReductionInteraction(Interaction):
         """Set a rate that reduces the wealth of the agents times the target."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.x, rate=reduction(s.first.wealth * s.target.x))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.x'),
+                rate=reduction(s.get_value(f'{self.first}.wealth') * s.get_value(f'{self.target}.x')),
+            ),
+        ]
 
 
 def _village(interaction):
@@ -689,7 +710,7 @@ class SpringInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        x, t = context.target.x, context.t
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
         self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-x)]
 
 
@@ -837,7 +858,7 @@ def test_agent_group_observable_reads_the_constants_of_an_interaction():
         'drag',
         roles={'target': 'u'},
         constants={'k': 2.0},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_leave)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('u'), update=_leave)],
     )
     system = System(
         components=[group, drag],

@@ -140,7 +140,7 @@ class ExtinctionInteraction(Interaction):
         if self.neighbors == 'random' and (int(self.k) != self.k or self.k < 1):
             error_msg = f'The extinction renews k={self.k!r} species. Give a whole number of at least 1.'
             raise ValidationError(error_msg)
-        fitness = context.target.fitness
+        fitness = context.get_value(f'{self.target}.fitness')
         if self.neighbors == 'random':
             self.laws_ = [
                 DynamicLaw(
@@ -151,7 +151,11 @@ class ExtinctionInteraction(Interaction):
                 ),
             ]
             return
-        around = neighbors(context.target.other.fitness, kind='min', neighborhood=SPECIES_NEIGHBORHOODS[self.neighbors])
+        around = neighbors(
+            context.get_value(f'{self.target}.other').fitness,
+            kind='min',
+            neighborhood=SPECIES_NEIGHBORHOODS[self.neighbors],
+        )
         renewed = minimum(fitness, around) == reduction(fitness, kind='min')
         self.laws_ = [
             DynamicLaw(target=fitness, update=where(renewed, draw('fitness', 'uniform'), fitness), label='extinction'),

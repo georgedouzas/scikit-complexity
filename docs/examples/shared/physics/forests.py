@@ -102,8 +102,12 @@ class ForestGrowthInteraction(Interaction):
                 The namespace of the forest, the time `t`, and the constants.
         """
         super()._prepare(context)
-        forest = context.target
-        temperature = context.Tv + context.a * (1 - forest.v)
-        growth = context.g0 * (1 - ((temperature - context.Topt) / context.beta) ** 2)
-        rate = growth * self._get_efficiency(context) * forest.v * (1 - forest.v) - context.gamma * forest.v
-        self.laws_ = [DynamicLaw(target=forest.v.diff(context.t), rate=rate)]
+        forest = context.get_value(self.target)
+        temperature = context.get_value('Tv') + context.get_value('a') * (1 - forest.v)
+        growth = context.get_value('g0') * (
+            1 - ((temperature - context.get_value('Topt')) / context.get_value('beta')) ** 2
+        )
+        rate = (
+            growth * self._get_efficiency(context) * forest.v * (1 - forest.v) - context.get_value('gamma') * forest.v
+        )
+        self.laws_ = [DynamicLaw(target=forest.v.diff(context.get_value('time')), rate=rate)]

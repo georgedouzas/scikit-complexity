@@ -91,7 +91,7 @@ class GapShiftInteraction(Interaction):
         """
         super()._prepare(context)
         window = Neighborhood('lattice', {'offsets': tuple((offset,) for offset in range(1 - self.n_cells, 2))})
-        alive = context.target.alive
+        alive = context.get_value(f'{self.target}.alive')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=alive,

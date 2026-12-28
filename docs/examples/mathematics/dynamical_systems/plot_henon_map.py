@@ -66,8 +66,8 @@ class HenonMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
-        a, b = context.a, context.b
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        a, b = context.get_value('a'), context.get_value('b')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=1 - a * x**2 + y),
             DynamicLaw(target=y, update=b * x),

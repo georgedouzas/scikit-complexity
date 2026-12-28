@@ -60,8 +60,8 @@ class SaddleNodeFormInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
-        mu = context.mu
+        x = context.get_value(f'{self.target}.x')
+        mu = context.get_value('mu')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=mu - x**2),
         ]

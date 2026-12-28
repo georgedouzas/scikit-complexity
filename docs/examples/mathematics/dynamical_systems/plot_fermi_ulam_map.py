@@ -64,8 +64,8 @@ class FermiUlamMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        u, theta = context.target.u, context.target.theta
-        epsilon = context.epsilon
+        u, theta = context.get_value(f'{self.target}.u'), context.get_value(f'{self.target}.theta')
+        epsilon = context.get_value('epsilon')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=u, update=abs_symbolic(u + epsilon * sin(theta))),
             DynamicLaw(

@@ -94,10 +94,10 @@ class InverseJuliaInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        z = context.target.z
-        root = sqrt(z - context.omega)
+        z = context.get_value(f'{self.target}.z')
+        root = sqrt(z - context.get_value('omega'))
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=z, update=(2 * draw('branch', 'bernoulli', p=context.p) - 1) * root),
+            DynamicLaw(target=z, update=(2 * draw('branch', 'bernoulli', p=context.get_value('p')) - 1) * root),
         ]
 
 

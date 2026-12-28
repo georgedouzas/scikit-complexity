@@ -145,7 +145,7 @@ def test_jax_reports_discrete_draws_without_a_temperature():
     flip = Interaction(
         'flip',
         roles={'target': 'a'},
-        laws=lambda s: [DynamicLaw(target=s.target.b, update=draw('flip', 'bernoulli', p=0.4))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('a.b'), update=draw('flip', 'bernoulli', p=0.4))],
     )
     system = System(components=[Element('a', values={'b': 0.0}), flip])
     with pytest.warns(ValidationWarning) as caught:

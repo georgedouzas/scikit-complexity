@@ -99,10 +99,15 @@ class GlucoseSensorInteraction(Interaction):
         """
         super()._prepare(context)
         if self.threshold is None:
-            self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.node.x, update=context.source.x)]
+            self.laws_: list[DynamicLaw] = [
+                DynamicLaw(target=context.get_value(f'{self.node}.x'), update=context.get_value(f'{self.source}.x')),
+            ]
         else:
             self.laws_ = [
-                DynamicLaw(target=context.node.x, update=where(context.source.c > float(self.threshold), 1, 0)),
+                DynamicLaw(
+                    target=context.get_value(f'{self.node}.x'),
+                    update=where(context.get_value(f'{self.source}.c') > float(self.threshold), 1, 0),
+                ),
             ]
 
 

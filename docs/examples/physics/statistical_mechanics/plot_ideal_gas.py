@@ -411,7 +411,7 @@ def _flight(**members):
     gravity = Interaction(
         'gravity',
         roles={'target': 'ball'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=vector([0, -1]))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=vector([0, -1]))],
     )
     return System(components=[PointElement('ball', **members), gravity], space=ContinuousSpace(n_dim=2))
 

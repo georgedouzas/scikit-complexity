@@ -87,9 +87,9 @@ class SitnikovGravityInteraction(Interaction):
                 The namespace of the body, the time `t`, and the eccentricity.
         """
         super()._prepare(context)
-        body, t = context.target, context.t
+        body, t = context.get_value(self.target), context.get_value('time')
         height = SR.symbol('_z')
-        distance = (1 - context.e * cos(t)) / 2
+        distance = (1 - context.get_value('e') * cos(t)) / 2
         potential = -1 / sqrt(height**2 + distance**2)
         self.laws_ = [DynamicLaw(target=body.z.diff(t, 2), rate=-potential.diff(height).subs({height: body.z}))]
 

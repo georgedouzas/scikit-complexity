@@ -60,8 +60,10 @@ class EhrenfestMoveInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        n = context.target.n
-        self.laws_ = [DynamicLaw(target=n, update=n + 1 - 2 * draw('pick', 'bernoulli', p=n / context.n_balls))]
+        n = context.get_value(f'{self.target}.n')
+        self.laws_ = [
+            DynamicLaw(target=n, update=n + 1 - 2 * draw('pick', 'bernoulli', p=n / context.get_value('n_balls'))),
+        ]
 
 
 class EhrenfestUrnSystem(BaseSystem):

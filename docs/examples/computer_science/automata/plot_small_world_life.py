@@ -60,8 +60,8 @@ class NetworkLifeInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        alive = context.target.alive
-        live = neighbors(context.target.other.alive)
+        alive = context.get_value(f'{self.target}.alive')
+        live = neighbors(context.get_value(f'{self.target}.other').alive)
         born_or_kept = either(live == BIRTH, both(alive == 1, live == SURVIVAL))
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=alive, update=where(born_or_kept, 1, 0))]
 

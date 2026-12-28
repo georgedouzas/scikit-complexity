@@ -310,13 +310,27 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 'resting_growth',
                 roles={'target': 'patient'},
                 constants={'r1': self.r1, 'b1': self.b1},
-                laws=lambda s: [DynamicLaw(target=s.target.Q, rate=s.r1 * s.target.Q * (1 - s.b1 * s.target.Q))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('patient.Q'),
+                        rate=s.get_value('r1')
+                        * s.get_value('patient.Q')
+                        * (1 - s.get_value('b1') * s.get_value('patient.Q')),
+                    ),
+                ],
             ),
             Interaction(
                 'tumour_growth',
                 roles={'target': 'patient'},
                 constants={'r2': self.r2, 'b2': self.b2},
-                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r2 * s.target.A * (1 - s.b2 * s.target.A))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('patient.A'),
+                        rate=s.get_value('r2')
+                        * s.get_value('patient.A')
+                        * (1 - s.get_value('b2') * s.get_value('patient.A')),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'tumour_kill',

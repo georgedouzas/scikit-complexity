@@ -83,7 +83,7 @@ class SierpinskiInteraction(Interaction):
         super()._prepare(context)
         prototile, _, pieces = self._get_sierpinski_tiles(self.shape)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=context.target, update=Substitution(prototile, pieces).rewrite),
+            DynamicLaw(target=context.get_value(self.target), update=Substitution(prototile, pieces).rewrite),
         ]
 
     @staticmethod

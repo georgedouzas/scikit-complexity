@@ -36,9 +36,9 @@ from .conftest import PhaseElement, _kuramoto, _swarmalators
 
 def _xy_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the energy `-J sum cos(theta_i - theta_j)` of every spin over the temperature."""
-    angle = s.target.theta
-    energy = -s.J * neighbors(cos(angle - s.target.other.theta))
-    return [StaticLaw(objective=SR(energy) / SR(s.temperature), over=angle)]
+    angle = s.get_value('spins.theta')
+    energy = -s.get_value('J') * neighbors(cos(angle - s.get_value('spins.other').theta))
+    return [StaticLaw(objective=SR(energy) / SR(s.get_value('temperature')), over=angle)]
 
 
 def _xy_energy(pairs: npt.NDArray[np.intp], J: float, t: float, values: Mapping[str, object]) -> float:
@@ -103,10 +103,10 @@ def _random_walk_with_memory(
 
 def _optimal_velocity_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the relaxation of every speed to the optimal speed `V0 (tanh(h - hc) + tanh(hc))` of its headway `h`."""
-    x, t = s.target.x, s.t
-    headway = mod(shift_member(x, 1) - x, s.road_length)
-    goal = s.V0 * (tanh(headway - s.hc) + tanh(s.hc))
-    return [DynamicLaw(target=x.diff(t, 2), rate=(goal - x.diff(t)) / (1 / s.a))]
+    x, t = s.get_value('cars.x'), s.get_value('time')
+    headway = mod(shift_member(x, 1) - x, s.get_value('road_length'))
+    goal = s.get_value('V0') * (tanh(headway - s.get_value('hc')) + tanh(s.get_value('hc')))
+    return [DynamicLaw(target=x.diff(t, 2), rate=(goal - x.diff(t)) / (1 / s.get_value('a')))]
 
 
 def _optimal_velocity(

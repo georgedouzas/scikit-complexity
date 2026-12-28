@@ -119,10 +119,17 @@ class FitzHughNagumoInteraction(Interaction):
                 The namespace of the target.
         """
         super()._prepare(context)
-        v, w, t = getattr(context.target, self.fast), getattr(context.target, self.slow), context.t
+        v, w, t = (
+            getattr(context.get_value(self.target), self.fast),
+            getattr(context.get_value(self.target), self.slow),
+            context.get_value('time'),
+        )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=v.diff(t), rate=v - v**3 / 3 - w + context.I),
-            DynamicLaw(target=w.diff(t), rate=context.epsilon * (v + context.a - context.b * w)),
+            DynamicLaw(target=v.diff(t), rate=v - v**3 / 3 - w + context.get_value('I')),
+            DynamicLaw(
+                target=w.diff(t),
+                rate=context.get_value('epsilon') * (v + context.get_value('a') - context.get_value('b') * w),
+            ),
         ]
 
 

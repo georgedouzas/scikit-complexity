@@ -93,7 +93,7 @@ class LaplacianRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        value = context.target.value
+        value = context.get_value(f'{self.target}.value')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=value,
@@ -235,7 +235,7 @@ laplacian = System(
             roles={'target': 'cells'},
             laws=lambda s: [
                 DynamicLaw(
-                    target=s.target.value,
+                    target=s.get_value('cells.value'),
                     update=(1, -2, 1),
                     update_params={'neighborhood': ring, 'rule': 'linear', 'rule_params': {'field': 'GF(3)'}},
                 ),

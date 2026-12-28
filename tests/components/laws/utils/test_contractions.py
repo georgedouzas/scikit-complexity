@@ -48,8 +48,10 @@ class CubicInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the contraction of the tensor with the states."""
         super()._prepare(context)
-        x = context.target.x
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.t), rate=contraction(context.T, x, x))]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=x.diff(context.get_value('time')), rate=contraction(context.get_value('T'), x, x)),
+        ]
 
 
 def _cubic(tensor, x, target='species', backend='auto'):

@@ -95,7 +95,12 @@ class InhibitorDecayInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.z, rate=-context.phi * context.target.z)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.z'),
+                rate=-context.get_value('phi') * context.get_value(f'{self.target}.z'),
+            ),
+        ]
 
 
 class TermanWangElement(Element):
@@ -194,10 +199,14 @@ class TermanWangInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         self.laws_ = [
-            DynamicLaw(target=s.x, rate=3 * s.x - s.x**3 + 2 - s.y + context.I),
-            DynamicLaw(target=s.y, rate=context.epsilon * (context.gamma * (1 + tanh(s.x / context.beta)) - s.y)),
+            DynamicLaw(target=s.x, rate=3 * s.x - s.x**3 + 2 - s.y + context.get_value('I')),
+            DynamicLaw(
+                target=s.y,
+                rate=context.get_value('epsilon')
+                * (context.get_value('gamma') * (1 + tanh(s.x / context.get_value('beta'))) - s.y),
+            ),
         ]
 
 
@@ -254,8 +263,12 @@ class GlobalInhibitionInteraction(Interaction):
                 The namespace of the oscillators and the inhibitor.
         """
         super()._prepare(context)
-        member, hub = context.oscillators, context.inhibitor
-        inhibition = -context.W_z * logistic(hub.z - context.theta_z, 0, context.kappa)
+        member, hub = context.get_value(self.oscillators), context.get_value(self.inhibitor)
+        inhibition = -context.get_value('W_z') * logistic(
+            hub.z - context.get_value('theta_z'),
+            0,
+            context.get_value('kappa'),
+        )
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=member.x, rate=inhibition)]
 
 
@@ -313,8 +326,13 @@ class InhibitorDriveInteraction(Interaction):
                 The namespace of the inhibitor and the oscillators.
         """
         super()._prepare(context)
-        hub, other = context.inhibitor, context.oscillators
-        drive = context.phi * other.m * logistic(other.x - context.theta_x, 0, context.kappa) * SR(1)
+        hub, other = context.get_value(self.inhibitor), context.get_value(self.oscillators)
+        drive = (
+            context.get_value('phi')
+            * other.m
+            * logistic(other.x - context.get_value('theta_x'), 0, context.get_value('kappa'))
+            * SR(1)
+        )
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=hub.z, rate=reduction(drive, kind='max', over=other))]
 
 
@@ -588,12 +606,15 @@ class _PreviousOscillationInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the fast variable with its excitation by the neighbours, and the slow recovery."""
         super()._prepare(context)
-        s, p = context.target, context
-        active = s.m * logistic(s.x - p.theta_x, 0, p.kappa)
-        excitation = p.W * s.share * s.m * (laplacian(active) + 4 * active)
+        s, p = context.get_value(self.target), context
+        active = s.m * logistic(s.x - p.get_value('theta_x'), 0, p.get_value('kappa'))
+        excitation = p.get_value('W') * s.share * s.m * (laplacian(active) + 4 * active)
         self.laws_ = [
-            DynamicLaw(target=s.x, rate=3 * s.x - s.x**3 + 2 - s.y + p.I + excitation),
-            DynamicLaw(target=s.y, rate=p.epsilon * (p.gamma * (1 + tanh(s.x / p.beta)) - s.y)),
+            DynamicLaw(target=s.x, rate=3 * s.x - s.x**3 + 2 - s.y + p.get_value('I') + excitation),
+            DynamicLaw(
+                target=s.y,
+                rate=p.get_value('epsilon') * (p.get_value('gamma') * (1 + tanh(s.x / p.get_value('beta'))) - s.y),
+            ),
         ]
 
 

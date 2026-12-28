@@ -36,8 +36,12 @@ class CountThenCopyInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            UpdateTerm(s.counter.count, s.counter.count + 1, phase=self.count),
-            UpdateTerm(s.counter.copy, s.counter.count, phase=self.copy),
+            UpdateTerm(
+                s.get_value(f'{self.counter}.count'),
+                s.get_value(f'{self.counter}.count') + 1,
+                phase=self.count,
+            ),
+            UpdateTerm(s.get_value(f'{self.counter}.copy'), s.get_value(f'{self.counter}.count'), phase=self.copy),
         ]
 
 

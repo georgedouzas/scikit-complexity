@@ -110,8 +110,10 @@ class BangBangPlantInteraction(Interaction):
                 The namespace of the plant, the time `t`, and the constants.
         """
         super()._prepare(context)
-        plant, t = context.target, context.t
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=plant.x.diff(t, 2), rate=context.a * plant.x + plant.u)]
+        plant, t = context.get_value(self.target), context.get_value('time')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=plant.x.diff(t, 2), rate=context.get_value('a') * plant.x + plant.u),
+        ]
 
     @staticmethod
     def _get_switching_curve(plant: str, x: Expression) -> Expression:

@@ -100,12 +100,12 @@ class ColoredNoiseInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        v, xi = s.target.v, s.target.xi
+        s, t = context, context.get_value('time')
+        v, xi = s.get_value(f'{self.target}.v'), s.get_value(f'{self.target}.xi')
         self.laws_ = [
-            DynamicLaw(target=v.diff(t), rate=-s.gamma * v + xi),
-            DynamicLaw(target=xi.diff(t), rate=-xi / s.tau),
-            DynamicLaw(target=xi, noise=sqrt(2 * s.D) / s.tau),
+            DynamicLaw(target=v.diff(t), rate=-s.get_value('gamma') * v + xi),
+            DynamicLaw(target=xi.diff(t), rate=-xi / s.get_value('tau')),
+            DynamicLaw(target=xi, noise=sqrt(2 * s.get_value('D')) / s.get_value('tau')),
         ]
 
 

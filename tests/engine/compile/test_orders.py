@@ -26,11 +26,13 @@ class _Drag(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        body, t = context.target, context.t
+        body, t = context.get_value(self.target), context.get_value('time')
         if self.reads_speed:
             self.laws_ = [DynamicLaw(target=body.v.diff(t), rate=-body.v.diff(t))]
         else:
-            self.laws_ = [DynamicLaw(target=body.v.diff(t), rate=-context.c * body.v / body.m + body.m.diff(t))]
+            self.laws_ = [
+                DynamicLaw(target=body.v.diff(t), rate=-context.get_value('c') * body.v / body.m + body.m.diff(t)),
+            ]
 
 
 def test_derivative_of_a_constant_is_zero():
@@ -52,9 +54,13 @@ def test_derivative_of_a_state_at_its_order_raises_a_clear_error():
 
 def _velocity_alignment(s):
     """Return the pull of the velocity of every member to that of the other member of each pair within reach."""
-    x, other = s.target.x, s.target.others[0].x
-    pull = hyperedges(other.diff(s.t) - x.diff(s.t), size=2, neighborhood=Neighborhood('radius', {'radius': 2.0}))
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=pull)]
+    x, other = s.get_value('birds.x'), s.get_value('birds.others')[0].x
+    pull = hyperedges(
+        other.diff(s.get_value('time')) - x.diff(s.get_value('time')),
+        size=2,
+        neighborhood=Neighborhood('radius', {'radius': 2.0}),
+    )
+    return [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=pull)]
 
 
 def test_hyperedges_read_the_derivatives_of_their_other_members():

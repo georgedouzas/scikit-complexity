@@ -81,9 +81,9 @@ class FloorImpactInteraction(Interaction):
                 The namespace of the ball, the time `t`, and the restitution.
         """
         super()._prepare(context)
-        height = context.target.h
-        velocity = height.diff(context.t)
-        reset = {velocity: velocity - (1 + context.e) * velocity}
+        height = context.get_value(f'{self.target}.h')
+        velocity = height.diff(context.get_value('time'))
+        reset = {velocity: velocity - (1 + context.get_value('e')) * velocity}
         self.laws_ = [DynamicLaw(events={self.label: {'when': height, 'reset': reset, 'direction': -1}})]
 
 

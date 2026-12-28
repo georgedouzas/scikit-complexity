@@ -177,9 +177,9 @@ class ImpulsiveSpringInteraction(Interaction):
                 The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = context.target.x
-        rate = -tan(x) / cos(x) ** 2 if self.spring == 'tangent' else -(context.omega0**2) * x
-        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=rate)]
+        x = context.get_value(f'{self.target}.x')
+        rate = -tan(x) / cos(x) ** 2 if self.spring == 'tangent' else -(context.get_value('omega0') ** 2) * x
+        self.laws_ = [DynamicLaw(target=x.diff(context.get_value('time'), 2), rate=rate)]
 
 
 class ImpulsiveOscillatorSystem(BaseSystem):

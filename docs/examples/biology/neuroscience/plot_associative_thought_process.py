@@ -116,10 +116,13 @@ class ReservoirInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        target, s = context.target, context
-        recovery = s.gamma_plus * (1 - target.phi) * (1 - target.x / s.x_c)
+        target, s = context.get_value(self.target), context
+        recovery = s.get_value('gamma_plus') * (1 - target.phi) * (1 - target.x / s.get_value('x_c'))
         self.laws_ = [
-            DynamicLaw(target=target.phi, rate=where(target.x > s.x_c, -s.gamma_minus * target.phi, recovery)),
+            DynamicLaw(
+                target=target.phi,
+                rate=where(target.x > s.get_value('x_c'), -s.get_value('gamma_minus') * target.phi, recovery),
+            ),
         ]
 
 
@@ -196,13 +199,18 @@ class CliqueCompetitionInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        site = s.sites
+        site = s.get_value(self.sites)
         excitatory = np.asarray(self.w, dtype=float)
         inhibitory = np.where(excitatory > 0, 0.0, -1.0)
         np.fill_diagonal(inhibitory, 0.0)
-        excitation = self._get_reservoir(site.phi, s.phi_w, s.f_w_min, s.width) * reduction(site.x, weights=excitatory)
-        inhibition = s.z * reduction(
-            self._get_reservoir(site.phi, s.phi_z, s.f_z_min, s.width) * site.x,
+        excitation = self._get_reservoir(
+            site.phi,
+            s.get_value('phi_w'),
+            s.get_value('f_w_min'),
+            s.get_value('width'),
+        ) * reduction(site.x, weights=excitatory)
+        inhibition = s.get_value('z') * reduction(
+            self._get_reservoir(site.phi, s.get_value('phi_z'), s.get_value('f_z_min'), s.get_value('width')) * site.x,
             weights=inhibitory,
         )
         r = excitation + inhibition

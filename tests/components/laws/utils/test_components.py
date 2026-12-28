@@ -42,10 +42,13 @@ class ComponentsInteraction(Interaction):
         """Set the drift of the reduction over the links that are open, or open between occupied nodes."""
         super()._prepare(context)
         s = context
-        active = s.links.a
+        active = s.get_value(f'{self.links}.a')
         if self.sites:
-            active = both(s.links.a != 0, both(s.nodes.a > 0.5, s.nodes.other.a > 0.5))
-        self.laws_ = [DynamicLaw(target=s.nodes.a, rate=components(active, kind=self.reduce))]
+            active = both(
+                s.get_value(f'{self.links}.a') != 0,
+                both(s.get_value(f'{self.nodes}.a') > 0.5, s.get_value(f'{self.nodes}.other').a > 0.5),
+            )
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.nodes}.a'), rate=components(active, kind=self.reduce))]
 
 
 def _random_network(seed, directed=False):

@@ -294,7 +294,14 @@ class CellCycleChemotherapySystem(BaseSystem):
                     roles={'target': 'tumour'},
                     constants={'b0': self.b0, 'u': self.u1},
                     laws=lambda s: [
-                        DynamicLaw(target=s.target.A0, rate=s.b0 * 2 * (1 - s.u) * s.mitosis.k * s.target.A2),
+                        DynamicLaw(
+                            target=s.get_value('tumour.A0'),
+                            rate=s.get_value('b0')
+                            * 2
+                            * (1 - s.get_value('u'))
+                            * s.get_value('mitosis').k
+                            * s.get_value('tumour.A2'),
+                        ),
                     ],
                 ),
                 Interaction(
@@ -303,8 +310,12 @@ class CellCycleChemotherapySystem(BaseSystem):
                     constants={'b1': self.b1},
                     laws=lambda s: [
                         DynamicLaw(
-                            target=s.target.A1,
-                            rate=s.b1 * 2 * (1 - s.dormant_daughters.u) * s.mitosis.k * s.target.A2,
+                            target=s.get_value('tumour.A1'),
+                            rate=s.get_value('b1')
+                            * 2
+                            * (1 - s.get_value('dormant_daughters').u)
+                            * s.get_value('mitosis').k
+                            * s.get_value('tumour.A2'),
                         ),
                     ],
                 ),

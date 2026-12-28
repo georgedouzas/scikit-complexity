@@ -280,7 +280,9 @@ class CountInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next count as the law."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.n, update=context.target.n + 1)]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=context.get_value(f'{self.target}.n'), update=context.get_value(f'{self.target}.n') + 1),
+        ]
 
 
 def test_get_tags_reads_the_domains_of_values_from_the_laws() -> None:
@@ -296,7 +298,7 @@ def test_get_tags_reads_the_laws_of_a_one_off_interaction_once_prepared() -> Non
     flip = Interaction(
         'flip',
         roles={'target': 'voter'},
-        laws=lambda s: [DynamicLaw(target=s.target.n, update=1 - s.target.n)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('voter.n'), update=1 - s.get_value('voter.n'))],
     )
     system = System(components=[Element('voter', values={'n': 0}), flip])
     assert system.get_tags().system_tags.laws is None
@@ -309,7 +311,7 @@ def test_get_tags_drops_the_learned_tags_once_a_constant_changes() -> None:
     flip = Interaction(
         'flip',
         roles={'target': 'voter'},
-        laws=lambda s: [DynamicLaw(target=s.target.n, update=1 - s.target.n)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('voter.n'), update=1 - s.get_value('voter.n'))],
     )
     system = System(components=[Element('voter', values={'n': 0}), flip]).prepare()
     assert system.get_tags().system_tags.laws == {'update'}
@@ -336,7 +338,7 @@ def test_simulate_a_static_system_needs_no_end_time():
     bowl = Interaction(
         'bowl',
         roles={'target': 'p'},
-        laws=lambda s: [StaticLaw(objective=(s.target.x - 2) ** 2, over=s.target.x)],
+        laws=lambda s: [StaticLaw(objective=(s.get_value('p.x') - 2) ** 2, over=s.get_value('p.x'))],
     )
     trajectory = System(components=[Element('p', values={'x': 0.0}), bowl]).prepare().simulate()
     assert trajectory.times.tolist() == [0.0]
@@ -454,7 +456,9 @@ def test_prepare_rejects_start_data_of_the_wrong_number_of_members():
     grow = Interaction(
         'grow',
         roles={'target': 'cells'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.target.x)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('cells.x').diff(s.get_value('time')), rate=s.get_value('cells.x')),
+        ],
     )
     cells = Element('cells', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
     system = System(components=[cells, grow])
@@ -521,7 +525,12 @@ def _agent(**settings: Any) -> System:
         'learn',
         roles={'target': 'agent'},
         constants={'reward': 0.0, 'rate': 0.5},
-        laws=lambda s: [DynamicLaw(target=s.target.w, update=s.target.w + s.rate * s.reward)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('agent.w'),
+                update=s.get_value('agent.w') + s.get_value('rate') * s.get_value('reward'),
+            ),
+        ],
     )
     return System(components=[Element('agent', values={'w': 1.0}), learn], **settings)
 
@@ -545,7 +554,9 @@ def test_prepare_rejects_nudging_of_a_form_without_rates():
     decay = Interaction(
         'decay',
         roles={'target': 'atoms'},
-        laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.n, 'change': {s.target.n: -1}}})],
+        laws=lambda s: [
+            DynamicLaw(jumps={'jump': {'frequency': s.get_value('atoms.n'), 'change': {s.get_value('atoms.n'): -1}}}),
+        ],
     )
     atoms = System(components=[Element('atoms', values={'n': 10.0}), decay], learning='nudging')
     with pytest.raises(ValidationError, match='is a jump process, but nudging needs rate laws'):

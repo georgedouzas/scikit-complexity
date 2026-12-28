@@ -107,7 +107,12 @@ class RotationInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.H / (s.m * s.r**2 * sin(s.beta) ** 2))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.theta').diff(s.get_value('time')),
+                rate=s.get_value('H') / (s.get_value('m') * s.get_value('r') ** 2 * sin(s.get_value('beta')) ** 2),
+            ),
+        ]
 
 
 class RotatingBallsOnRodsSystem(BaseSystem):

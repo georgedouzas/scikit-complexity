@@ -146,7 +146,7 @@ class TuringMachineInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        states = (context.target.symbol, context.target.head)
+        states = (context.get_value(f'{self.target}.symbol'), context.get_value(f'{self.target}.head'))
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=states,

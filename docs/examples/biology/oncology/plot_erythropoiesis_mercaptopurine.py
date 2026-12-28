@@ -305,18 +305,24 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 'senescence',
                 roles={'target': 'patient'},
                 constants={'d1': self.d1, 'lifespan': self.lifespan},
-                laws=lambda s: [DynamicLaw(target=s.target.L, rate=-s.d1 * s.target.L(t=s.t - s.lifespan))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('patient.L'),
+                        rate=-s.get_value('d1')
+                        * s.get_value('patient.L')(t=s.get_value('time') - s.get_value('lifespan')),
+                    ),
+                ],
             ),
             Interaction(
                 'new_volume',
                 roles={'target': 'patient'},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.MCV,
-                        rate=(s.division.g1 * s.division.U + s.division.MCV0)
-                        * s.maturation.k
-                        * s.target.Q
-                        / s.target.L,
+                        target=s.get_value('patient.MCV'),
+                        rate=(s.get_value('division').g1 * s.get_value('division').U + s.get_value('division').MCV0)
+                        * s.get_value('maturation').k
+                        * s.get_value('patient.Q')
+                        / s.get_value('patient.L'),
                     ),
                 ],
             ),
@@ -325,12 +331,12 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 roles={'target': 'patient'},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.MCV,
+                        target=s.get_value('patient.MCV'),
                         rate=-0.85
-                        * s.target.MCV(t=s.t - s.senescence.lifespan)
-                        * s.senescence.d1
-                        * s.target.L(t=s.t - s.senescence.lifespan)
-                        / s.target.L,
+                        * s.get_value('patient.MCV')(t=s.get_value('time') - s.get_value('senescence').lifespan)
+                        * s.get_value('senescence').d1
+                        * s.get_value('patient.L')(t=s.get_value('time') - s.get_value('senescence').lifespan)
+                        / s.get_value('patient.L'),
                     ),
                 ],
             ),
@@ -339,8 +345,12 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 roles={'target': 'patient'},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.MCV,
-                        rate=-0.15 * s.target.MCV * s.senescence.d1 * s.target.L / s.target.L,
+                        target=s.get_value('patient.MCV'),
+                        rate=-0.15
+                        * s.get_value('patient.MCV')
+                        * s.get_value('senescence').d1
+                        * s.get_value('patient.L')
+                        / s.get_value('patient.L'),
                     ),
                 ],
             ),

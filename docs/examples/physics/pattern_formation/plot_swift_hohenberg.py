@@ -297,8 +297,8 @@ class OrderRateInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the order parameter."""
         super()._prepare(context)
-        phi = context.target.phi
-        self.laws_ = [DynamicLaw(target=phi.diff(context.t), rate=self.rate(phi))]
+        phi = context.get_value(f'{self.target}.phi')
+        self.laws_ = [DynamicLaw(target=phi.diff(context.get_value('time')), rate=self.rate(phi))]
 
 
 def _allen_cahn(phi):

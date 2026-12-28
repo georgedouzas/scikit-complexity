@@ -89,8 +89,19 @@ class LangfordInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y, z = context.target.x, context.target.y, context.target.z
-        a, b, c, d, e, f = context.a, context.b, context.c, context.d, context.e, context.f
+        x, y, z = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
+        a, b, c, d, e, f = (
+            context.get_value('a'),
+            context.get_value('b'),
+            context.get_value('c'),
+            context.get_value('d'),
+            context.get_value('e'),
+            context.get_value('f'),
+        )
         radius = x**2 + y**2
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=(z - b) * x - d * y),

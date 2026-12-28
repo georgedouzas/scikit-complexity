@@ -309,15 +309,15 @@ class BilliardTableInteraction(Interaction):
                 The namespace of the particle, the sizes of the table, and the time `t`.
         """
         super()._prepare(context)
-        particle = context.target
+        particle = context.get_value(self.target)
         p = SimpleNamespace(
             x=particle.x,
             y=particle.y,
-            half_side=context.half_side,
-            radius=context.radius,
-            width=context.width,
-            height=context.height,
-            spacing=context.spacing,
+            half_side=context.get_value('half_side'),
+            radius=context.get_value('radius'),
+            width=context.get_value('width'),
+            height=context.get_value('height'),
+            spacing=context.get_value('spacing'),
         )
         x, y = SR.symbol('_x'), SR.symbol('_y')
         velocities = [particle.vx, particle.vy]

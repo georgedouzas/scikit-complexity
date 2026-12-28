@@ -406,8 +406,10 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
             constants={'group_strength': self.group_strength},
             laws=lambda s: [
                 DynamicLaw(
-                    target=s.target.x.diff(s.t),
-                    rate=s.group_strength * s.target.x * integral_transform(s.target.x, gain, ('z',)),
+                    target=s.get_value('groups.x').diff(s.get_value('time')),
+                    rate=s.get_value('group_strength')
+                    * s.get_value('groups.x')
+                    * integral_transform(s.get_value('groups.x'), gain, ('z',)),
                 ),
             ],
         )

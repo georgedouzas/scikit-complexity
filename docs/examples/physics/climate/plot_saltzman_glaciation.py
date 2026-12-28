@@ -121,12 +121,20 @@ class SaltzmanMaaschInteraction(Interaction):
                 The namespace of the climate, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, y, z, t = context.target.x, context.target.y, context.target.z, context.t
-        forcing = cos(2 * pi * context.t0 * t / 22.1) - cos(2 * pi * context.t0 * t / 44.1)
+        x, y, z, t = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+            context.get_value('time'),
+        )
+        forcing = cos(2 * pi * context.get_value('t0') * t / 22.1) - cos(2 * pi * context.get_value('t0') * t / 44.1)
         self.laws_ = [
-            DynamicLaw(target=x.diff(t), rate=-x - y - context.u * z - context.nu * forcing),
-            DynamicLaw(target=y.diff(t), rate=-context.p * z + context.r * y - context.s * y**2 - y**3),
-            DynamicLaw(target=z.diff(t), rate=-context.q * (x + z)),
+            DynamicLaw(target=x.diff(t), rate=-x - y - context.get_value('u') * z - context.get_value('nu') * forcing),
+            DynamicLaw(
+                target=y.diff(t),
+                rate=-context.get_value('p') * z + context.get_value('r') * y - context.get_value('s') * y**2 - y**3,
+            ),
+            DynamicLaw(target=z.diff(t), rate=-context.get_value('q') * (x + z)),
         ]
 
 

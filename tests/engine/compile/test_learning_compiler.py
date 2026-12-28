@@ -27,23 +27,29 @@ pytestmark = pytest.mark.extra('learning')
 
 def _drive_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drive `u = D x` of the hidden units, in the phase `drive`."""
-    return [DynamicLaw(target=s.target.u, update=reduction(s.source.x, weights=s.D), label='drive')]
+    return [
+        DynamicLaw(
+            target=s.get_value('hidden.u'),
+            update=reduction(s.get_value('inputs.x'), weights=s.get_value('D')),
+            label='drive',
+        ),
+    ]
 
 
 def _recurrence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the activity `s <- sigmoid(A s + u + b)` of the hidden units, in the phase `hidden`."""
-    hidden = s.target
-    activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.A) + hidden.u + hidden.b)))
+    hidden = s.get_value('hidden')
+    activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.get_value('A')) + hidden.u + hidden.b)))
     return [DynamicLaw(target=hidden.s, update=activity, label='hidden')]
 
 
 def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the prediction `y <- sigmoid(W s + c)` of the output units, in the phase `readout`."""
-    outputs = s.target
+    outputs = s.get_value('outputs')
     return [
         DynamicLaw(
             target=outputs.y,
-            update=1 / (1 + exp(-(reduction(s.source.s, weights=s.W) + outputs.c))),
+            update=1 / (1 + exp(-(reduction(s.get_value('hidden.s'), weights=s.get_value('W')) + outputs.c))),
             label='readout',
         ),
     ]

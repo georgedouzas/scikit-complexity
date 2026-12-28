@@ -110,8 +110,10 @@ class ResidentMapInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x, y = s.target.x, s.target.y
-        resident = (x - s.eta * (x - s.mean)) * exp(-s.alpha * y) + sqrt(x) * s.sigma * draw('chi_x', 'norm')
+        x, y = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.y')
+        resident = (x - s.get_value('eta') * (x - s.get_value('mean'))) * exp(-s.get_value('alpha') * y) + sqrt(
+            x,
+        ) * s.get_value('sigma') * draw('chi_x', 'norm')
         self.laws_ = [DynamicLaw(target=x, update=clip(resident, low=0))]
 
 
@@ -168,12 +170,15 @@ class InvaderMapInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x, y = s.target.x, s.target.y
-        grown = y * (1 + s.beta) + sqrt(y) * s.sigma * draw('chi_y', 'norm')
+        x, y = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.y')
+        grown = y * (1 + s.get_value('beta')) + sqrt(y) * s.get_value('sigma') * draw('chi_y', 'norm')
         self.laws_ = [
             DynamicLaw(
                 target=y,
-                update=clip(where(draw('mutation', 'bernoulli', p=s.p) > 0, y + s.nu * x, grown), low=0),
+                update=clip(
+                    where(draw('mutation', 'bernoulli', p=s.get_value('p')) > 0, y + s.get_value('nu') * x, grown),
+                    low=0,
+                ),
             ),
         ]
 

@@ -130,8 +130,12 @@ class PagerankInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        page, other, damping = context.target, context.target.other, context.damping
-        term = damping * other.rank / other.degree + (1 - damping) / (context.n_nodes * page.degree)
+        page, other, damping = (
+            context.get_value(self.target),
+            context.get_value(f'{self.target}.other'),
+            context.get_value('damping'),
+        )
+        term = damping * other.rank / other.degree + (1 - damping) / (context.get_value('n_nodes') * page.degree)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=page.rank, update=neighbors(term))]
 
 

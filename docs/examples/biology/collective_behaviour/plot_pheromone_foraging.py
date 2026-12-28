@@ -388,7 +388,7 @@ class PheromoneForagingSystem(BaseSystem):
                 Interaction(
                     'marking',
                     roles={'target': 'colony/ants', 'pheromone': 'ground/pheromone'},
-                    laws=lambda s: [DynamicLaw(target=s.target, update=self._mark)],
+                    laws=lambda s: [DynamicLaw(target=s.get_value('colony/ants'), update=self._mark)],
                     constants={'deposit': self.deposit},
                 ),
                 MovementInteraction(
@@ -402,12 +402,12 @@ class PheromoneForagingSystem(BaseSystem):
                 Interaction(
                     'carrying',
                     roles={'target': 'colony/ants'},
-                    laws=lambda s: [DynamicLaw(target=s.target, update=self._carry)],
+                    laws=lambda s: [DynamicLaw(target=s.get_value('colony/ants'), update=self._carry)],
                 ),
                 Interaction(
                     'arrival',
                     roles={'target': 'colony/ants'},
-                    laws=lambda s: [DynamicLaw(target=s.target, update=self._arrive)],
+                    laws=lambda s: [DynamicLaw(target=s.get_value('colony/ants'), update=self._arrive)],
                 ),
                 System('colony', components=[ants], space=grid),
                 System(

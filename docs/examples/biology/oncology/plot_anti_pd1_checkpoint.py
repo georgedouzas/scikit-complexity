@@ -337,7 +337,12 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 constants={'r3': self.r3, 'b': self.b},
-                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r3 * s.target.A * (1 - s.b * s.target.A))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('site.A'),
+                        rate=s.get_value('r3') * s.get_value('site.A') * (1 - s.get_value('b') * s.get_value('site.A')),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'kill',

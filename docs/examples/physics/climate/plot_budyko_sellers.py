@@ -151,15 +151,19 @@ class LatitudeEnergyBalanceInteraction(Interaction):
                 The namespace of the bands, the time `t`, and the constants.
         """
         super()._prepare(context)
-        T, x = context.target.T, context.x
+        T, x = context.get_value(f'{self.target}.T'), context.get_value('x')
         legendre = (3 * x**2 - 1) / 2
-        insolation = context.Q * (1 + context.s2 * legendre)
-        free = context.albedo_free + context.albedo_slope * legendre
-        ice = context.albedo_ice
-        albedo = (ice + free) / 2 - (ice - free) / 2 * tanh((T - context.T_ice) / context.width)
-        transport = context.D * ((1 - x**2) * laplacian(T) - 2 * x * gradient(T, 1)[0])
-        balance = (insolation * (1 - albedo) - (context.A + context.B * T) + transport) / context.C
-        self.laws_ = [DynamicLaw(target=T.diff(context.t), rate=balance)]
+        insolation = context.get_value('Q') * (1 + context.get_value('s2') * legendre)
+        free = context.get_value('albedo_free') + context.get_value('albedo_slope') * legendre
+        ice = context.get_value('albedo_ice')
+        albedo = (ice + free) / 2 - (ice - free) / 2 * tanh(
+            (T - context.get_value('T_ice')) / context.get_value('width'),
+        )
+        transport = context.get_value('D') * ((1 - x**2) * laplacian(T) - 2 * x * gradient(T, 1)[0])
+        balance = (
+            insolation * (1 - albedo) - (context.get_value('A') + context.get_value('B') * T) + transport
+        ) / context.get_value('C')
+        self.laws_ = [DynamicLaw(target=T.diff(context.get_value('time')), rate=balance)]
 
 
 class BudykoSellersSystem(BaseSystem):

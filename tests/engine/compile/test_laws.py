@@ -135,7 +135,7 @@ class ReplayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the replay."""
         super()._prepare(context)
-        self.laws_ = [UpdateTerm(context.target.x, self._replay, arrays=True)]
+        self.laws_ = [UpdateTerm(context.get_value(f'{self.target}.x'), self._replay, arrays=True)]
 
     def _replay(self, values, *, time, **kwargs):
         """Return the member of the frame the step ends at, or the last member after the ensemble ends."""
@@ -186,7 +186,9 @@ class _DriveInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drive."""
         super()._prepare(context)
-        self.laws_ = [UpdateTerm(context.target.x, self.function, arrays=True, stochastic=self.stochastic)]
+        self.laws_ = [
+            UpdateTerm(context.get_value(f'{self.target}.x'), self.function, arrays=True, stochastic=self.stochastic),
+        ]
 
 
 class PairElement(Element):
@@ -214,7 +216,7 @@ class RotationInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rotation."""
         super()._prepare(context)
-        self.laws_ = [UpdateTerm(context.target.U, self._rotate, arrays=True)]
+        self.laws_ = [UpdateTerm(context.get_value(f'{self.target}.U'), self._rotate, arrays=True)]
 
     def _rotate(self, values, *, space, **kwargs):
         """Return the components rotated by the number of faces of every link."""
@@ -246,7 +248,9 @@ class PartialInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set a drive of the first component."""
         super()._prepare(context)
-        self.laws_ = [UpdateTerm(context.target.U[0], lambda values, **kwargs: values, arrays=True)]
+        self.laws_ = [
+            UpdateTerm(context.get_value(f'{self.target}.U')[0], lambda values, **kwargs: values, arrays=True),
+        ]
 
 
 def test_drive_of_one_component_of_a_matrix_state_raises_an_error():
@@ -827,7 +831,9 @@ def test_increment_flow_steps_in_discrete_time_and_records_its_amount():
     drain = Interaction(
         'drain',
         roles={'target': 'tank'},
-        laws=lambda s: [UpdateTerm({s.target.level: -1}, s.target.level / 2, increment=True, label='drain')],
+        laws=lambda s: [
+            UpdateTerm({s.get_value('tank.level'): -1}, s.get_value('tank.level') / 2, increment=True, label='drain'),
+        ],
     )
     system = System(components=[Element('tank', values={'level': 8.0}), drain]).prepare()
     trajectory = system.simulate(horizon=3)
@@ -864,7 +870,14 @@ def test_increment_flow_moves_a_value_of_a_finite_set():
     flip = Interaction(
         'flip',
         roles={'off': 'off', 'on': 'on'},
-        laws=lambda s: [UpdateTerm({s.off.lit: -1, s.on.lit: 1}, s.off.lit, increment=True, label='flip')],
+        laws=lambda s: [
+            UpdateTerm(
+                {s.get_value('off.lit'): -1, s.get_value('on.lit'): 1},
+                s.get_value('off.lit'),
+                increment=True,
+                label='flip',
+            ),
+        ],
     )
     trajectory = System(components=[Switch('off', lit=1), Switch('on'), flip]).prepare().simulate(horizon=1)
     assert [trajectory.get_values('off.lit')[-1], trajectory.get_values('on.lit')[-1]] == [0, 1]
@@ -889,7 +902,7 @@ class LedgerElement(Element):
 
 def _book(s):
     """Return a payment of a tenth of `a` to `b`, a loan of 1 into `a`, and a counter, once per step."""
-    e = s.target
+    e = s.get_value('ledger')
     return [
         UpdateTerm({e.a: -1, e.b: +1}, 0.1 * e.a, increment=True, label='pay'),
         UpdateTerm({e.a: +1}, 1.0, increment=True, label='lend'),
@@ -926,7 +939,7 @@ class PeopleElement(Element):
 
 def _life(s):
     """Return births and deaths in proportion to the population."""
-    e = s.target
+    e = s.get_value('pop')
     return [RateTerm({e.n: +1}, e.b * e.n, label='births'), RateTerm({e.n: -1}, e.d * e.n, label='deaths')]
 
 
@@ -951,7 +964,7 @@ class TubElement(Element):
 
 def _clipped(s):
     """Return an inflow and an update that clips the level at 2, which destroys water."""
-    water = s.target.water
+    water = s.get_value('tub.water')
     return [RateTerm({water: +1}, 1.0, label='faucet'), UpdateTerm(water, where(water > 2, 2, water))]
 
 

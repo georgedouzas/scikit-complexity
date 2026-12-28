@@ -92,10 +92,17 @@ class IceAlbedoBalanceInteraction(Interaction):
                 The namespace of the planet, the time `t`, and the constants.
         """
         super()._prepare(context)
-        T = context.target.T
-        albedo = context.albedo - context.contrast * tanh((T - context.T_ice) / context.width)
-        radiation = context.sigma * context.epsilon * T**4
-        self.laws_ = [DynamicLaw(target=T.diff(context.t), rate=context.s * (1 - albedo) - radiation)]
+        T = context.get_value(f'{self.target}.T')
+        albedo = context.get_value('albedo') - context.get_value('contrast') * tanh(
+            (T - context.get_value('T_ice')) / context.get_value('width'),
+        )
+        radiation = context.get_value('sigma') * context.get_value('epsilon') * T**4
+        self.laws_ = [
+            DynamicLaw(
+                target=T.diff(context.get_value('time')),
+                rate=context.get_value('s') * (1 - albedo) - radiation,
+            ),
+        ]
 
 
 class EnergyBalanceSystem(BaseSystem):

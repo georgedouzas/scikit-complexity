@@ -20,9 +20,14 @@ from .conftest import _harmonic_oscillator
 
 def _duffing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the forced Duffing equation `x'' = -delta x' - alpha x - beta x^3 + gamma cos(omega t)`."""
-    x = s.target.x
-    acceleration = -s.delta * x.diff(s.t) - s.alpha * x - s.beta * x**3 + s.gamma * cos(s.omega * s.t)
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=acceleration)]
+    x = s.get_value('duffing.x')
+    acceleration = (
+        -s.get_value('delta') * x.diff(s.get_value('time'))
+        - s.get_value('alpha') * x
+        - s.get_value('beta') * x**3
+        + s.get_value('gamma') * cos(s.get_value('omega') * s.get_value('time'))
+    )
+    return [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=acceleration)]
 
 
 def _duffing(gamma: float = 0.5) -> System:
@@ -124,7 +129,7 @@ class _Spring(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        x, t = context.target.x, context.t
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
         self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-x)]
 
 

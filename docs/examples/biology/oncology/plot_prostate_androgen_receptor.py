@@ -482,10 +482,22 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 constants={'psi1_i': self.psi1_i, 'phi1_i': self.phi1_i, 'b3': self.b3},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.AI,
-                        rate=self._get_receptor_growth(s.normal_growth, s.psi1_i, s.phi1_i)
-                        * s.target.AI
-                        * (1 - (s.normal_growth.c1 * s.target.N + s.target.AD + s.target.AI) / s.b3),
+                        target=s.get_value('prostate.AI'),
+                        rate=self._get_receptor_growth(
+                            s.get_value('normal_growth'),
+                            s.get_value('psi1_i'),
+                            s.get_value('phi1_i'),
+                        )
+                        * s.get_value('prostate.AI')
+                        * (
+                            1
+                            - (
+                                s.get_value('normal_growth').c1 * s.get_value('prostate.N')
+                                + s.get_value('prostate.AD')
+                                + s.get_value('prostate.AI')
+                            )
+                            / s.get_value('b3')
+                        ),
                     ),
                 ],
             ),
@@ -508,9 +520,13 @@ class ProstateAndrogenReceptorSystem(BaseSystem):
                 },
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.UIP,
-                        rate=(s.normal_growth.UT + s.normal_growth.UD + s.sigma)
-                        * (s.beta_n * s.target.N + s.beta_d * s.target.AD + s.beta_i * s.target.AI),
+                        target=s.get_value('prostate.UIP'),
+                        rate=(s.get_value('normal_growth').UT + s.get_value('normal_growth').UD + s.get_value('sigma'))
+                        * (
+                            s.get_value('beta_n') * s.get_value('prostate.N')
+                            + s.get_value('beta_d') * s.get_value('prostate.AD')
+                            + s.get_value('beta_i') * s.get_value('prostate.AI')
+                        ),
                     ),
                 ],
             ),

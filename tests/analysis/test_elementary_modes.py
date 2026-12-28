@@ -34,7 +34,7 @@ def _network_laws(s):
 
     The switch on `v1` scales its upper bound, and `side` is the right side of the balance of `A`.
     """
-    net = s.target
+    net = s.get_value('net')
     variables = [getattr(net, name) for name in NAMES]
     balances = [
         sum(float(coefficient) * item for coefficient, item in zip(row, variables, strict=True)) == 0

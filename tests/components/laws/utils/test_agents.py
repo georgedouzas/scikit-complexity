@@ -76,7 +76,7 @@ def _credit_system(settles):
             Interaction(
                 'bankruptcy',
                 roles={'target': 'firms', 'lenders': 'lenders'},
-                laws=lambda s: [DynamicLaw(target=s.target, update=_default)],
+                laws=lambda s: [DynamicLaw(target=s.get_value('firms'), update=_default)],
             ),
         ],
     )
@@ -109,7 +109,7 @@ def test_invariant_of_agents_names_the_observable_and_the_change():
     losses = Interaction(
         'losses',
         roles={'target': 'banks'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_lose)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('banks'), update=_lose)],
     )
     system = System(components=[banks, losses]).prepare()
     with pytest.raises(ConservationError, match='invariant balance changed from 0 to -1 at frame 1'):

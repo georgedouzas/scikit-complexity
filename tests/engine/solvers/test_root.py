@@ -116,7 +116,9 @@ class TermInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the term of the equation."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [StaticLaw(constraint=context.gain == 0, over=context.target.x)]
+        self.laws_: list[BaseTerm] = [
+            StaticLaw(constraint=context.get_value('gain') == 0, over=context.get_value(f'{self.target}.x')),
+        ]
 
 
 def _simulated(system: System) -> TrajectoryResult:

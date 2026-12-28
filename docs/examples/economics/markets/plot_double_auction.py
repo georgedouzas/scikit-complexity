@@ -687,7 +687,7 @@ class _MatchQuotingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the quoting rule of every member of the target group."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.rule, label='quote')]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.rule, label='quote')]
 
 
 def _quote_below(agent, system):

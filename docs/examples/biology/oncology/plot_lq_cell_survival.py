@@ -123,19 +123,25 @@ class LinearQuadraticSurvivalInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
-        repaired = context.repair_rate * context.delivery_time
-        protraction = 2 * (repaired - 1 + exp(-repaired)) / (context.fractions * repaired**2)
+        s = context.get_value(self.target)
+        repaired = context.get_value('repair_rate') * context.get_value('delivery_time')
+        protraction = 2 * (repaired - 1 + exp(-repaired)) / (context.get_value('fractions') * repaired**2)
         self.laws_ = [
             StaticLaw(constraint=s.protraction == protraction, over=s.protraction),
             StaticLaw(
                 constraint=s.survival
-                == exp(-context.alpha * context.dose - context.beta * protraction * context.dose**2),
+                == exp(
+                    -context.get_value('alpha') * context.get_value('dose')
+                    - context.get_value('beta') * protraction * context.get_value('dose') ** 2,
+                ),
                 over=s.survival,
             ),
             StaticLaw(
                 constraint=s.effective_dose
-                == context.dose * (1 + protraction * context.dose * context.beta / context.alpha),
+                == context.get_value('dose')
+                * (
+                    1 + protraction * context.get_value('dose') * context.get_value('beta') / context.get_value('alpha')
+                ),
                 over=s.effective_dose,
             ),
         ]

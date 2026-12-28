@@ -64,7 +64,7 @@ LIFE = Interaction(
     roles={'target': 'cells'},
     laws=lambda s: [
         DynamicLaw(
-            target=s.target.alive,
+            target=s.get_value('cells.alive'),
             update=LIFE_RULE,
             update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
         ),

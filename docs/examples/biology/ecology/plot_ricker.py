@@ -68,8 +68,8 @@ class RickerGrowthInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        n = s.target.x
-        self.laws_ = [DynamicLaw(target=n, update=s.r * n * exp(-n))]
+        n = s.get_value(f'{self.target}.x')
+        self.laws_ = [DynamicLaw(target=n, update=s.get_value('r') * n * exp(-n))]
 
 
 class RickerSystem(BaseSystem):

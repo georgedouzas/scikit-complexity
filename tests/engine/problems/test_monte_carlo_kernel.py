@@ -10,7 +10,12 @@ from skcomplex.systems import Element, Interaction, System
 
 def _driven(s):
     """Return the objective of a spin in a field that turns from down to up at `t = 1.5`, over the temperature."""
-    return [StaticLaw(objective=-s.target.s * (s.t - 1.5) / s.target.T, over=s.target.s)]
+    return [
+        StaticLaw(
+            objective=-s.get_value('ring.s') * (s.get_value('time') - 1.5) / s.get_value('ring.T'),
+            over=s.get_value('ring.s'),
+        ),
+    ]
 
 
 def test_monte_carlo_kernel_objective_reads_the_time():

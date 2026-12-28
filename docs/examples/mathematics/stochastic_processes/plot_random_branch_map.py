@@ -88,10 +88,10 @@ class RandomBranchMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
-        first = draw('branch', 'bernoulli', p=context.p1)
+        x = context.get_value(f'{self.target}.x')
+        first = draw('branch', 'bernoulli', p=context.get_value('p1'))
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=x, update=first * (1 + x) / 2 + (1 - first) * context.mu * x**2),
+            DynamicLaw(target=x, update=first * (1 + x) / 2 + (1 - first) * context.get_value('mu') * x**2),
         ]
 
 

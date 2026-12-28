@@ -27,7 +27,9 @@ class NoiseInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the noise of the walkers."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.target.x, noise=1, noise_params={'hurst': self.hurst})]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=context.get_value(f'{self.target}.x'), noise=1, noise_params={'hurst': self.hurst}),
+        ]
 
 
 class TaggedNoiseInteraction(NoiseInteraction):
@@ -132,7 +134,7 @@ def test_fractional_euler_maruyama_rejects_a_changed_hurst_index():
     noise = Interaction(
         'noise',
         roles={'target': 'w'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, noise=1, noise_params={'hurst': s.target.H})],
+        laws=lambda s: [DynamicLaw(target=s.get_value('w.x'), noise=1, noise_params={'hurst': s.get_value('w.H')})],
     )
     solver = FractionalEulerMaruyamaSolver(dt=0.1, horizon=10)
     system = System(

@@ -75,7 +75,14 @@ class PoissonEventsInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(jumps={'jump': {'frequency': context.rate, 'change': {context.target.count: 1}}}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': context.get_value('rate'),
+                        'change': {context.get_value(f'{self.target}.count'): 1},
+                    },
+                },
+            ),
         ]
 
 

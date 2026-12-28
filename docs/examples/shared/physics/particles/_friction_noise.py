@@ -61,5 +61,10 @@ class FrictionNoiseInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        gamma = context.gamma
-        self.laws_ = [DynamicLaw(target=context.target.x, noise=sqrt(2 * gamma * context.temperature) / gamma)]
+        gamma = context.get_value('gamma')
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x'),
+                noise=sqrt(2 * gamma * context.get_value('temperature')) / gamma,
+            ),
+        ]

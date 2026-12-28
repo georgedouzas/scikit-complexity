@@ -122,10 +122,14 @@ class ReservoirInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        unit, s = context.target, context
+        unit, s = context.get_value(self.target), context
         recurrent = 0 if self.weights is None else reduction(unit.r, weights=self.weights)
-        drive = recurrent + s.w_in * s.amplitude * sin(s.frequency * s.t)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=unit.r, update=(1 - s.leak) * unit.r + s.leak * tanh(drive))]
+        drive = recurrent + s.get_value('w_in') * s.get_value('amplitude') * sin(
+            s.get_value('frequency') * s.get_value('time'),
+        )
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=unit.r, update=(1 - s.get_value('leak')) * unit.r + s.get_value('leak') * tanh(drive)),
+        ]
 
 
 class EchoStateNetworkSystem(BaseSystem):

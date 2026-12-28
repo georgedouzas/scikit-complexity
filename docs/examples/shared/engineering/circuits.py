@@ -79,11 +79,13 @@ class KirchhoffVoltageInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        loop, t = context.target, context.t
+        loop, t = context.get_value(self.target), context.get_value('time')
         q = getattr(loop, self.state)
         law = StaticLaw(
-            constraint=context.L * q.diff(t, 2) + context.R * q.diff(t) + q / context.C
-            == context.V * cos(context.omega * t),
+            constraint=context.get_value('L') * q.diff(t, 2)
+            + context.get_value('R') * q.diff(t)
+            + q / context.get_value('C')
+            == context.get_value('V') * cos(context.get_value('omega') * t),
         )
         self.laws_: list[StaticLaw] = [law]
 

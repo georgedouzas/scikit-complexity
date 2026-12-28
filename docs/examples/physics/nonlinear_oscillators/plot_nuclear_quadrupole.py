@@ -120,16 +120,16 @@ class QuadrupoleMotionInteraction(Interaction):
                 The namespace of the nucleus, the time `t`, and the strength `B`.
         """
         super()._prepare(context)
-        nucleus = context.target
+        nucleus = context.get_value(self.target)
         names = ('q1', 'q2', 'p1', 'p2')
         values = [getattr(nucleus, name) for name in names]
         symbols = [SR.symbol(f'_{name}') for name in names]
         q1, q2, p1, p2 = symbols
-        hamiltonian = _get_quadrupole_energy(SimpleNamespace(q1=q1, q2=q2, p1=p1, p2=p2), context.B)
+        hamiltonian = _get_quadrupole_energy(SimpleNamespace(q1=q1, q2=q2, p1=p1, p2=p2), context.get_value('B'))
         back = dict(zip(symbols, values, strict=True))
         rates = [hamiltonian.diff(p1), hamiltonian.diff(p2), -hamiltonian.diff(q1), -hamiltonian.diff(q2)]
         self.laws_ = [
-            DynamicLaw(target=value.diff(context.t), rate=rate.subs(back))
+            DynamicLaw(target=value.diff(context.get_value('time')), rate=rate.subs(back))
             for value, rate in zip(values, rates, strict=True)
         ]
 

@@ -325,7 +325,10 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
         'walk',
         roles={'target': 'walkers'},
         laws=lambda s: [
-            DynamicLaw(target=s.target.x, update=s.target.x + draw('step', 'uniform', loc=-1, scale=1 - (-1))),
+            DynamicLaw(
+                target=s.get_value('walkers.x'),
+                update=s.get_value('walkers.x') + draw('step', 'uniform', loc=-1, scale=1 - (-1)),
+            ),
         ],
     )
     system = System(components=[WalkerElement('walkers', n_members=50), walk])

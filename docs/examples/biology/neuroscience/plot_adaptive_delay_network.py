@@ -104,7 +104,7 @@ class RotationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.theta, rate=context.omega)]
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.theta'), rate=context.get_value('omega'))]
 
 
 class DelayAdaptationInteraction(Interaction):

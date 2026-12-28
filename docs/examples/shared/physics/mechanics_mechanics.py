@@ -43,5 +43,5 @@ class UniformGravityInteraction(Interaction):
                 The namespace of the body, the time `t`, and the gravity.
         """
         super()._prepare(context)
-        height = getattr(context.target, self.coordinate)
-        self.laws_ = [DynamicLaw(target=height.diff(context.t, 2), rate=-context.g)]
+        height = getattr(context.get_value(self.target), self.coordinate)
+        self.laws_ = [DynamicLaw(target=height.diff(context.get_value('time'), 2), rate=-context.get_value('g'))]

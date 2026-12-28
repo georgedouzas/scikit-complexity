@@ -78,10 +78,10 @@ class PulseCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        theta = s.neurons.theta
+        theta = s.get_value(f'{self.neurons}.theta')
         normalization = 2**self.n * math.factorial(self.n) ** 2 / math.factorial(2 * self.n)
         pulses = reduction(normalization * (1 - cos(theta)) ** self.n, kind='mean')
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=theta, rate=(1 + cos(theta)) * s.kappa * pulses)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=theta, rate=(1 + cos(theta)) * s.get_value('kappa') * pulses)]
 
 
 class ThetaNeuronsSystem(BaseSystem):

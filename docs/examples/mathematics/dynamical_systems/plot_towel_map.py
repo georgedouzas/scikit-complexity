@@ -66,8 +66,12 @@ class TowelMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y, z = context.target.x, context.target.y, context.target.z
-        a, b = context.a, context.b
+        x, y, z = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
+        a, b = context.get_value('a'), context.get_value('b')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=a * x * (1 - x) - 0.05 * (y + 0.35) * (1 - 2 * z)),
             DynamicLaw(target=y, update=0.1 * ((y + 0.35) * (1 - 2 * z) - 1) * (1 - 1.9 * x)),

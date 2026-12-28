@@ -259,7 +259,9 @@ class KirschnerPanettaSystem(BaseSystem):
                 'stimulation',
                 roles={'target': 'site'},
                 constants={'alpha_a': self.alpha_a},
-                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.alpha_a * s.target.A)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('site.E'), rate=s.get_value('alpha_a') * s.get_value('site.A')),
+                ],
             ),
             ReactionInteraction(
                 'effector_death',
@@ -287,7 +289,12 @@ class KirschnerPanettaSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 constants={'r1': self.r1, 'b': self.b},
-                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r1 * s.target.A * (1 - s.b * s.target.A))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('site.A'),
+                        rate=s.get_value('r1') * s.get_value('site.A') * (1 - s.get_value('b') * s.get_value('site.A')),
+                    ),
+                ],
             ),
             MichaelisMentenInteraction(
                 'kill',

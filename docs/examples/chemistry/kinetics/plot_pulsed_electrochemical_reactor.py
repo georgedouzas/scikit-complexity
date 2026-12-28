@@ -125,12 +125,15 @@ class ElectrodeKineticsInteraction(Interaction):
                 The namespace of the electrode.
         """
         super()._prepare(context)
-        s, eta, c = context, context.target.eta, context.target.c
-        faradaic = c * exp(s.alpha * eta) - exp(-(1 - s.alpha) * eta)
-        applied = s.current * pulse_train(s.t, self.period, self.width)
+        s, eta, c = context, context.get_value(f'{self.target}.eta'), context.get_value(f'{self.target}.c')
+        faradaic = c * exp(s.get_value('alpha') * eta) - exp(-(1 - s.get_value('alpha')) * eta)
+        applied = s.get_value('current') * pulse_train(s.get_value('time'), self.period, self.width)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=eta.diff(s.t), rate=(applied - faradaic) / s.C),
-            DynamicLaw(target=c.diff(s.t), rate=(1 - c) / s.tau - s.kappa * faradaic),
+            DynamicLaw(target=eta.diff(s.get_value('time')), rate=(applied - faradaic) / s.get_value('C')),
+            DynamicLaw(
+                target=c.diff(s.get_value('time')),
+                rate=(1 - c) / s.get_value('tau') - s.get_value('kappa') * faradaic,
+            ),
         ]
 
 

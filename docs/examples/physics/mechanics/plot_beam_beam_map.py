@@ -71,11 +71,11 @@ class BeamBeamInteraction(Interaction):
                 The namespace of the particle, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
-        a, b = cos(pi * context.nu), sin(pi * context.nu)
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        a, b = cos(pi * context.get_value('nu')), sin(pi * context.get_value('nu'))
         position, momentum = a * x + b * y, -b * x + a * y
         safe = where(position == 0, 1, position)
-        kick = 8 * pi * context.c * where(position == 0, 0, (1 - exp(-(safe**2) / 2)) / safe)
+        kick = 8 * pi * context.get_value('c') * where(position == 0, 0, (1 - exp(-(safe**2) / 2)) / safe)
         self.laws_ = [DynamicLaw(target=x, update=position), DynamicLaw(target=y, update=momentum - kick)]
 
 

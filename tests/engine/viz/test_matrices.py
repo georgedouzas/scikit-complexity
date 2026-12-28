@@ -28,20 +28,28 @@ WEIGHT_SCALE = 0.5
 
 def _input_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drive of the hidden units, the inputs weighted by `D`, in the phase `drive`."""
-    return [DynamicLaw(target=s.target.u, update=reduction(s.source.x, weights=s.D), label='drive')]
+    return [
+        DynamicLaw(
+            target=s.get_value('hidden.u'),
+            update=reduction(s.get_value('inputs.x'), weights=s.get_value('D')),
+            label='drive',
+        ),
+    ]
 
 
 def _recurrence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next activity of the hidden units, a sigmoid of their recurrent input, in the phase `hidden`."""
-    hidden = s.target
-    activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.A) + hidden.u + hidden.b)))
+    hidden = s.get_value('hidden')
+    activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.get_value('A')) + hidden.u + hidden.b)))
     return [DynamicLaw(target=hidden.s, update=activity, label='hidden')]
 
 
 def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next prediction of the outputs, a sigmoid of the weighted activities, in the phase `readout`."""
-    prediction = 1 / (1 + exp(-(reduction(s.source.s, weights=s.W) + s.target.c)))
-    return [DynamicLaw(target=s.target.y, update=prediction, label='readout')]
+    prediction = 1 / (
+        1 + exp(-(reduction(s.get_value('hidden.s'), weights=s.get_value('W')) + s.get_value('outputs.c')))
+    )
+    return [DynamicLaw(target=s.get_value('outputs.y'), update=prediction, label='readout')]
 
 
 def _squared_error(member: SimpleNamespace) -> object:

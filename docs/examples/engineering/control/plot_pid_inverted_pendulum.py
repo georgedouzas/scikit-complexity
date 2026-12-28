@@ -94,17 +94,20 @@ class CartPendulumInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s, cart, t = context, context.target, context.t
+        s, cart, t = context, context.get_value(self.target), context.get_value('time')
         x_acceleration, theta_acceleration = cart.x.diff(t, 2), cart.theta.diff(t, 2)
         spin = cart.theta.diff(t)
         self.laws_: list[DynamicLaw | StaticLaw] = [
             StaticLaw(
-                constraint=(s.M + s.m) * x_acceleration
-                - s.m * s.l * theta_acceleration * cos(cart.theta)
-                + s.m * s.l * spin**2 * sin(cart.theta)
+                constraint=(s.get_value('M') + s.get_value('m')) * x_acceleration
+                - s.get_value('m') * s.get_value('l') * theta_acceleration * cos(cart.theta)
+                + s.get_value('m') * s.get_value('l') * spin**2 * sin(cart.theta)
                 == cart.force,
             ),
-            StaticLaw(constraint=s.l * theta_acceleration - x_acceleration * cos(cart.theta) == s.g * sin(cart.theta)),
+            StaticLaw(
+                constraint=s.get_value('l') * theta_acceleration - x_acceleration * cos(cart.theta)
+                == s.get_value('g') * sin(cart.theta),
+            ),
         ]
 
 
@@ -183,15 +186,18 @@ class PIDInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s, value = context, context.integrator.value
-        measured = getattr(s.plant, self.measure)
-        error = s.setpoint - measured
-        output = s.kp * error + s.ki * value
+        s, value = context, context.get_value(f'{self.integrator}.value')
+        measured = getattr(s.get_value(self.plant), self.measure)
+        error = s.get_value('setpoint') - measured
+        output = s.get_value('kp') * error + s.get_value('ki') * value
         if self.kd != 0:
-            output -= s.kd * measured.diff(s.t)
+            output -= s.get_value('kd') * measured.diff(s.get_value('time'))
         self.laws_: list[DynamicLaw | StaticLaw] = [
-            DynamicLaw(target=value.diff(s.t), rate=error),
-            DynamicLaw(target=getattr(s.plant, self.control), update=clip(output, *(self.limits or (None, None)))),
+            DynamicLaw(target=value.diff(s.get_value('time')), rate=error),
+            DynamicLaw(
+                target=getattr(s.get_value(self.plant), self.control),
+                update=clip(output, *(self.limits or (None, None))),
+            ),
         ]
 
 

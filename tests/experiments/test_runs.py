@@ -19,8 +19,8 @@ from ..conftest import _logistic_growth, _logistic_map, _sir
 
 def _logistic(s):
     """Return the logistic map `x -> r x (1 - x)`."""
-    x = s.target.x
-    return [DynamicLaw(target=x, update=s.target.r * x * (1 - x))]
+    x = s.get_value('map.x')
+    return [DynamicLaw(target=x, update=s.get_value('map.r') * x * (1 - x))]
 
 
 def logistic_map():

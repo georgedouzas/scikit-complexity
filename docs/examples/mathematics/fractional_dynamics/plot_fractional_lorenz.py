@@ -80,11 +80,15 @@ class FractionalLorenzInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y, z = context.target.x, context.target.y, context.target.z
+        x, y, z = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=fractional(x, self.order), rate=context.sigma * (y - x)),
-            DynamicLaw(target=fractional(y, self.order), rate=x * (context.rho - z) - y),
-            DynamicLaw(target=fractional(z, self.order), rate=x * y - context.beta * z),
+            DynamicLaw(target=fractional(x, self.order), rate=context.get_value('sigma') * (y - x)),
+            DynamicLaw(target=fractional(y, self.order), rate=x * (context.get_value('rho') - z) - y),
+            DynamicLaw(target=fractional(z, self.order), rate=x * y - context.get_value('beta') * z),
         ]
 
 

@@ -27,8 +27,8 @@ sys.meta_path.insert(0, Blocker())
 
 def _logistic(s):
     """Return the logistic map `x -> r x (1 - x)`."""
-    x = s.target.x
-    return [DynamicLaw(target=x, update=s.target.r * x * (1 - x))]
+    x = s.get_value('map.x')
+    return [DynamicLaw(target=x, update=s.get_value('map.r') * x * (1 - x))]
 
 
 def logistic_map():
@@ -39,8 +39,8 @@ def logistic_map():
 
 def _decay(s):
     """Return the decay `x' = -x`."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x)]
+    x = s.get_value('bob.x')
+    return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-x)]
 
 
 def decaying_vector():

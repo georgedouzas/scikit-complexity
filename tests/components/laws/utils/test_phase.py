@@ -107,7 +107,9 @@ def test_coordinate_lowers_on_numpy_and_numba(backend: object) -> None:
     stream = Interaction(
         's',
         roles={'target': 'gas'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([coordinate('v') * s.target.x, 0]))],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('gas.x'), rate=-divergence([coordinate('v') * s.get_value('gas.x'), 0])),
+        ],
     )
     grow = _rate('g', 'gas', lambda s: coordinate('v') * s.target.x)
     system = System(components=[gas, stream, grow], solver=RungeKuttaSolver(dt=0.01), backend=backend)
@@ -210,7 +212,12 @@ def test_drift_reads_field_over_position_through_a_second_role() -> None:
     drift = Interaction(
         'push',
         roles={'target': 'gas', 'force': 'force'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence([0, s.force.x * s.target.x]))],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('gas.x'),
+                rate=-divergence([0, s.get_value('force.x') * s.get_value('gas.x')]),
+            ),
+        ],
     )
     system = System(components=[gas, force, drift], space=space, solver=RungeKuttaSolver(dt=0.01))
     final = system.prepare().simulate(horizon=0.5)
@@ -229,7 +236,7 @@ def test_rate_over_position_reads_moment_through_a_second_role() -> None:
     rate = Interaction(
         'grow',
         roles={'target': 'level', 'gas': 'gas'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=moment(s.gas.x, 0, axes=('v',)))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('level.x'), rate=moment(s.get_value('gas.x'), 0, axes=('v',)))],
     )
     system = System(components=[gas, level, rate], space=space, solver=RungeKuttaSolver(dt=0.1))
     final = system.prepare().simulate(horizon=1.0)

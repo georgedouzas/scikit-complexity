@@ -64,8 +64,8 @@ class ConservativeHenonMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
-        nu = context.nu
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        nu = context.get_value('nu')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=cos(2 * pi * nu) * x + sin(2 * pi * nu) * (y + x**2)),
             DynamicLaw(target=y, update=-sin(2 * pi * nu) * x + cos(2 * pi * nu) * (y + x**2)),

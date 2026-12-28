@@ -125,7 +125,7 @@ class GrassRegrowthInteraction(Interaction):
                 The namespace of the patches.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._regrow)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._regrow)]
 
     def _regrow(self, agent: GrassView, system: SystemView) -> None:
         """Count down eaten grass and grow it back when the countdown ends.
@@ -643,7 +643,10 @@ def _feeding(uptake: float, gain: float, regrowth: float = 0.0) -> Interaction:
     return Interaction(
         'feeding',
         roles={'target': 'foragers', 'cells': 'cells'},
-        laws=lambda s: [DynamicLaw(target=s.cells, update=regrow), DynamicLaw(target=s.target, update=feed)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('cells'), update=regrow),
+            DynamicLaw(target=s.get_value('foragers'), update=feed),
+        ],
     )
 
 
@@ -653,7 +656,11 @@ def _upkeep(amount: float) -> Interaction:
     def pay(forager: ForagerView, system: SystemViewProtocol) -> None:
         forager.reserve -= amount
 
-    return Interaction('upkeep', roles={'target': 'foragers'}, laws=lambda s: [DynamicLaw(target=s.target, update=pay)])
+    return Interaction(
+        'upkeep',
+        roles={'target': 'foragers'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('foragers'), update=pay)],
+    )
 
 
 def _life(threshold: float = 0.0, probability: float = 0.0) -> BirthDeathInteraction:

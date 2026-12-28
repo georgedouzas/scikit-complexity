@@ -62,8 +62,13 @@ class ChainInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the draw of the next symbol."""
         super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(target=x, update=_row('next', [[context.stay, 1 - context.stay], [0.4, 0.6]], x))]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(
+                target=x,
+                update=_row('next', [[context.get_value('stay'), 1 - context.get_value('stay')], [0.4, 0.6]], x),
+            ),
+        ]
 
 
 def _chain():
@@ -83,7 +88,7 @@ class HiddenInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the transition of the hidden state and the emission of the observed one from the next hidden state."""
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         emission = EMISSION if self.emission is None else self.emission
         following = _row('h', CHAIN, s.h)
         laws = [DynamicLaw(target=s.h, update=following), DynamicLaw(target=s.o, update=_row('o', emission, following))]

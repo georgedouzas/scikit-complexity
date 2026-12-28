@@ -60,8 +60,13 @@ class DelayedOscillatorInteraction(Interaction):
                 The namespace of the anomaly, the time `t`, and the constants.
         """
         super()._prepare(context)
-        T, t = context.target.T, context.t
-        self.laws_ = [DynamicLaw(target=T.diff(t), rate=T - T**3 - context.alpha * T(t=t - context.delta))]
+        T, t = context.get_value(f'{self.target}.T'), context.get_value('time')
+        self.laws_ = [
+            DynamicLaw(
+                target=T.diff(t),
+                rate=T - T**3 - context.get_value('alpha') * T(t=t - context.get_value('delta')),
+            ),
+        ]
 
 
 class ENSOSystem(BaseSystem):

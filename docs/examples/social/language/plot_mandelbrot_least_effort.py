@@ -114,11 +114,14 @@ class LeastEffortInteraction(Interaction):
                 The namespace of the elements a binding of the roles names, with the cost of every word.
         """
         super()._prepare(s)
-        weight = -s.target.exponent * s.words.cost
-        log_partition = reduction(weight, kind='logsumexp', over=s.words)
+        weight = -s.get_value(f'{self.target}.exponent') * s.get_value(f'{self.words}.cost')
+        log_partition = reduction(weight, kind='logsumexp', over=s.get_value(self.words))
         self.laws_: list[StaticLaw] = [
-            StaticLaw(constraint=log_partition == 0, over=s.target.exponent),
-            StaticLaw(constraint=s.words.probability == exp(weight - log_partition), over=s.words.probability),
+            StaticLaw(constraint=log_partition == 0, over=s.get_value(f'{self.target}.exponent')),
+            StaticLaw(
+                constraint=s.get_value(f'{self.words}.probability') == exp(weight - log_partition),
+                over=s.get_value(f'{self.words}.probability'),
+            ),
         ]
 
 

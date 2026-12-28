@@ -127,7 +127,7 @@ class PersistentAgeingStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._step)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._step)]
 
     def _step(self, agent: PersistentAgeingWalkerView, system: SystemView) -> None:
         """Move one walker by its direction, drawing a new one when it holds no more steps."""

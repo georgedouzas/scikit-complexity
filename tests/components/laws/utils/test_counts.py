@@ -123,7 +123,7 @@ def test_degree_counts_the_edges_left_at_every_step(backend):
     degree = Interaction(
         'degree',
         roles={'target': 'nodes'},
-        laws=lambda s: [DynamicLaw(target=s.target.d, update=s.target.degree)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('nodes.d'), update=s.get_value('nodes.degree'))],
     )
     cut = Interaction(
         'cut',

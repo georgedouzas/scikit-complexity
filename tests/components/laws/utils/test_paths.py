@@ -39,7 +39,12 @@ class PathsInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drift of the reduction over the links whose value is not 0."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.nodes.a, rate=shortest_paths(context.links.a, kind=self.reduce))]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.nodes}.a'),
+                rate=shortest_paths(context.get_value(f'{self.links}.a'), kind=self.reduce),
+            ),
+        ]
 
 
 def _paths(space, weights, reduce='betweenness', backend='auto'):
@@ -101,7 +106,7 @@ def test_shortest_paths_follow_a_network_whose_nodes_are_removed(backend):
     load = Interaction(
         'load',
         roles={'target': 'nodes'},
-        laws=lambda s: [DynamicLaw(target=s.target.a, update=shortest_paths(1))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('nodes.a'), update=shortest_paths(1))],
     )
     removal = Interaction(
         'removal',

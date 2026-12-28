@@ -103,10 +103,24 @@ class BranchingAnnihilationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, n = context, context.target.n
+        s, n = context, context.get_value(f'{self.target}.n')
         self.laws_ = [
-            DynamicLaw(jumps={'jump': {'frequency': s.kappa * n + s.epsilon * where(n < 1, 1, 0), 'change': {n: 1}}}),
-            DynamicLaw(jumps={'jump': {'frequency': s.nu * n + s.lam * n * (n - 1) / s.volume, 'change': {n: -1}}}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': s.get_value('kappa') * n + s.get_value('epsilon') * where(n < 1, 1, 0),
+                        'change': {n: 1},
+                    },
+                },
+            ),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': s.get_value('nu') * n + s.get_value('lam') * n * (n - 1) / s.get_value('volume'),
+                        'change': {n: -1},
+                    },
+                },
+            ),
         ]
 
 

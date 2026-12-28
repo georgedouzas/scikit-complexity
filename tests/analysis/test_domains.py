@@ -26,8 +26,8 @@ BRUSSELATOR_SOLVER = RungeKuttaSolver(dt=0.01)
 
 def _swift_hohenberg_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the gradient flow `u_t = r u - (1 + laplacian)^2 u - u^3` of the Swift-Hohenberg free energy."""
-    u = s.target.u
-    return [DynamicLaw(target=u, rate=-(u**3) + s.r * u - u - 2 * laplacian(u) - laplacian(laplacian(u)))]
+    u = s.get_value('cells.u')
+    return [DynamicLaw(target=u, rate=-(u**3) + s.get_value('r') * u - u - 2 * laplacian(u) - laplacian(laplacian(u)))]
 
 
 def _swift_hohenberg(random_state: int) -> System:

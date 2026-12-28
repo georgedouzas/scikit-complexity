@@ -199,7 +199,7 @@ class DrugToxicitySystem(BaseSystem):
             Interaction(
                 'toxicity',
                 roles={'target': 'patient'},
-                laws=lambda s: [DynamicLaw(target=s.target.T, rate=s.target.c)],
+                laws=lambda s: [DynamicLaw(target=s.get_value('patient.T'), rate=s.get_value('patient.c'))],
             ),
             ReactionInteraction(
                 'toxicity_recovery',

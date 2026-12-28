@@ -270,14 +270,24 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 'meal',
                 roles={'target': 'organism'},
                 constants={'meal': self.meal, 'meal_time': self.meal_time, 'duration': self.duration},
-                laws=lambda s: [DynamicLaw(target=s.target.G, rate=s.meal * pulse(s.t, s.meal_time, s.duration))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('organism.G'),
+                        rate=s.get_value('meal')
+                        * pulse(s.get_value('time'), s.get_value('meal_time'), s.get_value('duration')),
+                    ),
+                ],
             ),
             Interaction(
                 'exercise',
                 roles={'target': 'organism'},
                 constants={'exercise': self.exercise, 'exercise_time': self.exercise_time},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.G, rate=-s.exercise * pulse(s.t, s.exercise_time, s.meal.duration)),
+                    DynamicLaw(
+                        target=s.get_value('organism.G'),
+                        rate=-s.get_value('exercise')
+                        * pulse(s.get_value('time'), s.get_value('exercise_time'), s.get_value('meal').duration),
+                    ),
                 ],
             ),
             ReactionInteraction(

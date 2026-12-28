@@ -25,13 +25,21 @@ def _oscillators():
         'driven',
         roles={'target': 'a'},
         laws=lambda s: [
-            DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-(s.target.w**2) * s.target.x + s.target.force),
+            DynamicLaw(
+                target=s.get_value('a.x').diff(s.get_value('time'), 2),
+                rate=-(s.get_value('a.w') ** 2) * s.get_value('a.x') + s.get_value('a.force'),
+            ),
         ],
     )
     free = Interaction(
         'free',
         roles={'target': 'b'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-(s.target.w**2) * s.target.x)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('b.x').diff(s.get_value('time'), 2),
+                rate=-(s.get_value('b.w') ** 2) * s.get_value('b.x'),
+            ),
+        ],
     )
     elements = [Element('a', values={'x': 0.0, 'force': 0.0, 'w': 1.0}), Element('b', values={'x': 0.0, 'w': 2.0})]
     return System(components=[*elements, driven, free])
@@ -129,7 +137,7 @@ class PushInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        cart, t = context.target, context.t
+        cart, t = context.get_value(self.target), context.get_value('time')
         self.laws_ = [DynamicLaw(target=cart.x.diff(t, 2), rate=cart.force)]
 
 

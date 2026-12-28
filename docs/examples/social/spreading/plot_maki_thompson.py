@@ -101,13 +101,17 @@ class RumourContactsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        ignorants, spreaders, stiflers = context.ignorants.n, context.spreaders.n, context.stiflers.n
+        ignorants, spreaders, stiflers = (
+            context.get_value(f'{self.ignorants}.n'),
+            context.get_value(f'{self.spreaders}.n'),
+            context.get_value(f'{self.stiflers}.n'),
+        )
         total = ignorants + spreaders + stiflers
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 jumps={
                     'jump': {
-                        'frequency': context.spread * ignorants * spreaders / total,
+                        'frequency': context.get_value('spread') * ignorants * spreaders / total,
                         'change': {ignorants: -1, spreaders: 1},
                     },
                 },
@@ -115,7 +119,7 @@ class RumourContactsInteraction(Interaction):
             DynamicLaw(
                 jumps={
                     'jump': {
-                        'frequency': context.stifle * spreaders * (spreaders - 1 + stiflers) / total,
+                        'frequency': context.get_value('stifle') * spreaders * (spreaders - 1 + stiflers) / total,
                         'change': {spreaders: -1, stiflers: 1},
                     },
                 },

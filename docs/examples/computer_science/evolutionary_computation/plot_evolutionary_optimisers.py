@@ -408,7 +408,7 @@ class RunningBestInteraction(Interaction):
                 The namespace of the target and of the observable.
         """
         super()._prepare(context)
-        best, value = context.target.best, context.source.value
+        best, value = context.get_value(f'{self.target}.best'), context.get_value(f'{self.source}.value')
         self.laws_ = [DynamicLaw(target=best, update=where(value < best, value, best))]
 
 

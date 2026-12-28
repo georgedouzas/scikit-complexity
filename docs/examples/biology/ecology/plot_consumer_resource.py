@@ -238,12 +238,12 @@ class ConsumerGrowthInteraction(ConsumptionInteraction):
         """
         super()._prepare(context)
         s = context
-        consumers, resources = s.consumers, s.resources
+        consumers, resources = s.get_value(self.consumers), s.get_value(self.resources)
         if self.kind == 'essential':
-            growth = self._get_essential_growth(resources.R) - s.m
+            growth = self._get_essential_growth(resources.R) - s.get_value('m')
         else:
-            intake = reduction(s.w * resources.R, weights=np.asarray(self.c, dtype=float))
-            growth = s.e * (intake - s.m)
+            intake = reduction(s.get_value('w') * resources.R, weights=np.asarray(self.c, dtype=float))
+            growth = s.get_value('e') * (intake - s.get_value('m'))
         self.laws_ = [DynamicLaw(target=consumers.N, rate=consumers.N * growth)]
 
 
@@ -343,10 +343,10 @@ class ResourceTurnoverInteraction(ConsumptionInteraction):
         """
         super()._prepare(context)
         s = context
-        consumers, resources = s.consumers, s.resources
+        consumers, resources = s.get_value(self.consumers), s.get_value(self.resources)
         R = resources.R
-        logistic = s.r * R * (s.K - R) / s.K
-        renewal = logistic if self.supply == 'logistic' else s.kappa - s.omega * R
+        logistic = s.get_value('r') * R * (s.get_value('K') - R) / s.get_value('K')
+        renewal = logistic if self.supply == 'logistic' else s.get_value('kappa') - s.get_value('omega') * R
         if self.kind == 'essential':
             stoichiometry = np.asarray(self.c if self.v is None else self.v, dtype=float)
             depletion = reduction(consumers.N * self._get_essential_growth(R), weights=stoichiometry.T)

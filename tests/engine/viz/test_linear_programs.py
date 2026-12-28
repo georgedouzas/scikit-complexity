@@ -152,8 +152,8 @@ def _toy_colony(shape: tuple[int, int]) -> System:
         'spread',
         roles={'biomass': 'biomass', 'substrate': 'glucose'},
         laws=lambda s: [
-            DynamicLaw(target=s.biomass.x, rate=1e-6 * laplacian(s.biomass.x)),
-            DynamicLaw(target=s.substrate.c, rate=1e-2 * laplacian(s.substrate.c)),
+            DynamicLaw(target=s.get_value('biomass.x'), rate=1e-6 * laplacian(s.get_value('biomass.x'))),
+            DynamicLaw(target=s.get_value('glucose.c'), rate=1e-2 * laplacian(s.get_value('glucose.c'))),
         ],
     )
     return System(

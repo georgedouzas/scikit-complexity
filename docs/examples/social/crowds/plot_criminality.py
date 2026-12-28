@@ -283,16 +283,18 @@ class RecruitmentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.x, rate=self._get_rate(context))]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(f'{self.target}.x'), rate=self._get_rate(context)),
+        ]
 
     def _get_rate(self, s: SimpleNamespace) -> Expression:
         """Return the recruitment of security agents, less the retirement.
 
         The recruitment is in proportion to the mean criminality. The criminality is that of the citizens.
         """
-        security, citizens = s.target, s.citizens
+        security, citizens = s.get_value(self.target), s.get_value(self.citizens)
         criminality = moment(citizens.x, 1, criminality_grid(int(self.classes)), normalized=True)
-        return s.recruitment * criminality * s.share - s.retirement * security.x
+        return s.get_value('recruitment') * criminality * s.get_value('share') - s.get_value('retirement') * security.x
 
 
 def mean_criminality(s: SimpleNamespace, criminality: npt.NDArray[np.float64]) -> Expression:

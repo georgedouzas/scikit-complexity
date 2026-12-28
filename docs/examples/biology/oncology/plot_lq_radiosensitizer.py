@@ -169,14 +169,16 @@ class IrradiationInteraction(Interaction):
 
     def _get_guard(self, namespace: SimpleNamespace) -> Expression:
         """Return the guard that crosses zero at every fraction."""
-        return periodic_guard(namespace.t, self.period, self.start, self.fractions)
+        return periodic_guard(namespace.get_value('time'), self.period, self.start, self.fractions)
 
     def _get_damage(self, s: SimpleNamespace) -> Expression:
         """Return the linear-quadratic damage of a fraction.
 
         The damage is `(1 + ap Us)(alpha d + beta d^2)`.
         """
-        return (1 + s.ap * s.target.Us) * (s.alpha * s.dose + s.beta * s.dose**2)
+        return (1 + s.get_value('ap') * s.get_value(f'{self.target}.Us')) * (
+            s.get_value('alpha') * s.get_value('dose') + s.get_value('beta') * s.get_value('dose') ** 2
+        )
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the fractions, which leave the surviving and lethally irradiated cells and add to the dose.
@@ -190,9 +192,14 @@ class IrradiationInteraction(Interaction):
         super()._prepare(context)
         s = context
         reset = {
-            s.target.A1: SR(s.target.A1 * exp(-self._get_damage(s))),
-            s.target.A5: SR(s.target.A5 + (1 - exp(-self._get_damage(s))) * s.target.A1),
-            s.target.u_tot: SR(s.target.u_tot + (1 + s.au * s.target.Us) * s.dose),
+            s.get_value(f'{self.target}.A1'): SR(s.get_value(f'{self.target}.A1') * exp(-self._get_damage(s))),
+            s.get_value(f'{self.target}.A5'): SR(
+                s.get_value(f'{self.target}.A5') + (1 - exp(-self._get_damage(s))) * s.get_value(f'{self.target}.A1'),
+            ),
+            s.get_value(f'{self.target}.u_tot'): SR(
+                s.get_value(f'{self.target}.u_tot')
+                + (1 + s.get_value('au') * s.get_value(f'{self.target}.Us')) * s.get_value('dose'),
+            ),
         }
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
@@ -390,9 +397,14 @@ class LQRadiosensitizerSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 constants={'r': self.r, 'a_gamma': self.a_gamma},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.A1, rate=s.r * s.target.A1 * exp(-s.a_gamma * s.target.u_tot)),
-                    DynamicLaw(target=s.target.A5, rate=-s.r * s.target.A5),
-                    DynamicLaw(target=s.target.A6, rate=2 * s.r * s.target.A5),
+                    DynamicLaw(
+                        target=s.get_value('tumour.A1'),
+                        rate=s.get_value('r')
+                        * s.get_value('tumour.A1')
+                        * exp(-s.get_value('a_gamma') * s.get_value('tumour.u_tot')),
+                    ),
+                    DynamicLaw(target=s.get_value('tumour.A5'), rate=-s.get_value('r') * s.get_value('tumour.A5')),
+                    DynamicLaw(target=s.get_value('tumour.A6'), rate=2 * s.get_value('r') * s.get_value('tumour.A5')),
                 ],
             ),
             Interaction(
@@ -400,11 +412,21 @@ class LQRadiosensitizerSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 constants={'m1': self.m1},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.A5, rate=-s.m1 * s.target.A5),
-                    DynamicLaw(target=s.target.A6, rate=-s.m1 * s.target.A6),
-                    DynamicLaw(target=s.target.A2, rate=s.m1 * (s.target.A5 + s.target.A6 - s.target.A2)),
-                    DynamicLaw(target=s.target.A3, rate=s.m1 * (s.target.A2 - s.target.A3)),
-                    DynamicLaw(target=s.target.A4, rate=s.m1 * (s.target.A3 - s.target.A4)),
+                    DynamicLaw(target=s.get_value('tumour.A5'), rate=-s.get_value('m1') * s.get_value('tumour.A5')),
+                    DynamicLaw(target=s.get_value('tumour.A6'), rate=-s.get_value('m1') * s.get_value('tumour.A6')),
+                    DynamicLaw(
+                        target=s.get_value('tumour.A2'),
+                        rate=s.get_value('m1')
+                        * (s.get_value('tumour.A5') + s.get_value('tumour.A6') - s.get_value('tumour.A2')),
+                    ),
+                    DynamicLaw(
+                        target=s.get_value('tumour.A3'),
+                        rate=s.get_value('m1') * (s.get_value('tumour.A2') - s.get_value('tumour.A3')),
+                    ),
+                    DynamicLaw(
+                        target=s.get_value('tumour.A4'),
+                        rate=s.get_value('m1') * (s.get_value('tumour.A3') - s.get_value('tumour.A4')),
+                    ),
                 ],
             ),
             ReactionInteraction(

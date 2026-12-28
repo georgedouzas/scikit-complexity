@@ -151,8 +151,15 @@ def _fire(shape, *, boundary='periodic', growth=0.05, lightning=1e-4, random_sta
 
 def _xy_laws(s):
     """Return the energy `-J sum_j cos(theta - theta_j)` of every planar spin over the temperature."""
-    theta = s.target.theta
-    return [StaticLaw(objective=-s.J * neighbors(cos(theta - s.target.other.theta)) / s.temperature, over=theta)]
+    theta = s.get_value('spins.theta')
+    return [
+        StaticLaw(
+            objective=-s.get_value('J')
+            * neighbors(cos(theta - s.get_value('spins.other').theta))
+            / s.get_value('temperature'),
+            over=theta,
+        ),
+    ]
 
 
 def _xy(shape, random_state=None):

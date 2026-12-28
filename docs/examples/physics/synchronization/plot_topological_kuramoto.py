@@ -102,10 +102,10 @@ class NodeCouplingInteraction(Interaction):
                 The namespace of the nodes, the links, the time `t`, and the constants.
         """
         super()._prepare(context)
-        nodes, links = context.nodes, context.links
+        nodes, links = context.get_value(self.nodes), context.get_value(self.links)
         order = NodeCouplingInteraction._get_order_of(codifferential(links.theta), nodes)
-        rate = context.K * order * codifferential(sin(exterior_derivative(nodes.theta)))
-        self.laws_ = [DynamicLaw(target=nodes.theta.diff(context.t), rate=rate)]
+        rate = context.get_value('K') * order * codifferential(sin(exterior_derivative(nodes.theta)))
+        self.laws_ = [DynamicLaw(target=nodes.theta.diff(context.get_value('time')), rate=rate)]
 
 
 class LinkCouplingInteraction(Interaction):
@@ -164,17 +164,20 @@ class LinkCouplingInteraction(Interaction):
                 The namespace of the links, the nodes, the triangles, the time `t`, and the constants.
         """
         super()._prepare(context)
-        links, nodes = context.links, context.nodes
+        links, nodes = context.get_value(self.links), context.get_value(self.nodes)
         down = exterior_derivative(sin(codifferential(links.theta)))
         up = codifferential(sin(exterior_derivative(links.theta)))
         node_order = LinkCouplingInteraction._get_order_of(nodes.theta, nodes)
         if self.triangles is None:
-            rate = context.K * (node_order * down - up)
+            rate = context.get_value('K') * (node_order * down - up)
         else:
             order_down = LinkCouplingInteraction._get_order_of(codifferential(links.theta), nodes)
-            order_up = LinkCouplingInteraction._get_order_of(exterior_derivative(links.theta), context.triangles)
-            rate = context.K * (node_order * order_up * down - order_down * up)
-        self.laws_ = [DynamicLaw(target=links.theta.diff(context.t), rate=rate)]
+            order_up = LinkCouplingInteraction._get_order_of(
+                exterior_derivative(links.theta),
+                context.get_value(self.triangles),
+            )
+            rate = context.get_value('K') * (node_order * order_up * down - order_down * up)
+        self.laws_ = [DynamicLaw(target=links.theta.diff(context.get_value('time')), rate=rate)]
 
 
 class TopologicalKuramotoSystem(BaseSystem):

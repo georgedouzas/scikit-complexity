@@ -58,8 +58,8 @@ class SprottJerkInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        jerk = -context.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        jerk = -context.get_value('A') * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=x.diff(t, 3), rate=jerk)]
 
 

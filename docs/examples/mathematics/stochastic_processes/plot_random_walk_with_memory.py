@@ -97,10 +97,13 @@ class MemoryStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, v = context.target.x, context.target.v
+        x, v = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.v')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=x + v),
-            DynamicLaw(target=v, update=context.alpha * v + draw('xi', 'norm', loc=0, scale=context.sigma)),
+            DynamicLaw(
+                target=v,
+                update=context.get_value('alpha') * v + draw('xi', 'norm', loc=0, scale=context.get_value('sigma')),
+            ),
         ]
 
 

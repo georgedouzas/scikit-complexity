@@ -65,8 +65,10 @@ class IkedaInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, rate=context.a * sin(x(t=t - context.tau)))]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=x, rate=context.get_value('a') * sin(x(t=t - context.get_value('tau')))),
+        ]
 
 
 class IkedaSystem(BaseSystem):

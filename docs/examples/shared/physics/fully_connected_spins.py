@@ -92,10 +92,12 @@ class GlauberFlipInteraction(Interaction):
 
     def _get_field(self, s: SimpleNamespace) -> Expression:
         """Return the local field of a spin, without its own contribution."""
-        spin = s.target.spin
+        spin = s.get_value(f'{self.target}.spin')
         if self.couplings is None:
-            return s.J * (reduction(spin, kind='mean') - spin / reduction(1, kind='count')) + s.h
-        return s.J * reduction(spin, weights=np.asarray(self.couplings, dtype=float)) + s.h
+            return s.get_value('J') * (reduction(spin, kind='mean') - spin / reduction(1, kind='count')) + s.get_value(
+                'h',
+            )
+        return s.get_value('J') * reduction(spin, weights=np.asarray(self.couplings, dtype=float)) + s.get_value('h')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flips of up spins and of down spins at the Glauber rate.
@@ -105,8 +107,8 @@ class GlauberFlipInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        spin = context.target.spin
-        rate = 1 / (1 + exp(2 * spin * self._get_field(context) / context.temperature))
+        spin = context.get_value(f'{self.target}.spin')
+        rate = 1 / (1 + exp(2 * spin * self._get_field(context) / context.get_value('temperature')))
         self.laws_ = [
             DynamicLaw(jumps={'jump': {'frequency': where(spin > 0, rate, 0), 'change': {spin: -2}}}),
             DynamicLaw(jumps={'jump': {'frequency': where(spin < 0, rate, 0), 'change': {spin: 2}}}),

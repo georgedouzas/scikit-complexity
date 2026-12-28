@@ -220,7 +220,7 @@ def _get_system(source: DataSource) -> DataSource:
     """
     if isinstance(source, systems.BaseSystem) and not isinstance(source, systems.System):
         built = clone(source)
-        built._prepare(None)
+        built._prepare_system()
         return built.system_
     return source
 

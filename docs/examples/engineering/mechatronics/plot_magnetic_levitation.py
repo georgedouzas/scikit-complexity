@@ -84,8 +84,10 @@ class DampingInteraction(Interaction):
                 The namespace of the target.
         """
         super()._prepare(context)
-        v = context.target.v
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=v.diff(context.t), rate=-context.b * v)]
+        v = context.get_value(f'{self.target}.v')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=v.diff(context.get_value('time')), rate=-context.get_value('b') * v),
+        ]
 
 
 class MagneticLevitationSystem(BaseSystem):

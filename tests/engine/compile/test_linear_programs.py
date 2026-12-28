@@ -40,7 +40,7 @@ class ToyNetworkInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         balances = [
             s.b1 - s.v1 - s.v2 == 0,
             s.v1 + s.v3 - s.v4 - s.v5 == 0,
@@ -93,7 +93,7 @@ class FlowInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         constraints = _constraints(
             s.v + s.w <= s.capacity,
             s.w >= self.minimum,
@@ -127,8 +127,8 @@ class UpperBoundInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        v = context.target.v
-        self.laws_ = [StaticLaw(constraint=v <= context.bound, over=v)]
+        v = context.get_value(f'{self.target}.v')
+        self.laws_ = [StaticLaw(constraint=v <= context.get_value('bound'), over=v)]
 
 
 class CellInteraction(Interaction):
@@ -142,7 +142,7 @@ class CellInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         self.laws_ = [
             *_constraints(s.growth == 0.1 * s.uptake, s.uptake >= 0),
             StaticLaw(
@@ -178,10 +178,19 @@ class UptakeInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
         s = context
-        uptake = s.cell.uptake
+        uptake = s.get_value(f'{self.cell}.uptake')
         self.laws_ = [
-            StaticLaw(constraint=uptake <= s.vmax * s.medium.glucose / (s.km + s.medium.glucose), over=uptake),
-            DynamicLaw(target=s.medium.glucose, rate=-uptake * s.cell.biomass),
+            StaticLaw(
+                constraint=uptake
+                <= s.get_value('vmax')
+                * s.get_value(f'{self.medium}.glucose')
+                / (s.get_value('km') + s.get_value(f'{self.medium}.glucose')),
+                over=uptake,
+            ),
+            DynamicLaw(
+                target=s.get_value(f'{self.medium}.glucose'),
+                rate=-uptake * s.get_value(f'{self.cell}.biomass'),
+            ),
         ]
 
 
@@ -501,7 +510,7 @@ class FluxesInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         self.laws_ = [
             *_constraints(s.growth == 0.1 * s.uptake, s.uptake >= 0),
             StaticLaw(objective=-s.growth, over=[s.uptake, s.growth], objective_params={'infeasible': 'zero'}),
@@ -518,7 +527,7 @@ class BoundInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        uptake, g = context.fluxes.uptake, context.culture.g
+        uptake, g = context.get_value(f'{self.fluxes}.uptake'), context.get_value(f'{self.culture}.g')
         self.laws_ = [StaticLaw(constraint=uptake <= 10 * g / (0.015 + g), over=uptake)]
 
 
@@ -534,8 +543,14 @@ class CultureGrowthInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            DynamicLaw(target=s.culture.x, rate=s.fluxes.growth * s.culture.x),
-            DynamicLaw(target=s.culture.g, rate=-s.fluxes.uptake * s.culture.x),
+            DynamicLaw(
+                target=s.get_value(f'{self.culture}.x'),
+                rate=s.get_value(f'{self.fluxes}.growth') * s.get_value(f'{self.culture}.x'),
+            ),
+            DynamicLaw(
+                target=s.get_value(f'{self.culture}.g'),
+                rate=-s.get_value(f'{self.fluxes}.uptake') * s.get_value(f'{self.culture}.x'),
+            ),
         ]
 
 

@@ -89,9 +89,13 @@ class LandauRelaxationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, phi = context, context.target.phi
-        force = s.a * (s.temperature - s.Tc) * phi + s.b * phi**3 - s.h
-        self.laws_ = [DynamicLaw(target=phi.diff(s.t), rate=-s.Gamma * force)]
+        s, phi = context, context.get_value(f'{self.target}.phi')
+        force = (
+            s.get_value('a') * (s.get_value('temperature') - s.get_value('Tc')) * phi
+            + s.get_value('b') * phi**3
+            - s.get_value('h')
+        )
+        self.laws_ = [DynamicLaw(target=phi.diff(s.get_value('time')), rate=-s.get_value('Gamma') * force)]
 
 
 class LandauRelaxationSystem(BaseSystem):

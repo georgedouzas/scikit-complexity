@@ -75,7 +75,9 @@ class StrainDrawInteraction(Interaction):
                 The namespace of the pathogen.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.eta, update=draw('eta', 'uniform'))]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(f'{self.target}.eta'), update=draw('eta', 'uniform')),
+        ]
 
 
 class ResidentElement(Element):
@@ -147,7 +149,7 @@ class ResistanceInfectionInteraction(Interaction):
                 The namespace of the residents and the pathogen.
         """
         super()._prepare(context)
-        resident, strength = context.residents, context.pathogen.eta
+        resident, strength = context.get_value(self.residents), context.get_value(f'{self.pathogen}.eta')
         susceptible = strength > resident.R
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=resident.R, update=where(susceptible, 1, resident.R)),

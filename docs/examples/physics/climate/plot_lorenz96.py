@@ -76,9 +76,9 @@ class Lorenz96Interaction(Interaction):
                 The namespace of the ring, the time `t`, and the forcing.
         """
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         n_sites = len(x)
-        rates = [(x[(i + 1) % n_sites] - x[i - 2]) * x[i - 1] - x[i] + context.F for i in range(n_sites)]
+        rates = [(x[(i + 1) % n_sites] - x[i - 2]) * x[i - 1] - x[i] + context.get_value('F') for i in range(n_sites)]
         self.laws_ = [DynamicLaw(target=x, rate=vector(SR, rates))]
 
 

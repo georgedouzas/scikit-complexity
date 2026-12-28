@@ -301,7 +301,9 @@ class LendingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._lend, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(self.target), update=self._lend, label=self.phase),
+        ]
 
     def _lend(self, agent: ReserveBankView, system: SystemView) -> None:
         """Lend the excess reserves to a random customer.

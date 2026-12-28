@@ -90,8 +90,13 @@ class ChargingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=context.S - context.gamma * x)]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(context.get_value('time')),
+                rate=context.get_value('S') - context.get_value('gamma') * x,
+            ),
+        ]
 
 
 class PulseFiringInteraction(Interaction):
@@ -131,7 +136,7 @@ class PulseFiringInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, epsilon = context.target.x, context.epsilon
+        x, epsilon = context.get_value(f'{self.target}.x'), context.get_value('epsilon')
         reset = where(x >= reduction(x, kind='max'), 0, where(x + epsilon >= 1, 0, x + epsilon))
         self.laws_ = [
             DynamicLaw(

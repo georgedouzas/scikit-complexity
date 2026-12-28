@@ -78,11 +78,21 @@ class VanDerPolIceAgesInteraction(Interaction):
                 The namespace of the climate, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, y, t = context.target.x, context.target.y, context.t
+        x, y, t = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value('time'),
+        )
         forcing = cos(2 * pi * t / 23) + cos(2 * pi * t / 41)
         self.laws_ = [
-            DynamicLaw(target=x.diff(t), rate=-(y + context.beta + context.gamma * forcing) / context.tau),
-            DynamicLaw(target=y.diff(t), rate=-context.alpha * (y**3 / 3 - y - x) / context.tau),
+            DynamicLaw(
+                target=x.diff(t),
+                rate=-(y + context.get_value('beta') + context.get_value('gamma') * forcing) / context.get_value('tau'),
+            ),
+            DynamicLaw(
+                target=y.diff(t),
+                rate=-context.get_value('alpha') * (y**3 / 3 - y - x) / context.get_value('tau'),
+            ),
         ]
 
 

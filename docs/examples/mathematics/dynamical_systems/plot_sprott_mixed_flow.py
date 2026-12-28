@@ -53,7 +53,11 @@ class MixedFlowInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y, z = context.target.x, context.target.y, context.target.z
+        x, y, z = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=y + 2 * x * y + x * z),
             DynamicLaw(target=y, rate=1 - 2 * x**2 + y * z),

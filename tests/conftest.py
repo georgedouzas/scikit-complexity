@@ -198,7 +198,10 @@ class CallableGrowthInteraction(Interaction):
         super()._prepare(context)
         name = f'{self.target}.n'
         self.laws_ = [
-            DynamicLaw(target=context.target.n, rate=lambda t, values: values[f'{self.label}.r'] * values[name]),
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.n'),
+                rate=lambda t, values: values[f'{self.label}.r'] * values[name],
+            ),
         ]
 
 
@@ -216,8 +219,16 @@ class DriveInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            DynamicLaw(target=s.first.n, noise=1.0, noise_params={'process': s.noise.dW[0]}),
-            DynamicLaw(target=s.second.n, noise=1.0, noise_params={'process': s.noise.dW[1]}),
+            DynamicLaw(
+                target=s.get_value(f'{self.first}.n'),
+                noise=1.0,
+                noise_params={'process': s.get_value('noise').dW[0]},
+            ),
+            DynamicLaw(
+                target=s.get_value(f'{self.second}.n'),
+                noise=1.0,
+                noise_params={'process': s.get_value('noise').dW[1]},
+            ),
         ]
 
 
@@ -268,7 +279,10 @@ class WeightedInputInteraction(Interaction):
         """Set the weighted input of the target."""
         super()._prepare(context)
         self.laws_ = [
-            DynamicLaw(target=context.target.x, rate=reduction(context.source.x, self.reduce, weights=context.W)),
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x'),
+                rate=reduction(context.get_value(f'{self.source}.x'), self.reduce, weights=context.get_value('W')),
+            ),
         ]
 
 
@@ -303,7 +317,12 @@ class GrowthInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the amount."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.n, rate=context.r * context.target.n)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.n'),
+                rate=context.get_value('r') * context.get_value(f'{self.target}.n'),
+            ),
+        ]
 
 
 def _total(s: SimpleNamespace) -> object:
@@ -335,7 +354,7 @@ class QueueInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rule of the queue."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self._step)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self._step)]
 
     def _step(self, agent: SimpleNamespace, system: SimpleNamespace) -> None:
         """Append the order of the step, and pop the oldest of a full queue."""
@@ -415,17 +434,17 @@ def _mortality_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _logistic_map_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic map `x' = r x (1 - x)`."""
-    x = s.target.x
-    return [DynamicLaw(target=x, update=s.r * x * (1 - x))]
+    x = s.get_value('map.x')
+    return [DynamicLaw(target=x, update=s.get_value('r') * x * (1 - x))]
 
 
 def _lorenz_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Lorenz flow."""
-    x, y, z = s.target.x, s.target.y, s.target.z
+    x, y, z = s.get_value('lorenz.x'), s.get_value('lorenz.y'), s.get_value('lorenz.z')
     return [
-        DynamicLaw(target=x, rate=s.sigma * (y - x)),
-        DynamicLaw(target=y, rate=x * (s.rho - z) - y),
-        DynamicLaw(target=z, rate=x * y - s.beta * z),
+        DynamicLaw(target=x, rate=s.get_value('sigma') * (y - x)),
+        DynamicLaw(target=y, rate=x * (s.get_value('rho') - z) - y),
+        DynamicLaw(target=z, rate=x * y - s.get_value('beta') * z),
     ]
 
 
@@ -450,14 +469,16 @@ def _recovery_laws(mode: str, s: SimpleNamespace) -> list[BaseTerm]:
 
 def _poisson_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the events that raise every counter by one at the rate `rate`."""
-    return [DynamicLaw(jumps={'jump': {'frequency': s.rate, 'change': {s.target.count: 1}}})]
+    return [
+        DynamicLaw(jumps={'jump': {'frequency': s.get_value('rate'), 'change': {s.get_value('counters.count'): 1}}}),
+    ]
 
 
 def _ising_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the energy of every spin over the temperature, which the sampler lowers."""
-    spin = s.target.spin
-    energy = -s.J * spin * neighbors(s.target.other.spin) - s.h * spin
-    return [StaticLaw(objective=SR(energy) / SR(s.temperature), over=spin)]
+    spin = s.get_value('spins.spin')
+    energy = -s.get_value('J') * spin * neighbors(s.get_value('spins.other').spin) - s.get_value('h') * spin
+    return [StaticLaw(objective=SR(energy) / SR(s.get_value('temperature')), over=spin)]
 
 
 def _ising_energy(pairs: npt.NDArray[np.intp], J: float, h: float, t: float, values: Mapping[str, object]) -> float:
@@ -611,8 +632,13 @@ def _alignment_laws(neighborhood: BaseNeighborhood, s: SimpleNamespace) -> list[
 
 def _propulsion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the step of every particle at the speed `speed` along its heading."""
-    position, heading = s.target.x, s.target.theta
-    return [DynamicLaw(target=position, increment=position + s.speed * vector(SR, [cos(heading), sin(heading)]))]
+    position, heading = s.get_value('flock.x'), s.get_value('flock.theta')
+    return [
+        DynamicLaw(
+            target=position,
+            increment=position + s.get_value('speed') * vector(SR, [cos(heading), sin(heading)]),
+        ),
+    ]
 
 
 def _member_heading(member: SimpleNamespace) -> Expression:

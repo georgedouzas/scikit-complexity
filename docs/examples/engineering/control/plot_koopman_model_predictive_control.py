@@ -234,8 +234,8 @@ class PlantInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        case, plant, t = PLANTS[self.kind], context.plant, context.t
-        rates = case.rates(plant, case.limit * context.control.u, t, case.step)
+        case, plant, t = PLANTS[self.kind], context.get_value(self.plant), context.get_value('time')
+        rates = case.rates(plant, case.limit * context.get_value(f'{self.control}.u'), t, case.step)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=plant.x.diff(t), rate=rates[0]),
             DynamicLaw(target=plant.y.diff(t), rate=rates[1]),
@@ -358,9 +358,9 @@ class PredictiveControlInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        plant = context.plant
+        plant = context.get_value(self.plant)
         value = 0.0 if self.policy is None else Call(self.policy, (plant.x, plant.y))
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.control.u, update=value)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(f'{self.control}.u'), update=value)]
 
 
 class KoopmanModelPredictiveControlSystem(BaseSystem):

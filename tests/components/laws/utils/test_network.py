@@ -507,7 +507,9 @@ FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=lambda s: [DynamicLaw(jumps={'j': {'probability': 1, 'change': {node(s.target): -1}, 'fire': 'one'}})],
+            laws=lambda s: [
+                DynamicLaw(jumps={'j': {'probability': 1, 'change': {node(s.get_value('nodes')): -1}, 'fire': 'one'}}),
+            ],
         ),
         Interaction(
             'a',
@@ -1126,7 +1128,9 @@ def test_one_removal_per_step():
     removal = Interaction(
         'removal',
         roles={'target': 'nodes'},
-        laws=lambda s: [DynamicLaw(jumps={'die': {'probability': 1, 'change': {node(s.target): -1}, 'fire': 'one'}})],
+        laws=lambda s: [
+            DynamicLaw(jumps={'die': {'probability': 1, 'change': {node(s.get_value('nodes')): -1}, 'fire': 'one'}}),
+        ],
     )
     trajectory = _get_trajectory([removal], nx.cycle_graph(30), np.arange(11.0))
     assert [trajectory.get_network(frame).nodes.size for frame in range(11)] == [30 - step for step in range(11)]
@@ -1165,7 +1169,9 @@ def test_jump_removes_the_hyperedge_it_binds():
     dissolve = Interaction(
         'dissolve',
         roles={'target': 'groups'},
-        laws=lambda s: [DynamicLaw(jumps={'dissolve': {'probability': 1, 'change': {hyperedge(s.target): -1}}})],
+        laws=lambda s: [
+            DynamicLaw(jumps={'dissolve': {'probability': 1, 'change': {hyperedge(s.get_value('groups')): -1}}}),
+        ],
     )
     system = System(components=[*elements, dissolve], space=space, random_state=1)
     trajectory = system.prepare().simulate(horizon=np.arange(3.0))

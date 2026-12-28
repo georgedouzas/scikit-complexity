@@ -144,7 +144,9 @@ class LangtonsAntInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._move, label=self.label)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(self.target), update=self._move, label=self.label),
+        ]
 
 
 class LangtonsAntSystem(BaseSystem):

@@ -65,8 +65,8 @@ class CuspFormInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
-        beta1, beta2 = context.beta1, context.beta2
+        x = context.get_value(f'{self.target}.x')
+        beta1, beta2 = context.get_value('beta1'), context.get_value('beta2')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=beta1 + beta2 * x - x**3),
         ]

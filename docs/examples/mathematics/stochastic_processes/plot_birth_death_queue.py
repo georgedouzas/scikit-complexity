@@ -88,10 +88,12 @@ class ServiceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        n = context.target.n
+        n = context.get_value(f'{self.target}.n')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(jumps={'jump': {'frequency': context.arrival_rate, 'change': {n: 1}}}),
-            DynamicLaw(jumps={'jump': {'frequency': where(n > 0, context.service_rate, 0), 'change': {n: -1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': context.get_value('arrival_rate'), 'change': {n: 1}}}),
+            DynamicLaw(
+                jumps={'jump': {'frequency': where(n > 0, context.get_value('service_rate'), 0), 'change': {n: -1}}},
+            ),
         ]
 
 

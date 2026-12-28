@@ -181,8 +181,8 @@ class DephasingInteraction(Interaction):
         """
         super()._prepare(context)
         jumps = {
-            f'dephase_{index}': {'frequency': context.gamma, 'change': local_operator(member.psi, 'z')}
-            for index, member in enumerate(context.target)
+            f'dephase_{index}': {'frequency': context.get_value('gamma'), 'change': local_operator(member.psi, 'z')}
+            for index, member in enumerate(context.get_value(self.target))
         }
         self.laws_ = [DynamicLaw(jumps=jumps)]
 
@@ -271,7 +271,12 @@ class ZeemanFieldInteraction(Interaction):
                 The namespace of the spins of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(rate=-context.h * sum(local_operator(member.psi, 'z') for member in context.target))]
+        self.laws_ = [
+            DynamicLaw(
+                rate=-context.get_value('h')
+                * sum(local_operator(member.psi, 'z') for member in context.get_value(self.target)),
+            ),
+        ]
 
 
 def local_magnetization(member: SimpleNamespace) -> Expression:

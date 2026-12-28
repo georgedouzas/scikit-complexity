@@ -385,7 +385,7 @@ class CountInteraction(Interaction):
     def _prepare(self, context=None):
         """Set the counting rule."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self.count)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self.count)]
 
     def count(self, agent, system):
         """Raise the level by one."""

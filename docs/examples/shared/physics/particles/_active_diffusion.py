@@ -65,9 +65,9 @@ class ActiveDiffusionInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        theta = s.target.theta
+        theta = s.get_value(f'{self.target}.theta')
         self.laws_ = [
-            DynamicLaw(target=s.target.x, noise=sqrt(2 * s.D_t)),
-            DynamicLaw(target=theta.diff(s.t), rate=s.omega),
-            DynamicLaw(target=theta, noise=sqrt(2 * s.D_r)),
+            DynamicLaw(target=s.get_value(f'{self.target}.x'), noise=sqrt(2 * s.get_value('D_t'))),
+            DynamicLaw(target=theta.diff(s.get_value('time')), rate=s.get_value('omega')),
+            DynamicLaw(target=theta, noise=sqrt(2 * s.get_value('D_r'))),
         ]

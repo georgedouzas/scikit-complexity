@@ -72,10 +72,10 @@ class PullInteraction(Interaction):
         """Set the pull on the target, the sum of the inputs when there are any, minus the level of the switch."""
         super()._prepare(context)
         s = context
-        pull = sum((member.x for member in s.inputs), 0) if self.inputs else -1
-        self.laws_ = [DynamicLaw(target=s.target.x, rate=pull)]
+        pull = sum((member.x for member in s.get_value('inputs')), 0) if self.inputs else -1
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=pull)]
         if self.switch is not None:
-            self.laws_.append(DynamicLaw(target=s.target.x, rate=-s.switch.level))
+            self.laws_.append(DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=-s.get_value('switch').level))
 
 
 def _prepare(*elements: Element, **roles: Any) -> System:
@@ -388,9 +388,9 @@ class RelaxationInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the tensor, which reads it as a matrix."""
         super()._prepare(context)
-        Q = context.target.Q
+        Q = context.get_value(f'{self.target}.Q')
         square = (Q * Q).trace()
-        self.laws_ = [DynamicLaw(target=Q, rate=-(square - context.S**2 / 2) * Q)]
+        self.laws_ = [DynamicLaw(target=Q, rate=-(square - context.get_value('S') ** 2 / 2) * Q)]
 
 
 def test_tensor_holds_its_symmetry():

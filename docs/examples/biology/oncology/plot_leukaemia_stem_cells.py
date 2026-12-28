@@ -269,8 +269,10 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 constants={'r1': self.r1, 'beta1': self.beta1},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.NS,
-                        rate=s.r1 * s.target.NS * exp(-s.beta1 * (s.target.NS + s.target.AS)),
+                        target=s.get_value('niche.NS'),
+                        rate=s.get_value('r1')
+                        * s.get_value('niche.NS')
+                        * exp(-s.get_value('beta1') * (s.get_value('niche.NS') + s.get_value('niche.AS'))),
                     ),
                 ],
             ),
@@ -297,11 +299,16 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 constants={'r2': self.r2, 'beta2': self.beta2},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.NPr,
-                        rate=s.r2
-                        * exp(-s.beta2 * (s.target.NPr + s.target.ND + s.target.AD))
-                        * s.target.NS
-                        * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
+                        target=s.get_value('niche.NPr'),
+                        rate=s.get_value('r2')
+                        * exp(
+                            -s.get_value('beta2')
+                            * (s.get_value('niche.NPr') + s.get_value('niche.ND') + s.get_value('niche.AD')),
+                        )
+                        * s.get_value('niche.NS')
+                        * exp(
+                            -s.get_value('normal_renewal').beta1 * (s.get_value('niche.NS') + s.get_value('niche.AS')),
+                        ),
                     ),
                 ],
             ),
@@ -309,19 +316,28 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 'progenitor_growth',
                 roles={'target': 'niche'},
                 constants={'r3': self.r3},
-                laws=lambda s: [DynamicLaw(target=s.target.NPr, rate=s.r3 * s.target.NPr)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('niche.NPr'), rate=s.get_value('r3') * s.get_value('niche.NPr')),
+                ],
             ),
             Interaction(
                 'progenitor_loss',
                 roles={'target': 'niche'},
                 constants={'d2': self.d2},
-                laws=lambda s: [DynamicLaw(target=s.target.NPr, rate=-s.d2 * s.target.NPr)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('niche.NPr'), rate=-s.get_value('d2') * s.get_value('niche.NPr')),
+                ],
             ),
             Interaction(
                 'maturation',
                 roles={'target': 'niche'},
                 constants={'m2': self.m2},
-                laws=lambda s: [DynamicLaw(target=s.target.ND, rate=s.m2 * s.progenitor_loss.d2 * s.target.NPr)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('niche.ND'),
+                        rate=s.get_value('m2') * s.get_value('progenitor_loss').d2 * s.get_value('niche.NPr'),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'differentiated_death',
@@ -335,8 +351,12 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 constants={'r4': self.r4},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.AS,
-                        rate=s.r4 * s.target.AS * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
+                        target=s.get_value('niche.AS'),
+                        rate=s.get_value('r4')
+                        * s.get_value('niche.AS')
+                        * exp(
+                            -s.get_value('normal_renewal').beta1 * (s.get_value('niche.NS') + s.get_value('niche.AS')),
+                        ),
                     ),
                 ],
             ),
@@ -363,11 +383,16 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 constants={'r5': self.r5},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.AD,
-                        rate=s.r5
-                        * exp(-s.normal_division.beta2 * (s.target.NPr + s.target.ND + s.target.AD))
-                        * s.target.AS
-                        * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
+                        target=s.get_value('niche.AD'),
+                        rate=s.get_value('r5')
+                        * exp(
+                            -s.get_value('normal_division').beta2
+                            * (s.get_value('niche.NPr') + s.get_value('niche.ND') + s.get_value('niche.AD')),
+                        )
+                        * s.get_value('niche.AS')
+                        * exp(
+                            -s.get_value('normal_renewal').beta1 * (s.get_value('niche.NS') + s.get_value('niche.AS')),
+                        ),
                     ),
                 ],
             ),

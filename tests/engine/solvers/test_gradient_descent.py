@@ -34,20 +34,26 @@ pytestmark = pytest.mark.extra('learning')
 
 def _input_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drive `u <- D x` of the hidden units in the phase `drive`."""
-    return [DynamicLaw(target=s.target.u, update=reduction(s.source.x, weights=s.D), label='drive')]
+    return [
+        DynamicLaw(
+            target=s.get_value('hidden.u'),
+            update=reduction(s.get_value('inputs.x'), weights=s.get_value('D')),
+            label='drive',
+        ),
+    ]
 
 
 def _recurrence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next activity `s <- sigmoid(A s + u + b)` of the hidden units in the phase `hidden`."""
-    hidden = s.target
-    activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.A) + hidden.u + hidden.b)))
+    hidden = s.get_value('hidden')
+    activity = 1 / (1 + exp(-(reduction(hidden.s, weights=s.get_value('A')) + hidden.u + hidden.b)))
     return [DynamicLaw(target=hidden.s, update=activity, label='hidden')]
 
 
 def _readout_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next prediction `y <- sigmoid(W s + c)` of the output units in the phase `readout`."""
-    outputs = s.target
-    prediction = 1 / (1 + exp(-(reduction(s.source.s, weights=s.W) + outputs.c)))
+    outputs = s.get_value('outputs')
+    prediction = 1 / (1 + exp(-(reduction(s.get_value('hidden.s'), weights=s.get_value('W')) + outputs.c)))
     return [DynamicLaw(target=outputs.y, update=prediction, label='readout')]
 
 
@@ -210,16 +216,21 @@ class PairElement(Element):
 
 def _prey_rate(s):
     """Return the rate of the prey."""
-    pair = s.target
-    return [DynamicLaw(target=pair.prey.diff(s.t), rate=pair.alpha * pair.prey - pair.beta * pair.prey * pair.predator)]
+    pair = s.get_value('pair')
+    return [
+        DynamicLaw(
+            target=pair.prey.diff(s.get_value('time')),
+            rate=pair.alpha * pair.prey - pair.beta * pair.prey * pair.predator,
+        ),
+    ]
 
 
 def _predator_rate(s):
     """Return the rate of the predators."""
-    pair = s.target
+    pair = s.get_value('pair')
     return [
         DynamicLaw(
-            target=pair.predator.diff(s.t),
+            target=pair.predator.diff(s.get_value('time')),
             rate=pair.delta * pair.prey * pair.predator - pair.gamma * pair.predator,
         ),
     ]
@@ -488,8 +499,10 @@ class CubicInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the contraction of the tensor with the states."""
         super()._prepare(context)
-        x = context.target.x
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.t), rate=contraction(context.T, x, x))]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=x.diff(context.get_value('time')), rate=contraction(context.get_value('T'), x, x)),
+        ]
 
 
 def _node_error(member):

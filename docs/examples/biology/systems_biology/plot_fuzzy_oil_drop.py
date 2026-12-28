@@ -278,7 +278,7 @@ class EnsembleReplayInteraction(Interaction):
         super()._prepare(context)
         self.laws_: Sequence[DynamicLaw] = [
             DynamicLaw(
-                target=getattr(context.target, self.state),
+                target=getattr(context.get_value(self.target), self.state),
                 update=self._read_member,
                 update_params={'arrays': True},
             ),

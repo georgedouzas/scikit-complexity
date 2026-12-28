@@ -35,8 +35,11 @@ QSP_RATES = {
 
 def _henon_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Hénon map `x' = 1 - a x² + y`, `y' = b x`."""
-    x, y = s.target.x, s.target.y
-    return [DynamicLaw(target=x, update=1 - s.a * x**2 + y), DynamicLaw(target=y, update=s.b * x)]
+    x, y = s.get_value('map.x'), s.get_value('map.y')
+    return [
+        DynamicLaw(target=x, update=1 - s.get_value('a') * x**2 + y),
+        DynamicLaw(target=y, update=s.get_value('b') * x),
+    ]
 
 
 def _henon(*, a: float = 1.4, b: float = 0.3, label: str = 'henon_map') -> System:

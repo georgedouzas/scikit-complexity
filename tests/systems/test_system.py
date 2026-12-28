@@ -67,7 +67,9 @@ def ball_system() -> System:
     fall = Interaction(
         'fall',
         roles={'target': 'ball'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.g)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-s.get_value('ball.g')),
+        ],
     )
     return System(components=[Element('ball', values={'x': 10.0, "x'": 3.0, 'g': 9.8}), fall])
 
@@ -222,9 +224,13 @@ class _Consensus(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull toward the neighbours or toward the mean."""
         super()._prepare(context)
-        x = context.target.x
-        pull = neighbors(context.target.other.x - x) if self.over == 'neighbours' else reduction(x, kind='mean') - x
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.t), rate=pull)]
+        x = context.get_value(f'{self.target}.x')
+        pull = (
+            neighbors(context.get_value(f'{self.target}.other').x - x)
+            if self.over == 'neighbours'
+            else reduction(x, kind='mean') - x
+        )
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(context.get_value('time')), rate=pull)]
 
 
 def test_prepare_writes_reductions_readably():
@@ -254,7 +260,7 @@ class _Rules(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set a named function rule, then a totalistic rule, of the cells."""
         super()._prepare(context)
-        alive = context.target.alive
+        alive = context.get_value(f'{self.target}.alive')
         around = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_: list[BaseTerm] = [
             DynamicLaw(target=alive, update=_keep, update_params={'neighborhood': around}),
@@ -286,9 +292,9 @@ class _Process(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of the kind."""
         super()._prepare(context)
-        x, t = context.target.x, context.t
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
         if self.kind == 'dae':
-            y = context.target.y
+            y = context.get_value(f'{self.target}.y')
             self.laws_: list[BaseTerm] = [
                 DynamicLaw(target=x.diff(t), rate=-x + y),
                 StaticLaw(constraint=y - 2 * x == 0, over=y),
@@ -388,7 +394,9 @@ class _Hold(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next input."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=context.control.u, update=-context.plant.x / 2)]
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=context.get_value(f'{self.control}.u'), update=-context.get_value(f'{self.plant}.x') / 2),
+        ]
 
 
 class _Plant(Interaction):
@@ -402,8 +410,8 @@ class _Plant(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of the plant."""
         super()._prepare(context)
-        x, t = context.plant.x, context.t
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(t), rate=-x + context.control.u)]
+        x, t = context.get_value(f'{self.plant}.x'), context.get_value('time')
+        self.laws_: list[BaseTerm] = [DynamicLaw(target=x.diff(t), rate=-x + context.get_value(f'{self.control}.u'))]
 
 
 def test_nested_systems_keep_the_time_their_laws_imply() -> None:
@@ -440,8 +448,8 @@ class _Balance(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the balance of supply and demand as the law."""
         super()._prepare(context)
-        price = context.target.p
-        self.laws_ = [StaticLaw(constraint=price == context.d - price, over=price)]
+        price = context.get_value(f'{self.target}.p')
+        self.laws_ = [StaticLaw(constraint=price == context.get_value('d') - price, over=price)]
 
 
 def test_system_of_constraints_alone_is_static() -> None:
@@ -461,11 +469,11 @@ class _Attraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull of every member towards the others."""
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_: list[BaseTerm] = [
             DynamicLaw(
-                target=x.diff(context.t),
-                rate=reduction(context.target.other.x - x) / reduction(1, kind='count'),
+                target=x.diff(context.get_value('time')),
+                rate=reduction(context.get_value(f'{self.target}.other').x - x) / reduction(1, kind='count'),
             ),
         ]
 
@@ -526,9 +534,12 @@ class _Lookup(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set a rate that a table of breakpoints between whole numbers gives."""
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_ = [
-            DynamicLaw(target=x.diff(context.t), rate=-series(x, (0.0, 0.25, 0.5, 1.0), (0.0, 1.0, 1.5, 2.0))),
+            DynamicLaw(
+                target=x.diff(context.get_value('time')),
+                rate=-series(x, (0.0, 0.25, 0.5, 1.0), (0.0, 1.0, 1.5, 2.0)),
+            ),
         ]
 
 
@@ -630,7 +641,12 @@ def test_observables_read_the_constants_of_interactions():
     fishing = Interaction(
         'fishing',
         roles={'target': 'fish'},
-        laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=-s.q * s.target.n)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('fish.n').diff(s.get_value('time')),
+                rate=-s.get_value('q') * s.get_value('fish.n'),
+            ),
+        ],
         constants={'q': 0.2},
     )
     system = System(

@@ -132,14 +132,26 @@ class BoltzmannSumInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        weight = -s.energy / s.temperature
-        log_partition = reduction(weight, kind='logsumexp', over=s.levels)
-        energy = reduction(s.energy * exp(weight - log_partition), over=s.levels)
-        entropy = (s.target.log_partition + s.target.energy / s.temperature) / s.n_spins
+        weight = -s.get_value('energy') / s.get_value('temperature')
+        log_partition = reduction(weight, kind='logsumexp', over=s.get_value(self.levels))
+        energy = reduction(s.get_value('energy') * exp(weight - log_partition), over=s.get_value(self.levels))
+        entropy = (
+            s.get_value(f'{self.target}.log_partition')
+            + s.get_value(f'{self.target}.energy') / s.get_value('temperature')
+        ) / s.get_value('n_spins')
         self.laws_ = [
-            StaticLaw(constraint=s.target.log_partition == log_partition, over=s.target.log_partition),
-            StaticLaw(constraint=s.target.energy == energy, over=s.target.energy),
-            StaticLaw(constraint=s.target.entropy == entropy, over=s.target.entropy),
+            StaticLaw(
+                constraint=s.get_value(f'{self.target}.log_partition') == log_partition,
+                over=s.get_value(f'{self.target}.log_partition'),
+            ),
+            StaticLaw(
+                constraint=s.get_value(f'{self.target}.energy') == energy,
+                over=s.get_value(f'{self.target}.energy'),
+            ),
+            StaticLaw(
+                constraint=s.get_value(f'{self.target}.entropy') == entropy,
+                over=s.get_value(f'{self.target}.entropy'),
+            ),
         ]
 
 

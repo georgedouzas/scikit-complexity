@@ -237,7 +237,13 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 'trigger',
                 roles={'target': 'blood'},
                 constants={'injury': self.injury, 'injury_time': self.injury_time, 'duration': self.duration},
-                laws=lambda s: [DynamicLaw(target=s.target.T, rate=s.injury * pulse(s.t, s.injury_time, s.duration))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('blood.T'),
+                        rate=s.get_value('injury')
+                        * pulse(s.get_value('time'), s.get_value('injury_time'), s.get_value('duration')),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'thrombin_feedback',

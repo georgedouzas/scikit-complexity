@@ -142,7 +142,7 @@ class PastureRegrowthInteraction(Interaction):
                 The namespace of the group of patches.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.pasture, update=self._regrow)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.pasture), update=self._regrow)]
 
     @staticmethod
     def _regrow(agent: PastureView, system: SystemView) -> None:

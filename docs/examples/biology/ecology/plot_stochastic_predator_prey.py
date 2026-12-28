@@ -116,15 +116,15 @@ class PredatorPreyEventsInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        prey, predators = s.prey, s.predators
+        prey, predators = s.get_value(self.prey), s.get_value(self.predators)
         x, y = prey.x, predators.x
-        kills = s.a * x * y / (1 + s.a * s.h * x)
+        kills = s.get_value('a') * x * y / (1 + s.get_value('a') * s.get_value('h') * x)
         self.laws_ = [
-            self._get_change(prey, 1, s.r * x),
-            self._get_change(prey, -1, s.r * x**2 / s.K),
+            self._get_change(prey, 1, s.get_value('r') * x),
+            self._get_change(prey, -1, s.get_value('r') * x**2 / s.get_value('K')),
             self._get_change(prey, -1, kills),
-            self._get_change(predators, 1, s.e * kills),
-            self._get_change(predators, -1, s.m * y),
+            self._get_change(predators, 1, s.get_value('e') * kills),
+            self._get_change(predators, -1, s.get_value('m') * y),
         ]
 
 

@@ -42,9 +42,9 @@ def _counts(**values):
         'constant',
         roles={'target': 'a'},
         laws=lambda s: [
-            DynamicLaw(target=s.target.amount, update=s.target.amount),
-            DynamicLaw(target=s.target.events, update=s.target.events),
-            DynamicLaw(target=s.target.level, update=s.target.level),
+            DynamicLaw(target=s.get_value('a.amount'), update=s.get_value('a.amount')),
+            DynamicLaw(target=s.get_value('a.events'), update=s.get_value('a.events')),
+            DynamicLaw(target=s.get_value('a.level'), update=s.get_value('a.level')),
         ],
     )
     return System(components=[CountElement('a', **values), constant])
@@ -140,8 +140,8 @@ class Coupling(Interaction):
     def _prepare(self, context):
         """Set the coupled update of every member."""
         super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(target=x, update=reduction(x, weights=context.a))]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_ = [DynamicLaw(target=x, update=reduction(x, weights=context.get_value('a')))]
 
 
 class SpeciesGrowthInteraction(Interaction):
@@ -163,9 +163,13 @@ class SpeciesGrowthInteraction(Interaction):
     def _prepare(self, context):
         """Set the growth of every species at its own rate."""
         super()._prepare(context)
-        x = context.target.x
-        taken = 0 if self.resources is None else reduction(context.resources.R, weights=np.ones((3, 2)))
-        self.laws_ = [DynamicLaw(target=x, rate=(context.r - taken) * x)]
+        x = context.get_value(f'{self.target}.x')
+        taken = (
+            0
+            if self.resources is None
+            else reduction(context.get_value(f'{self.resources}.R'), weights=np.ones((3, 2)))
+        )
+        self.laws_ = [DynamicLaw(target=x, rate=(context.get_value('r') - taken) * x)]
 
 
 def _species(**arguments):
@@ -213,7 +217,12 @@ class DriftInteraction(Interaction):
     def _prepare(self, context):
         """Set the drift of every particle by the row of its own vector."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x, rate=context.v[0] + 2 * context.v[1])]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x'),
+                rate=context.get_value('v')[0] + 2 * context.get_value('v')[1],
+            ),
+        ]
 
 
 def _drifting(v, n_members=3):
@@ -271,7 +280,7 @@ def test_a_law_counts_the_members_of_a_group_with_no_values():
         roles={'target': 'nodes'},
         laws=lambda s: [
             JumpTerm(
-                where(reduction(1, kind='count', over=s.target) < 5, 1.0, 0),
+                where(reduction(1, kind='count', over=s.get_value('nodes')) < 5, 1.0, 0),
                 request='add-node',
                 request_params=request,
             ),
@@ -290,7 +299,9 @@ def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():
     counting = Interaction(
         'counting',
         roles={'target': 'stock', 'source': 'cells'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=reduction(1, kind='count', over=s.source))],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('stock.x'), rate=reduction(1, kind='count', over=s.get_value('cells'))),
+        ],
     )
     system = System(
         components=[Element('stock', values={'x': 0.0}), Element('cells', n_members=4), counting],

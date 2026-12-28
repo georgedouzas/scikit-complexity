@@ -190,7 +190,7 @@ class TopplingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        target = self._get_symbolic(self._get_member(context, 'target'), context.t)
+        target = self._get_symbolic(self._get_member(context, 'target'), context.get_value('time'))
         self.laws_ = self._get_cascade(getattr(target, self.state))
 
     def _relax(self, threshold: float, share: float) -> Callable[..., Array]:

@@ -116,8 +116,11 @@ class LinearGrowthInteraction(Interaction):
                 The namespace with `context.species` and `context.influences`.
         """
         super()._prepare(context)
-        species = context.species
-        grown = species.x + context.rate * neighbors(species.other.x, weights=context.influences.w)
+        species = context.get_value(self.species)
+        grown = species.x + context.get_value('rate') * neighbors(
+            species.other.x,
+            weights=context.get_value(f'{self.influences}.w'),
+        )
         kept = where(grown > 0, grown, 0)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=species.x, update=kept / reduction(kept))]
 
@@ -258,7 +261,9 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                 Interaction(
                     'ageing',
                     roles={'target': 'species'},
-                    laws=lambda s: [DynamicLaw(target=s.target.age, increment=s.target.age + 1)],
+                    laws=lambda s: [
+                        DynamicLaw(target=s.get_value('species.age'), increment=s.get_value('species.age') + 1),
+                    ],
                 ),
                 Interaction(
                     'extinction',

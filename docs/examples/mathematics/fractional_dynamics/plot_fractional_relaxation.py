@@ -69,8 +69,10 @@ class FractionalRelaxationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=fractional(x, self.order), rate=-context.lam * x)]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=fractional(x, self.order), rate=-context.get_value('lam') * x),
+        ]
 
 
 class FractionalRelaxationSystem(BaseSystem):

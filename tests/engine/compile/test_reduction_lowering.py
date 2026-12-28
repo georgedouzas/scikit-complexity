@@ -82,7 +82,9 @@ def test_reduction_lowering_reads_a_state_with_its_own_edges_beyond_them(kind, p
     rule = Interaction(
         'c',
         roles={'target': 'm'},
-        laws=lambda s: [DynamicLaw(target=s.target.u, rate=neighbors(s.target.other.u**2, kind='sum'))],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('m.u'), rate=neighbors(s.get_value('m.other').u ** 2, kind='sum')),
+        ],
     )
     element = Element('m', values={'u': field}, space=LatticeSpace(6, boundary=boundary))
     problem = System(components=[element, rule]).prepare()._problem
@@ -110,9 +112,13 @@ class IntakeInteraction(Interaction):
     def _prepare(self, context):
         """Set the growth of the consumers on the resources."""
         super()._prepare(context)
-        N = context.consumers.N
+        N = context.get_value(f'{self.consumers}.N')
         self.laws_ = [
-            DynamicLaw(target=N, rate=N * reduction(context.w * context.resources.R, weights=np.ones((3, 2)))),
+            DynamicLaw(
+                target=N,
+                rate=N
+                * reduction(context.get_value('w') * context.get_value(f'{self.resources}.R'), weights=np.ones((3, 2))),
+            ),
         ]
 
 

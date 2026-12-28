@@ -165,7 +165,7 @@ def test_linear_program_is_solved_at_every_time_of_a_run():
     grow = Interaction(
         'grow',
         roles={'target': 'plant'},
-        laws=lambda s: [DynamicLaw(target=s.target.cap.diff(s.t), rate=1.0)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('plant.cap').diff(s.get_value('time')), rate=1.0)],
     )
     program = Interaction('lp', roles={'target': 'plant'}, laws=_get_dispatch)
     trajectory = System(components=[plant, program, grow]).prepare().simulate(horizon=np.arange(3.0))
@@ -224,7 +224,7 @@ def test_inequality_of_another_interaction_joins_the_program_of_its_target():
     limit = Interaction(
         'limit',
         roles={'target': 'plant'},
-        laws=lambda s: [StaticLaw(constraint=s.target.v <= 1, over=s.target.v)],
+        laws=lambda s: [StaticLaw(constraint=s.get_value('plant.v') <= 1, over=s.get_value('plant.v'))],
     )
     trajectory = System(components=[plant, program, limit]).prepare().simulate(horizon=0.0)
     assert [float(trajectory.get_values(name)[0]) for name in ('plant.v', 'plant.w')] == [1.0, 4.0]
@@ -232,7 +232,11 @@ def test_inequality_of_another_interaction_joins_the_program_of_its_target():
 
 def test_inequality_outside_a_program_names_its_target():
     """Test that an inequality of an interaction without an objective and without a target is refused."""
-    limit = Interaction('limit', roles={'target': 'plant'}, laws=lambda s: [StaticLaw(constraint=s.target.v <= 1)])
+    limit = Interaction(
+        'limit',
+        roles={'target': 'plant'},
+        laws=lambda s: [StaticLaw(constraint=s.get_value('plant.v') <= 1)],
+    )
     with pytest.raises(ValidationError, match='in `over`'):
         System(components=[Element('plant', values={'v': 0.0}), limit]).prepare()
 
@@ -251,9 +255,9 @@ def test_nonlinear_sequence_of_objectives_is_refused():
 
 def _reflected(s):
     """Return a drift and noise of a walker with a wall at zero that reflects it."""
-    x = s.target.x
+    x = s.get_value('walker.x')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=-0.5),
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=-0.5),
         DynamicLaw(target=x, noise=1.0),
         DynamicLaw(target=x, update=abs(x)),
     ]
@@ -282,7 +286,7 @@ def test_update_law_that_steps_a_state_rates_change_is_rejected(update):
     clash = Interaction(
         'clash',
         roles={'target': 'node'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=1.0), update(s.target.x)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('node.x'), rate=1.0), update(s.get_value('node.x'))],
     )
     system = System(components=[Element('node', values={'x': 0.0}), clash])
     with pytest.raises(IncompatibleLawsError, match=r'DynamicLaw rate: node; DynamicLaw update: node.*\[laws-mixed\]'):
@@ -294,12 +298,14 @@ def test_update_law_of_a_discrete_child_stays_a_map():
     decay = Interaction(
         'decay',
         roles={'target': 'tank'},
-        laws=lambda s: [DynamicLaw(target=s.target.v.diff(s.t), rate=-0.1 * s.target.v)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('tank.v').diff(s.get_value('time')), rate=-0.1 * s.get_value('tank.v')),
+        ],
     )
     double = Interaction(
         'double',
         roles={'target': 'count'},
-        laws=lambda s: [DynamicLaw(target=s.target.n, update=2 * s.target.n)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('count.n'), update=2 * s.get_value('count.n'))],
     )
     child = System('counter', components=[Element('count', values={'n': 1.0}), double])
     system = System(components=[Element('tank', values={'v': 1.0}), decay, child]).prepare()
@@ -325,12 +331,14 @@ def test_census_corrects_after_each_step_an_input_of_an_element_that_equations_m
     motion = Interaction(
         'motion',
         roles={'target': 'mass'},
-        laws=lambda s: [StaticLaw(constraint=s.target.x.diff(s.t, 2) == s.target.force)],
+        laws=lambda s: [
+            StaticLaw(constraint=s.get_value('mass.x').diff(s.get_value('time'), 2) == s.get_value('mass.force')),
+        ],
     )
     feedback = Interaction(
         'feedback',
         roles={'target': 'mass'},
-        laws=lambda s: [DynamicLaw(target=s.target.force, update=-s.target.x)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('mass.force'), update=-s.get_value('mass.x'))],
     )
     system = System(components=[mass, motion, feedback], solver=RungeKuttaSolver(dt=0.01))
     trajectory = system.prepare().simulate(horizon=1.0)
@@ -343,7 +351,14 @@ def test_a_named_jump_of_three_stocks_runs_as_its_mean():
         'bind',
         roles={'a': 'A', 'b': 'B', 'c': 'C'},
         laws=lambda s: [
-            DynamicLaw(jumps={'bind': {'frequency': 0.01 * s.a.n, 'change': {s.a.n: -1, s.b.n: -1, s.c.n: 1}}}),
+            DynamicLaw(
+                jumps={
+                    'bind': {
+                        'frequency': 0.01 * s.get_value('A.n'),
+                        'change': {s.get_value('A.n'): -1, s.get_value('B.n'): -1, s.get_value('C.n'): 1},
+                    },
+                },
+            ),
         ],
     )
     molecules = [Element(name, values={'n': n}) for name, n in (('A', 100.0), ('B', 80.0), ('C', 0.0))]

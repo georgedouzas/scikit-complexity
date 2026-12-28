@@ -216,8 +216,10 @@ class PercolationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        giant = components(context.links.active, kind='giant')
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.nodes.active, update=giant, label=self.phase)]
+        giant = components(context.get_value(f'{self.links}.active'), kind='giant')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(f'{self.nodes}.active'), update=giant, label=self.phase),
+        ]
 
 
 class SpatialTriadicPercolationSystem(BaseSystem):

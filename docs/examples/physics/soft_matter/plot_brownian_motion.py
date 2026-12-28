@@ -124,8 +124,8 @@ class ThermalNoiseInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        amplitude = sqrt(2 * context.gamma * context.temperature) / context.gamma
-        self.laws_ = [DynamicLaw(target=getattr(context.target, self.state), noise=amplitude)]
+        amplitude = sqrt(2 * context.get_value('gamma') * context.get_value('temperature')) / context.get_value('gamma')
+        self.laws_ = [DynamicLaw(target=getattr(context.get_value(self.target), self.state), noise=amplitude)]
 
 
 class BrownianMotionSystem(BaseSystem):

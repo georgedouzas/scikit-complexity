@@ -85,7 +85,7 @@ class QuadraticRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        value = context.target.value
+        value = context.get_value(f'{self.target}.value')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=value,

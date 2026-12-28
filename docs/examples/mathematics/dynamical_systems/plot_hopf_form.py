@@ -72,8 +72,8 @@ class HopfFormInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
-        mu, omega, a = context.mu, context.omega, context.a
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        mu, omega, a = context.get_value('mu'), context.get_value('omega'), context.get_value('a')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=mu * x - omega * y + a * x * (x**2 + y**2)),
             DynamicLaw(target=y, rate=omega * x + mu * y + a * y * (x**2 + y**2)),

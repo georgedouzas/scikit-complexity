@@ -98,8 +98,13 @@ class LeakyIntegrateAndFireInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        v = s.target.v
-        self.laws_ = [DynamicLaw(target=v, rate=(-(v - s.rest) + s.resistance * s.I) / s.tau)]
+        v = s.get_value(f'{self.target}.v')
+        self.laws_ = [
+            DynamicLaw(
+                target=v,
+                rate=(-(v - s.get_value('rest')) + s.get_value('resistance') * s.get_value('I')) / s.get_value('tau'),
+            ),
+        ]
 
 
 class IntegrateAndFireSystem(BaseSystem):

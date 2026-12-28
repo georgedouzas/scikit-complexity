@@ -146,7 +146,7 @@ class ResistiveFlowInteraction(Interaction):
                 The namespace of the two chambers.
         """
         super()._prepare(context)
-        flow = {context.source.V: -1, context.target.V: +1}
+        flow = {context.get_value(f'{self.source}.V'): -1, context.get_value(f'{self.target}.V'): +1}
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=flow, rate=self._get_flow(context), label='flow')]
 
     @staticmethod
@@ -160,8 +160,8 @@ class ResistiveFlowInteraction(Interaction):
 
         It is its elastance, between the smallest and the largest, times its volume above the unstressed volume.
         """
-        phase = mod(s.t, s.period)
-        activation = where(phase < s.systole, sin(math.pi * phase / s.systole), 0)
+        phase = mod(s.get_value('time'), s.get_value('period'))
+        activation = where(phase < s.get_value('systole'), sin(math.pi * phase / s.get_value('systole')), 0)
         smallest, largest = elastances
         return (smallest + (largest - smallest) * activation) * (volume - unstressed)
 
@@ -170,13 +170,18 @@ class ResistiveFlowInteraction(Interaction):
 
         It is zero backwards through a valve.
         """
-        drop = self._get_pressure(s, s.source.V, s.V0_source, (s.E_min_source, s.E_max_source)) - self._get_pressure(
+        drop = self._get_pressure(
             s,
-            s.target.V,
-            s.V0_target,
-            (s.E_min_target, s.E_max_target),
+            s.get_value(f'{self.source}.V'),
+            s.get_value('V0_source'),
+            (s.get_value('E_min_source'), s.get_value('E_max_source')),
+        ) - self._get_pressure(
+            s,
+            s.get_value(f'{self.target}.V'),
+            s.get_value('V0_target'),
+            (s.get_value('E_min_target'), s.get_value('E_max_target')),
         )
-        return where(drop > 0, drop / s.R, 0) if self.valve else drop / s.R
+        return where(drop > 0, drop / s.get_value('R'), 0) if self.valve else drop / s.get_value('R')
 
 
 class CardiovascularSystem(BaseSystem):

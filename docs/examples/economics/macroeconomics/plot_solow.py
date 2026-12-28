@@ -96,8 +96,13 @@ class SolowGrowthInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        k = context.target.k
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=k, rate=context.s * k**context.alpha - context.delta * k)]
+        k = context.get_value(f'{self.target}.k')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(
+                target=k,
+                rate=context.get_value('s') * k ** context.get_value('alpha') - context.get_value('delta') * k,
+            ),
+        ]
 
 
 class SolowSystem(BaseSystem):

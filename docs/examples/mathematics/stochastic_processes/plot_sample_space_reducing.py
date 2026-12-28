@@ -96,7 +96,7 @@ class ReducingJumpInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._jump)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._jump)]
 
     def _jump(self, agent: BallView, system: SystemView) -> None:
         """Move a ball to its next state."""

@@ -26,7 +26,7 @@ class BounceInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the fall and the bounce."""
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         name, speed = f'{self.target}.y', f'{self.target}.v'
         crossings = {
             'symbols': lambda: EventTerm(s.y, {s.v: -0.5 * s.v}, direction=-1),

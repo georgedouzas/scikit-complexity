@@ -61,8 +61,12 @@ class ThomasInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y, z = context.target.x, context.target.y, context.target.z
-        a = context.a
+        x, y, z = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
+        a = context.get_value('a')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=-a * x + sin(y)),
             DynamicLaw(target=y, rate=-a * y + sin(z)),

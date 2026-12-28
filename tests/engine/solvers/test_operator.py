@@ -36,7 +36,11 @@ class RabiInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drive of the qubit."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(rate=context.omega / 2 * local_operator(context.target.psi, 'x'))]
+        self.laws_ = [
+            DynamicLaw(
+                rate=context.get_value('omega') / 2 * local_operator(context.get_value(f'{self.target}.psi'), 'x'),
+            ),
+        ]
 
 
 class DecayInteraction(Interaction):
@@ -50,7 +54,10 @@ class DecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay of the qubit."""
         super()._prepare(context)
-        decay = {'frequency': context.gamma, 'change': local_operator(context.target.psi, 'minus')}
+        decay = {
+            'frequency': context.get_value('gamma'),
+            'change': local_operator(context.get_value(f'{self.target}.psi'), 'minus'),
+        }
         self.laws_ = [DynamicLaw(jumps={'decay': decay})]
 
 
@@ -64,7 +71,7 @@ class DephasingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the drive and the dephasing of the qubit."""
         super()._prepare(context)
-        psi = context.target.psi
+        psi = context.get_value(f'{self.target}.psi')
         dephase = {'frequency': 0.3, 'change': local_operator(psi, 'z')}
         self.laws_ = [DynamicLaw(rate=local_operator(psi, 'x'), jumps={'dephase': dephase})]
 

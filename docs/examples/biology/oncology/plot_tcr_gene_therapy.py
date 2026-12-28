@@ -221,7 +221,9 @@ class TCRGeneTherapySystem(BaseSystem):
                 'stimulation',
                 roles={'target': 'site'},
                 constants={'alpha': self.alpha},
-                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.alpha * s.target.A)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('site.E'), rate=s.get_value('alpha') * s.get_value('site.A')),
+                ],
             ),
             ReactionInteraction(
                 'effector_death',
@@ -241,7 +243,12 @@ class TCRGeneTherapySystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 constants={'r2': self.r2, 'b': self.b},
-                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r2 * s.target.A * (1 - s.b * s.target.A))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('site.A'),
+                        rate=s.get_value('r2') * s.get_value('site.A') * (1 - s.get_value('b') * s.get_value('site.A')),
+                    ),
+                ],
             ),
             MichaelisMentenInteraction(
                 'kill',

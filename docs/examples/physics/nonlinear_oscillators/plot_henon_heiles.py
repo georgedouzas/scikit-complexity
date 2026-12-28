@@ -349,7 +349,7 @@ energy_law = HamiltonianInteraction('energy', target='mass', hamiltonian=lambda 
 push = Interaction(
     'push',
     roles={'target': 'mass'},
-    laws=lambda s: [DynamicLaw(target=s.target.q.diff(s.t, 2), rate=0.0)],
+    laws=lambda s: [DynamicLaw(target=s.get_value('mass.q').diff(s.get_value('time'), 2), rate=0.0)],
 )
 mass = Element('mass', values={'q': 1.0, "q'": 0.0, 'p': 0.0})
 with expect_error(ValidationError, r'mass\.q has rate laws of order 1 and of order 2(.|\n)*Write each law on the same'):

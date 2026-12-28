@@ -110,7 +110,7 @@ class CountingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the growth of the count."""
         super()._prepare(context)
-        self.laws_ = [RateTerm(context.target.n.diff(context.t), 1)]
+        self.laws_ = [RateTerm(context.get_value(f'{self.target}.n').diff(context.get_value('time')), 1)]
 
 
 @pytest.mark.parametrize(('value', 'valid'), [(3, True), (0.5, False)])
@@ -138,7 +138,7 @@ class RuleInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of the bound group, or of a namespace no role binds."""
         super()._prepare(context)
-        target = context.target if self.bound else SimpleNamespace()
+        target = context.get_value(self.target) if self.bound else SimpleNamespace()
         self.laws_ = [UpdateTerm(target, self.rule, phase='move')]
 
 
@@ -169,7 +169,7 @@ class ParityInteraction(Interaction):
         neighborhood = Neighborhood('radius', {'radius': 1, 'center': True})
         self.laws_ = [
             UpdateTerm(
-                context.target.alive,
+                context.get_value(f'{self.target}.alive'),
                 self._get_parity,
                 neighborhood=neighborhood,
                 rule='totalistic',

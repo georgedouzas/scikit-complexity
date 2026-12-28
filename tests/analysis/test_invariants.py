@@ -32,7 +32,7 @@ def _pulls(x: Expression, y: Expression) -> tuple[Expression, Expression]:
 
 def _rotating_motion(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Euler-Lagrange equations of the light body in the rotating frame, with their Coriolis terms."""
-    x, y, t = s.target.x, s.target.y, s.t
+    x, y, t = s.get_value('body.x'), s.get_value('body.y'), s.get_value('time')
     pull_x, pull_y = _pulls(x, y)
     return [
         StaticLaw(constraint=x.diff(t, 2) - 2 * y.diff(t) == pull_x, over=x),
@@ -42,8 +42,8 @@ def _rotating_motion(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _kepler_motion(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Hamilton equations of a planet around a star at the origin."""
-    planet = s.target
-    pull = -s.G * s.mass / sqrt(planet.x**2 + planet.y**2) ** 3
+    planet = s.get_value('planet')
+    pull = -s.get_value('G') * s.get_value('mass') / sqrt(planet.x**2 + planet.y**2) ** 3
     return [
         DynamicLaw(target=planet.x, rate=planet.px),
         DynamicLaw(target=planet.y, rate=planet.py),
@@ -125,7 +125,10 @@ def test_run_rejects_an_expression_of_no_system():
 
 def _swing(s):
     """Return the rate laws of a unit spring in the position and the momentum."""
-    return [DynamicLaw(target=s.target.q, rate=s.target.p), DynamicLaw(target=s.target.p, rate=-s.target.q)]
+    return [
+        DynamicLaw(target=s.get_value('mass.q'), rate=s.get_value('mass.p')),
+        DynamicLaw(target=s.get_value('mass.p'), rate=-s.get_value('mass.q')),
+    ]
 
 
 def test_run_reports_the_energy_of_a_one_off_spring_conserved_and_its_position_moving():

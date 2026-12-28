@@ -99,7 +99,12 @@ class MicrobialGrowthInteraction(Interaction):
                 The namespace of the species, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x, rate=context.b * context.target.x)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x'),
+                rate=context.get_value('b') * context.get_value(f'{self.target}.x'),
+            ),
+        ]
 
 
 class GeneralizedLotkaVolterraInteraction(Interaction):
@@ -149,8 +154,10 @@ class GeneralizedLotkaVolterraInteraction(Interaction):
                 The namespace of the species, the time `t`, and the matrix.
         """
         super()._prepare(context)
-        abundance = getattr(context.target, self.state)
-        self.laws_ = [DynamicLaw(target=abundance, rate=abundance * reduction(abundance, weights=context.a))]
+        abundance = getattr(context.get_value(self.target), self.state)
+        self.laws_ = [
+            DynamicLaw(target=abundance, rate=abundance * reduction(abundance, weights=context.get_value('a'))),
+        ]
 
 
 class GeneralizedLotkaVolterraSystem(BaseSystem):

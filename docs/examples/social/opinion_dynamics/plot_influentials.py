@@ -135,7 +135,7 @@ class BeliefLearningInteraction(Interaction):
                 The namespace of the believers.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._learn)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._learn)]
 
     @staticmethod
     def _learn(agent: BelieverView, system: SystemViewProtocol) -> None:
@@ -280,7 +280,7 @@ class InfluentialsSystem(BaseSystem):
         caring = Interaction(
             'caring',
             roles={'target': 'people'},
-            laws=lambda s: [DynamicLaw(target=s.target, update=self._update_care)],
+            laws=lambda s: [DynamicLaw(target=s.get_value('people'), update=self._update_care)],
         )
         return System(self.label, components=[people, learning, caring], space=space)
 

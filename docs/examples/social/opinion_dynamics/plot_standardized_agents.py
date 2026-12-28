@@ -339,7 +339,7 @@ class StandardizedAgentsSystem(BaseSystem):
                 Interaction(
                     'spin',
                     roles={'target': 'agents'},
-                    laws=lambda s: [DynamicLaw(target=s.target, update=self._set_spin, label=PHASE)],
+                    laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=self._set_spin, label=PHASE)],
                 ),
             ],
         )

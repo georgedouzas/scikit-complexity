@@ -424,7 +424,9 @@ advection = AdvectionInteraction('drift', target='tube', state='u', drift=lambda
 flux = Interaction(
     'drift',
     roles={'target': 'tube'},
-    laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.v * s.target.u]))],
+    laws=lambda s: [
+        DynamicLaw(target=s.get_value('tube.u'), rate=-divergence([s.get_value('tube.v') * s.get_value('tube.u')])),
+    ],
 )
 values = _advect(advection)
 np.testing.assert_allclose(values, _advect(flux), atol=1e-12)

@@ -43,10 +43,10 @@ def _advection(u: object, drift: tuple[object, object]) -> object:
 
 def _turbulence_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the advection of the vorticity by its own velocity and its viscosity `nu`."""
-    omega = s.target.omega
+    omega = s.get_value('flow.omega')
     return [
         DynamicLaw(target=omega, rate=_advection(omega, _velocity(omega))),
-        DynamicLaw(target=omega, rate=s.nu * laplacian(omega)),
+        DynamicLaw(target=omega, rate=s.get_value('nu') * laplacian(omega)),
     ]
 
 
@@ -72,12 +72,15 @@ def _decaying_turbulence(random_state: int, shape: tuple[int, int] = (64, 64), m
 
 def _convection_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return Boussinesq convection of the vorticity `omega` and the temperature departure `theta`."""
-    omega, theta = s.target.omega, s.target.theta
+    omega, theta = s.get_value('flow.omega'), s.get_value('flow.theta')
     velocity = _velocity(omega)
     return [
         DynamicLaw(target=omega, rate=_advection(omega, velocity)),
-        DynamicLaw(target=omega, rate=s.Pr * laplacian(omega)),
-        DynamicLaw(target=omega.diff(s.t), rate=s.Ra * s.Pr * gradient(theta, 2)[0]),
+        DynamicLaw(target=omega, rate=s.get_value('Pr') * laplacian(omega)),
+        DynamicLaw(
+            target=omega.diff(s.get_value('time')),
+            rate=s.get_value('Ra') * s.get_value('Pr') * gradient(theta, 2)[0],
+        ),
         DynamicLaw(target=theta, rate=_advection(theta, velocity)),
         DynamicLaw(target=theta, rate=velocity[1]),
         DynamicLaw(target=theta, rate=laplacian(theta)),
@@ -108,10 +111,10 @@ def _rayleigh_benard(Ra: float, shape: tuple[int, int]) -> System:
 
 def _kuramoto_sivashinsky_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the transport of the flux `u^2 / 2` and the linear rate `-laplacian(u) - laplacian(laplacian(u))`."""
-    u = s.target.u
+    u = s.get_value('line.u')
     return [
         DynamicLaw(target=u, rate=-divergence([u**2 / 2])),
-        DynamicLaw(target=u.diff(s.t), rate=-laplacian(u) - laplacian(laplacian(u))),
+        DynamicLaw(target=u.diff(s.get_value('time')), rate=-laplacian(u) - laplacian(laplacian(u))),
     ]
 
 
@@ -138,7 +141,7 @@ def _burgers() -> System:
     transport = Interaction(
         'transport',
         roles={'target': 'line'},
-        laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
     )
     line = Element('line', values={'u': 1.5 + np.sin(centers)}, space=space)
     return System(components=[line, transport], solver=FINITE_VOLUME_SOLVER)
@@ -146,10 +149,10 @@ def _burgers() -> System:
 
 def _shallow_water_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the conservation of the depth `h` and of the discharge `q` of shallow water."""
-    h, q = s.target.h, s.target.q
+    h, q = s.get_value('channel.h'), s.get_value('channel.q')
     return [
         DynamicLaw(target=h, rate=-divergence([q])),
-        DynamicLaw(target=q, rate=-divergence([q**2 / h + s.g * h**2 / 2])),
+        DynamicLaw(target=q, rate=-divergence([q**2 / h + s.get_value('g') * h**2 / 2])),
     ]
 
 
@@ -169,8 +172,13 @@ def _dam_break() -> System:
 
 def _swift_hohenberg_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Swift-Hohenberg flow `u_t = r u - (1 + laplacian)^2 u - u^3`."""
-    u = s.target.u
-    return [DynamicLaw(target=u.diff(s.t), rate=s.r * u - u - 2 * laplacian(u) - laplacian(laplacian(u)) - u**3)]
+    u = s.get_value('cells.u')
+    return [
+        DynamicLaw(
+            target=u.diff(s.get_value('time')),
+            rate=s.get_value('r') * u - u - 2 * laplacian(u) - laplacian(laplacian(u)) - u**3,
+        ),
+    ]
 
 
 def _swift_hohenberg(random_state: int) -> System:
@@ -188,7 +196,7 @@ def _l_shaped_plate(refine: int) -> System:
     conduction = Interaction(
         'conduction',
         roles={'target': 'plate'},
-        laws=lambda s: [DynamicLaw(target=s.target.u, rate=laplacian(s.target.u))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('plate.u'), rate=laplacian(s.get_value('plate.u')))],
     )
     plate = Element('plate', values={'u': 0.0}, space=mesh)
     return System(components=[plate, conduction], solver=SplitSolver(dt=0.05))
@@ -196,7 +204,7 @@ def _l_shaped_plate(refine: int) -> System:
 
 def _colony_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the program of the uptake and growth of the cells, their Michaelis-Menten bound, and their rates."""
-    cells, glucose = s.cells, s.medium.glucose
+    cells, glucose = s.get_value('cells'), s.get_value('medium.glucose')
     return [
         StaticLaw(constraint=cells.growth == 0.1 * cells.uptake),
         StaticLaw(constraint=cells.uptake >= 0),
@@ -218,8 +226,8 @@ def _colony(shape: tuple[int, int]) -> System:
         'spread',
         roles={'cells': 'cells', 'medium': 'medium'},
         laws=lambda s: [
-            DynamicLaw(target=s.cells.biomass, rate=0.1 * laplacian(s.cells.biomass)),
-            DynamicLaw(target=s.medium.glucose, rate=laplacian(s.medium.glucose)),
+            DynamicLaw(target=s.get_value('cells.biomass'), rate=0.1 * laplacian(s.get_value('cells.biomass'))),
+            DynamicLaw(target=s.get_value('medium.glucose'), rate=laplacian(s.get_value('medium.glucose'))),
         ],
     )
     colony = Interaction('colony', roles={'cells': 'cells', 'medium': 'medium'}, laws=_colony_laws)
@@ -283,7 +291,9 @@ def _heat_rod(space: LatticeSpace, solver: object = 'auto', **values: object) ->
     heat = Interaction(
         'heat',
         roles={'target': 'rod'},
-        laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=laplacian(s.target.u))],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('rod.u').diff(s.get_value('time')), rate=laplacian(s.get_value('rod.u'))),
+        ],
     )
     return System(
         components=[Element('rod', values={'u': 0.0, **values}, space=space), heat],

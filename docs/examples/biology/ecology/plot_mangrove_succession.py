@@ -125,7 +125,7 @@ class PioneerGrowthInteraction(Interaction):
                 The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.volume, rate=self._get_rate(context))]
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.volume'), rate=self._get_rate(context))]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the regrowth with the suppressed input from seeds.
@@ -139,15 +139,15 @@ class PioneerGrowthInteraction(Interaction):
                 The rate of the volume of the pioneers.
         """
         s = namespace
-        volume, mature = s.target.volume, s.mature
+        volume, mature = s.get_value(f'{self.target}.volume'), s.get_value('mature')
         crowding = PioneerGrowthInteraction._get_crowding(
-            s.intermediate.volume / s.mature_intermediate,
-            s.climax.volume / s.mature_climax,
-            s.w_intermediate,
-            s.w_climax,
+            s.get_value(f'{self.intermediate}.volume') / s.get_value('mature_intermediate'),
+            s.get_value(f'{self.climax}.volume') / s.get_value('mature_climax'),
+            s.get_value('w_intermediate'),
+            s.get_value('w_climax'),
         )
         suppression = clip(1 - crowding, low=0)
-        rate: Expression = (volume * (volume / mature - 2) + suppression * mature) / s.half_time
+        rate: Expression = (volume * (volume / mature - 2) + suppression * mature) / s.get_value('half_time')
         return rate
 
     @staticmethod
@@ -235,7 +235,7 @@ class SuccessionalGrowthInteraction(Interaction):
                 The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.volume, rate=self._get_rate(context))]
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.volume'), rate=self._get_rate(context))]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the crowded logistic growth with the seedling input.
@@ -250,12 +250,14 @@ class SuccessionalGrowthInteraction(Interaction):
         """
         s = namespace
         crowding = PioneerGrowthInteraction._get_crowding(
-            s.first.volume / s.mature_first,
-            s.second.volume / s.mature_second,
-            s.w_first,
-            s.w_second,
+            s.get_value(f'{self.first}.volume') / s.get_value('mature_first'),
+            s.get_value(f'{self.second}.volume') / s.get_value('mature_second'),
+            s.get_value('w_first'),
+            s.get_value('w_second'),
         )
-        rate: Expression = s.seedlings + s.g * s.target.volume * (1 - crowding)
+        rate: Expression = s.get_value('seedlings') + s.get_value('g') * s.get_value(f'{self.target}.volume') * (
+            1 - crowding
+        )
         return rate
 
 

@@ -70,7 +70,7 @@ class LogisticMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, r = context.target.x, context.r
+        x, r = context.get_value(f'{self.target}.x'), context.get_value('r')
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, update=r * x * (1 - x))]
 
 

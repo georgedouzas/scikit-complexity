@@ -36,12 +36,12 @@ def _growth_laws(edges: int, s: SimpleNamespace) -> list[BaseTerm]:
 
 def _ageing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the ageing of every node by one at every step."""
-    return [DynamicLaw(target=s.target.age, increment=s.target.age + 1)]
+    return [DynamicLaw(target=s.get_value('nodes.age'), increment=s.get_value('nodes.age') + 1)]
 
 
 def _degree_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the degree of every node, recorded at every step."""
-    return [DynamicLaw(target=s.target.degree, update=neighbors(1))]
+    return [DynamicLaw(target=s.get_value('nodes.degree'), update=neighbors(1))]
 
 
 def _barabasi_albert(*, edges: int = 2, seed_nodes: int = 3, offset: float = 0.0, random_state: int) -> System:

@@ -263,8 +263,8 @@ class DietInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=context.target, update=self._count_day, label=self.day_phase),
-            DynamicLaw(target=context.target, update=self._gain_weight, label=self.week_phase),
+            DynamicLaw(target=context.get_value(self.target), update=self._count_day, label=self.day_phase),
+            DynamicLaw(target=context.get_value(self.target), update=self._gain_weight, label=self.week_phase),
         ]
 
     def _count_day(self, agent: EaterView, system: SystemView) -> None:

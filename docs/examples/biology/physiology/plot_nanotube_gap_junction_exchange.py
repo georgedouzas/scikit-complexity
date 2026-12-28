@@ -362,9 +362,9 @@ class _PreviousExchangeInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the metabolism of the substance and its exchange through gap junctions and nanotubes."""
         super()._prepare(context)
-        s, p = context.target, context
-        exchange = (p.g + p.xi) * graph_laplacian(s.x) + p.xi * s.degree * s.x
-        self.laws_ = [DynamicLaw(target=s.x, rate=-p.alpha * hill(s.x, p.beta) + exchange)]
+        s, p = context.get_value(self.target), context
+        exchange = (p.get_value('g') + p.get_value('xi')) * graph_laplacian(s.x) + p.get_value('xi') * s.degree * s.x
+        self.laws_ = [DynamicLaw(target=s.x, rate=-p.get_value('alpha') * hill(s.x, p.get_value('beta')) + exchange)]
 
 
 check_system(NanotubeGapJunctionExchangeSystem(graph=graph, xi=1.2 * critical, random_state=0))

@@ -46,7 +46,7 @@ class SkewTentMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, a = context.target.x, context.a
+        x, a = context.get_value(f'{self.target}.x'), context.get_value('a')
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, update=where(x < a, x / a, (1 - x) / (1 - a)))]
 
 

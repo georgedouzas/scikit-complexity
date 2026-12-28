@@ -79,7 +79,12 @@ class FeedInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.m.diff(context.t), rate=context.feed)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.m').diff(context.get_value('time')),
+                rate=context.get_value('feed'),
+            ),
+        ]
 
 
 class StageSplitInteraction(Interaction):

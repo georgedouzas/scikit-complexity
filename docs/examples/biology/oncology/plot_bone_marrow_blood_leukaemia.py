@@ -307,8 +307,13 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 constants={'r1': self.r1, 'b1': self.b1, 'b2': self.b2, 'theta1': self.theta1},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.NBM,
-                        rate=s.r1 * s.target.NBM * log((s.b1 + s.b2) / (s.theta1 + s.target.NBM)),
+                        target=s.get_value('patient.NBM'),
+                        rate=s.get_value('r1')
+                        * s.get_value('patient.NBM')
+                        * log(
+                            (s.get_value('b1') + s.get_value('b2'))
+                            / (s.get_value('theta1') + s.get_value('patient.NBM')),
+                        ),
                     ),
                 ],
             ),
@@ -332,8 +337,11 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 constants={'m2': self.m2, 'r2': self.r2, 'theta2': self.theta2},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.NBM,
-                        rate=-s.m2 * s.target.NBM * exp(-s.r2 * s.target.APB) / (s.theta2 + s.target.NPB),
+                        target=s.get_value('patient.NBM'),
+                        rate=-s.get_value('m2')
+                        * s.get_value('patient.NBM')
+                        * exp(-s.get_value('r2') * s.get_value('patient.APB'))
+                        / (s.get_value('theta2') + s.get_value('patient.NPB')),
                     ),
                 ],
             ),
@@ -343,11 +351,18 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 constants={'tau1': self.tau1, 'alpha1': self.alpha1},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.NPB,
-                        rate=s.release.m2
-                        * s.target.NBM(t=s.t - s.tau1)
-                        * exp(-s.alpha1 * s.tau1 - s.release.r2 * s.target.APB(t=s.t - s.tau1))
-                        / (s.release.theta2 + s.target.NPB(t=s.t - s.tau1)),
+                        target=s.get_value('patient.NPB'),
+                        rate=s.get_value('release').m2
+                        * s.get_value('patient.NBM')(t=s.get_value('time') - s.get_value('tau1'))
+                        * exp(
+                            -s.get_value('alpha1') * s.get_value('tau1')
+                            - s.get_value('release').r2
+                            * s.get_value('patient.APB')(t=s.get_value('time') - s.get_value('tau1')),
+                        )
+                        / (
+                            s.get_value('release').theta2
+                            + s.get_value('patient.NPB')(t=s.get_value('time') - s.get_value('tau1'))
+                        ),
                     ),
                 ],
             ),
@@ -378,7 +393,12 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 roles={'target': 'patient'},
                 constants={'r3': self.r3, 'b3': self.b3, 'theta3': self.theta3},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.ABM, rate=s.r3 * s.target.ABM * log(s.b3 / (s.theta3 + s.target.ABM))),
+                    DynamicLaw(
+                        target=s.get_value('patient.ABM'),
+                        rate=s.get_value('r3')
+                        * s.get_value('patient.ABM')
+                        * log(s.get_value('b3') / (s.get_value('theta3') + s.get_value('patient.ABM'))),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -394,10 +414,14 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 constants={'m5': self.m5, 'alpha2': self.alpha2, 'tau2': self.tau2, 'r4': self.r4},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.ABM,
-                        rate=s.m5
-                        * exp(-s.alpha2 * s.tau2 - s.r4 * s.target.APB(t=s.t - s.tau2))
-                        * s.target.AS(t=s.t - s.tau2),
+                        target=s.get_value('patient.ABM'),
+                        rate=s.get_value('m5')
+                        * exp(
+                            -s.get_value('alpha2') * s.get_value('tau2')
+                            - s.get_value('r4')
+                            * s.get_value('patient.APB')(t=s.get_value('time') - s.get_value('tau2')),
+                        )
+                        * s.get_value('patient.AS')(t=s.get_value('time') - s.get_value('tau2')),
                     ),
                 ],
             ),
@@ -411,15 +435,24 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 'stem_growth',
                 roles={'target': 'patient'},
                 constants={'r5': self.r5, 'b4': self.b4},
-                laws=lambda s: [DynamicLaw(target=s.target.AS, rate=s.r5 * s.target.AS * (1 - s.b4 * s.target.AS))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('patient.AS'),
+                        rate=s.get_value('r5')
+                        * s.get_value('patient.AS')
+                        * (1 - s.get_value('b4') * s.get_value('patient.AS')),
+                    ),
+                ],
             ),
             Interaction(
                 'conversion',
                 roles={'target': 'patient'},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.AS,
-                        rate=-s.conversion_arrival.m5 * exp(-s.conversion_arrival.r4 * s.target.APB) * s.target.AS,
+                        target=s.get_value('patient.AS'),
+                        rate=-s.get_value('conversion_arrival').m5
+                        * exp(-s.get_value('conversion_arrival').r4 * s.get_value('patient.APB'))
+                        * s.get_value('patient.AS'),
                     ),
                 ],
             ),

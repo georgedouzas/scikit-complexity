@@ -103,11 +103,14 @@ class NoisyMajorityInteraction(Interaction):
                 The namespace of the group of nodes.
         """
         super()._prepare(context)
-        node = context.nodes
+        node = context.get_value(self.nodes)
         weights = self.inputs if scipy.sparse.issparse(self.inputs) else np.asarray(self.inputs, dtype=float)
         majority = where(reduction(node.sigma, weights=weights) > 0, 1, -1)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=node.sigma, update=where(draw('flip', 'uniform') < context.eta, -majority, majority)),
+            DynamicLaw(
+                target=node.sigma,
+                update=where(draw('flip', 'uniform') < context.get_value('eta'), -majority, majority),
+            ),
         ]
 
 

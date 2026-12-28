@@ -101,13 +101,13 @@ class WallMobilityInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        z = s.target.z
+        s, t = context, context.get_value('time')
+        z = s.get_value(f'{self.target}.z')
         self.laws_ = [
-            DynamicLaw(target=z.diff(t), rate=-s.drift * z * abs(z) / (z**2 + s.a**2)),
+            DynamicLaw(target=z.diff(t), rate=-s.get_value('drift') * z * abs(z) / (z**2 + s.get_value('a') ** 2)),
             DynamicLaw(
                 target=z,
-                noise=sqrt(2 * s.D0) * z / sqrt(z**2 + s.a**2),
+                noise=sqrt(2 * s.get_value('D0')) * z / sqrt(z**2 + s.get_value('a') ** 2),
                 noise_params={'convention': self.convention},
             ),
             DynamicLaw(target=z, update=abs(z)),

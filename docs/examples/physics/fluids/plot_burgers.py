@@ -163,7 +163,9 @@ class BurgersSystem(BaseSystem):
                 Interaction(
                     'transport',
                     roles={'target': 'line'},
-                    laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
+                    laws=lambda s: [
+                        DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2])),
+                    ],
                 ),
             ],
         )

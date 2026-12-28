@@ -314,7 +314,7 @@ def _burgers(scheme, scheme_params=None):
     flux = Interaction(
         'flux',
         roles={'target': 'line'},
-        laws=lambda s: [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
     )
     system = System(components=[field, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     return np.asarray(system.prepare().simulate(horizon=_horizon(0.5, 0.5)).get_values('line.u'))[-1]

@@ -137,11 +137,14 @@ class SelfPropulsionInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x = s.target.x
+        s, t = context, context.get_value('time')
+        x = s.get_value(f'{self.target}.x')
         velocity = x.diff(t)
         self.laws_ = [
-            DynamicLaw(target=x.diff(t, 2), rate=(s.alpha - s.beta * velocity.dot_product(velocity)) * velocity),
+            DynamicLaw(
+                target=x.diff(t, 2),
+                rate=(s.get_value('alpha') - s.get_value('beta') * velocity.dot_product(velocity)) * velocity,
+            ),
         ]
 
 

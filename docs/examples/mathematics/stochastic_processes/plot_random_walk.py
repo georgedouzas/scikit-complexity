@@ -104,10 +104,19 @@ class RandomStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(jumps={'jump': {'frequency': context.rate * context.bias, 'change': {x: 1}}}),
-            DynamicLaw(jumps={'jump': {'frequency': context.rate * (1 - context.bias), 'change': {x: -1}}}),
+            DynamicLaw(
+                jumps={'jump': {'frequency': context.get_value('rate') * context.get_value('bias'), 'change': {x: 1}}},
+            ),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': context.get_value('rate') * (1 - context.get_value('bias')),
+                        'change': {x: -1},
+                    },
+                },
+            ),
         ]
 
 
@@ -160,7 +169,7 @@ class DiscreteStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         moved = x + 2 * draw('up', 'bernoulli', p=self.bias) - 1
         if self.floor is not None:
             moved = where(moved < self.floor, self.floor, moved)
@@ -239,7 +248,7 @@ class NetworkStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._step)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._step)]
 
     def _step(self, agent: NetworkWalkerView, system: SystemView) -> None:
         """Move a walker to a random neighbouring node and count the step."""

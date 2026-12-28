@@ -264,7 +264,10 @@ class BrockMirmanGrowthSystem(BaseSystem):
                     'productivity',
                     roles={'target': 'economy'},
                     laws=lambda s: [
-                        DynamicLaw(target=s.target.regime, update=self._draw_regime(s.target.regime, chain)),
+                        DynamicLaw(
+                            target=s.get_value('economy.regime'),
+                            update=self._draw_regime(s.get_value('economy.regime'), chain),
+                        ),
                     ],
                 ),
             ],

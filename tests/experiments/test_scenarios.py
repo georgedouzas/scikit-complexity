@@ -19,13 +19,18 @@ N_FARMERS = 10
 
 def _stock_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth of the stock `n` towards its carrying capacity."""
-    n = s.target.n
-    return [DynamicLaw(target=n, rate=s.r * n * (1 - n / s.K))]
+    n = s.get_value('stock.n')
+    return [DynamicLaw(target=n, rate=s.get_value('r') * n * (1 - n / s.get_value('K')))]
 
 
 def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the catch of the stock by every farmer at the rate `effort`."""
-    return [DynamicLaw(target=s.target.n, rate=-s.effort * N_FARMERS * s.target.n)]
+    return [
+        DynamicLaw(
+            target=s.get_value('land/stock.n'),
+            rate=-s.get_value('effort') * N_FARMERS * s.get_value('land/stock.n'),
+        ),
+    ]
 
 
 def series_of(path):

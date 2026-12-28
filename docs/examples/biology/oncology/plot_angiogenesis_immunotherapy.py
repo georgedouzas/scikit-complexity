@@ -415,7 +415,14 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'tumour'},
                 constants={'v1': self.v1},
-                laws=lambda s: [DynamicLaw(target=s.target.A, rate=-s.v1 * s.target.A * log(s.target.A / s.target.Vb))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('tumour.A'),
+                        rate=-s.get_value('v1')
+                        * s.get_value('tumour.A')
+                        * log(s.get_value('tumour.A') / s.get_value('tumour.Vb')),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'immune_kill',
@@ -435,7 +442,9 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 'stimulation',
                 roles={'target': 'tumour'},
                 constants={'xi_s': self.xi_s},
-                laws=lambda s: [DynamicLaw(target=s.target.Vb, rate=s.xi_s * s.target.A)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('tumour.Vb'), rate=s.get_value('xi_s') * s.get_value('tumour.A')),
+                ],
             ),
             ReactionInteraction(
                 'inhibition',
@@ -456,7 +465,12 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 constants={'r1': self.r1, 'c1': self.c1},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.E, rate=s.r1 * (s.target.A - s.c1 * s.target.A**2) * s.target.E),
+                    DynamicLaw(
+                        target=s.get_value('tumour.E'),
+                        rate=s.get_value('r1')
+                        * (s.get_value('tumour.A') - s.get_value('c1') * s.get_value('tumour.A') ** 2)
+                        * s.get_value('tumour.E'),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -469,7 +483,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 'immune_source',
                 roles={'target': 'tumour'},
                 constants={'s_e': self.s_e},
-                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.s_e)],
+                laws=lambda s: [DynamicLaw(target=s.get_value('tumour.E'), rate=s.get_value('s_e'))],
             ),
             Interaction(
                 'immune_boost',
@@ -477,8 +491,15 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 constants={'a3': self.a3, 'u50': self.u50_im},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.E,
-                        rate=s.a3 * s.target.E * self._get_drug_effect(s.pruning, s.u50, s.target.c_im, s.target.R_im),
+                        target=s.get_value('tumour.E'),
+                        rate=s.get_value('a3')
+                        * s.get_value('tumour.E')
+                        * self._get_drug_effect(
+                            s.get_value('pruning'),
+                            s.get_value('u50'),
+                            s.get_value('tumour.c_im'),
+                            s.get_value('tumour.R_im'),
+                        ),
                     ),
                 ],
             ),
@@ -497,8 +518,11 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 constants={'alpha_an': self.alpha_an, 'beta_an': self.beta_an, 'tox_an': self.tox_an},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.c_an,
-                        rate=-s.alpha_an * s.beta_an / s.redistribution_an.k * s.target.c_an,
+                        target=s.get_value('tumour.c_an'),
+                        rate=-s.get_value('alpha_an')
+                        * s.get_value('beta_an')
+                        / s.get_value('redistribution_an').k
+                        * s.get_value('tumour.c_an'),
                     ),
                 ],
             ),
@@ -522,8 +546,12 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 constants={'u_theta': self.u_theta},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.R_an,
-                        rate=where(s.target.c_an < s.u_theta, s.u_theta - s.target.c_an, 0),
+                        target=s.get_value('tumour.R_an'),
+                        rate=where(
+                            s.get_value('tumour.c_an') < s.get_value('u_theta'),
+                            s.get_value('u_theta') - s.get_value('tumour.c_an'),
+                            0,
+                        ),
                     ),
                 ],
             ),
@@ -542,8 +570,11 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 constants={'alpha_im': self.alpha_im, 'beta_im': self.beta_im, 'tox_im': self.tox_im},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.c_im,
-                        rate=-s.alpha_im * s.beta_im / s.redistribution_im.k * s.target.c_im,
+                        target=s.get_value('tumour.c_im'),
+                        rate=-s.get_value('alpha_im')
+                        * s.get_value('beta_im')
+                        / s.get_value('redistribution_im').k
+                        * s.get_value('tumour.c_im'),
                     ),
                 ],
             ),
@@ -566,8 +597,12 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.R_im,
-                        rate=where(s.target.c_im < s.resistance_an.u_theta, s.resistance_an.u_theta - s.target.c_im, 0),
+                        target=s.get_value('tumour.R_im'),
+                        rate=where(
+                            s.get_value('tumour.c_im') < s.get_value('resistance_an').u_theta,
+                            s.get_value('resistance_an').u_theta - s.get_value('tumour.c_im'),
+                            0,
+                        ),
                     ),
                 ],
             ),

@@ -49,7 +49,11 @@ def test_prepare_holds_one_value_per_point_of_the_product() -> None:
     space = PhaseSpace(LatticeSpace((64,)), [('v', 128, -6.0, 6.0, False)]).prepare()
     values = np.ones((64, 128))
     values[3, 5] = 2.0
-    still = Interaction('still', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)])
+    still = Interaction(
+        'still',
+        roles={'target': 'gas'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('gas.x'), rate=0)],
+    )
     system = System(components=[AmountElement('gas', x=values, space=space), still]).prepare()
     assert system._problem.states.size == 8192
     assert space.class_axes_ == {'v': 1}

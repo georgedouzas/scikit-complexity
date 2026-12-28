@@ -149,14 +149,16 @@ class AttackInteraction(Interaction):
         super()._prepare(context)
         degree = neighbors(1)
         if self.removal == 'once':
-            removal = where(context.t <= 0, 1 - context.keep, 0)
+            removal = where(context.get_value('time') <= 0, 1 - context.get_value('keep'), 0)
         elif self.strategy == 'targeted':
             removal = where(degree - reduction(degree, kind='max') >= 0, 1, 0)
         else:
-            removal = context.rate
+            removal = context.get_value('rate')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=context.target.degree, update=degree),
-            DynamicLaw(jumps={'remove': {'probability': removal, 'change': {node(context.target): -1}}}),
+            DynamicLaw(target=context.get_value(f'{self.target}.degree'), update=degree),
+            DynamicLaw(
+                jumps={'remove': {'probability': removal, 'change': {node(context.get_value(self.target)): -1}}},
+            ),
         ]
 
 

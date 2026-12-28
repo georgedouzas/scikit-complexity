@@ -59,7 +59,7 @@ class NewtonRaphsonMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=2 * x / 3 + (x**2 - y**2) / (3 * (x**2 + y**2) ** 2)),
             DynamicLaw(target=y, update=2 * y / 3 - 2 * x * y / (3 * (x**2 + y**2) ** 2)),

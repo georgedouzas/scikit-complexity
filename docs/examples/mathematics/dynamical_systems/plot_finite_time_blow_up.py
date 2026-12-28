@@ -63,8 +63,8 @@ class FiniteTimeBlowUpInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
-        a, p = context.a, context.p
+        x = context.get_value(f'{self.target}.x')
+        a, p = context.get_value('a'), context.get_value('p')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=a * x**p),
         ]

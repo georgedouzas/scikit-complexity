@@ -160,8 +160,13 @@ class HouseholdDemandInteraction(Interaction):
                 The demand for the good.
         """
         if self.kind == 'cobb-douglas':
-            return s.alpha * s.budget / price
-        return s.alpha * s.budget / s.initial_price * (price / s.initial_price) ** s.elasticity
+            return s.get_value('alpha') * s.get_value('budget') / price
+        return (
+            s.get_value('alpha')
+            * s.get_value('budget')
+            / s.get_value('initial_price')
+            * (price / s.get_value('initial_price')) ** s.get_value('elasticity')
+        )
 
     def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
@@ -183,15 +188,18 @@ class HouseholdDemandInteraction(Interaction):
                 The namespace of the households.
         """
         super()._prepare(context)
-        s = context.target
-        price = s.price * (1 + context.change)
+        s = context.get_value(self.target)
+        price = s.price * (1 + context.get_value('change'))
         demand = self._get_demand(context, price)
-        rest = context.budget - price * demand
+        rest = context.get_value('budget') - price * demand
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.price, update=price),
             DynamicLaw(target=s.demand, update=demand),
             DynamicLaw(target=s.expenditure, update=price * demand),
-            DynamicLaw(target=s.utility, update=demand**context.alpha * rest ** (1 - context.alpha)),
+            DynamicLaw(
+                target=s.utility,
+                update=demand ** context.get_value('alpha') * rest ** (1 - context.get_value('alpha')),
+            ),
         ]
 
 

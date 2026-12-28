@@ -101,7 +101,9 @@ def _jump_system(solver: GillespieSolver | str = 'auto') -> System:
     jump = Interaction(
         'drop',
         roles={'target': 'tank'},
-        laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.x, 'change': {s.target.x: -1.0}}})],
+        laws=lambda s: [
+            DynamicLaw(jumps={'jump': {'frequency': s.get_value('tank.x'), 'change': {s.get_value('tank.x'): -1.0}}}),
+        ],
     )
     return System(components=[Element('tank', values={'x': 5.0}), jump], solver=solver)
 

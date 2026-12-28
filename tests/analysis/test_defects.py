@@ -33,7 +33,7 @@ class PhaseOscillatorElement(Element):
 
 def _rotation_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rotation of the phase at its natural frequency, `theta' = omega`."""
-    return [DynamicLaw(target=s.target.theta.diff(s.t), rate=s.omega)]
+    return [DynamicLaw(target=s.get_value('ring.theta').diff(s.get_value('time')), rate=s.get_value('omega'))]
 
 
 def _defect_pair(size):

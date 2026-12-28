@@ -73,8 +73,8 @@ class TakensBogdanovFormInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
-        beta1, beta2, sign = context.beta1, context.beta2, context.sign
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        beta1, beta2, sign = context.get_value('beta1'), context.get_value('beta2'), context.get_value('sign')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=y),
             DynamicLaw(target=y, rate=beta1 + beta2 * x + x**2 + sign * x * y),

@@ -69,7 +69,7 @@ class PairNoiseInteraction(Interaction):
         """Set the noise of both values on the shared process."""
         super()._prepare(context)
         first, second = self.conventions
-        pair = context.target
+        pair = context.get_value(self.target)
         self.laws_: list[BaseTerm] = [
             DynamicLaw(
                 target=pair.x,
@@ -98,7 +98,9 @@ def phase_system(z: complex = 1.0 + 0j, omega: float = 2.0, **settings: object) 
     turn = Interaction(
         'turn',
         roles={'target': 'osc'},
-        laws=lambda s: [DynamicLaw(target=s.target.z, rate=I * s.target.omega * s.target.z)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('osc.z'), rate=I * s.get_value('osc.omega') * s.get_value('osc.z')),
+        ],
     )
     return System(components=[PhaseElement('osc', z=z, omega=omega), turn], **settings)
 

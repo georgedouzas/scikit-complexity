@@ -100,8 +100,12 @@ class DriveInteraction(Interaction):
         s = context
         self.laws_ = [
             DynamicLaw(
-                target=s.inhibitor.z,
-                rate=s.inhibitor.phi * (heaviside(reduction(s.oscillators.x, kind='max') - s.theta_z) - s.inhibitor.z),
+                target=s.get_value('inhibitor').z,
+                rate=s.get_value('inhibitor').phi
+                * (
+                    heaviside(reduction(s.get_value('oscillators').x, kind='max') - s.get_value('theta_z'))
+                    - s.get_value('inhibitor').z
+                ),
             ),
         ]
 
@@ -126,10 +130,10 @@ class MeanPulseInteraction(Interaction):
         s = context
         self.laws_ = [
             DynamicLaw(
-                target=s.neurons.theta,
-                rate=(1 + cos(s.neurons.theta))
-                * s.kappa
-                * reduction(2 / 3 * (1 - cos(s.neurons.theta)) ** 2, kind='mean'),
+                target=s.get_value(f'{self.neurons}.theta'),
+                rate=(1 + cos(s.get_value(f'{self.neurons}.theta')))
+                * s.get_value('kappa')
+                * reduction(2 / 3 * (1 - cos(s.get_value(f'{self.neurons}.theta'))) ** 2, kind='mean'),
             ),
         ]
 
@@ -158,8 +162,12 @@ class MeanCouplingInteraction(Interaction):
         s = context
         self.laws_ = [
             DynamicLaw(
-                target=s.target.theta,
-                rate=s.K * (s.Y.value * cos(s.target.theta) - s.X.value * sin(s.target.theta)),
+                target=s.get_value(f'{self.target}.theta'),
+                rate=s.get_value('K')
+                * (
+                    s.get_value(f'{self.Y}.value') * cos(s.get_value(f'{self.target}.theta'))
+                    - s.get_value(f'{self.X}.value') * sin(s.get_value(f'{self.target}.theta'))
+                ),
             ),
         ]
 
@@ -182,13 +190,13 @@ class ReaderInteraction(Interaction):
         """Set the laws of the reader interaction."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.x, rate=s.source.value)]
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=s.get_value(f'{self.source}.value'))]
 
 
 def _group_of(laws, size=10, values=None):
     """Return a system of one group of units whose laws, a function of the namespace of the group, read reductions."""
     values = RNG.normal(size=size) if values is None else np.asarray(values, dtype=float)
-    interaction = Interaction('laws', roles={'target': 'units'}, laws=lambda s: laws(s.target))
+    interaction = Interaction('laws', roles={'target': 'units'}, laws=lambda s: laws(s.get_value('units')))
     return System(components=[UnitElement('units', x=values, n_members=size), interaction]), values
 
 
@@ -203,7 +211,7 @@ def _rotation():
     return Interaction(
         'rotation',
         roles={'target': 'oscillators'},
-        laws=lambda s: [DynamicLaw(target=s.target.theta, rate=s.target.omega)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('oscillators.theta'), rate=s.get_value('oscillators.omega'))],
     )
 
 
@@ -218,11 +226,11 @@ class MeanFieldInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the coupling of every phase to the mean field."""
         super()._prepare(context)
-        s, theta = context, context.target.theta
+        s, theta = context, context.get_value(f'{self.target}.theta')
         self.laws_ = [
             DynamicLaw(
                 target=theta,
-                rate=s.K
+                rate=s.get_value('K')
                 * (reduction(sin(theta), kind='mean') * cos(theta) - reduction(cos(theta), kind='mean') * sin(theta)),
             ),
         ]
@@ -426,7 +434,12 @@ def test_interaction_reads_second_group_through_reductions():
             """Set the laws of the coupling interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [DynamicLaw(target=s.target.x, rate=reduction(s.source.x, kind='mean') - s.target.x)]
+            self.laws_ = [
+                DynamicLaw(
+                    target=s.get_value(f'{self.target}.x'),
+                    rate=reduction(s.get_value(f'{self.source}.x'), kind='mean') - s.get_value(f'{self.target}.x'),
+                ),
+            ]
 
     first, second = RNG.normal(size=4), RNG.normal(size=6)
     system = System(
@@ -434,7 +447,11 @@ def test_interaction_reads_second_group_through_reductions():
             UnitElement('first', x=first, n_members=4),
             UnitElement('second', x=second, n_members=6),
             SourceMeanInteraction('coupling', target='first', source='second'),
-            Interaction('still', roles={'target': 'second'}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=0)]),
+            Interaction(
+                'still',
+                roles={'target': 'second'},
+                laws=lambda s: [DynamicLaw(target=s.get_value('second.x'), rate=0)],
+            ),
         ],
     )
     for backend in (NumpyBackend, NumbaBackend):
@@ -474,7 +491,9 @@ def test_observable_read_in_its_own_partition():
     saving = Interaction(
         'saving',
         roles={'target': 'savers'},
-        laws=lambda s: [DynamicLaw(target=s.target.W, rate=s.target.r * s.target.W)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('savers.W'), rate=s.get_value('savers.r') * s.get_value('savers.W')),
+        ],
     )
     system = System(
         components=[
@@ -589,7 +608,9 @@ def test_element_set_reduction():
             """Set the laws of the total interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [DynamicLaw(target=s.units.x, rate=reduction(s.units.x))]
+            self.laws_ = [
+                DynamicLaw(target=s.get_value(f'{self.units}.x'), rate=reduction(s.get_value(f'{self.units}.x'))),
+            ]
 
     system = System(
         components=[
@@ -674,7 +695,9 @@ def test_element_set_of_mixed_types():
             """Set the laws of the total interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [DynamicLaw(target=s.units.x, rate=reduction(s.units.x))]
+            self.laws_ = [
+                DynamicLaw(target=s.get_value(f'{self.units}.x'), rate=reduction(s.get_value(f'{self.units}.x'))),
+            ]
 
     system = System(
         components=[UnitElement('a'), OtherElement('b'), TotalInteraction('total', units=['a', 'b'])],

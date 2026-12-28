@@ -126,8 +126,12 @@ class FlowAdaptationInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        rate = Call(self._get_adaptation, (s.vessels.C, s.alpha1, s.alpha2, s.gamma), vectorized=True)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=s.vessels.C, rate=rate)]
+        rate = Call(
+            self._get_adaptation,
+            (s.get_value(f'{self.vessels}.C'), s.get_value('alpha1'), s.get_value('alpha2'), s.get_value('gamma')),
+            vectorized=True,
+        )
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=s.get_value(f'{self.vessels}.C'), rate=rate)]
 
     def _get_adaptation(
         self,

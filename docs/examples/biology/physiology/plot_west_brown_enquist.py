@@ -136,13 +136,13 @@ class VesselSizingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, p = context.target, context
-        height = p.depth - s.level
+        s, p = context.get_value(self.target), context
+        height = p.get_value('depth') - s.level
         self.laws_ = [
-            StaticLaw(constraint=s.r == p.r_c * p.n ** (height / 2), over=s.r),
-            StaticLaw(constraint=s.l == p.l_c * p.n ** (height / 3), over=s.l),
+            StaticLaw(constraint=s.r == p.get_value('r_c') * p.get_value('n') ** (height / 2), over=s.r),
+            StaticLaw(constraint=s.l == p.get_value('l_c') * p.get_value('n') ** (height / 3), over=s.l),
             StaticLaw(constraint=s.volume == pi * s.r**2 * s.l, over=s.volume),
-            StaticLaw(constraint=s.terminal == where(s.level > p.depth - 1 / 2, 1, 0), over=s.terminal),
+            StaticLaw(constraint=s.terminal == where(s.level > p.get_value('depth') - 1 / 2, 1, 0), over=s.terminal),
         ]
 
 

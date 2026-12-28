@@ -313,13 +313,13 @@ class SIRSystem(BaseSystem):
             'infection',
             roles={'target': 'travellers'},
             constants={'tau': settings['tau']},
-            laws=lambda s: [DynamicLaw(target=s.target, update=self._infect)],
+            laws=lambda s: [DynamicLaw(target=s.get_value('travellers'), update=self._infect)],
         )
         recovery = Interaction(
             'recovery',
             roles={'target': 'travellers'},
             constants={'days': settings['days']},
-            laws=lambda s: [DynamicLaw(target=s.target, update=self._recover)],
+            laws=lambda s: [DynamicLaw(target=s.get_value('travellers'), update=self._recover)],
         )
         travel = MovementInteraction(
             'travel',

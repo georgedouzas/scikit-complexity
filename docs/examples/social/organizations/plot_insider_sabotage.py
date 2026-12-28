@@ -186,7 +186,7 @@ class RiskInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._set_risk)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._set_risk)]
 
     @staticmethod
     def _set_risk(agent: EmployeeView, system: SystemViewProtocol) -> None:
@@ -507,7 +507,7 @@ class InsiderSabotageSystem(BaseSystem):
                     'skill_growth': self.skill_growth,
                     'skill_variance': self.skill_variance,
                 },
-                laws=lambda s: [DynamicLaw(target=s.target, update=self._work)],
+                laws=lambda s: [DynamicLaw(target=s.get_value('employees'), update=self._work)],
             ),
             BirthDeathInteraction(
                 'turnover',

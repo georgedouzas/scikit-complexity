@@ -104,9 +104,12 @@ class FriedmannAccelerationInteraction(Interaction):
                 The namespace of the universe, the time `t`, and the constants.
         """
         super()._prepare(context)
-        a = context.target.a
-        acceleration = -context.omega_matter * context.H0**2 / (2 * a**2) + context.omega_lambda * context.H0**2 * a
-        self.laws_ = [DynamicLaw(target=a.diff(context.t, 2), rate=acceleration)]
+        a = context.get_value(f'{self.target}.a')
+        acceleration = (
+            -context.get_value('omega_matter') * context.get_value('H0') ** 2 / (2 * a**2)
+            + context.get_value('omega_lambda') * context.get_value('H0') ** 2 * a
+        )
+        self.laws_ = [DynamicLaw(target=a.diff(context.get_value('time'), 2), rate=acceleration)]
 
 
 class FriedmannExpansionSystem(BaseSystem):

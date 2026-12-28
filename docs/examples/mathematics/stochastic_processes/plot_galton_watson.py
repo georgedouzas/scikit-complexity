@@ -177,7 +177,7 @@ class BranchingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._replace)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._replace)]
 
     def _replace(self, agent: IndividualView, system: SystemView) -> None:
         """Create the offspring of an individual and remove it."""
@@ -242,7 +242,7 @@ class GenerationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        count = context.target.count
+        count = context.get_value(f'{self.target}.count')
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=count, update=Call(self._draw_total, (count,), random=True))]
 
     def _draw_total(self, t: float, count: float, *, random_state: np.random.Generator) -> float:
@@ -497,28 +497,33 @@ def _run(system, until, dt=1, random_state=0, observables=()):
     )
 
 
+def _get_sizes(trajectory):
+    """Return the sizes of the generations, the members of the group or the count."""
+    try:
+        return trajectory.get_values('population.n_members')
+    except KeyError:
+        return trajectory.get_values('population.count')
+
+
 check_system(GaltonWatsonSystem(n_individuals=10))
 
 # Check that the mean generation size is `Z0 m^n`, and that subcritical processes die out.
-sizes = [
-    _run(GaltonWatsonSystem(n_individuals=50, m=1.2), 5, random_state=seed).get_values('population.count')[-1]
-    for seed in range(30)
-]
+sizes = [_get_sizes(_run(GaltonWatsonSystem(n_individuals=50, m=1.2), 5, random_state=seed))[-1] for seed in range(30)]
 np.testing.assert_allclose(np.mean(sizes), 50 * 1.2**5, rtol=0.15, atol=0.0)
-assert _run(GaltonWatsonSystem(n_individuals=10, m=0.5), 30).get_values('population.count')[-1] == 0
+assert _get_sizes(_run(GaltonWatsonSystem(n_individuals=10, m=0.5), 30))[-1] == 0
 
 # Check that geometric offspring of mean 0.8 give generation 3 a mean of 0.8 cubed.
 for individuals in (True, False):
     system = GaltonWatsonSystem(n_individuals=200, m=0.8, offspring='geometric', individuals=individuals)
     system.set_params(random_state=np.random.default_rng(0)).prepare()
-    sizes = [system.simulate(3).get_values('population.count')[-1] for seed in range(100)]
+    sizes = [_get_sizes(system.simulate(3))[-1] for seed in range(100)]
     np.testing.assert_allclose(np.mean(sizes) / 200, 0.8**3, rtol=0.1, atol=0.0)
 
 # Check that the offspring probabilities `[0.25, 0.5, 0.25]` have the mean 1.
 for individuals in (True, False):
     system = GaltonWatsonSystem(n_individuals=1, offspring=[0.25, 0.5, 0.25], individuals=individuals)
     system.set_params(random_state=np.random.default_rng(0)).prepare()
-    sizes = [system.simulate(1).get_values('population.count')[-1] for seed in range(800)]
+    sizes = [_get_sizes(system.simulate(1))[-1] for seed in range(800)]
     np.testing.assert_allclose(np.mean(sizes), 1, rtol=0.0, atol=0.07)
 
 # Check that counts have the mean sizes of the individuals and the mean `m^n`.
@@ -529,10 +534,10 @@ counts = GaltonWatsonSystem(
     random_state=np.random.default_rng(0),
 ).prepare()
 individuals = GaltonWatsonSystem(n_individuals=1, m=2.5, random_state=np.random.default_rng(1)).prepare()
-by_count = [counts.simulate(5).get_values('population.count')[-1] for seed in range(200)]
-by_agent = [individuals.simulate(5).get_values('population.count')[-1] for seed in range(200)]
+by_count = [_get_sizes(counts.simulate(5))[-1] for seed in range(200)]
+by_agent = [_get_sizes(individuals.simulate(5))[-1] for seed in range(200)]
 np.testing.assert_allclose(np.mean(by_count), np.mean(by_agent), rtol=0.2, atol=0.0)
-sizes = [counts.simulate(12).get_values('population.count')[-1] for seed in range(400)]
+sizes = [_get_sizes(counts.simulate(12))[-1] for seed in range(400)]
 np.testing.assert_allclose(np.mean(sizes), 2.5**12, rtol=0.15, atol=0.0)
 
 # Check that an unknown law and probabilities not summing to 1 raise an error.

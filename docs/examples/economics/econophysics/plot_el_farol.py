@@ -179,7 +179,9 @@ class ForecastingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._forecast, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(self.target), update=self._forecast, label=self.phase),
+        ]
 
     def _get_history(self, system: SystemView) -> Array:
         """Return the attendances, after ten random weeks drawn at the first week."""

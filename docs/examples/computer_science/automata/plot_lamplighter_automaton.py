@@ -87,7 +87,7 @@ class ParityRuleInteraction(Interaction):
         """
         super()._prepare(context)
         parity = {total: total % 2 for total in range(len(self.neighborhood.elements) + 1)}
-        alive = context.target.alive
+        alive = context.get_value(f'{self.target}.alive')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=alive,
@@ -234,7 +234,7 @@ parity = System(
             roles={'target': 'cells'},
             laws=lambda s: [
                 DynamicLaw(
-                    target=s.target.alive,
+                    target=s.get_value('cells.alive'),
                     update=(1, 1, 1),
                     update_params={'neighborhood': memory, 'rule': 'linear'},
                 ),

@@ -155,7 +155,7 @@ def test_density_over_a_state_of_a_trajectory():
     hold = Interaction(
         'hold',
         roles={'target': 'traders'},
-        laws=lambda s: [DynamicLaw(target=s.target.wealth.diff(s.t), rate=0)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('traders.wealth').diff(s.get_value('time')), rate=0)],
     )
     trajectory = System(components=[traders, hold]).prepare().simulate(horizon=np.arange(3.0))
     analysis = coarse_grain(trajectory, over=CLASSES, state='traders.wealth')

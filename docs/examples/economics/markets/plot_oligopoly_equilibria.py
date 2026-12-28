@@ -119,10 +119,16 @@ class CournotBestResponseInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s, q_i, q_j = context, context.target.q_i, context.target.q_j
+        s, q_i, q_j = context, context.get_value(f'{self.target}.q_i'), context.get_value(f'{self.target}.q_j')
         self.laws_: list[StaticLaw] = [
-            StaticLaw(constraint=s.demand - 2 * q_i - q_j == s.c_i / (1 + s.lambda_i), over=q_i),
-            StaticLaw(constraint=s.demand - 2 * q_j - q_i == s.c_j / (1 + s.lambda_j), over=q_j),
+            StaticLaw(
+                constraint=s.get_value('demand') - 2 * q_i - q_j == s.get_value('c_i') / (1 + s.get_value('lambda_i')),
+                over=q_i,
+            ),
+            StaticLaw(
+                constraint=s.get_value('demand') - 2 * q_j - q_i == s.get_value('c_j') / (1 + s.get_value('lambda_j')),
+                over=q_j,
+            ),
         ]
 
 

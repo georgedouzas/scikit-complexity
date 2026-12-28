@@ -162,7 +162,7 @@ class InvestmentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._invest)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._invest)]
 
     def _invest(self, agent: InvestingFirmView, system: SystemView) -> None:
         """Run one period of a firm, and replace it by an entrant when its net worth turns negative.

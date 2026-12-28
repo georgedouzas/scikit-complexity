@@ -90,9 +90,9 @@ class StockGrowthInteraction(Interaction):
                 The namespace of the stock.
         """
         super()._prepare(context)
-        stock = context.target
+        stock = context.get_value(self.target)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=stock.n, rate=context.r * stock.n * (1 - stock.n / context.K)),
+            DynamicLaw(target=stock.n, rate=context.get_value('r') * stock.n * (1 - stock.n / context.get_value('K'))),
         ]
 
 
@@ -175,7 +175,7 @@ class CatchInteraction(Interaction):
                 The namespace of the farmers.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._catch)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._catch)]
 
     def _catch(self, agent: FarmerView, system: SystemView) -> None:
         """Add the effort times the resource stock to the wealth.
@@ -242,11 +242,13 @@ class HarvestInteraction(Interaction):
                 The namespace of the stock, the harvesters, and the effort.
         """
         super()._prepare(context)
-        stock = getattr(context.target, self.state)
+        stock = getattr(context.get_value(self.target), self.state)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=stock,
-                rate=-context.effort * reduction(1, kind='count', over=context.harvesters) * stock,
+                rate=-context.get_value('effort')
+                * reduction(1, kind='count', over=context.get_value(self.harvesters))
+                * stock,
             ),
         ]
 

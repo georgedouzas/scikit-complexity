@@ -89,10 +89,10 @@ class IzhikevichInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        v, u = s.target.v, s.target.u
+        v, u = s.get_value(f'{self.target}.v'), s.get_value(f'{self.target}.u')
         self.laws_ = [
-            DynamicLaw(target=v, rate=0.04 * v**2 + 5 * v + 140 - u + s.I),
-            DynamicLaw(target=u, rate=s.a * (s.b * v - u)),
+            DynamicLaw(target=v, rate=0.04 * v**2 + 5 * v + 140 - u + s.get_value('I')),
+            DynamicLaw(target=u, rate=s.get_value('a') * (s.get_value('b') * v - u)),
         ]
 
 

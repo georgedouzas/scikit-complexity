@@ -80,7 +80,13 @@ class CobwebInteraction(Interaction):
         """Set the next price."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.price, update=(s.a - s.c - s.d * s.target.price) / s.b)]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.price'),
+                update=(s.get_value('a') - s.get_value('c') - s.get_value('d') * s.get_value(f'{self.target}.price'))
+                / s.get_value('b'),
+            ),
+        ]
 
 
 class SectorElement(Element):
@@ -118,13 +124,21 @@ def _get_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _get_logistic_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth of the population of the target."""
-    return [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))]
+    return [
+        DynamicLaw(
+            target=s.get_value('rabbits.x'),
+            rate=s.get_value('r') * s.get_value('rabbits.x') * (1 - s.get_value('rabbits.x') / s.get_value('K')),
+        ),
+    ]
 
 
 def _get_brownian_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu * price` and the noise `sigma * price` of the price of an asset."""
-    price = s.target.price
-    return [DynamicLaw(target=price, rate=s.mu * price), DynamicLaw(target=price, noise=s.sigma * price)]
+    price = s.get_value('asset.price')
+    return [
+        DynamicLaw(target=price, rate=s.get_value('mu') * price),
+        DynamicLaw(target=price, noise=s.get_value('sigma') * price),
+    ]
 
 
 def _get_consumption(s: SimpleNamespace) -> Expression:
@@ -149,9 +163,9 @@ def _get_circuit_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _get_ledger_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the loans of the firms after a period and their sales, the consumption of the period."""
-    firms, circuit = s.firms, s.circuit
+    firms, circuit = s.get_value('firms'), s.get_value('circuit')
     loans = firms.loans + circuit.credit * firms.sales - circuit.repayment * firms.loans
-    consumption = _get_consumption(SimpleNamespace(**vars(circuit), firms=firms, households=s.households))
+    consumption = _get_consumption(SimpleNamespace(**vars(circuit), firms=firms, households=s.get_value('households')))
     return [DynamicLaw(target=firms.loans, update=loans), DynamicLaw(target=firms.sales, update=consumption)]
 
 
@@ -199,7 +213,7 @@ def _life(shape: tuple[int, int], **system_params: object) -> System:
         roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(
-                target=s.target.alive,
+                target=s.get_value('cells.alive'),
                 update=LIFE_RULE,
                 update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
                 label='rule',
@@ -217,7 +231,12 @@ def _pushed_gas(n=500):
         'push',
         roles={'target': 'gas'},
         constants={'F': [1.0, 0.0]},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=s.F / s.inertia.mass)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('gas.x').diff(s.get_value('time'), 2),
+                rate=s.get_value('F') / s.get_value('inertia').mass,
+            ),
+        ],
     )
     return System(
         components=[
@@ -299,7 +318,7 @@ class HeaterElement(Element):
 
 def _heating(s):
     """Return the heating of the temperature `T` toward the power of the heater."""
-    return [DynamicLaw(target=s.target.T, rate=s.target.power - s.target.T)]
+    return [DynamicLaw(target=s.get_value('heater.T'), rate=s.get_value('heater.power') - s.get_value('heater.T'))]
 
 
 class ChainInteraction(Interaction):
@@ -313,8 +332,8 @@ class ChainInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the draw of the next symbol from the row of the transition matrix of the current one."""
         super()._prepare(context)
-        x = context.target.x
-        matrix = [[context.stay, 1 - context.stay], [0.4, 0.6]]
+        x = context.get_value(f'{self.target}.x')
+        matrix = [[context.get_value('stay'), 1 - context.get_value('stay')], [0.4, 0.6]]
         weights = [sum(where(x == row, matrix[row][column], 0) for row in range(2)) for column in range(2)]
         self.laws_ = [DynamicLaw(target=x, update=draw('next', 'categorical', weights=weights))]
 
@@ -508,7 +527,7 @@ def test_simulation_agent_constants_follow_drive_data():
     saving = Interaction(
         'saving',
         roles={'target': 'savers'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=_save)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('savers'), update=_save)],
     )
     system = System(
         components=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, n_members=3), saving],
@@ -711,7 +730,12 @@ class ProgressionInteraction(Interaction):
         """Set the progression of the health."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.health, update=s.target.health + s.step)]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.health'),
+                update=s.get_value(f'{self.target}.health') + s.get_value('step'),
+            ),
+        ]
 
 
 def test_checked_mode_catches_values_outside_alphabet():
@@ -830,7 +854,7 @@ def _get_growing():
     aging = Interaction(
         'aging',
         roles={'target': 'nodes'},
-        laws=lambda s: [DynamicLaw(target=s.target.age, update=s.target.age + 1)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('nodes.age'), update=s.get_value('nodes.age') + 1)],
     )
     return System(components=[nodes, links, aging, AttachmentInteraction('attach')])
 

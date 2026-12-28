@@ -149,8 +149,8 @@ def _count(s):
     """Return the sum of the tags of the Delaunay neighbours, powers of two that name them, as the value `out`."""
     return [
         DynamicLaw(
-            target=s.target.out,
-            update=neighbors(s.target.other.tag, kind='sum', neighborhood=Neighborhood('delaunay')),
+            target=s.get_value('cells.out'),
+            update=neighbors(s.get_value('cells.other').tag, kind='sum', neighborhood=Neighborhood('delaunay')),
         ),
     ]
 
@@ -244,7 +244,7 @@ def test_adjacency_neighbourhood_of_a_missing_layer_lists_the_layers():
         roles={'target': 'people'},
         laws=lambda s: [
             DynamicLaw(
-                target=s.target.x,
+                target=s.get_value('people.x'),
                 update=lambda infected, *contacts, **kwargs: np.maximum(infected, sum(contacts) > 0),
                 update_params={'neighborhood': Neighborhood('adjacency', {'layer': 'work'})},
             ),

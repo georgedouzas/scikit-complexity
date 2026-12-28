@@ -161,7 +161,7 @@ class ClimbingInteraction(Interaction):
                 The namespace of the climbers.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._climb)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._climb)]
 
     def _climb(self, agent: ClimberView, system: SystemView) -> None:
         """Flip a random bit, and keep the flip when it raises the fitness.

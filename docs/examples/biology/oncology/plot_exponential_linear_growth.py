@@ -74,7 +74,7 @@ class ExponentialLinearGrowthInteraction(Interaction):
                 The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x, rate=self._get_rate(context))]
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.x'), rate=self._get_rate(context))]
 
     def _get_rate(self, s: SimpleNamespace) -> Expression:
         """Return the rate `min(r0 x, r)`.
@@ -87,8 +87,8 @@ class ExponentialLinearGrowthInteraction(Interaction):
             rate:
                 The rate of the size of the tumour.
         """
-        exponential = s.r0 * s.target.x
-        return minimum(exponential, s.r)
+        exponential = s.get_value('r0') * s.get_value(f'{self.target}.x')
+        return minimum(exponential, s.get_value('r'))
 
 
 class ExponentialLinearGrowthSystem(BaseSystem):

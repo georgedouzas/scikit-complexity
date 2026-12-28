@@ -55,7 +55,7 @@ def _local_rule(label, rule, neighborhood, schedule=None):
     return Interaction(
         label,
         roles={'target': 'cells'},
-        laws=lambda s: [UpdateTerm(s.target.value, rule, neighborhood=neighborhood, schedule=schedule)],
+        laws=lambda s: [UpdateTerm(s.get_value('cells.value'), rule, neighborhood=neighborhood, schedule=schedule)],
     )
 
 
@@ -157,7 +157,9 @@ def test_function_rule_updates_a_power_series_state():
     rule = Interaction(
         'difference',
         roles={'target': 'cells'},
-        laws=lambda s: [DynamicLaw(target=s.target.value, update=difference, update_params={'neighborhood': FORWARD})],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('cells.value'), update=difference, update_params={'neighborhood': FORWARD}),
+        ],
     )
     system = System(components=[cells, rule], random_state=0).prepare()
     final = system.simulate(horizon=np.arange(4.0)).get_values('cells.value')[-1]
@@ -174,7 +176,7 @@ def test_lookup_rules_reject_power_series_states():
         roles={'target': 'cells'},
         laws=lambda s: [
             DynamicLaw(
-                target=s.target.value,
+                target=s.get_value('cells.value'),
                 update={1: 1},
                 update_params={'neighborhood': FORWARD, 'rule': 'totalistic'},
             ),

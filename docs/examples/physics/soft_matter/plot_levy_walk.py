@@ -118,10 +118,10 @@ class LevyFlightTimeInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x, v = s.target.x, s.target.v
-        waiting = draw('flight', 'pareto', b=s.sigma, scale=s.tau0)
+        x, v = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.v')
+        waiting = draw('flight', 'pareto', b=s.get_value('sigma'), scale=s.get_value('tau0'))
         directions = self._get_direction(len(list(v)))
-        reset = {item: s.speed * direction for item, direction in zip(v, directions, strict=True)}
+        reset = {item: s.get_value('speed') * direction for item, direction in zip(v, directions, strict=True)}
         self.laws_ = [
             DynamicLaw(target=x, rate=v),
             DynamicLaw(jumps={self.label: {'waiting': waiting, 'reset': reset}}),

@@ -151,7 +151,7 @@ class TruthTablesInteraction(Interaction):
                 The namespace of the group of nodes.
         """
         super()._prepare(context)
-        nodes = context.target
+        nodes = context.get_value(self.target)
         random = self.annealed or self.update == 'asynchronous'
         call = Call(self._get_next, (nodes.x,), random=random, vectorized=True)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=nodes.x, update=call)]

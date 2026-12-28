@@ -95,7 +95,7 @@ class PolyaDrawInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        balls = context.target.balls
+        balls = context.get_value(f'{self.target}.balls')
         total = sum(balls)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(jumps={'jump': {'frequency': count / total, 'change': {count: self.added}}}) for count in balls
@@ -131,7 +131,7 @@ class PolyaStepInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        balls = context.target.balls
+        balls = context.get_value(f'{self.target}.balls')
         drawn = draw('colour', 'categorical', weights=list(balls))
         added = [count + self.added * where(drawn == colour, 1, 0) for colour, count in enumerate(balls)]
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=balls, update=vector(added))]

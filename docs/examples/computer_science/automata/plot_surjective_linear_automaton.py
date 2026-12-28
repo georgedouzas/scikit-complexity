@@ -71,7 +71,7 @@ class SurjectiveLinearRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        states = (context.target.first, context.target.second)
+        states = (context.get_value(f'{self.target}.first'), context.get_value(f'{self.target}.second'))
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=states,

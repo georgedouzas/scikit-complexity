@@ -86,7 +86,7 @@ def test_bad_component_fails_before_it_is_prepared():
     interaction = Interaction(
         1,
         roles={'target': 'stock'},
-        laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=1.0)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('stock.n').diff(s.get_value('time')), rate=1.0)],
     )
     system = System(components=[Element('stock', values={'n': 0.0}), interaction])
     with pytest.raises(ValidationError, match='label'):

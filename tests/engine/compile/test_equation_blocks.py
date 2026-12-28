@@ -121,10 +121,10 @@ class GroundInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the zero potential and the current into the balance of the node."""
         super()._prepare(context)
-        i = context.branch.i
+        i = context.get_value(f'{self.branch}.i')
         self.laws_ = [
-            StaticLaw(constraint=context.node.v == 0, over=i),
-            StaticLaw(constraint=i == 0, over=context.node.v),
+            StaticLaw(constraint=context.get_value(f'{self.node}.v') == 0, over=i),
+            StaticLaw(constraint=i == 0, over=context.get_value(f'{self.node}.v')),
         ]
 
 
@@ -163,7 +163,11 @@ def _driven(source):
 
 def _ticking():
     """Return a clock with a zero rate, which makes its system run in continuous time and record every frame."""
-    tick = Interaction('ticking', roles={'target': 'clock'}, laws=lambda s: [DynamicLaw(target=s.target.n, rate=0.0)])
+    tick = Interaction(
+        'ticking',
+        roles={'target': 'clock'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('clock.n'), rate=0.0)],
+    )
     return Element('clock', values={'n': 0.0}), tick
 
 
@@ -362,7 +366,7 @@ def test_nonlinear_block_without_a_solution_raises_an_error():
     hopeless = Interaction(
         'equation',
         roles={'target': 'hopeless'},
-        laws=lambda s: [StaticLaw(constraint=s.target.y**2 == -1.0, over=s.target.y)],
+        laws=lambda s: [StaticLaw(constraint=s.get_value('hopeless.y') ** 2 == -1.0, over=s.get_value('hopeless.y'))],
     )
     with pytest.raises(SolverError, match='did not converge'):
         _run(System(components=[Element('hopeless', values={'y': 1.0}), hopeless]))
@@ -373,7 +377,7 @@ def test_guard_reads_the_symbolic_solution_of_an_algebraic_state():
     stop = Interaction(
         'stop',
         roles={'target': 'watch'},
-        laws=lambda s: [DynamicLaw(events={'event': {'when': s.target.y - 3.0, 'stop': True}})],
+        laws=lambda s: [DynamicLaw(events={'event': {'when': s.get_value('watch.y') - 3.0, 'stop': True}})],
     )
     trajectory = _run(_watcher(False, stop), until=5.0, dt=0.25)
     assert trajectory.times[-1] == pytest.approx(1.0, abs=1e-3)
@@ -384,7 +388,7 @@ def test_guard_of_a_nonlinear_solution_raises_an_error():
     stop = Interaction(
         'stop',
         roles={'target': 'watch'},
-        laws=lambda s: [DynamicLaw(events={'event': {'when': s.target.y - 3.0}})],
+        laws=lambda s: [DynamicLaw(events={'event': {'when': s.get_value('watch.y') - 3.0}})],
     )
     with pytest.raises(ValidationError, match='a nonlinear solve determines these algebraic states'):
         _watcher(True, stop).prepare()
@@ -396,8 +400,8 @@ def test_rate_law_on_an_algebraic_state_raises_a_named_error():
         'integration',
         roles={'target': 'integrated'},
         laws=lambda s: [
-            StaticLaw(constraint=s.target.x == 0.0, over=s.target.x),
-            DynamicLaw(target=s.target.x, rate=1.0),
+            StaticLaw(constraint=s.get_value('integrated.x') == 0.0, over=s.get_value('integrated.x')),
+            DynamicLaw(target=s.get_value('integrated.x'), rate=1.0),
         ],
     )
     system = System(components=[Element('integrated', values={'x': 0.0}), laws])
@@ -444,7 +448,7 @@ def test_coupled_problem_records_the_algebraic_states_of_its_partition():
     waiting = Interaction(
         'waiting',
         roles={'target': 'farmers'},
-        laws=lambda s: [DynamicLaw(target=s.target, update=lambda agent, system: None)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('farmers'), update=lambda agent, system: None)],
     )
     agents = System('village', components=[Element('farmers', values={'x': 0.0}, n_members=2), waiting])
     trajectory = _run(System(components=[circuit, agents]), until=2, dt=1)
@@ -459,8 +463,8 @@ def test_noise_law_reads_a_symbolic_solution():
         'noise',
         roles={'target': 'watch'},
         laws=lambda s: [
-            StaticLaw(constraint=s.target.y == 0.0, over=s.target.y),
-            DynamicLaw(target=s.target.x, noise=s.target.y),
+            StaticLaw(constraint=s.get_value('watch.y') == 0.0, over=s.get_value('watch.y')),
+            DynamicLaw(target=s.get_value('watch.x'), noise=s.get_value('watch.y')),
         ],
     )
     system = System(components=[Element('watch', values={'x': 1.0, 'y': 0.0}), laws], random_state=0)
@@ -479,7 +483,13 @@ class SquareInteraction(Interaction):
     def _prepare(self, context):
         """Set the constraint of every point."""
         super()._prepare(context)
-        self.laws_ = [StaticLaw(constraint=context.target.y == context.a * context.target.x**2, over=context.target.y)]
+        self.laws_ = [
+            StaticLaw(
+                constraint=context.get_value(f'{self.target}.y')
+                == context.get_value('a') * context.get_value(f'{self.target}.x') ** 2,
+                over=context.get_value(f'{self.target}.y'),
+            ),
+        ]
 
 
 class ShiftInteraction(Interaction):
@@ -493,8 +503,14 @@ class ShiftInteraction(Interaction):
     def _prepare(self, context):
         """Set the step or the growth of every point."""
         super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=x) if self.rate else DynamicLaw(target=x, update=x + 1)]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_ = [
+            (
+                DynamicLaw(target=x.diff(context.get_value('time')), rate=x)
+                if self.rate
+                else DynamicLaw(target=x, update=x + 1)
+            ),
+        ]
 
 
 @pytest.mark.parametrize(

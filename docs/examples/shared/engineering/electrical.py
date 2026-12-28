@@ -287,10 +287,10 @@ class GroundInteraction(Interaction):
                 The namespace of the node and the branch.
         """
         super()._prepare(context)
-        i = context.branch.i
+        i = context.get_value(f'{self.branch}.i')
         self.laws_: list[StaticLaw] = [
-            StaticLaw(constraint=context.node.v == 0, over=i),
-            StaticLaw(constraint=i == 0, over=context.node.v),
+            StaticLaw(constraint=context.get_value(f'{self.node}.v') == 0, over=i),
+            StaticLaw(constraint=i == 0, over=context.get_value(f'{self.node}.v')),
         ]
 
 
@@ -406,8 +406,8 @@ class OperationalAmplifierInteraction(Interaction):
                 The namespace of the nodes it joins.
         """
         super()._prepare(context)
-        i = context.branch.i
+        i = context.get_value(f'{self.branch}.i')
         self.laws_: list[StaticLaw] = [
-            StaticLaw(constraint=context.p.v == context.n.v, over=i),
-            StaticLaw(constraint=i == 0, over=context.out.v),
+            StaticLaw(constraint=context.get_value(f'{self.p}.v') == context.get_value(f'{self.n}.v'), over=i),
+            StaticLaw(constraint=i == 0, over=context.get_value(f'{self.out}.v')),
         ]

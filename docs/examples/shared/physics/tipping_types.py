@@ -111,11 +111,11 @@ class RampedFoldInteraction(Interaction):
                 The namespace of the element, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, t = context.target.x, context.t
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
         control = self.phi0 + ramp(t, 0.0, (self.phi1 - self.phi0) / self.rate, self.phi1 - self.phi0)
         self.laws_ = [
-            DynamicLaw(target=x.diff(t), rate=context.a * x**3 + context.b * x + control),
-            DynamicLaw(target=x, noise=context.sigma),
+            DynamicLaw(target=x.diff(t), rate=context.get_value('a') * x**3 + context.get_value('b') * x + control),
+            DynamicLaw(target=x, noise=context.get_value('sigma')),
         ]
 
 

@@ -220,9 +220,13 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 constants={'eps_a': self.eps_a, 'mu': self.mu},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.a,
-                        rate=s.eps_a
-                        * (1 / s.target.a + (s.target.x - s.target.b) * self._get_kl_gradient(s.target, s.mu)),
+                        target=s.get_value('neuron.a'),
+                        rate=s.get_value('eps_a')
+                        * (
+                            1 / s.get_value('neuron.a')
+                            + (s.get_value('neuron.x') - s.get_value('neuron.b'))
+                            * self._get_kl_gradient(s.get_value('neuron'), s.get_value('mu'))
+                        ),
                     ),
                 ],
             ),
@@ -232,8 +236,10 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 constants={'eps_b': self.eps_b},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.b,
-                        rate=-s.eps_b * s.target.a * self._get_kl_gradient(s.target, s.gain_plasticity.mu),
+                        target=s.get_value('neuron.b'),
+                        rate=-s.get_value('eps_b')
+                        * s.get_value('neuron.a')
+                        * self._get_kl_gradient(s.get_value('neuron'), s.get_value('gain_plasticity').mu),
                     ),
                 ],
             ),

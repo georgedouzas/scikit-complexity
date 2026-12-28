@@ -63,8 +63,14 @@ class UpwardInteraction(Interaction):
             table[candidate, :, candidate] += 0.5
         self.laws_ = [
             DynamicLaw(
-                target=s.population.x,
-                rate=bilinear(s.eta, table, s.population.x, s.population.x, conserved=True),
+                target=s.get_value(f'{self.population}.x'),
+                rate=bilinear(
+                    s.get_value('eta'),
+                    table,
+                    s.get_value(f'{self.population}.x'),
+                    s.get_value(f'{self.population}.x'),
+                    conserved=True,
+                ),
             ),
         ]
 
@@ -87,7 +93,12 @@ class ReadMeanInteraction(Interaction):
         """Set the rate."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.recorder.y, rate=moment(s.population.x, 1, ACTIVITIES, normalized=True))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.recorder}.y'),
+                rate=moment(s.get_value(f'{self.population}.x'), 1, ACTIVITIES, normalized=True),
+            ),
+        ]
 
 
 def density(s):
@@ -191,7 +202,12 @@ def test_moment_inside_a_group_law_is_shared():
             """Set the rate."""
             super()._prepare(context)
             s = context
-            self.laws_ = [DynamicLaw(target=s.population.x, rate=moment(s.population.x, 1, ACTIVITIES))]
+            self.laws_ = [
+                DynamicLaw(
+                    target=s.get_value(f'{self.population}.x'),
+                    rate=moment(s.get_value(f'{self.population}.x'), 1, ACTIVITIES),
+                ),
+            ]
 
     system = System(
         components=[

@@ -72,8 +72,14 @@ class ExchangeInteraction(Interaction):
         s = context
         self.laws_ = [
             DynamicLaw(
-                target=s.population.x,
-                rate=bilinear(s.eta, self.table, s.population.x, s.population.x, conserved=True),
+                target=s.get_value(f'{self.population}.x'),
+                rate=bilinear(
+                    s.get_value('eta'),
+                    self.table,
+                    s.get_value(f'{self.population}.x'),
+                    s.get_value(f'{self.population}.x'),
+                    conserved=True,
+                ),
             ),
         ]
 
@@ -90,7 +96,12 @@ class RedistributionInteraction(Interaction):
         super()._prepare(context)
         s = context
         outcomes = np.asarray([[[0.0, 1.0]], [[0.0, 1.0]]])
-        self.laws_ = [DynamicLaw(target=s.population.x, rate=bilinear(1.0, outcomes, s.population.x, conserved=True))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.population}.x'),
+                rate=bilinear(1.0, outcomes, s.get_value(f'{self.population}.x'), conserved=True),
+            ),
+        ]
 
 
 class GrowthInteraction(Interaction):
@@ -116,8 +127,14 @@ class GrowthInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            DynamicLaw(target=s.population.x, rate=bilinear(s.mu, None, s.population.x, s.field.x)),
-            DynamicLaw(target=s.population.x, rate=bilinear(-s.kill, None, s.population.x, s.field.x)),
+            DynamicLaw(
+                target=s.get_value('population').x,
+                rate=bilinear(s.get_value('mu'), None, s.get_value('population').x, s.get_value('field').x),
+            ),
+            DynamicLaw(
+                target=s.get_value('population').x,
+                rate=bilinear(-s.get_value('kill'), None, s.get_value('population').x, s.get_value('field').x),
+            ),
         ]
 
 
@@ -225,12 +242,18 @@ def test_constant_in_transition_table_is_evaluated():
             s = context
             table = np.zeros((CLASSES, CLASSES, CLASSES), dtype=object)
             for candidate in range(CLASSES):
-                table[candidate, :, min(candidate + 1, CLASSES - 1)] += s.q
-                table[candidate, :, candidate] += 1 - s.q
+                table[candidate, :, min(candidate + 1, CLASSES - 1)] += s.get_value('q')
+                table[candidate, :, candidate] += 1 - s.get_value('q')
             self.laws_ = [
                 DynamicLaw(
-                    target=s.population.x,
-                    rate=bilinear(1.0, table, s.population.x, s.population.x, conserved=True),
+                    target=s.get_value(f'{self.population}.x'),
+                    rate=bilinear(
+                        1.0,
+                        table,
+                        s.get_value(f'{self.population}.x'),
+                        s.get_value(f'{self.population}.x'),
+                        conserved=True,
+                    ),
                 ),
             ]
 

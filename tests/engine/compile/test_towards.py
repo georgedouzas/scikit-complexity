@@ -9,7 +9,7 @@ from skcomplex.systems import Element, Interaction, System
 
 def _get_growth(s):
     """Return the arrival of a node with one edge toward the nodes whose value is farthest from `alpha`."""
-    request = {'edges': 1, 'values': (('x', 0.0),), 'toward': lambda node: abs(node.x - s.alpha)}
+    request = {'edges': 1, 'values': (('x', 0.0),), 'toward': lambda node: abs(node.x - s.get_value('alpha'))}
     return [UpdateTerm(None, 1, request='add-node', request_params=request)]
 
 

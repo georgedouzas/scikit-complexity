@@ -23,7 +23,7 @@ def _life_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the outer-totalistic rule of Life over the Moore neighbours."""
     return [
         DynamicLaw(
-            target=s.target.alive,
+            target=s.get_value('cells.alive'),
             update=LIFE_RULE,
             update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
             label='rule',
@@ -69,7 +69,7 @@ def _falling_trajectory() -> TrajectoryResult:
     gravity = Interaction(
         'gravity',
         roles={'target': 'body'},
-        laws=lambda s: [DynamicLaw(target=s.target.h.diff(s.t, 2), rate=-9.81)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('body.h').diff(s.get_value('time'), 2), rate=-9.81)],
     )
     system = System(components=[Element('body', values={'h': 1.0}), gravity]).prepare()
     return system.prepare({"body.h'": 2.0}).simulate(horizon=_horizon(1, 0.5))
@@ -106,7 +106,11 @@ def _age_and_breed(agent, system):
 
 def _herd(rule) -> TrajectoryResult:
     """Return the trajectory of two agents that follow a rule for two steps."""
-    rules = Interaction('rules', roles={'target': 'herd'}, laws=lambda s: [DynamicLaw(target=s.target, update=rule)])
+    rules = Interaction(
+        'rules',
+        roles={'target': 'herd'},
+        laws=lambda s: [DynamicLaw(target=s.get_value('herd'), update=rule)],
+    )
     system = System(components=[Element('herd', values={'age': 0.0}, n_members=2), rules])
     return system.prepare().simulate(horizon=2)
 

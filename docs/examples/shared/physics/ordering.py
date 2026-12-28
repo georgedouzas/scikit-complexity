@@ -205,7 +205,11 @@ class AllenCahnSystem(BaseSystem):
                 roles={'target': 'mixture'},
                 constants={'temperature': temperature},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.phi, noise=sqrt(2 * s.temperature), noise_params={'conserved': True}),
+                    DynamicLaw(
+                        target=s.get_value('mixture.phi'),
+                        noise=sqrt(2 * s.get_value('temperature')),
+                        noise_params={'conserved': True},
+                    ),
                 ],
             )
             interactions.append(noise)

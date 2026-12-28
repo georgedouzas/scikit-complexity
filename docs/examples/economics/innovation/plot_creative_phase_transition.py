@@ -91,7 +91,7 @@ class CombinationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, d, r = context.target.x, context.target.d, context.r
+        x, d, r = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.d'), context.get_value('r')
         current = x + d
         produced = r * (1 - current) * (current**2 - x**2)
         self.laws_: list[DynamicLaw] = [

@@ -31,7 +31,12 @@ class PullInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the quadratic cost."""
         super()._prepare(context)
-        self.laws_: list[BaseTerm] = [StaticLaw(objective=(context.target.x - self.goal) ** 2, over=context.target.x)]
+        self.laws_: list[BaseTerm] = [
+            StaticLaw(
+                objective=(context.get_value(f'{self.target}.x') - self.goal) ** 2,
+                over=context.get_value(f'{self.target}.x'),
+            ),
+        ]
 
 
 class BudgetInteraction(Interaction):
@@ -52,8 +57,14 @@ class BudgetInteraction(Interaction):
         """Set the cost and the budget."""
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            StaticLaw(objective=context.a.x**2 + context.b.x**2, over=[context.a.x, context.b.x]),
-            StaticLaw(constraint=context.a.x + context.b.x == 1, over=context.b.x),
+            StaticLaw(
+                objective=context.get_value(f'{self.a}.x') ** 2 + context.get_value(f'{self.b}.x') ** 2,
+                over=[context.get_value(f'{self.a}.x'), context.get_value(f'{self.b}.x')],
+            ),
+            StaticLaw(
+                constraint=context.get_value(f'{self.a}.x') + context.get_value(f'{self.b}.x') == 1,
+                over=context.get_value(f'{self.b}.x'),
+            ),
         ]
 
 
@@ -75,8 +86,12 @@ class ImplicitInteraction(Interaction):
         """Set the cost and an implicit constraint."""
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
-            StaticLaw(objective=(context.a.x - 1) ** 2, over=context.a.x),
-            StaticLaw(constraint=context.b.x == cos(context.b.x) + context.a.x, over=context.b.x),
+            StaticLaw(objective=(context.get_value(f'{self.a}.x') - 1) ** 2, over=context.get_value(f'{self.a}.x')),
+            StaticLaw(
+                constraint=context.get_value(f'{self.b}.x')
+                == cos(context.get_value(f'{self.b}.x')) + context.get_value(f'{self.a}.x'),
+                over=context.get_value(f'{self.b}.x'),
+            ),
         ]
 
 

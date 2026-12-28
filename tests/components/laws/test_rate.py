@@ -53,7 +53,12 @@ class SwingInteraction(Interaction):
         """Set the angular acceleration."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateTerm(s.target.theta.diff(s.t, 2), -(s.g / s.l) * sin(s.target.theta))]
+        self.laws_ = [
+            RateTerm(
+                s.get_value(f'{self.target}.theta').diff(s.get_value('time'), 2),
+                -(s.get_value('g') / s.get_value('l')) * sin(s.get_value(f'{self.target}.theta')),
+            ),
+        ]
 
 
 class SpringInteraction(Interaction):
@@ -83,7 +88,14 @@ class DamperInteraction(Interaction):
         """Set the force of the damper."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateTerm(s.target.x.diff(s.t, 2), -s.c * s.target.x.diff(s.t) / s.target.m)]
+        self.laws_ = [
+            RateTerm(
+                s.get_value(f'{self.target}.x').diff(s.get_value('time'), 2),
+                -s.get_value('c')
+                * s.get_value(f'{self.target}.x').diff(s.get_value('time'))
+                / s.get_value(f'{self.target}.m'),
+            ),
+        ]
 
 
 class MismatchedInteraction(Interaction):
@@ -97,7 +109,9 @@ class MismatchedInteraction(Interaction):
         """Set the mismatched rate."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateTerm(s.target.x.diff(s.t), -s.target.x)]
+        self.laws_ = [
+            RateTerm(s.get_value(f'{self.target}.x').diff(s.get_value('time')), -s.get_value(f'{self.target}.x')),
+        ]
 
 
 class LeakyElement(Element):

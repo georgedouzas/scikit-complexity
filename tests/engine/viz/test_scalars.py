@@ -24,8 +24,8 @@ def _series_color(archetype):
 def _bloom_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of white and black daisies at their own rates."""
     return [
-        DynamicLaw(target=s.target.white, rate=s.a * s.target.white),
-        DynamicLaw(target=s.target.black, rate=s.b * s.target.black),
+        DynamicLaw(target=s.get_value('planet.white'), rate=s.get_value('a') * s.get_value('planet.white')),
+        DynamicLaw(target=s.get_value('planet.black'), rate=s.get_value('b') * s.get_value('planet.black')),
     ]
 
 
@@ -47,7 +47,7 @@ def _visit_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _relaxation_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the relaxation of every site of a ring at the rate `F`."""
-    return [DynamicLaw(target=s.target.x, rate=-s.F * s.target.x)]
+    return [DynamicLaw(target=s.get_value('ring.x'), rate=-s.get_value('F') * s.get_value('ring.x'))]
 
 
 def _daisyworld() -> System:

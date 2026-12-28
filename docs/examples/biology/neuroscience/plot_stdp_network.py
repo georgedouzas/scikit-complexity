@@ -141,11 +141,11 @@ class SpikeTraceInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         pulse = 2 * (1 - cos(s.theta)) ** 2 / 3
         self.laws_ = [
-            DynamicLaw(target=s.a, rate=pulse - s.a / context.tau_plus),
-            DynamicLaw(target=s.b, rate=pulse - s.b / context.tau_minus),
+            DynamicLaw(target=s.a, rate=pulse - s.a / context.get_value('tau_plus')),
+            DynamicLaw(target=s.b, rate=pulse - s.b / context.get_value('tau_minus')),
         ]
 
 

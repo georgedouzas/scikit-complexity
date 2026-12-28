@@ -258,8 +258,8 @@ class CometsSystem(BaseSystem):
                     roles={'target': 'biomass'},
                     laws=lambda s: [
                         DynamicLaw(
-                            target=s.target.x,
-                            rate=self.biomass_diffusion * SECONDS_PER_HOUR * laplacian(s.target.x),
+                            target=s.get_value('biomass.x'),
+                            rate=self.biomass_diffusion * SECONDS_PER_HOUR * laplacian(s.get_value('biomass.x')),
                         ),
                     ],
                 ),
@@ -268,8 +268,8 @@ class CometsSystem(BaseSystem):
                     roles={'target': 'glucose'},
                     laws=lambda s: [
                         DynamicLaw(
-                            target=s.target.c,
-                            rate=self.glucose_diffusion * SECONDS_PER_HOUR * laplacian(s.target.c),
+                            target=s.get_value('glucose.c'),
+                            rate=self.glucose_diffusion * SECONDS_PER_HOUR * laplacian(s.get_value('glucose.c')),
                         ),
                     ],
                 ),

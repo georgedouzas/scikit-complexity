@@ -139,12 +139,15 @@ class DepotPumpingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x, v, e = s.target.x, s.target.v, s.target.e
+        x, v, e = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.v'), s.get_value(f'{self.target}.e')
         self.laws_ = [
             DynamicLaw(target=x, rate=v),
-            DynamicLaw(target=v, rate=(-s.gamma + s.d * e) * v),
-            DynamicLaw(target=v, noise=sqrt(2 * s.D)),
-            DynamicLaw(target=e.diff(s.t), rate=s.q - s.c * e - s.d * e * v.dot_product(v)),
+            DynamicLaw(target=v, rate=(-s.get_value('gamma') + s.get_value('d') * e) * v),
+            DynamicLaw(target=v, noise=sqrt(2 * s.get_value('D'))),
+            DynamicLaw(
+                target=e.diff(s.get_value('time')),
+                rate=s.get_value('q') - s.get_value('c') * e - s.get_value('d') * e * v.dot_product(v),
+            ),
         ]
 
 

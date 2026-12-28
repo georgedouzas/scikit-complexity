@@ -72,8 +72,12 @@ class TodaInteraction(Interaction):
                 The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        rate = -context.d * x.diff(t) - (exp(x) - 1) + context.a * sin(context.omega * t)
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        rate = (
+            -context.get_value('d') * x.diff(t)
+            - (exp(x) - 1)
+            + context.get_value('a') * sin(context.get_value('omega') * t)
+        )
         self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=rate)]
 
 

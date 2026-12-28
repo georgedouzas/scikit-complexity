@@ -73,15 +73,23 @@ class ZeroRangeHopsInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the hops of a particle to the site on the right and back."""
         super()._prepare(context)
-        n = context.sites.n
+        n = context.get_value(f'{self.sites}.n')
         right = shift_member(n, 1)
         self.laws_ = [
             DynamicLaw(
-                jumps={'jump': {'frequency': context.p * _departure_rate(n, context.b), 'change': {n: -1, right: 1}}},
+                jumps={
+                    'jump': {
+                        'frequency': context.get_value('p') * _departure_rate(n, context.get_value('b')),
+                        'change': {n: -1, right: 1},
+                    },
+                },
             ),
             DynamicLaw(
                 jumps={
-                    'jump': {'frequency': context.q * _departure_rate(right, context.b), 'change': {right: -1, n: 1}},
+                    'jump': {
+                        'frequency': context.get_value('q') * _departure_rate(right, context.get_value('b')),
+                        'change': {right: -1, n: 1},
+                    },
                 },
             ),
         ]
@@ -121,8 +129,8 @@ class LookAheadInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the update of the read position."""
         super()._prepare(context)
-        value = shift_member(context.cars.x, self.offset, boundary=self.boundary, fill=self.fill)
-        self.laws_ = [DynamicLaw(target=context.cars.ahead, update=value)]
+        value = shift_member(context.get_value(f'{self.cars}.x'), self.offset, boundary=self.boundary, fill=self.fill)
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.cars}.ahead'), update=value)]
 
 
 class RingInteraction(Interaction):
@@ -140,7 +148,7 @@ class RingInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rate of a member from its neighbours on the ring."""
         super()._prepare(context)
-        x = context.cars.x
+        x = context.get_value(f'{self.cars}.x')
         self.laws_ = [DynamicLaw(target=x, rate=sin(shift_member(x, 1) - x) + 0.5 * sin(shift_member(x, -2) - x))]
 
 
@@ -216,7 +224,12 @@ class ShiftedGapInteraction(Interaction):
         """Set the update of the read position."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.cars.ahead, update=shift_member(s.cars.x + s.gap, 1))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.cars}.ahead'),
+                update=shift_member(s.get_value(f'{self.cars}.x') + s.get_value('gap'), 1),
+            ),
+        ]
 
 
 def test_shift_member_reads_a_constant_of_an_interaction_as_it_is():
@@ -255,7 +268,7 @@ class HopInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the hop to the next site."""
         super()._prepare(context)
-        n = context.sites.n
+        n = context.get_value(f'{self.sites}.n')
         self.laws_ = [
             DynamicLaw(
                 jumps={'jump': {'frequency': n, 'change': {n: -1, shift_member(n, 1, boundary=self.boundary): 1}}},

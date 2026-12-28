@@ -18,7 +18,7 @@ class BalanceInteraction(Interaction):
     def _prepare(self, context=None):
         """Set the two conditions as the laws."""
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
         self.laws_ = [StaticLaw(constraint=x + y == 3, over=x), StaticLaw(constraint=x - y == 1, over=y)]
 
 
@@ -54,7 +54,7 @@ class RoutingInteraction(Interaction):
     def _prepare(self, context=None):
         """Set the objective and the bounds of both flows as the laws."""
         super()._prepare(context)
-        direct, detour = context.routes.direct, context.routes.detour
+        direct, detour = context.get_value(f'{self.routes}.direct'), context.get_value(f'{self.routes}.detour')
         self.laws_ = [
             StaticLaw(objective=-(direct + detour), over=[direct, detour]),
             StaticLaw(constraint=direct <= 3, over=direct),

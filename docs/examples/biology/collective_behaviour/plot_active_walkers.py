@@ -414,7 +414,7 @@ class ActiveWalkersSystem(BaseSystem):
                 Interaction(
                     'footprints',
                     roles={'target': 'people/walkers', 'ground': 'land/ground'},
-                    laws=lambda s: [DynamicLaw(target=s.target, update=self._deposit_footprint)],
+                    laws=lambda s: [DynamicLaw(target=s.get_value('people/walkers'), update=self._deposit_footprint)],
                     constants={'intensity': self.intensity, 'G_max': self.G_max},
                 ),
                 BirthDeathInteraction(
@@ -428,7 +428,7 @@ class ActiveWalkersSystem(BaseSystem):
                 Interaction(
                     'arrival',
                     roles={'target': 'people/walkers'},
-                    laws=lambda s: [DynamicLaw(target=s.target, update=self._arrive)],
+                    laws=lambda s: [DynamicLaw(target=s.get_value('people/walkers'), update=self._arrive)],
                 ),
                 System('people', components=[walkers], space=grid),
                 System(

@@ -61,11 +61,15 @@ class RosslerInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y, z = context.target.x, context.target.y, context.target.z
+        x, y, z = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=x, rate=-context.omega * y - z),
-            DynamicLaw(target=y, rate=context.omega * x + context.a * y),
-            DynamicLaw(target=z, rate=context.b + z * (x - context.c)),
+            DynamicLaw(target=x, rate=-context.get_value('omega') * y - z),
+            DynamicLaw(target=y, rate=context.get_value('omega') * x + context.get_value('a') * y),
+            DynamicLaw(target=z, rate=context.get_value('b') + z * (x - context.get_value('c'))),
         ]
 
 

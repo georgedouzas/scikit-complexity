@@ -153,13 +153,23 @@ class BrusselatorSystem(BaseSystem):
                 'u_diffusion',
                 roles={'target': 'cells'},
                 constants={'Du': self.Du},
-                laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=s.Du * laplacian(s.target.u))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('cells.u').diff(s.get_value('time')),
+                        rate=s.get_value('Du') * laplacian(s.get_value('cells.u')),
+                    ),
+                ],
             ),
             Interaction(
                 'v_diffusion',
                 roles={'target': 'cells'},
                 constants={'Dv': self.Dv},
-                laws=lambda s: [DynamicLaw(target=s.target.v.diff(s.t), rate=s.Dv * laplacian(s.target.v))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('cells.v').diff(s.get_value('time')),
+                        rate=s.get_value('Dv') * laplacian(s.get_value('cells.v')),
+                    ),
+                ],
             ),
         ]
 

@@ -52,7 +52,7 @@ class DrivenElement(Element):
 
 def _linear_laws(s):
     """Return the rate laws `dx/dt = A x` of the linear element."""
-    x, y, z = s.target.x, s.target.y, s.target.z
+    x, y, z = s.get_value('linear.x'), s.get_value('linear.y'), s.get_value('linear.z')
     return [
         DynamicLaw(target=x, rate=float(MATRIX[0, 0]) * x + float(MATRIX[0, 1]) * y),
         DynamicLaw(target=y, rate=float(MATRIX[1, 0]) * x + float(MATRIX[1, 1]) * y + float(MATRIX[1, 2]) * z),
@@ -62,7 +62,7 @@ def _linear_laws(s):
 
 def _driven_laws(s):
     """Return the rate laws of the driven element."""
-    x, y, u = s.target.x, s.target.y, s.target.u
+    x, y, u = s.get_value('driven.x'), s.get_value('driven.y'), s.get_value('driven.u')
     return [
         DynamicLaw(target=x, rate=float(DRIVEN[0, 0]) * x + float(DRIVEN[0, 1]) * y + float(DRIVE[0]) * u),
         DynamicLaw(target=y, rate=float(DRIVEN[1, 0]) * x + float(DRIVEN[1, 1]) * y + float(DRIVE[1]) * u),

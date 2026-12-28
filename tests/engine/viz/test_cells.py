@@ -61,7 +61,7 @@ def _system(space, element=AngleElement, part='edges', values=None):
     rate = Interaction(
         'rate',
         roles={'target': 'cells'},
-        laws=lambda s: [DynamicLaw(target=getattr(s.target, state), rate=0.1)],
+        laws=lambda s: [DynamicLaw(target=getattr(s.get_value('cells'), state), rate=0.1)],
     )
     return System(components=[group, rate])
 

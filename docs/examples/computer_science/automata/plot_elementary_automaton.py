@@ -59,7 +59,7 @@ class ElementaryRuleInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        alive = context.target.alive
+        alive = context.get_value(f'{self.target}.alive')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=alive,

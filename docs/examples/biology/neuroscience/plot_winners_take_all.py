@@ -91,8 +91,10 @@ class SaturatingGrowthInteraction(Interaction):
                 The namespace of the unit.
         """
         super()._prepare(context)
-        x = context.target.x
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, rate=x * (context.I - x) / context.tau)]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=x, rate=x * (context.get_value('I') - x) / context.get_value('tau')),
+        ]
 
 
 class MutualInhibitionInteraction(Interaction):

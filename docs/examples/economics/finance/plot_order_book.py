@@ -210,7 +210,9 @@ class LimitOrderInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._quote, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(self.target), update=self._quote, label=self.phase),
+        ]
 
     @staticmethod
     def _get_prices(system: SystemView, fundamental: float) -> tuple[float, float]:

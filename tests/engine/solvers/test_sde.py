@@ -21,8 +21,11 @@ from ...conftest import _horizon
 
 def _gbm_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu * S` and the noise `sigma * S dW` of the price."""
-    price = s.target.price
-    return [DynamicLaw(target=price, rate=s.mu * price), DynamicLaw(target=price, noise=s.sigma * price)]
+    price = s.get_value('s.price')
+    return [
+        DynamicLaw(target=price, rate=s.get_value('mu') * price),
+        DynamicLaw(target=price, noise=s.get_value('sigma') * price),
+    ]
 
 
 def _gbm(*, price: float = 1.0, mu: float = 0.05, sigma: float = 0.2, backend: BaseBackend | str = 'auto') -> System:
@@ -43,10 +46,10 @@ class DriveInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the noise of both elements."""
         super()._prepare(context)
-        dw = context.noise.dW
+        dw = context.get_value('noise').dW
         self.laws_: list[BaseTerm] = [
-            DynamicLaw(target=context.first.n, noise=1.0, noise_params={'process': dw[0]}),
-            DynamicLaw(target=context.second.n, noise=1.0, noise_params={'process': dw[1]}),
+            DynamicLaw(target=context.get_value(f'{self.first}.n'), noise=1.0, noise_params={'process': dw[0]}),
+            DynamicLaw(target=context.get_value(f'{self.second}.n'), noise=1.0, noise_params={'process': dw[1]}),
         ]
 
 
@@ -100,8 +103,8 @@ def test_euler_maruyama_same_seed_on_both_backends():
 def _common_noise(s):
     """Return the noise of both values of the pair from one process."""
     return [
-        DynamicLaw(target=s.target.x, noise=1.0, noise_params={'process': 'common'}),
-        DynamicLaw(target=s.target.y, noise=1.0, noise_params={'process': 'common'}),
+        DynamicLaw(target=s.get_value('pair.x'), noise=1.0, noise_params={'process': 'common'}),
+        DynamicLaw(target=s.get_value('pair.y'), noise=1.0, noise_params={'process': 'common'}),
     ]
 
 

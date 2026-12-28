@@ -177,7 +177,9 @@ class ExplosivePercolationSystem(BaseSystem):
             Interaction(
                 'size',
                 roles={'target': 'nodes'},
-                laws=lambda s: [DynamicLaw(target=s.target.cluster_size, update=components(1, kind='size'))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('nodes.cluster_size'), update=components(1, kind='size')),
+                ],
             ),
             Interaction(
                 'linking',

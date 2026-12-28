@@ -101,7 +101,7 @@ class Q2RFlipInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        sites = context.target
+        sites = context.get_value(self.target)
         spin_and_phase = (sites.spin, sites.phase)
         self.laws_ = [
             DynamicLaw(

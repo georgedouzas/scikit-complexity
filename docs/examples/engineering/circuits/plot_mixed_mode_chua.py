@@ -96,11 +96,19 @@ class MixedModeChuaInteraction(Interaction):
                 The namespace of the circuit.
         """
         super()._prepare(context)
-        s, x, y, z = context, context.target.x, context.target.y, context.target.z
+        s, x, y, z = (
+            context,
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.y'),
+            context.get_value(f'{self.target}.z'),
+        )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=x.diff(s.t), rate=(-y + (s.a + s.b * x) * x**2) / s.epsilon),
-            DynamicLaw(target=y.diff(s.t), rate=s.alpha * (x - s.R * y - z)),
-            DynamicLaw(target=z.diff(s.t), rate=s.c - s.beta * y),
+            DynamicLaw(
+                target=x.diff(s.get_value('time')),
+                rate=(-y + (s.get_value('a') + s.get_value('b') * x) * x**2) / s.get_value('epsilon'),
+            ),
+            DynamicLaw(target=y.diff(s.get_value('time')), rate=s.get_value('alpha') * (x - s.get_value('R') * y - z)),
+            DynamicLaw(target=z.diff(s.get_value('time')), rate=s.get_value('c') - s.get_value('beta') * y),
         ]
 
 

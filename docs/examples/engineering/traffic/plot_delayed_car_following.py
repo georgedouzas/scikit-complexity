@@ -79,9 +79,15 @@ class LeadCarInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
+        s, t = context, context.get_value('time')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=s.target.x.diff(t, 2), rate=-s.u * s.amplitude * s.omega * cos(s.omega * t)),
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.x').diff(t, 2),
+                rate=-s.get_value('u')
+                * s.get_value('amplitude')
+                * s.get_value('omega')
+                * cos(s.get_value('omega') * t),
+            ),
         ]
 
 
@@ -137,13 +143,16 @@ class DelayedFollowingInteraction(Interaction):
                 The namespace of the cars, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        leader, follower = s.leader.x, s.target.x
-        seen = t - s.T if self.T else t
+        s, t = context, context.get_value('time')
+        leader, follower = s.get_value(f'{self.leader}.x'), s.get_value(f'{self.target}.x')
+        seen = t - s.get_value('T') if self.T else t
         gap = (leader - follower)(t=seen)
         approach = (leader.diff(t) - follower.diff(t))(t=seen)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=follower.diff(t, 2), rate=s.reaction * approach / gap**s.power),
+            DynamicLaw(
+                target=follower.diff(t, 2),
+                rate=s.get_value('reaction') * approach / gap ** s.get_value('power'),
+            ),
         ]
 
 

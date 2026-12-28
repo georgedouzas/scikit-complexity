@@ -269,5 +269,14 @@ class FluxBalanceInteraction(Interaction):
                 The namespace of the cell and the biomass.
         """
         super()._prepare(context)
-        laws: list[StaticLaw] = [*self._get_balances(context.cell), *self._get_bounds(context.cell)]
-        self.laws_ = [*laws, self._get_objective(context.cell, None if self.biomass is None else context.biomass)]
+        laws: list[StaticLaw] = [
+            *self._get_balances(context.get_value(self.cell)),
+            *self._get_bounds(context.get_value(self.cell)),
+        ]
+        self.laws_ = [
+            *laws,
+            self._get_objective(
+                context.get_value(self.cell),
+                None if self.biomass is None else context.get_value(self.biomass),
+            ),
+        ]

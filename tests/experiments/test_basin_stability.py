@@ -32,8 +32,13 @@ class ArrivalsElement(Element):
 
 def _double_well_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the damped double-well oscillator `x'' = -delta x' + x - x^3`."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=-s.delta * x.diff(s.t) + x - x**3)]
+    x = s.get_value('duffing.x')
+    return [
+        DynamicLaw(
+            target=x.diff(s.get_value('time'), 2),
+            rate=-s.get_value('delta') * x.diff(s.get_value('time')) + x - x**3,
+        ),
+    ]
 
 
 def _double_well() -> System:
@@ -44,8 +49,13 @@ def _double_well() -> System:
 
 def _tipping_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the fold of every tipping element, pushed by its tipped neighbours."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-(x**3) + x + neighbors(s.d * (s.target.other.x + 1)))]
+    x = s.get_value('elements.x')
+    return [
+        DynamicLaw(
+            target=x.diff(s.get_value('time')),
+            rate=-(x**3) + x + neighbors(s.get_value('d') * (s.get_value('elements.other').x + 1)),
+        ),
+    ]
 
 
 def _tipping_network(graph: nx.Graph) -> System:
@@ -77,8 +87,8 @@ def magnetic_pendulum(*, x: float = 1.0, y: float = 1.5) -> System:
 
 def _decay(s):
     """Return the decay `x' = -x`."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x)]
+    x = s.get_value('bob.x')
+    return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-x)]
 
 
 def decaying_vector():
@@ -139,7 +149,7 @@ def test_counting_states_start_from_integers():
     arrivals = Interaction(
         'arrivals',
         roles={'target': 'queue'},
-        laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.target.count: 1}}})],
+        laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.get_value('queue.count'): 1}}})],
     )
     system = System(components=[ArrivalsElement('queue'), arrivals])
     result = basin_stability(

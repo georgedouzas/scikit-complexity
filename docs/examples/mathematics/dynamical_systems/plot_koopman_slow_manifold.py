@@ -68,8 +68,8 @@ class KoopmanSlowManifoldInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x1, x2 = context.target.x1, context.target.x2
-        mu, lam = context.mu, context.lam
+        x1, x2 = context.get_value(f'{self.target}.x1'), context.get_value(f'{self.target}.x2')
+        mu, lam = context.get_value('mu'), context.get_value('lam')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x1, rate=mu * x1),
             DynamicLaw(target=x2, rate=lam * (x2 - x1**2)),

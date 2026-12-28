@@ -22,7 +22,7 @@ class _Swinging(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        phi, t = context.target.phi, context.t
+        phi, t = context.get_value(f'{self.target}.phi'), context.get_value('time')
         self.laws_ = [DynamicLaw(target=phi.diff(t, 2), rate=-sin(phi))]
 
 

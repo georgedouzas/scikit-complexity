@@ -70,7 +70,7 @@ class BranchingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        tree = context.target
+        tree = context.get_value(self.target)
         ends = self._get_ends(tree)
         sites = 2 ** (self.generations + 1) - 1
         dissipated = where(tree.g >= self.generations, tree.z, 0)

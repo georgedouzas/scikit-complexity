@@ -111,12 +111,12 @@ class CovariantDiffusionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s, market = context, context.target
-        connection = s.A_x + s.E * s.t
+        s, market = context, context.get_value(self.target)
+        connection = s.get_value('A_x') + s.get_value('E') * s.get_value('time')
         rate = (
-            s.D * laplacian(market.rho)
-            - advection(market.rho, [2 * s.D * connection])
-            + (s.D * connection**2 + s.A_t) * market.rho
+            s.get_value('D') * laplacian(market.rho)
+            - advection(market.rho, [2 * s.get_value('D') * connection])
+            + (s.get_value('D') * connection**2 + s.get_value('A_t')) * market.rho
         )
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=market.rho, rate=rate)]
 

@@ -107,7 +107,9 @@ def _elementary_automaton(n_cells: int = 101) -> System:
     rule = Interaction(
         'rule',
         roles={'target': 'cells'},
-        laws=lambda s: [DynamicLaw(target=s.target.alive, update=_wolfram, update_params={'neighborhood': ELEMENTARY})],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('cells.alive'), update=_wolfram, update_params={'neighborhood': ELEMENTARY}),
+        ],
     )
     return System(components=[BinaryCellElement('cells', alive=alive, space=LatticeSpace(n_cells)), rule])
 
@@ -125,7 +127,9 @@ def _power_series_automaton(n_cells: int, order: int) -> System:
     rule = Interaction(
         'difference',
         roles={'target': 'cells'},
-        laws=lambda s: [DynamicLaw(target=s.target.value, update=difference, update_params={'neighborhood': FORWARD})],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('cells.value'), update=difference, update_params={'neighborhood': FORWARD}),
+        ],
     )
     cells = PowerSeriesCellElement('cells', ring=ring, value=values, space=LatticeSpace(n_cells))
     return System(components=[cells, rule])
@@ -133,9 +137,9 @@ def _power_series_automaton(n_cells: int, order: int) -> System:
 
 def _xy_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the energy of every planar spin over the temperature, which the sampler lowers."""
-    theta = s.target.theta
-    energy = -s.J * neighbors(cos(theta - s.target.other.theta))
-    return [StaticLaw(objective=SR(energy) / SR(s.temperature), over=theta)]
+    theta = s.get_value('spins.theta')
+    energy = -s.get_value('J') * neighbors(cos(theta - s.get_value('spins.other').theta))
+    return [StaticLaw(objective=SR(energy) / SR(s.get_value('temperature')), over=theta)]
 
 
 def _poisson_drift(s: SimpleNamespace) -> list[Expression]:

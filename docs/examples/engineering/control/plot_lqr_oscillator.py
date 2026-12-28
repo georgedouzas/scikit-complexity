@@ -81,9 +81,9 @@ class DrivenOscillatorInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        oscillator, t = context.target, context.t
-        x, omega = oscillator.x, context.omega
-        acceleration = -(omega**2) * x - 2 * context.zeta * omega * x.diff(t) + oscillator.force
+        oscillator, t = context.get_value(self.target), context.get_value('time')
+        x, omega = oscillator.x, context.get_value('omega')
+        acceleration = -(omega**2) * x - 2 * context.get_value('zeta') * omega * x.diff(t) + oscillator.force
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=x.diff(t, 2), rate=acceleration)]
 
 
@@ -140,7 +140,7 @@ class StateFeedbackInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        plant, t = context.plant, context.t
+        plant, t = context.get_value(self.plant), context.get_value('time')
         read = [getattr(plant, name.rstrip("'")).diff(t, name.count("'")) for name in self.measured]
         feedback = -sum((float(gain) * value for value, gain in zip(read, self.gain, strict=True)), 0)
         self.laws_: list[DynamicLaw] = [

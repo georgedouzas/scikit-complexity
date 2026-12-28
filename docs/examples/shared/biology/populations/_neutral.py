@@ -55,8 +55,12 @@ class NeutralBirthInteraction(Interaction):
                 The namespace of the species, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': context.b0 + context.b1 * x, 'change': {x: 1}}})]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(
+                jumps={'jump': {'frequency': context.get_value('b0') + context.get_value('b1') * x, 'change': {x: 1}}},
+            ),
+        ]
 
 
 class NeutralDeathInteraction(Interaction):
@@ -100,7 +104,14 @@ class NeutralDeathInteraction(Interaction):
                 The namespace of the species, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_ = [
-            DynamicLaw(jumps={'jump': {'frequency': where(x > 0, context.d0, 0) + context.d1 * x, 'change': {x: -1}}}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': where(x > 0, context.get_value('d0'), 0) + context.get_value('d1') * x,
+                        'change': {x: -1},
+                    },
+                },
+            ),
         ]

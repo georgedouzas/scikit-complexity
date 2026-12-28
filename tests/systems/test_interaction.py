@@ -184,3 +184,14 @@ def test_interaction_ends_with_the_member_it_reads():
     assert active[-1] == 0.0
     np.testing.assert_array_equal(np.diff(trajectory.get_values('watcher.n')), active[:-1])
     np.testing.assert_array_equal(np.diff(trajectory.get_values('keeper.n')), np.ones(11))
+
+
+def test_a_bare_label_reads_the_whole_component():
+    """Test that a path of a label alone gives the component, whose values a law reads as attributes."""
+    growth = Interaction(
+        'growth',
+        constants={'r': 0.5},
+        laws=lambda s: [DynamicLaw(target=s.get_value('prey').x.diff(s.get_value('time')), rate=s.get_value('r'))],
+    )
+    trajectory = System(components=[Element('prey', values={'x': 1.0}), growth]).prepare().simulate(horizon=1.0)
+    np.testing.assert_allclose(trajectory.get_values('prey.x')[-1], 1.5)

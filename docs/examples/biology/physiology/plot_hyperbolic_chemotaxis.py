@@ -152,22 +152,32 @@ class HyperbolicChemotaxisInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
-        pressure = context.s**2 / 2
+        s = context.get_value(self.target)
+        pressure = context.get_value('s') ** 2 / 2
         cells, chemical = gradient(s.n), gradient(s.c)
         self.laws_ = [
             DynamicLaw(target=s.n, rate=-divergence([s.qx, s.qy])),
             DynamicLaw(
                 target=s.qx,
-                rate=-pressure * cells[0] - context.mu1 * s.qx + context.mu2 * context.alpha * s.n * chemical[0],
+                rate=-pressure * cells[0]
+                - context.get_value('mu1') * s.qx
+                + context.get_value('mu2') * context.get_value('alpha') * s.n * chemical[0],
             ),
             DynamicLaw(
                 target=s.qy,
-                rate=-pressure * cells[1] - context.mu1 * s.qy + context.mu2 * context.alpha * s.n * chemical[1],
+                rate=-pressure * cells[1]
+                - context.get_value('mu1') * s.qy
+                + context.get_value('mu2') * context.get_value('alpha') * s.n * chemical[1],
             ),
-            DynamicLaw(target=s.c, rate=(-divergence([s.jx, s.jy]) + s.n) / context.tau),
-            DynamicLaw(target=s.jx, rate=(-pressure * chemical[0] - context.sigma * s.jx) / context.tau),
-            DynamicLaw(target=s.jy, rate=(-pressure * chemical[1] - context.sigma * s.jy) / context.tau),
+            DynamicLaw(target=s.c, rate=(-divergence([s.jx, s.jy]) + s.n) / context.get_value('tau')),
+            DynamicLaw(
+                target=s.jx,
+                rate=(-pressure * chemical[0] - context.get_value('sigma') * s.jx) / context.get_value('tau'),
+            ),
+            DynamicLaw(
+                target=s.jy,
+                rate=(-pressure * chemical[1] - context.get_value('sigma') * s.jy) / context.get_value('tau'),
+            ),
         ]
 
 

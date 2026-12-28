@@ -207,8 +207,8 @@ class TriggeringInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=context.target, update=self._draw, label=DRAW),
-            DynamicLaw(target=context.target, update=self._grow, label=GROW),
+            DynamicLaw(target=context.get_value(self.target), update=self._draw, label=DRAW),
+            DynamicLaw(target=context.get_value(self.target), update=self._grow, label=GROW),
         ]
 
     @staticmethod

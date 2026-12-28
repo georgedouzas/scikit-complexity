@@ -87,7 +87,9 @@ def test_shape_reads_a_lattice_state_of_a_trajectory():
     drive = Interaction(
         's',
         roles={'target': 'chain'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, update=s.target.x + s.target.stretch)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('chain.x'), update=s.get_value('chain.x') + s.get_value('chain.stretch')),
+        ],
     )
     trajectory = System(components=[_chain(), drive], random_state=0).prepare().simulate(horizon=2)
     values = chain_shape(trajectory, kind='end-to-end', group='chain.x').values

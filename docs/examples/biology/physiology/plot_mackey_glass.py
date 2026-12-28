@@ -96,9 +96,15 @@ class MackeyGlassInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x = s.target.x
-        history = x(t=s.t - s.tau)
-        self.laws_ = [DynamicLaw(target=x, rate=s.beta * history * (1 - hill(history, 1, s.n)) - s.gamma * x)]
+        x = s.get_value(f'{self.target}.x')
+        history = x(t=s.get_value('time') - s.get_value('tau'))
+        self.laws_ = [
+            DynamicLaw(
+                target=x,
+                rate=s.get_value('beta') * history * (1 - hill(history, 1, s.get_value('n')))
+                - s.get_value('gamma') * x,
+            ),
+        ]
 
 
 class MackeyGlassSystem(BaseSystem):

@@ -112,9 +112,11 @@ class HerdingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names, with the characteristic `x` of the agent.
         """
         super()._prepare(context)
-        agent = context.target
+        agent = context.get_value(self.target)
         herding = reduction(agent.other.c, over=agent.other, weights=np.asarray(self.weights, dtype=float))
-        choice = herding + context.gamma * (context.x + context.sigma * draw('shock', 'norm', loc=0, scale=1))
+        choice = herding + context.get_value('gamma') * (
+            context.get_value('x') + context.get_value('sigma') * draw('shock', 'norm', loc=0, scale=1)
+        )
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=agent.c, update=choice)]
 
 

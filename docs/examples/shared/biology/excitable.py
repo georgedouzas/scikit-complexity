@@ -79,14 +79,18 @@ class SpikeResetInteraction(Interaction):
                 The namespace of the neuron, the threshold, the potential after a spike, and the kick.
         """
         super()._prepare(context)
-        neuron = context.target
+        neuron = context.get_value(self.target)
         potential = getattr(neuron, self.state)
-        reset = {potential: context.after}
+        reset = {potential: context.get_value('after')}
         if self.kicked is not None:
             kicked = getattr(neuron, self.kicked)
-            reset[kicked] = kicked + context.kick
+            reset[kicked] = kicked + context.get_value('kick')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(events={self.label: {'when': potential - context.threshold, 'reset': reset, 'direction': 1}}),
+            DynamicLaw(
+                events={
+                    self.label: {'when': potential - context.get_value('threshold'), 'reset': reset, 'direction': 1},
+                },
+            ),
         ]
 
 
@@ -152,7 +156,7 @@ class ThetaNeuronInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        theta, eta = context.target.theta, context.eta
+        theta, eta = context.get_value(f'{self.target}.theta'), context.get_value('eta')
         self.laws_ = [DynamicLaw(target=theta, rate=1 - cos(theta) + (1 + cos(theta)) * eta)]
 
 

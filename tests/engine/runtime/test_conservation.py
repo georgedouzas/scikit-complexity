@@ -28,12 +28,24 @@ def test_conservation_observer_keeps_the_totals():
     faucet = Interaction(
         'faucet',
         roles={'target': 'tub'},
-        laws=lambda s: [DynamicLaw(target={s.target.water: +1}, rate=5.0 * step(s.t, 5.0), label='faucet')],
+        laws=lambda s: [
+            DynamicLaw(
+                target={s.get_value('tub.water'): +1},
+                rate=5.0 * step(s.get_value('time'), 5.0),
+                label='faucet',
+            ),
+        ],
     )
     drain = Interaction(
         'drain',
         roles={'source': 'tub'},
-        laws=lambda s: [DynamicLaw(target={s.source.water: -1}, rate=where(s.source.water > 0, 5.0, 0), label='drain')],
+        laws=lambda s: [
+            DynamicLaw(
+                target={s.get_value('tub.water'): -1},
+                rate=where(s.get_value('tub.water') > 0, 5.0, 0),
+                label='drain',
+            ),
+        ],
     )
     system = System(components=[TubElement('tub'), faucet, drain]).prepare()
     system.simulate(observers=[observer], horizon=np.arange(11.0))

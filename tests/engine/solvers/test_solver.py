@@ -39,7 +39,12 @@ from ...conftest import _exponential_growth_laws
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
-    return [DynamicLaw(target=s.target.price, update=(s.a - s.c - s.d * s.target.price) / s.b)]
+    return [
+        DynamicLaw(
+            target=s.get_value('m.price'),
+            update=(s.get_value('a') - s.get_value('c') - s.get_value('d') * s.get_value('m.price')) / s.get_value('b'),
+        ),
+    ]
 
 
 def _growth_problem():
@@ -70,14 +75,17 @@ def test_step_count_rounds_up_beyond_rounding(t, until, dt, count):
 
 def _bead_laws(s):
     """Return the laws of the beads, `x' = v` and `v' = -x^3`."""
-    x, v = s.target.x, s.target.v
-    return [DynamicLaw(target=x.diff(s.t), rate=v), DynamicLaw(target=v.diff(s.t), rate=-(x**3))]
+    x, v = s.get_value('beads.x'), s.get_value('beads.v')
+    return [
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=v),
+        DynamicLaw(target=v.diff(s.get_value('time')), rate=-(x**3)),
+    ]
 
 
 def _walker_laws(s):
     """Return the laws of the walkers, a cubic drift and a multiplicative noise."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-(x**3)), DynamicLaw(target=x, noise=0.5 * x)]
+    x = s.get_value('walkers.x')
+    return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-(x**3)), DynamicLaw(target=x, noise=0.5 * x)]
 
 
 def _system(kind, backend):
@@ -135,8 +143,8 @@ class Well(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the well as the objective."""
         super()._prepare(context)
-        x = context.target.x
-        self.laws_: list[BaseTerm] = [StaticLaw(objective=(x - context.centre) ** 2, over=x)]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_: list[BaseTerm] = [StaticLaw(objective=(x - context.get_value('centre')) ** 2, over=x)]
 
 
 @pytest.mark.parametrize('solver', [MinimizeSolver, GradientFlowSolver, MetropolisSolver])

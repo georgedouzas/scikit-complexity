@@ -72,11 +72,16 @@ class GeodynamoInteraction(Interaction):
                 The namespace of the dynamo, the time `t`, and the constants.
         """
         super()._prepare(context)
-        Q, D, V, t = context.target.Q, context.target.D, context.target.V, context.t
+        Q, D, V, t = (
+            context.get_value(f'{self.target}.Q'),
+            context.get_value(f'{self.target}.D'),
+            context.get_value(f'{self.target}.V'),
+            context.get_value('time'),
+        )
         self.laws_ = [
-            DynamicLaw(target=Q.diff(t), rate=context.mu * Q - V * D),
-            DynamicLaw(target=D.diff(t), rate=-context.nu * D + V * Q),
-            DynamicLaw(target=V.diff(t), rate=context.Gamma - V + Q * D),
+            DynamicLaw(target=Q.diff(t), rate=context.get_value('mu') * Q - V * D),
+            DynamicLaw(target=D.diff(t), rate=-context.get_value('nu') * D + V * Q),
+            DynamicLaw(target=V.diff(t), rate=context.get_value('Gamma') - V + Q * D),
         ]
 
 

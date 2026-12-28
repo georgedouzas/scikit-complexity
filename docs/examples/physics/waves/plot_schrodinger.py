@@ -159,11 +159,11 @@ class SchrodingerInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        u, w, V = s.target.u, s.target.w, s.V
+        s, t = context, context.get_value('time')
+        u, w, V = s.get_value(f'{self.target}.u'), s.get_value(f'{self.target}.w'), s.get_value('V')
         self.laws_ = [
-            DynamicLaw(target=u.diff(t), rate=-s.D * laplacian(w) + V * w),
-            DynamicLaw(target=w.diff(t), rate=s.D * laplacian(u) - V * u),
+            DynamicLaw(target=u.diff(t), rate=-s.get_value('D') * laplacian(w) + V * w),
+            DynamicLaw(target=w.diff(t), rate=s.get_value('D') * laplacian(u) - V * u),
         ]
 
 
@@ -200,8 +200,12 @@ class LatticeHamiltonianInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        psi = context.target.psi
-        self.laws_ = [DynamicLaw(rate=-context.D * local_operator(psi, 'laplacian') + local_operator(psi, 'potential'))]
+        psi = context.get_value(f'{self.target}.psi')
+        self.laws_ = [
+            DynamicLaw(
+                rate=-context.get_value('D') * local_operator(psi, 'laplacian') + local_operator(psi, 'potential'),
+            ),
+        ]
 
 
 class PositionDephasingInteraction(Interaction):
@@ -244,9 +248,9 @@ class PositionDephasingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        psi = context.target.psi
+        psi = context.get_value(f'{self.target}.psi')
         jumps = {
-            f'dephase_{site}': {'frequency': context.gamma, 'change': local_operator(psi, f'site_{site}')}
+            f'dephase_{site}': {'frequency': context.get_value('gamma'), 'change': local_operator(psi, f'site_{site}')}
             for site in range(self.n_sites)
         }
         self.laws_ = [DynamicLaw(jumps=jumps)]

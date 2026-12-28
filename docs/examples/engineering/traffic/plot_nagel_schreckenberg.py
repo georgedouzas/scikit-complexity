@@ -125,7 +125,7 @@ class NagelSchreckenbergInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        velocity = context.target.velocity
+        velocity = context.get_value(f'{self.target}.velocity')
         ahead = Neighborhood('lattice', {'offsets': tuple((distance,) for distance in range(self.vmax + 1))})
         behind = Neighborhood('lattice', {'offsets': tuple((-distance,) for distance in range(self.vmax + 1))})
         self.laws_: list[DynamicLaw] = [

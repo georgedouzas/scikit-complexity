@@ -83,10 +83,10 @@ class SubcriticalHopfFormInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
         radius = x**2 + y**2
-        real = context.alpha + radius - context.gamma * radius**2
-        imaginary = context.omega + context.q * radius - context.s * radius**2
+        real = context.get_value('alpha') + radius - context.get_value('gamma') * radius**2
+        imaginary = context.get_value('omega') + context.get_value('q') * radius - context.get_value('s') * radius**2
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, rate=real * x - imaginary * y),
             DynamicLaw(target=y, rate=imaginary * x + real * y),

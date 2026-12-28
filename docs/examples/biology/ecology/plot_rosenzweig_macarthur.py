@@ -100,11 +100,11 @@ class RosenzweigMacArthurInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x, y = s.prey.x, s.predators.x
-        crowding = clip(s.phi + s.rate * s.t, high=s.phi_end)
-        feeding = x * y / (1 + s.eta * x)
+        x, y = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
+        crowding = clip(s.get_value('phi') + s.get_value('rate') * s.get_value('time'), high=s.get_value('phi_end'))
+        feeding = x * y / (1 + s.get_value('eta') * x)
         self.laws_ = [
-            DynamicLaw(target=x, rate=(x * (1 - crowding * x) - feeding) / s.kappa),
+            DynamicLaw(target=x, rate=(x * (1 - crowding * x) - feeding) / s.get_value('kappa')),
             DynamicLaw(target=y, rate=feeding - y),
         ]
 

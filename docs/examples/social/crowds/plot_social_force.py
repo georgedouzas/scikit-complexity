@@ -84,9 +84,14 @@ class MotivationInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x = s.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=(s.speed * s.direction - x.diff(t)) / s.tau)]
+        s, t = context, context.get_value('time')
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(t, 2),
+                rate=(s.get_value('speed') * s.get_value('direction') - x.diff(t)) / s.get_value('tau'),
+            ),
+        ]
 
 
 class SocialRepulsionInteraction(Interaction):

@@ -253,7 +253,9 @@ class HodgkinHuxleySystem(BaseSystem):
                     'applied_current',
                     roles={'target': 'neuron'},
                     constants={'I': self.I, 'C': self.C},
-                    laws=lambda s: [DynamicLaw(target=s.target.v, rate=s.I / s.C)],
+                    laws=lambda s: [
+                        DynamicLaw(target=s.get_value('neuron.v'), rate=s.get_value('I') / s.get_value('C')),
+                    ],
                 ),
                 Interaction(
                     'sodium_current',
@@ -261,8 +263,12 @@ class HodgkinHuxleySystem(BaseSystem):
                     constants={'g_na': self.g_na, 'e_na': self.e_na, 'C': self.C},
                     laws=lambda s: [
                         DynamicLaw(
-                            target=s.target.v,
-                            rate=-s.g_na * s.target.m**3 * s.target.h * (s.target.v - s.e_na) / s.C,
+                            target=s.get_value('neuron.v'),
+                            rate=-s.get_value('g_na')
+                            * s.get_value('neuron.m') ** 3
+                            * s.get_value('neuron.h')
+                            * (s.get_value('neuron.v') - s.get_value('e_na'))
+                            / s.get_value('C'),
                         ),
                     ],
                 ),
@@ -271,14 +277,27 @@ class HodgkinHuxleySystem(BaseSystem):
                     roles={'target': 'neuron'},
                     constants={'g_k': self.g_k, 'e_k': self.e_k, 'C': self.C},
                     laws=lambda s: [
-                        DynamicLaw(target=s.target.v, rate=-s.g_k * s.target.n**4 * (s.target.v - s.e_k) / s.C),
+                        DynamicLaw(
+                            target=s.get_value('neuron.v'),
+                            rate=-s.get_value('g_k')
+                            * s.get_value('neuron.n') ** 4
+                            * (s.get_value('neuron.v') - s.get_value('e_k'))
+                            / s.get_value('C'),
+                        ),
                     ],
                 ),
                 Interaction(
                     'leak_current',
                     roles={'target': 'neuron'},
                     constants={'g_l': self.g_l, 'e_l': self.e_l, 'C': self.C},
-                    laws=lambda s: [DynamicLaw(target=s.target.v, rate=-s.g_l * (s.target.v - s.e_l) / s.C)],
+                    laws=lambda s: [
+                        DynamicLaw(
+                            target=s.get_value('neuron.v'),
+                            rate=-s.get_value('g_l')
+                            * (s.get_value('neuron.v') - s.get_value('e_l'))
+                            / s.get_value('C'),
+                        ),
+                    ],
                 ),
                 *[
                     Interaction(f'{gate}_gating', roles={'target': 'neuron'}, laws=self._get_gate_kinetics(gate))
@@ -289,7 +308,14 @@ class HodgkinHuxleySystem(BaseSystem):
                     roles={'target': 'neuron'},
                     laws=lambda s: [
                         DynamicLaw(
-                            events={'spike': {'when': SR(s.target.v), 'reset': None, 'direction': 1, 'stop': False}},
+                            events={
+                                'spike': {
+                                    'when': SR(s.get_value('neuron.v')),
+                                    'reset': None,
+                                    'direction': 1,
+                                    'stop': False,
+                                },
+                            },
                         ),
                     ],
                 ),

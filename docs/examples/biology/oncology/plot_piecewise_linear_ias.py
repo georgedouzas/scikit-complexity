@@ -172,21 +172,28 @@ class PiecewiseLinearAndrogenInteraction(Interaction):
                 The namespace of the target.
         """
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         on, off = s.u, 1 - s.u
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=s.AD,
-                rate=on * context.w11_on * s.AD + off * (context.w11_off * s.AD + context.w12_off * s.AIR),
+                rate=on * context.get_value('w11_on') * s.AD
+                + off * (context.get_value('w11_off') * s.AD + context.get_value('w12_off') * s.AIR),
             ),
             DynamicLaw(
                 target=s.AIR,
-                rate=on * (context.w21_on * s.AD + context.w22_on * s.AIR) + off * context.w22_off * s.AIR,
+                rate=on * (context.get_value('w21_on') * s.AD + context.get_value('w22_on') * s.AIR)
+                + off * context.get_value('w22_off') * s.AIR,
             ),
             DynamicLaw(
                 target=s.AII,
-                rate=on * (context.w31_on * s.AD + context.w32_on * s.AIR + context.w33_on * s.AII)
-                + off * context.w33_off * s.AII,
+                rate=on
+                * (
+                    context.get_value('w31_on') * s.AD
+                    + context.get_value('w32_on') * s.AIR
+                    + context.get_value('w33_on') * s.AII
+                )
+                + off * context.get_value('w33_off') * s.AII,
             ),
         ]
 

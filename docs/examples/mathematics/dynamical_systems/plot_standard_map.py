@@ -62,8 +62,8 @@ class StandardMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        theta, p = context.target.theta, context.target.p
-        kicked = p + context.K * sin(theta)
+        theta, p = context.get_value(f'{self.target}.theta'), context.get_value(f'{self.target}.p')
+        kicked = p + context.get_value('K') * sin(theta)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=p, update=kicked),
             DynamicLaw(target=theta, update=mod(theta + kicked, 2 * pi)),

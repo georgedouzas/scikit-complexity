@@ -183,11 +183,15 @@ class MitigationInteraction(Interaction):
                 The namespace of the population and the forest, the time `t`, and the constants.
         """
         super()._prepare(context)
-        people, forest, t = context.target, context.forest, context.t
-        past = forest.v(t=t - context.tp)
-        perceived = context.tf / context.tp * context.a * (past - forest.v)
-        cost = context.fmax / (1 + exp(-context.w * (perceived - context.Tc)))
-        rate = people.x * (1 - people.x) * (-context.alpha + cost + context.delta * (2 * people.x - 1))
+        people, forest, t = context.get_value(self.target), context.get_value(self.forest), context.get_value('time')
+        past = forest.v(t=t - context.get_value('tp'))
+        perceived = context.get_value('tf') / context.get_value('tp') * context.get_value('a') * (past - forest.v)
+        cost = context.get_value('fmax') / (1 + exp(-context.get_value('w') * (perceived - context.get_value('Tc'))))
+        rate = (
+            people.x
+            * (1 - people.x)
+            * (-context.get_value('alpha') + cost + context.get_value('delta') * (2 * people.x - 1))
+        )
         self.laws_ = [DynamicLaw(target=people.x.diff(t), rate=rate)]
 
 

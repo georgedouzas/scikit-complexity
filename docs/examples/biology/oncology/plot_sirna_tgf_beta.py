@@ -311,7 +311,12 @@ class SirnaTGFBetaSystem(BaseSystem):
                 roles={'target': 'site'},
                 constants={'alpha': self.alpha, 'gamma1': self.gamma1},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.E, rate=s.alpha * s.target.A / (1 + s.gamma1 * s.target.C2)),
+                    DynamicLaw(
+                        target=s.get_value('site.E'),
+                        rate=s.get_value('alpha')
+                        * s.get_value('site.A')
+                        / (1 + s.get_value('gamma1') * s.get_value('site.C2')),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -326,11 +331,16 @@ class SirnaTGFBetaSystem(BaseSystem):
                 constants={'g1': self.g1, 'rho1': self.rho1, 'rmax': self.rmax, 'g2': self.g2},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.E,
-                        rate=s.target.E
-                        * s.target.C1
-                        / (s.g1 + s.target.C1)
-                        * (s.rho1 - s.rmax * s.target.C2 / (s.g2 + s.target.C2)),
+                        target=s.get_value('site.E'),
+                        rate=s.get_value('site.E')
+                        * s.get_value('site.C1')
+                        / (s.get_value('g1') + s.get_value('site.C1'))
+                        * (
+                            s.get_value('rho1')
+                            - s.get_value('rmax')
+                            * s.get_value('site.C2')
+                            / (s.get_value('g2') + s.get_value('site.C2'))
+                        ),
                     ),
                 ],
             ),
@@ -338,7 +348,12 @@ class SirnaTGFBetaSystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 constants={'r1': self.r1, 'b': self.b},
-                laws=lambda s: [DynamicLaw(target=s.target.A, rate=s.r1 * s.target.A * (1 - s.b * s.target.A))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('site.A'),
+                        rate=s.get_value('r1') * s.get_value('site.A') * (1 - s.get_value('b') * s.get_value('site.A')),
+                    ),
+                ],
             ),
             MichaelisMentenInteraction(
                 'kill',
@@ -364,8 +379,14 @@ class SirnaTGFBetaSystem(BaseSystem):
                 constants={'rho3': self.rho3, 'g5': self.g5, 'gamma2': self.gamma2},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.C1,
-                        rate=s.rho3 * s.target.E * s.target.A / ((s.g5 + s.target.A) * (1 + s.gamma2 * s.target.C2)),
+                        target=s.get_value('site.C1'),
+                        rate=s.get_value('rho3')
+                        * s.get_value('site.E')
+                        * s.get_value('site.A')
+                        / (
+                            (s.get_value('g5') + s.get_value('site.A'))
+                            * (1 + s.get_value('gamma2') * s.get_value('site.C2'))
+                        ),
                     ),
                 ],
             ),
@@ -381,8 +402,14 @@ class SirnaTGFBetaSystem(BaseSystem):
                 constants={'rho4': self.rho4, 'mu': self.mu, 'psi': self.psi, 'gamma3': self.gamma3},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.C2,
-                        rate=s.rho4 * s.target.A**2 / (s.mu**2 + (1 + s.psi * s.target.G**s.gamma3) * s.target.A**2),
+                        target=s.get_value('site.C2'),
+                        rate=s.get_value('rho4')
+                        * s.get_value('site.A') ** 2
+                        / (
+                            s.get_value('mu') ** 2
+                            + (1 + s.get_value('psi') * s.get_value('site.G') ** s.get_value('gamma3'))
+                            * s.get_value('site.A') ** 2
+                        ),
                     ),
                 ],
             ),

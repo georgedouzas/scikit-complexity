@@ -90,12 +90,12 @@ class SpeckleFieldInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         gradient = vector(SR, [0] * len(x))
         for center, height, length in zip(self.centers, self.intensities, self.lengths, strict=True):
             offset = x - vector(SR, center)
             gradient += -2 * height * exp(-offset.dot_product(offset) / length**2) * offset / length**2
-        self.laws_ = [DynamicLaw(target=x, rate=context.strength * gradient)]
+        self.laws_ = [DynamicLaw(target=x, rate=context.get_value('strength') * gradient)]
 
 
 class DiffusionInASpeckleFieldSystem(BaseSystem):

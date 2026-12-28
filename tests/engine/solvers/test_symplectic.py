@@ -179,7 +179,9 @@ def test_prepare_rejects_a_state_that_reads_itself():
     damping = Interaction(
         'damping',
         roles={'target': 'mass'},
-        laws=lambda s: [DynamicLaw(target=s.target.px.diff(s.t), rate=-s.target.px)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('mass.px').diff(s.get_value('time')), rate=-s.get_value('mass.px')),
+        ],
     )
     system = _oscillator()
     system = System(components=[*system._get_elements(), *system._get_interactions(), damping])

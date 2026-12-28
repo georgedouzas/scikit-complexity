@@ -59,7 +59,7 @@ class CatMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=x, update=mod(2 * x + y, 1)),
             DynamicLaw(target=y, update=mod(x + y, 1)),

@@ -195,7 +195,9 @@ class CabDrivingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._drive, label=self.phase)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(self.target), update=self._drive, label=self.phase),
+        ]
 
     def _pick_up(self, agent: CabView, system: SystemView) -> None:
         """Collect the fare of the rider, take it on board, and head for its destination."""
@@ -600,7 +602,7 @@ class RidesharingSystem(BaseSystem):
                 Interaction(
                     'waiting',
                     roles={'target': 'riders'},
-                    laws=lambda s: [DynamicLaw(target=s.target, update=self._wait, label='drive')],
+                    laws=lambda s: [DynamicLaw(target=s.get_value('riders'), update=self._wait, label='drive')],
                 ),
                 MatchingInteraction(
                     'dispatch',

@@ -124,9 +124,11 @@ class SampledDiscussionsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        share = reduction(context.target.opinion, kind='mean', over=context.target)
+        share = reduction(context.get_value(f'{self.target}.opinion'), kind='mean', over=context.get_value(self.target))
         votes = sum(where(draw(f'pick_{index}', 'uniform') < share, 1, 0) for index in range(self.size))
-        self.laws_ = [DynamicLaw(target=context.target.opinion, update=where(votes > self.size / 2, 1, 0))]
+        self.laws_ = [
+            DynamicLaw(target=context.get_value(f'{self.target}.opinion'), update=where(votes > self.size / 2, 1, 0)),
+        ]
 
 
 class GalamMajoritySystem(BaseSystem):

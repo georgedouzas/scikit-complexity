@@ -127,11 +127,11 @@ class NeuralMassInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        p, tau = context.target, context.tau
+        p, tau = context.get_value(self.target), context.get_value('tau')
         self.laws_ = [
-            DynamicLaw(target=p.r, rate=context.delta / (tau**2 * pi) + 2 * p.r * p.v / tau),
-            DynamicLaw(target=p.v, rate=(p.v**2 + context.H) / tau - tau * (pi * p.r) ** 2),
-            DynamicLaw(target=p.s, rate=(p.r - p.s) / context.tau_d),
+            DynamicLaw(target=p.r, rate=context.get_value('delta') / (tau**2 * pi) + 2 * p.r * p.v / tau),
+            DynamicLaw(target=p.v, rate=(p.v**2 + context.get_value('H')) / tau - tau * (pi * p.r) ** 2),
+            DynamicLaw(target=p.s, rate=(p.r - p.s) / context.get_value('tau_d')),
         ]
 
 
@@ -200,7 +200,12 @@ class SynapticDriveInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.v, rate=s.J * getattr(s.source, self.field))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.v'),
+                rate=s.get_value('J') * getattr(s.get_value(self.source), self.field),
+            ),
+        ]
 
 
 class ThetaForcingInteraction(Interaction):
@@ -252,8 +257,8 @@ class ThetaForcingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        current = s.I0 / 2 * (1 - cos(2 * pi * s.nu * s.t / 1000))
-        self.laws_ = [DynamicLaw(target=s.target.v, rate=current / s.tau)]
+        current = s.get_value('I0') / 2 * (1 - cos(2 * pi * s.get_value('nu') * s.get_value('time') / 1000))
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.v'), rate=current / s.get_value('tau'))]
 
 
 class NextGenerationNeuralMassSystem(BaseSystem):

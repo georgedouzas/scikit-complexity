@@ -90,10 +90,14 @@ class IntermittencyInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=x, rate=context.epsilon * x - x**3),
-            DynamicLaw(target=x, noise=sqrt(2 * context.D) * x, noise_params={'convention': 'stratonovich'}),
+            DynamicLaw(target=x, rate=context.get_value('epsilon') * x - x**3),
+            DynamicLaw(
+                target=x,
+                noise=sqrt(2 * context.get_value('D')) * x,
+                noise_params={'convention': 'stratonovich'},
+            ),
         ]
 
 

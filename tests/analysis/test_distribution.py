@@ -16,8 +16,11 @@ from ..conftest import _horizon, _ideal_gas, _ising, _poisson_process
 
 def _geometric_brownian_motion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drift `mu S` and the noise `sigma S dW` of the price `S`."""
-    price = s.target.price
-    return [DynamicLaw(target=price, rate=s.mu * price), DynamicLaw(target=price, noise=s.sigma * price)]
+    price = s.get_value('asset.price')
+    return [
+        DynamicLaw(target=price, rate=s.get_value('mu') * price),
+        DynamicLaw(target=price, noise=s.get_value('sigma') * price),
+    ]
 
 
 def _market(random_state: int) -> System:

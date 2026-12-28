@@ -279,7 +279,9 @@ class OptimalImmunotherapySystem(BaseSystem):
                 'stimulation',
                 roles={'target': 'site'},
                 constants={'alpha_a': self.alpha_a},
-                laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.alpha_a * s.target.y)],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('site.x'), rate=s.get_value('alpha_a') * s.get_value('site.y')),
+                ],
             ),
             ReactionInteraction(
                 'effector_death',
@@ -307,7 +309,12 @@ class OptimalImmunotherapySystem(BaseSystem):
                 'tumour_growth',
                 roles={'target': 'site'},
                 constants={'r1': self.r1, 'b': self.b},
-                laws=lambda s: [DynamicLaw(target=s.target.y, rate=s.r1 * s.target.y * (1 - s.b * s.target.y))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('site.y'),
+                        rate=s.get_value('r1') * s.get_value('site.y') * (1 - s.get_value('b') * s.get_value('site.y')),
+                    ),
+                ],
             ),
             MichaelisMentenInteraction(
                 'kill',

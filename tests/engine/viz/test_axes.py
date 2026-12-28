@@ -42,9 +42,9 @@ def _film():
         'decay',
         roles={'target': 'film'},
         laws=lambda s: [
-            DynamicLaw(target=s.target.Q, rate=-s.target.Q),
-            DynamicLaw(target=s.target.rho, rate=0.0 * s.target.rho),
-            DynamicLaw(target=s.target.p, rate=0.0 * s.target.p),
+            DynamicLaw(target=s.get_value('film.Q'), rate=-s.get_value('film.Q')),
+            DynamicLaw(target=s.get_value('film.rho'), rate=0.0 * s.get_value('film.rho')),
+            DynamicLaw(target=s.get_value('film.p'), rate=0.0 * s.get_value('film.p')),
         ],
     )
     return System(components=[field, decay])

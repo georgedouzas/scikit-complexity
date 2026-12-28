@@ -340,7 +340,7 @@ class LorenzInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        s, t = context.target, context.t
+        s, t = context.get_value(self.target), context.get_value('time')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.x.diff(t), rate=s.sigma * (s.y - s.x)),
             DynamicLaw(target=s.y.diff(t), rate=s.x * (s.rho - s.z) - s.y),

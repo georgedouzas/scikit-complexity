@@ -174,7 +174,7 @@ def test_agents_read_and_deposit_fields():
             Interaction(
                 'marking',
                 roles={'target': 'markers'},
-                laws=lambda s: [DynamicLaw(target=s.target, update=_mark)],
+                laws=lambda s: [DynamicLaw(target=s.get_value('markers'), update=_mark)],
             ),
         ],
     )

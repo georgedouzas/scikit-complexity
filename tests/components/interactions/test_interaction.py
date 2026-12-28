@@ -59,7 +59,9 @@ class GrowthInteraction(Interaction):
         """Set the rate of growth."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.n, rate=s.r * s.target.n)]
+        self.laws_ = [
+            DynamicLaw(target=s.get_value(f'{self.target}.n'), rate=s.get_value('r') * s.get_value(f'{self.target}.n')),
+        ]
 
 
 class PredationInteraction(Interaction):
@@ -85,8 +87,14 @@ class PredationInteraction(Interaction):
         super()._prepare(context)
         s = context
         self.laws_ = [
-            DynamicLaw(target=s.prey.n, rate=-s.a * s.predator.n * s.prey.n),
-            DynamicLaw(target=s.predator.n, rate=s.b * s.predator.n * s.prey.n),
+            DynamicLaw(
+                target=s.get_value(f'{self.prey}.n'),
+                rate=-s.get_value('a') * s.get_value(f'{self.predator}.n') * s.get_value(f'{self.prey}.n'),
+            ),
+            DynamicLaw(
+                target=s.get_value(f'{self.predator}.n'),
+                rate=s.get_value('b') * s.get_value(f'{self.predator}.n') * s.get_value(f'{self.prey}.n'),
+            ),
         ]
 
 
@@ -108,7 +116,7 @@ class InflowInteraction(Interaction):
         """Set the inflow into the sink."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.sink.n, rate=s.source.n)]
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.sink}.n'), rate=s.get_value(f'{self.source}.n'))]
 
 
 class ShockInteraction(Interaction):
@@ -129,7 +137,13 @@ class ShockInteraction(Interaction):
         """Set the noise of the target."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.n, noise=1.0, noise_params={'process': s.noise.dW})]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.n'),
+                noise=1.0,
+                noise_params={'process': s.get_value('noise').dW},
+            ),
+        ]
 
 
 class WeightedInteraction(Interaction):
@@ -150,7 +164,12 @@ class WeightedInteraction(Interaction):
         """Set the weighted sum of the neighbours."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.nodes.n, rate=neighbors(s.nodes.other.n, weights=s.links.n))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.nodes}.n'),
+                rate=neighbors(s.get_value(f'{self.nodes}.other').n, weights=s.get_value(f'{self.links}.n')),
+            ),
+        ]
 
 
 def _shocked(first, second):
@@ -543,7 +562,12 @@ class GravityInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the target."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x.diff(context.t, 2), rate=-context.g)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x').diff(context.get_value('time'), 2),
+                rate=-context.get_value('g'),
+            ),
+        ]
 
 
 def test_an_interaction_without_a_class_runs_like_a_subclass():
@@ -551,7 +575,7 @@ def test_an_interaction_without_a_class_runs_like_a_subclass():
     one_off = Interaction(
         'gravity',
         roles={'target': 'ball'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-9.81)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-9.81)],
     )
     trajectories = [
         System(components=[Element('ball', values={'x': 10.0}), interaction])
@@ -648,7 +672,7 @@ def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
         'halving',
         roles={'target': 'cells'},
         constants={'p': 0.5},
-        laws=lambda s: [DynamicLaw(target=s.target.x, update=scale, update_params={'arrays': True})],
+        laws=lambda s: [DynamicLaw(target=s.get_value('cells.x'), update=scale, update_params={'arrays': True})],
     )
     trajectory = System(components=[cells, halving]).prepare().simulate(horizon=np.arange(3.0))
     np.testing.assert_allclose(trajectory.get_lattice('cells.x')[-1], np.full(3, 0.25))
@@ -660,7 +684,12 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
         'growth',
         roles={'target': 'fish'},
         constants={'r': [0.5, 1.0]},
-        laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.r[1] * s.target.n)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('fish.n').diff(s.get_value('time')),
+                rate=s.get_value('r')[1] * s.get_value('fish.n'),
+            ),
+        ],
     )
     system = System(components=[Element('fish', values={'n': 1.0}), growth])
     assert system.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(
@@ -712,7 +741,9 @@ def test_an_interaction_without_a_class_binds_among_as_a_role():
     decay = Interaction(
         'decay',
         among='cells',
-        laws=lambda s: [DynamicLaw(target=s.among.n.diff(s.t), rate=-s.among.n)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('among').n.diff(s.get_value('time')), rate=-s.get_value('among').n),
+        ],
     )
     system = System(components=[cells, decay]).prepare()
     assert system.equations_ == {'cells.n[i]': '-cells.n[i]'}

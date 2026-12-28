@@ -71,4 +71,4 @@ class RewritingInteraction(Interaction):
         """
         super()._prepare(context)
         rules = self.rules if isinstance(self.rules, list | tuple) else []
-        self.laws_ = [DynamicLaw(target=context.target, update=rule.rewrite) for rule in rules]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=rule.rewrite) for rule in rules]

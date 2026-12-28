@@ -74,8 +74,12 @@ class BakerMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x, y = context.target.x, context.target.y
-        alpha, lambda_a, lambda_b = context.alpha, context.lambda_a, context.lambda_b
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        alpha, lambda_a, lambda_b = (
+            context.get_value('alpha'),
+            context.get_value('lambda_a'),
+            context.get_value('lambda_b'),
+        )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=x,

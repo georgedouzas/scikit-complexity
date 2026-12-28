@@ -109,8 +109,8 @@ class DiscWallInteraction(Interaction):
                 The namespace of the particle and the time `t`.
         """
         super()._prepare(context)
-        p = context.target
-        guard = p.x**2 + p.y**2 - context.radius**2
+        p = context.get_value(self.target)
+        guard = p.x**2 + p.y**2 - context.get_value('radius') ** 2
         normal = [2 * p.x, 2 * p.y]
         velocities = [p.vx, p.vy]
         speed = sum((v * n for v, n in zip(velocities, normal, strict=True)), SR(0))

@@ -88,7 +88,7 @@ class KimuraDriftInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, Ns = context.target.x, context.Ns
+        x, Ns = context.get_value(f'{self.target}.x'), context.get_value('Ns')
         variance = clip(x * (1 - x), low=0)
         self.laws_ = [
             DynamicLaw(target=x, rate=Ns * variance),

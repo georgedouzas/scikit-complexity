@@ -383,10 +383,10 @@ class GrowthInteraction(Interaction):
         super()._prepare(context)
         production = Production(
             ('A', (X,)),
-            [('F', (X,)), ('A', (X * context.R,))],
+            [('F', (X,)), ('A', (X * context.get_value('R'),))],
             condition=X > 0.1,
         )
-        self.laws_ = [DynamicLaw(target=context.target, update=production.rewrite)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=production.rewrite)]
 
 
 def _rewritten(element, rules=()):

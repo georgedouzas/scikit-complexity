@@ -181,7 +181,7 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
             Interaction(
                 'recovery',
                 roles={'target': 'network'},
-                laws=lambda s: [DynamicLaw(target=s.target.rho, rate=-s.target.rho)],
+                laws=lambda s: [DynamicLaw(target=s.get_value('network.rho'), rate=-s.get_value('network.rho'))],
             ),
             DegreeClassInfectionInteraction('infection', target='network', beta=self.lam, k=degrees, P=weights),
         ]

@@ -344,7 +344,14 @@ class ProstateCellQuotaSystem(BaseSystem):
                 'dependent_growth',
                 roles={'target': 'tumour'},
                 constants={'rm': self.rm, 'q1': self.q1},
-                laws=lambda s: [DynamicLaw(target=s.target.AD, rate=s.rm * (1 - s.q1 / s.target.Q1) * s.target.AD)],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('tumour.AD'),
+                        rate=s.get_value('rm')
+                        * (1 - s.get_value('q1') / s.get_value('tumour.Q1'))
+                        * s.get_value('tumour.AD'),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'dependent_death',
@@ -373,7 +380,12 @@ class ProstateCellQuotaSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 constants={'q2': self.q2},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.AI, rate=s.dependent_growth.rm * (1 - s.q2 / s.target.Q2) * s.target.AI),
+                    DynamicLaw(
+                        target=s.get_value('tumour.AI'),
+                        rate=s.get_value('dependent_growth').rm
+                        * (1 - s.get_value('q2') / s.get_value('tumour.Q2'))
+                        * s.get_value('tumour.AI'),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -397,7 +409,11 @@ class ProstateCellQuotaSystem(BaseSystem):
                 'dependent_use',
                 roles={'target': 'tumour'},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.Q1, rate=-s.dependent_growth.rm * (s.target.Q1 - s.dependent_growth.q1)),
+                    DynamicLaw(
+                        target=s.get_value('tumour.Q1'),
+                        rate=-s.get_value('dependent_growth').rm
+                        * (s.get_value('tumour.Q1') - s.get_value('dependent_growth').q1),
+                    ),
                 ],
             ),
             Interaction(
@@ -405,8 +421,8 @@ class ProstateCellQuotaSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 constants={'d3': self.d3},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.Q1, rate=-s.d3 * s.target.Q1),
-                    DynamicLaw(target=s.target.Q2, rate=-s.d3 * s.target.Q2),
+                    DynamicLaw(target=s.get_value('tumour.Q1'), rate=-s.get_value('d3') * s.get_value('tumour.Q1')),
+                    DynamicLaw(target=s.get_value('tumour.Q2'), rate=-s.get_value('d3') * s.get_value('tumour.Q2')),
                 ],
             ),
             Interaction(
@@ -414,12 +430,12 @@ class ProstateCellQuotaSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.Q2,
+                        target=s.get_value('tumour.Q2'),
                         rate=self._get_quota_uptake(
-                            s.dependent_uptake,
-                            s.target.U,
-                            s.target.Q2,
-                            s.independent_growth.q2,
+                            s.get_value('dependent_uptake'),
+                            s.get_value('tumour.U'),
+                            s.get_value('tumour.Q2'),
+                            s.get_value('independent_growth').q2,
                         ),
                     ),
                 ],
@@ -429,8 +445,9 @@ class ProstateCellQuotaSystem(BaseSystem):
                 roles={'target': 'tumour'},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.Q2,
-                        rate=-s.dependent_growth.rm * (s.target.Q2 - s.independent_growth.q2),
+                        target=s.get_value('tumour.Q2'),
+                        rate=-s.get_value('dependent_growth').rm
+                        * (s.get_value('tumour.Q2') - s.get_value('independent_growth').q2),
                     ),
                 ],
             ),
@@ -438,7 +455,12 @@ class ProstateCellQuotaSystem(BaseSystem):
                 'psa_leak',
                 roles={'target': 'tumour'},
                 constants={'r0': self.r0},
-                laws=lambda s: [DynamicLaw(target=s.target.P, rate=s.r0 * (s.target.AD + s.target.AI))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('tumour.P'),
+                        rate=s.get_value('r0') * (s.get_value('tumour.AD') + s.get_value('tumour.AI')),
+                    ),
+                ],
             ),
             Interaction(
                 'psa_production',
@@ -446,9 +468,13 @@ class ProstateCellQuotaSystem(BaseSystem):
                 constants={'r1': self.r1, 'rho1': self.rho1, 'theta': self.theta, 'r2': self.r2, 'rho2': self.rho2},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.P,
-                        rate=s.r1 * s.target.AD * hill(s.target.Q1, s.rho1, s.theta)
-                        + s.r2 * s.target.AI * hill(s.target.Q2, s.rho2, s.theta),
+                        target=s.get_value('tumour.P'),
+                        rate=s.get_value('r1')
+                        * s.get_value('tumour.AD')
+                        * hill(s.get_value('tumour.Q1'), s.get_value('rho1'), s.get_value('theta'))
+                        + s.get_value('r2')
+                        * s.get_value('tumour.AI')
+                        * hill(s.get_value('tumour.Q2'), s.get_value('rho2'), s.get_value('theta')),
                     ),
                 ],
             ),
@@ -470,8 +496,14 @@ class ProstateCellQuotaSystem(BaseSystem):
                 },
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.U,
-                        rate=s.du1 * (s.U0 - (s.U0 - s.Umin) * pulse_train(s.t, s.period, s.width) - s.target.U),
+                        target=s.get_value('tumour.U'),
+                        rate=s.get_value('du1')
+                        * (
+                            s.get_value('U0')
+                            - (s.get_value('U0') - s.get_value('Umin'))
+                            * pulse_train(s.get_value('time'), s.get_value('period'), s.get_value('width'))
+                            - s.get_value('tumour.U')
+                        ),
                     ),
                 ],
             ),

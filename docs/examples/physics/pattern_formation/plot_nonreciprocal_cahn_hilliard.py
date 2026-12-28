@@ -116,12 +116,17 @@ class NonreciprocalCahnHilliardInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        phi, psi = s.target.phi, s.target.psi
-        potential = -phi + phi**3 - s.kappa * laplacian(phi) + (s.chi + s.alpha) * psi
+        s, t = context, context.get_value('time')
+        phi, psi = s.get_value(f'{self.target}.phi'), s.get_value(f'{self.target}.psi')
+        potential = (
+            -phi + phi**3 - s.get_value('kappa') * laplacian(phi) + (s.get_value('chi') + s.get_value('alpha')) * psi
+        )
         self.laws_ = [
             DynamicLaw(target=phi.diff(t), rate=laplacian(potential)),
-            DynamicLaw(target=psi.diff(t), rate=laplacian(s.D * psi + (s.chi - s.alpha) * phi)),
+            DynamicLaw(
+                target=psi.diff(t),
+                rate=laplacian(s.get_value('D') * psi + (s.get_value('chi') - s.get_value('alpha')) * phi),
+            ),
         ]
 
 

@@ -84,8 +84,13 @@ class TripletInteraction(Interaction):
                 The namespace of the species, the time `t`, and the tensor.
         """
         super()._prepare(context)
-        abundance = getattr(context.target, self.state)
-        self.laws_ = [DynamicLaw(target=abundance, rate=abundance * contraction(context.a, abundance, abundance) / 2)]
+        abundance = getattr(context.get_value(self.target), self.state)
+        self.laws_ = [
+            DynamicLaw(
+                target=abundance,
+                rate=abundance * contraction(context.get_value('a'), abundance, abundance) / 2,
+            ),
+        ]
 
 
 class HigherOrderRandomLotkaVolterraSystem(BaseSystem):

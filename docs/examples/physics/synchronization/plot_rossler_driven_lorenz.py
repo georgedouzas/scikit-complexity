@@ -110,12 +110,16 @@ class RosslerFlowInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x1, x2, x3 = s.target.x1, s.target.x2, s.target.x3
+        s, t = context, context.get_value('time')
+        x1, x2, x3 = (
+            s.get_value(f'{self.target}.x1'),
+            s.get_value(f'{self.target}.x2'),
+            s.get_value(f'{self.target}.x3'),
+        )
         self.laws_ = [
-            DynamicLaw(target=x1.diff(t), rate=(-s.omega * x2 - x3) / s.p),
-            DynamicLaw(target=x2.diff(t), rate=(s.omega * x1 + s.a * x2) / s.p),
-            DynamicLaw(target=x3.diff(t), rate=(s.b + x3 * (x1 - s.c)) / s.p),
+            DynamicLaw(target=x1.diff(t), rate=(-s.get_value('omega') * x2 - x3) / s.get_value('p')),
+            DynamicLaw(target=x2.diff(t), rate=(s.get_value('omega') * x1 + s.get_value('a') * x2) / s.get_value('p')),
+            DynamicLaw(target=x3.diff(t), rate=(s.get_value('b') + x3 * (x1 - s.get_value('c'))) / s.get_value('p')),
         ]
 
 
@@ -165,12 +169,12 @@ class LorenzFlowInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x, y, z = s.target.x, s.target.y, s.target.z
+        s, t = context, context.get_value('time')
+        x, y, z = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.y'), s.get_value(f'{self.target}.z')
         self.laws_ = [
-            DynamicLaw(target=x.diff(t), rate=s.sigma * (y - x)),
-            DynamicLaw(target=y.diff(t), rate=x * (s.rho - z) - y),
-            DynamicLaw(target=z.diff(t), rate=x * y - s.beta * z),
+            DynamicLaw(target=x.diff(t), rate=s.get_value('sigma') * (y - x)),
+            DynamicLaw(target=y.diff(t), rate=x * (s.get_value('rho') - z) - y),
+            DynamicLaw(target=z.diff(t), rate=x * y - s.get_value('beta') * z),
         ]
 
 

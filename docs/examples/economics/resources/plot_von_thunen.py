@@ -146,9 +146,9 @@ class BidRentInteraction(Interaction):
         crop, best = SR(0), SR(0)
         crops = zip(self.yields, self.prices, self.costs, self.rates, strict=True)
         for index, (yield_, price, cost, rate) in enumerate(crops, start=1):
-            bid = yield_ * (price - cost) - yield_ * rate * s.target.distance
+            bid = yield_ * (price - cost) - yield_ * rate * s.get_value(f'{self.target}.distance')
             crop, best = where(bid > best, index, crop), where(bid > best, bid, best)
-        return StaticLaw(constraint=s.target.crop == crop, over=s.target.crop)
+        return StaticLaw(constraint=s.get_value(f'{self.target}.crop') == crop, over=s.get_value(f'{self.target}.crop'))
 
 
 class VonThunenSystem(BaseSystem):

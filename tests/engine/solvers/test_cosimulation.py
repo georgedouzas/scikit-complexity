@@ -77,14 +77,19 @@ def _cobweb(target: str) -> Interaction:
 
 def _stock_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the logistic growth `n' = r n (1 - n / K)` of a stock."""
-    stock = s.target.n
-    return [DynamicLaw(target=stock, rate=s.r * stock * (1 - stock / s.K))]
+    stock = s.get_value('stock.n')
+    return [DynamicLaw(target=stock, rate=s.get_value('r') * stock * (1 - stock / s.get_value('K')))]
 
 
 def _harvest_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the harvest `-effort * N * n` of a stock by the `N` members of the harvesters."""
-    stock = s.target.n
-    return [DynamicLaw(target=stock, rate=-s.effort * reduction(1, kind='count', over=s.harvesters) * stock)]
+    stock = s.get_value('land/stock.n')
+    return [
+        DynamicLaw(
+            target=stock,
+            rate=-s.get_value('effort') * reduction(1, kind='count', over=s.get_value('village/farmers')) * stock,
+        ),
+    ]
 
 
 def catch(agent: AgentViewProtocol, system: SystemView) -> None:
@@ -332,7 +337,9 @@ def test_reduction_of_element_group_reads_other_partition():
     tally = Interaction(
         'tally',
         roles={'target': 'ledger/tally', 'source': 'herds/herd'},
-        laws=lambda s: [DynamicLaw(target=s.target.k, update=reduction(s.source.x))],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('ledger/tally.k'), update=reduction(s.get_value('herds/herd.x'))),
+        ],
     )
     system = _ledger(tally).prepare()
     trajectory = system.simulate(horizon=np.arange(2.0))
@@ -345,7 +352,7 @@ def test_held_observable_reduces_element_group():
     copy = Interaction(
         'copy',
         roles={'target': 'ledger/tally', 'source': 'herds/largest'},
-        laws=lambda s: [DynamicLaw(target=s.target.k, update=s.source.value)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('ledger/tally.k'), update=s.get_value('herds/largest.value'))],
     )
     largest = Observable('herds/largest', group='herd', kind=np.max, variable='x')
     trajectory = _ledger(copy).set_params(observables=[largest]).prepare().simulate(horizon=np.arange(2.0))
@@ -460,7 +467,7 @@ def _ising(s):
 
 def _tick(s):
     """Return the rate of a clock, one per unit of time."""
-    return [DynamicLaw(target=s.target.n, rate=1)]
+    return [DynamicLaw(target=s.get_value('clock.n'), rate=1)]
 
 
 @pytest.mark.parametrize(('temperature', 'ordered'), [(0.1, True), (100.0, False)])

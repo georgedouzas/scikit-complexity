@@ -124,14 +124,20 @@ class StickSlipInteraction(Interaction):
                 The namespace of the blocks, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, v, t = context.target.x, context.target.v, context.t
+        x, v, t = (
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.v'),
+            context.get_value('time'),
+        )
         sliding = where(v > 0, v, 0)
-        force = context.k_c * laplacian(x) + context.k_p * (context.velocity * t - x)
-        friction = context.F0 / (1 + sliding / context.v_c)
-        stuck = both(v <= 0, force < context.F0)
+        force = context.get_value('k_c') * laplacian(x) + context.get_value('k_p') * (
+            context.get_value('velocity') * t - x
+        )
+        friction = context.get_value('F0') / (1 + sliding / context.get_value('v_c'))
+        stuck = both(v <= 0, force < context.get_value('F0'))
         self.laws_ = [
             DynamicLaw(target=x.diff(t), rate=sliding),
-            DynamicLaw(target=v.diff(t), rate=where(stuck, 0, (force - friction) / context.m)),
+            DynamicLaw(target=v.diff(t), rate=where(stuck, 0, (force - friction) / context.get_value('m'))),
         ]
 
 

@@ -108,11 +108,11 @@ class LorenzInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=s.x, rate=context.sigma * (s.y - s.x)),
-            DynamicLaw(target=s.y, rate=s.x * (context.rho - s.z) - s.y),
-            DynamicLaw(target=s.z, rate=s.x * s.y - context.beta * s.z),
+            DynamicLaw(target=s.x, rate=context.get_value('sigma') * (s.y - s.x)),
+            DynamicLaw(target=s.y, rate=s.x * (context.get_value('rho') - s.z) - s.y),
+            DynamicLaw(target=s.z, rate=s.x * s.y - context.get_value('beta') * s.z),
         ]
 
 
