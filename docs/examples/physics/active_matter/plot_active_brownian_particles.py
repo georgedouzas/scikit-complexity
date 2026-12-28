@@ -24,12 +24,11 @@ import rerun.blueprint as rrb
 from shared.checks import check_system
 from shared.physics.active_matter_particles import ActiveBrownianParticlesSystem
 from shared.physics.particles import ActiveDiffusionInteraction, ActiveParticleElement, SelfPropulsionInteraction
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import System
+from skcomplex.systems import Interaction, System
 from skcomplex.types import Role
 
 SYSTEM = 'active_brownian_particles'

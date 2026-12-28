@@ -13,9 +13,9 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import SR, Expression
 from sage.modules.free_module_element import FreeModuleElement
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 

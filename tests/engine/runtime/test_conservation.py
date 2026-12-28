@@ -6,13 +6,11 @@ from typing import Annotated
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import step, where
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.errors import SimulationError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Quantity
 
 

@@ -25,12 +25,11 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.economics.growth_processes import OBSERVABLES, GibratFirmElement, GibratFirmView, GibratGrowthInteraction
 from skcomplex.analysis import distribution
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 

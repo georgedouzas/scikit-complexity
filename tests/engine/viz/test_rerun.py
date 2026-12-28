@@ -10,8 +10,6 @@ import rerun as rr
 import rerun.blueprint as rrb
 from sage.all__sagemath_symbolics import I
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import contraction
@@ -27,7 +25,7 @@ from skcomplex.engine.viz import (
     SiteVisual,
 )
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable
 
 from ...conftest import (

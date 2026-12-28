@@ -244,7 +244,7 @@ def binding_of(component: object, role: str) -> object:
         bound_labels: Returns the labels a role binds.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import binding_of
         >>> binding_of(Interaction('gravity', roles={'target': 'ball'}), 'target')
         'ball'
@@ -357,7 +357,7 @@ def declared_value(component: BaseComponent, name: str, fields: Declaration) -> 
         own_declarations: Returns the declarations a component makes from data.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import declared_value
         >>> pull = Interaction('pull', roles={'target': 'ball'})
         >>> declared_value(pull, 'target', pull.get_declarations()['target'])
@@ -393,7 +393,7 @@ def own_declarations(component: BaseComponent) -> dict[str, Declaration]:
         declared_value: Returns the value of one of them.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import own_declarations
         >>> list(own_declarations(Interaction('pull', roles={'target': 'ball'})))
         ['target']
@@ -448,7 +448,7 @@ def declared_variables(component: object) -> dict[str, tuple[_Variable, object]]
         default_of: Returns the default of one value.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import declared_variables
         >>> drain = Interaction('drain', roles={'target': 'tub'}, constants={'rate': 2.0})
         >>> list(declared_variables(drain))
@@ -500,7 +500,7 @@ def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variabl
         declared_variables: Returns every declaration with its default.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import declarations_of
         >>> from skcomplex.enums import VariableKind
         >>> drain = Interaction('drain', roles={'target': 'tub'}, constants={'rate': 2.0})
@@ -534,7 +534,7 @@ def default_of(component: object, name: str) -> object:
         declared_variables: Returns every declaration with its default.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import default_of
         >>> drain = Interaction('drain', roles={'target': 'tub'}, constants={'rate': 2.0})
         >>> default_of(drain, 'rate')
@@ -569,7 +569,7 @@ def all_declarations_of(component: BaseComponent) -> dict[str, Declaration]:
         declared_variables: Returns every declaration as the engine reads it, with its default.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import all_declarations_of
         >>> list(all_declarations_of(Interaction('pull', roles={'target': 'ball'})))
         ['target']
@@ -599,7 +599,7 @@ def probe_laws(component: object) -> list[object] | None:
         declared_variables: Returns the values a component declares.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> from skcomplex.engine._utils import probe_laws
         >>> probe_laws(Element('ball'))
         []

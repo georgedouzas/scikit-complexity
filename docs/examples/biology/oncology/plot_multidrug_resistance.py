@@ -23,14 +23,13 @@ from sage.sets.real_set import RealSet
 from shared.biology.pharmacokinetics import DosingInteraction
 from shared.checks import check_system
 from shared.general.reactions import ReactionInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable
 
 DRUGS = (1, 2, 3)

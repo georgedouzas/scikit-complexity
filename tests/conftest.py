@@ -16,8 +16,6 @@ from sage.sets.real_set import RealSet
 from scipy import ndimage
 
 from skcomplex.analysis import neighbors as analysis_neighbors
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import draw, laplacian, neighbors, reduction
@@ -34,7 +32,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, MetropolisSolver, RungeKuttaSolver, SystemView
 from skcomplex.extras import load_extra
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Array, Observable, Period, Role, WienerProcess, check_random_state
 
 QUEUE_LENGTH = 2

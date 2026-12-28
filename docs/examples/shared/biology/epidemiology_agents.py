@@ -12,9 +12,9 @@ from typing import Protocol, runtime_checkable
 
 import numpy as np
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.systems import Interaction
 
 
 @runtime_checkable

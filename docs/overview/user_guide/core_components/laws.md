@@ -67,8 +67,8 @@ system of ordinary differential equations. A reactant consumed by a reaction of 
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -115,8 +115,8 @@ scalar multiplies a symbolic vector, and preparing a system with it rejects that
 ```python continuation
 from sage.all__sagemath_symbolics import vector
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -176,8 +176,8 @@ $0.2 S$.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -230,8 +230,8 @@ It adds to the rates of the same state. Every member and component gets its own 
 A Hurst index lies strictly between 0 and 1, and an index of 1/2 gives the Wiener process.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -261,8 +261,8 @@ The `update` of a `DynamicLaw` gives the next value of a state after one step of
 a population of insects from year to year, $x_{t+1} = r x_t (1 - x_t)$.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -310,8 +310,8 @@ An increment changes every value, so it takes no source, and preparing a system 
 both.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -342,8 +342,8 @@ returns. Without `arrays`, a function value is `f(t, values)` and gives the next
 5 sites receives one grain at a random site per step.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -449,8 +449,8 @@ passes one grain to each of its four neighbours, and grains that fall off the ed
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
@@ -638,8 +638,8 @@ which equals $\operatorname{erfcx}(k t^{0.5})$ for this order.
 import numpy as np
 from scipy.special import erfcx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.types import Role
@@ -712,8 +712,8 @@ per cell and dies at a rate of 0.4 per cell.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -771,8 +771,8 @@ The changes are fixed numbers or functions of the states. A symbol in a change w
 run, and preparing a system with it raises a `ValidationError`.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -806,8 +806,8 @@ speed.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -864,8 +864,8 @@ A guard that crosses zero again right after its reset raises an error that names
 `ValidationError` for any other value.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -901,8 +901,8 @@ Rabi oscillation.
 ```python fixture:extra_physics_quantum
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.engine.compile import OperatorCompiler
@@ -1045,8 +1045,8 @@ import numpy as np
 
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 
@@ -1095,8 +1095,8 @@ mass matrix. `EulerLagrangeInteraction` and the balances of circuits return equa
 The relation must be linear in the highest derivatives. It is solved symbolically, so neither side can be a function.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -1128,8 +1128,8 @@ states in `over`. A mass hung on a spring of stiffness `k` comes to rest where i
 is least, at $x = m g / k$.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -1188,8 +1188,8 @@ The objective is minimised with its exact gradient, so it must be a symbolic exp
 varies.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
@@ -1218,7 +1218,7 @@ roles, with the states each reads, and the law classes it returns when it declar
 as a function of its roles, so its law classes are known only once a system binds the roles and runs it.
 
 ```python
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import RequirementsResult
 

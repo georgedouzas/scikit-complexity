@@ -26,14 +26,13 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.agents import ImitationInteraction
 from shared.social.cooperation import ContributorElement, SpatialPrisonersDilemmaSystem
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, IterationSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 

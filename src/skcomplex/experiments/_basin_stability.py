@@ -267,8 +267,8 @@ def basin_stability(
 
     Examples:
         >>> from skcomplex.experiments import basin_stability
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> well = Interaction('well', roles={'target': 'ball'}, laws=lambda s: [DynamicLaw(target=s.target.x,

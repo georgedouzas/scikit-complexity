@@ -55,8 +55,8 @@ class SectionResult:
 
     Examples:
         >>> from skcomplex.analysis import section
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
@@ -136,8 +136,8 @@ def section(
 
     Examples:
         >>> from skcomplex.analysis import section
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(

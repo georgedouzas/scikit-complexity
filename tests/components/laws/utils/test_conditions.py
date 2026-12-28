@@ -7,12 +7,10 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import sin, var
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import both, either, mod, where
 from skcomplex.engine.problems._expression_printer import ExpressionPrinter
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 def _rate_system(label, state, rate, backend='auto', size=None, **values):

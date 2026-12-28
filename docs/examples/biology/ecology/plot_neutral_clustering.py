@@ -24,14 +24,13 @@ from scipy.integrate import solve_ivp
 
 from shared.biology.populations import NeutralBirthInteraction, NeutralDeathInteraction
 from shared.checks import check_system
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 

@@ -30,8 +30,7 @@ from shared.economics.resources import RegrowthInteraction
 from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
 from skcomplex.analysis import distribution
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
@@ -40,7 +39,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Member, Observable, PerMember, Quantity, Role, check_random_state
 
 PROPENSITIES = {'fertility': 0.3, 'exploration': 1.0, 'enterprise': 0.3, 'restlessness': 0.1}

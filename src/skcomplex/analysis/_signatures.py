@@ -83,8 +83,8 @@ class SignatureResult:
 
     Examples:
         >>> from skcomplex.analysis import signatures
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
@@ -132,8 +132,8 @@ class SignaturesResult:
 
     Examples:
         >>> from skcomplex.analysis import signatures
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
@@ -180,8 +180,8 @@ def signatures(source: DataSource) -> SignaturesResult:
 
     Examples:
         >>> from skcomplex.analysis import signatures
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(

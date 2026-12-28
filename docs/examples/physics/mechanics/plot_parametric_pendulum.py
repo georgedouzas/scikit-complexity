@@ -24,11 +24,11 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.physics.mechanics import LagrangianInteraction
 from skcomplex import systems
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element
 from skcomplex.types import Observable, Period, Role
 
 DIRECTIONS = ('vertical', 'horizontal')

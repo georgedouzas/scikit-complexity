@@ -6,7 +6,7 @@
 from collections.abc import Mapping
 from typing import Annotated
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Quantity
 
 

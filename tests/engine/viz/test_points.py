@@ -6,14 +6,12 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.problems import Frame
 from skcomplex.engine.viz import PointsVisual
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ...conftest import BodyElement, _ideal_gas
 from .conftest import Logs, _first_frame, _frames, _problem_of, _radius

@@ -8,14 +8,12 @@ import numpy as np
 import numpy.typing as npt
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role, Step, WienerProcess
 
 from ...conftest import _horizon

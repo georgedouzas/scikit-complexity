@@ -7,10 +7,14 @@ the frame times of a horizon, as `predict` does. `as_dataset` turns every kind o
 
 from ._base import BaseSystem
 from ._data import as_dataset
+from ._element import Element
+from ._interaction import Interaction
 from ._system import System
 
 __all__: list[str] = [
     'BaseSystem',
+    'Element',
+    'Interaction',
     'System',
     'as_dataset',
 ]

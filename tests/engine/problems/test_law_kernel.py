@@ -4,8 +4,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import JumpTerm
 from skcomplex.components.laws.utils import divergence, draw, reduction, where
@@ -13,7 +11,7 @@ from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import BackendWarning, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Call, Observable
 
 from ...conftest import _horizon

@@ -5,14 +5,12 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.experiments._replicate import _replicate_prepared
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import check_random_state
 
 from ...conftest import _horizon, _ising, _lotka_volterra, _vicsek

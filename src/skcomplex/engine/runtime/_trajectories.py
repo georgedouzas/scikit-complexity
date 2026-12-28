@@ -83,8 +83,8 @@ class TrajectoryResult:
         RecorderObserver: Gathers the frames of a run into one.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
@@ -152,8 +152,8 @@ class TrajectoryResult:
         Examples:
             A text of words grows its vocabulary, so the counts of the words are one array per frame.
 
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> def write(system):
@@ -213,8 +213,8 @@ class TrajectoryResult:
         Examples:
             Three logistic maps run as one group, and the second member is the map that starts at 0.2.
 
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> logistic = Interaction('logistic', roles={'target': 'map'}, laws=lambda s: [DynamicLaw(
@@ -282,8 +282,8 @@ class TrajectoryResult:
                 The values of the run as an `xarray.Dataset` with the coordinate `time`.
 
         Examples:
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
@@ -319,8 +319,8 @@ class TrajectoryResult:
                 The locations at every frame, empty arrays for frames without locations.
 
         Examples:
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.components.spaces import ContinuousSpace
             >>> from skcomplex.systems import System
@@ -466,8 +466,8 @@ class TrajectoryResult:
 
         Examples:
             >>> import numpy as np
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import StaticLaw
             >>> from skcomplex.components.laws.utils import neighbors
             >>> from skcomplex.components.spaces import LatticeSpace
@@ -524,8 +524,8 @@ class TrajectoryResult:
 
         Examples:
             >>> from dataclasses import replace
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},

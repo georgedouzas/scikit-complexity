@@ -25,13 +25,12 @@ from sage.sets.real_set import RealSet
 
 from shared.biology.populations import ReplicatorInteraction
 from shared.checks import check_system
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, PerMember, Role
 
 

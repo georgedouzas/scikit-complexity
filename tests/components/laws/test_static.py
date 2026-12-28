@@ -6,12 +6,12 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.elements import Element
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import ConstraintTerm, ObjectiveTerm, RateTerm
 from skcomplex.components.laws.utils import final, integral
 from skcomplex.engine.solvers import MetropolisSolver
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element
 
 from .conftest import Laws, check_same_run, get_run
 

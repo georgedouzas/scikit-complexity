@@ -18,15 +18,13 @@ from sklearn.base import TransformerMixin, clone
 from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 
 from .._tags import ExperimentTags, Tags, carry_tags, check_compatible
-from ..components.elements import Element
-from ..components.interactions import Interaction
 from ..components.laws import DynamicLaw
 from ..engine._utils import vector
 from ..engine.runtime import TrajectoryResult
 from ..engine.runtime.types import Data
 from ..errors import ValidationError
 from ..extras import load_extra
-from ..systems import System, as_dataset
+from ..systems import Element, Interaction, System, as_dataset
 from ..types import Array, Call, ComplexArray
 from ._utils import LOGGER, get_method_params, get_metrics, get_seeds, set_verbosity
 from .types import Metric, ReservoirNodeProtocol

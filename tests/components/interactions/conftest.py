@@ -10,12 +10,12 @@ from sage.sets.real_set import RealSet
 from scipy.special import softmax
 
 from skcomplex import Tags
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, JumpTerm, NoiseTerm, RateTerm, UpdateTerm
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 VOTE_RULES = ('logit',)

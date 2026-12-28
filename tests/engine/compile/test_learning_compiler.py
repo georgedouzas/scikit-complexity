@@ -7,8 +7,6 @@ import pytest
 import xarray as xr
 from sage.all__sagemath_symbolics import Expression, exp
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import reduction
@@ -17,7 +15,7 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.problems._learning_problem import LearningProblem
 from skcomplex.engine.solvers import GradientDescentSolver, RungeKuttaSolver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable
 
 from ...conftest import CallableGrowthInteraction, HoldingElement

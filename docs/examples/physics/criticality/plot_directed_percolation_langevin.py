@@ -22,15 +22,13 @@ import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 
 from shared.checks import check_system
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role, check_random_state
 
 DIRECTED_PERCOLATION_LANGEVIN_SOLVER = SDESolver(dt=0.01)

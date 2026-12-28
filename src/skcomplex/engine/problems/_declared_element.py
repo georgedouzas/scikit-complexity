@@ -6,13 +6,13 @@
 from collections.abc import Mapping
 from typing import Self
 
-from ...components.elements import Element
+from ...components.elements._element import GenericElement
 from ...components.spaces import BaseSpace
 from ...errors import ValidationError
 from ...types import Declaration, Visual
 
 
-class DeclaredElement(Element):
+class DeclaredElement(GenericElement):
     """A declared element, whose states and constants are given as data.
 
     The element takes a mapping from each name to its initial value and its declaration, so a system can build it

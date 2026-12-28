@@ -7,8 +7,6 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import laplacian, where
@@ -18,7 +16,7 @@ from skcomplex.engine.problems import Frame
 from skcomplex.engine.solvers import CoSimulationSolver, RungeKuttaSolver, SplitSolver
 from skcomplex.engine.viz import LinearProgramVisual, RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ...conftest import _horizon, _lotka_volterra
 

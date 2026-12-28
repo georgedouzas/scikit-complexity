@@ -22,13 +22,12 @@ from sage.sets.real_set import RealSet
 
 from shared.biology.populations import PopulationElement
 from shared.checks import check_system
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import minimum
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 

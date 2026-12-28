@@ -79,7 +79,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         BaseElement: The base of the components that hold values.
 
     Examples:
-        >>> from skcomplex.components.interactions import BaseInteraction, Interaction
+        >>> from skcomplex.components.interactions import BaseInteraction
+        >>> from skcomplex.systems import Interaction
         >>> growth = Interaction('growth', roles={'target': 'rabbits'})
         >>> isinstance(growth, BaseInteraction), growth.label
         (True, 'growth')
@@ -139,7 +140,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             held = BaseTerm._get_tags_of_laws(classes)
             randomness = 'stochastic' if stochastic else held.randomness
             held = replace(held, randomness=randomness, structure=structure)
-        return replace(super()._get_tags(), kind='interaction', system_tags=held)
+        return replace(BaseComponent._get_tags(self), kind='interaction', system_tags=held)
 
     def _get_tags(self) -> Tags:
         """Return the tags of the laws the class lists.
@@ -147,7 +148,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         The tags are unknown law kinds when the class writes laws it does not list.
         """
         held = BaseTerm._get_tags_of_laws(self._get_declared_laws())
-        return replace(super()._get_tags(), kind='interaction', system_tags=held)
+        return replace(BaseComponent._get_tags(self), kind='interaction', system_tags=held)
 
     def _get_draws(self) -> bool:
         """Return whether the interaction draws.
@@ -240,7 +241,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         names = {name: SR.var(name) for name, fields in self.get_declarations().items() if fields['kind'] != 'role'}
         probe = SimpleNamespace(**names, t=SR.var('t'), **{VALUE_READER: record})
         try:
-            copy.copy(self).prepare(probe)
+            copy.copy(self)._prepare_in(probe)
         except PROBE_ERRORS:
             return tuple(dict.fromkeys(paths))
         return tuple(dict.fromkeys(paths))
@@ -612,7 +613,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         setattr(functional, VALUE_READER, functools.partial(self._get_value_of, functional))
         prepared = copy.copy(self)
         try:
-            prepared.prepare(functional)
+            prepared._prepare_in(functional)
         except AttributeError as error:
             name = error.name
             if name is None or error.obj is not functional:
@@ -770,7 +771,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             raise ValidationError(error_msg)
         return replace(law, target=getattr(inputs, role))
 
-    def prepare(self, context: BaseSpace | SimpleNamespace | None = None) -> Self:
+    def _prepare_in(self, context: BaseSpace | SimpleNamespace | None = None) -> Self:
         """Check the interaction, and set its laws in `laws_` on a namespace.
 
         The engine prepares a copy of the interaction on the namespace of every binding of its roles. Only a namespace
@@ -792,7 +793,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 An argument is invalid, named in the message.
         """
         if isinstance(context, SimpleNamespace):
-            super().prepare(context)
+            super()._prepare_in(context)
             self._check_laws(context)
             return self
         self._prepare_on(context)
@@ -1440,7 +1441,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 the class lists.
 
         Examples:
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
             >>> growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(
             ...     target=s.target.n, rate=1.0)])

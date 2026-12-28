@@ -51,8 +51,8 @@ class FractionalFormPass(BasePass):
         FormPass: Finds the kind of other problems.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import fractional
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler

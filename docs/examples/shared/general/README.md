@@ -115,7 +115,7 @@ from skcomplex.systems import System
 from shared.general.elements import PointElement
 from sage.all__sagemath_symbolics import vector
 
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 
 ball = PointElement('ball', x=np.array([0.0, 0.0]), values={"x'": np.array([1.0, 2.0])})
@@ -152,7 +152,7 @@ an epidemic runs as two reactions, infection `S + I -> 2 I` and recovery `I -> R
 ```python
 import numpy as np
 
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.systems import System
 from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction
@@ -455,7 +455,7 @@ gradient. Here a particle in the double well `U = (x^2 - 1)^2 / 4` slides from 0
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.gradients import GradientInteraction
 
@@ -533,7 +533,7 @@ import numpy as np
 
 from sage.all__sagemath_symbolics import cos
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.mechanics import EulerLagrangeInteraction
 
@@ -616,7 +616,7 @@ the time from `s.t`, and a constant as `s.<name>`. Here a tank drains at half it
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.dynamics import EquationInteraction
 
@@ -662,7 +662,7 @@ counted among the dead.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.dynamics import FlowInteraction
 
@@ -701,7 +701,7 @@ a tank at 0 relaxes towards 2 over a time of 0.5.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.dynamics import RelaxationInteraction
 
@@ -1124,7 +1124,7 @@ sheep start in the middle of a pasture of 5 by 5 cells, at the cell their values
 step to a neighbouring cell.
 
 ```python
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 from shared.general.agents import MovementInteraction
@@ -1141,7 +1141,7 @@ Each sheep stands one cell away from the middle.
 Divers swim in a box of three dimensions by Gaussian steps, the random walk of physics.
 
 ```python
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
 from shared.general.agents import MovementInteraction
@@ -1238,7 +1238,7 @@ region moves an agent into it.
 ```python
 from shapely import Point, box
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
 from shared.general.agents import MovementInteraction
@@ -1313,7 +1313,7 @@ a consensus.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
 from shared.general.agents import ChoiceInteraction
@@ -1401,7 +1401,7 @@ voters on a ring of twelve follow the majority of their two neighbours.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 from shared.general.agents import ImitationInteraction
@@ -1481,8 +1481,8 @@ fitness of a bit string is its number of ones, which an agent rule writes in a p
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.systems import System
@@ -1577,7 +1577,7 @@ A `BirthDeathInteraction` creates and removes the agents of a group. At every st
 mass 8 divides twice, and each division splits the mass between the parent and its offspring.
 
 ```python
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 from shared.general.agents import BirthDeathInteraction
@@ -1659,7 +1659,7 @@ value they accept and the quantity they offer. Every match lowers the quantities
 under a given rule and its settings.
 
 ```python
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.matching import MatchingInteraction
 
@@ -1868,8 +1868,8 @@ explains.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.systems import System

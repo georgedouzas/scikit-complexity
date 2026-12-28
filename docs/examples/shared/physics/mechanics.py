@@ -24,11 +24,11 @@ from sklearn.base import clone
 from shared.general.mechanics import EulerLagrangeInteraction
 from skcomplex.analysis import InvariantsResult, express, invariants
 from skcomplex.analysis.types import DataSource
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import Target
 from skcomplex.errors import AnalysisError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, PerMember, Role, check_random_state
 
 

@@ -46,8 +46,8 @@ an `Interaction` of its own, with its rate as a constant. [How the components fi
 explains each component in turn.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 

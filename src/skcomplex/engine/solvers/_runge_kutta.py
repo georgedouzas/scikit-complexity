@@ -50,8 +50,8 @@ class RungeKuttaSolver(Solver):
         SymplecticSolver: Steps particles and keeps their energy over long runs.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import RungeKuttaSolver
         >>> from skcomplex.systems import System

@@ -7,8 +7,8 @@ from collections.abc import Mapping
 from types import SimpleNamespace
 
 from shared.general.dynamics.types import Equations, Noises
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 PRIME = "'"

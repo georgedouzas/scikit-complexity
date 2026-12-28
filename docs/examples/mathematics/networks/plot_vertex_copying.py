@@ -26,14 +26,13 @@ from shared.checks import check_system
 from shared.mathematics.growth import BarabasiAlbertSystem
 from shared.mathematics.networks import VertexElement
 from skcomplex.analysis import distribution
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable
 
 SMALLEST_DEGREE = 1e-9

@@ -7,11 +7,9 @@ from functools import partial
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.engine.backends import NumbaBackend
 from skcomplex.engine.solvers import GillespieSolver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Step
 
 from ...conftest import _recovery_laws, _sir

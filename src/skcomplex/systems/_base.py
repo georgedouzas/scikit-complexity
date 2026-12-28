@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import dataclasses
 from abc import abstractmethod
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from types import MappingProxyType, SimpleNamespace
 from typing import Self, cast
 
@@ -18,8 +18,10 @@ from sklearn.base import clone
 
 from .._tags import Tags
 from ..components.base import BaseComponent
-from ..components.interactions import Interaction
+from ..components.interactions._interaction import GenericInteraction
 from ..components.laws import DynamicLaw
+from ..components.laws.terms import BaseTerm
+from ..components.spaces import BaseNeighborhood, BaseSpace
 from ..engine.backends import BaseBackend, JaxBackend, NumbaBackend, NumpyBackend
 from ..engine.problems import BaseProblem, CompositeSystem, Layout, LearningProblem
 from ..engine.problems._group_element import GroupElement
@@ -56,7 +58,7 @@ from ..engine.solvers import (
 from ..enums import FormKind
 from ..errors import MissingExtraError, NotPreparedError, ValidationError
 from ..extras import has_extra
-from ..types import Observable
+from ..types import VALUE_READER, Observable
 from ._data import TIME, as_dataset
 
 AUTO = 'auto'
@@ -94,6 +96,18 @@ NUDGED_FORMS = (FormKind.ODE, FormKind.SDE)
 SEQUENCE_DIMENSIONS = ('sample', 'episode')
 STEP = 'step'
 BINDING_LENGTH = 2
+RUN_ARGUMENTS = (
+    'random_state',
+    'observables',
+    'invariants',
+    'bindings',
+    'learning',
+    'learning_params',
+    'solver',
+    'solver_params',
+    'backend',
+    'backend_params',
+)
 NUDGING = 'nudging'
 
 
@@ -139,8 +153,8 @@ class BaseSystem(BaseComponent[None]):
         System: The system of components that every system class builds.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import BaseSystem, System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
@@ -167,16 +181,24 @@ class BaseSystem(BaseComponent[None]):
     _tags: Tags
     _backend: BaseBackend | None
     _prepared_from: Mapping[str, object] = MappingProxyType({})
+    _compiled: bool = False
     _tuned_state: Mapping[str, object] | None
     _variables: dict[str, str]
     _drive: dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]
     _compare: dict[str, tuple[npt.NDArray[np.float64], npt.NDArray[np.generic]]]
     _run_problem: BaseProblem
 
+    _shared_arguments = RUN_ARGUMENTS
+
     def __init__(
         self,
         label: str = 'system',
         *,
+        states: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
+        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
+        components: Sequence[BaseComponent] | None = None,
+        space: BaseSpace | BaseNeighborhood | None = None,
         random_state: int | np.random.Generator | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
@@ -188,11 +210,29 @@ class BaseSystem(BaseComponent[None]):
         backend: BaseBackend | str = AUTO,
         backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        """Store the label and the settings of the system.
+        """Store the label, values, laws, components, space, and the settings of a run.
 
         Args:
             label:
                 The label of the system, which names it when it is nested in another one.
+
+            states:
+                The states by name with their start values, such as `{'x': 10.0}`, or `None` for none. A state has a
+                trajectory, and a state that no law changes keeps its start value.
+
+            constants:
+                The constants by name with their values, such as `{'g': 9.81}`, or `None` for none. A constant keeps
+                one value through a run.
+
+            laws:
+                The function of the system view that returns the laws, such as
+                `lambda system: [DynamicLaw(target=system.get_value('ball.x', order=2), rate=-9.81)]`, or `None`.
+
+            components:
+                The components the system holds, or `None` for none.
+
+            space:
+                The space the components live on or the cells the laws run over, or `None` for none.
 
             random_state:
                 The seed or the generator of the random numbers, or `None` for fresh entropy. It seeds what the system
@@ -239,6 +279,11 @@ class BaseSystem(BaseComponent[None]):
                 The arguments of the backend a name gives, or `None` for its defaults.
         """
         super().__init__(label)
+        self.states = states
+        self.constants = constants
+        self.laws = laws
+        self.components = components
+        self.space = space
         self.random_state = random_state
         self.observables = observables
         self.invariants = invariants
@@ -272,6 +317,63 @@ class BaseSystem(BaseComponent[None]):
         self._check_learning()
         self._check_setting('solver', self.solver, self.solver_params, SOLVERS, BaseSolver)
         self._check_setting('backend', self.backend, self.backend_params, BACKENDS, BaseBackend)
+
+    @staticmethod
+    def _get_owned_laws(
+        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]],
+        label: str,
+        names: Collection[str],
+    ) -> Callable[[SimpleNamespace], Sequence[BaseTerm]]:
+        """Return the law function whose short paths name the values of its component.
+
+        Args:
+            laws:
+                The function of the system view that returns the laws.
+
+            label:
+                The label of the component that holds the laws.
+
+            names:
+                The names of the values of that component, which a path may give alone.
+
+        Returns:
+            owned:
+                The function that reads `get_value('n')` as `get_value('<label>.n')`.
+        """
+
+        def get_owned_laws(view: SimpleNamespace) -> Sequence[BaseTerm]:
+            read = getattr(view, VALUE_READER)
+
+            def get_value(path: str, **options: object) -> object:
+                return read(f'{label}.{path}' if path in names else path, **options)
+
+            return laws(SimpleNamespace(**{**vars(view), VALUE_READER: get_value}))
+
+        return get_owned_laws
+
+    def _check_components(self, kind: type[BaseComponent], held: str) -> None:
+        """Raise an error for a component of another kind than the named use holds.
+
+        Args:
+            kind:
+                The class every component must derive from.
+
+            held:
+                The kind of the components, in the plural, such as `'elements'`.
+
+        Raises:
+            ValidationError:
+                A component is not of the kind, named in the message with its kind.
+        """
+        name = type(self).__name__
+        for component in self.components or ():
+            if not isinstance(component, kind):
+                other = component._get_tags().kind
+                error_msg = (
+                    f'{name} {self.label!r} holds the {other} {component.label!r}, but an {name.lower()} holds '
+                    f'{held} only. A System holds components of every kind, such as System(components=[ball, gravity]).'
+                )
+                raise ValidationError(error_msg)
 
     def _check_extras(self) -> None:
         """Raise an error for an extra of `_extras` that is not installed."""
@@ -422,7 +524,7 @@ class BaseSystem(BaseComponent[None]):
         the tags its components declare, since the learned tags may no longer hold. Its extras are those its class
         declares in `_extras` and those of the solver and the backend it is given.
         """
-        tags = self.system_._tags if self._prepared and not self._get_changed() else self._get_composite().get_tags()
+        tags = self.system_._tags if self._compiled and not self._get_changed() else self._get_composite().get_tags()
         runners = [runner for runner in (self._get_chosen_solver(), self._get_chosen_backend()) if runner is not None]
         extras = {
             *getattr(type(self), '_extras', ()),
@@ -456,7 +558,7 @@ class BaseSystem(BaseComponent[None]):
             NotPreparedError:
                 The system was never prepared, or a param changed after `prepare`, named in the message.
         """
-        if not self._prepared:
+        if not self._compiled:
             error_msg = f'The system {self.label!r} must be prepared before it simulates. Call `prepare()` first.'
             raise NotPreparedError(error_msg)
         changed = self._get_changed()
@@ -477,15 +579,25 @@ class BaseSystem(BaseComponent[None]):
         """
 
     def _prepare(self, context: None = None) -> None:
-        """Build the `System` of the components, apply the settings, and prepare it.
+        """Set what the system derives once its `System` is prepared, nothing by default.
 
-        The observables, and the solver and the backend unless they are `'auto'`, replace those of the built `System`.
         A subclass whose starting values depend on its model constants sets `initial_state_` after
         `super()._prepare(context)`.
 
         Args:
             context:
                 Nothing: a system prepares on its own components.
+        """
+
+    def _prepare_system(self) -> None:
+        """Build and compile the system, then let the hook `_prepare` set what it derives."""
+        self._compile_system()
+        self._prepare(None)
+
+    def _compile_system(self) -> None:
+        """Build the `System` of the components, apply the settings, and prepare it.
+
+        The observables, and the solver and the backend unless they are `'auto'`, replace those of the built `System`.
         """
         system = self._build_system()
         self.observables_ = (*self.observables, *system.observables)
@@ -554,7 +666,7 @@ class BaseSystem(BaseComponent[None]):
         ]
         return [f'{path}.{name}' for path, component in owners for name in component._reports]
 
-    def _get_role(self, name: str, variable: xr.DataArray) -> tuple[str, str]:
+    def _get_data_role(self, name: str, variable: xr.DataArray) -> tuple[str, str]:
         """Return the system variable and the role a data variable binds to.
 
         An explicit binding wins. Otherwise the variable binds to the system variable of its name, and its role follows
@@ -661,7 +773,7 @@ class BaseSystem(BaseComponent[None]):
         """Convert and bind the data of `prepare` and set the history."""
         source = self._get_default_data() if data is None else data
         dataset = xr.Dataset() if source is None else as_dataset(source)
-        roles = {str(name): self._get_role(str(name), dataset[name]) for name in dataset.data_vars}
+        roles = {str(name): self._get_data_role(str(name), dataset[name]) for name in dataset.data_vars}
         self.bindings_ = roles
         starts: dict[str, object] = {}
         times: set[float] = set()
@@ -729,34 +841,35 @@ class BaseSystem(BaseComponent[None]):
             raise ValidationError(error_msg)
         strength = float(cast(float, (self.learning_params or {}).get('strength', 1.0)))
         built = clone(self)._build_system()
-        interactions, drive = list(cast(Sequence[Interaction], built.get_params(deep=False)['interactions'])), {}
+        components, drive = list(built._get_components()), {}
         for index, (name, (times, values)) in enumerate(self._compare.items()):
             element, _, state = name.rpartition('.')
             if self._variables.get(Layout.get_display_name(name)) != 'state' or not element or '/' in element:
                 error_msg = f'Nudging pulls states of elements toward their data, and {name} is none of them.'
                 raise ValidationError(error_msg)
             label = f'{NUDGING}{index}'
-            interactions.append(
-                Interaction(
-                    label,
-                    roles={'target': element},
-                    constants={'strength': strength, 'd': values[0]},
-                    laws=self._get_nudging_laws(state),
-                ),
-            )
+            nudging = GenericInteraction(label)
+            nudging.constants = {'strength': strength, 'd': values[0]}
+            nudging.laws = self._get_nudging_laws(f'{element}.{state}')
+            components.append(nudging)
             drive[f'{label}.d'] = (times, values)
-        settings: dict[str, object] = {'interactions': interactions}
+        own = built.get_params(deep=False)
+        settings: dict[str, object] = {'components': components} | {
+            name: () for name in ('elements', 'interactions', 'systems') if name in own
+        }
         if self.solver != AUTO:
             settings.update(solver=self.solver, solver_params=self.solver_params)
         return built.set_params(**settings).prepare(), {**self._drive, **drive}
 
     @staticmethod
-    def _get_nudging_laws(state: str) -> Callable[[SimpleNamespace], list[DynamicLaw]]:
+    def _get_nudging_laws(path: str) -> Callable[[SimpleNamespace], list[DynamicLaw]]:
         """Return the function of the laws that pull a state toward the driven value `d`."""
 
-        def get_laws(namespace: SimpleNamespace) -> list[DynamicLaw]:
-            value = getattr(namespace.target, state)
-            return [DynamicLaw(target=value.diff(namespace.t), rate=namespace.strength * (namespace.d - value))]
+        def get_laws(system: SimpleNamespace) -> list[DynamicLaw]:
+            value, pull = system.get_value(path), system.get_value('strength') * system.get_value('d')
+            return [
+                DynamicLaw(target=system.get_value(path, order=1), rate=pull - system.get_value('strength') * value),
+            ]
 
         return get_laws
 
@@ -880,7 +993,7 @@ class BaseSystem(BaseComponent[None]):
             return drive
         dataset = as_dataset(data)
         for name in dataset.data_vars:
-            target, role = self._get_role(str(name), dataset[name])
+            target, role = self._get_data_role(str(name), dataset[name])
             if role != 'drive' and not self._is_agent_value(str(name), target):
                 error_msg = (
                     f'The data of `simulate` hold {name}, whose role is {role}. The data of `simulate` drive the run '
@@ -921,8 +1034,8 @@ class BaseSystem(BaseComponent[None]):
                 it, named in the message.
 
         Examples:
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
@@ -933,11 +1046,11 @@ class BaseSystem(BaseComponent[None]):
             ({'population.x': 50.0}, 50.0)
         """
         self._check()
-        if not self._prepared or self._get_changed():
-            self._prepare(None)
+        if not self._compiled or self._get_changed():
+            self._prepare_system()
             self._tuned_state = self.initial_state_
             self._variables = self._get_variables()
-            self._prepared = True
+            self._compiled = True
         self._set_history(data)
         return self
 
@@ -1024,8 +1137,8 @@ class BaseSystem(BaseComponent[None]):
                 start or compare a variable, named in the message.
 
         Examples:
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},

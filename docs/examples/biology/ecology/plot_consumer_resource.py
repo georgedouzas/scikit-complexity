@@ -23,15 +23,13 @@ from sage.sets.real_set import RealSet
 from scipy.integrate import solve_ivp
 
 from shared.checks import check_system, expect_error
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, PerMember, Role
 
 KINDS = ('substitutable', 'essential')

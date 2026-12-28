@@ -13,12 +13,12 @@ from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 from scipy.special import expit, softmax
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.enums import ScheduleKind
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 RULES = ('logit', 'metropolis', 'fermi', 'best')

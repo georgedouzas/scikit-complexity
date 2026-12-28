@@ -24,8 +24,6 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system, expect_error
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -34,7 +32,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role, check_random_state
 
 GROWN_SHARE = 0.5

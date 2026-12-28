@@ -61,7 +61,7 @@ class RequirementsResult:
         BaseInteraction: Returns the result of its roles and laws from `get_requirements`.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=s.target.n,
         ...     rate=1.0)])

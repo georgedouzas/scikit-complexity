@@ -38,20 +38,12 @@ PAIR_ROLES = ('first', 'second')
 TIME = 't'
 
 
-class Interaction(BaseInteraction):
-    """An interaction whose laws run once for the elements its roles bind.
+class GenericInteraction(BaseInteraction):
+    """A generic interaction, the laws of a function that the engine compiles.
 
-    It states the laws that change the values of the elements its roles bind, such as gravity on a ball in
-    `Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2),
-    rate=-9.81)])`. When a role binds a group, the laws run once for every member, as arrays. With `among` and `along`,
-    they run once for every edge of a network and read `s.source` and `s.target`, the members at its two ends, or once
-    for every hyperedge, random small group, or neighbourhood and read `s.member`, `s.others`, and `s.members`. With
-    `within`, they run once for every pair of members closer than a radius and read `s.first` and `s.second`. A subclass
-    takes its roles, typed `Role`, and its constants as arguments of its `__init__` and sets `laws_` in its `_prepare`.
-    A rule written without a class takes its model constants in `constants`, as scikit-learn's `FunctionTransformer`
-    takes `kw_args`, and its laws read them as `s.<name>`, such as the growth rate `r` of fish in
-    `Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5}, laws=...)`. It states predation between two
-    populations, a reaction between two chemicals, and an infection along the contacts of a network.
+    It is the base of `Interaction`, which a user builds. Its `laws` is a function of the system view that returns the
+    laws, which read every value by path with `get_value`, and its `constants` are the values its laws read as its own,
+    such as the growth rate `r` of fish in `constants={'r': 0.5}`. With a space of cells it runs its laws once per cell.
 
     Read more in the user guide, under Interactions.
 
@@ -59,95 +51,46 @@ class Interaction(BaseInteraction):
         label:
             The name of the interaction, unique among the components of its system, such as `'predation'`.
 
-        roles:
-            The element each role binds, by the name of the role, such as `{'target': 'ball'}`, for a rule written
-            without a class, or `None`.
-
-        laws:
-            The function of the namespace that returns the laws of a rule written without a class, such as `lambda s:
-            [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n)]`, the laws themselves when they read no element,
-            or `None`.
-
-        constants:
-            The model constants of a rule written without a class, by name, such as `{'r': 0.5}`, or `None`. A
-            constant is a number, or a list or an array of numbers. The laws read it as `s.<name>`, the functions of
-            whole arrays of an `UpdateTerm` receive it by keyword, and a system lists it as `<label>__<name>`, so
-            `set_params(growth__r=1.0)`, grid searches, and sweeps reach it.
-
-        per_member:
-            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
-            `{'e': 'target'}` for the ethical concern of every consumer, or `None` for entries of one value. Such an
-            entry is a constant per member, as an argument annotated with `PerMember('target')` is: a law reads the
-            value of its own member as `s.e`, an array of one row per member gives every member a vector, and a rule
-            reads the value of one agent with `system.get_constant('e', agent)`.
-
-        among:
-            The group whose members sit at the ends of the edges, such as `'people'`, or `None` to bind elements by
-            their roles only. A subclass annotates it as a role, and a rule written without a class binds it as one.
-
-        along:
-            What the laws run along. `'edges'` runs them once for every edge of the network the group lives on,
-            `'hyperedges'` once for every hyperedge, `'partition'` once for every member of every random group of the
-            members, drawn anew at every step, and `'neighborhoods'` once for every member with the members around it.
-            `None` runs them for the elements of the roles. On the edges, the laws read the member of an element that
-            sits on them as `s.edge`, and on the hyperedges as `s.hyperedge`. Voters discuss in small groups that a
-            partition draws, while the groups of hyperedges stay fixed by the network.
-
-        along_params:
-            The settings of `along`, or `None` for the defaults. `'edges'` takes `layer`, the layer of a network with
-            several, such as `'contacts'`, or `None` for its graph. `'hyperedges'` takes `size`, the number of members
-            of the hyperedges to run along, or `None` for every size. `'partition'` takes `size`, the number of members
-            of every group, a whole number of at least 2, and the members left over form one smaller group.
-
-        space:
-            The cells the laws run over, or `None` for the members of the groups their paths name. A space of cells,
-            such as `network.get_cells('edges', layer='contacts')`, runs them once per cell, and the laws read the
-            members of a cell with `get_value(path, at=position)`: `'source'` and `'target'` on edges, and `'member'`,
-            `'others'`, and `'members'` on hyperedges, neighbourhoods, and partitions. A
-            `Neighborhood('radius', {'radius': r})` runs them once per pair of members closer than `r`, read at
-            `'first'` and `'second'`. The group at a position is the one the path names.
-
-        within:
-            A `Neighborhood('radius', {'radius': r})` for laws that run once for every pair of members of the roles
-            `first` and `second` closer than `r`, which read `s.first` and `s.second` and give the laws of both, such as
-            the repulsion of walkers of two crowds, or `None` for no pairs. With `among`, both members come from that
-            group. The laws may give the energy of the pair as `StaticLaw(objective=V)` in place of its forces, and each
-            member then feels the force `-dV/dx` on its position `x`.
-
     See Also:
         BaseInteraction: The base of every interaction.
+        Interaction: The interaction a user builds, which is a system.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
-        >>> growth = Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5})
-        >>> growth.roles, growth.get_params()['r']
-        ({'target': 'fish'}, 0.5)
+        >>> from skcomplex.components.interactions import BaseInteraction
+        >>> from skcomplex.systems import Interaction
+        >>> isinstance(Interaction('growth', constants={'r': 0.5}), BaseInteraction)
+        True
     """
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        roles: Mapping[str, object] | None = None,
-        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
-        constants: Mapping[str, object] | None = None,
-        per_member: Mapping[str, str] | None = None,
-        among: str | None = None,
-        along: str | None = None,
-        along_params: Mapping[str, object] | None = None,
-        within: Neighborhood | None = None,
-        space: BaseSpace | BaseNeighborhood | None = None,
-    ) -> None:
-        super().__init__(label)
-        self.roles = roles
-        self.laws = laws
-        self.constants = constants
-        self.per_member = per_member
-        self.among = among
-        self.along = along
-        self.along_params = along_params
-        self.within = within
-        self.space = space
+    states: Mapping[str, object] | None = None
+    """The states of the interaction by name with their start values, or `None` for none."""
+
+    constants: Mapping[str, object] | None = None
+    """The constants of the interaction by name, or `None` for none."""
+
+    laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None
+    """The function of the system view that returns the laws, or `None` for none."""
+
+    space: BaseSpace | BaseNeighborhood | None = None
+    """The cells the laws run over, or `None` for the members of the groups their paths name."""
+
+    roles: Mapping[str, object] | None = None
+    """The element each role binds, by the name of the role, or `None`."""
+
+    per_member: Mapping[str, str] | None = None
+    """The role whose members an entry of `constants` holds one value for, by the name of the entry, or `None`."""
+
+    among: str | None = None
+    """The group whose members sit at the ends of the cells, or `None`."""
+
+    along: str | None = None
+    """What the laws run along, or `None` for the elements of the roles."""
+
+    along_params: Mapping[str, object] | None = None
+    """The settings of `along`, or `None` for the defaults."""
+
+    within: Neighborhood | None = None
+    """The neighbourhood of the pairs the laws run for, or `None` for no pairs."""
 
     def get_params(self, deep: bool = True) -> dict[str, Any]:
         """Return the params of the interaction, with each entry of `constants` when deep.
@@ -164,7 +107,7 @@ class Interaction(BaseInteraction):
                 The params by name.
 
         Examples:
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Interaction
             >>> Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5}).get_params()['r']
             0.5
         """
@@ -188,7 +131,7 @@ class Interaction(BaseInteraction):
                 The interaction.
 
         Examples:
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Interaction
             >>> rates = {'r': 0.5}
             >>> Interaction('growth', constants=rates).set_params(r=1.0).constants, rates
             ({'r': 1.0}, {'r': 0.5})

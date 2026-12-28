@@ -7,15 +7,13 @@ import numpy as np
 import pytest
 
 from skcomplex.analysis import fit_law
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import JumpTerm, UpdateTerm
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 from ...conftest import _horizon

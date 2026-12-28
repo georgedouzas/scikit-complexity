@@ -42,8 +42,8 @@ class DelaysPass(BasePass):
 
     Examples:
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> production = Interaction('production', roles={'target': 'cells'}, constants={'tau': 17.0}, laws=lambda s: [

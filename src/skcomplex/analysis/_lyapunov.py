@@ -150,8 +150,8 @@ class LyapunovResult:
     Examples:
         >>> import numpy as np
         >>> from skcomplex.analysis import lyapunov
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> flow = Interaction('flow', roles={'p': 'point'}, constants={'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3},
@@ -258,8 +258,8 @@ def lyapunov(
 
     Examples:
         >>> from skcomplex.analysis import lyapunov
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> logistic = Interaction('logistic', roles={'target': 'map'}, constants={'r': 4.0},

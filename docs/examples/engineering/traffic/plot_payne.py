@@ -25,8 +25,6 @@ from shared.checks import check_system, expect_error
 from shared.engineering.traffic import CarElement, SpeedAdaptationInteraction
 from shared.engineering.traffic_rings import get_density_bump
 from shared.general.dynamics import RelaxationInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
@@ -35,7 +33,7 @@ from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolve
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable
 
 PAYNE_SOLVER = RungeKuttaSolver(method='ssprk', dt=0.01)

@@ -28,12 +28,11 @@ from shared.economics.forecasting import heuristics
 from shared.economics.learning import PayoffLearningInteraction
 from shared.economics.policy import PolicyRuleInteraction
 from shared.general.agents import ChoiceInteraction
-from skcomplex.components.elements import Element
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, Role
 
 PREDICTORS = ('fundamentalist', 'trend')

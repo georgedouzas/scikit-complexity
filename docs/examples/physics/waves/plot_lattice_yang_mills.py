@@ -26,13 +26,12 @@ from scipy.special import iv
 from shared.checks import check_system, expect_error
 from shared.physics.fields import WilsonSamplingInteraction
 from shared.physics.yang_mills import gauge_observables
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import AnalysisError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import MatrixGroup, Observable, check_random_state
 
 COLOR = MatrixGroup('SU', 3)

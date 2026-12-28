@@ -11,8 +11,8 @@ pelt records of the Hudson's Bay Company. Two elements hold the populations and 
 Lotka and Volterra. The runs start from the records of 1900, 30.0 thousand hares and 4.0 thousand lynx.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -107,8 +107,8 @@ continuous time, updates step in discrete time, and objectives and constraints a
 problem that `prepare` found.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 

@@ -40,7 +40,8 @@ class BaseElement(BaseComponent[BaseSpace]):
         Element: Holds named values of one thing or of many members.
 
     Examples:
-        >>> from skcomplex.components.elements import BaseElement, Element
+        >>> from skcomplex.components.elements import BaseElement
+        >>> from skcomplex.systems import Element
         >>> ball = Element('ball', values={'x': 10.0, 'm': 1.0})
         >>> isinstance(ball, BaseElement), ball.label
         (True, 'ball')
@@ -78,7 +79,7 @@ class BaseElement(BaseComponent[BaseSpace]):
                 return named()
         return None
 
-    def prepare(self, context: BaseSpace | None = None) -> Self:
+    def _prepare_in(self, context: BaseSpace | None = None) -> Self:
         """Prepare the element on its space, checking that it holds values and no laws.
 
         Laws come from interactions, so an element whose `_prepare` sets `laws_` is rejected. Gravity on a ball, for
@@ -99,7 +100,7 @@ class BaseElement(BaseComponent[BaseSpace]):
         """
         if hasattr(self, 'laws_'):
             del self.laws_
-        super().prepare(context)
+        super()._prepare_in(context)
         if hasattr(self, 'laws_'):
             error_msg = (
                 f'Element {self.label!r} sets laws_ in _prepare, but an element holds values only. Write the law in '
@@ -120,7 +121,7 @@ class BaseElement(BaseComponent[BaseSpace]):
         The tags are the domains of its states and the laws its class lists.
         """
         held = replace(BaseTerm._get_tags_of_laws(self._get_declared_laws()), domains=self._get_domain_tags())
-        return replace(super()._get_tags(), kind='element', system_tags=held)
+        return replace(BaseComponent._get_tags(self), kind='element', system_tags=held)
 
     def get_states(self) -> dict[str, Declaration]:
         """Return the states of the element with their declarations.

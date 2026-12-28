@@ -11,14 +11,12 @@ from sage.all__sagemath_symbolics import SR, Expression, sin
 
 from skcomplex.analysis import stability
 from skcomplex.analysis._stability import _Dynamics, _read_system
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 from ..conftest import _logistic_growth, _logistic_map, _lorenz, _lotka_volterra, _sir

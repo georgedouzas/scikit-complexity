@@ -45,7 +45,7 @@ class OperatorKernel(BaseKernel):
         >>> from skcomplex.engine.problems import OperatorKernel
         >>> from types import SimpleNamespace
         >>> import numpy as np
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> from skcomplex.engine.compile import OperatorCompiler
         >>> from skcomplex.systems import System
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',

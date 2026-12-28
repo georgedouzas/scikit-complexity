@@ -6,12 +6,10 @@ import pytest
 from sage.all__sagemath_symbolics import SR, Expression, sqrt
 
 from skcomplex.analysis import invariants
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable
 
 from ..conftest import _lorenz

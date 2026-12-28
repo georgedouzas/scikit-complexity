@@ -27,15 +27,13 @@ from sage.sets.real_set import RealSet
 from scipy.spatial import Delaunay
 
 from shared.checks import check_system, expect_error
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
 CUTS = 2

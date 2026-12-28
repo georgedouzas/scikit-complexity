@@ -8,8 +8,8 @@ The module holds the Rössler flow.
 
 from types import SimpleNamespace
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 

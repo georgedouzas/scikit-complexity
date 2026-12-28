@@ -17,8 +17,8 @@ interaction owns the constants of its laws, each an argument with a default, and
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -104,8 +104,8 @@ The same queue runs as random jumps of whole customers with the `jumps` of a
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -142,8 +142,8 @@ itself, as the next section shows. The prey and the predators now share one inte
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -204,8 +204,8 @@ explains.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role

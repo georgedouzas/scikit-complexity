@@ -26,8 +26,6 @@ from scipy.special import gammaln
 
 from shared.checks import check_system, expect_error
 from shared.general.agents import ChoiceInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -36,7 +34,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import AnyArray, Array, Observable, Role, check_random_state
 
 MARKED = 2

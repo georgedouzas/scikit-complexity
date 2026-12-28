@@ -22,8 +22,6 @@ from shared.checks import check_system, expect_error
 from shared.general.gradients import GradientInteraction
 from shared.physics.ordering import PhaseFieldElement
 from skcomplex.analysis import domains, spectrum
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import gradient, laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
@@ -31,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver, SplitSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role, check_random_state
 
 SWIFT_HOHENBERG_SOLVER = SplitSolver(method='etdrk4', dt=0.5)
@@ -405,7 +403,7 @@ def test_prepare_gives_the_functional_derivative_of_a_density() -> None:
         - KAPPA * s.target.phi * laplacian(s.target.phi) / 2,
         variational=True,
     )
-    rates = [item.prepare(SimpleNamespace(target=target)).laws_[0].rate for item in (by_gradient, by_laplacian)]
+    rates = [item._prepare_in(SimpleNamespace(target=target)).laws_[0].rate for item in (by_gradient, by_laplacian)]
     expected = phi - phi**3 + KAPPA * laplacian(phi)
     assert all(bool((rate - expected).expand() == 0) for rate in rates)
 

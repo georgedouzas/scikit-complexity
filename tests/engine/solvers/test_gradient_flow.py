@@ -3,10 +3,9 @@
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
 from skcomplex.engine.solvers import GradientFlowSolver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 
 from ...conftest import _horizon
 from .test_solver import Well

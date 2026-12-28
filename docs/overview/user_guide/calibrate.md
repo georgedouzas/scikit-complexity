@@ -13,8 +13,8 @@ of 1900 to 1920, in thousands, from the source that [Simulate](simulate.md#the-f
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -171,8 +171,8 @@ values in the system.
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import calibrate
 from skcomplex.systems import System
@@ -247,8 +247,8 @@ draws per chain, after as many warm-up draws, and `n_chains` the number of chain
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import calibrate
 from skcomplex.systems import System
@@ -324,8 +324,8 @@ Adam optimiser and then draws `n_samples` samples from the fitted distribution. 
 ```python fixture:extra_inference
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import calibrate
 from skcomplex.systems import System
@@ -411,8 +411,8 @@ a state path, whose last value counts, or a function of a [trajectory](glossary.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import virtual_population
 from skcomplex.systems import System
@@ -476,8 +476,8 @@ its own first counts.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import calibrate_individuals
 from skcomplex.systems import System

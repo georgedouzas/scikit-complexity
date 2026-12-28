@@ -258,7 +258,7 @@ class LabelError(ValidationError):
         RoleError: Raised for a role that names a missing element.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> from skcomplex.systems import System
         >>> System(elements=[Element('a', values={'x': 1.0}), Element('a', values={'x': 2.0})]).prepare()
         Traceback (most recent call last):

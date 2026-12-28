@@ -17,13 +17,12 @@ import numpy as np
 from shared.checks import check_system, expect_error
 from shared.physics.fields import DiffusivityInteraction
 from shared.physics.heat import HeatElement
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 

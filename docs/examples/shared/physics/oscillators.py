@@ -16,10 +16,9 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression, I, exp, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
+from skcomplex.systems import Element, Interaction
 from skcomplex.types import Observable, Period, PerMember, Role
 
 

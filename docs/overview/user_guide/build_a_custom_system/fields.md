@@ -12,8 +12,8 @@ except for 20 units of heat at its middle site.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
@@ -97,8 +97,8 @@ explicit limit.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import LatticeSpace
@@ -168,8 +168,8 @@ a spreading population on 400 sites, of which the first 20 start occupied.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
@@ -230,8 +230,8 @@ after 0.2 units of time.
 import numpy as np
 from sage.all__sagemath_symbolics import exp, pi, sqrt
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import convolve, displacement, inverse_helmholtz, partial, shifted
 from skcomplex.components.spaces import LatticeSpace
@@ -322,8 +322,8 @@ one unit at cell 16.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace

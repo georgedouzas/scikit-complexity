@@ -14,8 +14,8 @@ end to the cooler one at the rate of their difference.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -126,8 +126,8 @@ once for every edge of the network, and its laws read the two ends of the edge a
 import numpy as np
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -229,8 +229,8 @@ one toward the right wall and one upward.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
@@ -268,8 +268,8 @@ start at a point the run draws inside it from its own random stream, so a census
 residents live in the western district and twenty in the eastern one, and each counts the steps it has lived there.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -384,8 +384,8 @@ L-shaped machine part whose walls are held at zero.
 ```python continuation fixture:extra_finite_elements
 import skfem
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.systems import System
@@ -566,8 +566,8 @@ A flow of heat runs along the four edges of a ring of four rooms, from the warm 
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -670,8 +670,8 @@ The kind `'lattice'` takes any list of lattice offsets, in the order a law recei
 elementary cellular automaton reads the left and the right neighbour of each cell and returns their sum modulo 2.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
@@ -744,8 +744,8 @@ number of neighbours. People in a line of contacts catch a disease when any cont
 import networkx as nx
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.systems import System
@@ -819,8 +819,8 @@ a face is the oriented sum of the link values around it, which `exterior_derivat
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import exterior_derivative, neighbors
 from skcomplex.components.spaces import CellComplexSpace, Neighborhood, NetworkSpace
@@ -892,8 +892,8 @@ they are the members whose positions lie within the radius, so the number of nei
 birds align with the flockmates they see within a range. Each bird counts the birds within one unit.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
@@ -934,8 +934,8 @@ of the Moore neighbourhood. In a sandpile a site with four grains or more topple
 neighbours, and grains that leave the grid are lost.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
@@ -1025,8 +1025,8 @@ The kind `'nearest'` takes the `k` members of a continuous space closest to each
 Starlings in a flock follow a fixed number of nearest birds. Each bird takes the mean heading of its nearest bird.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
@@ -1092,8 +1092,8 @@ than to any other member. In a tissue each cell pushes on the cells that touch i
 square and one at its centre.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood

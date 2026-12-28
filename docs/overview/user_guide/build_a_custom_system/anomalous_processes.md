@@ -18,8 +18,8 @@ a step drawn from a symmetric stable law of index 1.5 on every step, through the
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.systems import System
@@ -70,8 +70,8 @@ step.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.systems import System
@@ -128,8 +128,8 @@ Here 500 walkers follow rough paths of index 0.3 with amplitude 1 up to time 1.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.systems import System
@@ -175,8 +175,8 @@ $D^{0.6} x = -x$, and the run is compared with the exact solution at time 20.
 import numpy as np
 
 from skcomplex.analysis import symbolic
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.solvers import FractionalSolver

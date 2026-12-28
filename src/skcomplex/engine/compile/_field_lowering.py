@@ -123,8 +123,8 @@ class FieldLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
     Examples:
         >>> from skcomplex.engine.compile._field_lowering import FieldLowering
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import laplacian
         >>> from skcomplex.components.spaces import LatticeSpace

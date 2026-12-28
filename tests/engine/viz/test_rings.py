@@ -7,8 +7,6 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import SR, sin
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import neighbors
@@ -16,7 +14,7 @@ from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.problems import Frame
 from skcomplex.engine.viz import PhaseRingVisual, RerunObserver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Period, check_random_state
 
 LAG = 1.46

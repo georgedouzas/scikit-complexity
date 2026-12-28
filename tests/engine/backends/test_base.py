@@ -12,8 +12,6 @@ import pytest
 from sage.all__sagemath_symbolics import SR, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood
 from skcomplex.engine import backends as package
@@ -35,7 +33,7 @@ from skcomplex.engine.solvers import (
 )
 from skcomplex.enums import FormKind, OrderKind
 from skcomplex.errors import BackendWarning, SolverError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Call, Role, Step
 
 from ...conftest import BodyElement, _sir

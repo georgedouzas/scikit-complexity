@@ -6,15 +6,13 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import contraction
 from skcomplex.components.laws.utils._contractions import contractions_in
 from skcomplex.engine.backends import JaxBackend, NumbaBackend, NumpyBackend
 from skcomplex.errors import ParamError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 BACKENDS = pytest.mark.parametrize(

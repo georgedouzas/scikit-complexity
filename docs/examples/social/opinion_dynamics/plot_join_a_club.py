@@ -23,14 +23,13 @@ from sage.all__sagemath_symbolics import exp
 
 from shared.checks import check_system
 from shared.social.opinion_dynamics import ACTIVITY, ClubMemberElement, get_coevolving
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, check_random_state
 
 FIRST_OPINION_SHARE = 0.5

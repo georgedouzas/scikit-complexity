@@ -7,14 +7,12 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, reduction, shift_member, where
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.errors import IncompatibleLawsError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 CHAIN = [[0.9, 0.1], [0.4, 0.6]]

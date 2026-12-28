@@ -63,8 +63,8 @@ class _RenewalRecord(BaseRecord):
         BaseRecord: The base of every record.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.systems import System
@@ -149,8 +149,8 @@ class RenewalKernel(BaseKernel):
         EventKernel: Changes the state when a condition crosses zero.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.systems import System

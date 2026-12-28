@@ -237,8 +237,8 @@ class LoopsResult:
 
     Examples:
         >>> from skcomplex.analysis import loops
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> adoption = Interaction('adoption', roles={'target': 'market'}, constants={'p': 0.03, 'q': 0.38},
@@ -321,8 +321,8 @@ def loops(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.analysis import loops
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> adoption = Interaction('adoption', roles={'target': 'market'}, constants={'p': 0.03, 'q': 0.38},

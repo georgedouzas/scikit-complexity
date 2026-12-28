@@ -23,8 +23,6 @@ from sage.all__sagemath_symbolics import Expression
 
 from shared.checks import check_system
 from shared.physics.fields import AdvectionInteraction, DiffusivityInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import inverse_helmholtz, partial
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
@@ -32,7 +30,7 @@ from skcomplex.engine.backends import BaseBackend, NumpyBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, PerMember, Role
 
 DOUBLE_GYRE_SOLVER = RungeKuttaSolver(dt=0.4)

@@ -11,9 +11,9 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import Expression
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 type Matrix = Sequence[Sequence[float]]

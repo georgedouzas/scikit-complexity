@@ -20,10 +20,10 @@ from sage.symbolic.operators import FDerivativeOperator
 from sklearn.base import clone
 
 from skcomplex.components.base import BaseComponent
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.errors import SpaceError, ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 DERIVED: dict['Derivation', 'Tensors'] = {}

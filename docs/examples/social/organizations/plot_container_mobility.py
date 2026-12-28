@@ -23,13 +23,12 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system, expect_error
 from shared.social.organizations import ExplorerElement, ExplorerView
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Array, Observable, Role
 
 

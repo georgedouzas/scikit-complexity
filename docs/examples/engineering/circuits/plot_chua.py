@@ -36,15 +36,13 @@ from shared.engineering.electrical import (
     VoltageSourceInteraction,
 )
 from skcomplex.analysis import lyapunov
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 CHUA_NONLINEARITIES = ('piecewise-linear', 'sine')

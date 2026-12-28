@@ -9,9 +9,9 @@ from shared.general.rewriting import _rewriting_compiler
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._geometry_visual import GeometryVisual
 from shared.general.rewriting.types import Letters
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.compile import BaseCompiler
+from skcomplex.systems import Element
 
 TURTLE_SYMBOLS = {
     'F': 'draw',

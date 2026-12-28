@@ -19,15 +19,13 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from shared.checks import check_system
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SplitSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
 COMPLEX_GINZBURG_LANDAU_SOLVER = SplitSolver(method='etdrk4', dt=0.1)

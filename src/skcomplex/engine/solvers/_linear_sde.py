@@ -99,8 +99,8 @@ class ExactLinearSDESolver(Solver):
         RungeKuttaSolver: Steps rates without noise.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import ExactLinearSDESolver
         >>> from skcomplex.systems import System

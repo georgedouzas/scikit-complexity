@@ -10,7 +10,7 @@ import inspect
 import numbers
 from collections.abc import Mapping
 from dataclasses import replace
-from typing import Annotated, Any, ClassVar, Self, get_args, get_origin
+from typing import Annotated, Any, ClassVar, Self, cast, get_args, get_origin
 
 import numpy as np
 from sage.all__sagemath_symbolics import CC, RR, ZZ
@@ -24,27 +24,29 @@ from ..base import BaseComponent, _Constant, _State
 from ..spaces import BaseSpace, CellSpace, NetworkSpace
 from ._base import BaseElement
 
-RESERVED = ('label', 'n_members', 'space', 'values', 'on')
+RESERVED = ('label', 'n_members', 'space', 'values', 'on', 'states', 'constants', 'laws', 'components')
+MEMBERS = 'n_members'
+VALUE_MAPPINGS = ('states', 'constants', 'values')
 BOOLEAN = FiniteEnumeratedSet([0, 1])
 LINKS = ('edges', 'hyperedges')
 RESERVED_MEANINGS = {
     'n_members': 'number of members',
     'space': 'space of the members',
     'values': 'mapping of values by name',
+    'states': 'mapping of states by name',
+    'constants': 'mapping of constants by name',
     'on': 'part of a network space that holds one member each',
 }
 
 
-class Element(BaseElement):
-    """An element that holds named values of one thing or of a group of members.
+class GenericElement(BaseElement):
+    """A generic element, the values of a thing or a group that the engine compiles.
 
-    It holds its values by name, such as the height and mass of a ball in
-    `Element('ball', values={'x': 10.0, 'm': 1.0})`, and the laws of the interactions decide which values change. With
-    `n_members` it holds a group of members with values of their own, such as 1000 molecules of a gas, and with `space`
-    one member per site, such as the cells of a grid. A subclass may take its values as arguments of `__init__`
-    instead, such as a population class with a growth rate. Members whose values change by agent rules, Python
-    functions run for each member at each step, act as agents, and their values may be any Python object. It holds a
-    prey population, a firm of an economy, and the charge of a capacitor.
+    It is the base of `Element`, which a user builds, and of the elements the engine declares from data. It reads its
+    values from `states`, `constants`, and `values`, and with `n_members` among them or as an argument it holds a group
+    of members with values of their own. Members whose values change by agent rules, Python functions run for each
+    member at each step, act as agents, and their values may be any Python object. Its values are given by name, such
+    as the height of a ball in `states={'x': 10.0}`, so the engine reads every kind of element the same way.
 
     Read more in the user guide, under Elements.
 
@@ -52,125 +54,145 @@ class Element(BaseElement):
         label:
             The name of the element, unique among the components of its system, such as `'rabbits'`.
 
-        values:
-            Values by name, such as `{'x': 10.0, 'm': 1.0}`. A derivative or a past value that a law reads starts from
-            the value named with primes or a past index, such as `{'x': 10.0, "x'": 3.0}` for a ball thrown upwards or
-            `{'y': 1.0, 'y[-1]': 0.5}` for an economy. A group of members takes one value per member as an array.
-
-        n_members:
-            The number of members, each with its own values, such as `1000` molecules of a gas, or `None` for one.
-
-        space:
-            The space of the element, with one member per site, such as a lattice of cells, or `None` for none.
-
-        on:
-            The part of a network space that holds one member each: `'edges'` for every link, `'hyperedges'` for every
-            hyperedge, the name of a layer for every link of that layer, such as `'immune'`, or `None` for every site.
-
     Attributes:
         default_visual_:
             How the element is drawn by default, the `_visual` of its class.
 
     See Also:
         BaseElement: The base of every element.
-        Interaction: States the laws that change the values of elements.
+        Element: The element a user builds, which is a system.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> ball = Element('ball', values={'x': 10.0, 'm': 1.0})
-        >>> ball.get_params()['x']
-        10.0
+        >>> from skcomplex.components.elements import BaseElement
+        >>> from skcomplex.systems import Element
+        >>> isinstance(Element('ball', states={'x': 10.0}), BaseElement)
+        True
     """
 
     _law_classes: ClassVar[tuple[type, ...]] = ()
 
-    def __init__(
-        self,
-        label: str,
-        *,
-        values: Mapping[str, object] | None = None,
-        n_members: int | None = None,
-        space: BaseSpace | None = None,
-        on: str | None = None,
-    ) -> None:
-        super().__init__(label)
-        self.values = values
-        self.n_members = n_members
-        self.space = space
-        self.on: object = on
+    states: Mapping[str, object] | None = None
+    """The states by name with their start values, or `None` for none."""
+
+    constants: Mapping[str, object] | None = None
+    """The constants by name with their values, or `None` for none."""
+
+    values: Mapping[str, object] | None = None
+    """Values by name whose kind the laws decide, or `None` for none."""
+
+    n_members: int | None = None
+    """The number of members, each with its own values, or `None` for one."""
+
+    space: BaseSpace | None = None
+    """The space of the members, or `None` for the space of the system."""
+
+    on: object = None
+    """The part of a network space that holds one member each, or `None` for every site."""
 
     def get_params(self, deep: bool = True) -> dict[str, Any]:
-        """Return the params of the element, with each entry of `values` when deep.
+        """Return the params of the element, with each entry of its values when deep.
 
-        An entry of `values` whose name is a Python identifier is listed under its own name, so a system lists it as
-        `<element>__<name>` and `set_params(ball__x=2.0)`, grid searches, and sweeps reach it. A primed or past value,
-        such as `"x'"` or `'x[-1]'`, is no identifier and stays inside `values`. An entry that has the name of an
-        argument is not listed twice.
+        An entry of `states`, `constants`, or `values` whose name is a Python identifier is listed under its own name,
+        so a system lists it as `<element>__<name>` and `set_params(ball__x=2.0)`, grid searches, and sweeps reach it. A
+        primed or past value, such as `"x'"` or `'x[-1]'`, is no identifier and stays inside its mapping. An entry that
+        has the name of an argument is not listed twice.
 
         Args:
             deep:
-                Whether to add the params of nested estimators and the entries of `values`.
+                Whether to add the params of nested estimators and the entries of the values.
 
         Returns:
             params:
                 The params by name.
 
         Examples:
-            >>> from skcomplex.components.elements import Element
-            >>> params = Element('ball', values={'x': 10.0, "x'": 3.0}).get_params()
+            >>> from skcomplex.systems import Element
+            >>> params = Element('ball', states={'x': 10.0, "x'": 3.0}).get_params()
             >>> params['x'], "x'" in params
             (10.0, False)
         """
         params = super().get_params(deep=deep)
-        if deep and isinstance(self.values, Mapping):
+        if deep:
             entries = self._get_value_entries()
             params.update({name: value for name, value in entries.items() if name not in params})
         return params
 
     def set_params(self, **params: object) -> Self:
-        """Set params of the element and entries of `values` by name.
+        """Set params of the element and entries of its values by name.
 
-        An entry of `values` takes its new value in a new mapping, so the mapping the user gave never changes, as
-        `clone` of scikit-learn leaves the arguments of an estimator unchanged. A new `values` is set first, so the
-        output of `get_params` is accepted as it is.
+        An entry takes its new value in a new mapping, so the mapping the user gave never changes, as `clone` of
+        scikit-learn leaves the arguments of an estimator unchanged. A new mapping is set first, so the output of
+        `get_params` is accepted as it is.
 
         Args:
             **params:
-                The new values, by the name of a param or of an entry of `values`, such as `x=2.0`.
+                The new values, by the name of a param or of an entry of the values, such as `x=2.0`.
 
         Returns:
             self:
                 The element.
 
         Examples:
-            >>> from skcomplex.components.elements import Element
-            >>> values = {'x': 10.0}
-            >>> Element('ball', values=values).set_params(x=2.0).values, values
+            >>> from skcomplex.systems import Element
+            >>> states = {'x': 10.0}
+            >>> Element('ball', states=states).set_params(x=2.0).states, states
             ({'x': 2.0}, {'x': 10.0})
         """
         arguments = super().get_params(deep=True)
-        if 'values' in params:
-            super().set_params(values=params['values'])
-        entries = self._get_value_entries()
-        changed = {name: value for name, value in params.items() if name in entries and name not in arguments}
-        rest = {name: value for name, value in params.items() if name not in changed and name != 'values'}
+        mappings = [name for name in VALUE_MAPPINGS if name in params]
+        if mappings:
+            super().set_params(**{name: params[name] for name in mappings})
+        holders = self._get_entry_holders()
+        changed = {name: value for name, value in params.items() if name in holders and name not in arguments}
+        rest = {name: value for name, value in params.items() if name not in changed and name not in mappings}
         super().set_params(**rest)
-        if changed:
-            self.values = {**(self.values or {}), **changed}
+        for name, value in changed.items():
+            holder = holders[name]
+            super().set_params(**{holder: {**(self._get_mappings()[holder] or {}), name: value}})
         return self
 
+    def _get_mappings(self) -> dict[str, Mapping[str, object] | None]:
+        """Return the states, the constants, and the values, by the name of their argument."""
+        return {'states': self.states, 'constants': self.constants, 'values': self.values}
+
+    def _get_entry_holders(self) -> dict[str, str]:
+        """Return the mapping of every entry whose name is an identifier, by entry."""
+        holders: dict[str, str] = {}
+        for holder, mapping in self._get_mappings().items():
+            if isinstance(mapping, Mapping):
+                holders.update({name: holder for name in mapping if isinstance(name, str) and name.isidentifier()})
+        return holders
+
     def _get_value_entries(self) -> dict[str, object]:
-        """Return the entries of `values` whose names are Python identifiers."""
-        values = self.values if isinstance(self.values, Mapping) else {}
-        return {name: value for name, value in values.items() if name.isidentifier()}
+        """Return the entries of the values whose names are Python identifiers."""
+        mappings = self._get_mappings()
+        return {
+            name: cast('Mapping[str, object]', mappings[holder])[name]
+            for name, holder in self._get_entry_holders().items()
+        }
+
+    def _get_given_values(self) -> dict[str, object]:
+        """Return the states, constants, and values given by name, without `n_members`."""
+        given: dict[str, object] = {}
+        for mapping in self._get_mappings().values():
+            if isinstance(mapping, Mapping):
+                given.update(mapping)
+        given.pop(MEMBERS, None)
+        return given
 
     def _get_compiled(self) -> BaseComponent:
-        """Return the element the engine compiles, on the cells of its space."""
-        if not isinstance(self.space, CellSpace):
+        """Return the element the engine compiles, with its values and on its cells."""
+        if not isinstance(self.space, CellSpace) and self.states is None and self.constants is None:
             return self
-        clone(self.space).prepare()
         compiled = copy.copy(self)
-        compiled.space, compiled.on = self.space.space, self.space._get_on()
+        given = {**(self.states or {}), **(self.constants or {})}
+        if self.states is not None or self.constants is not None:
+            compiled.values = self._get_given_values() or None
+            compiled.states = compiled.constants = None
+            compiled.n_members = cast('int | None', given.get(MEMBERS, self.n_members))
+        if isinstance(self.space, CellSpace):
+            clone(self.space).prepare()
+            compiled.space, compiled.on = self.space.space, self.space._get_on()
         return compiled
 
     def _check(self) -> None:
@@ -191,6 +213,8 @@ class Element(BaseElement):
             ),
             'space': (self.space, self.space is None or isinstance(self.space, BaseSpace)),
             'values': (self.values, self.values is None or isinstance(self.values, Mapping)),
+            'states': (self.states, self.states is None or isinstance(self.states, Mapping)),
+            'constants': (self.constants, self.constants is None or isinstance(self.constants, Mapping)),
         }
         for name, (value, valid) in checks.items():
             if not valid:
@@ -246,7 +270,7 @@ class Element(BaseElement):
         error_msg = (
             f'Element {self.label!r} has on = {on!r}, but on is the part of a network space that holds one member '
             "each, 'edges', 'hyperedges', or the name of a layer for its edges, such as "
-            "Element('links', values={'sign': 1}, space=network, on='edges'). The names "
+            "Element('links', states={'sign': 1}, space=network.get_cells('edges')). The names "
             f'{", ".join(RESERVED)} are reserved, so rename a value of the element named on, such as closed for a '
             'switch.'
         )
@@ -291,7 +315,7 @@ class Element(BaseElement):
             return super()._get_domain_tags()
         params = self.get_params(deep=False)
         values = {name: params.get(name) for name in self._get_hints()}
-        values |= {name: value for name, value in (self.values or {}).items() if name.isidentifier()}
+        values |= {name: value for name, value in self._get_given_values().items() if name.isidentifier()}
         hints = self._get_hints()
         domains = {
             _State(domain=self._get_domain_of(hints.get(name, inspect.Parameter.empty), value))._get_domain_tag()
@@ -309,7 +333,12 @@ class Element(BaseElement):
         the allowed values themselves, are no values.
         """
         parameters = inspect.signature(type(self)).parameters
-        return {name: parameter.annotation for name, parameter in parameters.items() if name not in RESERVED}
+        shared = type(self)._shared_arguments
+        return {
+            name: parameter.annotation
+            for name, parameter in parameters.items()
+            if name not in RESERVED and name not in shared
+        }
 
     @classmethod
     def _get_view(cls) -> type | None:

@@ -4,8 +4,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, identity_matrix, var, vector
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     antisymmetric_part,
@@ -21,7 +19,7 @@ from skcomplex.components.laws.utils._tensors import distribute_operators
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import NumpyBackend
 from skcomplex.errors import TensorShapeError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 def _rate_of_w(rate, space, values, **settings):

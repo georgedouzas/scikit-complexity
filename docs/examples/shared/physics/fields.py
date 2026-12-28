@@ -21,12 +21,11 @@ from sage.all__sagemath_symbolics import SR, Expression, cos, oo
 from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import divergence, exterior_derivative, laplacian, neighbors
 from skcomplex.components.spaces import BaseSpace, CellComplexSpace, Neighborhood
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element, Interaction
 from skcomplex.types import Array, ComplexArray, Indices, MatrixGroup, Role
 
 

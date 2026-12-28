@@ -14,8 +14,8 @@ compartments, the mass action of epidemiology.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -249,7 +249,7 @@ The cooperator in the corner belongs to three groups and earns 1, 0.5, and 1.25 
 defector in the middle earns 7.35 from five groups without paying anything.
 
 See its [fact sheet](../../../components/interactions.md#interaction) and its [API
-entry][skcomplex.components.interactions.Interaction].
+entry][skcomplex.systems.Interaction].
 
 ## Random groups
 
@@ -283,7 +283,7 @@ The four citizens of opinion 1 lose one of their own in the first round of discu
 three rounds. The groups come from the random stream of the run, so one seed gives the same groups every time. Players
 of a public goods game and animals that meet in random encounters form groups in the same way.
 
-See the [API entry][skcomplex.components.interactions.Interaction] of `Interaction`.
+See the [API entry][skcomplex.systems.Interaction] of `Interaction`.
 
 ## BaseInteraction
 
@@ -292,7 +292,8 @@ its own derives from it. Every other interaction of your own derives from `Inter
 above.
 
 ```python
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
+from skcomplex.systems import Interaction
 
 issubclass(Interaction, BaseInteraction)
 ```

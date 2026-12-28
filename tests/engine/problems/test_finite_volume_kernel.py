@@ -12,14 +12,12 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 from scipy.stats import irwinhall
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import SolverError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Step
 
 from ...conftest import _horizon

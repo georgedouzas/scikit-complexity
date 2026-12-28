@@ -46,8 +46,8 @@ class RootSolver(Solver):
         MinimizeSolver: Finds the minimum of an objective.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.systems import System
         >>> best_responses = Interaction('best_responses', roles={'target': 'cournot'}, laws=lambda s: [StaticLaw(

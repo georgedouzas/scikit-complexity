@@ -17,10 +17,10 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression, fast_callable, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import NamespaceFunction, PairPotential, Target
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Array, Call, Role
 
 TENSORS = ('free-draining', 'oseen', 'rotne-prager-yamakawa')

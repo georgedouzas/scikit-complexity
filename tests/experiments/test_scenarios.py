@@ -5,13 +5,11 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import compare_scenarios
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ..conftest import _sir
 from .conftest import _henon

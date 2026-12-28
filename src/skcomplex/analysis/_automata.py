@@ -20,7 +20,7 @@ from sklearn.base import clone
 
 from .._tags import AnalysisTags, Tags, carry_tags
 from ..base import BaseConfig
-from ..components.interactions import BaseInteraction, Interaction
+from ..components.interactions import BaseInteraction
 from ..components.laws import DynamicLaw
 from ..components.laws.terms import BaseTerm, UpdateTerm
 from ..components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
@@ -28,7 +28,7 @@ from ..engine.compile import LinearRule, LocalRuleLaw, OuterTotalisticRule, Tabl
 from ..engine.compile._pass_compiler import PassCompiler
 from ..engine.problems import CompositeSystem, DeclaredElement, GroupElement
 from ..errors import AnalysisError
-from ..systems import System
+from ..systems import Interaction, System
 from ..types import Call, Indices, IntArray, Subshift, check_random_state
 from ._base import _check_choice, _composite, _get_kind_params, _get_system, _validate_source
 from ._utils import load_module
@@ -191,8 +191,8 @@ class AutomatonResult:
     Examples:
         >>> import numpy as np
         >>> from skcomplex.analysis import automaton
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
         >>> from skcomplex.systems import System
@@ -381,8 +381,8 @@ def automaton(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.analysis import automaton
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
         >>> from skcomplex.systems import System
@@ -652,7 +652,7 @@ def _get_local_rule(interaction: BaseInteraction, system: CompositeSystem) -> _L
             if isinstance(item, UpdateTerm) and item.neighborhood is not None
             else item
         )
-        for item in clone(interaction).prepare(namespace)._get_stated_terms(_get_schedules(system.solver))
+        for item in clone(interaction)._prepare_in(namespace)._get_stated_terms(_get_schedules(system.solver))
     ]
     law = next((item for item in laws if isinstance(item, LocalRuleLaw)), None)
     if law is None:
@@ -1321,7 +1321,7 @@ def _read_network(system: CompositeSystem) -> _Network:
     laws = [
         _read_network_law(interaction.label, law, columns, states)
         for interaction in system.interactions
-        for law in clone(interaction).prepare(_get_namespace(interaction, namespaces))._get_stated_terms()
+        for law in clone(interaction)._prepare_in(_get_namespace(interaction, namespaces))._get_stated_terms()
     ]
     return _Network(system, states, sum(item.size for item in columns.values()), tuple(laws))
 

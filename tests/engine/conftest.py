@@ -11,9 +11,9 @@ import numpy as np
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import CC
 
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.compile._operator_compiler import OperatorCompiler
+from skcomplex.systems import Element
 
 SPACE_KEYWORDS = ('dimension', 'operators', 'basis', 'display')
 QUBIT: dict[str, Any] = {

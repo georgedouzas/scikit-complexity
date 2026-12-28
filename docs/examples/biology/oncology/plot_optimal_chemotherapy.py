@@ -22,13 +22,12 @@ from sage.sets.real_set import RealSet
 
 from shared.biology.oncology_therapy import TumourImmuneChemotherapyElement, TumourImmuneChemotherapyInteraction
 from shared.checks import check_system
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import final, integral
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, OptimalControlSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable
 
 MAX_DOSE = 1.0

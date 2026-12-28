@@ -7,8 +7,6 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import laplacian, logistic, neighbors
@@ -17,7 +15,7 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import MetropolisSolver, RungeKuttaSolver, ScipyODESolver
 from skcomplex.errors import IncompatibleLawsError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 NEAREST = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 

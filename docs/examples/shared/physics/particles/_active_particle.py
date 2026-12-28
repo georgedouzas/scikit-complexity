@@ -9,8 +9,8 @@ The particle has a position `x` and an orientation `theta`.
 import math
 from typing import Annotated
 
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace
+from skcomplex.systems import Element
 from skcomplex.types import Period
 
 POINTS = ('points', {'position': 'x', 'radius': 0.2})

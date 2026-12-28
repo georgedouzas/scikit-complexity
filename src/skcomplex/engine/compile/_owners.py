@@ -35,8 +35,8 @@ class OwnersPass(BasePass):
 
     Examples:
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})

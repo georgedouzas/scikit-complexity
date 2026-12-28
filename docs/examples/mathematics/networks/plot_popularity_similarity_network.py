@@ -23,7 +23,6 @@ from shared.checks import check_system, expect_error
 from shared.mathematics.growth import BarabasiAlbertSystem
 from shared.mathematics.networks import VertexElement
 from skcomplex.analysis import network_measures, renormalization
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, edge, logistic
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
@@ -32,7 +31,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, check_random_state
 
 SMALLEST_ANGLE = 1e-12

@@ -9,7 +9,8 @@ from collections.abc import Mapping
 
 import numpy as np
 
-from ...components.elements import BaseElement, Element
+from ...components.elements import BaseElement
+from ...components.elements._element import GenericElement
 from ...components.interactions import BaseInteraction
 from ...components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from ...enums import VariableKind
@@ -41,8 +42,8 @@ class FlattenPass(BasePass):
 
     Examples:
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
@@ -139,7 +140,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _prepare_component(
-        component: Element | GroupElement | BaseInteraction,
+        component: GenericElement | GroupElement | BaseInteraction,
         place: BaseSpace | None,
         scope: str,
     ) -> None:
@@ -198,7 +199,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _check_child(
-        child: Element | GroupElement | BaseInteraction | CompositeSystem,
+        child: GenericElement | GroupElement | BaseInteraction | CompositeSystem,
         expected_type: type | tuple[type, ...],
         scope: str,
         place: BaseSpace | None,
@@ -227,8 +228,10 @@ class FlattenPass(BasePass):
     @staticmethod
     def _check_children(system: CompositeSystem, scope: str, places: dict[int, BaseSpace | None]) -> None:
         """Raise an error for a child of the wrong type or a duplicated label."""
-        children: list[tuple[Element | GroupElement | BaseInteraction | CompositeSystem, type | tuple[type, ...]]] = [
-            *((element, (Element, GroupElement)) for element in system.elements),
+        children: list[
+            tuple[GenericElement | GroupElement | BaseInteraction | CompositeSystem, type | tuple[type, ...]]
+        ] = [
+            *((element, (GenericElement, GroupElement)) for element in system.elements),
             *((interaction, BaseInteraction) for interaction in system.interactions),
             *((child, CompositeSystem) for child in system.systems),
         ]
@@ -263,13 +266,13 @@ class FlattenPass(BasePass):
         return space
 
     @staticmethod
-    def _get_sized(element: Element | GroupElement, space: BaseSpace | None) -> Element | GroupElement:
+    def _get_sized(element: GenericElement | GroupElement, space: BaseSpace | None) -> GenericElement | GroupElement:
         """Return a group prepared with its size."""
         if not isinstance(element, GroupElement):
             return element
         if element.n_members is None and element.space is None:
-            return copy.copy(element).prepare(space)
-        return element.prepare(space)
+            return copy.copy(element)._prepare_in(space)
+        return element._prepare_in(space)
 
     @staticmethod
     def _is_topology_group(component: object, space: BaseSpace | None) -> bool:
@@ -282,9 +285,9 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _copy_with_capacity(
-        element: Element | GroupElement,
+        element: GenericElement | GroupElement,
         space: BaseSpace | None,
-    ) -> tuple[Element | GroupElement, int | None]:
+    ) -> tuple[GenericElement | GroupElement, int | None]:
         """Return a variable group on a network with its capacity as its size."""
         if not isinstance(element, GroupElement) or not FlattenPass._is_topology_group(element, space):
             return element, None
@@ -303,7 +306,7 @@ class FlattenPass(BasePass):
 
     @staticmethod
     def _get_element_node(
-        element: Element | GroupElement,
+        element: GenericElement | GroupElement,
         scope: str,
         space: BaseSpace | None,
         place: BaseSpace | None,
@@ -347,9 +350,9 @@ class FlattenPass(BasePass):
                 continue
             space = FlattenPass._get_canonical(spaces[node.scope], seen)
             for element in declared[node.path]:
-                own = element.space if isinstance(element, Element | GroupElement) else None
+                own = element.space if isinstance(element, GenericElement | GroupElement) else None
                 place = FlattenPass._get_canonical(own or space, seen)
-                FlattenPass._check_child(element, (Element, GroupElement), node.scope, place)
+                FlattenPass._check_child(element, (GenericElement, GroupElement), node.scope, place)
                 replaced.append(FlattenPass._get_element_node(element, node.scope, space, place))
         labels: dict[str, set[str]] = {scope: set() for scope in spaces}
         for node in replaced:
@@ -398,7 +401,7 @@ class FlattenPass(BasePass):
         space = FlattenPass._get_canonical(system.space if system.space is not None else space, seen)
         places = [
             FlattenPass._get_canonical(
-                (element.space if isinstance(element, Element | GroupElement) else None) or space,
+                (element.space if isinstance(element, GenericElement | GroupElement) else None) or space,
                 seen,
             )
             for element in system.elements

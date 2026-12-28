@@ -31,13 +31,12 @@ from shared.physics.metric_cosmologies import (
     EinsteinFieldEquationsInteraction,
 )
 from shared.physics.relativity import SpacetimeSpace
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, PerMember, Role
 
 
@@ -137,9 +136,9 @@ class DustShellsInteraction(EinsteinFieldEquationsInteraction):
         super().__init__(
             label,
             target=target,
-            states='R',
+            unknowns='R',
             space=LemaitreTolmanBondiSpace(),
-            components=[(1, 1)],
+            index_pairs=[(1, 1)],
             coupling=coupling,
             axes={1: 0},
         )

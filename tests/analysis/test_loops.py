@@ -7,13 +7,11 @@ import numpy as np
 import pytest
 
 from skcomplex.analysis import loops
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import hill
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ..conftest import _horizon, _logistic_map, _lotka_volterra, _sir
 from .conftest import _generalized_lotka_volterra, _harmonic_oscillator

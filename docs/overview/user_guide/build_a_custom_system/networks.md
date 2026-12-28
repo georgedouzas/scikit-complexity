@@ -67,8 +67,8 @@ grows with the product of the activities at its two ends. Here the first three n
 import networkx as nx
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -123,8 +123,8 @@ import numpy as np
 import xgi
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -180,8 +180,8 @@ every group adopts the opinion of its majority. Here each of 30 voters starts wi
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.components.spaces import LatticeSpace
@@ -252,8 +252,8 @@ import networkx as nx
 import numpy as np
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedges, reduction
 from skcomplex.components.spaces import NetworkSpace
@@ -332,8 +332,8 @@ to the two neighbours, is 1 when the neighbours sit on opposite sides and 0 when
 import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedges
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
@@ -384,8 +384,8 @@ same step wrote. Here the public goods game of a lattice plays in the phase `pla
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors, reduction, where
 from skcomplex.components.spaces import LatticeSpace
@@ -443,8 +443,8 @@ derived from [`Interaction`](../core_components/interactions.md#interaction).
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
@@ -501,8 +501,8 @@ the size of its cluster of occupied sites.
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import components, where
 from skcomplex.components.spaces import NetworkSpace
@@ -569,8 +569,8 @@ scale-free graph of 100 nodes fails first, with a capacity of -1.
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import node, shortest_paths, where
 from skcomplex.components.spaces import NetworkSpace
@@ -618,8 +618,8 @@ centre of a star of six leaves dies at the first step, and its six edges go with
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import node
 from skcomplex.components.spaces import NetworkSpace
@@ -651,8 +651,8 @@ Albert.
 import networkx as nx
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge
 from skcomplex.components.spaces import NetworkSpace
@@ -685,8 +685,8 @@ Strogatz.
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge
 from skcomplex.components.spaces import NetworkSpace
@@ -799,8 +799,8 @@ whose angle lies within 0.1 of its own.
 import networkx as nx
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, edge, where
 from skcomplex.components.spaces import NetworkSpace
@@ -848,8 +848,8 @@ triangle with the two ends of an existing edge.
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, hyperedge
 from skcomplex.components.spaces import NetworkSpace
@@ -891,8 +891,8 @@ every step, and new nodes join hyperedges of two to four members.
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedge
 from skcomplex.components.spaces import NetworkSpace
@@ -955,8 +955,8 @@ edges join 500 nodes.
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import components, edge
 from skcomplex.components.spaces import NetworkSpace
@@ -1012,8 +1012,8 @@ jump at a `frequency` already belongs to one member. Here a network of fixed siz
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, node
 from skcomplex.components.spaces import NetworkSpace
@@ -1062,8 +1062,8 @@ first, since the collections grow while the village listens.
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System

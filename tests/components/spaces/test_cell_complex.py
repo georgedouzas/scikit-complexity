@@ -8,10 +8,9 @@ import numpy as np
 import pytest
 import xgi
 
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, NetworkSpace
 from skcomplex.errors import SpaceError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 
 GRID_POINTS = np.array([[0.0, 0.0, 0.0, 0.5, 0.5, 0.5, 1.0, 1.0, 1.0], [0.0, 0.5, 1.0, 0.0, 0.5, 1.0, 0.0, 0.5, 1.0]])
 GRID_CELLS = np.array([[0, 1, 3, 4, 0, 1, 3, 4], [1, 2, 4, 5, 3, 4, 6, 7], [4, 5, 7, 8, 4, 5, 7, 8]], dtype=np.int32)

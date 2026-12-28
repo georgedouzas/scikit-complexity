@@ -31,14 +31,13 @@ from scipy.stats import spearmanr
 
 from shared.biology.sequences import SequenceSamplingInteraction
 from shared.checks import check_system, expect_error
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import AnalysisError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import IntArray, Observable, check_random_state
 
 FOLD_CACHE = 2**18

@@ -73,8 +73,8 @@ class TransferLowering(
         LowerFlowsPass: The pass that finishes it.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.compile._flows import TransferLowering
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -611,8 +611,8 @@ class ExpandFlowsPass(BasePass):
         LowerFlowsPass: Finishes the work.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
@@ -657,8 +657,8 @@ class LowerFlowsPass(BasePass):
         ExtendProblemPass: Adds the network to the problem.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System

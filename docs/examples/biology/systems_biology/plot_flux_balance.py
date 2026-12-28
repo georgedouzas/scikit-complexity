@@ -34,13 +34,12 @@ from shared.biology.metabolism import (
 )
 from shared.biology.metabolism.types import Reaction
 from shared.checks import check_system, expect_error
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 NETWORKS = ('toy', 'ecoli')

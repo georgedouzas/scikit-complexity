@@ -21,7 +21,7 @@ from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
 from ..._tags import SolverTags, Tags
-from ...components.elements import Element
+from ...components.elements._element import GenericElement
 from ...components.interactions import BaseInteraction
 from ...components.laws.terms import ObjectiveTerm
 from ...components.spaces import BaseSpace, ContinuousSpace, Neighborhood
@@ -241,7 +241,7 @@ class LammpsSolver(ExternalSolver):
             )
             setattr(members, name, vector(SR, [offset, *[0] * (n_dim - 1)]))
             roles[role] = members
-        prepared = copy.copy(interaction).prepare(SimpleNamespace(t=symbol('t'), **values, **roles))
+        prepared = copy.copy(interaction)._prepare_in(SimpleNamespace(t=symbol('t'), **values, **roles))
         energies = [SR(law.value) for law in prepared._get_stated_terms() if isinstance(law, ObjectiveTerm)]
         return SR(sum(energies)) if energies else None
 
@@ -638,7 +638,7 @@ class LammpsSolver(ExternalSolver):
         elements = [
             (
                 clone(element).set_params(space=LammpsSolver._get_unbounded(element.space))
-                if isinstance(element, Element | GroupElement) and isinstance(element.space, ContinuousSpace)
+                if isinstance(element, GenericElement | GroupElement) and isinstance(element.space, ContinuousSpace)
                 else element
             )
             for element in system.elements

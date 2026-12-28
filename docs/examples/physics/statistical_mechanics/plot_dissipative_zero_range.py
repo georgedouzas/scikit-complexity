@@ -20,13 +20,12 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.physics.driven_particles import ReservoirInteraction, ZeroRangeHopInteraction
-from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Array, Observable
 
 TREE_ASPECT = 0.7

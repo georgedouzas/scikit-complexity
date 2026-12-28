@@ -15,9 +15,9 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, oo, sin
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay, minimum
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 MONTHS_PER_YEAR = 12.0

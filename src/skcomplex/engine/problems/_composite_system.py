@@ -114,7 +114,7 @@ class CompositeSystem(BaseComponent[BaseSpace]):
         if self.space is not None:
             self.space.prepare()
         for component in (*self.elements, *self.systems):
-            component.prepare(space)
+            component._prepare_in(space)
         for component in self.interactions:
             component._prepare_on(space)
         self._check_roles()

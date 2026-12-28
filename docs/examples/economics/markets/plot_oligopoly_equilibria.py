@@ -25,8 +25,6 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
@@ -34,7 +32,7 @@ from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Observable, Role
 
 DYNAMICS = ('static', 'fictitious-play')

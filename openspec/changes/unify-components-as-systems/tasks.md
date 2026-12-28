@@ -20,12 +20,12 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 
 ## 3. One class with three named uses
 
-- [ ] 3.1 Give `BaseSystem` the constructor `label, *, states, constants, laws, components, space` and the arguments of
+- [x] 3.1 Give `BaseSystem` the constructor `label, *, states, constants, laws, components, space` and the arguments of
   a run, each empty by default, with `prepare` and `simulate` for a component with no components, and verify the
   scenarios "A lone element runs" and "A lone interaction runs"
-- [ ] 3.2 Make `Element`, `Interaction`, and `System` named uses of `BaseSystem` that add no argument, with a `_check`
-  that rejects components of another kind, and their default drawings, and verify the scenarios "One signature", "An
-  interaction inside an element", "An element inside an interaction", and "Mixed kinds"
+- [x] 3.2 Make `Element`, `Interaction`, and `System` named uses of `BaseSystem` in `skcomplex.systems`, with a `_check`
+  that rejects components of another kind, and their default drawings, and verify the scenarios "An interaction inside
+  an element", "An element inside an interaction", and "Mixed kinds"
 - [ ] 3.3 Replace `elements`, `interactions`, and `systems` of `System` by `components`, keep `_build_system` of the
   ready-made classes returning the components, and verify the scenario "Generic composite" and the co-simulation tests
 - [ ] 3.4 Let elements and interactions hold any law and interactions hold states, and verify the scenarios "Radioactive
@@ -54,8 +54,8 @@ replacement. After each group, the tests of the packages it touched, ruff, black
   `get_requirements()` reading the values each one names, and verify the scenario "Rebinding a class"
 - [ ] 5.2 Replace `on` of an element by a view in `space`, and `among`, `along`, `along_params`, and `within` of an
   interaction by a view or a `Neighborhood` in `space`, and verify the scenario "State on edges"
-- [ ] 5.3 Replace `per_member` by `PerMember(group, value)` entries of `constants`, and verify the scenario "Constant
-  per member"
+- [ ] 5.3 Replace `per_member` by `PerMember(group, value)` entries of `constants`, so the named uses add no argument, and
+  verify the scenarios "Constant per member" and "One signature"
 
 ## 6. Vocabulary of the docstrings
 

@@ -16,12 +16,11 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 from sage.symbolic.expression import Expression
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, Neighborhood
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element, Interaction
 from skcomplex.types import Array, PerMember, Role
 
 

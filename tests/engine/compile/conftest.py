@@ -6,12 +6,10 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import I
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.spaces import BaseSpace
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 

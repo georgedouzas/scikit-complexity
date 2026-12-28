@@ -8,11 +8,9 @@ import pytest
 from scipy.optimize import nnls
 
 from skcomplex.analysis import elementary_modes
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.errors import AnalysisError, EnumerationLimitError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 NAMES = ('v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'b1', 'b2', 'vbio')
 REVERSIBLE = ('v4', 'v6', 'b2')

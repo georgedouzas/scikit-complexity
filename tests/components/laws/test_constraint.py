@@ -5,12 +5,10 @@ import pytest
 from sage.all__sagemath_symbolics import oo, sin, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws.terms import ConstraintTerm, RateTerm
 from skcomplex.components.laws.utils import step, where
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from .conftest import PRECISE
 

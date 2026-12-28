@@ -22,13 +22,12 @@ from sklearn.base import clone
 from shared.checks import check_system, expect_error
 from shared.physics.geodesics import EQUATOR, GEODESIC_SOLVER, GeodesicParticleElement, SchwarzschildSpace
 from shared.physics.relativity import GeodesicInteraction, SpacetimeSpace
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SpaceError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 

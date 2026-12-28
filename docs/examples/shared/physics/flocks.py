@@ -14,15 +14,13 @@ from sage.all__sagemath_symbolics import Expression, I, atan2, cos, exp, oo, sin
 from sage.sets.real_set import RealSet
 
 from shared.physics.particles import PropulsionStepInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, ContinuousSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ParamError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Observable, Period, PerMember, Role, check_random_state
 
 CLOSE = 0.2

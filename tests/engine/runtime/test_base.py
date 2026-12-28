@@ -5,12 +5,10 @@ import inspect
 import numpy as np
 
 from skcomplex.base import BaseConfig
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine import runtime as package
 from skcomplex.engine.runtime import BaseClock, BaseObserver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 def _held(x: float = 1.0) -> System:

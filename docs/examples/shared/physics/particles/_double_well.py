@@ -13,9 +13,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import cos, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import Element, Interaction
 from skcomplex.types import Role
 
 

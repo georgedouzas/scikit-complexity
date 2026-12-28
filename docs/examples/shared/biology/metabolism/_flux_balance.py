@@ -15,11 +15,10 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import Expression
 
 from shared.biology.metabolism.types import Reaction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import both, either
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element, Interaction
 from skcomplex.types import Role
 
 SWITCH_THRESHOLD = 0.5

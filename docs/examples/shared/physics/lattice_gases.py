@@ -12,10 +12,10 @@ from types import SimpleNamespace
 import numpy as np
 import numpy.typing as npt
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Array, Role
 
 DIRECTIONS = 6

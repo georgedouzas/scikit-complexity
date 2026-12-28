@@ -26,8 +26,6 @@ from shared.checks import check_system, expect_error
 from shared.general.dynamics import RelaxationInteraction
 from shared.physics.fields import AdvectionInteraction, PhaseSpaceDensityElement
 from shared.physics.kinetic_equations import GasDensityElement
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, divergence, maximum_entropy
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
@@ -35,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver, SDESolver, StrangSplittingSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 BGK_EQUATION_SOLVER = StrangSplittingSolver(

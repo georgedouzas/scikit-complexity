@@ -27,7 +27,6 @@ from shared.general.rewriting import (
     Substitution,
 )
 from shared.general.rewriting.types import Placement, Vertices
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import (
@@ -35,7 +34,7 @@ from skcomplex.engine.solvers import (
 )
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 SHAPES = ('triangle', 'carpet')
@@ -313,10 +312,8 @@ with tempfile.TemporaryDirectory() as folder:
 
 # Check that the Sierpinski carpet replaces a square by eight smaller ones.
 interaction = SierpinskiInteraction('copies', target='sierpinski', shape='carpet')
-assert (
-    len(interaction.prepare(SimpleNamespace(target=SimpleNamespace())).laws_[0].get_params()['update'].__self__.pieces)
-    == 8
-)
+(law,) = interaction._prepare_in(SimpleNamespace(target=SimpleNamespace())).laws_
+assert len(law.get_params()['update'].__self__.pieces) == 8
 
 
 # The former tests of the patches and substitutions of `shared.general.rewriting`.

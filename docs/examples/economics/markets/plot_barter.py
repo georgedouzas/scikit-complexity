@@ -25,12 +25,11 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system, expect_error
 from shared.economics.exchange import ExchangeInteraction, cobb_douglas
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, check_random_state
 
 GOODS = ('chocolate', 'cigarettes')

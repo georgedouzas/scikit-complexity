@@ -5,8 +5,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import cos, sin, var
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative, hodge_star, neighbors
 from skcomplex.components.laws.utils._cells import cell_operations_in
@@ -14,7 +12,7 @@ from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, Neighbor
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import RungeKuttaSolver, SymplecticSolver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 BACKENDS = [NumpyBackend, NumbaBackend]
 SLOW_NUMBA_BACKENDS = [NumpyBackend, pytest.param(NumbaBackend, marks=pytest.mark.slow)]

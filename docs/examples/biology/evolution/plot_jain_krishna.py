@@ -24,8 +24,6 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system, expect_error
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import both, draw, edge, mod, neighbors, node, reduction, where
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
@@ -33,7 +31,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
 NETWORKS = ('evolving', 'fixed')

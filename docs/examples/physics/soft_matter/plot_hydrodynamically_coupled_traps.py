@@ -28,14 +28,13 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.physics.particles import StokesianMobilityInteraction
 from shared.physics.particles._stokesian_mobility import _mobility_matrix, _mobility_product, _source_flows
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, PerMember, Role
 
 SPHERES = ('points', {'position': 'x', 'radius': 1.0})

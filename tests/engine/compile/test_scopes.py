@@ -4,12 +4,10 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.compile._scopes import ScopesPass
 from skcomplex.errors import LabelError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 def test_scopes_pass_get_end_symbols():

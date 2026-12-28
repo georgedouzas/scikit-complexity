@@ -16,7 +16,7 @@ from sage.all__sagemath_symbolics import SR, ZZ, Expression
 from sage.symbolic.operators import add_vararg, mul_vararg
 
 from ...base import BaseConfig
-from ...components.elements import Element
+from ...components.elements._element import GenericElement
 from ...components.laws.utils import dagger, operator_product
 from ...components.laws.utils._local_operators import LOCAL_OPERATOR, has_operator
 from ...errors import ValidationError
@@ -307,7 +307,7 @@ class _OperatorView:
             The Hilbert space of the element.
     """
 
-    element: Element
+    element: GenericElement
     state: str
     space: HilbertSpaceProtocol
 
@@ -464,7 +464,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
     Examples:
         >>> from types import SimpleNamespace
         >>> import numpy as np
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> from skcomplex.engine.compile import OperatorCompiler
         >>> from skcomplex.systems import System
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',

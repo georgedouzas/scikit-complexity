@@ -6,13 +6,11 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.viz import AxisVisual, RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Tensor
 
 from ...conftest import _horizon

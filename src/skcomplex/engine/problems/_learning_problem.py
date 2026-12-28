@@ -77,8 +77,8 @@ class LearningProblem(BaseProblem):
     Examples:
         >>> import numpy as np
         >>> import xarray as xr
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import GradientDescentSolver
         >>> from skcomplex.systems import System

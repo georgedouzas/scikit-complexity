@@ -18,11 +18,10 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.general.dynamics import RelaxationInteraction
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 

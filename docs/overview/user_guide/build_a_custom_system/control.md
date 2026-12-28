@@ -17,8 +17,8 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -72,8 +72,8 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import integral
 from skcomplex.engine.solvers import OptimalControlSolver
@@ -184,8 +184,8 @@ $k (T^* - T)$ from the gap between the setpoint $T^*$ and the temperature $T$ of
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -226,8 +226,8 @@ the force `cart.force` below. A force pushes a cart along a rail, and its positi
 
 ```python
 from skcomplex.analysis import linearization
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role

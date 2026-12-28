@@ -17,15 +17,13 @@ from ._system_variables import _SystemVariables
 LINE_LENGTH = 120
 INDENT = '    '
 TIME_TOLERANCE = 1e-9
-ELEMENTS_MODULE = 'skcomplex.components.elements'
-INTERACTIONS_MODULE = 'skcomplex.components.interactions'
 LAWS_MODULE = 'skcomplex.components.laws'
 SYSTEMS_MODULE = 'skcomplex.systems'
 TYPES_MODULE = 'skcomplex.types'
 BASE_IMPORTS = frozenset(
     {
         (SAGE_MODULE, 'Expression'),
-        (ELEMENTS_MODULE, 'Element'),
+        (SYSTEMS_MODULE, 'Element'),
         (SYSTEMS_MODULE, 'BaseSystem'),
         (SYSTEMS_MODULE, 'System'),
         (TYPES_MODULE, 'Observable'),
@@ -248,7 +246,7 @@ class _ModuleWriter:
 
     def _write_laws(self, stock: str) -> str:
         """Return the function of the rate law of a stock, reading its rate."""
-        self.expressions.imports.update({(INTERACTIONS_MODULE, 'Interaction'), (LAWS_MODULE, 'DynamicLaw')})
+        self.expressions.imports.update({(SYSTEMS_MODULE, 'Interaction'), (LAWS_MODULE, 'DynamicLaw')})
         return self._write_function(
             f'_laws__{stock}(namespace: SimpleNamespace) -> list[DynamicLaw]',
             f'Return the rate law of the stock `{self._get_original(stock)}`.',
@@ -273,7 +271,7 @@ class _ModuleWriter:
             rows.append(FLOW.format(indent=INDENT, name=name, leaves=leaving, enters=entering))
         if not rows:
             return functions, []
-        self.expressions.imports.update({(INTERACTIONS_MODULE, 'Interaction'), (LAWS_MODULE, 'DynamicLaw')})
+        self.expressions.imports.update({(SYSTEMS_MODULE, 'Interaction'), (LAWS_MODULE, 'DynamicLaw')})
         label = self._get_label('flows')
         functions += [FLOW_TABLE.format(rows='\n'.join(rows)), FLOW_LAWS.format(label=label)]
         return functions, [RATE.format(name=label, label=self.label, stock=label)]

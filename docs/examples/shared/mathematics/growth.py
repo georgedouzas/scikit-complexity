@@ -16,15 +16,14 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from shared.mathematics.networks import VertexElement
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, edge, neighbors
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, check_random_state
 
 ATTACHMENTS = ('preferential', 'uniform')

@@ -118,8 +118,8 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         ScalarsVisual: Draws the values of an element as lines over time.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.viz import ScalarsVisual
         >>> from skcomplex.systems import System

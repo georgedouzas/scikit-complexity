@@ -26,8 +26,6 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 
 from shared.checks import check_system, expect_error
 from shared.social.opinion_dynamics import ACTIVITY, REWIRING, SMALLEST_DEGREE, CoevolvingVoterElement, get_coevolving
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import NetworkSpace
@@ -36,7 +34,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, PerMember, Role, check_random_state
 
 UPDATES = ('random-sequential', 'single')

@@ -21,12 +21,11 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.economics.policy import PolicyRuleInteraction
-from skcomplex.components.elements import Element
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
 
 OUTSIDE, COMMITTED, MEMBER = 0, 1, 2

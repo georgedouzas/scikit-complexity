@@ -25,14 +25,13 @@ from shared.checks import check_system, expect_error
 from shared.general.elements import NonnegativeElement
 from shared.general.reactions import ReactionInteraction
 from skcomplex.analysis import distribution
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, Role
 
 X = ('reactor', 'x')
@@ -437,7 +436,7 @@ def test_reaction_runs_into_the_laws_of_its_mode() -> None:
             k=k,
         )
         reaction = ReactionInteraction('conversion', reactants={('A', 'x'): 1}, products={('B', 'x'): 1}, mode=mode)
-        laws = reaction.prepare(namespace).laws_
+        laws = reaction._prepare_in(namespace).laws_
         assert [next(key for key in FIELDS if law.get_params()[key] is not None) for law in laws] == kinds
 
 
@@ -446,7 +445,7 @@ def test_reaction_default_propensity_is_the_product_of_the_reactants() -> None:
     a, b, k = var('a b k')
     namespace = SimpleNamespace(reactants=(SimpleNamespace(x=a),), products=(SimpleNamespace(x=b),), modifiers=(), k=k)
     reaction = ReactionInteraction('dimerization', reactants={('A', 'x'): 2}, products={('B', 'x'): 1})
-    laws = reaction.prepare(namespace).laws_
+    laws = reaction._prepare_in(namespace).laws_
     assert [(law.get_params()['target'], law.get_params()['rate']) for law in laws] == [
         (a, -2 * k * a**2),
         (b, k * a**2),

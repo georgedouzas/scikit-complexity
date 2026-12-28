@@ -22,11 +22,10 @@ from sage.all__sagemath_symbolics import Expression
 from shared.checks import check_system
 from shared.physics.amplitude_death import GlobalCouplingInteraction, OscillatorDeathSystem, _get_amplitude
 from shared.physics.oscillators import StuartLandauInteraction
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 

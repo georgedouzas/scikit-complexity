@@ -12,11 +12,10 @@ from sage.sets.real_set import RealSet
 
 from shared.biology.kinetics import RepressionInteraction
 from shared.general.reactions import ReactionInteraction
-from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 

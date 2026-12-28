@@ -20,14 +20,13 @@ import numpy.typing as npt
 
 from shared.checks import check_system, expect_error
 from shared.computer_science.automata import BinaryCellElement
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
 MIN_INVOLUTION_RUN = 3

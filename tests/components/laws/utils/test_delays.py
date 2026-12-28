@@ -5,12 +5,10 @@ import pytest
 from sage.all__sagemath_symbolics import var
 from scipy import stats
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import distributed_delay, step
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ....conftest import _horizon
 

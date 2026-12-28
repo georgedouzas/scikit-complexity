@@ -24,14 +24,13 @@ from scipy.special import expit
 
 from shared.checks import check_system, expect_error
 from shared.general.agents import ChoiceInteraction
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, check_random_state
 
 OBSERVABLES = (Observable('fair_share', group='consumers', variable='fair'),)

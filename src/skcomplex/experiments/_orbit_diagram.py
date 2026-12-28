@@ -46,8 +46,8 @@ class OrbitDiagramResult:
 
     Examples:
         >>> from skcomplex.experiments import orbit_diagram
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> logistic = Interaction('logistic', roles={'target': 'map'}, constants={'r': 3.0},
@@ -149,8 +149,8 @@ def orbit_diagram(
 
     Examples:
         >>> from skcomplex.experiments import orbit_diagram
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> logistic = Interaction('logistic', roles={'target': 'map'}, constants={'r': 3.0},

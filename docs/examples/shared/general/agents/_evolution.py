@@ -11,10 +11,10 @@ import numpy as np
 import numpy.typing as npt
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import SimulationError, ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Array, Role
 
 SELECTIONS = ('tournament', 'roulette', 'proportional', 'rank')

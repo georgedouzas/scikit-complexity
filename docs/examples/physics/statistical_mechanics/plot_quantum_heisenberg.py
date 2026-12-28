@@ -28,8 +28,7 @@ from scipy.special import jv
 
 from shared.checks import check_system, expect_error
 from shared.physics.quantum import QUBIT, ModeElement, QubitElement, SubsystemElement, mode_space, operator_measures
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
@@ -41,7 +40,7 @@ from skcomplex.engine.types import HilbertSpaceProtocol
 from skcomplex.engine.viz import ExpectationVisual, RerunObserver
 from skcomplex.errors import AnalysisError, IncompatibleLawsError, ParamError, ValidationError
 from skcomplex.extras import load_extra
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 MIN_SPIN_DIMENSION = 2

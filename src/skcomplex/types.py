@@ -515,7 +515,7 @@ class Declaration(TypedDict, total=False):
         BaseComponent: Gives the declarations of a component.
 
     Examples:
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.types import Declaration
         >>> declaration: Declaration = Interaction('pull', roles={'target': 'ball'}).get_declarations()['target']
         >>> declaration['kind'], declaration['optional']

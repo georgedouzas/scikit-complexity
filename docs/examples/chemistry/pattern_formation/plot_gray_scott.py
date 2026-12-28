@@ -27,13 +27,13 @@ from shared.chemistry.kinetics import (
 )
 from shared.general.dynamics import ReactionDiffusionSystem
 from shared.general.reactions import ReactionInteraction
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.problems import Frame
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import Interaction
 from skcomplex.types import Observable
 
 GRAY_SCOTT_SOLVER = RungeKuttaSolver(dt=1.0)

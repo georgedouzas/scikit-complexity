@@ -40,8 +40,8 @@ class AgentSnapshotResult:
         TrajectoryResult: Returns it from `get_agents`.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> rest = Interaction('rest', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,

@@ -40,8 +40,8 @@ live cells starts in the corner of a periodic grid of 20 by 20.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.types import Role
@@ -125,8 +125,8 @@ site with four grains or more topples and gives one grain to each neighbour. The
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
@@ -210,8 +210,8 @@ at 0, a tree at 1, and burning at 2. A fire from the corner of a full forest bur
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
@@ -286,8 +286,8 @@ around a seed of ice, and every step the ice spreads to the six neighbours of ev
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.types import Role
@@ -338,8 +338,8 @@ with four friends on a random regular graph, start split in half.
 import networkx as nx
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, where
 from skcomplex.components.spaces import NetworkSpace
@@ -389,8 +389,8 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_gap import SymmetricGroup
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.types import PowerSeries
@@ -478,8 +478,8 @@ a neighbour, and keeps its fitness otherwise. Every step is one extinction.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, minimum, neighbors, reduction, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood

@@ -13,8 +13,6 @@ import pytest
 from sage.all__sagemath_symbolics import SR, arcsinh, exp, oo, sqrt, vector
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import where
@@ -23,7 +21,7 @@ from skcomplex.engine._utils import symbol
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, SymplecticSolver
 from skcomplex.errors import BackendError, SolverError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Array, Role, Step
 
 from ...conftest import BodyElement, _horizon, _ideal_gas, _lotka_volterra

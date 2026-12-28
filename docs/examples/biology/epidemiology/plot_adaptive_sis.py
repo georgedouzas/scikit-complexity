@@ -22,8 +22,6 @@ import numpy as np
 from shared.biology.epidemiology_adaptive import ContactEdgeElement, get_random_network
 from shared.biology.networks import EdgeDrawInteraction, HostElement, SpreadingInteraction, WeightedEdgeElement
 from shared.checks import check_system, expect_error
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
@@ -31,7 +29,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, check_random_state
 
 

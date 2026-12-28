@@ -8,13 +8,11 @@ import pytest
 
 from skcomplex import experiments
 from skcomplex.base import BaseConfig
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ExperimentError, ValidationError
 from skcomplex.experiments import calibrate, ensemble, orbit_diagram, sweep
 from skcomplex.experiments._runs import _parse_index
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ..conftest import _logistic_growth, _logistic_map, _sir
 

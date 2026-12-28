@@ -20,7 +20,7 @@ from pysd.translators.structures.abstract_model import (
 from pysd.translators.vensim.vensim_file import VensimFile
 from pysd.translators.xmile.xmile_file import XmileFile
 
-from ...components.elements import Element
+from ...components.elements._element import GenericElement
 from ._expressions import INTERPOLATED, _ExpressionWriter
 from ._module_writer import _ModuleWriter
 from ._run_settings import _RunSettings
@@ -42,7 +42,7 @@ SYSTEM_NAMES = (
     'backend',
 )
 RESERVED_NAMES = frozenset(
-    {'t', 'time', 'member', 'label', *CONTROL_NAMES, *dir(Element), *SYSTEM_NAMES},
+    {'t', 'time', 'member', 'label', *CONTROL_NAMES, *dir(GenericElement), *SYSTEM_NAMES},
 )
 
 

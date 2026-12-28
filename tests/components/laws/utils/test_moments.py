@@ -8,15 +8,13 @@ import pytest
 from sage.all__sagemath_symbolics import oo, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear, moment
 from skcomplex.components.laws.utils._reductions import reductions_in
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import NumpyBackend
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 from ....conftest import _horizon

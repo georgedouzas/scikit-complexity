@@ -19,8 +19,8 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import series
 from skcomplex.systems import System
@@ -167,9 +167,9 @@ is an amount owed. Three traders, an [`Element`](../core_components/elements.md#
 from typing import Annotated
 
 from skcomplex.types import Observable
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Quantity
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.systems import System

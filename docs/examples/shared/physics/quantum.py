@@ -23,12 +23,12 @@ from sage.all__sagemath_symbolics import CC
 
 from skcomplex import systems
 from skcomplex.analysis.types import DataSource
-from skcomplex.components.elements import Element
 from skcomplex.engine.compile import OperatorCompiler
 from skcomplex.engine.problems import BaseProblem, OperatorProblem, RunState
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.errors import AnalysisError, ParamError, ValidationError
 from skcomplex.extras import load_extra
+from skcomplex.systems import Element
 from skcomplex.types import Array
 
 KINDS = ('spectrum', 'ground-state', 'purity', 'entanglement')

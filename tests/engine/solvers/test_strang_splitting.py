@@ -13,14 +13,12 @@ import pytest
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, divergence, maximum_entropy
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import RungeKuttaSolver, SDESolver, SemiLagrangianSolver, StrangSplittingSolver
 from skcomplex.errors import SolverError, TagError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 class AmountElement(Element):

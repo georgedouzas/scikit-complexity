@@ -5,11 +5,9 @@ from types import SimpleNamespace
 import pytest
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.runtime import BaseObserver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 from ...conftest import _horizon

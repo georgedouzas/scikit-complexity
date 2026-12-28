@@ -9,15 +9,13 @@ import pytest
 import rerun as rr
 import rerun.blueprint as rrb
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.problems import AgentSnapshotResult, BaseProblem, Frame, Problem
 from skcomplex.engine.runtime import BaseObserver, TrajectoryResult
 from skcomplex.engine.viz import BaseVisual, RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 
 N_INDIVIDUALS = 10
 

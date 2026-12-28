@@ -107,7 +107,7 @@ class FieldElement(GroupElement):
         GroupElement: A group of members tied to no site.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.engine.problems import FieldElement
         >>> FieldElement('plate', element=Element, space=LatticeSpace((4,))).prepare().n_members_

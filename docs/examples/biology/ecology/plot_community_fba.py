@@ -18,11 +18,10 @@ import numpy as np
 
 from shared.biology.metabolism import CommunityInteraction, MetabolicCellElement, community_growth, load_network
 from shared.checks import check_system
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 BIOMASS_REACTION = 'Biomass_Ecoli_core'

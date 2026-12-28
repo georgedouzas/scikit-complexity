@@ -327,8 +327,8 @@ interactions read, and their domains with them.
 An `Element` takes its values as data. Here a tank holds a real amount, and a decay at a rate changes it.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -351,8 +351,8 @@ raises a `ValidationError` that names the law and the allowed values.
 ```python
 from typing import Annotated
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -417,8 +417,8 @@ and the tags of the prepared system show them. Here a decay returns a `rate` law
 accepts the real amount of an element.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -439,8 +439,8 @@ The decay above returns a `rate` law, which `GillespieSolver` does not integrate
 time. `prepare` raises a `TagError` that names the law form.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.errors import TagError
@@ -494,8 +494,8 @@ An arrival adds one unit to a queue at random times, at a rate of 2 per time uni
 `GillespieSolver` supports.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.systems import System
@@ -520,8 +520,8 @@ the arrivals above. Their mean, 2 units per time unit, is a `rate`, which the so
 grows as `2 t`.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import TagError
@@ -553,8 +553,8 @@ law of the mean, the queue holds 10 after five time units, the mean of the jump 
 a decay at a rate.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.errors import TagError
@@ -663,8 +663,8 @@ A rate with a noise term returns a `rate` and a `noise` law, which together form
 `SDESolver` supports both.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.systems import System
@@ -686,8 +686,8 @@ decay without noise.
 `RungeKuttaSolver` integrates deterministic equations and does not run noise laws, so `prepare` raises a `TagError`.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import TagError
@@ -726,8 +726,8 @@ it out. The table lists the supported tags of every backend.
 `NumbaBackend` supports every tag of a decay, so it runs the system.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import NumbaBackend
 from skcomplex.systems import System
@@ -747,8 +747,8 @@ The tank holds 6.07 after one time unit, which is `10 exp(-0.5)`.
 `JaxBackend` writes deterministic functions only, so `prepare` rejects a noise term and names it.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import JaxBackend
 from skcomplex.errors import TagError
@@ -832,8 +832,8 @@ runs separate. In theory it is `log 2`.
 
 ```python
 from skcomplex.analysis import lyapunov
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -857,8 +857,8 @@ An SIR epidemic written with jump laws has random events, so nearby runs do not 
 ```python
 from skcomplex.analysis import lyapunov
 from skcomplex.errors import TagError
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -891,8 +891,8 @@ system, whose space is `none`.
 ```python
 from skcomplex.analysis import network_measures
 from skcomplex.errors import TagError
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -950,8 +950,8 @@ An SIR epidemic written with jump laws draws its events at random, so `ensemble`
 
 ```python
 from skcomplex.experiments import ensemble
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -980,8 +980,8 @@ that names the randomness it needs.
 ```python
 from skcomplex.errors import TagError
 from skcomplex.experiments import ensemble
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -1018,8 +1018,8 @@ closed form with `r = 0.5` and `K = 100`.
 import numpy as np
 
 from skcomplex.experiments import calibrate
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -1046,8 +1046,8 @@ import numpy as np
 
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import calibrate
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -1099,8 +1099,8 @@ field the same way, from these classes. The table lists the system classes of th
 A system of random arrivals has jump laws, which `GillespieSolver` draws one event at a time.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.systems import System
@@ -1124,8 +1124,8 @@ A system of a decay has rate equations, which `GillespieSolver` does not draw, s
 names the law form.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GillespieSolver
 from skcomplex.errors import TagError

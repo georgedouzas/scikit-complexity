@@ -9,8 +9,8 @@ from types import SimpleNamespace
 from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._production import Production
 from shared.general.rewriting._substitution import Substitution
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 

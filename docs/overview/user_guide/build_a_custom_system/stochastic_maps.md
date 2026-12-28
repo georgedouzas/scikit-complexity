@@ -18,8 +18,8 @@ the position `x`, and an [`Element`](../core_components/elements.md#element) wit
 
 ```python
 import numpy as np
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.systems import System
@@ -83,8 +83,8 @@ with probability 0.4. Calm weather emits the symbol `0` more often, and a storm 
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.systems import System

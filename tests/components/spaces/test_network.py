@@ -7,14 +7,12 @@ import numpy as np
 import pytest
 import xgi
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.errors import SpaceError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 BACKENDS = (NumpyBackend(), NumbaBackend())
 GENERATORS = [

@@ -5,10 +5,9 @@ import math
 import pytest
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.components.elements import Element
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sensitivity
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 from skcomplex.types import Observable
 
 from ..conftest import _logistic_growth

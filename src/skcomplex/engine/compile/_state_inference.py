@@ -18,7 +18,8 @@ from shapely import Polygon
 from sklearn.base import clone
 
 from ...components.base import BaseComponent
-from ...components.elements import BaseElement, Element
+from ...components.elements import BaseElement
+from ...components.elements._element import GenericElement
 from ...components.laws.terms import (
     BaseTerm,
     ConstraintTerm,
@@ -81,7 +82,7 @@ class _StateInference:
         self.census = census
 
     @staticmethod
-    def _get_values(element: Element) -> dict[str, object]:
+    def _get_values(element: GenericElement) -> dict[str, object]:
         """Return the values of a plain element by name, from its arguments and `values`."""
         given = {name: value for name, value in (element.values or {}).items() if not STARTING.fullmatch(name)}
         for name in given:
@@ -102,7 +103,7 @@ class _StateInference:
 
     @staticmethod
     def _get_starting(
-        element: Element,
+        element: GenericElement,
         values: Mapping[str, object],
         skipped: Collection[str] = (),
     ) -> dict[str, dict[int, object]]:
@@ -124,7 +125,7 @@ class _StateInference:
         return starting
 
     @staticmethod
-    def _get_histories(element: Element, delays: Collection[str]) -> dict[str, tuple[str, object]]:
+    def _get_histories(element: GenericElement, delays: Collection[str]) -> dict[str, tuple[str, object]]:
         """Return the history of every value the laws read with a delay."""
         histories = {}
         for name, value in (element.values or {}).items():
@@ -134,7 +135,7 @@ class _StateInference:
         return histories
 
     @staticmethod
-    def _get_rule_derivatives(element: Element) -> dict[str, tuple[str, str, object]]:
+    def _get_rule_derivatives(element: GenericElement) -> dict[str, tuple[str, str, object]]:
         """Return the starting derivatives of the values of agents, by engine name."""
         derivatives = {}
         for name, value in (element.values or {}).items():
@@ -145,7 +146,7 @@ class _StateInference:
         return derivatives
 
     @staticmethod
-    def _get_free_order(element: Element, name: str) -> int | None:
+    def _get_free_order(element: GenericElement, name: str) -> int | None:
         """Return the order of a value that moves freely, or `None`."""
         primes = [
             len(found.group('primes'))
@@ -157,7 +158,7 @@ class _StateInference:
         return max(primes) + 1 if primes else None
 
     @staticmethod
-    def _get_memory(element: Element, name: str, delays: Collection[str]) -> int:
+    def _get_memory(element: GenericElement, name: str, delays: Collection[str]) -> int:
         """Return the number of past values an agent remembers of a value."""
         indices = [
             int(found.group('lag'))
@@ -170,7 +171,7 @@ class _StateInference:
         return max(indices, default=0)
 
     @staticmethod
-    def _get_link(element: Element) -> tuple[str, str | None] | None:
+    def _get_link(element: GenericElement) -> tuple[str, str | None] | None:
         """Return the part of a network an element sits on and its layer."""
         if element.on in LINKS:
             return str(element.on), None
@@ -179,7 +180,7 @@ class _StateInference:
         return None
 
     @staticmethod
-    def _get_count(element: Element) -> int | None:
+    def _get_count(element: GenericElement) -> int | None:
         """Return the number of members of an element, or `None` for one element."""
         if element.n_members is not None:
             return int(element.n_members)
@@ -195,7 +196,7 @@ class _StateInference:
         return None
 
     @staticmethod
-    def _get_axes(element: Element, agents: bool = False, space: BaseSpace | None = None) -> tuple[str, ...]:
+    def _get_axes(element: GenericElement, agents: bool = False, space: BaseSpace | None = None) -> tuple[str, ...]:
         """Return the axes of the continuous space of an element, or none."""
         space = element.space or (space if isinstance(space, ContinuousSpace) else None)
         if isinstance(space, ContinuousSpace) or (agents and isinstance(space, LatticeSpace | NetworkSpace)):
@@ -203,14 +204,14 @@ class _StateInference:
         return ()
 
     @staticmethod
-    def _is_single(element: Element) -> bool:
+    def _is_single(element: GenericElement) -> bool:
         """Return whether an element is one member whose values, even arrays, are its own."""
         space = element.space
         no_sites = space is None or not space._has_sites()
         return element.n_members is None and no_sites and _StateInference._get_link(element) is None
 
     @staticmethod
-    def _get_rows(element: Element, value: object) -> object:
+    def _get_rows(element: GenericElement, value: object) -> object:
         """Return the values of the members of an element, one row for a single element."""
         return [value] if _StateInference._is_single(element) else value
 
@@ -222,7 +223,7 @@ class _StateInference:
         return not all(isinstance(item, int | float | complex) for item in value.ravel())
 
     @staticmethod
-    def _get_member_value(element: Element, name: str, value: object, count: int | None) -> object:
+    def _get_member_value(element: GenericElement, name: str, value: object, count: int | None) -> object:
         """Return the value of one member, checking an array holds one per member."""
         array = np.asarray(value, dtype=object)
         if count is None or array.ndim == 0 or _StateInference._is_single(element):
@@ -244,7 +245,7 @@ class _StateInference:
 
     @staticmethod
     def _get_new_member_default(
-        element: Element,
+        element: GenericElement,
         name: str,
         declared: _Declared,
         member: object,
@@ -259,7 +260,7 @@ class _StateInference:
         return default, declared[1]
 
     @staticmethod
-    def _get_class_defaults(element: Element, names: Collection[str]) -> dict[str, object]:
+    def _get_class_defaults(element: GenericElement, names: Collection[str]) -> dict[str, object]:
         """Return the default of every value the element class gives a default."""
         parameters = inspect.signature(type(element)).parameters
         return {
@@ -271,7 +272,7 @@ class _StateInference:
     @staticmethod
     def _is_plain(component: BaseComponent) -> bool:
         """Return whether an element has values or members but declares no states."""
-        if not isinstance(component, Element) or isinstance(component, DeclaredElement):
+        if not isinstance(component, GenericElement) or isinstance(component, DeclaredElement):
             return False
         if component._get_compiler() is not None:
             return False
@@ -327,7 +328,7 @@ class _StateInference:
 
     def _get_declared_value(
         self,
-        element: Element,
+        element: GenericElement,
         name: str,
         value: object,
         order: float | None,
@@ -343,7 +344,7 @@ class _StateInference:
     ) -> _Declared:
         """Return the value and the declaration of a value as a state or a constant."""
         annotation = element._get_hints().get(name, inspect.Parameter.empty)
-        domain = Element._get_domain_of(annotation, value)
+        domain = GenericElement._get_domain_of(annotation, value)
         if probing and isinstance(domain, RealSet) and not Entry._contains(domain, value):
             domain = RR
         quantity = self._get_quantity(annotation)
@@ -412,7 +413,7 @@ class _StateInference:
     def _replace(
         self,
         system: CompositeSystem,
-        declare: Callable[[Element, str, BaseSpace | None], list[BaseElement]],
+        declare: Callable[[GenericElement, str, BaseSpace | None], list[BaseElement]],
         scope: str = '',
         space: BaseSpace | None = None,
         kinds: frozenset[str] = frozenset(),
@@ -616,7 +617,7 @@ class _StateInference:
         if not self._has_plain(system):
             return system, {}
 
-        def probe(element: Element, path: str, space: BaseSpace | None) -> list[BaseElement]:
+        def probe(element: GenericElement, path: str, space: BaseSpace | None) -> list[BaseElement]:
             return self._get_declared_elements(element, lambda name: 1, lambda name: 0, probing=True, space=space)
 
         try:
@@ -638,7 +639,7 @@ class _StateInference:
         delays = self._get_delays(compilation)
         controls = self._get_controls(compilation)
 
-        def declare(element: Element, path: str, space: BaseSpace | None) -> list[BaseElement]:
+        def declare(element: GenericElement, path: str, space: BaseSpace | None) -> list[BaseElement]:
             agent = path in agents and not self._is_field(element, kinds)
             delayed = frozenset(name.removeprefix(f'{path}.') for name in delays if name.startswith(f'{path}.'))
             return self._get_declared_elements(
@@ -665,7 +666,7 @@ class _StateInference:
         return self._replace(system, declare, kinds=kinds)
 
     @staticmethod
-    def _is_field(element: Element, kinds: frozenset[str]) -> bool:
+    def _is_field(element: GenericElement, kinds: frozenset[str]) -> bool:
         """Return whether an element is a field on the sites or the links of a space."""
         space = element.space
         if isinstance(space, NetworkSpace) and kinds:
@@ -745,7 +746,7 @@ class _StateInference:
         kinds: frozenset[str] = frozenset(),
     ) -> BaseComponent:
         """Return an element on a network with the space of its system."""
-        if not isinstance(element, Element) or element.space is not None or space is None:
+        if not isinstance(element, GenericElement) or element.space is not None or space is None:
             return element
         grows = bool(kinds) and isinstance(space, NetworkSpace) and element.n_members is None
         if (element.on is None and not grows) or 'space' not in element.get_params(deep=False):
@@ -809,17 +810,23 @@ class _StateInference:
         )
 
     @staticmethod
-    def _get_node_edges(element: Element, links: frozenset[int]) -> list[GroupElement]:
+    def _get_node_edges(element: GenericElement, links: frozenset[int]) -> list[GroupElement]:
         """Return the variable group on the changing edges of a network, after its nodes."""
         if id(element.space) in links:
             return []
         return [
-            GroupElement(f'{element.label}_edges', element=Element, space=element.space, on='edges', variable=True),
+            GroupElement(
+                f'{element.label}_edges',
+                element=GenericElement,
+                space=element.space,
+                on='edges',
+                variable=True,
+            ),
         ]
 
     @staticmethod
     def _get_link_group(
-        element: Element,
+        element: GenericElement,
         link: tuple[str, str | None],
         count: int | None,
         values: Mapping[str, object],
@@ -860,7 +867,7 @@ class _StateInference:
 
     @staticmethod
     def _get_start_regions(
-        element: Element,
+        element: GenericElement,
         region: object,
         count: int | None,
         agents: bool,
@@ -891,7 +898,7 @@ class _StateInference:
         return regions
 
     @staticmethod
-    def _get_group_on(element: Element, count: int | None, agents: bool) -> str | None:
+    def _get_group_on(element: GenericElement, count: int | None, agents: bool) -> str | None:
         """Return where the members of a group sit, `'sites'` or `None`."""
         space = element.space
         if space is None or isinstance(space, LatticeSpace):
@@ -902,7 +909,7 @@ class _StateInference:
 
     @staticmethod
     def _get_rule_derivative_declarations(
-        element: Element,
+        element: GenericElement,
         derivatives: Mapping[str, tuple[str, str, object]],
         count: int | None,
         axes: Collection[str],
@@ -918,7 +925,7 @@ class _StateInference:
 
     def _get_declared_elements(
         self,
-        element: Element,
+        element: GenericElement,
         order: Callable[[str], float | None],
         lags: Callable[[str], int],
         kinds: frozenset[str] = frozenset(),

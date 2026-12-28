@@ -26,14 +26,12 @@ from shared.physics.tipping_types import (
     RampedFoldInteraction,
     RampedStochasticFoldSystem,
 )
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 FOLLOWERS = ('fold', 'hopf')

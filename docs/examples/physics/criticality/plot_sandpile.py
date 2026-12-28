@@ -26,13 +26,12 @@ from shared.checks import check_system, expect_error
 from shared.physics.criticality import AvalancheInteraction
 from skcomplex.analysis import FitLawResult, distribution, events, fit_law
 from skcomplex.analysis.types import DataSource
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import AnalysisError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Array, Observable, check_random_state
 
 KINDS = ('toppling', 'green', 'mean-size')

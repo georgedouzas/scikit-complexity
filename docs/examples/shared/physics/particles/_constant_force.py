@@ -12,8 +12,8 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import SR, vector
 from sage.modules.free_module_element import FreeModuleElement
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 

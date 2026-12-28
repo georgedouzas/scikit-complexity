@@ -15,8 +15,8 @@ sites of a one-dimensional [`LatticeSpace`](../core_components/spaces.md#lattice
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
@@ -54,8 +54,8 @@ the state `best` of a candidate only by a position with a lower value.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 

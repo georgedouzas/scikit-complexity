@@ -67,8 +67,8 @@ class CoSimulationSolver(Solver):
         Solver: The base of the solvers each component may take.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import CoSimulationSolver
         >>> from skcomplex.systems import System

@@ -20,11 +20,10 @@ from sage.all__sagemath_symbolics import NN
 from shared.checks import check_system
 from shared.mathematics.sources import CHAIN, MarkovChainInteraction, Matrix
 from skcomplex.analysis import entropy, epsilon_machine
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 

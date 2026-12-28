@@ -12,8 +12,6 @@ from sage.sets.real_set import RealSet
 from scipy.linalg import expm
 from sklearn.base import clone
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import neighbors, reduction
@@ -21,7 +19,7 @@ from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.errors import LabelError, RoleError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role, WienerProcess
 
 from ...conftest import HoldingElement, _correlated, _horizon
@@ -168,7 +166,7 @@ def _shocked(first, second):
 
 def test_interaction_has_no_laws_by_default():
     """Test that an interaction without laws of its own sets none when it is prepared on a namespace."""
-    assert Interaction('empty').prepare(SimpleNamespace()).laws_ == []
+    assert Interaction('empty')._prepare_in(SimpleNamespace()).laws_ == []
 
 
 def test_interaction_requires_its_roles():

@@ -6,13 +6,11 @@ import pytest
 
 from skcomplex.analysis import autocatalytic_sets
 from skcomplex.analysis._autocatalytic import _closure
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.problems import NetworkSnapshotResult
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 REACTIONS = np.array([[0, 1, 2, -1], [2, 0, 3, -1], [3, 1, 2, 4], [5, 6, -1, -1]])
 

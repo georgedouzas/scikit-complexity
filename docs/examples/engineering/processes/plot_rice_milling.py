@@ -22,12 +22,11 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.engineering.processes import BRAN_SHARE, HUSK_SHARE, RiceMillInteraction, observe
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, Quantity
 
 

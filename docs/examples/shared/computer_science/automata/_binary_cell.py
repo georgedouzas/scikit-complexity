@@ -5,8 +5,8 @@
 
 from typing import Annotated
 
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace
+from skcomplex.systems import Element
 from skcomplex.types import Array
 
 

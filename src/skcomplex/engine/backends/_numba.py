@@ -107,7 +107,7 @@ class NumbaBackend(BaseBackend):
         JaxBackend: Writes functions that JAX differentiates.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> from skcomplex.engine.backends import NumbaBackend
         >>> from skcomplex.systems import System
         >>> system = System(elements=[Element('herd', values={'x': 2.0})], backend=NumbaBackend())

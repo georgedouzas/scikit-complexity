@@ -9,8 +9,6 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm, NoiseTerm, RateTerm
 from skcomplex.components.laws.utils import neighbors, reduction, series
@@ -27,7 +25,7 @@ from skcomplex.engine.solvers import (
     SDESolver,
 )
 from skcomplex.errors import LabelError, TagError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 from ..conftest import _horizon, _lotka_volterra
@@ -649,3 +647,42 @@ def test_observables_read_the_constants_of_interactions():
     np.testing.assert_allclose(harvest, 0.2 * trajectory.get_values('fish.n'))
     trajectory = system.set_params(fishing__q=0.5).prepare().simulate(horizon=np.arange(2.0))
     np.testing.assert_allclose(trajectory.get_values('harvest'), 0.5 * trajectory.get_values('fish.n'))
+
+
+def _fall_under_gravity(system):
+    """Return the law of a ball that falls under the gravity `g`."""
+    return [DynamicLaw(target=system.get_value('ball.x', order=2), rate=-system.get_value('gravity.g'))]
+
+
+def test_named_uses_are_systems():
+    """Test that an element, an interaction, and a system are each a `BaseSystem`."""
+    components = [Element('ball', states={'x': 1.0}), Interaction('gravity'), System('world')]
+    assert all(isinstance(component, BaseSystem) for component in components)
+
+
+def test_generic_composite():
+    """Test that a system of components is a `BaseSystem` whose tags come from its components."""
+    ball = Element('ball', states={'x': 10.0})
+    gravity = Interaction('gravity', constants={'g': 9.81}, laws=_fall_under_gravity)
+    system = System(components=[ball, gravity])
+    assert isinstance(system, BaseSystem)
+    assert system.get_tags() == System(elements=[ball], interactions=[gravity]).get_tags()
+    trajectory = system.prepare().simulate(horizon=1.0)
+    np.testing.assert_allclose(trajectory.get_values('ball.x')[-1], 10.0 - 9.81 / 2, rtol=1e-4)
+
+
+def test_constants_of_a_component_are_params():
+    """Test that the constants of a component inside a system are params reached through its label."""
+    gravity = Interaction('gravity', constants={'g': 9.81}, laws=_fall_under_gravity)
+    system = System(components=[Element('ball', states={'x': 10.0}), gravity]).set_params(gravity__g=1.62)
+    assert system.get_params()['gravity__g'] == 1.62
+
+
+def test_system_holds_components_of_every_kind():
+    """Test that a system accepts elements, interactions, and nested systems in one list."""
+    ball = Element('ball', states={'x': 10.0})
+    gravity = Interaction('gravity', constants={'g': 9.81}, laws=_fall_under_gravity)
+    world = System('world', components=[ball, gravity])
+    system = System(components=[world, Element('stone', states={'y': 1.0})]).prepare()
+    assert 'world/ball.x' in system.states_
+    assert 'stone.y' in {*system.states_, *system.constants_}

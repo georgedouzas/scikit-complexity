@@ -21,13 +21,12 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.physics.avalanches import TopplingInteraction
 from skcomplex.analysis import distribution, fit_law
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import BaseObserver
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Array, Observable, check_random_state
 
 THRESHOLD = 1.0

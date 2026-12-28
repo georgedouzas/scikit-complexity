@@ -8,15 +8,13 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import NN
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ExperimentError, ValidationError
 from skcomplex.experiments import basin_stability
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ..conftest import _logistic_growth, _logistic_map
 

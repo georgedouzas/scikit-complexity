@@ -9,8 +9,6 @@ from sage.all__sagemath_symbolics import SR, Expression, cos, diff, function, si
 
 from skcomplex.analysis import symbolic
 from skcomplex.analysis._symbolic import _MittagLefflerFunction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import fractional, local_operator, neighbors
@@ -18,7 +16,7 @@ from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborh
 from skcomplex.engine.compile import OperatorCompiler
 from skcomplex.engine.solvers import GradientDescentSolver
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 from ..conftest import (

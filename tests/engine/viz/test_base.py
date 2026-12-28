@@ -7,14 +7,12 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine import viz as package
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.runtime import BaseObserver
 from skcomplex.engine.viz import AgentsVisual, BaseVisual, ImageVisual, PointsVisual, ScalarsVisual
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ...conftest import _gray_scott, _ideal_gas, _lotka_volterra
 from .conftest import _stay_laws

@@ -10,14 +10,12 @@ import pytest
 import scipy.sparse
 from sage.all__sagemath_symbolics import cos, heaviside, sin, tanh
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._reduction_kernel import ReductionKernel
 from skcomplex.errors import RoleError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Period, Role
 
 from ...conftest import _horizon

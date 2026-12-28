@@ -8,13 +8,11 @@ import pytest
 from sage.all__sagemath_symbolics import SR, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws.terms import ObjectiveTerm, RateTerm, UpdateTerm
 from skcomplex.components.laws.utils import draw, reduction, shift_member, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 ROW = LatticeSpace(5)

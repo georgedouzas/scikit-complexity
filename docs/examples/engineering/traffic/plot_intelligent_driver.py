@@ -26,14 +26,13 @@ from scipy.optimize import brentq
 from shared.checks import check_system
 from shared.engineering.traffic import CarElement, OptimalVelocityInteraction
 from shared.engineering.traffic_rings import get_ring_positions
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import shift_member
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 

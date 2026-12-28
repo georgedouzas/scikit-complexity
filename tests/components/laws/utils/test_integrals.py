@@ -13,8 +13,6 @@ import pytest
 from sage.all__sagemath_symbolics import Expression, exp, oo, tanh, var
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     coordinate,
@@ -25,7 +23,7 @@ from skcomplex.components.laws.utils import (
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, PhaseSpace
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable
 
 from ....conftest import _horizon

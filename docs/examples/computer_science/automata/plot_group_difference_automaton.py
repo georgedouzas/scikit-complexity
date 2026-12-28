@@ -21,14 +21,13 @@ from sage.all__sagemath_gap import SymmetricGroup
 
 from shared.checks import check_system
 from shared.computer_science.automata import GroupCellElement
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.extras import load_extra
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
 FORWARD = Neighborhood('lattice', {'offsets': ((0,), (1,))})

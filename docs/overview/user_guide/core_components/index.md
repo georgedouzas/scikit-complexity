@@ -84,7 +84,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 
 AMOUNT = RealSet.closed_open(0, oo)
 
@@ -115,7 +115,7 @@ gives the local equations of Lotka and Volterra. Prey grow at rate one and are e
 predators grow in proportion to the prey and die at rate one.
 
 ```python continuation
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Role
 

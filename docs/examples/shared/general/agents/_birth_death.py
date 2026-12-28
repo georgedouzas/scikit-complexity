@@ -8,11 +8,11 @@ from types import SimpleNamespace
 from typing import ClassVar
 
 from skcomplex import Tags
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 PLACEMENTS = ('here', 'neighbor')

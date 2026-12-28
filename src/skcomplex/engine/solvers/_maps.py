@@ -44,8 +44,8 @@ class IterationSolver(Solver):
         MesaSolver: Runs agents one step per unit of time.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import IterationSolver
         >>> from skcomplex.systems import System

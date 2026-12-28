@@ -26,8 +26,6 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.analysis import distribution
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -35,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, PerMember, Role, check_random_state
 
 DAYS_PER_YEAR = 365

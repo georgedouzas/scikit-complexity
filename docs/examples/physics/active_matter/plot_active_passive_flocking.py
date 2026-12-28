@@ -31,7 +31,6 @@ from sage.sets.real_set import RealSet
 import shared
 from shared.checks import check_system, expect_error
 from shared.general.elements import PointElement
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, Neighborhood
@@ -39,7 +38,7 @@ from skcomplex.engine.backends import BaseBackend, NumbaBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
 
 SOFTENING = 1e-12

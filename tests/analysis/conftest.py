@@ -13,15 +13,13 @@ from sage.all__sagemath_symbolics import Expression, I, cos, exp, sin, sqrt
 from scipy import sparse
 from scipy.sparse import csgraph
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, NoiseTerm, RateTerm
 from skcomplex.components.laws.utils import divergence, laplacian, neighbors, reduction
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.solvers import RungeKuttaSolver, SplitSolver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Period, Role, check_random_state
 
 from ..conftest import DrawingInteraction, HeadingElement, SystemParams

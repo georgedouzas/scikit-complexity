@@ -11,8 +11,7 @@ from sage.all__sagemath_symbolics import I, function, oo, sqrt, var
 from sage.sets.real_set import RealSet
 
 from skcomplex.components import interactions
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm, RateTerm
 from skcomplex.components.laws.utils import clip, reduction
@@ -21,7 +20,7 @@ from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import RungeKuttaSolver, SymplecticSolver
 from skcomplex.errors import ConstantShapeError, LabelError, RoleError, SpaceError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Call, Role, WienerProcess
 
 from ...conftest import _horizon
@@ -182,19 +181,19 @@ def test_prepare_checks_arguments_on_every_context_and_learns_laws_on_a_namespac
     """Test that `prepare` checks the arguments always and reaches `_prepare` only with a namespace."""
     x = var('x')
     namespace = SimpleNamespace(target=SimpleNamespace(x=x), t=var('t'), k=2.0)
-    assert not hasattr(CheckedDecayInteraction('decay').prepare(), 'laws_')
-    assert not hasattr(CheckedDecayInteraction('decay').prepare(LatticeSpace((2,))), 'laws_')
-    assert [law.rate for law in CheckedDecayInteraction('decay').prepare(namespace).laws_] == [-2.0 * x]
+    assert not hasattr(CheckedDecayInteraction('decay')._prepare_in(), 'laws_')
+    assert not hasattr(CheckedDecayInteraction('decay')._prepare_in(LatticeSpace((2,))), 'laws_')
+    assert [law.rate for law in CheckedDecayInteraction('decay')._prepare_in(namespace).laws_] == [-2.0 * x]
     for context in (None, LatticeSpace((2,)), namespace):
         with pytest.raises(ValidationError, match='negative'):
-            CheckedDecayInteraction('decay', k=-1.0).prepare(context)
+            CheckedDecayInteraction('decay', k=-1.0)._prepare_in(context)
 
 
 def test_interaction_prepares_into_itself():
     """Test that a checked interaction has nothing to prepare and sets its laws when prepared on a namespace."""
     growth = GrowthInteraction('growth', target='rabbits')
-    assert growth.prepare() is growth
-    assert growth.prepare(SimpleNamespace()).laws_ == []
+    assert growth._prepare_in() is growth
+    assert growth._prepare_in(SimpleNamespace()).laws_ == []
 
 
 @pytest.mark.parametrize('name', RENAMED)
@@ -246,8 +245,8 @@ def test_prepare_rejects_grid_variants_in_a_continuous_space(case):
     """Test that a variant of cells or nodes raises an error naming its alternative in a continuous space."""
     interaction, name = GRID_ONLY[case]
     with pytest.raises(SpaceError, match=rf'The {name} .* needs the cells of a grid .* Use '):
-        interaction.prepare(ContinuousSpace(extent=(5.0, 5.0)))
-    interaction.prepare(LatticeSpace((5, 5)))
+        interaction._prepare_in(ContinuousSpace(extent=(5.0, 5.0)))
+    interaction._prepare_in(LatticeSpace((5, 5)))
 
 
 @dataclass(frozen=True)
@@ -260,10 +259,10 @@ class FixedVariant:
 @pytest.mark.parametrize('case', list(CUSTOM_VARIANTS))
 def test_check_accepts_a_dataclass_for_a_variant_and_rejects_an_unknown_name(case):
     """Test that a variant takes a frozen dataclass a subclass defines, and an unknown name lists the named values."""
-    assert CUSTOM_VARIANTS[case](FixedVariant()).prepare() is not None
+    assert CUSTOM_VARIANTS[case](FixedVariant())._prepare_in() is not None
     match = r'Unknown .* Use one of .*, or a frozen dataclass that a subclass handles\.'
     with pytest.raises(ValidationError, match=match):
-        CUSTOM_VARIANTS[case]('unknown').prepare()
+        CUSTOM_VARIANTS[case]('unknown')._prepare_in()
 
 
 class FixedVoteInteraction(VoteInteraction):
@@ -426,7 +425,7 @@ def test_prepare_sets_laws_from_a_namespace():
     """Preparing an interaction on a namespace of states as functions of time sets its laws."""
     t, g = var('t g')
     x = function('x')(t)
-    pull = PullInteraction('pull').prepare(SimpleNamespace(target=SimpleNamespace(x=x), g=g, t=t))
+    pull = PullInteraction('pull')._prepare_in(SimpleNamespace(target=SimpleNamespace(x=x), g=g, t=t))
     assert [(law.target, law.rate) for law in pull.laws_] == [(x.diff(t, 2), -g)]
 
 

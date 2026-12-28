@@ -28,8 +28,6 @@ from shared.checks import check_system, expect_error
 from shared.economics.policy import PolicyRuleInteraction
 from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing, SystemViewProtocol
@@ -37,7 +35,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import AgentView, BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, PerMember, Role, check_random_state
 
 PROTOCOLS = ('order_book', 'call_auction')

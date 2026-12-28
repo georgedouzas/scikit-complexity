@@ -32,8 +32,6 @@ from sklearn.base import TransformerMixin
 from sklearn.preprocessing import PolynomialFeatures
 
 from shared.checks import check_system, expect_error
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
@@ -43,7 +41,7 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.enums import FormKind
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import identify
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Call, Observable, Role, check_random_state
 
 DUFFING_A, DUFFING_B, DUFFING_D = 1.0, -1.0, -0.3
@@ -668,7 +666,7 @@ for plant, until in [('duffing', 100.0), ('van_der_pol', 100.0), ('motor', 300.0
 
 x, y, u = 0.7, -0.2, 0.5
 namespace = SimpleNamespace(plant=SimpleNamespace(x=SR(x), y=SR(y)), control=SimpleNamespace(u=SR(u)), t=SR.var('t'))
-rates = PlantInteraction('rates', plant='plant', control='input', kind='duffing').prepare(namespace)
+rates = PlantInteraction('rates', plant='plant', control='input', kind='duffing')._prepare_in(namespace)
 expected = x - x**3 - 0.3 * y + 0.5 + (3 + np.cos(x)) * 0.5 * u
 assert np.isclose(float(rates.laws_[1].rate.subs(t=0)), 0.1 * expected)
 

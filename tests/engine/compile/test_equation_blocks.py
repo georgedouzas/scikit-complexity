@@ -8,14 +8,12 @@ from sage.all__sagemath_symbolics import exp
 from scipy.integrate import solve_ivp
 from scipy.optimize import brentq
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import ConstraintTerm
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.enums import FormKind
 from skcomplex.errors import SolverError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 from ...conftest import _horizon

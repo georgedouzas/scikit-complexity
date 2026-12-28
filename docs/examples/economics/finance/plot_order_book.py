@@ -31,15 +31,13 @@ from shared.economics.forecasting import heuristics
 from shared.general.agents import ImitationInteraction
 from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Pairing
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role, check_random_state
 
 LOWEST_PRICE = 0.01

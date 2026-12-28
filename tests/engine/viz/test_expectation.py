@@ -8,10 +8,9 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import CC
 
-from skcomplex.components.elements import Element
 from skcomplex.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.engine.viz._expectation import ExpectationVisual
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 
 PAULI = {
     'x': (np.array([[0, 1], [1, 0]], dtype=complex), True),

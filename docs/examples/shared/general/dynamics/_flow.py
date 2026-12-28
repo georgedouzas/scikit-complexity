@@ -9,9 +9,9 @@ from types import SimpleNamespace
 from sage.all__sagemath_symbolics import SR
 
 from shared.general.dynamics.types import FlowTable
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 

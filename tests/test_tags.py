@@ -21,8 +21,6 @@ from skcomplex import (
     get_tags,
 )
 from skcomplex.analysis._discovery import ANALYSES
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
@@ -49,7 +47,7 @@ from skcomplex.enums import (
 )
 from skcomplex.errors import TagError, ValidationError
 from skcomplex.experiments import basin_stability, calibrate, ensemble, orbit_diagram, sensitivity, sweep
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from .conftest import _ising, _lotka_volterra, _schelling, _sir
 

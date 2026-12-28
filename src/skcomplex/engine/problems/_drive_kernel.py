@@ -49,8 +49,8 @@ class DriveKernel(BaseKernel):
 
     Examples:
         >>> import numpy as np
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import relax
         >>> from skcomplex.components.spaces import LatticeSpace

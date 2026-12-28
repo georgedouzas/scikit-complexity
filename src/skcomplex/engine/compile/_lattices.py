@@ -113,8 +113,8 @@ class LatticeProblemPass(BasePass):
 
     Examples:
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import LatticeSpace

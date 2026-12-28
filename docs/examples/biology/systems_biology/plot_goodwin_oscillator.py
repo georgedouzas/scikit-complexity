@@ -19,13 +19,12 @@ import numpy as np
 
 from shared.biology.kinetics import RepressionInteraction, SpeciesElement
 from shared.checks import check_system
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable
 
 MIN_GOODWIN_STAGES = 2

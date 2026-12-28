@@ -43,8 +43,8 @@ model](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples
 which also runs as random events and as agents on a network.
 
 ```python continuation
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -217,8 +217,8 @@ series of the infected. The result is a dict of arrays with one entry per run, a
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import compare_scenarios
 from skcomplex.systems import System

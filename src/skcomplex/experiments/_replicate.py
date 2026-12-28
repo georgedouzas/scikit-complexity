@@ -9,7 +9,8 @@ import numpy as np
 import numpy.typing as npt
 from sklearn.base import clone
 
-from ..components.elements import BaseElement, Element
+from ..components.elements import BaseElement
+from ..components.elements._element import GenericElement
 from ..components.interactions import BaseInteraction
 from ..engine._utils import declared_variables
 from ..engine.problems import BaseProblem, DeclaredElement, GroupElement
@@ -23,17 +24,17 @@ from ._utils import build_system, get_problem
 from .types import SystemSource
 
 
-def _get_data_names(element: Element) -> set[str]:
+def _get_data_names(element: GenericElement) -> set[str]:
     """Return the names of the variables an element declares from data."""
     return set(element.get_declarations()) - set(declared_variables(type(element)))
 
 
-def _is_declared_companion(element: Element, state: str | None) -> bool:
+def _is_declared_companion(element: GenericElement, state: str | None) -> bool:
     """Return whether the state a companion follows is declared from data."""
     return state is not None and state in _get_data_names(element)
 
 
-def _value_names(element: Element) -> list[str]:
+def _value_names(element: GenericElement) -> list[str]:
     """Return the names of the states and constants an element holds.
 
     They include the derivatives of higher order states.
@@ -50,7 +51,7 @@ def _value_names(element: Element) -> list[str]:
     ]
 
 
-def _member_settings(element: Element) -> dict[str, object]:
+def _member_settings(element: GenericElement) -> dict[str, object]:
     """Return what a member takes from an element.
 
     It takes its values, and the arguments that declare its variables.
@@ -62,13 +63,13 @@ def _member_settings(element: Element) -> dict[str, object]:
     return {name: values[name] for name in _value_names(element)}
 
 
-def _declares(element: Element) -> bool:
+def _declares(element: GenericElement) -> bool:
     """Return whether an element declares its states and constants."""
     kinds = [fields['kind'] for fields in element.get_declarations().values()]
     return isinstance(element, DeclaredElement) or any(kind in ('state', 'constant') for kind in kinds)
 
 
-def _get_value_names(element: Element) -> set[str]:
+def _get_value_names(element: GenericElement) -> set[str]:
     """Return the names of the values of a single element.
 
     They are its value arguments and the entries of `values`.
@@ -78,7 +79,7 @@ def _get_value_names(element: Element) -> set[str]:
     return set(element._get_hints()) | set(element.values or {})
 
 
-def _get_members(element: Element, size: int, values: Mapping[str, object]) -> BaseElement:
+def _get_members(element: GenericElement, size: int, values: Mapping[str, object]) -> BaseElement:
     """Return `size` members of a single element.
 
     The given values hold one value per member. A plain element becomes an element of many members of its class, with
@@ -170,7 +171,10 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
             values do not have one row per member.
     """
     plain = all(
-        isinstance(element, Element) and element.n_members is None and element.space is None and element.on is None
+        isinstance(element, GenericElement)
+        and element.n_members is None
+        and element.space is None
+        and element.on is None
         for element in system.elements
     )
     if system.systems or not plain:

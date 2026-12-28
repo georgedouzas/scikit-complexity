@@ -42,8 +42,8 @@ class Blocker:
 sys.meta_path.insert(0, Blocker())
 import numpy as np
 from skcomplex.analysis import applicable_analyses, entropy, markov
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws.terms import JumpTerm
 from skcomplex.errors import MissingExtraError
 from skcomplex.systems import System

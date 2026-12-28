@@ -6,14 +6,12 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.errors import BackendError, SpaceError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 SQUARE = ((-1, -1), (-1, 0), (-1, 1), (0, -1), (0, 1), (1, -1), (1, 0), (1, 1))
 CROSS = ((-1, 0), (0, -1), (0, 1), (1, 0))

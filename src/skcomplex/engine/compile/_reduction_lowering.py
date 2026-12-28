@@ -103,8 +103,8 @@ class ReductionLowering(
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.engine.compile._reduction_lowering import ReductionLowering
         >>> from sage.all__sagemath_symbolics import cos, sin
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import reduction
         >>> from skcomplex.systems import System

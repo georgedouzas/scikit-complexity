@@ -8,8 +8,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import exp, pi, sin, sqrt
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     advection,
@@ -29,7 +27,7 @@ from skcomplex.engine.problems import RunState
 from skcomplex.engine.problems._collision_kernel import CollisionKernel
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ...conftest import _horizon
 

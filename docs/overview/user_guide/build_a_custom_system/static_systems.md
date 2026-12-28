@@ -16,8 +16,8 @@ The experiment `sweep` runs the system once for each dose through the nested par
 ```python
 from sage.all__sagemath_symbolics import exp
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.experiments import sweep
 from skcomplex.systems import System
@@ -68,8 +68,8 @@ member.
 import numpy as np
 from sage.all__sagemath_symbolics import exp
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System

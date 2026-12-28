@@ -13,10 +13,9 @@ from typing import Annotated
 import numpy.typing as npt
 from sage.all__sagemath_symbolics import cos
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
+from skcomplex.systems import Element, Interaction
 from skcomplex.types import Array, Period, PerMember, Role
 
 

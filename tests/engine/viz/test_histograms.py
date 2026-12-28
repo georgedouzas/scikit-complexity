@@ -10,14 +10,12 @@ import rerun.blueprint as rrb
 from sage.all__sagemath_symbolics import ZZ, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.problems import AgentSnapshotResult
 from skcomplex.engine.viz import AgentsVisual, HistogramVisual, RerunObserver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from .conftest import _problem_of
 

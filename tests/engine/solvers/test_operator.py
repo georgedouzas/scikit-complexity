@@ -6,14 +6,13 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver, JumpTrajectoriesSolver, LindbladSolver, UnitarySolver
 from skcomplex.errors import SolverError, TagError
-from skcomplex.systems import System
+from skcomplex.systems import Interaction, System
 from skcomplex.types import Observable, Role
 
 from ...conftest import _horizon

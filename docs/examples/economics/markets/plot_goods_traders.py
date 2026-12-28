@@ -25,13 +25,12 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from shared.economics.exchange import GOODS, ExchangeInteraction, cobb_douglas
 from shared.general.agents import MovementInteraction
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Array, Observable, check_random_state
 
 INVARIANTS = dict.fromkeys(GOODS, 1e-6)

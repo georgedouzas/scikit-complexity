@@ -17,13 +17,12 @@ import numpy as np
 
 from shared.checks import check_system
 from shared.computer_science.automata import BinaryCellElement, Wolfram
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 ELEMENTARY = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})

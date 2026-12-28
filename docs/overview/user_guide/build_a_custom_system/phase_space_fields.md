@@ -20,8 +20,8 @@ the gas along the flux $v f$ in position.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, divergence
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
@@ -97,8 +97,8 @@ The phase space has a single position and one class axis `z` with 50 cells.
 import numpy as np
 from sage.all__sagemath_symbolics import tanh
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, integral_transform, integration_variable
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
@@ -151,8 +151,8 @@ triangle of area one half, so its integral is 1.
 import numpy as np
 from sage.all__sagemath_symbolics import tanh
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import coordinate, integral_transform, integration_variable
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace
@@ -241,8 +241,8 @@ the first axis, and Maxwell molecules, whose kernel is $1 / (2 \pi)$, collide.
 import numpy as np
 from sage.all__sagemath_symbolics import pi
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import collision_integral
 from skcomplex.components.spaces import LatticeSpace, PhaseSpace

@@ -30,14 +30,13 @@ from shared.physics.collective import (
     MotilityInducedPhaseSeparationSystem,
     SoftSphereInteraction,
 )
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 LIVING_CRYSTALS_SOLVER = SDESolver(dt=0.002)

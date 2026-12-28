@@ -7,11 +7,9 @@ import pytest
 from scipy import special
 
 from skcomplex.analysis import LargeDeviationsResult, large_deviations
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 def _deviations(

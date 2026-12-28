@@ -18,8 +18,8 @@ of the Hudson's Bay Company, run for a hundred years from the records of 1900.
 
 ```python
 from skcomplex.analysis import applicable_analyses
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -114,8 +114,8 @@ so a harmonic oscillator shows it, a particle on a spring whose acceleration is 
 
 ```python continuation
 from skcomplex.analysis import symbolic
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
@@ -610,8 +610,8 @@ neighbours, and random flips sample its states at a given temperature.
 import numpy as np
 
 from skcomplex.analysis import applicable_analyses, spectrum
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace
@@ -1143,8 +1143,8 @@ A warning names a population whose effective size collapses, a sign that the est
 import numpy as np
 
 from skcomplex.analysis import irreversibility, large_deviations
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -1235,8 +1235,8 @@ state.
 import numpy as np
 
 from skcomplex.analysis import clusters, distribution, domains, stability
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace
@@ -1320,8 +1320,8 @@ of Reynolds also steer toward the centre of their neighbours and away from those
 import numpy as np
 
 from skcomplex.analysis import alignment, coarse_grain, neighbors
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System

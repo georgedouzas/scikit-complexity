@@ -12,8 +12,8 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import SR, Expression, exp, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 __all__: list[str] = [

@@ -9,7 +9,6 @@ import pytest
 from scipy import stats
 from sklearn.metrics import r2_score
 
-from skcomplex.components.elements import Element
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -23,7 +22,7 @@ from skcomplex.experiments._calibration import (
     _numpyro_prior,
 )
 from skcomplex.experiments._utils import get_seeds
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 from skcomplex.types import check_random_state
 
 from ..conftest import DrawingInteraction, _logistic_growth, _logistic_map, _sir

@@ -41,8 +41,8 @@ class ActivitiesPass(BasePass):
         LatticeProblemPass: Adds the steps of the laws of a lattice.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System

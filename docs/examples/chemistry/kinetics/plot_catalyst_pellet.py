@@ -25,13 +25,12 @@ from shared.checks import check_system, expect_error
 from shared.chemistry.kinetics import MassExchangeInteraction
 from shared.general.dynamics import RelaxationInteraction
 from shared.general.reactions import ReactionInteraction
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 

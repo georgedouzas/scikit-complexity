@@ -30,8 +30,8 @@ class DeclareRenewalsPass(BasePass):
         _RenewalLaw: Renews states after random waiting times.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler

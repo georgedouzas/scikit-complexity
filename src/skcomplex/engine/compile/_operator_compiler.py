@@ -16,8 +16,8 @@ from sage.all__sagemath_symbolics import CC, SR, Expression
 from sage.modules.free_module import FreeModule_generic
 from sklearn.base import clone
 
-from ...components.elements import BaseElement, Element
-from ...components.elements._element import RESERVED
+from ...components.elements import BaseElement
+from ...components.elements._element import RESERVED, GenericElement
 from ...components.interactions import BaseInteraction
 from ...components.laws.terms import (
     BaseTerm,
@@ -92,7 +92,7 @@ class OperatorCompiler(BaseCompiler):
 
     Examples:
         >>> from types import SimpleNamespace
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> from skcomplex.engine.compile import OperatorCompiler
         >>> from skcomplex.systems import System
         >>> space = SimpleNamespace(dimension=2, operators=None, basis=None, display=None,
@@ -168,7 +168,7 @@ class OperatorCompiler(BaseCompiler):
         return self._compile_operator(system, initial=initial_state.get(whole), max_dimension=limit)
 
     @staticmethod
-    def _get_view_of(element: Element) -> _OperatorView:
+    def _get_view_of(element: GenericElement) -> _OperatorView:
         """Return the operator view of an element."""
         space = OperatorCompiler._get_hilbert_of(element)
         if space is None:
@@ -239,13 +239,13 @@ class OperatorCompiler(BaseCompiler):
     @staticmethod
     def _get_hilbert_state(element: object) -> str | None:
         """Return the name of the complex state of an element or an element class."""
-        if isinstance(element, Element) and OperatorCompiler._is_plain(element):
+        if isinstance(element, GenericElement) and OperatorCompiler._is_plain(element):
             return OperatorCompiler._get_plain_state(element)
         element_type = element if isinstance(element, type) else type(element)
         for name, declaration in declarations_of(element_type, VariableKind.STATE).items():
             if OperatorCompiler._is_complex(declaration.domain):
                 return name
-        if not issubclass(element_type, Element) or issubclass(element_type, DeclaredElement):
+        if not issubclass(element_type, GenericElement) or issubclass(element_type, DeclaredElement):
             return None
         parameters = inspect.signature(element_type, eval_str=True).parameters
         return next(
@@ -253,7 +253,7 @@ class OperatorCompiler(BaseCompiler):
                 name
                 for name, parameter in parameters.items()
                 if name not in RESERVED
-                and OperatorCompiler._is_complex(Element._get_domain_of(parameter.annotation, 0.0))
+                and OperatorCompiler._is_complex(GenericElement._get_domain_of(parameter.annotation, 0.0))
             ),
             None,
         )
@@ -265,7 +265,7 @@ class OperatorCompiler(BaseCompiler):
         return domain is CC or (callable(base_ring) and base_ring() is CC)
 
     @staticmethod
-    def _get_plain_state(element: Element) -> str | None:
+    def _get_plain_state(element: GenericElement) -> str | None:
         """Return the name of the state in the Hilbert space of a plain element, or `None`."""
         values = {
             name: value
@@ -275,26 +275,26 @@ class OperatorCompiler(BaseCompiler):
         hints = element._get_hints()
         for name, value in values.items():
             annotation = hints.get(name, inspect.Parameter.empty)
-            if OperatorCompiler._is_complex(Element._get_domain_of(annotation, value)):
+            if OperatorCompiler._is_complex(GenericElement._get_domain_of(annotation, value)):
                 return name
         return next(iter(values)) if len(values) == 1 else None
 
     @staticmethod
     def _is_plain(element: object) -> bool:
         """Return whether an element declares no states, so its values say what it holds."""
-        if not isinstance(element, Element) or isinstance(element, DeclaredElement):
+        if not isinstance(element, GenericElement) or isinstance(element, DeclaredElement):
             return False
         return not declarations_of(type(element), VariableKind.STATE)
 
     @staticmethod
     def _get_count(element: object) -> int | None:
         """Return the number of members of a plain element, or `None`."""
-        if isinstance(element, Element) and OperatorCompiler._is_plain(element):
+        if isinstance(element, GenericElement) and OperatorCompiler._is_plain(element):
             return _StateInference._get_count(element)
         return None
 
     @staticmethod
-    def _get_plain_member(element: Element, member: int, size: int) -> Element:
+    def _get_plain_member(element: GenericElement, member: int, size: int) -> GenericElement:
         """Return one member of a plain element with many members."""
         params = element.get_params(deep=False)
         settings: dict[str, object] = {
@@ -315,12 +315,12 @@ class OperatorCompiler(BaseCompiler):
         return clone(element).set_params(**{name: value for name, value in settings.items() if name in params})
 
     @staticmethod
-    def _get_member_of(element: BaseElement) -> Element | None:
+    def _get_member_of(element: BaseElement) -> GenericElement | None:
         """Return an element itself, or the first member of a group, or `None`."""
         count = OperatorCompiler._get_count(element)
-        if isinstance(element, Element) and count is not None:
+        if isinstance(element, GenericElement) and count is not None:
             return OperatorCompiler._get_plain_member(element, 0, count)
-        if isinstance(element, Element):
+        if isinstance(element, GenericElement):
             return element
         if not isinstance(element, GroupElement) or not isinstance(element.element, type):
             return None
@@ -350,19 +350,19 @@ class OperatorCompiler(BaseCompiler):
     def _get_members_of(node: _Node) -> list[tuple[str, _OperatorView]]:
         """Return the key and the element of every member of an operator element or group."""
         component = node.as_element
-        if isinstance(component, Element) and node.members is None:
+        if isinstance(component, GenericElement) and node.members is None:
             return [(node.path, OperatorCompiler._get_view_of(component))]
         size = node.members or 0
         members = []
         for member in range(size):
-            if isinstance(component, Element):
-                element = OperatorCompiler._get_plain_member(component, member, size).prepare()
+            if isinstance(component, GenericElement):
+                element = OperatorCompiler._get_plain_member(component, member, size)._prepare_in(None)
             else:
                 values = {
                     name: OperatorCompiler._get_member_value(value, member, size)
                     for name, value in (component.values or {}).items()
                 }
-                element = component.element(f'{component.label}_{member}').set_params(**values).prepare()
+                element = component.element(f'{component.label}_{member}').set_params(**values)._prepare_in(None)
             members.append((f'{node.path}[{member}]', OperatorCompiler._get_view_of(element)))
         return members
 

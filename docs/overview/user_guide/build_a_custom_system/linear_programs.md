@@ -16,8 +16,8 @@ names the value it bounds in `over`.
 
 ```python
 import numpy as np
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -241,8 +241,8 @@ smallest case, a cell takes up at most 10 units of a nutrient, grows on it, and
 may leak it, and the program finds the fluxes of the largest growth.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 

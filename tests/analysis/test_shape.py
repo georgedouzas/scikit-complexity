@@ -5,12 +5,10 @@ import pytest
 from scipy.spatial.transform import Rotation
 
 from skcomplex.analysis import chain_shape
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 def _freely_rotating_chains(chains, points, bond_angle, rng):

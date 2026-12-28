@@ -19,8 +19,8 @@ San Diego State University) to Purves, Sadava, Orians, and Heller, *Life: The Sc
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -271,8 +271,8 @@ $x \mapsto a x$ from the series $0.8^k$.
 ```python continuation fixture:extra_learning
 import xarray as xr
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import GradientDescentSolver
 from skcomplex.systems import System
@@ -381,8 +381,8 @@ molecule by `GillespieSolver`. Given `ScipyODESolver()`, the same system runs th
 chemists write for large amounts.
 
 ```python continuation fixture:extra_learning
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.systems import System
@@ -584,8 +584,8 @@ example, a gas of 50,000 molecules, shows one. The molecules feel no force and b
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import NumbaBackend
@@ -623,8 +623,8 @@ at a rate that saturates with its size.
 import numba
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Call
 from skcomplex.systems import System
@@ -668,8 +668,8 @@ Rerun visualization. `LammpsSolver` runs particle systems in LAMMPS, which integ
 import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
@@ -764,8 +764,8 @@ the land they harvest. Such a system is split into [partitions](glossary.md#part
 systems](glossary.md#nested-system), and each partition runs with its own solver.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
@@ -808,8 +808,8 @@ heater that a thermostat switches once a minute is a discrete controller next to
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role

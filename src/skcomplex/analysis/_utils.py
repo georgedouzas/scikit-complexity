@@ -80,8 +80,8 @@ def get_general_problem(system: CompositeSystem | BaseProblem, purpose: str) -> 
 
     Examples:
         >>> from skcomplex.analysis._utils import get_general_problem
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(

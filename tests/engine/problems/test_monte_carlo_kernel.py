@@ -2,12 +2,10 @@
 
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 def _driven(s):

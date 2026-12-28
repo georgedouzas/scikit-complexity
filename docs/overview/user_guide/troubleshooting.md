@@ -18,8 +18,8 @@ Every error of the library subclasses `SkcomplexError`, so one `except` clause c
 maps meets a system of rates.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import SkcomplexError
@@ -52,8 +52,8 @@ raises this error.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import NotPreparedError
 from skcomplex.systems import System
@@ -84,8 +84,8 @@ Here the start data name the hares by the label of the build tutorial, while the
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
@@ -138,8 +138,8 @@ context, they raise this error.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ContextError
@@ -179,8 +179,8 @@ error. It suggests a constraint for the value, which a system of plain elements 
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 
@@ -204,8 +204,8 @@ forward Euler drifts off it.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.errors import ConservationError
@@ -277,9 +277,9 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import SR, matrix
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Tensor
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.errors import TensorSymmetryError
@@ -333,8 +333,8 @@ and `n` is at least 2. A cell dies when its whole window holds ones, and at the 
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ParamError
@@ -397,8 +397,8 @@ array that no group shapes, such as a matrix of four rows read by the laws of on
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.errors import ConstantShapeError
@@ -442,8 +442,8 @@ Every component of a system needs a label of its own, because roles, states, and
 elements called `hares` collide.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import LabelError
 from skcomplex.systems import System
@@ -471,8 +471,8 @@ A role names an element by its label. A typing error, or an element left out of 
 nothing.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleError
 from skcomplex.systems import System
@@ -501,8 +501,8 @@ A role may be bound to an element that exists but does not fit it, because the e
 a value the laws read. Here births change the value `n` of hares that carry `x`.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleElementError
 from skcomplex.systems import System
@@ -530,8 +530,8 @@ an analysis, or an experiment whose tags do not fit the tags of a system raises 
 draw different random numbers, meets a deterministic system.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import TagError
 from skcomplex.experiments import ensemble
@@ -565,8 +565,8 @@ need two.
 ```python
 from shapely.geometry import box
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.errors import SpaceError
@@ -652,8 +652,8 @@ The laws of one system must compile to one mathematical form, and a law that hol
 this error. Here a rate draws a random number, which only update and renewal laws do.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.errors import IncompatibleLawsError
@@ -687,8 +687,8 @@ gets a noise.
 ```python fixture:extra_physics_quantum
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.compile import OperatorCompiler
 from skcomplex.errors import OperatorTermError
@@ -725,8 +725,8 @@ A backend turns laws into numeric functions, and a law it cannot write raises th
 positions and velocities, so it cannot run two populations.
 
 ```python fixture:extra_physics_particles
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import LammpsSolver
 from skcomplex.errors import BackendError
@@ -770,8 +770,8 @@ A solver that fails to advance its problem raises this error, and a solver whose
 square of its size reaches infinity at time 1, so no solver advances it beyond.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import SolverError
 from skcomplex.systems import System
@@ -799,8 +799,8 @@ A linear program with no feasible point raises this error when its law asks to r
 cannot meet a demand of 300.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.errors import InfeasibleError
 from skcomplex.systems import System
@@ -844,8 +844,8 @@ with fractional noise drawn up to a horizon of 1 cannot run until 2.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.errors import HorizonError
@@ -880,8 +880,8 @@ a run sends it frames.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.runtime import RecorderObserver
 from skcomplex.errors import SimulationError
@@ -916,8 +916,8 @@ only the node it creates, so its jump fires once per step for the whole system.
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import node
 from skcomplex.components.spaces import NetworkSpace
@@ -938,8 +938,8 @@ An experiment that cannot run its tasks raises this error. A factory of systems 
 forgets to return it gives `None`.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ExperimentError
 from skcomplex.experiments import sweep
@@ -973,8 +973,8 @@ form, so the exact solution fails.
 
 ```python
 from skcomplex.analysis import symbolic
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import System

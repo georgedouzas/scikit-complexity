@@ -110,8 +110,8 @@ class SystemView:
         MesaSolver: Runs the rules that read it.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import MesaSolver, SystemView
         >>> from skcomplex.systems import System
@@ -913,8 +913,8 @@ class AgentView:
         SystemView: The view of the whole system.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import AgentView, MesaSolver, SystemView
         >>> from skcomplex.systems import System
@@ -1393,8 +1393,8 @@ class MesaSolver(ExternalSolver):
         GillespieSolver: The solver of jump processes, for populations counted rather than followed one by one.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import transfer
         >>> from skcomplex.engine.solvers import MesaSolver

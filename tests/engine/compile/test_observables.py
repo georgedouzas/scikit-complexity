@@ -10,8 +10,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import Expression, I, exp
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import distributed_delay, inverse_helmholtz, reduction, step
@@ -23,7 +21,7 @@ from skcomplex.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.errors import RoleError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, PerMember, Role
 
 from ...conftest import (

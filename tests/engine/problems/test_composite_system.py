@@ -3,10 +3,10 @@
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
 from skcomplex.engine.problems import CompositeSystem
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element
 
 TRIANGLE_POINTS = np.array([[0.0, 1.0, 0.0], [0.0, 0.0, 1.0]])
 TRIANGLE_CELLS = np.array([[0], [1], [2]])

@@ -9,8 +9,6 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import SR, Expression, cos
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import (
@@ -25,7 +23,7 @@ from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood, P
 from skcomplex.engine.solvers import MetropolisSolver, SemiLagrangianSolver
 from skcomplex.engine.viz import ImageVisual
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Array, Period, PowerSeries
 
 from ...conftest import _gray_scott

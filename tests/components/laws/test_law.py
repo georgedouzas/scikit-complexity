@@ -4,11 +4,9 @@ import pytest
 from sage.all__sagemath_symbolics import var
 from sklearn.base import clone
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 X, K = var('x k')
 POSITIONAL: tuple[object, ...] = (X, -K * X)

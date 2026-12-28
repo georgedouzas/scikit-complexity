@@ -11,8 +11,8 @@ state too, which starts at random like the position.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
@@ -44,8 +44,8 @@ number of members above a threshold. Each of 50 units relaxes toward the hyperbo
 import numpy as np
 from sage.all__sagemath_symbolics import tanh
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
@@ -130,8 +130,8 @@ logistically and inhibit each other with the strength `beta` of 2.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
@@ -169,8 +169,8 @@ weights at time 20.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import contraction, reduction
 from skcomplex.systems import System
@@ -250,8 +250,8 @@ set the third weight to 0 from time 1.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -306,8 +306,8 @@ ahead. A push of 0.1 to the first car breaks the even spacing.
 import numpy as np
 from sage.all__sagemath_symbolics import tanh
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import mod, shift_member
 from skcomplex.systems import System
@@ -363,8 +363,8 @@ reduction example give their Jacobian at the initial state.
 import numpy as np
 from sage.all__sagemath_symbolics import tanh
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.problems import RunState
@@ -413,8 +413,8 @@ $24 (2 r^{-12} - r^{-6}) d / r^2$ for the gap $d$ from the second atom, and the 
 import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.systems import System
@@ -460,8 +460,8 @@ wall at 0.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 

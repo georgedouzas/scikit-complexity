@@ -12,9 +12,9 @@ from shared.general.rewriting._errors import RewritingError
 from shared.general.rewriting._geometry_visual import GeometryVisual
 from shared.general.rewriting._substitution import Substitution
 from shared.general.rewriting.types import Placement, Vertices
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.compile import BaseCompiler
+from skcomplex.systems import Element
 
 PLANE_DIMENSION = 2
 SEGMENT_VERTICES = 2

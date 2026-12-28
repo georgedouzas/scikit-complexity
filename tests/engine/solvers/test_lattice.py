@@ -8,8 +8,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import cos, var
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import neighbors, relax, where
@@ -18,7 +16,7 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._monte_carlo_kernel import _Sampler
 from skcomplex.engine.solvers import LatticeSolver, MetropolisSolver
 from skcomplex.errors import SolverError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Period, check_random_state
 
 from ...conftest import _horizon, _ising

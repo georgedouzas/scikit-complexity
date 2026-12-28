@@ -13,8 +13,8 @@ first site and fewer on the third.
 
 ```python
 import numpy as np
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import LatticeSpace
@@ -127,6 +127,76 @@ holds the prey and predators above without the lattice.
 
 See its [API entry][skcomplex.systems.System].
 
+## Element
+
+An `Element` is a system of the states and constants of one thing or a group, so it also prepares and simulates on its
+own. A ball held at a height of 10 metres has no law that changes its height, and a state that no law changes keeps its
+start value.
+
+```python
+from skcomplex.systems import Element
+
+ball = Element('ball', states={'x': 10.0}, constants={'m': 1.0})
+trajectory = ball.prepare().simulate(horizon=1.0)
+float(trajectory.get_values('ball.x')[-1])
+```
+
+The height stays at 10.0. The [elements page](elements.md) shows groups, agents, and elements on a space.
+
+### Errors
+
+An element holds elements only, and `prepare` raises a `ValidationError` for an interaction among its components.
+
+```python continuation
+from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
+
+try:
+    Element('ball', states={'x': 1.0}, components=[Interaction('gravity')]).prepare()
+except ValidationError as error:
+    message = str(error)
+message
+```
+
+The message reads that the element `ball` holds the interaction `gravity`, and that a `System` holds components of
+every kind.
+
+See its [API entry][skcomplex.systems.Element].
+
+## Interaction
+
+An `Interaction` is a system of laws that change the values of elements. Alone it has no element to act on, so its run
+is static and lists its constants.
+
+```python
+from skcomplex.systems import Interaction
+
+field = Interaction('field', constants={'g': 9.81})
+field.prepare().constants_
+```
+
+The constants are `('field.g',)`. The [interactions page](interactions.md) shows laws that act on elements.
+
+### Errors
+
+An interaction holds interactions only, and `prepare` raises a `ValidationError` for an element among its components.
+
+```python continuation
+from skcomplex.errors import ValidationError
+from skcomplex.systems import Element
+
+try:
+    Interaction('forces', components=[Element('ball', states={'x': 1.0})]).prepare()
+except ValidationError as error:
+    message = str(error)
+message
+```
+
+The message reads that the interaction `forces` holds the element `ball`, and that a `System` holds components of
+every kind.
+
+See its [API entry][skcomplex.systems.Interaction].
+
 ## BaseSystem
 
 A `BaseSystem` is the base of a system class that builds its components from its params. The subclass takes them as
@@ -137,8 +207,8 @@ logistically in a town, at the rate `beta` among `population` people.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import BaseSystem, System
 
@@ -312,8 +382,8 @@ frames ten days apart.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import BaseSystem, System
 

@@ -5,14 +5,12 @@ import pytest
 import rerun as rr
 from shapely import Polygon
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.problems import AgentSnapshotResult
 from skcomplex.engine.viz import AgentsVisual
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ...conftest import _schelling
 from .conftest import Logs, _frames, _radius

@@ -23,13 +23,12 @@ from shared.checks import check_system, expect_error
 from shared.physics.avalanches import TopplingInteraction
 from shared.physics.criticality import AvalancheInteraction
 from skcomplex.analysis import distribution, events
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, Role, check_random_state
 
 MANNA_THRESHOLD = 2

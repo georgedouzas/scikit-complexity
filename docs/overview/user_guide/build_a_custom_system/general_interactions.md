@@ -47,8 +47,8 @@ rate=r)` gives the rate of its derivative of order `k`. A sample of 8 grams of a
 0.5, so its mass `m` follows $m' = -0.5\, m$.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 
@@ -68,8 +68,8 @@ The rate $(g - x) / \tau$ pulls a state towards a goal $g$ with the relaxation t
 the goal 10.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -98,8 +98,8 @@ is written in a symbol `q`, and the law puts the state in its place.
 import numpy as np
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -138,8 +138,8 @@ A pendulum swings from the angle 0.1 under the law $q'' = -\sin q$, written in S
 ```python
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -172,8 +172,8 @@ import numpy as np
 
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import SymplecticSolver
 from skcomplex.systems import System
@@ -275,8 +275,8 @@ the Einstein equations to ordinary differential equations of a few functions of 
 the scale factor $a(t)$, which follows $a'' = -H^2 / (2 a^2)$ with the initial expansion rate $H$, here 1.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -310,8 +310,8 @@ through the boundary. Burgers' flux $u^2/2$, a drift, and diffusion run on a per
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import divergence, laplacian
 from skcomplex.components.spaces import LatticeSpace
@@ -349,8 +349,8 @@ one, and a system of next values takes one step for each unit of time. Newton's 
 $x_{n+1} = (x_n + 2 / x_n) / 2$.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -370,8 +370,8 @@ A state that searches for a target by trial and error, such as a price that rise
 the sign of a signal and keeps within bounds.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip, sign
 from skcomplex.systems import System
@@ -398,8 +398,8 @@ cells are an element on a row of five sites.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
@@ -435,8 +435,8 @@ $\cos\theta$, which `reduction` gives, and `reduction(1, kind='count')` gives th
 import numpy as np
 from sage.all__sagemath_symbolics import cos, sin
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
@@ -473,8 +473,8 @@ force.
 import numpy as np
 from sage.all__sagemath_symbolics import exp, sqrt
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.systems import System
@@ -532,8 +532,8 @@ amounts. Customers arrive at a queue at the rate 2.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -565,8 +565,8 @@ every step.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, where
 from skcomplex.systems import System
@@ -618,8 +618,8 @@ acts at chosen times. A clock wraps back to zero each time it reaches 1, and is 
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -658,8 +658,8 @@ neighbours of the same colour lower the energy by one. The move `'random-value'`
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import neighbors, where
 from skcomplex.components.spaces import LatticeSpace
@@ -703,8 +703,8 @@ follows a recorded series. A harbour replays five measured tide levels and holds
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -731,8 +731,8 @@ read the history of the system and the neighbours and cell of the agent. Choose 
 update function that also records the step each walker reached.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -779,8 +779,8 @@ for the first option and 2.0 for the second, at the learning rate of the interac
 $\text{rate} \cdot (\text{payoff} - \text{score})$.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -818,8 +818,8 @@ flow. An upper tank drains into a lower one through a pipe.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -861,8 +861,8 @@ the particle that hops away and gains the one that hops in from behind.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, shift_member
 from skcomplex.systems import System
@@ -900,8 +900,8 @@ together, here in the majority vote of Galam. The laws read the member they chan
 `s.members`.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction, where
 from skcomplex.systems import System
@@ -933,8 +933,8 @@ that runs along the edges.
 ```python
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge
 from skcomplex.components.spaces import NetworkSpace
@@ -1011,9 +1011,9 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Tensor
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     advection,

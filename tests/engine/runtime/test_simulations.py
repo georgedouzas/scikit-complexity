@@ -13,8 +13,6 @@ from sage.sets.finite_enumerated_set import FiniteEnumeratedSet
 from sage.sets.real_set import RealSet
 
 from skcomplex.analysis import loops
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import draw, neighbors, where
@@ -26,7 +24,7 @@ from skcomplex.engine.solvers import GillespieSolver, RungeKuttaSolver, ScipyODE
 from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError, SimulationError, TagError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Quantity, Role, check_random_state
 
 from ...conftest import BodyElement, _boids, _correlated, _horizon, _ideal_gas, _ising, _sir, _summed, _weighted

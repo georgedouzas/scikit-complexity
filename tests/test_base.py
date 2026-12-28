@@ -11,12 +11,10 @@ from sklearn.base import clone
 from skcomplex import errors
 from skcomplex.base import BaseConfig
 from skcomplex.components.base import BaseComponent
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import series
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import MatrixGroup, Observable
 
 

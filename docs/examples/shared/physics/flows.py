@@ -16,13 +16,11 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import Expression
 
 from shared.physics.fields import AdvectionInteraction, DiffusivityInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import gradient, inverse_helmholtz
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.solvers import BaseSolver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import PerMember, Role
 
 

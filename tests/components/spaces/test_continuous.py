@@ -5,11 +5,10 @@ import pytest
 from shapely import Point, Polygon, box
 from sklearn.base import clone
 
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.solvers import RungeKuttaSolver, ScipyODESolver
 from skcomplex.errors import SpaceError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 
 from ...conftest import _horizon
 

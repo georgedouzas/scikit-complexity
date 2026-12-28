@@ -8,8 +8,6 @@ import pytest
 from sage.all__sagemath_symbolics import exp, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, JumpTerm
 from skcomplex.components.laws.utils import reduction, where
@@ -17,7 +15,7 @@ from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.solvers import KineticSolver, ScipyODESolver
 from skcomplex.errors import TagError
 from skcomplex.experiments import ensemble
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import check_random_state
 
 from ..conftest import _sir

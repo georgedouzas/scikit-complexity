@@ -42,8 +42,6 @@ from shared.biology.systems_biology_structures import (
 )
 from shared.checks import check_system, expect_error
 from skcomplex.analysis import chain_shape
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
@@ -52,7 +50,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import PointsVisual, RerunObserver
 from skcomplex.errors import AnalysisError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Observable, Role, Visual
 
 CHAIN_DIMENSIONS = 3

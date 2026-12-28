@@ -25,14 +25,12 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
 OBSERVABLES = (Observable('total_cost', group='components', kind='sum', variable='cost'),)
@@ -80,7 +78,7 @@ class RedesignInteraction(Interaction):
         label:
             The label of the interaction.
 
-        components:
+        group:
             The path of the group of components.
 
         dependencies:
@@ -93,11 +91,11 @@ class RedesignInteraction(Interaction):
         self,
         label: str,
         *,
-        components: Role,
+        group: Role,
         dependencies: Sequence[Sequence[float]] = (),
     ) -> None:
         super().__init__(label)
-        self.components = components
+        self.group = group
         self.dependencies = dependencies
 
     def _prepare(self, context: SimpleNamespace) -> None:
@@ -261,7 +259,7 @@ class NkTechnologySystem(BaseSystem):
             interactions=[
                 RedesignInteraction(
                     'redesign',
-                    components='components',
+                    group='components',
                     dependencies=tuple(map(tuple, dependencies.tolist())),
                 ),
             ],

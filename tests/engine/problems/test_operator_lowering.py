@@ -11,12 +11,12 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import CC, SR, var
 
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.engine._utils import symbol
 from skcomplex.engine.compile._operator_compiler import OperatorCompiler
 from skcomplex.engine.problems._operator_lowering import OperatorLowering, _LocalOperator, _Operator
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element
 
 QUBIT: dict[str, Any] = {
     'dimension': 2,

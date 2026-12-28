@@ -12,11 +12,11 @@ from types import SimpleNamespace
 import numpy as np
 from sage.all__sagemath_symbolics import Expression
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.spaces import BaseNeighborhood, Neighborhood
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Array, Role
 
 RELAXATIONS = ('redistribute', 'reset', 'random')

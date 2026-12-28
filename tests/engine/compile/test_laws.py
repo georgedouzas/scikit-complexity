@@ -11,8 +11,6 @@ import pytest
 from sage.all__sagemath_symbolics import var
 
 from skcomplex.analysis import loops, symbolic
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws.terms import NoiseTerm, RateTerm, UpdateTerm
 from skcomplex.components.laws.utils import bilinear, shift_member, where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, CellComplexSpace, LatticeSpace, Neighborhood
@@ -34,7 +32,7 @@ from skcomplex.engine.compile._laws import (
 from skcomplex.engine.problems._monte_carlo_kernel import _Move, _Sampler
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.errors import ConservationError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import MatrixGroup, Quantity, Role
 
 U1 = MatrixGroup('U', 1)

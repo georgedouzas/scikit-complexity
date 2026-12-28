@@ -12,8 +12,6 @@ from sage.all__sagemath_symbolics import CC
 from scipy.linalg import expm
 
 from skcomplex import SolverTags, Tags
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import DissipatorTerm, GeneratorTerm
 from skcomplex.components.laws.utils import local_operator
@@ -27,7 +25,7 @@ from skcomplex.engine.problems._operator_problem import OperatorProblem
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.enums import FormKind
 from skcomplex.errors import IncompatibleLawsError, OperatorTermError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Array, Observable, Role
 
 from ..conftest import (

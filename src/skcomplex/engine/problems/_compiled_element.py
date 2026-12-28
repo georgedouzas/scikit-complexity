@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 from sage.all__sagemath_symbolics import RR
 
-from ...components.elements import Element
+from ...components.elements._element import GenericElement
 from ...enums import VariableKind
 from ...types import MatrixGroup, Visual
 from ._group_element import GroupElement
@@ -186,8 +186,8 @@ class CompiledElement:
         Problem: Holds one per element.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
@@ -199,7 +199,7 @@ class CompiledElement:
     """
 
     path: str
-    element: Element | GroupElement
+    element: GenericElement | GroupElement
     states: Mapping[str, str]
     constants: Mapping[str, str]
     visual: Visual

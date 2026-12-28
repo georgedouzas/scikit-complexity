@@ -34,8 +34,8 @@ class InvariantObserver(BaseObserver):
         ConservationObserver: Checks that conserved quantities hold.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import reduction
         >>> from skcomplex.engine.runtime import InvariantObserver

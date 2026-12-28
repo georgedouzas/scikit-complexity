@@ -113,8 +113,8 @@ class CensusPass(BasePass):
 
     Examples:
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
@@ -1032,7 +1032,7 @@ class CensusPass(BasePass):
         """Return the component whose laws describe a node, a member for a group."""
         if isinstance(node.component, GroupElement):
             group = node.component
-            return group.element(group.label).set_params(**(group.values or {})).prepare()
+            return group.element(group.label).set_params(**(group.values or {}))._prepare_in(None)
         if not isinstance(node.component, BaseComponent):
             error_msg = f'The component {node.path} is a {type(node.component).__name__}, which declares no laws.'
             raise TypeError(error_msg)

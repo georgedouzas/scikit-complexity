@@ -29,7 +29,6 @@ from shared.general.elements import NonnegativeElement
 from shared.general.kinetics import EncounterInteraction
 from shared.general.reactions import ReactionInteraction
 from shared.social.kinetics import ActivityDensityElement
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import moment
 from skcomplex.components.spaces import LatticeSpace
@@ -38,7 +37,7 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver, KineticSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, PerMember, Role
 
 CRIMINAL_THRESHOLD = 0.5

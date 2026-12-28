@@ -24,15 +24,13 @@ from scipy import stats
 
 from shared.checks import check_system
 from shared.physics.oscillators import PhaseRotationInteraction, order_parameter
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hyperedges
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role, check_random_state
 
 PAIR = 2

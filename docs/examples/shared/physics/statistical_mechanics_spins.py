@@ -17,12 +17,12 @@ from sage.sets.real_set import RealSet
 
 from shared.physics.spins import ThermalSamplingInteraction
 from skcomplex import systems
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MetropolisSolver
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element
 from skcomplex.types import Indices, Observable, Role, check_random_state
 
 INITIALS = ('random', 'up')

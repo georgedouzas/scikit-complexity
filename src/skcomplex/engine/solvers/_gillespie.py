@@ -30,8 +30,8 @@ class GillespieSolver(Solver):
         RenewalSolver: Runs jumps whose waiting times have memory.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import GillespieSolver
         >>> from skcomplex.systems import System

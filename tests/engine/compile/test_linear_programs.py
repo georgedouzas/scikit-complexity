@@ -6,8 +6,6 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import either
 from skcomplex.components.spaces import LatticeSpace
@@ -17,7 +15,7 @@ from skcomplex.engine.problems import RunState
 from skcomplex.engine.solvers import CoSimulationSolver, RungeKuttaSolver
 from skcomplex.enums import FormKind
 from skcomplex.errors import InfeasibleError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 from ...conftest import _horizon

@@ -5,8 +5,8 @@ then simulate, analyse, evaluate, calibrate, and share it. Each page builds on t
 epidemic with an infection and a recovery.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 
@@ -88,8 +88,8 @@ The four look like this in one block, with the reaction built once for each solv
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import laplacian, neighbors
 from skcomplex.components.spaces import LatticeSpace, Neighborhood

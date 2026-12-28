@@ -9,9 +9,9 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import Expression, log, oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 FORMS = ('exponential', 'logistic', 'gompertz', 'power', 'bertalanffy')

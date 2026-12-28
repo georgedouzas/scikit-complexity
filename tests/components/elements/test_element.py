@@ -8,13 +8,11 @@ import numpy as np
 import pytest
 from sklearn.base import clone
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.errors import LabelError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Quantity
 
 from ...conftest import _horizon
@@ -233,7 +231,10 @@ class _TableElement(Element):
 )
 def test_prepare_rejects_a_reserved_name_used_for_a_value(element, name):
     """Test that a reserved name holding something else than its setting raises an error naming the reserved names."""
-    with pytest.raises(ValidationError, match=rf"has {name} = .*label, n_members, space, values, on are reserved"):
+    with pytest.raises(
+        ValidationError,
+        match=rf"has {name} = .*label, n_members, space, values, on, states, constants, laws, components are reserved",
+    ):
         element.prepare()
 
 
@@ -264,7 +265,7 @@ def test_prepare_accepts_an_on_that_names_a_layer_of_a_network():
 
 def test_prepare_reads_on_against_the_space_of_its_system():
     """Test that an element on the edges without a space of its own sits on the network its system gives."""
-    assert Element('links', on='edges').prepare(NetworkSpace(nx.path_graph(3))).on == 'edges'
+    assert Element('links', on='edges')._prepare_in(NetworkSpace(nx.path_graph(3))).on == 'edges'
 
 
 def test_prepare_rejects_a_value_of_its_own_named_on():
@@ -277,7 +278,10 @@ def test_prepare_rejects_a_value_of_its_own_named_on():
             super().__init__(label)
             self.on = on
 
-    with pytest.raises(ValidationError, match=r'label, n_members, space, values, on are reserved, so rename a value'):
+    with pytest.raises(
+        ValidationError,
+        match=r'on, states, constants, laws, components are reserved, so rename a value',
+    ):
         SwitchElement('switch', on=0.0).prepare()
 
 

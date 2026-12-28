@@ -28,8 +28,8 @@ class SplitRequestsPass(BasePass):
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import NetworkSpace
@@ -82,8 +82,8 @@ class MaskRequestsPass(BasePass):
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import NetworkSpace
@@ -182,8 +182,8 @@ class RequestJumpsPass(BasePass):
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.laws.utils import neighbors
         >>> from skcomplex.components.spaces import NetworkSpace

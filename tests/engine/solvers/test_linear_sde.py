@@ -5,12 +5,10 @@ import pytest
 import scipy.linalg
 from sage.all__sagemath_symbolics import sin
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import ExactLinearSDESolver, SDESolver
 from skcomplex.errors import SolverError, TagError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ...conftest import _horizon
 

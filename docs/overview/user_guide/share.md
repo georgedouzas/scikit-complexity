@@ -19,8 +19,8 @@ shows, the arguments, and the references.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import BaseSystem, System
 
@@ -251,8 +251,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from shared.checks import check_system
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, System

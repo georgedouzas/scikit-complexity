@@ -22,8 +22,6 @@ from sage.sets.real_set import RealSet
 
 from shared.biology.neuroscience import LeakyIntegrationInteraction
 from shared.checks import check_system
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     logistic,
@@ -31,7 +29,7 @@ from skcomplex.components.laws.utils import (
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable
 
 

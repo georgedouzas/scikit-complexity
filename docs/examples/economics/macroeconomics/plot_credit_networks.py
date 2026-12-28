@@ -27,14 +27,12 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Member, Observable, Role, check_random_state
 
 

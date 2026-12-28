@@ -19,7 +19,7 @@ import numpy as np
 from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.components.spaces import LatticeSpace
 
 
@@ -48,7 +48,7 @@ the candidate one class towards its partner while competition moves it one class
 `skcomplex.components.laws.utils` gives the rate of the encounters and the table of their outcomes.
 
 ```python continuation
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear
 from skcomplex.systems import System

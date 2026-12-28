@@ -10,8 +10,6 @@ from sage.all__sagemath_symbolics import exp
 from scipy.integrate import solve_ivp
 from sklearn.base import clone
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import contraction, reduction
@@ -20,7 +18,7 @@ from skcomplex.engine.solvers import GradientDescentSolver
 from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.enums import OptimizerKind
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Array, Observable, Role, Step, check_random_state
 
 from ...conftest import _horizon

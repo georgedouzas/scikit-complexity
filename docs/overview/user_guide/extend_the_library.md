@@ -18,8 +18,8 @@ interaction. The example fills a tank through a role `stock` at the rate `q`.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -74,8 +74,8 @@ A general binding or law comes in variants, each given as a named value, a froze
 Every other value raises an error that lists what the argument takes.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.engine.solvers import LatticeSolver
@@ -112,8 +112,8 @@ the role accepts, and `prepare` checks it before any run. Here a flip of bits is
 ```python
 from typing import Annotated
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleElementError
 from skcomplex.systems import System
@@ -150,8 +150,8 @@ from one of two providers, each agent a member of a group in a
 [`ContinuousSpace`](core_components/spaces.md#continuousspace) of 10 by 10.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs
 from skcomplex.components.spaces import ContinuousSpace
@@ -206,8 +206,8 @@ current time to them at each step.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -260,7 +260,7 @@ also write `_apply`, the hook their public `apply(inputs, final=False)` calls to
 defaults of its arguments in the private class attribute `_methods`, which the base solver checks.
 
 ```python
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.errors import ValidationError
 
 
@@ -305,7 +305,7 @@ with it. It holds no system of a field. Those are scripts of the gallery, under 
 ```python
 from skcomplex.base import BaseConfig
 from skcomplex.components.base import BaseComponent
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.systems import BaseSystem, System
 

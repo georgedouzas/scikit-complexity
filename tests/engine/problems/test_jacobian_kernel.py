@@ -6,8 +6,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import sin, tanh
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     convolve,
@@ -26,7 +24,7 @@ from skcomplex.engine.compile._field_lowering import FieldLowering
 from skcomplex.engine.problems import RunState
 from skcomplex.engine.solvers import ScipyODESolver, SplitSolver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ...conftest import _gray_scott, _horizon
 

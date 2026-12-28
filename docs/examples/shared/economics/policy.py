@@ -9,10 +9,10 @@ A policy rule acts on the system once per step, such as a central bank or a regu
 from collections.abc import Callable
 from types import SimpleNamespace
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 
 
 class PolicyRuleInteraction[SystemT: SystemViewProtocol](Interaction):

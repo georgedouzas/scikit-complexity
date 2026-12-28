@@ -144,7 +144,7 @@ def _get_source_tags(source: object) -> Tags | None:
     try:
         if isinstance(source, CompositeSystem):
             return compile_problem(source)[2]
-        prepared = source if source._prepared and not source._get_changed() else clone(source).prepare()
+        prepared = source if source._compiled and not source._get_changed() else clone(source).prepare()
         return prepared.get_tags()
     except SkcomplexError:
         return source.get_tags()

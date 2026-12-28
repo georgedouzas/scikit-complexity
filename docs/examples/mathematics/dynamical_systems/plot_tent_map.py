@@ -28,8 +28,6 @@ from shared.checks import check_system, expect_error
 from shared.general.dynamics import AnnotatedElement, DynamicalSystem, EquationInteraction
 from shared.general.dynamics.types import Equations
 from skcomplex.analysis import lyapunov
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.engine.backends import BaseBackend, NumbaBackend
@@ -37,7 +35,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import calibrate, orbit_diagram
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Quantity, Role
 
 

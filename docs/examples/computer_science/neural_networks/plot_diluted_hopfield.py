@@ -23,12 +23,11 @@ from scipy import integrate
 
 from shared.checks import check_system
 from shared.general.agents import ChoiceInteraction
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import reduction
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Array, Observable, check_random_state
 
 

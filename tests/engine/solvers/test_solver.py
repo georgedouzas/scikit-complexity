@@ -8,8 +8,6 @@ import numpy as np
 import pytest
 import rerun as rr
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import draw, reduction
@@ -33,7 +31,7 @@ from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.enums import FormKind
 from skcomplex.errors import SolverError, TagError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role, Step
 
 from ...conftest import _exponential_growth_laws

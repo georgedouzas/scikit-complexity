@@ -21,12 +21,12 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from skcomplex import systems
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import Element, Interaction
 from skcomplex.types import Observable, Role
 
 

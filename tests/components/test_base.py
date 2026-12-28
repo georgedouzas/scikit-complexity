@@ -12,12 +12,12 @@ from sklearn.base import clone
 
 from skcomplex.base import BaseConfig
 from skcomplex.components.base import BaseComponent
-from skcomplex.components.elements import BaseElement, Element
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.elements import BaseElement
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import MatrixGroup, Role
 
 

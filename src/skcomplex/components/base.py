@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
 from dataclasses import fields as dataclass_fields
 from types import NoneType, UnionType
-from typing import Annotated, ClassVar, TypeAliasType, Union, cast, get_args, get_origin
+from typing import Annotated, ClassVar, Self, TypeAliasType, Union, cast, get_args, get_origin
 
 import numpy as np
 from sage.all__sagemath_symbolics import RR
@@ -132,7 +132,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     Examples:
         >>> from skcomplex.components.base import BaseComponent
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> ball = Element('ball', values={'x': 10.0, 'm': 1.0}).prepare()
         >>> isinstance(ball, BaseComponent), ball.label
         (True, 'ball')
@@ -390,7 +390,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         Examples:
             A component whose rules draw random numbers declares it, so its randomness is stochastic:
 
-            >>> from skcomplex.components.elements import Element
+            >>> from skcomplex.systems import Element
             >>> class WalkerElement(Element):
             ...     _draws = True
             >>> WalkerElement('walker').get_tags().system_tags.randomness
@@ -404,6 +404,28 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         held = replace(held, reparameterized=True) if self._reparameterized else held
         return replace(tags, system_tags=held)
 
+    _shared_arguments: ClassVar[tuple[str, ...]] = ()
+    """The arguments of a run that every system takes, which hold no value a law reads."""
+
+    def _prepare_in(self, context: ContextT | None = None) -> Self:
+        """Check the component and prepare it on what the engine gives it.
+
+        The engine prepares a component on the space of its system or on the namespace of a binding through this
+        method, since `prepare` of a component that is a system compiles it.
+
+        Args:
+            context:
+                The space of the system, the namespace of a binding, or `None`.
+
+        Returns:
+            self:
+                The prepared component.
+        """
+        self._check()
+        self._prepare(cast('ContextT', context))
+        self._prepared = True
+        return self
+
     def _get_compiled(self) -> BaseComponent:
         """Return the component the engine compiles, the component itself by default.
 
@@ -411,6 +433,13 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         reads.
         """
         return self
+
+    def _get_compiled_components(self) -> list[BaseComponent]:
+        """Return the components the engine compiles in place of this one, by default one.
+
+        An element that holds laws adds the interaction that runs them.
+        """
+        return [self._get_compiled()]
 
     def _get_law_params(self) -> dict[str, object]:
         """Return the arguments the laws may read as constants, by name.
@@ -474,7 +503,8 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
         They are the arguments of the constructor of the class, in their order, and the keyword arguments of the
         constructors of its bases, in the order of the bases.
         """
-        names = tuple(inspect.signature(cls).parameters)
+        shared = cls._shared_arguments
+        names = tuple(name for name in inspect.signature(cls).parameters if name not in shared)
         base_names: list[str] = []
         for klass in cls.__mro__[1:]:
             constructor = vars(klass).get('__init__')
@@ -483,7 +513,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             base_names.extend(
                 name
                 for name, argument in inspect.signature(constructor).parameters.items()
-                if argument.kind in KEYWORD_KINDS
+                if argument.kind in KEYWORD_KINDS and name not in shared
             )
         return names, tuple(base_names)
 
@@ -569,7 +599,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
             get_params: Returns the values of the arguments.
 
         Examples:
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.types import Role
             >>> class PullInteraction(Interaction):
             ...     def __init__(self, label: str, target: Role = 'ball') -> None:
@@ -762,4 +792,4 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     def _prepare_on(self, space: ContextT | None) -> None:
         """Prepare the component on the space of its system, checking its arguments."""
-        self.prepare(space)
+        self._prepare_in(space)

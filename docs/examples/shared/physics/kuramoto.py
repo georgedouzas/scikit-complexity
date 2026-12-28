@@ -11,11 +11,11 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import SR, Expression, cos, sin
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors, reduction
 from skcomplex.components.spaces import BaseNeighborhood
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 REDUCTIONS = ('sum', 'mean')

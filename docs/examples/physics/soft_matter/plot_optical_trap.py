@@ -25,15 +25,13 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from shared.physics.particles import FrictionNoiseInteraction
 from skcomplex.analysis import distribution
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pulse_train
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 SDE_SOLVER = SDESolver(dt=0.01)

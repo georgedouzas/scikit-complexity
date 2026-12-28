@@ -19,8 +19,6 @@ from sklearn.base import clone
 
 from skcomplex import Tags
 from skcomplex.analysis import automaton, entropy
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.components.spaces import BaseNeighborhood, BaseSpace, LatticeSpace, Neighborhood
@@ -29,7 +27,7 @@ from skcomplex.engine.compile import LocalRuleLaw
 from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import AnalysisError
 from skcomplex.extras import load_extra
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Call, IntArray, Role, Subshift, check_random_state
 
 LIFE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
@@ -424,7 +422,7 @@ def _automaton(kind, source, **settings):
 def _law(system):
     """Return the local rule that the one interaction of a system sets on the cells."""
     namespace = SimpleNamespace(target=SimpleNamespace(alive=var('alive')), t=var('t'))
-    (law,) = clone(system.interactions[0]).prepare(namespace).laws_[0]._get_terms()
+    (law,) = clone(system.interactions[0])._prepare_in(namespace).laws_[0]._get_terms()
     return LocalRuleLaw._get_local_rule_of(law)
 
 

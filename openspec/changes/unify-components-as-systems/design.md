@@ -30,6 +30,18 @@ holds it. The ready-made system classes keep `_build_system`, which returns the 
 A named use rather than one class with a `kind` argument keeps the words of the user guide, the default drawings, and
 `isinstance` checks, and the checks stay in one method per use.
 
+The three named uses live in `skcomplex.systems`, since they are systems, and `skcomplex.components` keeps the bases
+`BaseElement` and `BaseInteraction`. The engine compiles the private `GenericElement` and `GenericInteraction` that the
+named uses derive from, so the engine never imports `skcomplex.systems`. The engine prepares a component on its space or
+a namespace through a private method, because `prepare` of a component compiles it as a system. Until the removed
+arguments of group 5 are gone, the named uses also take the arguments they replace, so the gallery and the tests move in
+steps.
+
+An element that holds laws compiles to the element and a private interaction that runs them, and a short path in its
+laws names a value of the element. The names `label`, `states`, `constants`, `laws`, `components`, and `space` are
+reserved on every named use, so a subclass whose constructor takes one of them for something else renames it, such as
+`index_pairs` for the index pairs of an Einstein equation.
+
 ### Laws have no restriction by named use
 
 An element and an interaction hold laws that read and change any value in reach. A rule on laws would forbid models
@@ -105,7 +117,9 @@ function of the view, reuses them without a class.
 
 ### States and constants are declared
 
-A one-off component declares them with `states=` and `constants=`, and a subclass with annotations as today. A state
+A one-off component declares them with `states=` and `constants=`, and a subclass with annotations as today. An
+argument of a subclass with no `State` or `Constant` marker takes the kind its laws give it, a state when a law changes
+it and a constant otherwise, so the ready-made classes keep their signatures. A state
 that no law changes keeps its start value through the run, so a lone element simulates. A law that changes a constant
 raises `ParamError` at `prepare`, with a fix that moves the value into `states`. The adaptive flag of the layout is
 removed, and the control inputs that a feedback law updates are states, as the control page already says.

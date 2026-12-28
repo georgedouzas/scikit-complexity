@@ -29,8 +29,8 @@ class SetApartPass(BasePass):
         AgentsProblemPass: Adds the rules to the problem.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import transfer
         >>> from skcomplex.systems import System

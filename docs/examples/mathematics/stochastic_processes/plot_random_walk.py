@@ -25,8 +25,6 @@ from scipy import stats
 from shared.checks import check_system, expect_error
 from shared.mathematics.networks import NodeRankElement, PagerankInteraction
 from skcomplex.analysis import passage
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import both, draw, where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, NetworkSpace
@@ -35,7 +33,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
 TIMES = ('continuous', 'discrete')

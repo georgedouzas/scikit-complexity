@@ -9,11 +9,11 @@ import pandas as pd
 import pytest
 
 from skcomplex.analysis import loops
-from skcomplex.components.interactions import Interaction
+from skcomplex.components.elements import BaseElement
 from skcomplex.engine.solvers import RungeKuttaSolver
 from skcomplex.engine.translators import SystemDynamicsTranslator
 from skcomplex.errors import ConservationError, IncompatibleLawsError, ValidationError
-from skcomplex.systems import BaseSystem
+from skcomplex.systems import BaseSystem, Interaction
 from skcomplex.types import Observable
 
 REFERENCES = {
@@ -49,7 +49,10 @@ def _create(module, **params):
     (system_class,) = [
         item
         for item in vars(module).values()
-        if isinstance(item, type) and issubclass(item, BaseSystem) and item.__module__ == module.__name__
+        if isinstance(item, type)
+        and issubclass(item, BaseSystem)
+        and not issubclass(item, BaseElement)
+        and item.__module__ == module.__name__
     ]
     return system_class(**params)
 

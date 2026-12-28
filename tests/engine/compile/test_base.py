@@ -10,8 +10,6 @@ import pytest
 from sage.all__sagemath_symbolics import var
 
 from skcomplex import extras
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws.terms import RateTerm, UpdateTerm
 from skcomplex.components.spaces import CellComplexSpace, Neighborhood
 from skcomplex.engine import compile as package
@@ -20,7 +18,7 @@ from skcomplex.engine.compile._base import _ValidationReport
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.enums import FormKind
 from skcomplex.errors import MissingExtraError, RoleElementError, ValidationError, ValidationWarning
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Role
 
 from ...conftest import _lorenz

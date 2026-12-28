@@ -6,7 +6,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.elements import Element
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import (
     DissipatorTerm,
@@ -20,6 +19,7 @@ from skcomplex.components.laws.terms import (
 from skcomplex.components.laws.utils import draw, final, fractional, integral, local_operator, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element
 
 from .conftest import Laws, check_same_run
 

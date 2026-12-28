@@ -32,8 +32,6 @@ from shared.social.cooperation import (
     SelectionDriftInteraction,
 )
 from shared.social.kinetics import ActivityDensityElement
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     coordinate,
@@ -47,7 +45,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable
 
 TRIMORPHIC_MULTILEVEL_SELECTION_SOLVER = RungeKuttaSolver(dt=0.01)

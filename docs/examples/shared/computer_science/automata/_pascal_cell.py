@@ -7,8 +7,8 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import NN
 
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace
+from skcomplex.systems import Element
 from skcomplex.types import Array
 
 

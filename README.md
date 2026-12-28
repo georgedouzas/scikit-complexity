@@ -66,7 +66,7 @@ values, the properties that describe it. Here the ball starts at a height `x` of
 kilogram.
 
 ```python
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 
 ball = Element('ball', values={'x': 10.0, 'm': 1.0})
 ```
@@ -82,7 +82,7 @@ currents at a node of a circuit adding up to zero, or a quantity to minimise, su
 `s.g` is the acceleration, so the law says that $x'' = -g$.
 
 ```python continuation
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 
 
@@ -352,8 +352,8 @@ people fall ill and $\gamma I$ recover every day, where $N = S + I + R$. `Epidem
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role

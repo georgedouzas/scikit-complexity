@@ -13,9 +13,9 @@ import numpy.typing as npt
 from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.types import SystemViewProtocol
+from skcomplex.systems import Interaction
 from skcomplex.types import PerMember, Role
 
 

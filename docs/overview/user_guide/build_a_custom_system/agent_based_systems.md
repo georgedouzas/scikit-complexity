@@ -15,8 +15,8 @@ interaction `Walk` binds the walkers through its role `target`, and its `_prepar
 update function, and every walker runs `move(agent, system)` once per step.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -62,8 +62,8 @@ Galton-Watson branching process every individual has a random number of offsprin
 generation $n$ has $n_0 m^n$ individuals on average. Here 20 individuals start, with $m = 1.5$.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -109,8 +109,8 @@ torus of 30 by 30 cells, gain a Poisson number of units of food with mean 0.8 pe
 more than 10, and starve when they hold none.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -170,8 +170,8 @@ and an update function that changes them moves it. Here two
 walkers start at given points of a box of 50 by 50 and drift one unit to the right per step.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
@@ -214,8 +214,8 @@ functions of the agents. Here three plants of a field grow faster by one unit pe
 probability 0.3 a step brings a frost that stops the growth of every plant.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -282,8 +282,8 @@ interaction, with `system.get_agents('traders')`.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import MesaSolver
 from skcomplex.systems import System
@@ -347,8 +347,8 @@ A Mesa model is ported piece by piece. The attributes of its agent class become 
 ten coins flip ten times each with the bias 0.5.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role

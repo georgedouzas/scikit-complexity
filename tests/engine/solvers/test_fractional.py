@@ -8,8 +8,6 @@ import pytest
 
 from skcomplex import SystemTags, Tags, check_compatible
 from skcomplex.analysis._symbolic import _MittagLefflerFunction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import fractional
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
@@ -17,7 +15,7 @@ from skcomplex.engine.solvers import CoSimulationSolver, FractionalSolver, Runge
 from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.enums import FormKind
 from skcomplex.errors import SolverError, TagError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Step
 
 from ...conftest import _horizon

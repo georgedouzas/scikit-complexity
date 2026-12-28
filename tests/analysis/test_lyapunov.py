@@ -11,12 +11,10 @@ from sage.all__sagemath_symbolics import abs_symbolic
 from scipy.integrate import solve_ivp
 
 from skcomplex.analysis import lyapunov
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ..conftest import _logistic_map, _lorenz
 from .conftest import _kuramoto_sivashinsky, _van_der_pol

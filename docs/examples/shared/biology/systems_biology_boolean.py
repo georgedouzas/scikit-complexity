@@ -12,12 +12,11 @@ import numpy as np
 from sage.all__sagemath_symbolics import SR, Expression
 
 from shared.biology.networks import BooleanNodeElement
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 type Rule = Callable[..., bool]

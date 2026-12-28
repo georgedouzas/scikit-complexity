@@ -16,7 +16,7 @@ from sage.symbolic.function import SymbolicFunction
 from sage.symbolic.operators import FDerivativeOperator
 
 from ...components.base import BaseComponent
-from ...components.elements import Element
+from ...components.elements._element import GenericElement
 from ...components.interactions import BaseInteraction
 from ...components.laws.terms import BaseTerm, ConstraintTerm, EventTerm, ObjectiveTerm
 from ...components.laws.utils._reductions import hyperedges_in, neighborhoods_in, reductions_in
@@ -213,7 +213,7 @@ class _Node:
 
     path: str
     scope: str
-    component: Element | GroupElement | BaseInteraction | _WienerProcess
+    component: GenericElement | GroupElement | BaseInteraction | _WienerProcess
     space: BaseSpace | None
     component_type: type | BaseComponent
     members: int | None = None
@@ -222,14 +222,14 @@ class _Node:
     active: int | None = None
 
     @property
-    def as_element(self) -> Element | GroupElement:
+    def as_element(self) -> GenericElement | GroupElement:
         """The component of a node of an element or a group.
 
         Raises:
             TypeError:
                 The component is an interaction or a Wiener process.
         """
-        if not isinstance(self.component, Element | GroupElement):
+        if not isinstance(self.component, GenericElement | GroupElement):
             error_msg = f'The node {self.path} holds a {type(self.component).__name__}, not an element or a group.'
             raise TypeError(error_msg)
         return self.component
@@ -265,7 +265,7 @@ class _Node:
 
         It is `on` of an element or a group, such as `'edges'`, and `None` for an interaction or a Wiener process.
         """
-        part = self.component.on if isinstance(self.component, Element | GroupElement) else None
+        part = self.component.on if isinstance(self.component, GenericElement | GroupElement) else None
         return part if isinstance(part, str) else None
 
     def get_layer(self) -> str | None:
@@ -278,7 +278,7 @@ class _Node:
 
     def get_own_space(self) -> BaseSpace | None:
         """Return the space an element or a group gives itself, or `None`."""
-        return self.component.space if isinstance(self.component, Element | GroupElement) else None
+        return self.component.space if isinstance(self.component, GenericElement | GroupElement) else None
 
     @property
     def is_agent(self) -> bool:
@@ -1033,8 +1033,8 @@ class Compilation:
 
     Examples:
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})

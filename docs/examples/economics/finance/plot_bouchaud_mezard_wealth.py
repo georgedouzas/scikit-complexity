@@ -28,8 +28,6 @@ from scipy import stats
 
 from shared.checks import check_system
 from skcomplex.analysis import distribution
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
@@ -37,7 +35,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable
 
 OBSERVABLES = (Observable('mean_wealth', group='agents', variable='W'),)

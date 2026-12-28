@@ -19,10 +19,10 @@ from shared.checks import check_system
 from shared.physics.mechanics_mechanics import UniformGravityInteraction
 from shared.physics.particles import InertiaInteraction, LinearDragInteraction
 from skcomplex import systems
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
+from skcomplex.systems import Element
 from skcomplex.types import Observable
 
 

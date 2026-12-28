@@ -10,8 +10,6 @@ import pytest
 from sage.all__sagemath_symbolics import SR, cos, exp, var
 from scipy.special import logsumexp
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import reduction
@@ -20,7 +18,7 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.enums import FormKind
 from skcomplex.errors import SolverError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 VALUES = {'x': 1.0, 'b': 1.0}

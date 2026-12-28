@@ -52,8 +52,8 @@ class MemberLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         DrawLowering: Reads draws of other members too.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._members import MemberLowering
@@ -228,8 +228,8 @@ class MemberShiftPass(BasePass):
         MemberLowering: Rewrites the reads of one component.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import shift_member
         >>> from skcomplex.systems import System

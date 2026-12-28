@@ -13,8 +13,8 @@ interaction at the rate $r x$.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -123,8 +123,8 @@ link as `s.edge`, beside the two ends `s.source` and `s.target`.
 import numpy as np
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
@@ -183,7 +183,7 @@ The network holds 500 nodes, and its largest hub has 24 links, far more than a n
 would give.
 
 See its [fact sheet](../../../components/elements.md#element) and its [API
-entry][skcomplex.components.elements.Element].
+entry][skcomplex.systems.Element].
 
 ## Quantity
 
@@ -201,9 +201,9 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Quantity
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.systems import System
@@ -251,9 +251,9 @@ import numpy as np
 import math
 from typing import Annotated
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Period
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -306,9 +306,9 @@ every value that names it becomes -1. Four workers name their firms, and the fir
 ```python
 from typing import Annotated
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Member
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -359,9 +359,9 @@ from typing import Annotated
 
 import numpy as np
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Tensor
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
@@ -403,7 +403,8 @@ See its [API entry][skcomplex.types.Tensor].
 derives from it. Every other element derives from `Element`.
 
 ```python
-from skcomplex.components.elements import BaseElement, Element
+from skcomplex.components.elements import BaseElement
+from skcomplex.systems import Element
 
 issubclass(Element, BaseElement)
 ```

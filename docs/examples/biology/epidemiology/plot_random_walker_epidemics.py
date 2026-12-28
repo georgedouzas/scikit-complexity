@@ -28,13 +28,12 @@ from shared.biology.epidemiology_agents import (
 )
 from shared.checks import check_system
 from shared.general.agents import MovementInteraction
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Array, Observable, check_random_state
 
 HEALTHY, SICK, DECEASED = 0.0, 1.0, 2.0

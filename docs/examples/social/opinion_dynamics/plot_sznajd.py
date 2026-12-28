@@ -24,13 +24,12 @@ from sage.all__sagemath_symbolics import NN
 
 from shared.checks import check_system
 from shared.social.opinion_dynamics import NeighborhoodsInteraction, get_shares
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, Role
 
 

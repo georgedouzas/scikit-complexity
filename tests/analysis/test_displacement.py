@@ -10,13 +10,11 @@ import pytest
 from sage.all__sagemath_symbolics import NN
 
 from skcomplex.analysis import DisplacementResult, displacement
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from skcomplex.engine.solvers import AgentView, SystemView
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Visual
 
 from ..conftest import _logistic_map

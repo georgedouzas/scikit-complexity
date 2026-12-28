@@ -54,8 +54,8 @@ One
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace
@@ -115,9 +115,9 @@ from typing import Annotated
 import numpy as np
 from sage.all__sagemath_symbolics import cos, pi
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Period
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.laws.utils import exterior_derivative, neighbors
 from skcomplex.components.spaces import CellComplexSpace, LatticeSpace, Neighborhood

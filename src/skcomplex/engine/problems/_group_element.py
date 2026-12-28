@@ -96,7 +96,7 @@ class GroupElement(BaseElement):
         FieldElement: A group with one member at every site of a space.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> from skcomplex.engine.problems import GroupElement
         >>> GroupElement('herds', element=Element, n_members=3).prepare().n_members_
         3

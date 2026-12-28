@@ -31,15 +31,13 @@ from skcomplex.analysis._base import (
     _read_snapshots,
 )
 from skcomplex.analysis._discovery import ANALYSES
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import neighbors, reduction, where
 from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.components.types import SystemViewProtocol
 from skcomplex.errors import AnalysisError, TagError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Period, check_random_state
 
 from ..conftest import (

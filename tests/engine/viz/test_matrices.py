@@ -10,8 +10,6 @@ import rerun.blueprint as rrb
 import xarray as xr
 from sage.all__sagemath_symbolics import exp
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import reduction
@@ -19,7 +17,7 @@ from skcomplex.engine.runtime import RecorderObserver
 from skcomplex.engine.solvers import GradientDescentSolver
 from skcomplex.engine.viz import MatrixVisual, RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, check_random_state
 
 TRAINED = ('input.D', 'recurrence.A', 'readout.W', 'hidden.b', 'outputs.c')

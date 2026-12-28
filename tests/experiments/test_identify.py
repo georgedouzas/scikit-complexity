@@ -10,14 +10,12 @@ from sage.all__sagemath_symbolics import RealSet
 from sklearn.metrics import max_error
 from sklearn.preprocessing import PolynomialFeatures
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.enums import FormKind
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import identify
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ..conftest import _horizon, _lorenz, _lotka_volterra
 

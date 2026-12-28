@@ -6,10 +6,8 @@ from types import SimpleNamespace
 import numpy as np
 from sklearn.base import clone
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.engine.solvers import ScipyODESolver
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 PRECISE = ScipyODESolver(rtol=1e-10, atol=1e-12)
 

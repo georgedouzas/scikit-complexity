@@ -61,8 +61,8 @@ class SymplecticSolver(Solver):
         LammpsSolver: Runs large systems of particles in LAMMPS.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import SymplecticSolver
         >>> from skcomplex.systems import System

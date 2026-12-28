@@ -30,8 +30,6 @@ from scipy.optimize import brentq
 from shared.checks import check_system, expect_error
 from shared.economics.learning import PayoffLearningInteraction
 from shared.general.agents import ChoiceInteraction, MovementInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -39,7 +37,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, check_random_state
 
 N_SHOPS = 2

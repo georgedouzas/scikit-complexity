@@ -25,13 +25,12 @@ from scipy.stats import skew
 from shared.checks import check_system
 from shared.general.gradients import GradientInteraction
 from skcomplex.analysis import domains, spectrum
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, SplitSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, Role, check_random_state
 
 BENARD_MARANGONI_SOLVER = SplitSolver(method='etdrk4', dt=0.5)

@@ -2,12 +2,11 @@
 
 import numpy as np
 
-from skcomplex.components.elements import Element
 from skcomplex.engine._utils import symbol
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.problems import BaseProblem, Layout
 from skcomplex.enums import FormKind
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 
 
 def test_a_problem_answers_the_runtime_trivially_by_default():

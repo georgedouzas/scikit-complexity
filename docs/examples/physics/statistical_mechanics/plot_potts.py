@@ -27,14 +27,13 @@ from shared.checks import check_system
 from shared.physics.spins import ThermalSamplingInteraction
 from shared.physics.statistical_mechanics_spins import SAMPLERS, IsingSystem
 from skcomplex import systems
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import neighbors, where
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MetropolisSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 from skcomplex.types import Indices, Observable, Role, check_random_state
 
 MIN_STATES = 2

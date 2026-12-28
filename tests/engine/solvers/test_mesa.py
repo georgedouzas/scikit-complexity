@@ -13,8 +13,6 @@ import numpy.typing as npt
 import pytest
 from shapely import Point, Polygon, box
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import (
     ContinuousSpace,
@@ -34,7 +32,7 @@ from skcomplex.errors import (
     SpaceError,
     ValidationError,
 )
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Member, Observable, PerMember, Role, Step
 
 from ...conftest import QueueInteraction, _boids, _exponential_growth_laws, _horizon, _queue_run

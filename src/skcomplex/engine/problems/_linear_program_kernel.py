@@ -194,8 +194,8 @@ class _LinearProgram:
         LinearProgramKernel: Solves the program.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.systems import System
         >>> def laws(s):
@@ -284,8 +284,8 @@ class LinearProgramKernel(BaseKernel):
         _LinearProgram: The program the kernel solves.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.systems import System
         >>> def laws(s):

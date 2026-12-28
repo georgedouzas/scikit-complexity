@@ -22,14 +22,12 @@ from shared.checks import check_system, expect_error
 from shared.general.mechanics import EulerLagrangeInteraction
 from shared.physics.mechanics import HamiltonianInteraction, noether, poisson_brackets
 from skcomplex.analysis import invariants, section
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver, SymplecticSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import AnalysisError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Period, Role
 
 SYMPLECTIC_SOLVER = SymplecticSolver(order=4, dt=0.01)
@@ -299,7 +297,7 @@ oscillator = HamiltonianInteraction(
     target='mass',
     hamiltonian=lambda s: s.target.p**2 / (2 * m) + k * s.target.q**2 / 2,
 )
-laws = oscillator.prepare(SimpleNamespace(target=SimpleNamespace(q=q, p=p), t=t)).laws_
+laws = oscillator._prepare_in(SimpleNamespace(target=SimpleNamespace(q=q, p=p), t=t)).laws_
 params = [law.get_params() for law in laws]
 assert [type(law) for law in laws] == [DynamicLaw, DynamicLaw]
 assert params[0]['target'] is q
@@ -312,7 +310,7 @@ kepler = HamiltonianInteraction(
     target='body',
     hamiltonian=lambda s: s.target.p.dot_product(s.target.p) / 2 + s.target.q[0] * s.target.q[1],
 )
-laws = kepler.prepare(SimpleNamespace(target=SimpleNamespace(q=vector([q1, q2]), p=vector([p1, p2])), t=t)).laws_
+laws = kepler._prepare_in(SimpleNamespace(target=SimpleNamespace(q=vector([q1, q2]), p=vector([p1, p2])), t=t)).laws_
 assert list(laws[0].get_params()['rate']) == [p1, p2]
 assert list(laws[1].get_params()['rate']) == [-q2, -q1]
 free = [
@@ -340,7 +338,7 @@ with expect_error(ValidationError, 'y has no partner'):
 with expect_error(ValidationError, 'hamiltonian'):
     HamiltonianInteraction('energy', target='mass', hamiltonian='kinetic').prepare()
 with expect_error(ValidationError, 'differ in size'):
-    HamiltonianInteraction('energy', target='mass', hamiltonian=lambda s: q).prepare(
+    HamiltonianInteraction('energy', target='mass', hamiltonian=lambda s: q)._prepare_in(
         SimpleNamespace(target=SimpleNamespace(q=q, p=vector([p1, p2])), t=t),
     )
 energy_law = HamiltonianInteraction('energy', target='mass', hamiltonian=lambda s: s.target.p**2 + s.target.q**2)

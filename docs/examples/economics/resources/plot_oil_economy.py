@@ -26,14 +26,13 @@ from shared.economics.extraction import YIELD_LEVELS, get_efficiency, get_invest
 from shared.general.dynamics import FlowInteraction, StockFlowSystem
 from shared.general.dynamics.types import FlowTable
 from skcomplex.analysis import loops
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import series
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 from skcomplex.types import Observable
 
 OIL_YIELD = (0.0, 0.1, 0.25, 0.45, 0.65, 0.8, 0.9, 0.95, 0.98, 1.0, 1.0)

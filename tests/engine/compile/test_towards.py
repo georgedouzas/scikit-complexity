@@ -2,11 +2,9 @@
 
 import networkx as nx
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import NetworkSpace
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 def _get_growth(s):

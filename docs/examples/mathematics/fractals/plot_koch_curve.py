@@ -37,7 +37,6 @@ from shared.general.rewriting._rewriting_compiler import RewritingCompiler
 from shared.general.rewriting._rewriting_problem import RewritingProblem
 from shared.general.rewriting._word_structure import WordStructure
 from skcomplex.analysis import scaling
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine._utils import symbol
 from skcomplex.engine.backends import BaseBackend
@@ -49,7 +48,7 @@ from skcomplex.engine.solvers import (
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.enums import FormKind
 from skcomplex.errors import IncompatibleLawsError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 
@@ -310,7 +309,7 @@ def test_production_takes_a_module_as_predecessor() -> None:
 def test_prepare_sets_the_productions_for_the_word() -> None:
     """Test that the interaction prepared on the namespace of a word sets one dynamic law for each production."""
     rules = [Production('A', 'AB'), Production('B', 'A')]
-    interaction = RewritingInteraction('growth', target='algae', rules=rules).prepare(
+    interaction = RewritingInteraction('growth', target='algae', rules=rules)._prepare_in(
         SimpleNamespace(target=SimpleNamespace()),
     )
     assert [law.get_params()['update'].__self__ for law in interaction.laws_] == rules

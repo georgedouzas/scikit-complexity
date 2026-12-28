@@ -19,14 +19,13 @@ import numpy.typing as npt
 
 from shared.checks import check_system, expect_error
 from shared.computer_science.automata import CayleySpace, GeneratorNeighborhood, PairCellElement, free_group
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Array, Observable, Role, check_random_state
 
 FREE_GENERATORS = GeneratorNeighborhood(('a', 'b'), center=False)

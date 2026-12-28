@@ -9,8 +9,8 @@ They are the edges that carry the contacts and the random network of the hosts.
 import networkx as nx
 import numpy as np
 
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import NetworkSpace
+from skcomplex.systems import Element
 
 
 class ContactEdgeElement(Element):

@@ -13,12 +13,12 @@ from typing import ClassVar, cast
 import numpy as np
 
 from shared.general.matching.types import Match
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.components.types import AgentViewProtocol, Feasibility, Pairing, SystemViewProtocol
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Preference, Role
 
 SIGNS = (-1, 1)

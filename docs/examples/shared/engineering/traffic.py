@@ -14,9 +14,9 @@ from sage.all__sagemath_symbolics import Expression, oo, tanh
 from sage.sets.real_set import RealSet
 
 from shared.general.dynamics import RelaxationInteraction
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import mod, shift_member
 from skcomplex.components.spaces import BaseSpace
+from skcomplex.systems import Element
 from skcomplex.types import Role
 
 

@@ -29,14 +29,12 @@ from shared.engineering.electrical import (
     VoltageSourceInteraction,
 )
 from shared.general.mechanics import EulerLagrangeInteraction
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role
 
 POSITIVE = RealSet.open(0, oo)
@@ -465,7 +463,7 @@ def _check_prepare_rejects_a_forcing_of_another_size() -> None:
         forcing=lambda s: [1, 2],
     )
     with expect_error(ValidationError, '2 forces for 1 coordinates'):
-        interaction.prepare(SimpleNamespace(target=SimpleNamespace(q=q), t=t))
+        interaction._prepare_in(SimpleNamespace(target=SimpleNamespace(q=q), t=t))
 
 
 def _check_prepare_rejects_a_lagrangian_that_is_not_callable() -> None:

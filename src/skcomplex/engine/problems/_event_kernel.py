@@ -54,8 +54,8 @@ class EventKernel(BaseKernel):
         RenewalKernel: Events that happen at random waiting times.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> gravity = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [DynamicLaw(

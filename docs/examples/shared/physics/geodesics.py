@@ -18,9 +18,9 @@ from sage.all__sagemath_symbolics import QQ, SR, Expression, matrix, sin
 from sage.structure.element import Matrix
 
 from shared.physics.relativity import SpacetimeSpace
-from skcomplex.components.elements import Element
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Element
 
 R_INDEX = 1
 PHI_INDEX = 3

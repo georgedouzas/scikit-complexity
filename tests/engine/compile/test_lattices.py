@@ -10,8 +10,6 @@ import numpy.typing as npt
 import pytest
 from sage.all__sagemath_symbolics import cos, var
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import neighbors
@@ -23,7 +21,7 @@ from skcomplex.engine.solvers import MetropolisSolver
 from skcomplex.engine.viz import RerunObserver, SiteVisual
 from skcomplex.errors import ValidationError
 from skcomplex.experiments import sweep
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Array, PerMember, Role
 
 from ...conftest import _ising

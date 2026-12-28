@@ -5,11 +5,9 @@ import multiprocessing
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.experiments import sweep
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 from ..conftest import _logistic_growth
 from .conftest import HenonParamsSystem, _henon

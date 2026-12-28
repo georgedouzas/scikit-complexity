@@ -7,8 +7,6 @@ import pytest
 from scipy import stats
 
 from skcomplex import SystemTags, Tags
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw
 from skcomplex.components.spaces import LatticeSpace
@@ -18,7 +16,7 @@ from skcomplex.engine.runtime._simulations import Simulation
 from skcomplex.engine.runtime._utils import run_problem
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver, GillespieSolver, LatticeSolver, RootSolver
 from skcomplex.errors import ConservationError, TagError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable
 
 LEAKY_INVARIANTS = {'tank.level': 1e-9}

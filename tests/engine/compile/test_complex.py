@@ -4,8 +4,6 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, I, arg, conjugate, exp, gamma, imag_part, real_part, sin
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import laplacian, mod, reduction, where
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
@@ -18,7 +16,7 @@ from skcomplex.engine.solvers import (
     SplitSolver,
 )
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Call
 
 from ...conftest import _horizon

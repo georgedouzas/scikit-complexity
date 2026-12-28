@@ -17,8 +17,8 @@ as a matrix, and NumPy finds the two lowest energies of a chain of four spins.
 ```python fixture:extra_physics_quantum
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
 from skcomplex.components.spaces import LatticeSpace

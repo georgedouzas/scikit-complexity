@@ -8,8 +8,6 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import divergence, gradient, inverse_helmholtz, laplacian
@@ -19,7 +17,7 @@ from skcomplex.engine.problems import Frame
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, SplitSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SolverError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Array, Step, check_random_state
 
 from ...conftest import _horizon, _logistic_growth

@@ -23,8 +23,6 @@ from sage.all__sagemath_symbolics import NN
 
 from shared.checks import check_system, expect_error
 from skcomplex.analysis import distribution
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import pairs, transfer
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
@@ -33,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.enums import ScheduleKind
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable
 
 UPDATES = (ScheduleKind.RANDOM_SEQUENTIAL.value, ScheduleKind.RANDOM_SITE.value)

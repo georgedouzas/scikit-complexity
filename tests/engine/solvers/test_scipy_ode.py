@@ -14,8 +14,6 @@ from sage.all__sagemath_symbolics import ceil, oo, sin
 from sage.sets.real_set import RealSet
 from scipy.integrate import solve_ivp
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import laplacian, reduction, step, where
@@ -24,7 +22,7 @@ from skcomplex.engine.backends import BaseBackend, NumpyBackend
 from skcomplex.engine.problems import RunState
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver, ScipyODESolver, SplitSolver, _scipy_ode
 from skcomplex.errors import SolverError, ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role, Step
 
 from ...conftest import _horizon

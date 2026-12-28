@@ -4,12 +4,10 @@ from types import SimpleNamespace
 
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.utils import laplacian, neighbors
 from skcomplex.components.spaces import LatticeSpace
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 RATE = 2.0

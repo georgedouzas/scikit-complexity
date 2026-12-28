@@ -30,14 +30,13 @@ from shared.physics.metric_cosmologies import (
     EinsteinFieldEquationsInteraction,
 )
 from shared.physics.relativity import SpacetimeSpace
-from skcomplex.components.elements import Element
 from skcomplex.components.laws.utils import partial
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SpaceError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 
@@ -275,9 +274,9 @@ class FLRWCosmologySystem(BaseSystem):
         einstein = EinsteinFieldEquationsInteraction(
             'einstein',
             target='universe',
-            states='a',
+            unknowns='a',
             space=RobertsonWalkerSpace(k=-self._get_curvature() * self.H0**2),
-            components=[(1, 1)],
+            index_pairs=[(1, 1)],
             source=self._get_perfect_fluid,
             coupling=COUPLING,
             constants={
@@ -363,9 +362,9 @@ def _warped_einstein(components, axes):
     return EinsteinFieldEquationsInteraction(
         'einstein',
         target='plane',
-        states='u',
+        unknowns='u',
         space=_warped_plane(),
-        components=components,
+        index_pairs=components,
         axes=axes,
     )
 
@@ -392,9 +391,9 @@ rho = 3 / (8 * math.pi)
 dust = EinsteinFieldEquationsInteraction(
     'einstein',
     target='universe',
-    states='a',
+    unknowns='a',
     space=_flat_universe(),
-    components=[(1, 1)],
+    index_pairs=[(1, 1)],
     source=lambda s: diagonal_matrix(SR, [-s.target.rho / s.target.a**3, 0, 0, 0]),
 )
 universe = Element('universe', values={'a': 1.0, "a'": 1.0, 'rho': rho})
@@ -415,7 +414,7 @@ np.testing.assert_allclose(np.asarray(run.get_values('plane.u'))[-1], expected, 
 # `function` of Sage binds its name in the globals of the caller, so the symbols of these checks keep other names.
 warped = _warped_einstein([(2, 2)], {1: 0})
 field = SR.var('u')
-(law,) = warped.prepare(SimpleNamespace(target=SimpleNamespace(u=field), t=SR.var('t'))).laws_
+(law,) = warped._prepare_in(SimpleNamespace(target=SimpleNamespace(u=field), t=SR.var('t'))).laws_
 assert bool(SR(law.rate) == partial(partial(field, SR(0)), SR(0)))
 for components, axes, message in [
     ([(0, 1)], {1: 0}, 'mixes coordinates'),
@@ -423,7 +422,7 @@ for components, axes, message in [
     ([(0, 0)], {1: 0}, 'do not fix the second derivatives'),
 ]:
     with expect_error(ValidationError, message):
-        _warped_einstein(components, axes).prepare(
+        _warped_einstein(components, axes)._prepare_in(
             SimpleNamespace(target=SimpleNamespace(u=SR.var('u')), t=SR.var('t')),
         )
 
@@ -435,36 +434,42 @@ kept = SpacetimeSpace(
     ),
     (t, r, theta, phi),
 )
-keeping = EinsteinFieldEquationsInteraction('einstein', target='universe', states='a', space=kept, components=[(1, 1)])
+keeping = EinsteinFieldEquationsInteraction(
+    'einstein',
+    target='universe',
+    unknowns='a',
+    space=kept,
+    index_pairs=[(1, 1)],
+)
 with expect_error(ValidationError, 'keep the coordinates'):
-    keeping.prepare(SimpleNamespace(target=SimpleNamespace(a=SR.var('a')), t=SR.var('t')))
+    keeping._prepare_in(SimpleNamespace(target=SimpleNamespace(a=SR.var('a')), t=SR.var('t')))
 nameless = EinsteinFieldEquationsInteraction(
     'einstein',
     target='universe',
-    states='b',
+    unknowns='b',
     space=_flat_universe(),
-    components=[(1, 1)],
+    index_pairs=[(1, 1)],
 )
 with expect_error(ValidationError, 'time derivative of'):
-    nameless.prepare(SimpleNamespace(target=SimpleNamespace(b=SR.var('b')), t=SR.var('t')))
+    nameless._prepare_in(SimpleNamespace(target=SimpleNamespace(b=SR.var('b')), t=SR.var('t')))
 for einstein, error, message in [
     (
-        EinsteinFieldEquationsInteraction('einstein', target='u', states='1a', components=[(1, 1)]),
+        EinsteinFieldEquationsInteraction('einstein', target='u', unknowns='1a', index_pairs=[(1, 1)]),
         ValidationError,
         'names',
     ),
     (
-        EinsteinFieldEquationsInteraction('einstein', target='u', states='a', components=[(1, 1), (2, 2)]),
+        EinsteinFieldEquationsInteraction('einstein', target='u', unknowns='a', index_pairs=[(1, 1), (2, 2)]),
         ValidationError,
         'pair',
     ),
     (
-        EinsteinFieldEquationsInteraction('einstein', target='u', states='a', components=[(1, 1)], source=1.0),
+        EinsteinFieldEquationsInteraction('einstein', target='u', unknowns='a', index_pairs=[(1, 1)], source=1.0),
         ValidationError,
         'source',
     ),
     (
-        EinsteinFieldEquationsInteraction('einstein', target='u', states='a', components=[(1, 1)]),
+        EinsteinFieldEquationsInteraction('einstein', target='u', unknowns='a', index_pairs=[(1, 1)]),
         SpaceError,
         'curvature=True',
     ),
@@ -473,4 +478,4 @@ for einstein, error, message in [
         einstein.prepare()
 flat = _flat_universe().set_params(curvature=False)
 with expect_error(SpaceError, 'curvature=True'):
-    EinsteinFieldEquationsInteraction('einstein', target='u', states='a', space=flat, components=[(1, 1)]).prepare()
+    EinsteinFieldEquationsInteraction('einstein', target='u', unknowns='a', space=flat, index_pairs=[(1, 1)]).prepare()

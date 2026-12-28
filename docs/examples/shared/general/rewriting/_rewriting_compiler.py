@@ -19,13 +19,13 @@ from shared.general.rewriting._rewriting_problem import RewritingProblem
 from shared.general.rewriting._rewriting_solver import RewritingSolver
 from shared.general.rewriting._substitution import Substitution
 from shared.general.rewriting._word_kernel import WordKernel, _Constants
-from skcomplex.components.elements import Element
 from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.spaces import BaseSpace
 from skcomplex.engine.compile import BaseCompiler, FlattenPass, Issue
 from skcomplex.engine.problems import BaseProblem, CompiledElement, CompositeSystem, Entry, GroupElement, Layout
 from skcomplex.enums import FormKind
 from skcomplex.errors import IncompatibleLawsError, SkcomplexError, ValidationError
+from skcomplex.systems import Element
 from skcomplex.types import Visual
 
 RULES_OF = {'sequence': Production, 'tiling': Substitution}
@@ -278,7 +278,7 @@ class RewritingCompiler(BaseCompiler):
     def _get_visual_of(element: Element, space: BaseSpace | None) -> Visual:
         """Return the visual of a word or a patch, the drawing its class gives."""
         prepared = 'default_visual_' in vars(element)
-        default: Visual = (element if prepared else element.prepare(space)).default_visual_
+        default: Visual = (element if prepared else element._prepare_in(space)).default_visual_
         return default
 
     @staticmethod

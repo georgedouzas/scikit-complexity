@@ -14,11 +14,11 @@ from sage.symbolic.operators import FDerivativeOperator
 from sklearn.base import clone
 
 from shared.physics.relativity import SpacetimeSpace
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import partial
 from skcomplex.engine.solvers import ScipyODESolver
 from skcomplex.errors import SpaceError, ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 COUPLING = 8 * math.pi
@@ -62,13 +62,13 @@ class EinsteinFieldEquationsInteraction(Interaction):
         target:
             The path of the element or field whose states and constants are the unknowns of the ansatz.
 
-        states:
+        unknowns:
             The name of the state of order 2 that an equation determines, or the names of several states.
 
         space:
             The pseudo-Riemannian space of the ansatz, with the curvature.
 
-        components:
+        index_pairs:
             The index pair `(mu, nu)` of the mixed equation of every state, in the order of the states.
 
         source:
@@ -111,9 +111,9 @@ class EinsteinFieldEquationsInteraction(Interaction):
         label: str,
         *,
         target: Role,
-        states: str | Sequence[str] = 'x',
+        unknowns: str | Sequence[str] = 'x',
         space: SpacetimeSpace | None = None,
-        components: Sequence[tuple[int, int]] = (),
+        index_pairs: Sequence[tuple[int, int]] = (),
         source: Callable[[SimpleNamespace], object] | None = None,
         coupling: float = 8 * math.pi,
         cosmological_constant: float = 0.0,
@@ -123,9 +123,9 @@ class EinsteinFieldEquationsInteraction(Interaction):
     ) -> None:
         super().__init__(label, constants=constants)
         self.target = target
-        self.states = states
+        self.unknowns = unknowns
         self.space = space
-        self.components = components
+        self.index_pairs = index_pairs
         self.source = source
         self.coupling = coupling
         self.cosmological_constant = cosmological_constant
@@ -134,7 +134,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
 
     def _get_names(self) -> tuple[str, ...]:
         """Return the names of the states the equations determine."""
-        return (self.states,) if isinstance(self.states, str) else tuple(self.states)
+        return (self.unknowns,) if isinstance(self.unknowns, str) else tuple(self.unknowns)
 
     def _check(self) -> None:
         """Raise an error for states not names, mismatched components, a source, or a space.
@@ -149,12 +149,12 @@ class EinsteinFieldEquationsInteraction(Interaction):
         super()._check()
         names = self._get_names()
         if not names or not all(isinstance(name, str) and name.isidentifier() for name in names):
-            error_msg = f'{type(self).__name__} {self.label!r} solves for the states {self.states!r}. Give names.'
+            error_msg = f'{type(self).__name__} {self.label!r} solves for the states {self.unknowns!r}. Give names.'
             raise ValidationError(error_msg)
-        pairs = [tuple(pair) for pair in self.components]
+        pairs = [tuple(pair) for pair in self.index_pairs]
         if len(pairs) != len(names) or not all(len(pair) == MAX_ORDER for pair in pairs):
             error_msg = (
-                f'{type(self).__name__} {self.label!r} has the components {self.components!r} for the states '
+                f'{type(self).__name__} {self.label!r} has the components {self.index_pairs!r} for the states '
                 f'{names!r}. Give one index pair (mu, nu) per state.'
             )
             raise ValidationError(error_msg)
@@ -356,7 +356,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
         velocities = {accelerations[1][name]: SR(getattr(member, name)).diff(t) for name in names}
         source = self._get_source(context)
         rows, rest = [], []
-        for mu, nu in (tuple(pair) for pair in self.components):
+        for mu, nu in (tuple(pair) for pair in self.index_pairs):
             curvature = self._translate(SR(self.equations_[mu, nu]).simplify_full(), context, accelerations)
             vacuum = self.cosmological_constant if mu == nu else 0
             equation = curvature + vacuum - self.coupling * SR(source[mu, nu])
@@ -369,7 +369,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
         system = matrix(SR, rows)
         if SR(system.det()).simplify_full().is_zero():
             error_msg = (
-                f'The components {self.components!r} of {self.label!r} do not fix the second derivatives of '
+                f'The components {self.index_pairs!r} of {self.label!r} do not fix the second derivatives of '
                 f'{names!r}. Choose components that hold them, such as spatial diagonal ones.'
             )
             raise ValidationError(error_msg)

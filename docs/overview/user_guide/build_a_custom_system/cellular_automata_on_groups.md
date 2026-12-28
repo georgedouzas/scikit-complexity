@@ -21,8 +21,8 @@ import networkx as nx
 import numpy as np
 from sage.all__sagemath_gap import libgap
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors, where
 from skcomplex.components.spaces import NetworkSpace
@@ -146,8 +146,8 @@ kind `'radius'`.
 from typing import Annotated
 
 from skcomplex.analysis import automaton
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
@@ -234,8 +234,8 @@ import numpy as np
 from typing import Annotated
 
 from skcomplex.analysis import automaton
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.types import Subshift

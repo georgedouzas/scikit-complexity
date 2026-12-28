@@ -5,6 +5,7 @@ import importlib
 import numpy as np
 import pytest
 
+from skcomplex.components.elements import BaseElement
 from skcomplex.engine.translators import SystemDynamicsTranslator
 from skcomplex.systems import BaseSystem
 
@@ -24,7 +25,10 @@ def _get_system_class(module):
     (system_class,) = [
         item
         for item in vars(module).values()
-        if isinstance(item, type) and issubclass(item, BaseSystem) and item.__module__ == module.__name__
+        if isinstance(item, type)
+        and issubclass(item, BaseSystem)
+        and not issubclass(item, BaseElement)
+        and item.__module__ == module.__name__
     ]
     return system_class
 

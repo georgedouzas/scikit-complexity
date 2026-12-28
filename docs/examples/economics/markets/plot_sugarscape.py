@@ -32,15 +32,13 @@ from shared.checks import check_system
 from shared.economics.resources import RegrowthInteraction
 from shared.general.agents import BirthDeathInteraction, MovementInteraction
 from skcomplex.analysis import distribution
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Array, Observable, PerMember, Role, check_random_state
 
 PEAKS = ((0.3, 0.3), (0.7, 0.7))

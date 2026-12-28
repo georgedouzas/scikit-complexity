@@ -11,10 +11,10 @@ from types import SimpleNamespace
 
 from sage.all__sagemath_symbolics import SR
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import periodic_guard
 from skcomplex.errors import ValidationError
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 __all__: list[str] = [

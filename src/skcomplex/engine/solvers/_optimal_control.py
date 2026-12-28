@@ -230,8 +230,8 @@ class OptimalControlSolver(Solver):
         RungeKuttaSolver: Steps the rates without controls.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
         >>> from skcomplex.components.laws.utils import integral
         >>> from skcomplex.engine.solvers import OptimalControlSolver

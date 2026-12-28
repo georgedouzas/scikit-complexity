@@ -53,8 +53,8 @@ class MatrixVisual(BaseVisual):
         ImageVisual: Draws the values of a grid as images.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.viz import MatrixVisual
         >>> from skcomplex.systems import System

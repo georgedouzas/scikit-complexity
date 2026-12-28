@@ -8,9 +8,9 @@ from types import SimpleNamespace
 import numpy as np
 
 from shared.computer_science.automata._generator_neighborhood import GeneratorNeighborhood
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import BaseNeighborhood
+from skcomplex.systems import Interaction
 from skcomplex.types import Array, Role
 
 FREE_GENERATORS = GeneratorNeighborhood(('a', 'b'))

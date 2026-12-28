@@ -15,7 +15,7 @@ from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from ..._tags import Tags
-from ...components.elements import Element
+from ...components.elements._element import GenericElement
 from ...components.interactions import BaseInteraction
 from ...components.laws.terms import BaseTerm
 from ...components.spaces import BaseSpace
@@ -66,7 +66,7 @@ class _CompiledAgents:
     """
 
     path: str
-    element: Element | GroupElement
+    element: GenericElement | GroupElement
     n_members: int
     states: tuple[str, ...]
     values: Mapping[str, object]
@@ -184,8 +184,8 @@ class BaseProblem:
 
     Examples:
         >>> from skcomplex.engine.problems import BaseProblem
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},

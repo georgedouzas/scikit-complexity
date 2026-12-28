@@ -8,12 +8,10 @@ import numpy as np
 import pytest
 
 from skcomplex.analysis import defects
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Period
 
 from ..conftest import _horizon

@@ -9,10 +9,10 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import SR, oo, sqrt
 from sage.sets.real_set import RealSet
 
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import neighbors
 from skcomplex.components.spaces import Neighborhood
+from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 

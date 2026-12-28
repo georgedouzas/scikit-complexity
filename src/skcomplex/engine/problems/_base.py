@@ -36,7 +36,7 @@ class BaseKernel(BaseConfig[object, RunState]):
         >>> from skcomplex.engine.problems import BaseKernel
         >>> from types import SimpleNamespace
         >>> import numpy as np
-        >>> from skcomplex.components.elements import Element
+        >>> from skcomplex.systems import Element
         >>> from skcomplex.engine.compile import OperatorCompiler
         >>> from skcomplex.systems import System
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
@@ -149,8 +149,8 @@ class BaseRecord:
 
     Examples:
         >>> from skcomplex.engine.problems import BaseRecord
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.systems import System

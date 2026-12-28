@@ -7,14 +7,12 @@ import numpy as np
 import pytest
 
 from skcomplex.analysis import fit_law
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import copy_links, draw, edge, hyperedge, move_links, neighbors, node, paths
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 BACKENDS = pytest.mark.parametrize('backend', ['numpy', 'numba'])
 HORIZON = np.arange(6.0) * 5

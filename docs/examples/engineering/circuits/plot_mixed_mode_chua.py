@@ -21,12 +21,11 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from shared.engineering.circuits import ChuaCircuitElement
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Observable, Role
 
 MIXED_MODE_CHUA_SOLVER = ScipyODESolver(method='Radau')

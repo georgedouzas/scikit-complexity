@@ -6,14 +6,16 @@
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
+from types import SimpleNamespace
 
 import numpy as np
 
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
-from ..components.spaces import BaseSpace
+from ..components.laws.terms import BaseTerm
+from ..components.spaces import BaseNeighborhood, BaseSpace
 from ..engine.backends import BaseBackend, NumpyBackend
 from ..engine.problems import BaseProblem, CompositeSystem, Entry, Layout, Problem
 from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
@@ -69,8 +71,8 @@ class System(BaseSystem):
         BaseSystem: The base of system classes, which build a system from the constants of their model.
 
     Examples:
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
@@ -85,10 +87,14 @@ class System(BaseSystem):
         self,
         label: str = 'system',
         *,
+        states: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
+        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
+        components: Sequence[BaseComponent] | None = None,
+        space: BaseSpace | BaseNeighborhood | None = None,
         elements: Sequence[BaseElement] = (),
         interactions: Sequence[BaseInteraction] = (),
         systems: Sequence[BaseComponent] = (),
-        space: BaseSpace | None = None,
         random_state: int | np.random.Generator | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
@@ -106,6 +112,21 @@ class System(BaseSystem):
             label:
                 The label of the system, which names it when it is nested in another one.
 
+            states:
+                The states of the system itself by name with their start values, or `None` for none.
+
+            constants:
+                The constants of the system itself by name, or `None` for none.
+
+            laws:
+                The function of the system view that returns the laws of the system itself, or `None`.
+
+            components:
+                The components: elements, interactions, and nested systems, each with a label of its own.
+
+            space:
+                The space the components live on, or `None` for none.
+
             elements:
                 The elements, which hold the states.
 
@@ -116,8 +137,6 @@ class System(BaseSystem):
                 The nested systems, each with a label of its own. Each keeps the time its own laws imply, so a
                 nested system of updates steps once per unit of time beside a nested system of rates.
 
-            space:
-                The space the elements live on, or `None` for none.
 
             random_state:
                 The seed or the generator of the random numbers of every run, or `None` for fresh entropy. A seed
@@ -160,6 +179,11 @@ class System(BaseSystem):
         """
         super().__init__(
             label,
+            states=states,
+            constants=constants,
+            laws=laws,
+            components=components,
+            space=space,
             random_state=random_state,
             observables=observables,
             invariants=invariants,
@@ -174,11 +198,10 @@ class System(BaseSystem):
         self.elements = elements
         self.interactions = interactions
         self.systems = systems
-        self.space = space
 
     def _get_components(self) -> list[BaseComponent]:
-        """Return the elements, interactions, and nested systems, addressed by label."""
-        return [*self.elements, *self.interactions, *self.systems]
+        """Return the components, then the elements, interactions, and nested systems."""
+        return [*(self.components or ()), *self.elements, *self.interactions, *self.systems]
 
     def _get_composite(self) -> CompositeSystem:
         """Return the composite that the engine compiles.
@@ -186,11 +209,22 @@ class System(BaseSystem):
         A nested system of this kind is replaced by its own composite, which keeps its solver, and any other nested
         system is kept as it is.
         """
-        systems = [system._get_composite() if isinstance(system, BaseSystem) else system for system in self.systems]
+        components = self._get_components()
+        compiled = [
+            item
+            for component in components
+            if isinstance(component, BaseElement | BaseInteraction)
+            for item in component._get_compiled_components()
+        ]
+        systems = [
+            component._get_composite() if isinstance(component, BaseSystem) else component
+            for component in components
+            if not isinstance(component, BaseElement | BaseInteraction)
+        ]
         return CompositeSystem(
             self.label,
-            elements=[element._get_compiled() for element in self.elements],
-            interactions=[interaction._get_compiled() for interaction in self.interactions],
+            elements=[component for component in compiled if isinstance(component, BaseElement)],
+            interactions=[component for component in compiled if isinstance(component, BaseInteraction)],
             systems=systems,
             space=self.space,
             solver=self._get_chosen_solver(),
@@ -350,13 +384,8 @@ class System(BaseSystem):
         """Return the system itself, since it holds its components."""
         return self
 
-    def _prepare(self, context: None = None) -> None:
-        """Check the components, compile the problem, and choose the solver and backend.
-
-        Args:
-            context:
-                Nothing: a system prepares on its own components.
-        """
+    def _compile_system(self) -> None:
+        """Check the components, compile the problem, and choose the solver and backend."""
         self.observables_ = tuple(self.observables)
         self.initial_state_ = None
         self._composite = self._get_composite()
@@ -384,8 +413,8 @@ class System(BaseSystem):
                 The params by name.
 
         Examples:
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
@@ -422,8 +451,8 @@ class System(BaseSystem):
                 A name matches no param, no setting, and no component, named in the message.
 
         Examples:
-            >>> from skcomplex.components.elements import Element
-            >>> from skcomplex.components.interactions import Interaction
+            >>> from skcomplex.systems import Element
+            >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},

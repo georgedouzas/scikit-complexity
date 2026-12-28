@@ -14,15 +14,13 @@ from sage.all__sagemath_symbolics import SR, cos, tanh
 from scipy.spatial import cKDTree
 
 from skcomplex.analysis import AlignmentResult, alignment
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import draw, mod, neighbors, shift_member
 from skcomplex.components.spaces import ContinuousSpace, LatticeSpace
 from skcomplex.engine.solvers import MetropolisSolver
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, check_random_state
 
 from ..conftest import (

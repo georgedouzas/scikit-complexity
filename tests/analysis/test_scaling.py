@@ -11,12 +11,10 @@ from scipy.integrate import solve_ivp
 from scipy.spatial import cKDTree
 
 from skcomplex.analysis import ScalingResult, coarse_grain, scaling
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 
 def _ott_antonsen_laws(s: SimpleNamespace) -> list[BaseTerm]:

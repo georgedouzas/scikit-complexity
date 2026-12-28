@@ -1,10 +1,8 @@
 """Test the `_compilation` module of `skcomplex.engine.compile`."""
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.components.spaces import ContinuousSpace
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 from ...conftest import _horizon

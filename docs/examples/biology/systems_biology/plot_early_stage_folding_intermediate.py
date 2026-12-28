@@ -24,14 +24,13 @@ from shared.biology.sequences import SequenceSamplingInteraction
 from shared.biology.systems_biology_structures import BUNDLED, BackboneGeometry, Structure, read_structure
 from shared.checks import check_system, expect_error
 from skcomplex.base import BaseConfig
-from skcomplex.components.elements import Element
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Array, Observable
 
 LONG_DIAGONAL = np.radians(83.0)

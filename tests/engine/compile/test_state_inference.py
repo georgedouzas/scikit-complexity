@@ -18,8 +18,6 @@ from scipy.special import ive
 from shapely import box
 
 from skcomplex.analysis import alignment, displacement
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import (
@@ -44,7 +42,7 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.runtime import ConservationObserver
 from skcomplex.engine.solvers import AgentView, BaseSolver, RungeKuttaSolver, SplitSolver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Member, Observable, Period, Quantity, Role
 
 from ...conftest import _horizon, _queue_run

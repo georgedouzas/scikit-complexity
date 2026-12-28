@@ -24,11 +24,10 @@ from shared.physics.particles import (
     RestoringForceInteraction,
 )
 from skcomplex import systems
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import System
+from skcomplex.systems import Element, System
 from skcomplex.types import Observable
 
 

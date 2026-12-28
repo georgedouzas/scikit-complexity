@@ -6,11 +6,9 @@ import numpy as np
 import pytest
 
 from skcomplex.analysis import IrreversibilityResult, correlation, irreversibility
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 RING = 2 * np.roll(np.eye(5), 1, axis=1) + np.roll(np.eye(5), -1, axis=1)
 RUNS = 20_000

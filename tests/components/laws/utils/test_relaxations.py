@@ -4,15 +4,13 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import var
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.laws.utils import relax
 from skcomplex.components.laws.utils._relaxations import relaxation_of
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 CROSS = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 LINE = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})

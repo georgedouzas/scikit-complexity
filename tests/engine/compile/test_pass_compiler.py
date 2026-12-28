@@ -14,8 +14,6 @@ from sage.modules.free_module_element import FreeModuleElement
 from sage.sets.real_set import RealSet
 
 from skcomplex import LawTags, SolverTags, Tags
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm
 from skcomplex.components.laws.utils import (
@@ -77,7 +75,7 @@ from skcomplex.errors import (
     UnregisteredLawError,
     ValidationError,
 )
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Role, Tensor, WienerProcess
 
 from ...conftest import (

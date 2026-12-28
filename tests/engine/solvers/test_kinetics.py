@@ -10,15 +10,13 @@ from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 from sklearn.base import clone
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import bilinear
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
 from skcomplex.engine.solvers import KineticSolver
 from skcomplex.errors import SolverError, TagError
 from skcomplex.experiments import ensemble
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 from ...conftest import _horizon

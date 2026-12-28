@@ -26,8 +26,6 @@ from scipy.integrate import solve_ivp
 from shared.checks import check_system
 from shared.physics.nematics import LandauDeGennesEnergyInteraction
 from skcomplex.analysis import alignment, defects
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     advection,
@@ -46,7 +44,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import TensorShapeError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Role, Tensor, check_random_state
 
 GEL_ORDERS = ('nematic', 'polar')

@@ -26,7 +26,6 @@ from shared.general.elements import PointElement
 from shared.physics.particles import LAMMPS_FIXES, LAMMPS_PAIRS, InertiaInteraction, LangevinThermostatInteraction
 from skcomplex.analysis import alignment, distribution, fit_law
 from skcomplex.analysis.types import DataSource
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.engine.backends import BaseBackend
@@ -34,7 +33,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, LammpsSolver, SDESolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Interaction, System
 from skcomplex.types import Array, Observable, check_random_state
 
 

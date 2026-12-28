@@ -7,8 +7,8 @@ Sage, is the state `x` at the time $t - \tau$. The Mackey and Glass model of blo
 count of 17 days before.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -49,8 +49,8 @@ fires when the guard crosses zero. The ball falls from the height 1 and keeps th
 impact.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
@@ -115,8 +115,8 @@ first-order filter receives a unit step at the time 5.
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import step
 from skcomplex.systems import System
@@ -211,8 +211,8 @@ as an argument, and its noise laws name the process `k` with `s.<argument>.dW[k]
 import numpy as np
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.systems import System
@@ -272,8 +272,8 @@ divergence of a random flux, $\nabla \cdot (g \, \eta)$ for the amplitude $g$. H
 ```python
 from sage.all__sagemath_symbolics import sqrt
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian
 from skcomplex.components.spaces import LatticeSpace

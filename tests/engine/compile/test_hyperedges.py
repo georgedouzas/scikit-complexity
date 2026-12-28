@@ -6,14 +6,12 @@ import networkx as nx
 import numpy as np
 import pytest
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.engine.compile._hyperedges import HyperedgeTables
 from skcomplex.errors import ValidationError
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Role
 
 HYPEREDGES = [(0, 1, 2), (1, 2, 3, 4), (2, 4)]

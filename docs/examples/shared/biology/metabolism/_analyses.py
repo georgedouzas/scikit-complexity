@@ -18,10 +18,10 @@ from shared.biology.metabolism._cobra_io import load_cobra, to_cobra
 from shared.biology.metabolism._culture import ObjectiveFloorInteraction
 from shared.biology.metabolism._flux_balance import FluxBalanceInteraction
 from skcomplex.analysis.types import DataSource
-from skcomplex.components.elements import BaseElement, Element
+from skcomplex.components.elements import BaseElement
 from skcomplex.engine.problems import Problem, RunState
 from skcomplex.errors import AnalysisError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Array
 
 COBRA_KINDS = ('variability', 'parsimonious', 'deletions', 'moma', 'room', 'synthetic-lethals')

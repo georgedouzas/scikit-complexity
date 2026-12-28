@@ -29,8 +29,6 @@ from shared.economics.policy import PolicyRuleInteraction
 from shared.general.agents import BirthDeathInteraction
 from shared.general.matching import MatchingInteraction
 from shared.general.matching.types import Match
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import transfer
 from skcomplex.components.spaces import BaseSpace, LatticeSpace
@@ -39,7 +37,7 @@ from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, MesaSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import SimulationError, ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Member, Observable, PerMember, Role, check_random_state
 
 UNLIMITED = 1e9

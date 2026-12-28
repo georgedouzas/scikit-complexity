@@ -26,8 +26,7 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system, expect_error
 from shared.physics.quantum import SubsystemElement, operator_measures
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import BaseInteraction, Interaction
+from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import laplacian, local_operator
 from skcomplex.components.spaces import BaseSpace, LatticeSpace, NetworkSpace
@@ -36,7 +35,7 @@ from skcomplex.engine.compile import OperatorCompiler
 from skcomplex.engine.solvers import BaseSolver, SplitSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, PerMember, Role
 
 FORMULATIONS = ('fields', 'operators')

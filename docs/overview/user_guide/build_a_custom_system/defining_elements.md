@@ -13,8 +13,8 @@ from sage.all__sagemath_symbolics import oo
 from sage.all__sagemath_symbolics import RealSet
 from sklearn.base import clone
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -173,8 +173,8 @@ keyed by their dotted names. Here a cull removes one deer a year while the herd 
 ```python
 import numpy as np
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -207,8 +207,8 @@ grazes at the top of the system and one inside a nested system `ranch`.
 import numpy as np
 
 from skcomplex.types import Observable
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.types import Call
 from skcomplex.components.laws.utils import reduction
@@ -397,7 +397,7 @@ from typing import Annotated
 from sage.all__sagemath_symbolics import exp, oo, sqrt
 from sage.all__sagemath_symbolics import RealSet
 
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
 from skcomplex.types import Role
@@ -449,7 +449,7 @@ from typing import Annotated
 
 from sage.all__sagemath_symbolics import pi
 
-from skcomplex.components.elements import Element
+from skcomplex.systems import Element
 from skcomplex.types import Period
 
 HEALTH = {'susceptible', 'infected', 'recovered'}
@@ -483,8 +483,8 @@ around the unit circle at the angular frequency 2, as $z' = 2 i z$ says.
 import numpy as np
 from sage.all__sagemath_symbolics import I
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 from skcomplex.types import Role
@@ -527,8 +527,8 @@ that stiffens as it stretches follows $m x'' = -k x - b x^3$. The equation is th
 [`StaticLaw`](../core_components/laws.md#staticlaw) on the second derivative `x.diff(s.t, 2)`.
 
 ```python
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
+from skcomplex.systems import Element
+from skcomplex.systems import Interaction
 from skcomplex.components.laws import StaticLaw
 from skcomplex.systems import System
 from skcomplex.types import Role

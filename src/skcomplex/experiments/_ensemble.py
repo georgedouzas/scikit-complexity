@@ -88,8 +88,8 @@ def ensemble(
 
     Examples:
         >>> from skcomplex.experiments import ensemble
-        >>> from skcomplex.components.elements import Element
-        >>> from skcomplex.components.interactions import Interaction
+        >>> from skcomplex.systems import Element
+        >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> death = Interaction('death', roles={'target': 'population'}, constants={'d': 0.1},

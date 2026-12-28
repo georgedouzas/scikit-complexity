@@ -19,11 +19,10 @@ from sage.all__sagemath_symbolics import Expression, sqrt
 
 from shared.checks import check_system
 from shared.physics.mechanics import LagrangianInteraction
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable, Role
 
 

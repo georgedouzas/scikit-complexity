@@ -27,12 +27,11 @@ from shared.biology.metabolism import (
 )
 from shared.checks import check_system, expect_error
 from skcomplex.analysis import elementary_modes
-from skcomplex.components.elements import Element
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import EnumerationLimitError
-from skcomplex.systems import BaseSystem, System
+from skcomplex.systems import BaseSystem, Element, System
 from skcomplex.types import Observable
 
 

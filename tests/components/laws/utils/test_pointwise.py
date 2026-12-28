@@ -6,13 +6,11 @@ import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR, cosh, log, pi, sin, var
 
-from skcomplex.components.elements import Element
-from skcomplex.components.interactions import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import clip, hill, logistic, sign, stop_gradient
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._expression_printer import ExpressionPrinter
-from skcomplex.systems import System
+from skcomplex.systems import Element, Interaction, System
 
 BACKENDS = (NumpyBackend(), NumbaBackend())
 VALUES = np.array([-3.0, -1.0, 0.0, 0.25, 1.0, 2.0, 5.0])
