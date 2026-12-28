@@ -88,11 +88,11 @@ class ElasticLinkInteraction(Interaction):
                 The namespace of the two masses, the time `t`, and the constants.
         """
         super()._prepare(context)
-        t, first, second = context.t, context.first, context.second
+        t, first, second = context.get_value('time'), context.get_value(self.first), context.get_value(self.second)
         gap = first.x - second.x
         distance = sqrt(gap**2)
-        force = -context.k * (distance - context.length) * gap / distance
-        first_mass, second_mass = (getattr(context, label).mass for label in self.inertia)
+        force = -context.get_value('k') * (distance - context.get_value('length')) * gap / distance
+        first_mass, second_mass = (context.get_value(f'{label}.mass') for label in self.inertia)
         self.laws_ = [
             DynamicLaw(target=first.x.diff(t, 2), rate=force / first_mass),
             DynamicLaw(target=second.x.diff(t, 2), rate=-force / second_mass),

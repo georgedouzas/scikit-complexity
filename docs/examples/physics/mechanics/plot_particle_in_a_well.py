@@ -70,9 +70,14 @@ class ExponentialWellInteraction(Interaction):
                 The namespace of the particle, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = context.target.x
-        force = -context.k * (2 * x - x**2) * exp(-x)
-        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=force / getattr(context, self.inertia).mass)]
+        x = context.get_value(f'{self.target}.x')
+        force = -context.get_value('k') * (2 * x - x**2) * exp(-x)
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(context.get_value('time'), 2),
+                rate=force / context.get_value(f'{self.inertia}.mass'),
+            ),
+        ]
 
 
 class ParticleInAWellSystem(BaseSystem):

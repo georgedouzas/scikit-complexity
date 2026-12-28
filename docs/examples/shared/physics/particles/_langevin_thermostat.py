@@ -70,9 +70,9 @@ class LangevinThermostatInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x, m = getattr(s.target, self.state), getattr(s, self.inertia).mass
+        s, t = context, context.get_value('time')
+        x, m = s.get_value(f'{self.target}.{self.state}'), s.get_value(f'{self.inertia}.mass')
         self.laws_ = [
-            DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t) / (1 / s.gamma) / m),
-            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.gamma * s.temperature) / m),
+            DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t) / (1 / s.get_value('gamma')) / m),
+            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.get_value('gamma') * s.get_value('temperature')) / m),
         ]

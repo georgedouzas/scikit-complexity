@@ -101,9 +101,9 @@ class OpticalTrapInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x, gamma = s.target.x, getattr(s, self.friction).gamma
-        wave = sin(2 * math.pi * s.frequency * t)
+        s, t = context, context.get_value('time')
+        x, gamma = s.get_value(f'{self.target}.x'), s.get_value(f'{self.friction}.gamma')
+        wave = sin(2 * math.pi * s.get_value('frequency') * t)
         on = 1 if self.blink_period is None else pulse_train(t, self.blink_period, self.duty * self.blink_period)
         rates = [
             -on * stiffness * (item - shift * wave) / gamma

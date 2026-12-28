@@ -69,11 +69,17 @@ class LennardJonesInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, x = context, context.target.x
-        separation = x - s.target.other.x
+        s, x = context, context.get_value(f'{self.target}.x')
+        separation = x - s.get_value(f'{self.target}.other').x
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
-        energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
+        energy = (
+            4
+            * s.get_value('epsilon')
+            * ((s.get_value('sigma') / distance) ** 12 - (s.get_value('sigma') / distance) ** 6)
+        )
         slope = energy.diff(distance).subs({distance: r})
         force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
-        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=force / getattr(s, self.inertia).mass)]
+        self.laws_ = [
+            DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=force / s.get_value(f'{self.inertia}.mass')),
+        ]

@@ -107,11 +107,11 @@ class GravityInteraction(Interaction):
                 The namespace of the particles, the time `t`, and the constants.
         """
         super()._prepare(context)
-        first, second = context.first, context.second
+        first, second = context.get_value(self.first), context.get_value(self.second)
         gap = first.x - second.x
-        pull = context.G * gap / sqrt(gap.dot_product(gap)) ** 3
-        t = context.t
-        first_mass, second_mass = (getattr(context, label).mass for label in self.inertia)
+        pull = context.get_value('G') * gap / sqrt(gap.dot_product(gap)) ** 3
+        t = context.get_value('time')
+        first_mass, second_mass = (context.get_value(f'{label}.mass') for label in self.inertia)
         self.laws_ = [
             DynamicLaw(target=first.x.diff(t, 2), rate=-second_mass * pull),
             DynamicLaw(target=second.x.diff(t, 2), rate=first_mass * pull),

@@ -64,6 +64,10 @@ class DampingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
+        t, target, mass = (
+            context.get_value('time'),
+            context.get_value(self.target),
+            context.get_value(f'{self.inertia}.mass'),
+        )
         x = getattr(target, self.state)
-        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.gamma * x.diff(t) / mass)]
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.get_value('gamma') * x.diff(t) / mass)]

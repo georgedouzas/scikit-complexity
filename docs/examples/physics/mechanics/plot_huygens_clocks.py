@@ -221,10 +221,10 @@ class SupportSpringInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        first, second, t = s.first, s.second, s.t
-        pull = s.k * (second.x - first.x)
+        first, second, t = s.get_value(self.first), s.get_value(self.second), s.get_value('time')
+        pull = s.get_value('k') * (second.x - first.x)
         laws = []
-        holders = (getattr(s, label) for label in self.inertia)
+        holders = (s.get_value(label) for label in self.inertia)
         for clock, force, p in zip((first, second), (pull, -pull), holders, strict=True):
             coupling = p.m * p.l * cos(clock.theta)
             determinant = p.m * p.l**2 * (p.M + p.m) - coupling**2

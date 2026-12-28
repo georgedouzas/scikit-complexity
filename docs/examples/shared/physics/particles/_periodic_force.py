@@ -69,8 +69,12 @@ class PeriodicForceInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
-        force = context.F * cos(context.omega * t)
+        t, target, mass = (
+            context.get_value('time'),
+            context.get_value(self.target),
+            context.get_value(f'{self.inertia}.mass'),
+        )
+        force = context.get_value('F') * cos(context.get_value('omega') * t)
         self.laws_ = [
             DynamicLaw(target=getattr(target, name).diff(t, 2), rate=force / mass) for name in self.coordinates
         ]

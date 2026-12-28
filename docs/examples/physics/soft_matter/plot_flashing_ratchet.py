@@ -98,12 +98,16 @@ class FlashingSawtoothInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, x = context, context.target.x
+        s, x = context, context.get_value(f'{self.target}.x')
         times = (0.0, *self.switches)
-        on = series(s.t, times, [float(index % 2 == 0) for index in range(len(times))], 'previous')
-        rise = s.asymmetry * s.L
-        force = on * where(mod(x[0], s.L) < rise, -s.barrier / rise, s.barrier / (s.L - rise))
-        self.laws_ = [DynamicLaw(target=x, rate=vector(SR, [force / getattr(s, self.friction).gamma]))]
+        on = series(s.get_value('time'), times, [float(index % 2 == 0) for index in range(len(times))], 'previous')
+        rise = s.get_value('asymmetry') * s.get_value('L')
+        force = on * where(
+            mod(x[0], s.get_value('L')) < rise,
+            -s.get_value('barrier') / rise,
+            s.get_value('barrier') / (s.get_value('L') - rise),
+        )
+        self.laws_ = [DynamicLaw(target=x, rate=vector(SR, [force / s.get_value(f'{self.friction}.gamma')]))]
 
 
 class FlashingRatchetSystem(BaseSystem):

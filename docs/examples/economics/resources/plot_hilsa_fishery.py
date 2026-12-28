@@ -234,10 +234,10 @@ class HilsaFisherySystem(BaseSystem):
 
         def drain(s: SimpleNamespace) -> list[DynamicLaw]:
             """Return the flow into the next stage and the flow to every loss."""
-            held = getattr(s.target, stock)
+            held = s.get_value(f'hilsa.{stock}')
             flows: list[DynamicLaw] = [
                 DynamicLaw(
-                    target={held: -1, getattr(s.target, following): +1},
+                    target={held: -1, s.get_value(f'hilsa.{following}'): +1},
                     rate=HilsaFisherySystem._get_survival(s, stock, time, shares),
                     label=label,
                 ),
@@ -254,17 +254,17 @@ class HilsaFisherySystem(BaseSystem):
 
         durations = {name: duration for _, name, duration, _, _ in STAGES}
         params = {time: durations[time], **{share: value for share, value, _ in losses}}
-        return Interaction(label, roles={'target': 'hilsa'}, constants=params, laws=drain)
+        return Interaction(label, constants=params, laws=drain)
 
     @staticmethod
     def _get_outflow(s: SimpleNamespace, stock: str, time: str) -> Expression:
         """Return the outflow of a stage over the duration it holds."""
-        return getattr(s.target, stock) / getattr(s, time)
+        return s.get_value(f'hilsa.{stock}') / s.get_value(time)
 
     @staticmethod
     def _get_survival(s: SimpleNamespace, stock: str, time: str, shares: list[str]) -> Expression:
         """Return the outflow of a stage that survives its losses into the next stage."""
-        return (1 - sum((getattr(s, share) for share in shares), start=0)) * HilsaFisherySystem._get_outflow(
+        return (1 - sum((s.get_value(share) for share in shares), start=0)) * HilsaFisherySystem._get_outflow(
             s,
             stock,
             time,
@@ -273,7 +273,7 @@ class HilsaFisherySystem(BaseSystem):
     @staticmethod
     def _get_loss(s: SimpleNamespace, stock: str, time: str, share: str) -> Expression:
         """Return the outflow of a stage to one loss."""
-        return getattr(s, share) * HilsaFisherySystem._get_outflow(s, stock, time)
+        return s.get_value(share) * HilsaFisherySystem._get_outflow(s, stock, time)
 
     def __init__(
         self,

@@ -86,9 +86,11 @@ class TiltedWashboardInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, x = context, context.target.x
-        force = 2 * math.pi * s.U0 / s.L * sin(2 * math.pi * x[0] / s.L) + s.f
-        self.laws_ = [DynamicLaw(target=x, rate=vector(SR, [force / getattr(s, self.friction).gamma]))]
+        s, x = context, context.get_value(f'{self.target}.x')
+        force = 2 * math.pi * s.get_value('U0') / s.get_value('L') * sin(
+            2 * math.pi * x[0] / s.get_value('L'),
+        ) + s.get_value('f')
+        self.laws_ = [DynamicLaw(target=x, rate=vector(SR, [force / s.get_value(f'{self.friction}.gamma')]))]
 
 
 class TiltedPeriodicPotentialSystem(BaseSystem):

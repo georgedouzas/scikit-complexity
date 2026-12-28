@@ -82,17 +82,17 @@ class PendulumSpringInteraction(Interaction):
                 The namespace of the two pendulums, the time `t`, and the stiffness.
         """
         super()._prepare(context)
-        first, second, t = context.first, context.second, context.t
-        one, two = (getattr(context, label) for label in self.inertia)
+        first, second, t = context.get_value(self.first), context.get_value(self.second), context.get_value('time')
+        one, two = (context.get_value(label) for label in self.inertia)
         stretch = two.length * sin(second.theta) - one.length * sin(first.theta)
         self.laws_ = [
             DynamicLaw(
                 target=first.theta.diff(t, 2),
-                rate=context.k * stretch * one.length * cos(first.theta) / (one.mass * one.length**2),
+                rate=context.get_value('k') * stretch * one.length * cos(first.theta) / (one.mass * one.length**2),
             ),
             DynamicLaw(
                 target=second.theta.diff(t, 2),
-                rate=-context.k * stretch * two.length * cos(second.theta) / (two.mass * two.length**2),
+                rate=-context.get_value('k') * stretch * two.length * cos(second.theta) / (two.mass * two.length**2),
             ),
         ]
 

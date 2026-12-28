@@ -176,9 +176,14 @@ class BulletImpactInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        t, p = s.t, s.target
+        t, p = s.get_value('time'), s.get_value(self.target)
         velocity = p.x.diff(t)
-        reset = {velocity: 0, p.theta.diff(t): s.m * velocity / ((s.m + s.M) * getattr(s, self.swing).l)}
+        reset = {
+            velocity: 0,
+            p.theta.diff(t): s.get_value('m')
+            * velocity
+            / ((s.get_value('m') + s.get_value('M')) * s.get_value(f'{self.swing}.l')),
+        }
         self.laws_ = [
             DynamicLaw(target=p.x.diff(t, 2), rate=0),
             DynamicLaw(events={'event': {'when': p.x, 'reset': reset, 'direction': 1}}),

@@ -64,9 +64,13 @@ class ConstantForceInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        t, target, mass = context.t, context.target, getattr(context, self.inertia).mass
+        t, target, mass = (
+            context.get_value('time'),
+            context.get_value(self.target),
+            context.get_value(f'{self.inertia}.mass'),
+        )
         x = getattr(target, self.state)
-        force = context.F
+        force = context.get_value('F')
         if isinstance(x, FreeModuleElement) and not isinstance(force, FreeModuleElement):
             force = vector(SR, [force] * len(x))
         self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=force / mass)]

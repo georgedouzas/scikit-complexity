@@ -24,7 +24,7 @@ from shared.biology.networks import EdgeDrawInteraction, HostElement, SpreadingI
 from shared.checks import check_system, expect_error
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge
-from skcomplex.components.spaces import LatticeSpace, NetworkSpace
+from skcomplex.components.spaces import CellSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -162,12 +162,19 @@ class AdaptiveSISSystem(BaseSystem):
 
             The susceptible end rewires the edge away from the infected end, to a susceptible node.
             """
-            kept, left = getattr(s, keep), getattr(s, other)
-            change = {edge(s.source, s.target): -1, edge(kept, s.j): 1}
-            jump = {'frequency': s.w * (1 - kept.i) * left.i, 'change': change, 'weight': 1 - s.j.i}
+            kept, left = s.get_value(keep), s.get_value(other)
+            change = {
+                edge(s.get_value('hosts', at='source'), s.get_value('hosts', at='target')): -1,
+                edge(kept, s.get_value('hosts', at='j')): 1,
+            }
+            jump = {
+                'frequency': s.get_value('w') * (1 - kept.i) * left.i,
+                'change': change,
+                'weight': 1 - s.get_value('hosts.i', at='j'),
+            }
             return [DynamicLaw(jumps={'rewire': jump})]
 
-        return Interaction(f'rewiring_{keep}', among='hosts', laws=rewire, along='edges', constants={'w': self.w})
+        return Interaction(f'rewiring_{keep}', space=CellSpace(kind='edges'), laws=rewire, constants={'w': self.w})
 
     def _build_system(self) -> System:
         """Return the system of the SIS epidemic on a network."""

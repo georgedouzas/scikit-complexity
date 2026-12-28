@@ -88,9 +88,13 @@ class MagnetInteraction(Interaction):
                 The namespace of the bob, the time `t`, and the constants.
         """
         super()._prepare(context)
-        t, bob = context.t, context.target
-        dx, dy = bob.x - context.x0, bob.y - context.y0
-        pull = -context.gamma / (dx**2 + dy**2 + context.d**2) ** (3 / 2) / getattr(context, self.inertia).mass
+        t, bob = context.get_value('time'), context.get_value(self.target)
+        dx, dy = bob.x - context.get_value('x0'), bob.y - context.get_value('y0')
+        pull = (
+            -context.get_value('gamma')
+            / (dx**2 + dy**2 + context.get_value('d') ** 2) ** (3 / 2)
+            / context.get_value(f'{self.inertia}.mass')
+        )
         self.laws_ = [
             DynamicLaw(target=bob.x.diff(t, 2), rate=pull * dx),
             DynamicLaw(target=bob.y.diff(t, 2), rate=pull * dy),
