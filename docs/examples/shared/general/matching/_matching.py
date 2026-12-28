@@ -136,11 +136,6 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
             The model constants its functions read with `system.get_constant(name)`, such as `{'upkeep': 1.0}`, or
             `None` for none.
 
-        per_member:
-            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
-            `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
-            `system.get_constant(name, agent)`.
-
     Raises:
         ValidationError:
             A transfer has a sign other than `-1` or `1`, the rule is unknown, or `rule_params` holds a key the rule
@@ -173,9 +168,8 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
         phase: str = '',
         on_match: Callable[..., None] | None = None,
         constants: Mapping[str, object] | None = None,
-        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, constants=constants, per_member=per_member)
+        super().__init__(label, constants=constants)
         self.requesters = requesters
         self.providers = providers
         self.rule = rule

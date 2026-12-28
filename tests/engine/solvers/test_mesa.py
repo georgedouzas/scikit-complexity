@@ -343,8 +343,7 @@ def test_get_constant_reads_the_vector_of_one_agent_from_an_entry_of_params():
     taxes = Interaction(
         'taxes',
         roles={'target': 'agents'},
-        constants={'taxes': [[0.25, 0.5], [0.0, 1.0]]},
-        per_member={'taxes': 'target'},
+        constants={'taxes': PerMember('target', [[0.25, 0.5], [0.0, 1.0]])},
         laws=lambda s: [DynamicLaw(target=s.target, update=_pay_taxes)],
     )
     system = System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), taxes])
@@ -367,8 +366,7 @@ def test_get_constant_raises_for_a_vector_per_member_with_no_index():
     taxes = Interaction(
         'taxes',
         roles={'target': 'agents'},
-        constants={'taxes': np.ones((2, 2))},
-        per_member={'taxes': 'target'},
+        constants={'taxes': PerMember('target', np.ones((2, 2)))},
         laws=lambda s: [DynamicLaw(target=s.target, update=_pay_all_taxes)],
     )
     system = System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), taxes])
@@ -401,8 +399,7 @@ def _fee_system(rule):
     levy = Interaction(
         'levy',
         roles={'target': 'agents'},
-        constants={'fee': [0.25, 0.25]},
-        per_member={'fee': 'target'},
+        constants={'fee': PerMember('target', [0.25, 0.25])},
         laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
     )
     return System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), levy])

@@ -102,11 +102,6 @@ class ChoiceInteraction(Interaction):
             The model constants its functions read with `system.get_constant(name)`, such as `{'upkeep': 1.0}`, or
             `None` for none.
 
-        per_member:
-            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
-            `{'ethics': 'target'}`, or `None` for entries of one value. A function reads the value of one agent with
-            `system.get_constant(name, agent)`.
-
     Raises:
         ValidationError:
             The rule, the schedule, the proposal, or the ties are unknown, there are fewer than two options, or the
@@ -137,9 +132,8 @@ class ChoiceInteraction(Interaction):
         proposal: str = 'others',
         ties: str = 'random',
         constants: Mapping[str, object] | None = None,
-        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, constants=constants, per_member=per_member)
+        super().__init__(label, constants=constants)
         self.target = target
         self.state = state
         self.options = options

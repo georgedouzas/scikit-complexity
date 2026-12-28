@@ -72,9 +72,6 @@ class Interaction(GenericInteraction, BaseSystem):
         roles:
             The element each role binds, by the name of the role, or `None`.
 
-        per_member:
-            The role whose members an entry of `constants` holds one value for, by the name of the entry, or `None`.
-
         among:
             The group whose members sit at the ends of the edges, or `None`.
 
@@ -140,7 +137,6 @@ class Interaction(GenericInteraction, BaseSystem):
         components: Sequence[BaseComponent] | None = None,
         space: BaseSpace | BaseNeighborhood | None = None,
         roles: Mapping[str, object] | None = None,
-        per_member: Mapping[str, str] | None = None,
         among: str | None = None,
         along: str | None = None,
         along_params: Mapping[str, object] | None = None,
@@ -175,7 +171,6 @@ class Interaction(GenericInteraction, BaseSystem):
             backend_params=backend_params,
         )
         self.roles = roles
-        self.per_member = per_member
         self.among = among
         self.along = along
         self.along_params = along_params

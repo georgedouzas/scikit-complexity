@@ -17,7 +17,7 @@ from skcomplex.engine.compile import OperatorCompiler
 from skcomplex.engine.solvers import GradientDescentSolver
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable, PerMember, Role
 
 from ..conftest import (
     BodyElement,
@@ -73,8 +73,7 @@ def _saturating():
 
 def _inertia(target: str) -> Interaction:
     """Return the inertia `inertia` of bodies, the mass of every member of the target, which the forces read."""
-    masses = {'mass': 1.0}
-    return Interaction('inertia', roles={'target': target}, constants=masses, per_member={'mass': 'target'}, laws=[])
+    return Interaction('inertia', roles={'target': target}, constants={'mass': PerMember('target', 1.0)}, laws=[])
 
 
 def _constant_force_laws(s: SimpleNamespace) -> list[BaseTerm]:

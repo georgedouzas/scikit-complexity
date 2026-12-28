@@ -31,7 +31,7 @@ from skcomplex.engine.solvers import BaseSolver, SystemView
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ValidationError
 from skcomplex.systems import BaseSystem, Element, System
-from skcomplex.types import Observable, check_random_state
+from skcomplex.types import Observable, PerMember, check_random_state
 
 OBSERVABLES = (Observable('fair_share', group='consumers', variable='fair'),)
 
@@ -278,10 +278,9 @@ class FairFoodSystem(BaseSystem):
                 'ethics_weight': self.ethics_weight,
                 'price_weight': self.price_weight,
                 'social_weight': self.social_weight,
-                'ethics': ethics,
-                'budget': budget,
+                'ethics': PerMember('target', ethics),
+                'budget': PerMember('target', budget),
             },
-            per_member={'ethics': 'target', 'budget': 'target'},
         )
 
         return System(

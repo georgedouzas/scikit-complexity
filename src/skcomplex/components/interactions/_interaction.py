@@ -77,7 +77,6 @@ class GenericInteraction(BaseInteraction):
     roles: Mapping[str, object] | None = None
     """The element each role binds, by the name of the role, or `None`."""
 
-    per_member: Mapping[str, str] | None = None
     """The role whose members an entry of `constants` holds one value for, by the name of the entry, or `None`."""
 
     among: str | None = None
@@ -155,7 +154,7 @@ class GenericInteraction(BaseInteraction):
 
     def _get_per_member_roles(self) -> dict[str, str]:
         """Return the role of every constant per member, by the name of the constant."""
-        per_member = dict(self.per_member) if isinstance(self.per_member, Mapping) else {}
+        per_member: dict[str, str] = {}
         given = self.constants if isinstance(self.constants, Mapping) else {}
         roles = {*(self.roles or {}), *self._get_roles()}
         for name, marker in given.items():
@@ -181,7 +180,7 @@ class GenericInteraction(BaseInteraction):
         """Return the numeric arguments and `constants` as constants, and the roles.
 
         The roles are those of `roles` and `among`. With `within`, `among` binds both members of a pair, `first` and
-        `second`. An entry of `constants` that `per_member` names is a constant per member of its role, as a constructor
+        `second`. An entry of `constants` given as `PerMember` is a constant per member of its role, as a constructor
         argument annotated with `PerMember` is.
         """
         declared = dict(super()._find_declared())
@@ -267,7 +266,7 @@ class GenericInteraction(BaseInteraction):
                 `along` or a key of `along_params` is unknown, a size is no whole number of at least two, or groups
                 come without `among`.
         """
-        arguments = {'label', 'roles', 'laws', 'constants', 'per_member', 'among', 'along', 'along_params', 'space'}
+        arguments = {'label', 'roles', 'laws', 'constants', 'among', 'along', 'along_params', 'space'}
         clashes = sorted(set(self.roles or {}) & arguments)
         if clashes:
             error_msg = f'The role {clashes[0]!r} of {self.label!r} takes the name of an argument. Rename the role.'
@@ -281,7 +280,6 @@ class GenericInteraction(BaseInteraction):
             raise ValidationError(error_msg)
         self._check_cells()
         self._check_constants()
-        self._check_per_member()
         self._check_along()
         super()._check()
 
@@ -330,32 +328,6 @@ class GenericInteraction(BaseInteraction):
                 error_msg = (
                     f'Interaction {self.label!r} has the constant {name!r} = {value!r} in constants. Give a number, '
                     'or a list or an array of numbers.'
-                )
-                raise ValidationError(error_msg)
-
-    def _check_per_member(self) -> None:
-        """Raise an error for `per_member` that is no mapping or names an unknown name."""
-        if self.per_member is None:
-            return
-        if not isinstance(self.per_member, Mapping):
-            error_msg = (
-                f'Interaction {self.label!r} has per_member = {self.per_member!r}. Give a dict from the name of an '
-                "entry of constants to the role whose members it has a value for, such as per_member={'e': 'target'}."
-            )
-            raise ValidationError(error_msg)
-        entries = self._get_constant_entries()
-        roles = [name for name, fields in self.get_declarations().items() if fields['kind'] == 'role']
-        for name, role in self.per_member.items():
-            if name not in entries:
-                error_msg = (
-                    f'Interaction {self.label!r} has the entry {name!r} in per_member, which is not in constants. Its '
-                    f'constants are: {", ".join(entries) or "none"}.'
-                )
-                raise ValidationError(error_msg)
-            if role not in roles:
-                error_msg = (
-                    f'Interaction {self.label!r} gives {name!r} one value per member of the role {role!r}, which it '
-                    f'does not have. Its roles are: {", ".join(roles) or "none"}.'
                 )
                 raise ValidationError(error_msg)
 

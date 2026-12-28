@@ -20,7 +20,7 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import SDESolver
 from skcomplex.errors import LabelError, RoleError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role, WienerProcess
+from skcomplex.types import PerMember, Role, WienerProcess
 
 from ...conftest import HoldingElement, _correlated, _horizon
 
@@ -697,27 +697,13 @@ def _schools(**arguments):
 
 def test_an_interaction_without_a_class_reads_an_entry_of_params_per_member():
     """Test that an entry of `params` marked per member gives every school its own rate, also after `set_params`."""
-    system = _schools(constants={'r': [0.5, 1.0, 1.5]}, per_member={'r': 'target'})
+    system = _schools(constants={'r': PerMember('target', [0.5, 1.0, 1.5])})
     trajectory = system.prepare().simulate(_horizon(1, 0.5))
     np.testing.assert_allclose(trajectory.get_values('fish.n')[-1], np.exp([0.5, 1.0, 1.5]), rtol=1e-3)
     assert 'growth.r[i]' in system.constants_
-    assert system.get_params()['growth__constants'] == {'r': [0.5, 1.0, 1.5]}
+    assert system.get_params()['growth__constants'] == {'r': PerMember('target', [0.5, 1.0, 1.5])}
     trajectory = system.set_params(growth__r=[1.0, 1.0, 0.0]).prepare().simulate(_horizon(1, 0.5))
     np.testing.assert_allclose(trajectory.get_values('fish.n')[-1], np.exp([1.0, 1.0, 0.0]), rtol=1e-3)
-
-
-@pytest.mark.parametrize(
-    ('per_member', 'match'),
-    [
-        (['r'], 'has per_member'),
-        ({'k': 'target'}, "entry 'k' in per_member, which is not in constants"),
-        ({'r': 'prey'}, "one value per member of the role 'prey', which it does not have"),
-    ],
-)
-def test_an_interaction_without_a_class_rejects_wrong_per_member(per_member, match):
-    """Test that `per_member` that is no mapping, or names an unknown entry or role, raises an error naming it."""
-    with pytest.raises(ValidationError, match=match):
-        _schools(constants={'r': [0.5, 1.0, 1.5]}, per_member=per_member).prepare()
 
 
 def test_an_interaction_without_a_class_binds_among_as_a_role():

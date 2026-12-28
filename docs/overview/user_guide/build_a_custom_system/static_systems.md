@@ -65,6 +65,7 @@ a scalar element `average`, and the interaction binds both `average` and the gro
 member.
 
 ```python
+from skcomplex.types import PerMember
 import numpy as np
 from sage.all__sagemath_symbolics import exp
 
@@ -89,8 +90,7 @@ def entropy_law(s):
 sums = Interaction(
     'sums',
     roles={'target': 'average', 'levels': 'levels'},
-    constants={'temperature': 2.0, 'energy': energies},
-    per_member={'energy': 'levels'},
+    constants={'temperature': 2.0, 'energy': PerMember('levels', energies)},
     laws=entropy_law,
 )
 levels, average = Element('levels', n_members=2**n_spins), Element('average', values={'entropy': 0.0})

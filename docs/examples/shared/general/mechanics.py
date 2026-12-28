@@ -64,11 +64,6 @@ class EulerLagrangeInteraction(Interaction):
             The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
             lists them as `<label>__<name>`.
 
-        per_member:
-            The role whose members an entry of `constants` holds one value for, by the name of the entry, such as
-            `{'k': 'target'}`, or `None` for entries of one value. A function reads the value of its own member as
-            `s.<name>`.
-
     Raises:
         ValidationError:
             A state is not a name, or a function is not callable.
@@ -84,9 +79,8 @@ class EulerLagrangeInteraction(Interaction):
         dissipation: Callable[[SimpleNamespace], object] | None = None,
         forcing: Callable[[SimpleNamespace], object] | None = None,
         constants: Mapping[str, object] | None = None,
-        per_member: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, constants=constants, per_member=per_member)
+        super().__init__(label, constants=constants)
         self.target = target
         self.coordinates = coordinates
         self.lagrangian = lagrangian

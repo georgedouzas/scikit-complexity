@@ -22,7 +22,7 @@ from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver, ExternalSolver, LammpsSolver, SymplecticSolver
 from skcomplex.errors import BackendError, SolverError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Array, Role, Step
+from skcomplex.types import Array, PerMember, Role, Step
 
 from ...conftest import BodyElement, _horizon, _ideal_gas, _lotka_volterra
 
@@ -36,8 +36,7 @@ def _inertia(mass: float | list[float] = 1.0) -> Interaction:
     return Interaction(
         'inertia',
         roles={'target': 'gas'},
-        constants={'mass': mass},
-        per_member={'mass': 'target'},
+        constants={'mass': PerMember('target', mass)},
         laws=[],
     )
 

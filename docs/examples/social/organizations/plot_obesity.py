@@ -583,8 +583,7 @@ class ObesitySystem(BaseSystem):
             ('work', EaterElement._go_to_work),
             ('evening', EaterElement._go_home),
         ):
-            params = held[phase] or None
-            per_member = dict.fromkeys(held[phase], 'target') or None
+            params = {name: PerMember('target', value) for name, value in held[phase].items()} or None
             interactions.append(
                 MovementInteraction(
                     f'go_{phase}',
@@ -592,7 +591,6 @@ class ObesitySystem(BaseSystem):
                     step=step,
                     phase=phase,
                     constants=params,
-                    per_member=per_member,
                 ),
             )
         meals = MealInteraction(

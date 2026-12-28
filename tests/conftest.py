@@ -33,7 +33,7 @@ from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver, MetropolisSolver, RungeKuttaSolver, SystemView
 from skcomplex.extras import load_extra
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Array, Observable, Period, Role, WienerProcess, check_random_state
+from skcomplex.types import Array, Observable, Period, PerMember, Role, WienerProcess, check_random_state
 
 QUEUE_LENGTH = 2
 EMPTY_CELL = -1.0
@@ -741,8 +741,7 @@ def _logistic_map(
     logistic = Interaction(
         'logistic',
         roles={'target': 'map'},
-        constants={'r': r},
-        per_member={'r': 'target'},
+        constants={'r': PerMember('target', r)},
         laws=_logistic_map_laws,
     )
     return System(
@@ -902,8 +901,7 @@ def _ideal_gas(
     inertia = Interaction(
         'inertia',
         roles={'target': 'gas'},
-        constants={'mass': mass},
-        per_member={'mass': 'target'},
+        constants={'mass': PerMember('target', mass)},
         laws=[],
     )
     return System(label, components=[molecules, inertia], space=box, **system_params)
@@ -974,8 +972,7 @@ def _schelling(
     relocation = DrawingInteraction(
         'relocation',
         roles={'target': 'residents'},
-        constants={'probability': 1.0, 'threshold': threshold, 'kind': kinds},
-        per_member={'kind': 'target'},
+        constants={'probability': 1.0, 'threshold': threshold, 'kind': PerMember('target', kinds)},
         laws=_relocation_laws,
     )
     settings = {'kinds': kinds, 'shape': (width, height)}
@@ -1031,8 +1028,7 @@ def _vicsek(
     alignment = DrawingInteraction(
         'alignment',
         roles={'target': 'flock'},
-        constants={'latency': 0, 'memory': 5, 'eta': eta},
-        per_member={'eta': 'target'},
+        constants={'latency': 0, 'memory': 5, 'eta': PerMember('target', eta)},
         laws=partial(_alignment_laws, neighborhood),
     )
     return System(label, components=[flock, propulsion, alignment], **system_params)

@@ -17,7 +17,7 @@ from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.solvers import SymplecticSolver
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import check_random_state
+from skcomplex.types import PerMember, check_random_state
 
 from ..conftest import _boids, _ising, _schelling, _vicsek
 
@@ -57,8 +57,7 @@ def _lennard_jones_fluid(
     inertia = Interaction(
         'inertia',
         roles={'target': 'fluid'},
-        constants={'mass': 1.0},
-        per_member={'mass': 'target'},
+        constants={'mass': PerMember('target', 1.0)},
         laws=[],
     )
     lj = Interaction(

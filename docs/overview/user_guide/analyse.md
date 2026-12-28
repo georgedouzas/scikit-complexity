@@ -223,6 +223,7 @@ elements](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examp
 on a path, the first forced past its fold, sit at a stable state close to a fold.
 
 ```python continuation
+from skcomplex.types import PerMember
 import networkx as nx
 import numpy as np
 
@@ -240,8 +241,7 @@ def get_folds(s):
 tipping = Interaction(
     'tipping',
     roles={'target': 'elements'},
-    constants={'c': [1.2, 0.0, 0.0, 0.0], 'd': 0.17},
-    per_member={'c': 'target'},
+    constants={'c': PerMember('target', [1.2, 0.0, 0.0, 0.0]), 'd': 0.17},
     laws=get_folds,
 )
 elements = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(4)))

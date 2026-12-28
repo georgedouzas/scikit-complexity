@@ -17,7 +17,7 @@ from skcomplex.components.laws.utils import divergence, laplacian, neighbors, re
 from skcomplex.components.spaces import LatticeSpace, NetworkSpace
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
+from skcomplex.types import PerMember, Role
 
 from ..conftest import _logistic_growth, _logistic_map, _lorenz, _lotka_volterra, _sir
 from .conftest import _adler, _generalized_lotka_volterra, _harmonic_oscillator, _kuramoto_sivashinsky
@@ -70,8 +70,7 @@ def _tipping_cascade(c: Sequence[float], d: float) -> System:
     cascade = Interaction(
         'coupling',
         roles={'target': 'elements'},
-        constants={'d': d, 'c': np.asarray(c, dtype=float)},
-        per_member={'c': 'target'},
+        constants={'d': d, 'c': PerMember('target', np.asarray(c, dtype=float))},
         laws=_cascade_push,
     )
     return System(components=[elements, cascade])

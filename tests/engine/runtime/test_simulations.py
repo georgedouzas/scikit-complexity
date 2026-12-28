@@ -25,7 +25,7 @@ from skcomplex.engine.solvers._defaults import DEFAULT_SOLVERS
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.errors import ParamError, SimulationError, TagError, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Quantity, Role, check_random_state
+from skcomplex.types import Observable, PerMember, Quantity, Role, check_random_state
 
 from ...conftest import BodyElement, _boids, _correlated, _horizon, _ideal_gas, _ising, _sir, _summed, _weighted
 
@@ -225,8 +225,7 @@ def _pushed_gas(n=500):
             Interaction(
                 'inertia',
                 roles={'target': 'gas'},
-                constants={'mass': np.ones(n)},
-                per_member={'mass': 'target'},
+                constants={'mass': PerMember('target', np.ones(n))},
             ),
             push,
         ],

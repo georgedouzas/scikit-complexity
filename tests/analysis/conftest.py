@@ -20,7 +20,7 @@ from skcomplex.components.spaces import BaseSpace, ContinuousSpace, LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, SystemViewProtocol
 from skcomplex.engine.solvers import RungeKuttaSolver, SplitSolver
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Observable, Period, Role, check_random_state
+from skcomplex.types import Observable, Period, PerMember, Role, check_random_state
 
 from ..conftest import DrawingInteraction, HeadingElement, SystemParams
 
@@ -133,8 +133,7 @@ def _kuramoto(
     rotation = Interaction(
         'rotation',
         roles={'target': 'oscillators'},
-        constants={'omega': omegas},
-        per_member={'omega': 'target'},
+        constants={'omega': PerMember('target', omegas)},
         laws=partial(_kuramoto_laws, 'rotation'),
     )
     coupling = Interaction(
@@ -202,8 +201,7 @@ def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass
     inertia = Interaction(
         'inertia',
         roles={'target': 'mass'},
-        constants={'mass': mass},
-        per_member={'mass': 'target'},
+        constants={'mass': PerMember('target', mass)},
         laws=[],
     )
     spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': k, 'center': 0.0}, laws=_spring_laws)
@@ -225,8 +223,7 @@ def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.Ar
     growth = Interaction(
         'growth',
         roles={'target': 'species'},
-        constants={'b': [float(value) for value in np.asarray(b)]},
-        per_member={'b': 'target'},
+        constants={'b': PerMember('target', [float(value) for value in np.asarray(b)])},
         laws=partial(_glv_laws, 'growth'),
     )
     coupling = Interaction(
