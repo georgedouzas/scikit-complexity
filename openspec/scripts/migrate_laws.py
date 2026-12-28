@@ -487,6 +487,22 @@ def _get_roles_of(call: ast.Call) -> dict[str, str] | None:
     return {}
 
 
+def _get_list_edits(module: _Module) -> list[tuple[int, int, str]]:
+    """Return the edits that turn a literal list of laws into a function of the view that returns it."""
+    if not module.cells:
+        return []
+    edits: list[tuple[int, int, str]] = []
+    for node in ast.walk(module.tree):
+        if not (isinstance(node, ast.Call) and ast.unparse(node.func).split('.')[-1] == 'Interaction'):
+            continue
+        laws = next((item.value for item in node.keywords if item.arg == 'laws'), None)
+        names = {item.id for item in ast.walk(laws) if isinstance(item, ast.Name)} if laws is not None else set()
+        if isinstance(laws, ast.List) and laws.elts and 's' not in names:
+            start = _get_span(module.code, module.offsets, laws)[0]
+            edits.append((start, start, 'lambda s: '))
+    return edits
+
+
 def _get_element_edits(module: _Module) -> list[tuple[int, int, str]]:
     """Return the edits that replace the literal `on` of an element and its space by a view of the cells."""
     if not module.cells:
@@ -533,7 +549,8 @@ def _get_one_off(
 ) -> _OneOff | None:
     """Return the edits of the law function of one one-off interaction, or `None` when it stays."""
     target, roles = _get_law_function(module, node, functions, uses)
-    parameter = None if target is None else _get_parameter(target, method=False)
+    method = isinstance(target, ast.FunctionDef) and bool(target.args.args) and target.args.args[0].arg == 'self'
+    parameter = None if target is None else _get_parameter(target, method=method)
     if target is None or roles is None or parameter is None:
         return None
     cells = any(keyword.arg in CELL_ARGUMENTS for keyword in node.keywords)
@@ -781,17 +798,63 @@ def _get_law_function(
     if roles is None:
         module.report.add(module.path, call.lineno, 'Interaction', 'binds roles that are not literal labels')
         return None, None
-    if isinstance(laws.value, ast.Lambda):
-        return laws.value, roles
-    name = laws.value.id if isinstance(laws.value, ast.Name) else None
-    if name in module.shared and name in functions:
-        module.report.add(module.path, call.lineno, name, 'is a law function other modules import')
+    target, reason = _find_law_target(module, call, laws.value, functions, uses)
+    if reason is not None and roles:
+        module.report.add(module.path, call.lineno, 'Interaction', reason)
+    return (None, None) if target is None else (target, roles)
+
+
+def _find_law_target(
+    module: _Module,
+    call: ast.Call,
+    value: ast.expr,
+    functions: dict[str, ast.FunctionDef],
+    uses: Counter[str],
+) -> tuple[ast.FunctionDef | ast.Lambda | None, str | None]:
+    """Return the law function a call gives, and the reason it stays when there is none to rewrite."""
+    if isinstance(value, ast.Lambda):
+        return value, None
+    if isinstance(value, ast.List | ast.Tuple) and (module.cells or not value.elts):
         return None, None
-    if name in functions and uses[name] == 1:
-        return functions[name], roles
-    if roles:
-        module.report.add(module.path, call.lineno, 'Interaction', 'gives laws that are not a function of this module')
-    return None, None
+    name = value.id if isinstance(value, ast.Name) else None
+    if name in module.shared and name in functions:
+        return None, 'is a law function other modules import'
+    defined = _get_local_function(module, call, name) if name is not None and name not in module.shared else None
+    if defined is not None:
+        return defined, None
+    method = _get_law_method(module, call, value)
+    return (method, None) if method is not None else (None, 'gives laws that are not a function of this module')
+
+
+def _get_local_function(module: _Module, call: ast.Call, name: str) -> ast.FunctionDef | None:
+    """Return the function of a name that the innermost scope around a call defines and reads once, or `None`."""
+    scopes = [
+        node
+        for node in ast.walk(module.tree)
+        if isinstance(node, ast.Module | ast.FunctionDef)
+        and (isinstance(node, ast.Module) or node.lineno <= call.lineno <= (node.end_lineno or 0))
+    ]
+    for scope in sorted(scopes, key=lambda node: getattr(node, 'lineno', 0), reverse=True):
+        nodes = _walk_scope(scope)
+        defined = [node for node in nodes if isinstance(node, ast.FunctionDef) and node.name == name]
+        if not defined:
+            continue
+        reads = [
+            node
+            for node in ast.walk(scope)
+            if isinstance(node, ast.Name) and node.id == name and isinstance(node.ctx, ast.Load)
+        ]
+        return defined[0] if len(defined) == 1 and len(reads) == 1 else None
+    return None
+
+
+def _get_law_method(module: _Module, call: ast.Call, value: ast.expr) -> ast.FunctionDef | None:
+    """Return the method `self.<name>` a call gives as laws, when nothing else reads it, or `None`."""
+    if not (isinstance(value, ast.Attribute) and isinstance(value.value, ast.Name) and value.value.id == 'self'):
+        return None
+    method = _get_enclosing_methods(module, call).get(value.attr)
+    reads = sum(isinstance(node, ast.Attribute) and node.attr == value.attr for node in ast.walk(module.tree))
+    return method if method is not None and reads == 1 else None
 
 
 def index_imports(files: list[Path]) -> frozenset[str]:
@@ -858,6 +921,7 @@ def rewrite_code(
         mode == 'cells',
     )
     edits = _get_class_edits(module) + _get_one_off_edits(module) + _get_element_edits(module)
+    edits += _get_list_edits(module)
     for start, end, text in sorted(set(edits), reverse=True):
         code = code[:start] + text + code[end:]
     return code

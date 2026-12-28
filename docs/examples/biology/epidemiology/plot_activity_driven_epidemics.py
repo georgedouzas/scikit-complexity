@@ -241,16 +241,16 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     @staticmethod
     def _get_infection(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the infection of a node by at least one infected neighbour along its edges."""
-        i = s.target.i
-        probability = 1 - (1 - s.lam) ** neighbors(s.target.other.i)
+        i = s.get_value('hosts.i')
+        probability = 1 - (1 - s.get_value('lam')) ** neighbors(s.get_value('hosts.other').i)
         moves = draw('transition_infection', 'uniform') < probability
         return [DynamicLaw(target=i, update=where(i == 0, where(moves, 1, 0), i), update_params={'source': 0})]
 
     @staticmethod
     def _get_recovery(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the recovery of an infected node with probability `mu` in a step."""
-        i = s.target.i
-        moves = draw('transition_recovery', 'uniform') < s.mu
+        i = s.get_value('hosts.i')
+        moves = draw('transition_recovery', 'uniform') < s.get_value('mu')
         return [DynamicLaw(target=i, update=where(i == 1, where(moves, 0, 1), i), update_params={'source': 1})]
 
     def _build_system(self) -> System:
@@ -270,11 +270,10 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
                 Interaction('expiry', roles={'nodes': 'hosts'}, laws=self._get_expiry, along='edges'),
                 Interaction(
                     'infection',
-                    roles={'target': 'hosts'},
                     laws=self._get_infection,
                     constants={'lam': self.lam},
                 ),
-                Interaction('recovery', roles={'target': 'hosts'}, laws=self._get_recovery, constants={'mu': self.mu}),
+                Interaction('recovery', laws=self._get_recovery, constants={'mu': self.mu}),
             ],
         )
 

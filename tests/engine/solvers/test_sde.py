@@ -144,7 +144,7 @@ def test_shared_stratonovich_process_has_exact_mean():
 
     def cross_noise(s):
         """Return the noise of each value driven by the other one."""
-        x, y = s.target.x, s.target.y
+        x, y = s.get_value('crosses.x'), s.get_value('crosses.y')
         return [
             DynamicLaw(target=x, noise=sigma * y, noise_params={'convention': 'stratonovich', 'process': 'common'}),
             DynamicLaw(target=y, noise=sigma * x, noise_params={'convention': 'stratonovich', 'process': 'common'}),
@@ -153,7 +153,7 @@ def test_shared_stratonovich_process_has_exact_mean():
     system = System(
         components=[
             Element('crosses', values={'x': np.ones(4000), 'y': np.full(4000, 0.5)}, n_members=4000),
-            Interaction('noise', roles={'target': 'crosses'}, laws=cross_noise),
+            Interaction('noise', laws=cross_noise),
         ],
         solver=SDESolver(dt=0.01),
         random_state=0,

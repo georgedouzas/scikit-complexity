@@ -2394,14 +2394,14 @@ def test_validation_reports_coupled_objectives_as_a_game():
     """Test that two firms each minimising a cost over their own output that reads the other output form a game."""
 
     def market(s):
-        price = 10 - s.a.q - s.b.q
+        price = 10 - s.get_value('one.q') - s.get_value('two.q')
         return [
-            StaticLaw(objective=-(price - 1) * s.a.q, over=[s.a.q], label='firm_a'),
-            StaticLaw(objective=-(price - 1) * s.b.q, over=[s.b.q], label='firm_b'),
+            StaticLaw(objective=-(price - 1) * s.get_value('one.q'), over=[s.get_value('one.q')], label='firm_a'),
+            StaticLaw(objective=-(price - 1) * s.get_value('two.q'), over=[s.get_value('two.q')], label='firm_b'),
         ]
 
     firms = [Element('one', values={'q': 1.0}), Element('two', values={'q': 1.0})]
-    system = System(components=[*firms, Interaction('market', roles={'a': 'one', 'b': 'two'}, laws=market)])
+    system = System(components=[*firms, Interaction('market', laws=market)])
     (issue,) = PassCompiler().prepare(system).report_.errors
     assert issue.code == 'game-unsolved'
     assert 'firm_a, firm_b' in issue.message

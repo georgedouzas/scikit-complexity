@@ -34,7 +34,7 @@ def _percolation(n_nodes: int, random_state: int) -> System:
             Element('nodes', values={'cluster_size': 1.0}, space=space),
             Element('links', space=space.get_cells('edges')),
             Interaction('size', laws=_size_laws),
-            Interaction('linking', laws=[linking]),
+            Interaction('linking', laws=lambda s: [linking]),
         ],
         space=space,
         random_state=random_state,

@@ -337,19 +337,22 @@ class MultidrugResistanceSystem(BaseSystem):
 
         def get_growths(s: SimpleNamespace) -> list[DynamicLaw]:
             """Return the division of the cells of every resistance class."""
-            cells = vars(s.target)
-            return [DynamicLaw(target=cells[name], rate=s.r * cells[name]) for name in RESISTANCE_CLASSES.values()]
+            cells = vars(s.get_value('tumour'))
+            return [
+                DynamicLaw(target=cells[name], rate=s.get_value('r') * cells[name])
+                for name in RESISTANCE_CLASSES.values()
+            ]
 
         def mutation(drug: int) -> Interaction:
             """Return the offspring of every class sensitive to a drug that gain the resistance to it."""
 
             def get_laws(s: SimpleNamespace) -> list[DynamicLaw]:
                 """Return the flow of every sensitive class to the class with one more resistance."""
-                cells = vars(s.target)
+                cells = vars(s.get_value('tumour'))
                 return [
                     DynamicLaw(
                         target={cells[name]: -1, cells[RESISTANCE_CLASSES[tuple(sorted((*resistances, drug)))]]: 1},
-                        rate=s.growth.r * s.m * cells[name],
+                        rate=s.get_value('growth').r * s.get_value('m') * cells[name],
                         label=f'{name}_{drug}',
                     )
                     for resistances, name in RESISTANCE_CLASSES.items()
@@ -358,7 +361,6 @@ class MultidrugResistanceSystem(BaseSystem):
 
             return Interaction(
                 f'mutation_{drug}',
-                roles={'target': 'tumour'},
                 constants={'m': mutation_rate[drug]},
                 laws=get_laws,
             )
@@ -368,17 +370,17 @@ class MultidrugResistanceSystem(BaseSystem):
 
             def get_laws(s: SimpleNamespace) -> list[DynamicLaw]:
                 """Return the kill of every sensitive class."""
-                cells = vars(s.target)
-                threshold = s.Uth if drug == DRUGS[0] else s.kill_1.Uth
+                cells = vars(s.get_value('tumour'))
+                threshold = s.get_value('Uth') if drug == DRUGS[0] else s.get_value('kill_1').Uth
                 excess = clip(cells[f'U{drug}'] - threshold, 0)
                 return [
-                    DynamicLaw(target=cells[name], rate=-s.a * excess * cells[name])
+                    DynamicLaw(target=cells[name], rate=-s.get_value('a') * excess * cells[name])
                     for resistances, name in RESISTANCE_CLASSES.items()
                     if drug not in resistances
                 ]
 
             params = {'a': kill_rate[drug], 'Uth': self.Uth} if drug == DRUGS[0] else {'a': kill_rate[drug]}
-            return Interaction(f'kill_{drug}', roles={'target': 'tumour'}, constants=params, laws=get_laws)
+            return Interaction(f'kill_{drug}', constants=params, laws=get_laws)
 
         def pharmacokinetics(drug: int) -> list[BaseInteraction]:
             """Return the infusion and clearance of a drug, and its toxicity.
@@ -415,7 +417,7 @@ class MultidrugResistanceSystem(BaseSystem):
                 ),
             ]
 
-        growth = Interaction('growth', roles={'target': 'tumour'}, constants={'r': self.r}, laws=get_growths)
+        growth = Interaction('growth', constants={'r': self.r}, laws=get_growths)
         mutations = [mutation(drug) for drug in DRUGS]
         kills = [kill(drug) for drug in DRUGS]
         drugs = [interaction for drug in DRUGS for interaction in pharmacokinetics(drug)]

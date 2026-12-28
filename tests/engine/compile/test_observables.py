@@ -791,7 +791,7 @@ def test_reductions_over_a_grown_group_read_only_its_members():
     growth = Interaction(
         'growth',
         roles={'goods': 'goods'},
-        laws=[UpdateTerm(None, 1.0, request='add-node', request_params=request)],
+        laws=lambda s: [UpdateTerm(None, 1.0, request='add-node', request_params=request)],
     )
     observables = [
         Observable('count', group='goods', kind='count'),

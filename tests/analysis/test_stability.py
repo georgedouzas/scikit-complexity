@@ -201,10 +201,10 @@ def _hawks_and_doves(V=2.0, C=3.0, size=2):
 
     def replication(s):
         """Return the replicator dynamics of the members."""
-        x = s.target.x
+        x = s.get_value('population.x')
         return [
             DynamicLaw(
-                target=x.diff(s.t),
+                target=x.diff(s.get_value('time')),
                 rate=x * (reduction(x, weights=payoff) - reduction(x * reduction(x, weights=payoff))),
             ),
         ]
@@ -212,7 +212,7 @@ def _hawks_and_doves(V=2.0, C=3.0, size=2):
     return System(
         components=[
             Element('population', values={'x': [1 / size] * size}, n_members=size),
-            Interaction('replication', roles={'target': 'population'}, laws=replication),
+            Interaction('replication', laws=replication),
         ],
     )
 

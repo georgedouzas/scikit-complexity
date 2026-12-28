@@ -404,7 +404,7 @@ def lorenz_samples(samples):
     """Return samples of the Lorenz flow on its attractor."""
 
     def lorenz(s):
-        x, y, z = s.target.x, s.target.y, s.target.z
+        x, y, z = s.get_value('flow.x'), s.get_value('flow.y'), s.get_value('flow.z')
         return [
             DynamicLaw(target=x, rate=10.0 * (y - x)),
             DynamicLaw(target=y, rate=x * (28.0 - z) - y),
@@ -412,7 +412,7 @@ def lorenz_samples(samples):
         ]
 
     flow = System(
-        components=[LorenzFlowElement('flow'), Interaction('lorenz', roles={'target': 'flow'}, laws=lorenz)],
+        components=[LorenzFlowElement('flow'), Interaction('lorenz', laws=lorenz)],
         solver=ScipyODESolver(method='RK23', rtol=1e-3, atol=1e-6),
     )
     run = flow.prepare().simulate(horizon=np.arange(0.0, 5.0 + STEP * (samples - 1) + STEP / 2, STEP))

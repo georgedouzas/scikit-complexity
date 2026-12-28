@@ -138,7 +138,7 @@ def test_a_molecule():
     def pull(system):
         return [DynamicLaw(target=system.get_value('water.h1.x', order=1), rate=-system.get_value('water.h1.x'))]
 
-    system = System(components=[water, Interaction('pull', roles={'body': 'water'}, laws=pull)]).prepare()
+    system = System(components=[water, Interaction('pull', laws=pull)]).prepare()
     assert set(system.states_) == {'water__o.x', 'water__h1.x', 'water__h2.x'}
     trajectory = system.simulate(horizon=1.0)
     np.testing.assert_allclose(trajectory.get_values('water__h1.x')[-1], np.exp(-1.0), rtol=1e-3)

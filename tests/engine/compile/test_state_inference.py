@@ -1581,8 +1581,12 @@ def test_law_reading_an_observable_changes_a_plain_value():
     def keep(s):
         return [
             DynamicLaw(
-                target=s.target.high,
-                update=where(s.source.value > s.target.high, s.source.value, s.target.high),
+                target=s.get_value('peak.high'),
+                update=where(
+                    s.get_value('counter/level.value') > s.get_value('peak.high'),
+                    s.get_value('counter/level.value'),
+                    s.get_value('peak.high'),
+                ),
             ),
         ]
 
@@ -1590,7 +1594,7 @@ def test_law_reading_an_observable_changes_a_plain_value():
         System(
             components=[
                 Element('peak', values={'high': 0.0}),
-                Interaction('keep', roles={'target': 'peak', 'source': 'counter/level'}, laws=keep),
+                Interaction('keep', laws=keep),
                 counter,
             ],
         )

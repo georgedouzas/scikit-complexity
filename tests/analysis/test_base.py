@@ -183,7 +183,7 @@ def _species_network(request: str) -> System:
     links = Element('links', space=space.get_cells('edges'))
     if request == 'add-node':
         values = {'values': (('x', _draw_abundance),)}
-        change = Interaction('change', laws=[UpdateTerm(None, 1, request=request, request_params=values)])
+        change = Interaction('change', laws=lambda s: [UpdateTerm(None, 1, request=request, request_params=values)])
     else:
         change = Interaction('change', roles={'target': 'species'}, laws=_removal_laws)
     return System(components=[species, links, change])

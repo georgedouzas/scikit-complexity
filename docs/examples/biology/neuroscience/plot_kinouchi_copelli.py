@@ -204,9 +204,9 @@ class KinouchiCopelliSystem(BaseSystem):
 
         The stimulus or an excited neighbour excites it.
         """
-        phase = s.target.phase
-        excited = neighbors(where(s.target.other.phase == EXCITED, 1, 0))
-        probability = 1 - exp(-s.stimulus) * (1 - s.p) ** excited
+        phase = s.get_value('neurons.phase')
+        excited = neighbors(where(s.get_value('neurons.other').phase == EXCITED, 1, 0))
+        probability = 1 - exp(-s.get_value('stimulus')) * (1 - s.get_value('p')) ** excited
         moves = draw('transition_excitation', 'uniform') < probability
         return [
             DynamicLaw(
@@ -266,7 +266,6 @@ class KinouchiCopelliSystem(BaseSystem):
         )
         excitation = Interaction(
             'excitation',
-            roles={'target': 'neurons'},
             laws=self._get_excitation,
             constants={'p': self.sigma / degree, 'stimulus': self.stimulus},
         )

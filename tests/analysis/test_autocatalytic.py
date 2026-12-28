@@ -52,7 +52,7 @@ def test_reads_the_frames_of_a_trajectory_and_rejects_other_sources():
     links = Element('links', space=space.get_cells('edges'))
     groups = Element('functions', space=space.get_cells('hyperedges'))
     request = {'hyperedge': 3, 'independent': True, 'direction': 'both', 'toward': lambda node: 0.5}
-    growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params=request)])
+    growth = Interaction('growth', laws=lambda s: [UpdateTerm(None, 1, request='add-node', request_params=request)])
     system = System(components=[nodes, links, groups, growth], random_state=0)
     trajectory = system.prepare().simulate(horizon=20)
     analysis = autocatalytic_sets(trajectory, frames=[0, -1])

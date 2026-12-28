@@ -366,8 +366,8 @@ def test_switches_follow_a_repressing_node_through_an_update_law():
 
     def repression(s):
         return [
-            DynamicLaw(target=s.node.expressed, update=0 * s.node.expressed),
-            DynamicLaw(target=s.target.switch, update=1 - s.node.expressed),
+            DynamicLaw(target=s.get_value('node.expressed'), update=0 * s.get_value('node.expressed')),
+            DynamicLaw(target=s.get_value('cell.switch'), update=1 - s.get_value('node.expressed')),
         ]
 
     system = System(
@@ -375,7 +375,7 @@ def test_switches_follow_a_repressing_node_through_an_update_law():
             Element('cell', values={'v': 0.0, 'switch': 0.0}),
             Element('node', values={'expressed': 1.0}),
             _one_off('program', 'cell', program),
-            Interaction('r', roles={'node': 'node', 'target': 'cell'}, laws=repression),
+            Interaction('r', laws=repression),
         ],
     )
     values = system.prepare().simulate(horizon=3).get_values('cell.v')

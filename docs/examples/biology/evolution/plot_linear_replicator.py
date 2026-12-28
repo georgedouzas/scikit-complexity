@@ -175,10 +175,15 @@ class LinearReplicatorSystem(BaseSystem):
 
         def get_laws(s: SimpleNamespace) -> list[DynamicLaw]:
             """Return the linear growth of the shares, renormalised by the mean production."""
-            production = reduction(s.target.x, weights=weights)
-            return [DynamicLaw(target=s.target.x, rate=production - reduction(production) * s.target.x)]
+            production = reduction(s.get_value('population.x'), weights=weights)
+            return [
+                DynamicLaw(
+                    target=s.get_value('population.x'),
+                    rate=production - reduction(production) * s.get_value('population.x'),
+                ),
+            ]
 
-        flow = Interaction('flow', roles={'target': 'population'}, laws=get_laws)
+        flow = Interaction('flow', laws=get_laws)
         return System(self.label, components=[population, flow])
 
 

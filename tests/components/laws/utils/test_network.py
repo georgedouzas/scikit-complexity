@@ -40,7 +40,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[UpdateTerm(None, 1, request='close-triangle', request_params={'one': True})],
+            laws=lambda s: [UpdateTerm(None, 1, request='close-triangle', request_params={'one': True})],
         ),
         RANDOM,
     ),
@@ -54,7 +54,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[UpdateTerm(None, 0.2, request='close-triangle', request_params={'edges': 0})],
+            laws=lambda s: [UpdateTerm(None, 0.2, request='close-triangle', request_params={'edges': 0})],
         ),
         RANDOM,
     ),
@@ -78,7 +78,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     0.1,
@@ -108,7 +108,7 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     1,
@@ -134,7 +134,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     0.1,
@@ -161,7 +161,7 @@ MORE_FORMS = {
                 ),
             ],
         ),
-        Interaction('a', laws=[UpdateTerm(None, 1, request='add-node', request_params={'hyperedge': 3})]),
+        Interaction('a', laws=lambda s: [UpdateTerm(None, 1, request='add-node', request_params={'hyperedge': 3})]),
         nx.cycle_graph(10),
     ),
     'node in a hyperedge with edges': (
@@ -184,7 +184,7 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     1,
@@ -214,7 +214,7 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     1,
@@ -248,7 +248,7 @@ MORE_FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     1,
@@ -362,7 +362,7 @@ FORMS = {
         ),
         Interaction(
             'g',
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     1,
@@ -385,7 +385,9 @@ FORMS = {
         ),
         Interaction(
             'g',
-            laws=[UpdateTerm(None, 0.5, request='add-node', request_params={'edges': 0, 'values': (('age', 3),)})],
+            laws=lambda s: [
+                UpdateTerm(None, 0.5, request='add-node', request_params={'edges': 0, 'values': (('age', 3),)}),
+            ],
         ),
         None,
     ),
@@ -451,7 +453,7 @@ FORMS = {
         ),
         Interaction(
             'g',
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     1,
@@ -492,7 +494,7 @@ FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     0.3,
@@ -513,7 +515,7 @@ FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[UpdateTerm(None, 1, request='remove-node', request_params={'one': True})],
+            laws=lambda s: [UpdateTerm(None, 1, request='remove-node', request_params={'one': True})],
         ),
         nx.cycle_graph(40),
     ),
@@ -529,7 +531,7 @@ FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     0.3,
@@ -561,7 +563,7 @@ FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     0.3,
@@ -588,7 +590,7 @@ FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(None, 0.3, request='add-edge', request_params={'candidates': 3, 'score': lambda n: n.age}),
             ],
         ),
@@ -616,7 +618,7 @@ FORMS = {
         Interaction(
             'a',
             roles={'target': 'nodes'},
-            laws=[
+            laws=lambda s: [
                 UpdateTerm(
                     None,
                     0.3,
@@ -703,10 +705,15 @@ def _get_prevalence(w: float, seed: int) -> float:
     def spread(s):
         jumps = {
             'infect': {
-                'frequency': s.target.beta * (1 - s.target.i) * neighbors(s.target.other.i),
-                'change': {s.target.i: 1},
+                'frequency': s.get_value('nodes.beta')
+                * (1 - s.get_value('nodes.i'))
+                * neighbors(s.get_value('nodes.other').i),
+                'change': {s.get_value('nodes.i'): 1},
             },
-            'recover': {'frequency': s.target.gamma * s.target.i, 'change': {s.target.i: -1}},
+            'recover': {
+                'frequency': s.get_value('nodes.gamma') * s.get_value('nodes.i'),
+                'change': {s.get_value('nodes.i'): -1},
+            },
         }
         return [DynamicLaw(jumps=jumps)]
 
@@ -721,7 +728,7 @@ def _get_prevalence(w: float, seed: int) -> float:
 
     infected = (np.random.default_rng(seed).random(200) < 0.2).astype(float)
     interactions = [
-        Interaction('spread', roles={'target': 'nodes'}, laws=spread),
+        Interaction('spread', laws=spread),
         Interaction('rewiring', among='nodes', along='edges', laws=rewire),
     ]
     graph = nx.gnp_random_graph(200, 0.04, seed=seed)

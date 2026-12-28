@@ -39,14 +39,14 @@ def _linear_quadratic(solver: BaseSolver | str = 'auto', *, terminal: float = 0.
 
     def regulate(s: SimpleNamespace) -> list[DynamicLaw | StaticLaw]:
         """Return the rate of the plant and, with a cost, its objective."""
-        plant = s.target
+        plant = s.get_value('plant')
         laws: list[DynamicLaw | StaticLaw] = [DynamicLaw(target=plant.x, rate=plant.u)]
         if cost:
             objective = integral((plant.x**2 + plant.u**2) / 2) + final(terminal * plant.x**2)
             laws.append(StaticLaw(objective=objective, over=[plant.u]))
         return laws
 
-    regulator = Interaction('regulator', roles={'target': 'plant'}, laws=regulate)
+    regulator = Interaction('regulator', laws=regulate)
     return System(components=[IntegratorElement('plant'), regulator], solver=solver).prepare()
 
 

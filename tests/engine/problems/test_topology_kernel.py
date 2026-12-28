@@ -34,7 +34,7 @@ def _grown_graph(closing: float, until: int = 30) -> nx.Graph:
     nodes = Element('nodes', values={'age': 0.0}, space=space)
     links = Element('links', space=space.get_cells('edges'))
     request = {'further': 2, 'closing': closing}
-    growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params=request)])
+    growth = Interaction('growth', laws=lambda s: [UpdateTerm(None, 1, request='add-node', request_params=request)])
     system = System('system', components=[nodes, links, growth], space=space, random_state=0)
     return system.prepare().simulate(horizon=until).get_network(-1).get_graph()
 

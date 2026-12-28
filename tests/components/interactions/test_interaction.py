@@ -504,7 +504,7 @@ def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
     growth = Interaction(
         'growth',
         roles={'nodes': 'nodes'},
-        laws=[UpdateTerm(None, 1.0, request='add-node', request_params=request)],
+        laws=lambda s: [UpdateTerm(None, 1.0, request='add-node', request_params=request)],
     )
     system = System(
         components=[
@@ -589,21 +589,21 @@ def test_an_interaction_without_a_class_runs_like_a_subclass():
     np.testing.assert_allclose(trajectories[0].get_values('ball.x')[-1], 10.0 - 9.81 / 2)
 
 
-def test_an_interaction_without_a_class_binds_several_roles_and_clones():
-    """Test that a predation written without a class binds two roles, and that a clone keeps its roles and laws."""
+def test_an_interaction_without_a_class_reads_several_components_and_clones():
+    """Test that a predation written without a class reads two components, and that a clone keeps its laws."""
 
     def predation(s):
-        eaten = 0.1 * s.prey.n * s.predator.n
+        eaten = 0.1 * s.get_value('rabbits.n') * s.get_value('foxes.n')
         return [
-            DynamicLaw(target=s.prey.n.diff(s.t), rate=-eaten),
-            DynamicLaw(target=s.predator.n.diff(s.t), rate=eaten),
+            DynamicLaw(target=s.get_value('rabbits.n').diff(s.get_value('time')), rate=-eaten),
+            DynamicLaw(target=s.get_value('foxes.n').diff(s.get_value('time')), rate=eaten),
         ]
 
-    interaction = Interaction('predation', roles={'predator': 'foxes', 'prey': 'rabbits'}, laws=predation)
+    interaction = Interaction('predation', laws=predation)
     elements = [Element('foxes', values={'n': 1.0}), Element('rabbits', values={'n': 10.0})]
     system = System(components=[*elements, clone(interaction)]).prepare()
     assert system.equations_ == {'foxes.n': '0.1*foxes.n*rabbits.n', 'rabbits.n': '-0.1*foxes.n*rabbits.n'}
-    assert clone(interaction).roles == {'predator': 'foxes', 'prey': 'rabbits'}
+    assert clone(interaction).laws is predation
 
 
 @pytest.mark.parametrize(

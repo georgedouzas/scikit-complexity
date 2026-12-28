@@ -128,10 +128,10 @@ class HareLynxSystem(BaseSystem):
         alpha, beta, gamma, delta = self.alpha, self.beta, self.gamma, self.delta
 
         def predation(s):
-            contacts = s.prey.x * s.predator.x
+            contacts = s.get_value('hares.x') * s.get_value('lynx.x')
             return [
-                DynamicLaw(target=s.prey.x.diff(s.t), rate=-beta * contacts),
-                DynamicLaw(target=s.predator.x.diff(s.t), rate=delta * contacts),
+                DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=-beta * contacts),
+                DynamicLaw(target=s.get_value('lynx.x').diff(s.get_value('time')), rate=delta * contacts),
             ]
 
         elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
@@ -144,7 +144,7 @@ class HareLynxSystem(BaseSystem):
                     )
                 ],
             ),
-            Interaction('predation', roles={'prey': 'hares', 'predator': 'lynx'}, laws=predation),
+            Interaction('predation', laws=predation),
             Interaction(
                 'deaths',
                 laws=lambda s: [

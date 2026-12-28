@@ -132,12 +132,12 @@ def _walker_currents(forward, backward, duration, paths, seed):
     def steps(s):
         """Return the steps ahead and behind at their rates."""
         return [
-            DynamicLaw(jumps={'jump': {'frequency': forward, 'change': {s.target.ahead: 1}}}),
-            DynamicLaw(jumps={'jump': {'frequency': backward, 'change': {s.target.behind: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': forward, 'change': {s.get_value('walker.ahead'): 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': backward, 'change': {s.get_value('walker.behind'): 1}}}),
         ]
 
     walker = Element('walker', values={'ahead': 0.0, 'behind': 0.0})
-    system = System(components=[walker, Interaction('steps', roles={'target': 'walker'}, laws=steps)])
+    system = System(components=[walker, Interaction('steps', laws=steps)])
     system.prepare()
     currents = []
     for index in range(paths):

@@ -261,10 +261,10 @@ class RiceFoodBalanceSystem(BaseSystem):
     @staticmethod
     def _get_people_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the births and the deaths of the population."""
-        population = s.target.population
+        population = s.get_value('region.population')
         return [
-            DynamicLaw(target={population: +1}, rate=population * s.birth_fraction, label='birth_rate'),
-            DynamicLaw(target={population: -1}, rate=population / s.life_expectancy, label='death_rate'),
+            DynamicLaw(target={population: +1}, rate=population * s.get_value('birth_fraction'), label='birth_rate'),
+            DynamicLaw(target={population: -1}, rate=population / s.get_value('life_expectancy'), label='death_rate'),
         ]
 
     def _build_system(self) -> System:
@@ -283,7 +283,6 @@ class RiceFoodBalanceSystem(BaseSystem):
         )
         people = Interaction(
             'people',
-            roles={'target': 'region'},
             constants={
                 'birth_fraction': self.birth_fraction,
                 'life_expectancy': self.life_expectancy,

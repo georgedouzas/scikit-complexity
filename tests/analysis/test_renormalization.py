@@ -116,7 +116,7 @@ def test_prepare_reads_the_last_frame_of_a_trajectory_with_its_node_states():
     nodes = Element('nodes', values={'angle': [0.0, 0.0]}, space=space)
     links = Element('links', space=space.get_cells('edges'))
     request = {'values': (('angle', lambda rng: rng.uniform(0.0, 6.0)),)}
-    growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params=request)])
+    growth = Interaction('growth', laws=lambda s: [UpdateTerm(None, 1, request='add-node', request_params=request)])
     system = System(components=[nodes, links, growth], random_state=0)
     trajectory = system.prepare().simulate(horizon=6)
     analysis = renormalization(trajectory, kind='geometric', n_steps=1)

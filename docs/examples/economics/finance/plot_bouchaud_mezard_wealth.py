@@ -192,7 +192,13 @@ class BouchaudMezardWealthSystem(BaseSystem):
     @staticmethod
     def _get_returns(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the random returns `sigma W dB` of every saver, in the Stratonovich sense."""
-        return [DynamicLaw(target=s.target.W, noise=s.sigma * s.target.W, noise_params={'convention': 'stratonovich'})]
+        return [
+            DynamicLaw(
+                target=s.get_value('agents.W'),
+                noise=s.get_value('sigma') * s.get_value('agents.W'),
+                noise_params={'convention': 'stratonovich'},
+            ),
+        ]
 
     @staticmethod
     def _get_exchange(s: SimpleNamespace) -> list[DynamicLaw]:
@@ -214,7 +220,6 @@ class BouchaudMezardWealthSystem(BaseSystem):
         """Return the system of the components built from the model constants."""
         returns = Interaction(
             'returns',
-            roles={'target': 'agents'},
             constants={'sigma': self.sigma},
             laws=self._get_returns,
         )

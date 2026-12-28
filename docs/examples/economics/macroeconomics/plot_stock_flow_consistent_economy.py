@@ -390,7 +390,7 @@ class StockFlowConsistentEconomySystem(BaseSystem):
 
         The new loans are added and the repayments taken, at the credit and the repayment of the circuit.
         """
-        firms, circuit = s.target, s.circuit
+        firms, circuit = s.get_value('firms'), s.get_value('circuit')
         lending = CircuitInteraction._get_lending(circuit, firms)
         return [DynamicLaw(target=firms.loans, update=firms.loans + lending - circuit.repayment * firms.loans)]
 
@@ -402,8 +402,12 @@ class StockFlowConsistentEconomySystem(BaseSystem):
         """
         return [
             DynamicLaw(
-                target=s.target.sales,
-                update=CircuitInteraction._get_consumption(s.circuit, s.households, s.target),
+                target=s.get_value('firms.sales'),
+                update=CircuitInteraction._get_consumption(
+                    s.get_value('circuit'),
+                    s.get_value('households'),
+                    s.get_value('firms'),
+                ),
             ),
         ]
 
@@ -429,10 +433,9 @@ class StockFlowConsistentEconomySystem(BaseSystem):
                     credit=self.credit,
                     repayment=self.repayment,
                 ),
-                Interaction('loans', roles={'target': 'firms'}, laws=self._get_next_loans),
+                Interaction('loans', laws=self._get_next_loans),
                 Interaction(
                     'sales',
-                    roles={'target': 'firms', 'households': 'households'},
                     laws=self._get_next_sales,
                 ),
             ],

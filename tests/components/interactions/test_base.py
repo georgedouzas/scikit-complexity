@@ -918,14 +918,19 @@ def test_get_value_reads_values_that_helpers_take():
         return [DynamicLaw(target=system.get_value('gas.x', order=1), rate=reduction(x, kind='mean') - x)]
 
     def by_role(s):
-        return [DynamicLaw(target=s.target.x.diff(s.t), rate=reduction(s.target.x, kind='mean') - s.target.x)]
+        return [
+            DynamicLaw(
+                target=s.get_value('gas.x').diff(s.get_value('time')),
+                rate=reduction(s.get_value('gas.x'), kind='mean') - s.get_value('gas.x'),
+            ),
+        ]
 
     runs = [
         System(components=[Element('gas', values={'x': [0.0, 1.0, 2.0, 3.0]}, n_members=4), relax])
         .prepare()
         .simulate(horizon=5.0)
         .get_values('gas.x')[-1]
-        for relax in (Interaction('relax', laws=by_path), Interaction('relax', roles={'target': 'gas'}, laws=by_role))
+        for relax in (Interaction('relax', laws=by_path), Interaction('relax', laws=by_role))
     ]
     assert np.asarray(runs[0]).tolist() == pytest.approx(np.asarray(runs[1]).tolist())
 

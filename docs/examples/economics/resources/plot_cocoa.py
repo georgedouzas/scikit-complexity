@@ -224,22 +224,22 @@ class CocoaSystem(BaseSystem):
     @staticmethod
     def _get_cocoa_laws(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the thinning of shade and the growth and control of the insects."""
-        land = s.target
-        unprotected = 1 - s.subsidy
+        land = s.get_value('cocoa')
+        unprotected = 1 - s.get_value('subsidy')
         return [
             DynamicLaw(
                 target=land.shade_removal,
-                rate=unprotected * (FULL_INDEX - land.shade_removal) / s.thinning_time,
+                rate=unprotected * (FULL_INDEX - land.shade_removal) / s.get_value('thinning_time'),
             ),
             DynamicLaw(
                 target=land.insects,
-                rate=s.insect_growth
+                rate=s.get_value('insect_growth')
                 * unprotected
                 * land.shade_removal
                 / FULL_INDEX
                 * land.insects
                 * (1 - land.insects / FULL_INDEX)
-                - s.insect_control * s.subsidy * land.insects,
+                - s.get_value('insect_control') * s.get_value('subsidy') * land.insects,
             ),
         ]
 
@@ -358,7 +358,6 @@ class CocoaSystem(BaseSystem):
                 plantation,
                 Interaction(
                     'farming',
-                    roles={'target': 'cocoa'},
                     constants={'insect_growth': self.insect_growth, 'subsidy': self.subsidy, **FARMING},
                     laws=self._get_cocoa_laws,
                 ),

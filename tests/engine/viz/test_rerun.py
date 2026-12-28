@@ -659,7 +659,10 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
         'ageing',
         laws=lambda s: [DynamicLaw(target=s.get_value('nodes.age'), update=s.get_value('nodes.age') + 1)],
     )
-    growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
+    growth = Interaction(
+        'growth',
+        laws=lambda s: [UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})],
+    )
     system = System(
         components=[
             Element('nodes', values={'age': 0.0}, **owned),

@@ -50,7 +50,9 @@ def _growth() -> Interaction:
     return Interaction(
         'growth',
         roles={'nodes': 'nodes'},
-        laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 2, 'toward': _degree, 'one': True})],
+        laws=lambda s: [
+            UpdateTerm(None, 1, request='add-node', request_params={'edges': 2, 'toward': _degree, 'one': True}),
+        ],
     )
 
 
@@ -180,7 +182,7 @@ def _prevalence(w, seed):
     infected = np.random.default_rng(seed).random(200) < 0.2
 
     def spread(s):
-        nodes = s.target
+        nodes = s.get_value('nodes')
         return [
             DynamicLaw(
                 jumps={
@@ -199,7 +201,7 @@ def _prevalence(w, seed):
         components=[
             nodes,
             links,
-            Interaction('spread', roles={'target': 'nodes'}, laws=spread),
+            Interaction('spread', laws=spread),
             RewiringInteraction('rewiring', among='nodes', w=w),
         ],
         random_state=seed,
