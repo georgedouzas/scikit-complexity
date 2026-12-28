@@ -149,12 +149,14 @@ class PriceAdjustmentInteraction(Interaction):
         super()._prepare(context)
         if self.schedule == 'member':
             self.laws_: list[DynamicLaw] = [
-                DynamicLaw(target=context.target, update=self._step_member, label=self.phase),
+                DynamicLaw(target=context.get_value(self.target), update=self._step_member, label=self.phase),
             ]
         elif self.schedule is not None:
             self.laws_ = [DynamicLaw(target=context, update=self._step_agents, label=self.phase)]
         else:
-            self.laws_ = [DynamicLaw(target=getattr(context.target, self.state), update=self._get_next(context))]
+            self.laws_ = [
+                DynamicLaw(target=getattr(context.get_value(self.target), self.state), update=self._get_next(context)),
+            ]
 
     def _read(self, item: float | Callable[..., object] | None, *arguments: object) -> object:
         """Return a number, the value of a function at the arguments, or `None`."""
@@ -214,7 +216,7 @@ class PriceAdjustmentInteraction(Interaction):
 
     def _get_next(self, namespace: SimpleNamespace) -> object:
         """Return the next value of the state of the update law."""
-        value = SR(getattr(namespace.target, self.state))
+        value = SR(getattr(namespace.get_value(self.target), self.state))
         direction = sign(self._read(self.signal, namespace))
         step = SR(self._read(self.step, namespace))
         stepped = value + step * direction if self.stepping == 'additive' else value * (1 + step * direction)

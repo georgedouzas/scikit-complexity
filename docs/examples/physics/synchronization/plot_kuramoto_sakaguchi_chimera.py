@@ -71,11 +71,11 @@ class PopulationCouplingInteraction(Interaction):
                 The namespace of the target, the source, the time `t`, and the constants.
         """
         super()._prepare(context)
-        theta, phases = context.target.theta, context.source.theta
-        shifted = theta + context.alpha
+        theta, phases = context.get_value(f'{self.target}.theta'), context.get_value(f'{self.source}.theta')
+        shifted = theta + context.get_value('alpha')
         sines, cosines = reduction(sin(phases)), reduction(cos(phases))
-        rate = context.K * (sines * cos(shifted) - cosines * sin(shifted)) / reduction(1, kind='count')
-        self.laws_ = [DynamicLaw(target=theta.diff(context.t), rate=rate)]
+        rate = context.get_value('K') * (sines * cos(shifted) - cosines * sin(shifted)) / reduction(1, kind='count')
+        self.laws_ = [DynamicLaw(target=theta.diff(context.get_value('time')), rate=rate)]
 
 
 class KuramotoSakaguchiChimeraSystem(BaseSystem):

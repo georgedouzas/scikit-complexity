@@ -146,7 +146,7 @@ class RingRoadDrivingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._drive)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._drive)]
 
     def _drive(self, agent: DriverView, system: SystemView) -> None:
         """Choose the speed from the distance to the car ahead and move along the ring.

@@ -73,7 +73,12 @@ class SpringInteraction(Interaction):
         """Set the force of the spring."""
         super()._prepare(context)
         s = context
-        self.laws_ = [RateTerm(s.target.x.diff(s.t, 2), -s.k * s.target.x / s.target.m)]
+        self.laws_ = [
+            RateTerm(
+                s.get_value(f'{self.target}.x').diff(s.get_value('time'), 2),
+                -s.get_value('k') * s.get_value(f'{self.target}.x') / s.get_value(f'{self.target}.m'),
+            ),
+        ]
 
 
 class DamperInteraction(Interaction):

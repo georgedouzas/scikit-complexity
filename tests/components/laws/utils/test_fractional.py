@@ -41,8 +41,8 @@ class AnomalousRelaxation(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the fractional relaxation, and an ordinary rate or a noise of the state for `extra`."""
         super()._prepare(context)
-        x = context.target.x
-        laws: list[BaseTerm] = [DynamicLaw(target=fractional(x, self.alpha), rate=-context.k * x)]
+        x = context.get_value(f'{self.target}.x')
+        laws: list[BaseTerm] = [DynamicLaw(target=fractional(x, self.alpha), rate=-context.get_value('k') * x)]
         if self.extra == 'rate':
             laws.append(DynamicLaw(target=x, rate=1.0))
         if self.extra == 'noise':

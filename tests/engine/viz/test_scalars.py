@@ -31,10 +31,10 @@ def _bloom_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the swings of two pendulums whose bobs are joined by a spring of stiffness `k`."""
-    first, second = s.first.theta, s.second.theta
+    first, second = s.get_value('left.theta'), s.get_value('right.theta')
     return [
-        DynamicLaw(target=first.diff(s.t, 2), rate=-first + s.k * (second - first)),
-        DynamicLaw(target=second.diff(s.t, 2), rate=-second + s.k * (first - second)),
+        DynamicLaw(target=first.diff(s.get_value('time'), 2), rate=-first + s.get_value('k') * (second - first)),
+        DynamicLaw(target=second.diff(s.get_value('time'), 2), rate=-second + s.get_value('k') * (first - second)),
     ]
 
 
@@ -63,7 +63,7 @@ def _coupled_pendulums() -> System:
         components=[
             Element('left', values={'theta': 0.5}),
             Element('right', values={'theta': 0.0}),
-            Interaction('spring', roles={'first': 'left', 'second': 'right'}, constants={'k': 1.0}, laws=_spring_laws),
+            Interaction('spring', constants={'k': 1.0}, laws=_spring_laws),
         ],
     )
 

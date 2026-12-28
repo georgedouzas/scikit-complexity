@@ -112,12 +112,19 @@ class GravityContactInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(s)
-        dx, dy = s.target.other.x - s.target.x, s.target.other.y - s.target.y
+        dx, dy = s.get_value(f'{self.target}.other').x - s.get_value(f'{self.target}.x'), s.get_value(
+            f'{self.target}.other',
+        ).y - s.get_value(f'{self.target}.y')
         contacts = neighbors(
-            (dx**2 + dy**2) ** (-s.gamma / 2),
+            (dx**2 + dy**2) ** (-s.get_value('gamma') / 2),
             neighborhood=Neighborhood('radius', {'radius': self.reach}),
         )
-        self.laws_: list[StaticLaw] = [StaticLaw(constraint=s.target.contacts == contacts, over=s.target.contacts)]
+        self.laws_: list[StaticLaw] = [
+            StaticLaw(
+                constraint=s.get_value(f'{self.target}.contacts') == contacts,
+                over=s.get_value(f'{self.target}.contacts'),
+            ),
+        ]
 
 
 class GravityUrbanScalingSystem(BaseSystem):

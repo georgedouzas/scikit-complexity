@@ -145,16 +145,20 @@ class CellMotilityInteraction(Interaction):
 
     def _get_velocity(self, s: SimpleNamespace) -> FreeModuleElement:
         """Return the velocity `v0 n + mu F` of a cell, with the forces of the neighbours within `R_0`."""
-        cell = s.target
+        cell = s.get_value(self.target)
         dx, dy = cell.other.x[0] - cell.x[0], cell.other.x[1] - cell.x[1]
         distance = sqrt(dx**2 + dy**2)
-        stretch = distance - s.R_eq
-        strength = where(stretch < 0, s.F_rep * stretch / s.R_eq, s.F_adh * stretch / (s.R_0 - s.R_eq))
+        stretch = distance - s.get_value('R_eq')
+        strength = where(
+            stretch < 0,
+            s.get_value('F_rep') * stretch / s.get_value('R_eq'),
+            s.get_value('F_adh') * stretch / (s.get_value('R_0') - s.get_value('R_eq')),
+        )
         force = neighbors(
             vector([strength * dx / distance, strength * dy / distance]),
             neighborhood=Neighborhood('radius', {'radius': self.R_0}),
         )
-        return vector([cos(cell.theta), sin(cell.theta)]) * s.v0 + force * s.mu
+        return vector([cos(cell.theta), sin(cell.theta)]) * s.get_value('v0') + force * s.get_value('mu')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the motion of the cells of the target, and the turning and the noise of their headings.
@@ -165,14 +169,14 @@ class CellMotilityInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        theta = s.target.theta
+        theta = s.get_value(f'{self.target}.theta')
         velocity = self._get_velocity(s)
         speed = sqrt(velocity[0] ** 2 + velocity[1] ** 2 + SOFTENING)
         cross = (cos(theta) * velocity[1] - sin(theta) * velocity[0]) / speed
         self.laws_ = [
-            DynamicLaw(target=s.target.x, rate=velocity),
-            DynamicLaw(target=theta.diff(s.t), rate=arcsin(clip(cross, -1, 1)) / s.tau),
-            DynamicLaw(target=theta, noise=s.eta / sqrt(12)),
+            DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=velocity),
+            DynamicLaw(target=theta.diff(s.get_value('time')), rate=arcsin(clip(cross, -1, 1)) / s.get_value('tau')),
+            DynamicLaw(target=theta, noise=s.get_value('eta') / sqrt(12)),
         ]
 
 

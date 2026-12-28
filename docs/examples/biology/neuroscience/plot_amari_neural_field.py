@@ -190,10 +190,10 @@ class AmariNeuralFieldSystem(BaseSystem):
 
         The rate is the leak, the input of firing sites through the kernel, and the rest.
         """
-        site = s.target
-        distance = abs(displacement(0)) / s.sigma
-        kernel = s.A * (1 - distance) * exp(-distance)
-        rate: Expression = (-site.u + convolve(where(site.u > 0, 1, 0), kernel) + s.h) / s.tau
+        site = s.get_value('field')
+        distance = abs(displacement(0)) / s.get_value('sigma')
+        kernel = s.get_value('A') * (1 - distance) * exp(-distance)
+        rate: Expression = (-site.u + convolve(where(site.u > 0, 1, 0), kernel) + s.get_value('h')) / s.get_value('tau')
         return rate
 
     def _build_system(self) -> System:
@@ -207,8 +207,7 @@ class AmariNeuralFieldSystem(BaseSystem):
         )
         rate = Interaction(
             'rate',
-            roles={'target': 'field'},
-            laws=lambda s: [DynamicLaw(target=s.target.u, rate=self._get_amari_rate(s))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('field.u'), rate=self._get_amari_rate(s))],
             constants={'tau': self.tau, 'h': self.h, 'A': self.A, 'sigma': self.sigma},
         )
         return System(self.label, components=[field, rate])

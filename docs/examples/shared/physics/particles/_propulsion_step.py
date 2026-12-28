@@ -65,10 +65,10 @@ class PropulsionStepInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        position = getattr(context.target, self.state)
+        position = getattr(context.get_value(self.target), self.state)
         self.laws_ = [DynamicLaw(target=position, increment=position + self._step(context))]
 
     def _step(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the step `speed (cos theta, sin theta)`."""
-        heading = getattr(namespace.target, self.heading)
-        return namespace.speed * vector(SR, [cos(heading), sin(heading)])
+        heading = getattr(namespace.get_value(self.target), self.heading)
+        return namespace.get_value('speed') * vector(SR, [cos(heading), sin(heading)])

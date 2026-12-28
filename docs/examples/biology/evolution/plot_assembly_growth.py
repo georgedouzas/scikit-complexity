@@ -108,9 +108,11 @@ class AssemblyDiscoveryInteraction(Interaction):
                 The namespace of the group of levels.
         """
         super()._prepare(context)
-        levels = context.target
+        levels = context.get_value(self.target)
         below = shift_member(levels.N, -1, boundary='fixed', fill=self.N0)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=levels.N, rate=context.k * below**context.alpha)]
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=levels.N, rate=context.get_value('k') * below ** context.get_value('alpha')),
+        ]
 
 
 class AssemblyGrowthSystem(BaseSystem):

@@ -89,8 +89,13 @@ def _constant_force_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _trap_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the acceleration of a body by the harmonic pull `-k (x - center)` over its mass."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=-s.k * (x - vector(SR, [s.center] * len(x))) / s.inertia.mass)]
+    x = s.get_value('p.x')
+    return [
+        DynamicLaw(
+            target=x.diff(s.get_value('time'), 2),
+            rate=-s.get_value('k') * (x - vector(SR, [s.get_value('center')] * len(x))) / s.get_value('inertia').mass,
+        ),
+    ]
 
 
 def _lennard_jones_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -266,7 +271,7 @@ def test_solve_symbolically_harmonic_oscillator():
         components=[
             BodyElement('p', x=[1.0], values={"x'": [0.0]}),
             _inertia('p'),
-            Interaction('trap', roles={'target': 'p'}, constants={'k': 1.0, 'center': 0.0}, laws=_trap_laws),
+            Interaction('trap', constants={'k': 1.0, 'center': 0.0}, laws=_trap_laws),
         ],
         space=ContinuousSpace(n_dim=1),
     )

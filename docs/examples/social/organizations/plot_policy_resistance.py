@@ -202,11 +202,11 @@ class PolicyResistanceSystem(BaseSystem):
 
         It is the corrective pulls and the efforts of all three actors.
         """
-        standoff = s.target
+        standoff = s.get_value('standoff')
         pulls = (
-            PolicyResistanceSystem._pull(standoff.stock, s.goal_a, s.strength_a),
-            PolicyResistanceSystem._pull(standoff.stock, s.goal_b, s.strength_b),
-            PolicyResistanceSystem._pull(standoff.stock, s.goal_c, s.strength_c),
+            PolicyResistanceSystem._pull(standoff.stock, s.get_value('goal_a'), s.get_value('strength_a')),
+            PolicyResistanceSystem._pull(standoff.stock, s.get_value('goal_b'), s.get_value('strength_b')),
+            PolicyResistanceSystem._pull(standoff.stock, s.get_value('goal_c'), s.get_value('strength_c')),
         )
         return sum(pulls) + standoff.effort_a + standoff.effort_b + standoff.effort_c
 
@@ -216,7 +216,11 @@ class PolicyResistanceSystem(BaseSystem):
 
         The effort intensifies while the stock misses its goal.
         """
-        return PolicyResistanceSystem._pull(s.target.stock, s.goal_a, s.strength_a) / s.intensification_time
+        return PolicyResistanceSystem._pull(
+            s.get_value('standoff.stock'),
+            s.get_value('goal_a'),
+            s.get_value('strength_a'),
+        ) / s.get_value('intensification_time')
 
     @staticmethod
     def _intensify_b(s: SimpleNamespace) -> Expression:
@@ -224,7 +228,11 @@ class PolicyResistanceSystem(BaseSystem):
 
         The effort intensifies while the stock misses its goal.
         """
-        return PolicyResistanceSystem._pull(s.target.stock, s.goal_b, s.strength_b) / s.intensification_time
+        return PolicyResistanceSystem._pull(
+            s.get_value('standoff.stock'),
+            s.get_value('goal_b'),
+            s.get_value('strength_b'),
+        ) / s.get_value('intensification_time')
 
     @staticmethod
     def _intensify_c(s: SimpleNamespace) -> Expression:
@@ -232,14 +240,17 @@ class PolicyResistanceSystem(BaseSystem):
 
         The effort intensifies while the stock misses its goal.
         """
-        return PolicyResistanceSystem._pull(s.target.stock, s.goal_c, s.strength_c) / s.intensification_time
+        return PolicyResistanceSystem._pull(
+            s.get_value('standoff.stock'),
+            s.get_value('goal_c'),
+            s.get_value('strength_c'),
+        ) / s.get_value('intensification_time')
 
     def _build_system(self) -> System:
         """Return the components built from the model constants."""
         standoff = StandoffElement('standoff', stock=self.stock)
         actions = Interaction(
             'actions',
-            roles={'target': 'standoff'},
             constants={
                 'intensification_time': self.intensification_time,
                 'goal_a': self.goals[0],
@@ -250,10 +261,22 @@ class PolicyResistanceSystem(BaseSystem):
                 'strength_c': self.strengths[2],
             },
             laws=lambda s: [
-                DynamicLaw(target={s.target.stock: +1}, rate=self._push(s), label='push'),
-                DynamicLaw(target={s.target.effort_a: +1}, rate=self._intensify_a(s), label='intensify_a'),
-                DynamicLaw(target={s.target.effort_b: +1}, rate=self._intensify_b(s), label='intensify_b'),
-                DynamicLaw(target={s.target.effort_c: +1}, rate=self._intensify_c(s), label='intensify_c'),
+                DynamicLaw(target={s.get_value('standoff.stock'): +1}, rate=self._push(s), label='push'),
+                DynamicLaw(
+                    target={s.get_value('standoff.effort_a'): +1},
+                    rate=self._intensify_a(s),
+                    label='intensify_a',
+                ),
+                DynamicLaw(
+                    target={s.get_value('standoff.effort_b'): +1},
+                    rate=self._intensify_b(s),
+                    label='intensify_b',
+                ),
+                DynamicLaw(
+                    target={s.get_value('standoff.effort_c'): +1},
+                    rate=self._intensify_c(s),
+                    label='intensify_c',
+                ),
             ],
         )
         return System(self.label, components=[standoff, actions])

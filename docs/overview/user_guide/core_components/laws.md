@@ -676,8 +676,8 @@ class AnomalousRelaxation(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        self.laws_ = [DynamicLaw(target=fractional(x, self.alpha), rate=-s.k * x)]
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [DynamicLaw(target=fractional(x, self.alpha), rate=-s.get_value('k') * x)]
 
 
 system = System(
@@ -1167,8 +1167,8 @@ class HangingInteraction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        self.laws_ = [StaticLaw(objective=s.k * x**2 / 2 - s.m * 9.81 * x, over=x)]
+        x = s.get_value(f'{self.target}.x')
+        self.laws_ = [StaticLaw(objective=s.get_value('k') * x**2 / 2 - s.get_value('m') * 9.81 * x, over=x)]
 
 
 mass = Element('mass', values={'x': 0.0})

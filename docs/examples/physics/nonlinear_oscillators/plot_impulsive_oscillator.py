@@ -87,9 +87,11 @@ class KickInteraction(Interaction):
                 The namespace of the oscillator, the time `t`, and the constants.
         """
         super()._prepare(context)
-        velocity = getattr(context.target, self.state).diff(context.t)
-        guard = periodic_guard(context.t, self.period, self.start)
-        self.laws_ = [DynamicLaw(events={self.label: {'when': guard, 'reset': {velocity: velocity + context.kick}}})]
+        velocity = getattr(context.get_value(self.target), self.state).diff(context.get_value('time'))
+        guard = periodic_guard(context.get_value('time'), self.period, self.start)
+        self.laws_ = [
+            DynamicLaw(events={self.label: {'when': guard, 'reset': {velocity: velocity + context.get_value('kick')}}}),
+        ]
 
 
 class ImpulsiveOscillatorElement(Element):

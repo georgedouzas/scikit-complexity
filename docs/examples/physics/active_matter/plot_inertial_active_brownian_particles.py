@@ -137,14 +137,14 @@ class InertialPropulsionInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x, theta = s.target.x, s.target.theta
+        s, t = context, context.get_value('time')
+        x, theta = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.theta')
         heading = vector(SR, [cos(theta), sin(theta)])
         self.laws_ = [
-            DynamicLaw(target=x.diff(t, 2), rate=(s.speed * heading - x.diff(t)) / s.mass),
-            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.D_t) / s.mass),
-            DynamicLaw(target=theta.diff(t, 2), rate=-theta.diff(t) / s.moment),
-            DynamicLaw(target=theta.diff(t, 2), noise=sqrt(2 * s.D_r) / s.moment),
+            DynamicLaw(target=x.diff(t, 2), rate=(s.get_value('speed') * heading - x.diff(t)) / s.get_value('mass')),
+            DynamicLaw(target=x.diff(t, 2), noise=sqrt(2 * s.get_value('D_t')) / s.get_value('mass')),
+            DynamicLaw(target=theta.diff(t, 2), rate=-theta.diff(t) / s.get_value('moment')),
+            DynamicLaw(target=theta.diff(t, 2), noise=sqrt(2 * s.get_value('D_r')) / s.get_value('moment')),
         ]
 
 

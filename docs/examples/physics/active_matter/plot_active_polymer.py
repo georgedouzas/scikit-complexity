@@ -120,14 +120,18 @@ class ActiveRouseInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x, y, theta = s.target.x, s.target.y, s.target.theta
+        s, t = context, context.get_value('time')
+        x, y, theta = (
+            s.get_value(f'{self.target}.x'),
+            s.get_value(f'{self.target}.y'),
+            s.get_value(f'{self.target}.theta'),
+        )
         self.laws_ = [
-            DynamicLaw(target=x.diff(t), rate=s.v0 * cos(theta) + s.k * laplacian(x)),
-            DynamicLaw(target=y.diff(t), rate=s.v0 * sin(theta) + s.k * laplacian(y)),
-            DynamicLaw(target=x, noise=sqrt(2 * s.D_t)),
-            DynamicLaw(target=y, noise=sqrt(2 * s.D_t)),
-            DynamicLaw(target=theta, noise=sqrt(2 * s.D_r)),
+            DynamicLaw(target=x.diff(t), rate=s.get_value('v0') * cos(theta) + s.get_value('k') * laplacian(x)),
+            DynamicLaw(target=y.diff(t), rate=s.get_value('v0') * sin(theta) + s.get_value('k') * laplacian(y)),
+            DynamicLaw(target=x, noise=sqrt(2 * s.get_value('D_t'))),
+            DynamicLaw(target=y, noise=sqrt(2 * s.get_value('D_t'))),
+            DynamicLaw(target=theta, noise=sqrt(2 * s.get_value('D_r'))),
         ]
 
 

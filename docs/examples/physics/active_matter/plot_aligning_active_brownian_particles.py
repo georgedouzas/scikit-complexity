@@ -84,12 +84,12 @@ class PolarAlignmentInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        theta = context.target.theta
+        theta = context.get_value(f'{self.target}.theta')
         torque = neighbors(
-            context.gamma * sin(context.target.other.theta - theta),
+            context.get_value('gamma') * sin(context.get_value(f'{self.target}.other').theta - theta),
             neighborhood=Neighborhood('radius', {'radius': self.cutoff}),
         )
-        self.laws_ = [DynamicLaw(target=theta.diff(context.t), rate=torque)]
+        self.laws_ = [DynamicLaw(target=theta.diff(context.get_value('time')), rate=torque)]
 
 
 def _get_heading(member: SimpleNamespace) -> Expression:

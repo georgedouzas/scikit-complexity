@@ -174,7 +174,12 @@ class CheckedDecayInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay of the target."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.x, rate=-context.k * context.target.x)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x'),
+                rate=-context.get_value('k') * context.get_value(f'{self.target}.x'),
+            ),
+        ]
 
 
 def test_prepare_checks_arguments_on_every_context_and_learns_laws_on_a_namespace():
@@ -489,8 +494,8 @@ class DecayInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        self.laws_ = [DynamicLaw(target=x.diff(t), rate=-context.k * x)]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        self.laws_ = [DynamicLaw(target=x.diff(t), rate=-context.get_value('k') * x)]
 
 
 def test_allowed_values_of_an_argument_come_from_annotated():
@@ -537,8 +542,8 @@ class TrapInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(target=x, rate=-context.k.pairwise_product(x))]
+        x = context.get_value(f'{self.target}.x')
+        self.laws_ = [DynamicLaw(target=x, rate=-context.get_value('k').pairwise_product(x))]
 
 
 def test_list_argument_is_a_vector_constant_that_a_schedule_drives():
@@ -578,8 +583,8 @@ class SpringInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.k * (x - context.a))]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.get_value('k') * (x - context.get_value('a')))]
 
 
 def test_constants_of_an_interaction_keep_the_order_of_its_arguments():

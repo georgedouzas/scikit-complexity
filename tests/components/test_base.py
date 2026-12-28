@@ -245,8 +245,13 @@ class FeedInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the decay, fed by the source when one is bound."""
         super()._prepare(context)
-        feed = 0 if self.source is None else context.source.x
-        self.laws_ = [DynamicLaw(target=context.target.x.diff(context.t), rate=-context.k * context.target.x + feed)]
+        feed = 0 if self.source is None else context.get_value(f'{self.source}.x')
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x').diff(context.get_value('time')),
+                rate=-context.get_value('k') * context.get_value(f'{self.target}.x') + feed,
+            ),
+        ]
 
 
 @pytest.mark.parametrize(('source', 'expected'), [(None, '-feed.k*a.x'), ('b', '-feed.k*a.x + b.x')])

@@ -209,7 +209,7 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
     @staticmethod
     def _get_recovery(namespace: SimpleNamespace) -> Expression:
         """Return the recovery `mu i_k` of a degree class."""
-        return namespace.mu * namespace.target.i
+        return namespace.get_value('mu') * namespace.get_value('network.i')
 
     def _build_system(self) -> System:
         """Return the system of the SIR epidemic on an uncorrelated power-law network."""
@@ -233,10 +233,13 @@ class HeterogeneousMeanFieldSIRSystem(BaseSystem):
             ),
             Interaction(
                 'recovery',
-                roles={'target': 'network'},
                 constants={'mu': self.mu},
                 laws=lambda s: [
-                    DynamicLaw(target={s.target.i: -1, s.target.r: +1}, rate=self._get_recovery(s), label='flow'),
+                    DynamicLaw(
+                        target={s.get_value('network.i'): -1, s.get_value('network.r'): +1},
+                        rate=self._get_recovery(s),
+                        label='flow',
+                    ),
                 ],
             ),
         ]

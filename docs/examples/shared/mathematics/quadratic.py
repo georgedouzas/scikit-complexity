@@ -102,8 +102,8 @@ class QuadraticMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        z, n, c = context.target.z, context.target.n, context.c
-        inside = abs(z) <= context.radius
+        z, n, c = context.get_value(f'{self.target}.z'), context.get_value(f'{self.target}.n'), context.get_value('c')
+        inside = abs(z) <= context.get_value('radius')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=z, update=where(inside, z**2 + c, z)),
             DynamicLaw(target=n, update=n + where(inside, 1, 0)),

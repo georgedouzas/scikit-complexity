@@ -276,25 +276,25 @@ class ActiveWalkersSystem(BaseSystem):
 
         It is the time over which the structure fades to bare ground.
         """
-        durability: Expression = namespace.T
+        durability: Expression = namespace.get_value('T')
         return durability
 
     @staticmethod
     def _get_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `D` of the trail potential."""
-        coefficient: Expression = namespace.D
+        coefficient: Expression = namespace.get_value('D')
         return coefficient
 
     @staticmethod
     def _get_structure(namespace: SimpleNamespace) -> Expression:
         """Return the ground structure `G`, the goal of the trail potential."""
-        structure: Expression = namespace.target.G
+        structure: Expression = namespace.get_value('ground.G')
         return structure
 
     @staticmethod
     def _get_relaxation(namespace: SimpleNamespace) -> Expression:
         """Return the relaxation time `tau` of the trail potential."""
-        time: Expression = namespace.tau
+        time: Expression = namespace.get_value('tau')
         return time
 
     def _get_goal(self, walker: AgentViewProtocol | None, system: SystemViewProtocol) -> dict[str, object]:
@@ -436,26 +436,31 @@ class ActiveWalkersSystem(BaseSystem):
                         ground,
                         Interaction(
                             'fading',
-                            roles={'target': 'ground'},
                             constants={'T': self.T},
-                            laws=lambda s: [DynamicLaw(target=s.target.G, rate=-s.target.G / self._get_durability(s))],
+                            laws=lambda s: [
+                                DynamicLaw(
+                                    target=s.get_value('ground.G'),
+                                    rate=-s.get_value('ground.G') / self._get_durability(s),
+                                ),
+                            ],
                         ),
                         Interaction(
                             'spreading',
-                            roles={'target': 'ground'},
                             constants={'D': self.D},
                             laws=lambda s: [
-                                DynamicLaw(target=s.target.V, rate=self._get_diffusion(s) * laplacian(s.target.V)),
+                                DynamicLaw(
+                                    target=s.get_value('ground.V'),
+                                    rate=self._get_diffusion(s) * laplacian(s.get_value('ground.V')),
+                                ),
                             ],
                         ),
                         Interaction(
                             'smoothing',
-                            roles={'target': 'ground'},
                             constants={'tau': self.tau},
                             laws=lambda s: [
                                 DynamicLaw(
-                                    target=s.target.V,
-                                    rate=(self._get_structure(s) - s.target.V) / self._get_relaxation(s),
+                                    target=s.get_value('ground.V'),
+                                    rate=(self._get_structure(s) - s.get_value('ground.V')) / self._get_relaxation(s),
                                 ),
                             ],
                         ),

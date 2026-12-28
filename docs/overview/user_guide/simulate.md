@@ -438,11 +438,13 @@ def lag_one(series):
 
 relaxation = Interaction(
     'relaxation',
-    roles={'target': 'particles'},
     constants={'k': 1.0, 'D': 0.25},
     laws=lambda s: [
-        DynamicLaw(target=s.target.x.diff(s.t), rate=-s.k * s.target.x),
-        DynamicLaw(target=s.target.x, noise=(2 * s.D) ** 0.5),
+        DynamicLaw(
+            target=s.get_value('particles.x').diff(s.get_value('time')),
+            rate=-s.get_value('k') * s.get_value('particles.x'),
+        ),
+        DynamicLaw(target=s.get_value('particles.x'), noise=(2 * s.get_value('D')) ** 0.5),
     ],
 )
 particles = Element('particles', values={'x': 0.0}, n_members=1)
@@ -702,12 +704,18 @@ class LennardJones(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.target.x
-        separation = x - s.target.other.x
+        x = s.get_value(f'{self.target}.x')
+        separation = x - s.get_value(f'{self.target}.other').x
         r = sqrt(separation.dot_product(separation))
-        force = 24 * s.epsilon * (2 * (s.sigma / r) ** 12 - (s.sigma / r) ** 6) / r**2 * separation
+        force = (
+            24
+            * s.get_value('epsilon')
+            * (2 * (s.get_value('sigma') / r) ** 12 - (s.get_value('sigma') / r) ** 6)
+            / r**2
+            * separation
+        )
         within = Neighborhood('radius', {'radius': self.cutoff})
-        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=neighbors(force, neighborhood=within))]
+        self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=neighbors(force, neighborhood=within))]
 
 
 class Drag(Interaction):
@@ -849,8 +857,13 @@ class Heating(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        room = s.room
-        self.laws_ = [DynamicLaw(target=room.T.diff(s.t), rate=-s.k * room.T + s.heater.power)]
+        room = s.get_value(self.room)
+        self.laws_ = [
+            DynamicLaw(
+                target=room.T.diff(s.get_value('time')),
+                rate=-s.get_value('k') * room.T + s.get_value(f'{self.heater}.power'),
+            )
+        ]
 
 
 class Thermostat(Interaction):

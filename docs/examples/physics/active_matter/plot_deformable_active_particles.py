@@ -137,15 +137,15 @@ class ShapeVelocityCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x, v, S = s.target.x, s.target.v, s.target.S
+        x, v, S = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.v'), s.get_value(f'{self.target}.S')
         tensor = matrix(SR, [[S[0], S[1]], [S[1], -S[0]]])
         speed = v.dot_product(v)
         stretch = v.outer_product(v) - speed / 2 * identity_matrix(SR, 2)
-        deformation = -s.kappa * tensor + s.b * stretch
+        deformation = -s.get_value('kappa') * tensor + s.get_value('b') * stretch
         self.laws_ = [
             DynamicLaw(target=x, rate=v),
-            DynamicLaw(target=v, rate=s.gamma * v - speed * v - s.a * (tensor * v)),
-            DynamicLaw(target=v, noise=sqrt(2) * s.noise),
+            DynamicLaw(target=v, rate=s.get_value('gamma') * v - speed * v - s.get_value('a') * (tensor * v)),
+            DynamicLaw(target=v, noise=sqrt(2) * s.get_value('noise')),
             DynamicLaw(target=S, rate=vector(SR, [deformation[0, 0], deformation[0, 1]])),
         ]
 

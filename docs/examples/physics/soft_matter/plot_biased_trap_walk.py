@@ -129,13 +129,13 @@ class BiasedHopInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         states = (s.occupied, s.visited, s.clock)
         self.laws_ = [
             DynamicLaw(
                 target=states,
                 update=self._hop,
-                update_params={'neighborhood': ALONG_ROW, 'reads': (*states, context.tau)},
+                update_params={'neighborhood': ALONG_ROW, 'reads': (*states, context.get_value('tau'))},
                 label=self.label,
             ),
         ]

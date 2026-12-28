@@ -82,11 +82,11 @@ class ParasitismInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        hosts, parasitoids = s.host.x, s.parasitoid.x
-        escape = exp(-s.a * parasitoids)
+        hosts, parasitoids = s.get_value(f'{self.host}.x'), s.get_value(f'{self.parasitoid}.x')
+        escape = exp(-s.get_value('a') * parasitoids)
         self.laws_ = [
-            DynamicLaw(target=hosts, update=s.k * hosts * escape),
-            DynamicLaw(target=parasitoids, update=s.c * hosts * (1 - escape)),
+            DynamicLaw(target=hosts, update=s.get_value('k') * hosts * escape),
+            DynamicLaw(target=parasitoids, update=s.get_value('c') * hosts * (1 - escape)),
         ]
 
 

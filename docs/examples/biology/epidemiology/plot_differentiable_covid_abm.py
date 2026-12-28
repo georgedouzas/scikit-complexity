@@ -189,19 +189,29 @@ class CovidTransmissionInteraction(Interaction):
         """
         super()._prepare(context)
         namespace = context
-        s = namespace.target
-        betas = (namespace.beta_household, namespace.beta_school, namespace.beta_company)
+        s = namespace.get_value(self.target)
+        betas = (
+            namespace.get_value('beta_household'),
+            namespace.get_value('beta_school'),
+            namespace.get_value('beta_company'),
+        )
         pressure = sum(
             beta * reduction(s.other.i, weights=weights) for beta, weights in zip(betas, self.contacts, strict=True)
         )
         infected = draw(
             'infect',
             'bernoulli',
-            p=1 - exp(-namespace.psi * pressure),
+            p=1 - exp(-namespace.get_value('psi') * pressure),
             temperature=self.temperature,
             hard=self.hard,
         )
-        recovered = draw('recover', 'bernoulli', p=namespace.gamma, temperature=self.temperature, hard=self.hard)
+        recovered = draw(
+            'recover',
+            'bernoulli',
+            p=namespace.get_value('gamma'),
+            temperature=self.temperature,
+            hard=self.hard,
+        )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.s, update=s.s - s.s * infected),
             DynamicLaw(target=s.i, update=s.i + s.s * infected - s.i * recovered),
@@ -249,7 +259,7 @@ class CaseCountInteraction(Interaction):
         """
         super()._prepare(context)
         namespace = context
-        cases, people = namespace.target, namespace.source
+        cases, people = namespace.get_value(self.target), namespace.get_value(self.source)
         children = np.asarray(self.children, dtype=float)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=cases.children, update=reduction(people.new, over=people, weights=children)),

@@ -102,10 +102,10 @@ class CurvatureAlignmentInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        field = context.target
+        field = context.get_value(self.target)
         curvature = symmetric_part(vector_gradient(gradient(field.rho)))
         traceless = curvature - curvature.trace() / 2 * identity_matrix(SR, 2)
-        self.laws_ = [DynamicLaw(target=field.Q, rate=context.beta * traceless)]
+        self.laws_ = [DynamicLaw(target=field.Q, rate=context.get_value('beta') * traceless)]
 
 
 class ActiveCurrentInteraction(Interaction):
@@ -149,7 +149,7 @@ class ActiveCurrentInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        field = context.target
+        field = context.get_value(self.target)
         active = tensor_divergence(field.Q)
         flux = [-self.D * item - self.current * other for item, other in zip(gradient(field.rho), active, strict=True)]
         self.laws_ = [DynamicLaw(target=field.rho, rate=-divergence(flux))]

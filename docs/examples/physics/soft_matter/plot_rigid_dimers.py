@@ -129,18 +129,26 @@ class RigidRodInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        c, phi, theta1, theta2 = s.target.c, s.target.phi, s.target.theta1, s.target.theta2
+        s, t = context, context.get_value('time')
+        c, phi, theta1, theta2 = (
+            s.get_value(f'{self.target}.c'),
+            s.get_value(f'{self.target}.phi'),
+            s.get_value(f'{self.target}.theta1'),
+            s.get_value(f'{self.target}.theta2'),
+        )
         first = vector(SR, [cos(theta1), sin(theta1)])
         second = vector(SR, [cos(theta2), sin(theta2)])
         across = vector(SR, [-sin(phi), cos(phi)])
         self.laws_ = [
-            DynamicLaw(target=c, rate=s.v0 * (first + second) / 2),
-            DynamicLaw(target=c, noise=sqrt(s.D_t)),
-            DynamicLaw(target=phi.diff(t), rate=s.v0 * (first - second).dot_product(across) / s.L),
-            DynamicLaw(target=phi, noise=2 * sqrt(s.D_t) / s.L),
-            DynamicLaw(target=theta1, noise=sqrt(2 * s.D_r)),
-            DynamicLaw(target=theta2, noise=sqrt(2 * s.D_r)),
+            DynamicLaw(target=c, rate=s.get_value('v0') * (first + second) / 2),
+            DynamicLaw(target=c, noise=sqrt(s.get_value('D_t'))),
+            DynamicLaw(
+                target=phi.diff(t),
+                rate=s.get_value('v0') * (first - second).dot_product(across) / s.get_value('L'),
+            ),
+            DynamicLaw(target=phi, noise=2 * sqrt(s.get_value('D_t')) / s.get_value('L')),
+            DynamicLaw(target=theta1, noise=sqrt(2 * s.get_value('D_r'))),
+            DynamicLaw(target=theta2, noise=sqrt(2 * s.get_value('D_r'))),
         ]
 
 

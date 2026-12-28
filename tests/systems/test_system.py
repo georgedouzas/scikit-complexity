@@ -367,7 +367,12 @@ class _Conversion(Interaction):
         super()._prepare(context)
         self.laws_: list[BaseTerm] = [
             DynamicLaw(
-                jumps={'jump': {'frequency': context.k * context.a.n, 'change': {context.a.n: -1, context.b.n: 1}}},
+                jumps={
+                    'jump': {
+                        'frequency': context.get_value('k') * context.get_value(f'{self.a}.n'),
+                        'change': {context.get_value(f'{self.a}.n'): -1, context.get_value(f'{self.b}.n'): 1},
+                    },
+                },
             ),
         ]
 

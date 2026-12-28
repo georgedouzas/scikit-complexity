@@ -142,22 +142,26 @@ class CohesiveAlignmentInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, member = context, context.target
+        s, member = context, context.get_value(self.target)
         near, others = Neighborhood('radius', {'radius': 1.0, 'center': True}), Neighborhood('radius', {'radius': 1.0})
         dx, dy = member.other.x[0] - member.x[0], member.other.x[1] - member.x[1]
         distance = sqrt(dx**2 + dy**2)
-        force = where(distance < s.r_c, -REPULSION, (distance - s.r_e) / (4 * (s.r_a - s.r_e)))
+        force = where(
+            distance < s.get_value('r_c'),
+            -REPULSION,
+            (distance - s.get_value('r_e')) / (4 * (s.get_value('r_a') - s.get_value('r_e'))),
+        )
         count = neighbors(1, neighborhood=near)
         angle = draw('noise', 'uniform', loc=-math.pi, scale=math.pi - (-math.pi))
         along_x = (
-            s.alpha * neighbors(cos(member.other.theta), neighborhood=near)
-            + s.beta * neighbors(force * dx / distance, neighborhood=others)
-            + s.eta * count * cos(angle)
+            s.get_value('alpha') * neighbors(cos(member.other.theta), neighborhood=near)
+            + s.get_value('beta') * neighbors(force * dx / distance, neighborhood=others)
+            + s.get_value('eta') * count * cos(angle)
         )
         along_y = (
-            s.alpha * neighbors(sin(member.other.theta), neighborhood=near)
-            + s.beta * neighbors(force * dy / distance, neighborhood=others)
-            + s.eta * count * sin(angle)
+            s.get_value('alpha') * neighbors(sin(member.other.theta), neighborhood=near)
+            + s.get_value('beta') * neighbors(force * dy / distance, neighborhood=others)
+            + s.get_value('eta') * count * sin(angle)
         )
         self.laws_ = [DynamicLaw(target=member.theta, update=atan2(along_y, along_x))]
 
@@ -289,18 +293,18 @@ class HeadingAlignmentInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        member, other = context.target, context.target.other
+        member, other = context.get_value(self.target), context.get_value(f'{self.target}.other')
         over = (
             Neighborhood('radius', {'radius': 1.0, 'center': True}) if self.neighborhood is None else self.neighborhood
         )
         side = where(cos(other.theta - member.theta) >= 0, 1, -1) if self.nematic else None
-        heading = self._get_heading(other.theta, context.t)
+        heading = self._get_heading(other.theta, context.get_value('time'))
         mean = neighbors(heading, kind='circular-mean', neighborhood=over, weights=side)
         noise = draw(
             'noise',
             'uniform',
-            loc=-context.eta * math.pi,
-            scale=context.eta * math.pi - (-context.eta * math.pi),
+            loc=-context.get_value('eta') * math.pi,
+            scale=context.get_value('eta') * math.pi - (-context.get_value('eta') * math.pi),
         )
         self.laws_ = [DynamicLaw(target=member.theta, update=mean + noise)]
 

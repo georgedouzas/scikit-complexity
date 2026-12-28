@@ -129,13 +129,17 @@ class AggregateAveragingInteraction(Interaction):
                 The namespace of the source, the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        source = context.source.x(t=t - self.delay) if self.delay else context.source.x
-        aggregate = (1 - context.kappa) * x + context.kappa * source
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        source = (
+            context.get_value(f'{self.source}.x')(t=t - self.delay)
+            if self.delay
+            else context.get_value(f'{self.source}.x')
+        )
+        aggregate = (1 - context.get_value('kappa')) * x + context.get_value('kappa') * source
         if self.kind == 'bernoulli':
-            self.laws_ = [DynamicLaw(target=x, update=mod(context.r * aggregate, 1))]
+            self.laws_ = [DynamicLaw(target=x, update=mod(context.get_value('r') * aggregate, 1))]
             return
-        self.laws_ = [DynamicLaw(target=x, update=context.r * aggregate * (1 - aggregate))]
+        self.laws_ = [DynamicLaw(target=x, update=context.get_value('r') * aggregate * (1 - aggregate))]
 
 
 class AggregateAveragingSynchronizationSystem(BaseSystem):

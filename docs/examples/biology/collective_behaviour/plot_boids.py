@@ -374,7 +374,7 @@ class HeadingInteraction(Interaction):
                 The namespace of the boids.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self._steer, label=self.phase)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self._steer, label=self.phase)]
 
     @staticmethod
     def _get_velocity(boid: AgentViewProtocol) -> Array:

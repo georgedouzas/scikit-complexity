@@ -189,12 +189,12 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
     @staticmethod
     def _get_allocation_a(s: SimpleNamespace) -> Expression:
         """Return the share of the budget that flows to the first competitor."""
-        return s.budget * _get_allocation(s.target)
+        return s.get_value('budget') * _get_allocation(s.get_value('contest'))
 
     @staticmethod
     def _get_allocation_b(s: SimpleNamespace) -> Expression:
         """Return the share of the budget that flows to the second competitor."""
-        return s.budget * (1 - _get_allocation(s.target))
+        return s.get_value('budget') * (1 - _get_allocation(s.get_value('contest')))
 
     @staticmethod
     def _get_depreciation_a(s: SimpleNamespace) -> Expression:
@@ -202,7 +202,7 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
 
         The resources depreciate over their lifetime.
         """
-        return s.target.a / s.lifetime
+        return s.get_value('contest.a') / s.get_value('lifetime')
 
     @staticmethod
     def _get_depreciation_b(s: SimpleNamespace) -> Expression:
@@ -210,19 +210,26 @@ class SuccessToTheSuccessfulSystem(BaseSystem):
 
         The resources depreciate over their lifetime.
         """
-        return s.target.b / s.lifetime
+        return s.get_value('contest.b') / s.get_value('lifetime')
 
     def _build_system(self) -> System:
         """Return the components built from the model constants."""
         allocation = Interaction(
             'allocation',
-            roles={'target': 'contest'},
             constants={'budget': self.budget, 'lifetime': self.lifetime},
             laws=lambda s: [
-                DynamicLaw(target={s.target.a: +1}, rate=self._get_allocation_a(s), label='allocation_a'),
-                DynamicLaw(target={s.target.b: +1}, rate=self._get_allocation_b(s), label='allocation_b'),
-                DynamicLaw(target={s.target.a: -1}, rate=self._get_depreciation_a(s), label='depreciation_a'),
-                DynamicLaw(target={s.target.b: -1}, rate=self._get_depreciation_b(s), label='depreciation_b'),
+                DynamicLaw(target={s.get_value('contest.a'): +1}, rate=self._get_allocation_a(s), label='allocation_a'),
+                DynamicLaw(target={s.get_value('contest.b'): +1}, rate=self._get_allocation_b(s), label='allocation_b'),
+                DynamicLaw(
+                    target={s.get_value('contest.a'): -1},
+                    rate=self._get_depreciation_a(s),
+                    label='depreciation_a',
+                ),
+                DynamicLaw(
+                    target={s.get_value('contest.b'): -1},
+                    rate=self._get_depreciation_b(s),
+                    label='depreciation_b',
+                ),
             ],
         )
         return System(

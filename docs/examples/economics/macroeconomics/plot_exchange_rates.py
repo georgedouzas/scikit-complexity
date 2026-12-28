@@ -190,7 +190,7 @@ class ExchangeRatesSystem(BaseSystem):
     @staticmethod
     def _get_home_price(s: SimpleNamespace) -> Expression:
         """Return the home price after the rise."""
-        price: Expression = s.home_price * (1 + s.inflation)
+        price: Expression = s.get_value('home_price') * (1 + s.get_value('inflation'))
         return price
 
     @staticmethod
@@ -200,9 +200,9 @@ class ExchangeRatesSystem(BaseSystem):
         It balances the market at the current volumes, and otherwise it is the rate. It reads the world price of the
         imports and the home price and the inflation of the price rise, where they live.
         """
-        home, rise = s.target, s.PH_adjustment
-        balancing = home.M * s.M_adjustment.world_price / (home.X * rise.home_price * (1 + rise.inflation))
-        rate: Expression = where(s.floating > 0, balancing, home.E)
+        home, rise = s.get_value('home'), s.get_value('PH_adjustment')
+        balancing = home.M * s.get_value('M_adjustment').world_price / (home.X * rise.home_price * (1 + rise.inflation))
+        rate: Expression = where(s.get_value('floating') > 0, balancing, home.E)
         return rate
 
     @staticmethod
@@ -211,8 +211,10 @@ class ExchangeRatesSystem(BaseSystem):
 
         It responds to the World price of the exports with a constant elasticity.
         """
-        home = s.target
-        volume: Expression = s.exports * (1 + s.export_elasticity * (home.PH * home.E / s.export_price - 1))
+        home = s.get_value('home')
+        volume: Expression = s.get_value('exports') * (
+            1 + s.get_value('export_elasticity') * (home.PH * home.E / s.get_value('export_price') - 1)
+        )
         return volume
 
     @staticmethod
@@ -221,8 +223,12 @@ class ExchangeRatesSystem(BaseSystem):
 
         It responds to the home price of the imports with a constant elasticity.
         """
-        home = s.target
-        volume: Expression = s.imports * (1 + s.import_elasticity * (s.world_price / (home.E * s.import_price) - 1))
+        home = s.get_value('home')
+        volume: Expression = s.get_value('imports') * (
+            1
+            + s.get_value('import_elasticity')
+            * (s.get_value('world_price') / (home.E * s.get_value('import_price')) - 1)
+        )
         return volume
 
     def __init__(
@@ -285,36 +291,32 @@ class ExchangeRatesSystem(BaseSystem):
         return [
             Interaction(
                 'PH_adjustment',
-                roles={'target': 'home'},
                 constants={'home_price': self.home_price, 'inflation': self.inflation},
-                laws=lambda s: [DynamicLaw(target=s.target.PH, update=self._get_home_price(s))],
+                laws=lambda s: [DynamicLaw(target=s.get_value('home.PH'), update=self._get_home_price(s))],
             ),
             Interaction(
                 'E_adjustment',
-                roles={'target': 'home'},
                 constants={'floating': float(self.floating)},
-                laws=lambda s: [DynamicLaw(target=s.target.E, update=self._exchange_rate(s))],
+                laws=lambda s: [DynamicLaw(target=s.get_value('home.E'), update=self._exchange_rate(s))],
             ),
             Interaction(
                 'X_adjustment',
-                roles={'target': 'home'},
                 constants={
                     'exports': self.exports,
                     'export_price': self.home_price * rate,
                     'export_elasticity': self.export_elasticity,
                 },
-                laws=lambda s: [DynamicLaw(target=s.target.X, update=self._get_exports(s))],
+                laws=lambda s: [DynamicLaw(target=s.get_value('home.X'), update=self._get_exports(s))],
             ),
             Interaction(
                 'M_adjustment',
-                roles={'target': 'home'},
                 constants={
                     'imports': self.imports,
                     'import_price': self.world_price / rate,
                     'import_elasticity': self.import_elasticity,
                     'world_price': self.world_price,
                 },
-                laws=lambda s: [DynamicLaw(target=s.target.M, update=self._get_imports(s))],
+                laws=lambda s: [DynamicLaw(target=s.get_value('home.M'), update=self._get_imports(s))],
             ),
             Interaction(
                 'spending',

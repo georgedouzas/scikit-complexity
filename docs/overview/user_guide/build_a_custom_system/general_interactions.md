@@ -54,9 +54,12 @@ from skcomplex.systems import System
 
 decay = Interaction(
     'decay',
-    roles={'target': 'sample'},
     constants={'k': 0.5},
-    laws=lambda s: [DynamicLaw(target=s.target.m.diff(s.t), rate=-s.k * s.target.m)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('sample.m').diff(s.get_value('time')), rate=-s.get_value('k') * s.get_value('sample.m')
+        )
+    ],
 )
 system = System(components=[Element('sample', values={'m': 8.0}), decay]).prepare()
 round(float(system.simulate(horizon=2.0).get_values('sample.m')[-1]), 3)
@@ -851,7 +854,13 @@ class Pipe(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target={s.upper.level: -1, s.lower.level: +1}, rate=s.k * s.upper.level, label='flow')]
+        self.laws_ = [
+            DynamicLaw(
+                target={s.get_value(f'{self.upper}.level'): -1, s.get_value(f'{self.lower}.level'): +1},
+                rate=s.get_value('k') * s.get_value(f'{self.upper}.level'),
+                label='flow',
+            )
+        ]
 
 
 tanks = [Element('upper', values={'level': 4.0}), Element('lower', values={'level': 0.0})]

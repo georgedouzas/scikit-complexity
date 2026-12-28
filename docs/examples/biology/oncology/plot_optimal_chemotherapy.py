@@ -205,26 +205,25 @@ class OptimalChemotherapySystem(BaseSystem):
 
         It sums the tumour and the squared dose.
         """
-        patient = s.patient
-        cost: Expression = patient.A + s.w * patient.u**2 / 2
+        patient = s.get_value('patient')
+        cost: Expression = patient.A + s.get_value('w') * patient.u**2 / 2
         return cost
 
     @staticmethod
     def _get_tumour(s: SimpleNamespace) -> Expression:
         """Return the tumour cells left at the end of the chemotherapy, `A(T)`."""
-        tumour: Expression = s.patient.A
+        tumour: Expression = s.get_value('patient.A')
         return tumour
 
     def _build_system(self) -> System:
         """Return the system of a patient under the chemotherapy."""
         cost = Interaction(
             'cost',
-            roles={'patient': 'patient'},
             constants={'w': self.w},
             laws=lambda s: [
                 StaticLaw(
                     objective=integral(self._get_chemotherapy_cost(s)) + final(self._get_tumour(s)),
-                    over=[s.patient.u],
+                    over=[s.get_value('patient.u')],
                 ),
             ],
         )

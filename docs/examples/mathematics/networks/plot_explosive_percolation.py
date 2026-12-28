@@ -164,8 +164,8 @@ class ExplosivePercolationSystem(BaseSystem):
 
     def _get_link(self, s: SimpleNamespace) -> dict[str, object]:
         """Return the jump that joins the pair of the smallest product of component sizes among random pairs."""
-        score = s.i.cluster_size * s.j.cluster_size
-        change = {edge(s.i, s.j): 1}
+        score = s.get_value('nodes.cluster_size', at='i') * s.get_value('nodes.cluster_size', at='j')
+        change = {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1}
         return {'probability': 1, 'change': change, 'fire': 'one', 'candidates': self.candidates, 'score': score}
 
     def _build_system(self) -> System:
@@ -182,8 +182,7 @@ class ExplosivePercolationSystem(BaseSystem):
             ),
             Interaction(
                 'linking',
-                among='nodes',
-                along='pairs',
+                space=space.get_cells('pairs'),
                 laws=lambda s: [DynamicLaw(jumps={'link': self._get_link(s)})],
             ),
         ]

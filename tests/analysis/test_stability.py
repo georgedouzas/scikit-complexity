@@ -115,8 +115,11 @@ class _BrusselatorFieldElement(Element):
 
 def _autocatalysis(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the cubic autocatalysis `v + 2 u -> 3 u` of the cells."""
-    propensity = SR(s.k) * s.target.v * s.target.u**2
-    return [DynamicLaw(target=s.target.v, rate=-1 * propensity), DynamicLaw(target=s.target.u, rate=1 * propensity)]
+    propensity = SR(s.get_value('k')) * s.get_value('cells.v') * s.get_value('cells.u') ** 2
+    return [
+        DynamicLaw(target=s.get_value('cells.v'), rate=-1 * propensity),
+        DynamicLaw(target=s.get_value('cells.u'), rate=1 * propensity),
+    ]
 
 
 def _brusselator(b, *, discretization='spectral', boundary='periodic'):
@@ -127,7 +130,7 @@ def _brusselator(b, *, discretization='spectral', boundary='periodic'):
         _rate('feed', 'u', lambda s: s.target.a),
         _rate('loss', 'u', lambda s: -s.target.b * s.target.u),
         _rate('gain', 'v', lambda s: s.target.b * s.target.u),
-        Interaction('autocatalysis', roles={'target': 'cells'}, constants={'k': 1.0}, laws=_autocatalysis),
+        Interaction('autocatalysis', constants={'k': 1.0}, laws=_autocatalysis),
         _rate('decay', 'u', lambda s: -s.target.u),
     ]
     diffusions = [

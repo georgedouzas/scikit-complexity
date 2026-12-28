@@ -92,12 +92,15 @@ class InterdependenceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        node = context.target
+        node = context.get_value(self.target)
         both = node.active * node.other.active
         first = components(both, kind='giant')
         second = components(both, kind='giant', neighborhood=Neighborhood('adjacency', {'layer': self.layer}))
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=node.active, update=node.active * where(mod(context.t, 2) < 1, first, second)),
+            DynamicLaw(
+                target=node.active,
+                update=node.active * where(mod(context.get_value('time'), 2) < 1, first, second),
+            ),
         ]
 
 

@@ -140,14 +140,19 @@ class SoftRepulsionInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x = s.target.x
-        separation = x - s.target.other.x
+        x = s.get_value(f'{self.target}.x')
+        separation = x - s.get_value(f'{self.target}.other').x
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
-        energy = self._get_energy(distance, epsilon=s.epsilon, radius=s.radius, exponent=s.exponent)
+        energy = self._get_energy(
+            distance,
+            epsilon=s.get_value('epsilon'),
+            radius=s.get_value('radius'),
+            exponent=s.get_value('exponent'),
+        )
         slope = SR(energy).diff(distance).subs({distance: r})
         push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': 2 * self.radius}))
-        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=push)]
+        self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=push)]
 
 
 class TargetSpeedInteraction(Interaction):
@@ -198,13 +203,13 @@ class TargetSpeedInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x = s.target.x
+        s, t = context, context.get_value('time')
+        x = s.get_value(f'{self.target}.x')
         velocity = x.diff(t)
         speed = sqrt(velocity.dot_product(velocity) + SOFTENING)
         self.laws_ = [
-            DynamicLaw(target=x.diff(t, 2), rate=velocity * (s.mu * (s.v0 - speed) / speed)),
-            DynamicLaw(target=x.diff(t, 2), noise=s.eta),
+            DynamicLaw(target=x.diff(t, 2), rate=velocity * (s.get_value('mu') * (s.get_value('v0') - speed) / speed)),
+            DynamicLaw(target=x.diff(t, 2), noise=s.get_value('eta')),
         ]
 
 
@@ -250,10 +255,13 @@ class VelocityFlockingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x = s.target.x
-        summed = neighbors(s.target.other.x.diff(t), neighborhood=Neighborhood('radius', {'radius': self.reach}))
-        force = summed * (s.alpha / sqrt(summed.dot_product(summed) + SOFTENING))
+        s, t = context, context.get_value('time')
+        x = s.get_value(f'{self.target}.x')
+        summed = neighbors(
+            s.get_value(f'{self.target}.other').x.diff(t),
+            neighborhood=Neighborhood('radius', {'radius': self.reach}),
+        )
+        force = summed * (s.get_value('alpha') / sqrt(summed.dot_product(summed) + SOFTENING))
         self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=force)]
 
 

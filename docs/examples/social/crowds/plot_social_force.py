@@ -156,9 +156,15 @@ class SocialRepulsionInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        separation = s.first.x - s.second.x
+        separation = s.get_value(f'{self.first}.x') - s.get_value(f'{self.second}.x')
         r = sqrt(separation.dot_product(separation))
-        self.laws_ = [StaticLaw(objective=s.strength * s.falloff * exp((2 * s.radius - r) / s.falloff))]
+        self.laws_ = [
+            StaticLaw(
+                objective=s.get_value('strength')
+                * s.get_value('falloff')
+                * exp((2 * s.get_value('radius') - r) / s.get_value('falloff')),
+            ),
+        ]
 
 
 class WallsInteraction(GradientInteraction):

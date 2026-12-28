@@ -183,7 +183,7 @@ class TumourGrowthInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._act)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._act)]
 
     def _act(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Age a cell, divide and invade if it is a cancer cell, and move it by its springs."""

@@ -372,25 +372,25 @@ class TumourAngiogenesisSystem(BaseSystem):
     @staticmethod
     def _get_oxygen_decay(namespace: SimpleNamespace) -> Expression:
         """Return the decay `-decay_oxygen oxygen` of oxygen."""
-        rate: Expression = -namespace.decay_oxygen * namespace.target.oxygen
+        rate: Expression = -namespace.get_value('decay_oxygen') * namespace.get_value('tissue.oxygen')
         return rate
 
     @staticmethod
     def _get_oxygen_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `D_oxygen` of oxygen."""
-        coefficient: Expression = namespace.D_oxygen
+        coefficient: Expression = namespace.get_value('D_oxygen')
         return coefficient
 
     @staticmethod
     def _get_vegf_decay(namespace: SimpleNamespace) -> Expression:
         """Return the decay `-decay_vegf vegf` of VEGF."""
-        rate: Expression = -namespace.decay_vegf * namespace.target.vegf
+        rate: Expression = -namespace.get_value('decay_vegf') * namespace.get_value('tissue.vegf')
         return rate
 
     @staticmethod
     def _get_vegf_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `D_vegf` of VEGF."""
-        coefficient: Expression = namespace.D_vegf
+        coefficient: Expression = namespace.get_value('D_vegf')
         return coefficient
 
     @staticmethod
@@ -494,30 +494,32 @@ class TumourAngiogenesisSystem(BaseSystem):
         return [
             Interaction(
                 'oxygen_diffusion',
-                roles={'target': 'tissue'},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.oxygen, rate=self._get_oxygen_diffusion(s) * laplacian(s.target.oxygen)),
+                    DynamicLaw(
+                        target=s.get_value('tissue.oxygen'),
+                        rate=self._get_oxygen_diffusion(s) * laplacian(s.get_value('tissue.oxygen')),
+                    ),
                 ],
                 constants={'D_oxygen': self.D_oxygen},
             ),
             Interaction(
                 'oxygen_decay',
-                roles={'target': 'tissue'},
-                laws=lambda s: [DynamicLaw(target=s.target.oxygen, rate=self._get_oxygen_decay(s))],
+                laws=lambda s: [DynamicLaw(target=s.get_value('tissue.oxygen'), rate=self._get_oxygen_decay(s))],
                 constants={'decay_oxygen': self.decay_oxygen},
             ),
             Interaction(
                 'vegf_diffusion',
-                roles={'target': 'tissue'},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.vegf, rate=self._get_vegf_diffusion(s) * laplacian(s.target.vegf)),
+                    DynamicLaw(
+                        target=s.get_value('tissue.vegf'),
+                        rate=self._get_vegf_diffusion(s) * laplacian(s.get_value('tissue.vegf')),
+                    ),
                 ],
                 constants={'D_vegf': self.D_vegf},
             ),
             Interaction(
                 'vegf_decay',
-                roles={'target': 'tissue'},
-                laws=lambda s: [DynamicLaw(target=s.target.vegf, rate=self._get_vegf_decay(s))],
+                laws=lambda s: [DynamicLaw(target=s.get_value('tissue.vegf'), rate=self._get_vegf_decay(s))],
                 constants={'decay_vegf': self.decay_vegf},
             ),
         ]

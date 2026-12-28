@@ -116,7 +116,7 @@ class ContactInfectionInteraction(Interaction):
         super()._prepare(context)
         self.laws_ = [
             DynamicLaw(
-                target=context.target.infected,
+                target=context.get_value(f'{self.target}.infected'),
                 update=self._spread,
                 update_params={'neighborhood': NEAREST, 'stochastic': True},
             ),

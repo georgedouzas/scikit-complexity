@@ -143,17 +143,17 @@ class ShakenFrictionInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x, v, m = s.target.x, s.target.v, s.m
-        force = s.k * laplacian(x) - s.anchor * x
-        moving = abs(v) > s.v_stick
+        s, t = context, context.get_value('time')
+        x, v, m = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.v'), s.get_value('m')
+        force = s.get_value('k') * laplacian(x) - s.get_value('anchor') * x
+        moving = abs(v) > s.get_value('v_stick')
         direction = where(moving, where(v > 0, 1, -1), where(force > 0, 1, -1))
-        stuck = both(abs(v) <= s.v_stick, abs(force) < s.mu_s)
-        shaking = pulse_train(t, s.shake_time + s.relax_time, s.shake_time)
+        stuck = both(abs(v) <= s.get_value('v_stick'), abs(force) < s.get_value('mu_s'))
+        shaking = pulse_train(t, s.get_value('shake_time') + s.get_value('relax_time'), s.get_value('shake_time'))
         self.laws_ = [
             DynamicLaw(target=x.diff(t), rate=where(moving, v, 0)),
-            DynamicLaw(target=v.diff(t), rate=where(stuck, 0, (force - s.mu_d * direction) / m)),
-            DynamicLaw(target=v, noise=s.amplitude * shaking / m),
+            DynamicLaw(target=v.diff(t), rate=where(stuck, 0, (force - s.get_value('mu_d') * direction) / m)),
+            DynamicLaw(target=v, noise=s.get_value('amplitude') * shaking / m),
         ]
 
 

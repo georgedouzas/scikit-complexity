@@ -174,7 +174,7 @@ class ZoneCouplingInteraction(Interaction):
                 The namespace of the group of agents.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self._update_member, label=self.phase)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self._update_member, label=self.phase)]
 
     @staticmethod
     def _get_bound(system: SystemViewProtocol, bound: float | str) -> float:

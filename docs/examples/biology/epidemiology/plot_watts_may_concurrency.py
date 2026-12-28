@@ -138,19 +138,19 @@ class PartnershipInfectionInteraction(Interaction):
                 The namespace of the population.
         """
         super()._prepare(context)
-        s, t = context.target, context.t
+        s, t = context.get_value(self.target), context.get_value('time')
         S, E, I, R, J = s.S, s.E, s.I, s.R, s.J
         active = S + E + I
-        infection = context.c * context.beta * (I / active + J) * S
-        past = [state(t=t - context.T) for state in (S, E, I, J)]
+        infection = context.get_value('c') * context.get_value('beta') * (I / active + J) * S
+        past = [state(t=t - context.get_value('T')) for state in (S, E, I, J)]
         past_active = past[0] + past[1] + past[2]
-        matured = context.c * context.beta * (past[2] / past_active + past[3]) * past[0]
+        matured = context.get_value('c') * context.get_value('beta') * (past[2] / past_active + past[3]) * past[0]
         self.laws_ = [
             DynamicLaw(target=S.diff(t), rate=-infection),
             DynamicLaw(target=E.diff(t), rate=infection - matured),
-            DynamicLaw(target=I.diff(t), rate=matured - context.nu * I),
-            DynamicLaw(target=R.diff(t), rate=context.nu * I),
-            DynamicLaw(target=J.diff(t), rate=matured / active - J / context.tau),
+            DynamicLaw(target=I.diff(t), rate=matured - context.get_value('nu') * I),
+            DynamicLaw(target=R.diff(t), rate=context.get_value('nu') * I),
+            DynamicLaw(target=J.diff(t), rate=matured / active - J / context.get_value('tau')),
         ]
 
 

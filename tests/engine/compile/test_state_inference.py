@@ -474,9 +474,12 @@ class Consensus(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the sum of the differences to the neighbours as the law."""
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_: list[BaseTerm] = [
-            DynamicLaw(target=x.diff(context.t), rate=context.k * neighbors(context.target.other.x - x)),
+            DynamicLaw(
+                target=x.diff(context.get_value('time')),
+                rate=context.get_value('k') * neighbors(context.get_value(f'{self.target}.other').x - x),
+            ),
         ]
 
 
@@ -1329,8 +1332,8 @@ class Spring(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the vector position as the law."""
         super()._prepare(context)
-        x, t = context.target.x, context.t
-        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.k * x)]
+        x, t = context.get_value(f'{self.target}.x'), context.get_value('time')
+        self.laws_ = [DynamicLaw(target=x.diff(t, 2), rate=-context.get_value('k') * x)]
 
 
 @pytest.mark.parametrize(
@@ -1811,7 +1814,7 @@ def test_get_declared_keeps_a_value_a_rate_changes_beside_a_rule_of_the_same_int
     tending = Interaction(
         'tend',
         roles={'soil': 'land/soil', 'farmers': 'village/farmers'},
-        laws=lambda s: [DynamicLaw(target=s.soil.x, rate=1.0), DynamicLaw(target=s, update=_tend)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('land/soil.x'), rate=1.0), DynamicLaw(target=s, update=_tend)],
     )
     system = System(
         components=[

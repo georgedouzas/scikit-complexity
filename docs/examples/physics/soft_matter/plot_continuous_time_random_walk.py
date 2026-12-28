@@ -98,9 +98,10 @@ class WaitingJumpInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        waiting = draw('wait', 'pareto', b=s.alpha, scale=s.tau0)
+        waiting = draw('wait', 'pareto', b=s.get_value('alpha'), scale=s.get_value('tau0'))
         reset = {
-            item: item + draw(f'jump{index}', 'norm', loc=0, scale=s.sigma) for index, item in enumerate(s.target.x)
+            item: item + draw(f'jump{index}', 'norm', loc=0, scale=s.get_value('sigma'))
+            for index, item in enumerate(s.get_value(f'{self.target}.x'))
         }
         self.laws_ = [DynamicLaw(jumps={self.label: {'waiting': waiting, 'reset': reset}})]
 

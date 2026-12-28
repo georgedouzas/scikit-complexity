@@ -131,9 +131,12 @@ the rest position, so $x'' = -k x$.
 ```python continuation
 spring = Interaction(
     'spring',
-    roles={'target': 'mass'},
     constants={'k': 4.0},
-    laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)],
+    laws=lambda s: [
+        DynamicLaw(
+            target=s.get_value('mass.x').diff(s.get_value('time'), 2), rate=-s.get_value('k') * s.get_value('mass.x')
+        )
+    ],
 )
 oscillator = System(components=[Element('mass', values={'x': 1.0}), spring]).prepare()
 round(float(oscillator.simulate(horizon=np.arange(2.0)).get_values('mass.x')[-1]), 3)

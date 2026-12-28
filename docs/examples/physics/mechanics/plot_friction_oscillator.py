@@ -99,12 +99,20 @@ class StickSlipInteraction(Interaction):
                 The namespace of the mass, the time `t`, and the constants.
         """
         super()._prepare(context)
-        t, x, v, m = context.t, context.target.x, context.target.v, context.m
-        force = -context.k * x - context.c * v
-        moving = abs(v) > context.v_stick
+        t, x, v, m = (
+            context.get_value('time'),
+            context.get_value(f'{self.target}.x'),
+            context.get_value(f'{self.target}.v'),
+            context.get_value('m'),
+        )
+        force = -context.get_value('k') * x - context.get_value('c') * v
+        moving = abs(v) > context.get_value('v_stick')
         direction = where(moving, where(v > 0, 1, -1), where(force > 0, 1, -1))
-        stuck = both(abs(v) <= context.v_stick, abs(context.k * x) <= context.mu_s * m * context.g)
-        acceleration = where(stuck, 0, (force - context.mu_k * m * context.g * direction) / m)
+        stuck = both(
+            abs(v) <= context.get_value('v_stick'),
+            abs(context.get_value('k') * x) <= context.get_value('mu_s') * m * context.get_value('g'),
+        )
+        acceleration = where(stuck, 0, (force - context.get_value('mu_k') * m * context.get_value('g') * direction) / m)
         self.laws_ = [
             DynamicLaw(target=x.diff(t), rate=where(moving, v, 0)),
             DynamicLaw(target=v.diff(t), rate=acceleration),

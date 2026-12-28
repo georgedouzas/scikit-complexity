@@ -101,10 +101,10 @@ class WeakeningForceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        x = context.target.x
+        x = context.get_value(f'{self.target}.x')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=x, rate=-context.k * x / (1 + (x / context.ell) ** 2)),
-            DynamicLaw(target=x, noise=sqrt(2 * context.D)),
+            DynamicLaw(target=x, rate=-context.get_value('k') * x / (1 + (x / context.get_value('ell')) ** 2)),
+            DynamicLaw(target=x, noise=sqrt(2 * context.get_value('D'))),
         ]
 
 

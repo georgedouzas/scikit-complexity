@@ -232,7 +232,7 @@ def test_laws_join_the_partition_of_their_target():
     tending = Interaction(
         'tend',
         roles={'soil': 'land/soil', 'farmers': 'village/farmers'},
-        laws=lambda s: [DynamicLaw(target=s.soil.x, rate=1.0), DynamicLaw(target=s, update=tend)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('land/soil.x'), rate=1.0), DynamicLaw(target=s, update=tend)],
     )
     system = System(
         components=[

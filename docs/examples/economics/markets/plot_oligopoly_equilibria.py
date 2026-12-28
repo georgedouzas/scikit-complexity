@@ -232,8 +232,10 @@ class IndifferenceInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s, point = context, context.target
-        distribution = 1 - (s.alpha * (1 - point.price) / (s.beta * point.price)) ** (1 / (s.n_firms - 1))
+        s, point = context, context.get_value(self.target)
+        distribution = 1 - (s.get_value('alpha') * (1 - point.price) / (s.get_value('beta') * point.price)) ** (
+            1 / (s.get_value('n_firms') - 1)
+        )
         self.laws_: list[StaticLaw] = [
             StaticLaw(constraint=point.distribution == distribution, over=point.distribution),
         ]

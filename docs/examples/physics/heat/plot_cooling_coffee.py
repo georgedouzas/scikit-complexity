@@ -83,8 +83,13 @@ class NewtonCoolingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        T = context.target.T
-        self.laws_ = [DynamicLaw(target=T.diff(context.t), rate=-context.k * (T - context.room))]
+        T = context.get_value(f'{self.target}.T')
+        self.laws_ = [
+            DynamicLaw(
+                target=T.diff(context.get_value('time')),
+                rate=-context.get_value('k') * (T - context.get_value('room')),
+            ),
+        ]
 
 
 class CoolingCoffeeSystem(BaseSystem):

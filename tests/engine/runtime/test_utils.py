@@ -85,9 +85,13 @@ class LeakySystem(BaseSystem):
         """Return the system of one tank that leaks at the rate `k` of the leak."""
         leak = Interaction(
             'leak',
-            roles={'target': 'tank'},
             constants={'k': 1.0},
-            laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.k * s.target.x)],
+            laws=lambda s: [
+                DynamicLaw(
+                    target=s.get_value('tank.x').diff(s.get_value('time')),
+                    rate=-s.get_value('k') * s.get_value('tank.x'),
+                ),
+            ],
         )
         return System(self.label, components=[Element('tank', values={'x': 1.0}), leak])
 

@@ -92,7 +92,7 @@ class ToppleInteraction(Interaction):
         neighborhood = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         self.laws_ = [
             DynamicLaw(
-                target=context.target.height,
+                target=context.get_value(f'{self.target}.height'),
                 update=self._get_topple,
                 update_params={'neighborhood': neighborhood},
                 label=self.label,

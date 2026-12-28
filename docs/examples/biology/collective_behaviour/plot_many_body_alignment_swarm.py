@@ -161,13 +161,17 @@ class MorseAlignmentInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x, other = s.target.x, s.target.other.x
+        s, t = context, context.get_value('time')
+        x, other = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.other').x
         offset = other - x
         rho = sqrt(offset.dot_product(offset))
-        slope = -s.C_r / s.l_r * exp(-rho / s.l_r) + s.C_a / s.l_a * exp(-rho / s.l_a)
+        slope = -s.get_value('C_r') / s.get_value('l_r') * exp(-rho / s.get_value('l_r')) + s.get_value(
+            'C_a',
+        ) / s.get_value('l_a') * exp(-rho / s.get_value('l_a'))
         cutoff = (1 - rho**2 / self.R**2) ** 2
-        term = cutoff * (slope * offset / rho + s.gamma * exp(-rho / s.l_v) * (other.diff(t) - x.diff(t)))
+        term = cutoff * (
+            slope * offset / rho + s.get_value('gamma') * exp(-rho / s.get_value('l_v')) * (other.diff(t) - x.diff(t))
+        )
         self.laws_ = [
             DynamicLaw(
                 target=x.diff(t, 2),
@@ -224,17 +228,17 @@ class FlankingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t, member = context, context.t, context.target
+        s, t, member = context, context.get_value('time'), context.get_value(self.target)
         weight, relative = SR(1), vector(SR, [0] * len(member.x))
         directions = []
         for other in member.others[:2]:
             offset = other.x - member.x
             rho = sqrt(offset.dot_product(offset))
-            weight *= (1 - rho**2 / self.R**2) ** 2 * exp(-rho / s.l_3)
+            weight *= (1 - rho**2 / self.R**2) ** 2 * exp(-rho / s.get_value('l_3'))
             directions.append(offset / rho)
             relative += other.x.diff(t) - member.x.diff(t)
         cosine = directions[0].dot_product(directions[1])
-        term = s.kappa_v * weight * (1 - cosine) / 2 * relative / 2
+        term = s.get_value('kappa_v') * weight * (1 - cosine) / 2 * relative / 2
         self.laws_ = [
             DynamicLaw(
                 target=member.x.diff(t, 2),
@@ -292,16 +296,16 @@ class EncirclementInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t, member = context, context.t, context.target
+        s, t, member = context, context.get_value('time'), context.get_value(self.target)
         zero = vector(SR, [0] * len(member.x))
         weight, directions, relative = SR(1), zero, zero
         for other in member.others[:3]:
             offset = other.x - member.x
             rho = sqrt(offset.dot_product(offset))
-            weight *= (1 - rho**2 / self.R**2) ** 2 * exp(-rho / s.l_3)
+            weight *= (1 - rho**2 / self.R**2) ** 2 * exp(-rho / s.get_value('l_3'))
             directions += offset / rho
             relative += other.x.diff(t) - member.x.diff(t)
-        term = s.kappa_4 * weight * (1 - directions.dot_product(directions) / 9) * relative / 3
+        term = s.get_value('kappa_4') * weight * (1 - directions.dot_product(directions) / 9) * relative / 3
         self.laws_ = [
             DynamicLaw(
                 target=member.x.diff(t, 2),

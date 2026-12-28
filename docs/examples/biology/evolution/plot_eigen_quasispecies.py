@@ -184,8 +184,8 @@ class EigenQuasispeciesSystem(BaseSystem):
 
         The share is `x0 (1 - u) / <W>`.
         """
-        master = s.target
-        return master.x * (1 - s.u) / self._get_mean_fitness(master, s.sigma)
+        master = s.get_value('master')
+        return master.x * (1 - s.get_value('u')) / self._get_mean_fitness(master, s.get_value('sigma'))
 
     def _replicate_mutants(self, s: SimpleNamespace, *, first: bool, last: bool) -> list[DynamicLaw]:
         """Return the update of the share of a class of mutants.
@@ -212,8 +212,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         ]
         selection = Interaction(
             'selection',
-            roles={'target': 'master'},
-            laws=lambda s: [DynamicLaw(target=s.target.x, update=self._replicate_master(s))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('master.x'), update=self._replicate_master(s))],
             constants=landscape,
         )
         mutations = [

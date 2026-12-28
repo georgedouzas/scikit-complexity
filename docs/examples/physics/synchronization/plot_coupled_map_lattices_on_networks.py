@@ -118,9 +118,9 @@ class LogisticCouplingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        node = context.target
+        node = context.get_value(self.target)
         x, other = getattr(node, self.state), getattr(node.other, self.state)
-        r, epsilon = context.r, context.epsilon
+        r, epsilon = context.get_value('r'), context.get_value('epsilon')
         neighbours = neighbors(r * other * (1 - other), kind='mean')
         self.laws_ = [DynamicLaw(target=x, update=(1 - epsilon) * (r * x * (1 - x)) + epsilon * neighbours)]
 

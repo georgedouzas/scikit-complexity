@@ -126,11 +126,11 @@ from skcomplex.systems import System
 
 
 def respond(s):
-    y = s.target.y
-    return [DynamicLaw(target=y.diff(s.t), rate=-s.k * y + step(s.t, 5.0))]
+    y = s.get_value('filter.y')
+    return [DynamicLaw(target=y.diff(s.get_value('time')), rate=-s.get_value('k') * y + step(s.get_value('time'), 5.0))]
 
 
-response = Interaction('response', roles={'target': 'filter'}, constants={'k': 1.0}, laws=respond)
+response = Interaction('response', constants={'k': 1.0}, laws=respond)
 system = System(components=[Element('filter', values={'y': 0.0}), response])
 filtered = system.prepare().simulate(horizon=np.arange(21) * 0.5)
 round(float(filtered.get_values('filter.y')[-1]), 4)

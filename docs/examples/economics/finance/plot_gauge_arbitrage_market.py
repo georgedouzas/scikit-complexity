@@ -311,7 +311,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
     @staticmethod
     def _get_potential_rate(namespace: SimpleNamespace) -> Expression:
         """Return the rate of the potential, the field `F_0i` of the link."""
-        return namespace.target.E
+        return namespace.get_value('links.E')
 
     @staticmethod
     def _get_field_rate(namespace: SimpleNamespace) -> Expression:
@@ -319,7 +319,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
 
         It is minus the codifferential of the exterior derivative.
         """
-        return -codifferential(exterior_derivative(namespace.target.A))
+        return -codifferential(exterior_derivative(namespace.get_value('links.A')))
 
     @staticmethod
     def _get_initial_field(edges: scipy.sparse.csr_array, excess: Array) -> Array:
@@ -347,13 +347,18 @@ class GaugeArbitrageMarketSystem(BaseSystem):
         interactions = [
             Interaction(
                 'potential',
-                roles={'target': 'links'},
-                laws=lambda s: [DynamicLaw(target=s.target.A.diff(s.t), rate=self._get_potential_rate(s))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('links.A').diff(s.get_value('time')),
+                        rate=self._get_potential_rate(s),
+                    ),
+                ],
             ),
             Interaction(
                 'field',
-                roles={'target': 'links'},
-                laws=lambda s: [DynamicLaw(target=s.target.E.diff(s.t), rate=self._get_field_rate(s))],
+                laws=lambda s: [
+                    DynamicLaw(target=s.get_value('links.E').diff(s.get_value('time')), rate=self._get_field_rate(s)),
+                ],
             ),
             TraderCurrentInteraction('current', among='sites', D=self.D, q=self.q),
         ]

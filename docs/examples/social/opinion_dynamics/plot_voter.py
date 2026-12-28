@@ -384,9 +384,14 @@ class VoterSystem(BaseSystem):
 
         It copies with its probability.
         """
-        voter = namespace.target
+        voter = namespace.get_value('voters')
         discordant = neighbors(abs(voter.other.opinion - voter.opinion))
-        copying = namespace.activity * (1 - namespace.rewiring) * discordant / (neighbors(1) + SMALLEST_DEGREE)
+        copying = (
+            namespace.get_value('activity')
+            * (1 - namespace.get_value('rewiring'))
+            * discordant
+            / (neighbors(1) + SMALLEST_DEGREE)
+        )
         return where(draw('u', 'uniform') < copying, 1 - voter.opinion, voter.opinion)
 
     def _build_system(self) -> System:
@@ -402,9 +407,8 @@ class VoterSystem(BaseSystem):
             activity = ACTIVITY if self.activity is None else self.activity
             copying = Interaction(
                 'copying',
-                roles={'target': 'voters'},
                 constants={'activity': activity, 'rewiring': rewiring},
-                laws=lambda s: [DynamicLaw(target=s.target.opinion, update=self._copy_discordant(s))],
+                laws=lambda s: [DynamicLaw(target=s.get_value('voters.opinion'), update=self._copy_discordant(s))],
             )
             return get_coevolving(
                 self.label,

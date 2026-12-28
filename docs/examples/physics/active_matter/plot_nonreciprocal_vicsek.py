@@ -142,19 +142,30 @@ class NonreciprocalAlignmentInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        first, second = s.species, s.target.other.species
+        first, second = s.get_value('species'), s.get_value(f'{self.target}.other').species
         coupling = (
-            s.J_aa * (1 - first) * (1 - second)
-            + s.J_ab * (1 - first) * second
-            + s.J_ba * first * (1 - second)
-            + s.J_bb * first * second
+            s.get_value('J_aa') * (1 - first) * (1 - second)
+            + s.get_value('J_ab') * (1 - first) * second
+            + s.get_value('J_ba') * first * (1 - second)
+            + s.get_value('J_bb') * first * second
         )
         over = Neighborhood('radius', {'radius': self.radius, 'center': True})
-        direction = neighbors(s.target.other.theta, kind='circular-mean', neighborhood=over, weights=coupling)
+        direction = neighbors(
+            s.get_value(f'{self.target}.other').theta,
+            kind='circular-mean',
+            neighborhood=over,
+            weights=coupling,
+        )
         self.laws_ = [
             DynamicLaw(
-                target=s.target.theta,
-                update=direction + draw('noise', 'uniform', loc=-s.eta / 2, scale=s.eta / 2 - (-s.eta / 2)),
+                target=s.get_value(f'{self.target}.theta'),
+                update=direction
+                + draw(
+                    'noise',
+                    'uniform',
+                    loc=-s.get_value('eta') / 2,
+                    scale=s.get_value('eta') / 2 - (-s.get_value('eta') / 2),
+                ),
             ),
         ]
 

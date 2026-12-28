@@ -340,7 +340,7 @@ class StepTransferInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the increment of every cell, which loses its unit and gains the unit of the cell behind it."""
         super()._prepare(context)
-        level = context.target.level
+        level = context.get_value(f'{self.target}.level')
         move = draw('move', 'bernoulli', p=0.5)
         leaves = level * (1 - shift_member(level, 1)) * move
         arrives = shift_member(level, -1) * (1 - level) * shift_member(move, -1)

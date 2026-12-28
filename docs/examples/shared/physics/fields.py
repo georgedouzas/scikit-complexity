@@ -304,8 +304,11 @@ class WilsonSamplingInteraction(Interaction):
 
     def _get_action(self, namespace: SimpleNamespace) -> Expression:
         """Return the terms of the Wilson action that hold the angle of a link."""
-        theta = getattr(namespace.target, self.state)
-        return -namespace.beta * neighbors(cos(exterior_derivative(theta)), neighborhood=Neighborhood('coface'))
+        theta = getattr(namespace.get_value(self.target), self.state)
+        return -namespace.get_value('beta') * neighbors(
+            cos(exterior_derivative(theta)),
+            neighborhood=Neighborhood('coface'),
+        )
 
     def _get_trace_action(self, holonomies: ComplexArray, beta: float) -> Array:
         """Return the Wilson action `-(beta / N) Re tr U_p` of the plaquette holonomies."""

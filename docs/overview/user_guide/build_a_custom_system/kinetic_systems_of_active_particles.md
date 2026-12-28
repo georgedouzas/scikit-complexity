@@ -122,7 +122,12 @@ class Killing(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        self.laws_ = [DynamicLaw(target=s.prey.f.diff(s.t), rate=bilinear(-s.k, None, s.prey.f, s.hunter.f))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.prey}.f').diff(s.get_value('time')),
+                rate=bilinear(-s.get_value('k'), None, s.get_value(f'{self.prey}.f'), s.get_value(f'{self.hunter}.f')),
+            )
+        ]
 
 
 tumour = Element('tumour', values={'f': 1.0}, space=LatticeSpace(1))

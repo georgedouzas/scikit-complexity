@@ -223,8 +223,8 @@ class Drain(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        level = s.target.level
-        self.laws_ = [DynamicLaw(target={level: -1}, rate=s.k * level, label='drained')]
+        level = s.get_value(f'{self.target}.level')
+        self.laws_ = [DynamicLaw(target={level: -1}, rate=s.get_value('k') * level, label='drained')]
 
 
 monitor = ConservationObserver()

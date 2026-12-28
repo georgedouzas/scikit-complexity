@@ -110,11 +110,14 @@ class ChemotaxisInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        rho, c = s.target.rho, s.target.c
+        s, t = context, context.get_value('time')
+        rho, c = s.get_value(f'{self.target}.rho'), s.get_value(f'{self.target}.c')
         self.laws_ = [
-            DynamicLaw(target=rho.diff(t), rate=s.D * laplacian(rho) - s.chi * divergence(rho * gradient(c))),
-            DynamicLaw(target=c.diff(t), rate=s.Dc * laplacian(c) + rho - s.k * c),
+            DynamicLaw(
+                target=rho.diff(t),
+                rate=s.get_value('D') * laplacian(rho) - s.get_value('chi') * divergence(rho * gradient(c)),
+            ),
+            DynamicLaw(target=c.diff(t), rate=s.get_value('Dc') * laplacian(c) + rho - s.get_value('k') * c),
         ]
 
 

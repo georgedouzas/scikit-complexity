@@ -153,7 +153,7 @@ class SimplicialDilemmaInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        member = context.target
+        member = context.get_value(self.target)
         games = hyperedges(self._get_games(context, member))
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=member.payoff, update=games / (PAIR * member.triangles), label=self.phase),
@@ -169,9 +169,17 @@ class SimplicialDilemmaInteraction(Interaction):
         """
         own = member.strategy
         others = reduction(member.members.strategy, over=member.members) - own
-        link = own * (others + (1 - others) * s.sucker) + (1 - own) * others * s.temptation
-        cooperator = where(others == PAIR, PAIR, where(others == 1, 1 + s.sucker_allied, PAIR * s.sucker_opposed))
-        defector = where(others == PAIR, PAIR * s.temptation_opposed, where(others == 1, s.temptation_allied, 0))
+        link = own * (others + (1 - others) * s.get_value('sucker')) + (1 - own) * others * s.get_value('temptation')
+        cooperator = where(
+            others == PAIR,
+            PAIR,
+            where(others == 1, 1 + s.get_value('sucker_allied'), PAIR * s.get_value('sucker_opposed')),
+        )
+        defector = where(
+            others == PAIR,
+            PAIR * s.get_value('temptation_opposed'),
+            where(others == 1, s.get_value('temptation_allied'), 0),
+        )
         simplex = own * cooperator + (1 - own) * defector
         return where(reduction(1, kind='count', over=member.members) == PAIR, link, simplex)
 

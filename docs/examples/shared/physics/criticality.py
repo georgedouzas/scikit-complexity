@@ -187,7 +187,7 @@ class FireInteraction(Interaction):
                 The namespace of the target and the time `t`.
         """
         super()._prepare(context)
-        cover = context.target.cover
+        cover = context.get_value(f'{self.target}.cover')
         self.laws_ = [
             DynamicLaw(
                 target=cover,

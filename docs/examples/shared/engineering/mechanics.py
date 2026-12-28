@@ -117,12 +117,12 @@ class SpringDamperInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        member, t = context.target, context.t
+        member, t = context.get_value(self.target), context.get_value('time')
         first, second = (getattr(member, name) for name in self.coordinates)
-        spring = -context.k * (first - second)
-        damper = -context.b * (first.diff(t) - second.diff(t))
+        spring = -context.get_value('k') * (first - second)
+        damper = -context.get_value('b') * (first.diff(t) - second.diff(t))
         laws: list[DynamicLaw] = []
-        for state, mass, sign in ((first, context.m1, 1), (second, context.m2, -1)):
+        for state, mass, sign in ((first, context.get_value('m1'), 1), (second, context.get_value('m2'), -1)):
             laws += [
                 DynamicLaw(target=state.diff(t, 2), rate=sign * spring / mass),
                 DynamicLaw(target=state.diff(t, 2), rate=sign * damper / mass),

@@ -184,7 +184,7 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
 
         The rate is `kappa (f_minus^2 - f_plus^2)`.
         """
-        return s.kappa * (s.target.f_minus**2 - s.target.f_plus**2)
+        return s.get_value('kappa') * (s.get_value('gas.f_minus') ** 2 - s.get_value('gas.f_plus') ** 2)
 
     def _build_system(self) -> System:
         """Return the system of a gas on a periodic line that starts from a pulse of right movers."""
@@ -205,20 +205,24 @@ class DiscreteVelocityBoltzmannSystem(BaseSystem):
                 gas,
                 Interaction(
                     'right_movers',
-                    roles={'target': 'gas'},
                     constants=movers,
                     laws=lambda s: [
-                        DynamicLaw(target=s.target.f_plus, rate=-divergence([s.c * s.target.f_plus])),
-                        DynamicLaw(target=s.target.f_plus, rate=self._get_collisions(s)),
+                        DynamicLaw(
+                            target=s.get_value('gas.f_plus'),
+                            rate=-divergence([s.get_value('c') * s.get_value('gas.f_plus')]),
+                        ),
+                        DynamicLaw(target=s.get_value('gas.f_plus'), rate=self._get_collisions(s)),
                     ],
                 ),
                 Interaction(
                     'left_movers',
-                    roles={'target': 'gas'},
                     constants=movers,
                     laws=lambda s: [
-                        DynamicLaw(target=s.target.f_minus, rate=-divergence([-s.c * s.target.f_minus])),
-                        DynamicLaw(target=s.target.f_minus, rate=-self._get_collisions(s)),
+                        DynamicLaw(
+                            target=s.get_value('gas.f_minus'),
+                            rate=-divergence([-s.get_value('c') * s.get_value('gas.f_minus')]),
+                        ),
+                        DynamicLaw(target=s.get_value('gas.f_minus'), rate=-self._get_collisions(s)),
                     ],
                 ),
             ],

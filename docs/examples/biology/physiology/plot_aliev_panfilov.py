@@ -123,11 +123,19 @@ class AlievPanfilovInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
-        recovery_rate = context.epsilon0 + context.mu1 * s.v / (s.u + context.mu2)
+        s = context.get_value(self.target)
+        recovery_rate = context.get_value('epsilon0') + context.get_value('mu1') * s.v / (
+            s.u + context.get_value('mu2')
+        )
         self.laws_ = [
-            DynamicLaw(target=s.u, rate=-context.k * s.u * (s.u - context.a) * (s.u - 1) - s.u * s.v),
-            DynamicLaw(target=s.v, rate=recovery_rate * (-s.v - context.k * s.u * (s.u - context.a - 1))),
+            DynamicLaw(
+                target=s.u,
+                rate=-context.get_value('k') * s.u * (s.u - context.get_value('a')) * (s.u - 1) - s.u * s.v,
+            ),
+            DynamicLaw(
+                target=s.v,
+                rate=recovery_rate * (-s.v - context.get_value('k') * s.u * (s.u - context.get_value('a') - 1)),
+            ),
         ]
 
 

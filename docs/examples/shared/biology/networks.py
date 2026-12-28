@@ -122,14 +122,22 @@ class DegreeClassInfectionInteraction(Interaction):
                 The namespace of the classes and the constants.
         """
         super()._prepare(context)
-        member = context.target
-        weight = context.k * context.P
+        member = context.get_value(self.target)
+        weight = context.get_value('k') * context.get_value('P')
         if self.compartments == 'sis':
             share = reduction(weight * member.rho, over=member) / reduction(weight, over=member)
-            self.laws_ = [DynamicLaw(target=member.rho, rate=context.beta * context.k * (1 - member.rho) * share)]
+            self.laws_ = [
+                DynamicLaw(
+                    target=member.rho,
+                    rate=context.get_value('beta') * context.get_value('k') * (1 - member.rho) * share,
+                ),
+            ]
             return
-        share = reduction(weight * (context.k - 1) * member.i / context.k, over=member) / reduction(weight, over=member)
-        infection = context.beta * context.k * member.s * share
+        share = reduction(
+            weight * (context.get_value('k') - 1) * member.i / context.get_value('k'),
+            over=member,
+        ) / reduction(weight, over=member)
+        infection = context.get_value('beta') * context.get_value('k') * member.s * share
         self.laws_ = [DynamicLaw(target=member.i, rate=infection), DynamicLaw(target=member.s, rate=-infection)]
 
 
@@ -348,18 +356,18 @@ class SpreadingInteraction(Interaction):
                 The namespace of the group, with `context.target`.
         """
         super()._prepare(context)
-        member = context.target
+        member = context.get_value(self.target)
         value = getattr(member, self.state)
         over = None if self.layer is None else Neighborhood('adjacency', {'layer': self.layer})
         reduce = 'mean' if self.form == 'fraction' else 'sum'
         held = neighbors(where(getattr(member.other, self.state) == self.active, 1, 0), kind=reduce, neighborhood=over)
         recovered = self.inactive if self.removed is None else self.removed
         laws: list[DynamicLaw] = [
-            self._get_jump(value, self.inactive, self.active, context.beta * held),
-            self._get_jump(value, self.active, recovered, context.gamma),
+            self._get_jump(value, self.inactive, self.active, context.get_value('beta') * held),
+            self._get_jump(value, self.active, recovered, context.get_value('gamma')),
         ]
         if self.removed is not None:
-            laws.append(self._get_jump(value, self.removed, self.inactive, context.omega))
+            laws.append(self._get_jump(value, self.removed, self.inactive, context.get_value('omega')))
         self.laws_ = laws
 
     @staticmethod

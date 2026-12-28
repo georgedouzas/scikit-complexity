@@ -226,8 +226,13 @@ class DriveInteraction(Interaction):
                 The namespace of the source, the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = getattr(context.target, self.write)
-        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=context.k * getattr(context.source, self.read))]
+        x = getattr(context.get_value(self.target), self.write)
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(context.get_value('time')),
+                rate=context.get_value('k') * getattr(context.get_value(self.source), self.read),
+            ),
+        ]
 
 
 class RosslerDrivenLorenzSystem(BaseSystem):

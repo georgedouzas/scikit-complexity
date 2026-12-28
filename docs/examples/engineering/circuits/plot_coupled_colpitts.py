@@ -177,8 +177,13 @@ class ColpittsCouplingInteraction(Interaction):
                 The namespace of both oscillators.
         """
         super()._prepare(context)
-        y = context.target.y
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=y.diff(context.t), rate=context.k * (context.source.y - y))]
+        y = context.get_value(f'{self.target}.y')
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(
+                target=y.diff(context.get_value('time')),
+                rate=context.get_value('k') * (context.get_value(f'{self.source}.y') - y),
+            ),
+        ]
 
 
 class CoupledColpittsSystem(BaseSystem):

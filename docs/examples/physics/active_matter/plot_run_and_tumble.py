@@ -143,7 +143,7 @@ class RunAndTumbleInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self._run_and_tumble)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self._run_and_tumble)]
 
     def _run_and_tumble(self, agent: TumblerView, system: SystemView) -> None:
         """Run one step along the direction, then tumble at random.

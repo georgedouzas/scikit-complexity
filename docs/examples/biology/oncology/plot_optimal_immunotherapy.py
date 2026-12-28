@@ -261,14 +261,14 @@ class OptimalImmunotherapySystem(BaseSystem):
 
         It sums the tumour and the squared doses of both therapies.
         """
-        site = s.site
-        cost: Expression = site.y + s.w1 * site.u1**2 / 2 + s.w2 * site.u2**2 / 2
+        site = s.get_value('site')
+        cost: Expression = site.y + s.get_value('w1') * site.u1**2 / 2 + s.get_value('w2') * site.u2**2 / 2
         return cost
 
     @staticmethod
     def _get_tumour_site(s: SimpleNamespace) -> Expression:
         """Return the tumour cells left at the end of the immunotherapy, `y(T)`."""
-        tumour: Expression = s.site.y
+        tumour: Expression = s.get_value('site.y')
         return tumour
 
     def _build_system(self) -> System:
@@ -348,12 +348,11 @@ class OptimalImmunotherapySystem(BaseSystem):
         ]
         cost = Interaction(
             'cost',
-            roles={'site': 'site'},
             constants={'w1': self.w1, 'w2': self.w2},
             laws=lambda s: [
                 StaticLaw(
                     objective=integral(self._get_immunotherapy_cost(s)) + final(self._get_tumour_site(s)),
-                    over=[s.site.u1, s.site.u2],
+                    over=[s.get_value('site.u1'), s.get_value('site.u2')],
                 ),
             ],
         )

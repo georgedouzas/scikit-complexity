@@ -184,8 +184,8 @@ class PayneSystem(BaseSystem):
     @staticmethod
     def _get_payne_flux(s: SimpleNamespace) -> Expression:
         """Return the flux `q^2 / rho + P(rho)` of the flow with the anticipation pressure."""
-        road = s.target
-        return road.q**2 / road.rho + s.vmax * road.rho / (2 * s.tau * s.rho_max)
+        road = s.get_value('road')
+        return road.q**2 / road.rho + s.get_value('vmax') * road.rho / (2 * s.get_value('tau') * s.get_value('rho_max'))
 
     def _build_system(self) -> System:
         """Return the components of the system built from its model constants."""
@@ -203,9 +203,8 @@ class PayneSystem(BaseSystem):
         )
         flow = Interaction(
             'flow',
-            roles={'target': 'road'},
             constants={'vmax': self.vmax, 'rho_max': self.rho_max, 'tau': self.tau},
-            laws=lambda s: [DynamicLaw(target=s.target.q, rate=-divergence([self._get_payne_flux(s)]))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('road.q'), rate=-divergence([self._get_payne_flux(s)]))],
         )
         relaxation = SpeedAdaptationInteraction(
             'relaxation',

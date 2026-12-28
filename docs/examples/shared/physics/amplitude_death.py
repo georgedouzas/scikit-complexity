@@ -74,9 +74,15 @@ class GlobalCouplingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x, other = getattr(context.target, self.state), getattr(context.target.other, self.state)
+        x, other = getattr(context.get_value(self.target), self.state), getattr(
+            context.get_value(f'{self.target}.other'),
+            self.state,
+        )
         self.laws_ = [
-            DynamicLaw(target=x.diff(context.t), rate=reduction(context.K * (other - x)) / reduction(1, kind='count')),
+            DynamicLaw(
+                target=x.diff(context.get_value('time')),
+                rate=reduction(context.get_value('K') * (other - x)) / reduction(1, kind='count'),
+            ),
         ]
 
 

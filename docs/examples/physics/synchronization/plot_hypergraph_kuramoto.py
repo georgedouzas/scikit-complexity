@@ -74,10 +74,13 @@ class SimplexCouplingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        theta, others = context.target.theta, context.target.others
-        links = hyperedges(context.K1 * sin(others[0].theta - theta), size=PAIR)
-        triangles = hyperedges(context.K2 * sin(others[0].theta + others[1].theta - 2 * theta), size=TRIANGLE)
-        self.laws_ = [DynamicLaw(target=theta.diff(context.t), rate=links + triangles)]
+        theta, others = context.get_value(f'{self.target}.theta'), context.get_value(f'{self.target}.others')
+        links = hyperedges(context.get_value('K1') * sin(others[0].theta - theta), size=PAIR)
+        triangles = hyperedges(
+            context.get_value('K2') * sin(others[0].theta + others[1].theta - 2 * theta),
+            size=TRIANGLE,
+        )
+        self.laws_ = [DynamicLaw(target=theta.diff(context.get_value('time')), rate=links + triangles)]
 
 
 class HypergraphKuramotoSystem(BaseSystem):

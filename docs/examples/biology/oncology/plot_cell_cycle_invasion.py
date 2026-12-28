@@ -185,7 +185,7 @@ class CellCycleInvasionInteraction(Interaction):
         """
         super()._prepare(context)
         namespace = context
-        s = namespace.target
+        s = namespace.get_value(self.target)
         cells = (s.g1, s.es, s.sg2m)
         opens = (s.open_0, s.open_1, s.open_2, s.open_3, s.open_4, s.open_5)
         free = [
@@ -194,8 +194,15 @@ class CellCycleInvasionInteraction(Interaction):
         ]
         blocked: Expression = np.prod([1 - item for item in free])
         laws: list[DynamicLaw] = [
-            DynamicLaw(jumps={'jump': {'frequency': context.Rr * s.g1 * (1 - blocked), 'change': {s.g1: -1, s.es: 1}}}),
-            DynamicLaw(jumps={'jump': {'frequency': context.Ry * s.es, 'change': {s.es: -1, s.sg2m: 1}}}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': context.get_value('Rr') * s.g1 * (1 - blocked),
+                        'change': {s.g1: -1, s.es: 1},
+                    },
+                },
+            ),
+            DynamicLaw(jumps={'jump': {'frequency': context.get_value('Ry') * s.es, 'change': {s.es: -1, s.sg2m: 1}}}),
         ]
         for offset, vacant in zip(self.offsets, free, strict=True):
             daughter = shift_member(s.g1, offset, boundary='fixed')
@@ -203,13 +210,17 @@ class CellCycleInvasionInteraction(Interaction):
                 DynamicLaw(
                     jumps={
                         'jump': {
-                            'frequency': context.Rg / NEIGHBOURS * s.sg2m * vacant,
+                            'frequency': context.get_value('Rg') / NEIGHBOURS * s.sg2m * vacant,
                             'change': {s.sg2m: -1, s.g1: 1, daughter: 1},
                         },
                     },
                 ),
             )
-            for cell, rate in zip(cells, (context.Mr, context.My, context.Mg), strict=True):
+            for cell, rate in zip(
+                cells,
+                (context.get_value('Mr'), context.get_value('My'), context.get_value('Mg')),
+                strict=True,
+            ):
                 moved = shift_member(cell, offset, boundary='fixed')
                 laws.append(
                     DynamicLaw(

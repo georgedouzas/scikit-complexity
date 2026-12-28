@@ -183,12 +183,24 @@ class DelayAdaptationInteraction(Interaction):
                 The namespace of the units and the axon.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        source, target, tau = s.source.theta, s.target.theta, s.axon.tau
-        step = (1 + tanh(tau / s.width)) / 2
+        s, t = context, context.get_value('time')
+        source, target, tau = (
+            s.get_value(f'{self.source}.theta'),
+            s.get_value(f'{self.target}.theta'),
+            s.get_value(f'{self.axon}.tau'),
+        )
+        step = (1 + tanh(tau / s.get_value('width'))) / 2
         self.laws_ = [
-            DynamicLaw(target=target.diff(t), rate=s.kappa * sin(source(t=t - clip(tau, low=self.shortest)) - target)),
-            DynamicLaw(target=tau.diff(t), rate=s.epsilon * step * (-(tau - s.tau0) + s.rho * sin(source - target))),
+            DynamicLaw(
+                target=target.diff(t),
+                rate=s.get_value('kappa') * sin(source(t=t - clip(tau, low=self.shortest)) - target),
+            ),
+            DynamicLaw(
+                target=tau.diff(t),
+                rate=s.get_value('epsilon')
+                * step
+                * (-(tau - s.get_value('tau0')) + s.get_value('rho') * sin(source - target)),
+            ),
         ]
 
 

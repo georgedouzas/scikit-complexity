@@ -144,7 +144,17 @@ class EnzymeRegulationInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.X, rate=self._get_conversion(s.source.X, s.target.X, s.k, s.K))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.X'),
+                rate=self._get_conversion(
+                    s.get_value(f'{self.source}.X'),
+                    s.get_value(f'{self.target}.X'),
+                    s.get_value('k'),
+                    s.get_value('K'),
+                ),
+            ),
+        ]
 
     def _get_conversion(self, regulator: Expression, X: Expression, k: Expression, K: Expression) -> Expression:
         """Return the Michaelis-Menten conversion of the target by a regulator.
@@ -221,8 +231,18 @@ class EnzymeStimulusInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        regulator = s.level + step(s.t, self.at, self.change)
-        self.laws_ = [DynamicLaw(target=s.target.X, rate=self._get_conversion(regulator, s.target.X, s.k, s.K))]
+        regulator = s.get_value('level') + step(s.get_value('time'), self.at, self.change)
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.X'),
+                rate=self._get_conversion(
+                    regulator,
+                    s.get_value(f'{self.target}.X'),
+                    s.get_value('k'),
+                    s.get_value('K'),
+                ),
+            ),
+        ]
 
     def _get_conversion(self, regulator: Expression, X: Expression, k: Expression, K: Expression) -> Expression:
         """Return the Michaelis-Menten conversion of the target by the stimulus.

@@ -251,7 +251,7 @@ class PheromoneForagingSystem(BaseSystem):
     @staticmethod
     def _get_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion coefficient `D` of the pheromone."""
-        coefficient: Expression = namespace.D
+        coefficient: Expression = namespace.get_value('D')
         return coefficient
 
     def _get_nest(self) -> tuple[int, int]:
@@ -414,12 +414,11 @@ class PheromoneForagingSystem(BaseSystem):
                         pheromone,
                         Interaction(
                             'diffusion',
-                            roles={'target': 'pheromone'},
                             constants={'D': self.D},
                             laws=lambda s: [
                                 DynamicLaw(
-                                    target=s.target.level,
-                                    rate=self._get_diffusion(s) * laplacian(s.target.level),
+                                    target=s.get_value('pheromone.level'),
+                                    rate=self._get_diffusion(s) * laplacian(s.get_value('pheromone.level')),
                                 ),
                             ],
                         ),

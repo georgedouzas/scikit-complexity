@@ -82,6 +82,19 @@ class _Report:
 
 
 @dataclass
+class _OneOff:
+    """The law function of a one-off interaction, the roles it binds, and its edits."""
+
+    target: ast.AST
+    roles: dict[str, str | None]
+    positions: dict[str, str] | None
+    edits: list[tuple[int, int, str]] = field(default_factory=list)
+    helpers: set[str] = field(default_factory=set)
+    calls: Counter[str] = field(default_factory=Counter)
+    constants: frozenset[str] = frozenset()
+
+
+@dataclass
 class _Module:
     """A module under rewrite, with what the script knows of every module."""
 
@@ -209,6 +222,7 @@ class _LawRewriter:
         variadic: set[str],
         helpers: frozenset[str] = frozenset(),
         positions: dict[str, str] | None = None,
+        constants: frozenset[str] = frozenset(),
     ) -> None:
         self.code = module.code
         self.offsets = module.offsets
@@ -216,8 +230,10 @@ class _LawRewriter:
         self.names = {parameter}
         self.helpers = helpers
         self.called: dict[str, int] = {}
+        self.calls: Counter[str] = Counter()
         self.roles = roles
         self.positions = positions or {}
+        self.constants = constants
         self.variadic = variadic
         self.edits: list[tuple[int, int, str]] = []
         self.reason: str | None = None
@@ -278,11 +294,16 @@ class _LawRewriter:
             if isinstance(parent, ast.Attribute) and parent.value is node:
                 self._rewrite_attribute(parent, parents)
                 continue
-            if isinstance(parent, ast.Call) and self._is_kept_call(parent):
-                continue
-            if isinstance(parent, ast.arguments | ast.Lambda | ast.FunctionDef):
-                continue
-            self.reason = f'passes the namespace `{self.parameter}` on'
+            if not self._is_kept_use(parent):
+                self.reason = f'passes the namespace `{self.parameter}` on'
+
+    def _is_kept_use(self, parent: ast.AST | None) -> bool:
+        """Return whether a use of the namespace stays, as a parameter, a kept call, or the target of a law."""
+        if isinstance(parent, ast.Call):
+            return self._is_kept_call(parent)
+        if isinstance(parent, ast.keyword):
+            return parent.arg == 'target'
+        return isinstance(parent, ast.arguments | ast.Lambda | ast.FunctionDef)
 
     def _get_bound_tuples(self, body: ast.AST) -> list[ast.Tuple]:
         """Return the tuples of values of tuple assignments."""
@@ -302,6 +323,7 @@ class _LawRewriter:
         if func.attr not in self.helpers or node not in call.args:
             return False
         self.called[func.attr] = call.args.index(node)
+        self.calls[func.attr] += 1
         return True
 
     def _is_kept_call(self, call: ast.Call) -> bool:
@@ -336,7 +358,7 @@ class _LawRewriter:
         if name in self.roles or name in self.positions:
             self._rewrite_bound(node, parents)
             return
-        if name in POSITIONS:
+        if name in POSITIONS and name not in self.constants:
             self.reason = f'reads the position `{name}` of a cell'
             return
         if name.startswith('_'):
@@ -355,6 +377,16 @@ def _get_parameter(function: ast.FunctionDef | ast.Lambda, method: bool) -> str 
     return arguments[0].arg if arguments else None
 
 
+def _uses_cells(node: ast.ClassDef) -> bool:
+    """Return whether the code of a class names `among`, `along`, or `within`, as a keyword or an attribute."""
+    names = {
+        item.arg if isinstance(item, ast.keyword | ast.arg) else getattr(item, 'attr', None)
+        for item in ast.walk(node)
+        if isinstance(item, ast.keyword | ast.arg | ast.Attribute)
+    }
+    return bool(names & set(CELL_ARGUMENTS))
+
+
 def _get_class_edits(module: _Module) -> list[tuple[int, int, str]]:
     """Return the edits of the hooks `_prepare` of the interaction classes of a module."""
     edits: list[tuple[int, int, str]] = []
@@ -366,7 +398,7 @@ def _get_class_edits(module: _Module) -> list[tuple[int, int, str]]:
         hook = methods.get(HOOK)
         if known is None or hook is None or _get_parameter(hook, method=True) is None:
             continue
-        if any(name in ast.unparse(node) for name in CELL_ARGUMENTS):
+        if _uses_cells(node):
             known = _Class([], known.roles - POSITIONS, known.variadic, known.arguments)
         found, reason = _rewrite_hook(module, known, methods)
         if reason is None:
@@ -395,6 +427,7 @@ def _rewrite_hook(
             roles=dict.fromkeys(known.roles),
             variadic=known.variadic,
             helpers=helpers,
+            constants=frozenset(known.arguments - known.roles),
         )
         rewriter.run(method)
         if rewriter.reason is not None:
@@ -482,38 +515,135 @@ def _get_one_off_edits(module: _Module) -> list[tuple[int, int, str]]:
     uses = Counter(
         node.id for node in ast.walk(module.tree) if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load)
     )
-    edits: list[tuple[int, int, str]] = []
+    results: list[_OneOff] = []
     for node in ast.walk(module.tree):
         if not (isinstance(node, ast.Call) and ast.unparse(node.func).split('.')[-1] == 'Interaction'):
             continue
-        target, roles = _get_law_function(module, node, functions, uses)
-        parameter = None if target is None else _get_parameter(target, method=False)
-        if target is None or roles is None or parameter is None:
-            continue
-        cells = any(keyword.arg in CELL_ARGUMENTS for keyword in node.keywords)
-        kept = {name: label for name, label in roles.items() if name not in (POSITIONS if cells else CREATED)}
-        view = _get_cell_view(module, node) if module.cells and cells else None
-        if module.cells and cells and view is None:
-            module.report.add(
-                module.path,
-                node.lineno,
-                'Interaction',
-                'runs on cells of a space the script cannot name',
-            )
-        positions = dict.fromkeys(set(POSITIONS) - CELL_NAMES, view[0]) if view is not None else None
-        rewriter = _LawRewriter(module, parameter, roles=dict(kept), variadic=set(), positions=positions)
-        rewriter.run(target)
+        result = _get_one_off(module, node, functions, uses)
+        if result is not None:
+            results.append(result)
+    return _get_agreed_edits(module, results)
+
+
+def _get_one_off(
+    module: _Module,
+    node: ast.Call,
+    functions: dict[str, ast.FunctionDef],
+    uses: Counter[str],
+) -> _OneOff | None:
+    """Return the edits of the law function of one one-off interaction, or `None` when it stays."""
+    target, roles = _get_law_function(module, node, functions, uses)
+    parameter = None if target is None else _get_parameter(target, method=False)
+    if target is None or roles is None or parameter is None:
+        return None
+    cells = any(keyword.arg in CELL_ARGUMENTS for keyword in node.keywords)
+    kept = {name: label for name, label in roles.items() if name not in (POSITIONS if cells else CREATED)}
+    view = _get_cell_view(module, node) if module.cells and cells else None
+    if module.cells and cells and view is None:
+        module.report.add(
+            module.path,
+            node.lineno,
+            'Interaction',
+            'runs on cells of a space the script cannot name',
+        )
+    positions = dict.fromkeys(set(POSITIONS) - CELL_NAMES, view[0]) if view is not None else None
+    given = next((item.value for item in node.keywords if item.arg == 'constants'), None)
+    keys = given.keys if isinstance(given, ast.Dict) else []
+    names = frozenset(key.value for key in keys if isinstance(key, ast.Constant) and isinstance(key.value, str))
+    result = _OneOff(target, roles=dict(kept), positions=positions, constants=names)
+    reason = _rewrite_one_off(module, node, parameter, result)
+    if reason is not None:
+        module.report.add(module.path, target.lineno, getattr(target, 'name', 'lambda'), reason)
+        return None
+    if view is not None:
+        result.edits.extend(_get_view_edits(module, node, view[1]))
+    source = ast.unparse(target) + ''.join(text for *_, text in result.edits)
+    named = all(f"'{label}" in source or f'"{label}' in source for label in roles.values())
+    if module.drop and not cells and kept == roles and named:
+        result.edits.extend(_get_dropped_roles(module, node, roles))
+    return result
+
+
+def _get_enclosing_methods(module: _Module, call: ast.Call) -> dict[str, ast.FunctionDef]:
+    """Return the methods of the innermost class that holds a call and is no interaction, or none."""
+    found: dict[str, ast.FunctionDef] = {}
+    line = 0
+    for node in ast.walk(module.tree):
+        inside = isinstance(node, ast.ClassDef) and node.lineno <= call.lineno <= (node.end_lineno or 0)
+        if inside and node.lineno >= line and _get_inherited(node.name, module.classes) is None:
+            line = node.lineno
+            found = {item.name: item for item in node.body if isinstance(item, ast.FunctionDef)}
+    return found
+
+
+def _rewrite_one_off(module: _Module, call: ast.Call, parameter: str, result: _OneOff) -> str | None:
+    """Rewrite the law function of a one-off interaction and the helper methods it passes the view to.
+
+    Returns:
+        reason:
+            The reason the function stays, or `None`.
+    """
+    methods = _get_enclosing_methods(module, call)
+    helpers = frozenset(name for name in methods if name != '__init__')
+    pending: list[tuple[ast.AST, str]] = [(result.target, parameter)]
+    while pending:
+        function, name = pending.pop()
+        rewriter = _LawRewriter(
+            module,
+            name,
+            roles=dict(result.roles),
+            variadic=set(),
+            helpers=helpers,
+            positions=result.positions,
+            constants=result.constants,
+        )
+        rewriter.run(function)
         if rewriter.reason is not None:
-            module.report.add(module.path, target.lineno, getattr(target, 'name', 'lambda'), rewriter.reason)
+            where = getattr(function, 'name', None)
+            return rewriter.reason if function is result.target else f'{rewriter.reason} in {where}'
+        result.edits.extend(rewriter.edits)
+        result.calls.update(rewriter.calls)
+        for called, position in rewriter.called.items():
+            method = methods[called]
+            static = any(ast.unparse(item) == 'staticmethod' for item in method.decorator_list)
+            arguments = method.args.args[0 if static else 1 :]
+            if position >= len(arguments) or _is_called_elsewhere(module, called):
+                return f'passes the namespace to `{called}`, which other code calls too'
+            if called not in result.helpers:
+                result.helpers.add(called)
+                pending.append((method, arguments[position].arg))
+    return None
+
+
+def _get_agreed_edits(module: _Module, results: list[_OneOff]) -> list[tuple[int, int, str]]:
+    """Return the edits of the one-off interactions whose helpers every caller binds alike.
+
+    A helper method is rewritten once for all its callers, so they must bind the same roles, and no other code may
+    call it.
+    """
+    roles: dict[str, set[str]] = {}
+    calls: Counter[str] = Counter()
+    for result in results:
+        for name in result.helpers:
+            roles.setdefault(name, set()).add(repr(sorted(result.roles.items())) + repr(result.positions))
+        calls.update(result.calls)
+    sites = Counter(
+        node.func.attr
+        for node in ast.walk(module.tree)
+        if isinstance(node, ast.Call)
+        and isinstance(node.func, ast.Attribute)
+        and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == 'self'
+    )
+    edits: dict[tuple[int, int, str], None] = {}
+    for result in results:
+        clash = next((name for name in result.helpers if len(roles[name]) > 1 or calls[name] != sites[name]), None)
+        if clash is not None:
+            reason = f'passes the namespace to `{clash}`, which other code calls too'
+            module.report.add(module.path, result.target.lineno, getattr(result.target, 'name', 'lambda'), reason)
             continue
-        edits.extend(rewriter.edits)
-        if view is not None:
-            edits.extend(_get_view_edits(module, node, view[1]))
-        source = ast.unparse(target) + ''.join(text for *_, text in rewriter.edits)
-        named = all(f"'{label}" in source or f'"{label}' in source for label in roles.values())
-        if module.drop and not cells and kept == roles and named:
-            edits.extend(_get_dropped_roles(module, node, roles))
-    return edits
+        edits.update(dict.fromkeys(result.edits))
+    return list(edits)
 
 
 def _get_literal(call: ast.Call, name: str) -> object:

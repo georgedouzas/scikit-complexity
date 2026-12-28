@@ -39,14 +39,14 @@ class SoftSphereInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the force of the neighbours within the cutoff on every member."""
         super()._prepare(context)
-        s, x = context, context.target.x
-        separation = x - s.target.other.x
+        s, x = context, context.get_value(f'{self.target}.x')
+        separation = x - s.get_value(f'{self.target}.other').x
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
-        energy = s.epsilon * (s.sigma / distance) ** 12
+        energy = s.get_value('epsilon') * (s.get_value('sigma') / distance) ** 12
         slope = energy.diff(distance).subs({distance: r})
         force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
-        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=force)]
+        self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=force)]
 
 
 def _gas(positions, space, **settings):

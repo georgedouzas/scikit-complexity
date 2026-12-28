@@ -240,7 +240,7 @@ class PlaceVisitsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self._count)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self._count)]
 
     def _count(self, agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
         """Add 1 to the visits of a resident that stands in its favourite place."""
@@ -340,7 +340,7 @@ class SentimentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target, update=self._set_sentiment)]
+        self.laws_ = [DynamicLaw(target=context.get_value(self.target), update=self._set_sentiment)]
 
     def _respond_to_events(self, resident: ResidentView, system: SystemViewProtocol) -> float:
         """Return the sentiment of a resident after the events of a step, by Eq.

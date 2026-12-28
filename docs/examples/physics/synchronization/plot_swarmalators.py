@@ -126,19 +126,21 @@ class SwarmalatorCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        unit, other = s.target, s.target.other
+        unit, other = s.get_value(self.target), s.get_value(f'{self.target}.other')
         separation = other.x - unit.x
         r = sqrt(separation.dot_product(separation))
         difference = other.theta - unit.theta
         over = Neighborhood('radius', {'radius': self.cutoff})
         move = neighbors(
-            ((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / self.n_units,
+            ((s.get_value('A') + s.get_value('J') * cos(difference)) / r - s.get_value('B') / r**2)
+            * separation
+            / self.n_units,
             neighborhood=over,
         )
-        turn = neighbors(s.K * sin(difference) / (self.n_units * r), neighborhood=over)
+        turn = neighbors(s.get_value('K') * sin(difference) / (self.n_units * r), neighborhood=over)
         self.laws_ = [
-            DynamicLaw(target=unit.x.diff(s.t), rate=move),
-            DynamicLaw(target=unit.theta.diff(s.t), rate=turn),
+            DynamicLaw(target=unit.x.diff(s.get_value('time')), rate=move),
+            DynamicLaw(target=unit.theta.diff(s.get_value('time')), rate=turn),
         ]
 
 

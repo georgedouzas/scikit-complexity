@@ -103,9 +103,9 @@ class ConfidenceCouplingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        member = context.target
+        member = context.get_value(self.target)
         opinion, other = getattr(member, self.state), getattr(member.other, self.state)
-        trust = where(abs(other - opinion) < context.confidence, 1, 0)
+        trust = where(abs(other - opinion) < context.get_value('confidence'), 1, 0)
         mean = neighbors(
             other,
             kind='normalized-mean',

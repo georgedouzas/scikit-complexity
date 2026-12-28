@@ -75,10 +75,15 @@ class WinfreeMeanFieldInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        oscillator = context.target
+        oscillator = context.get_value(self.target)
         theta = oscillator.theta
-        response = reduction(context.K * (1 + cos(oscillator.other.theta)) * -sin(theta)) / reduction(1, kind='count')
-        self.laws_ = [DynamicLaw(target=theta.diff(context.t), rate=context.omega + response)]
+        response = reduction(context.get_value('K') * (1 + cos(oscillator.other.theta)) * -sin(theta)) / reduction(
+            1,
+            kind='count',
+        )
+        self.laws_ = [
+            DynamicLaw(target=theta.diff(context.get_value('time')), rate=context.get_value('omega') + response),
+        ]
 
 
 class WinfreeSystem(BaseSystem):

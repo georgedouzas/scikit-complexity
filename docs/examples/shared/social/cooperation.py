@@ -523,7 +523,7 @@ class PrisonersDilemmaInteraction(Interaction):
                 The namespace of the players.
         """
         super()._prepare(context)
-        strategy = context.target.strategy
+        strategy = context.get_value(f'{self.target}.strategy')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=strategy,

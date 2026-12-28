@@ -151,11 +151,11 @@ class JoinAClubSystem(BaseSystem):
 
         It joins by a heat bath in the field of its acquaintances.
         """
-        agent = namespace.target
-        field = neighbors(2 * agent.other.opinion - 1) + namespace.appeal
-        joining = 1 / (1 + exp(-2 * namespace.beta * field))
+        agent = namespace.get_value('voters')
+        field = neighbors(2 * agent.other.opinion - 1) + namespace.get_value('appeal')
+        joining = 1 / (1 + exp(-2 * namespace.get_value('beta') * field))
         choice = where(draw('u', 'uniform') < joining, 1, 0)
-        return where(draw('d', 'uniform') < namespace.deciding, choice, agent.opinion)
+        return where(draw('d', 'uniform') < namespace.get_value('deciding'), choice, agent.opinion)
 
     def _build_system(self) -> System:
         """Return the components built from the model constants."""
@@ -164,9 +164,8 @@ class JoinAClubSystem(BaseSystem):
         opinions = (rng.random(self.n_agents) < FIRST_OPINION_SHARE).astype(float)
         choice = Interaction(
             'choice',
-            roles={'target': 'voters'},
             constants={'beta': self.beta, 'appeal': self.appeal, 'deciding': DECIDING},
-            laws=lambda s: [DynamicLaw(target=s.target.opinion, update=self._choose_club(s))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('voters.opinion'), update=self._choose_club(s))],
         )
         return get_coevolving(
             self.label,

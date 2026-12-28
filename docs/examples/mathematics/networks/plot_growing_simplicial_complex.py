@@ -88,7 +88,7 @@ class SimplexAgeingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        triangles = context.target
+        triangles = context.get_value(self.target)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=triangles.age, update=triangles.age + 1)]
 
 

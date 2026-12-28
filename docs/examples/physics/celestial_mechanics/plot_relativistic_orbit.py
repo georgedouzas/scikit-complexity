@@ -67,8 +67,13 @@ class EinsteinOrbitInteraction(Interaction):
                 The namespace of the planet, the time `t`, and the constants.
         """
         super()._prepare(context)
-        u = context.target.u
-        self.laws_ = [DynamicLaw(target=u.diff(context.t, 2), rate=context.alpha + context.epsilon * u**2 - u)]
+        u = context.get_value(f'{self.target}.u')
+        self.laws_ = [
+            DynamicLaw(
+                target=u.diff(context.get_value('time'), 2),
+                rate=context.get_value('alpha') + context.get_value('epsilon') * u**2 - u,
+            ),
+        ]
 
 
 class RelativisticOrbitSystem(BaseSystem):

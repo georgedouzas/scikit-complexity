@@ -133,10 +133,14 @@ class StageSplitInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        m = s.target.m
+        m = s.get_value(f'{self.target}.m')
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target={m: -1, s.above.m: +1}, rate=s.k * m, label='up'),
-            DynamicLaw(target={m: -1, s.below.m: +1}, rate=(1 - s.k) * m, label='down'),
+            DynamicLaw(target={m: -1, s.get_value(f'{self.above}.m'): +1}, rate=s.get_value('k') * m, label='up'),
+            DynamicLaw(
+                target={m: -1, s.get_value(f'{self.below}.m'): +1},
+                rate=(1 - s.get_value('k')) * m,
+                label='down',
+            ),
         ]
 
 

@@ -148,48 +148,52 @@ class AnisotropicDiffusionInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        axis = [getattr(s.target, name) for name in DIRECTIONS]
-        position = [getattr(s.target, name) for name in AXES]
+        s, t = context, context.get_value('time')
+        axis = [getattr(s.get_value(self.target), name) for name in DIRECTIONS]
+        position = [getattr(s.get_value(self.target), name) for name in AXES]
         length = sqrt(sum(component**2 for component in axis))
         laws: list[DynamicLaw] = []
         for i, (coordinate, component) in enumerate(zip(position, axis, strict=True)):
-            laws.append(DynamicLaw(target=component.diff(t), rate=-2 * s.D_r * component))
+            laws.append(DynamicLaw(target=component.diff(t), rate=-2 * s.get_value('D_r') * component))
             for j, other in enumerate(axis):
                 projector = (1 if i == j else 0) - component * other
                 laws.append(
                     DynamicLaw(
                         target=coordinate,
-                        noise=sqrt(2 * s.D_perp) * projector,
+                        noise=sqrt(2 * s.get_value('D_perp')) * projector,
                         noise_params={'process': f'translation_{j}'},
                     ),
                 )
                 laws.append(
                     DynamicLaw(
                         target=coordinate,
-                        noise=sqrt(2 * s.D_par) * component * other,
+                        noise=sqrt(2 * s.get_value('D_par')) * component * other,
                         noise_params={'process': f'translation_{j}'},
                     ),
                 )
                 laws.append(
                     DynamicLaw(
                         target=component,
-                        noise=sqrt(2 * s.D_r) * projector,
+                        noise=sqrt(2 * s.get_value('D_r')) * projector,
                         noise_params={'process': f'rotation_{j}'},
                     ),
                 )
             laws.append(DynamicLaw(target=component, update=component / length))
-        coupling = s.D_c / sqrt(s.D_par)
+        coupling = s.get_value('D_c') / sqrt(s.get_value('D_par'))
         for j, other in enumerate(axis):
             laws.append(
                 DynamicLaw(
-                    target=s.target.psi,
+                    target=s.get_value(f'{self.target}.psi'),
                     noise=sqrt(2) * coupling * other,
                     noise_params={'process': f'translation_{j}'},
                 ),
             )
         laws.append(
-            DynamicLaw(target=s.target.psi, noise=sqrt(2 * (s.D_spin - coupling**2)), noise_params={'process': 'spin'}),
+            DynamicLaw(
+                target=s.get_value(f'{self.target}.psi'),
+                noise=sqrt(2 * (s.get_value('D_spin') - coupling**2)),
+                noise_params={'process': 'spin'},
+            ),
         )
         self.laws_ = laws
 

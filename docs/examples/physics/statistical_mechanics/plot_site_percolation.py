@@ -96,7 +96,7 @@ class FireSpreadInteraction(Interaction):
         super()._prepare(context)
         self.laws_ = [
             DynamicLaw(
-                target=context.target.cover,
+                target=context.get_value(f'{self.target}.cover'),
                 update=self._burn,
                 update_params={'neighborhood': NEAREST},
                 label=self.label,

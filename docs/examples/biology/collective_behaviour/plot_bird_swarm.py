@@ -89,14 +89,16 @@ class MorsePotentialInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, x = context, context.target.x
-        separation = x - s.target.other.x
+        s, x = context, context.get_value(f'{self.target}.x')
+        separation = x - s.get_value(f'{self.target}.other').x
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
-        energy = s.C_r * exp(-distance / s.l_r) - s.C_a * exp(-distance / s.l_a)
+        energy = s.get_value('C_r') * exp(-distance / s.get_value('l_r')) - s.get_value('C_a') * exp(
+            -distance / s.get_value('l_a'),
+        )
         slope = energy.diff(distance).subs({distance: r})
         force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
-        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=force)]
+        self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=force)]
 
 
 class SelfPropulsionInteraction(Interaction):

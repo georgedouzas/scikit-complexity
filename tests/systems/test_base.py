@@ -22,7 +22,7 @@ from ..conftest import QueueInteraction, _lorenz, _lotka_volterra
 
 def _decay_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the decay of the unit at the rate `k`."""
-    return [DynamicLaw(target=s.target.x, rate=-s.k * s.target.x)]
+    return [DynamicLaw(target=s.get_value('unit.x'), rate=-s.get_value('k') * s.get_value('unit.x'))]
 
 
 def _squared_level(s: SimpleNamespace) -> object:
@@ -323,7 +323,7 @@ def test_get_tags_of_a_system_that_trains_reads_its_form() -> None:
         'net',
         components=[
             Element('unit', values={'x': 1.0}),
-            Interaction('decay', roles={'target': 'unit'}, constants={'k': 0.5}, laws=_decay_laws),
+            Interaction('decay', constants={'k': 0.5}, laws=_decay_laws),
         ],
     )
     solver = GradientDescentSolver(system='net', trained=['decay.k'], loss=Observable('error', _squared_level))
@@ -368,9 +368,13 @@ def _tank(**settings: Any) -> System:
     """Return a tank that drains at the rate `k` of the interaction `drain`, with the observable `double`."""
     drain = Interaction(
         'drain',
-        roles={'target': 'tank'},
         constants={'k': 0.5},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-s.k * s.target.x)],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('tank.x').diff(s.get_value('time')),
+                rate=-s.get_value('k') * s.get_value('tank.x'),
+            ),
+        ],
     )
     return System(
         'pond',

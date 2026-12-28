@@ -97,10 +97,17 @@ class ZoneExchangeInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, N = context, context.target.N
+        s, N = context, context.get_value(f'{self.target}.N')
         self.laws_ = [
-            DynamicLaw(jumps={'jump': {'frequency': s.k * s.p * (s.Na - N), 'change': {N: 1}}}),
-            DynamicLaw(jumps={'jump': {'frequency': s.k * (1 - s.p) * N, 'change': {N: -1}}}),
+            DynamicLaw(
+                jumps={
+                    'jump': {
+                        'frequency': s.get_value('k') * s.get_value('p') * (s.get_value('Na') - N),
+                        'change': {N: 1},
+                    },
+                },
+            ),
+            DynamicLaw(jumps={'jump': {'frequency': s.get_value('k') * (1 - s.get_value('p')) * N, 'change': {N: -1}}}),
         ]
 
 

@@ -114,11 +114,13 @@ class EllipticUmbilicInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, p = context.target, context
-        theta1, theta2 = p.theta1 + p.v1 * context.t, p.theta2 + p.v2 * context.t
+        s, p = context.get_value(self.target), context
+        theta1, theta2 = p.get_value('theta1') + p.get_value('v1') * context.get_value('time'), p.get_value(
+            'theta2',
+        ) + p.get_value('v2') * context.get_value('time')
         self.laws_ = [
-            DynamicLaw(target=s.x, rate=-(4 * s.x**3 + 3 * s.x**2 - 2 * s.y**2 + 2 * p.a * s.x + theta1)),
-            DynamicLaw(target=s.y, rate=-(4 * s.y**3 - 4 * s.x * s.y + 2 * p.a * s.y + theta2)),
+            DynamicLaw(target=s.x, rate=-(4 * s.x**3 + 3 * s.x**2 - 2 * s.y**2 + 2 * p.get_value('a') * s.x + theta1)),
+            DynamicLaw(target=s.y, rate=-(4 * s.y**3 - 4 * s.x * s.y + 2 * p.get_value('a') * s.y + theta2)),
         ]
 
 

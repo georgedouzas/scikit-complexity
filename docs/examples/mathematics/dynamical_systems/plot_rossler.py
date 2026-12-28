@@ -82,8 +82,13 @@ class DiffusiveCouplingInteraction(Interaction):
                 The namespace of the source, the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        x = getattr(context.target, self.state)
-        self.laws_ = [DynamicLaw(target=x.diff(context.t), rate=context.k * (getattr(context.source, self.state) - x))]
+        x = getattr(context.get_value(self.target), self.state)
+        self.laws_ = [
+            DynamicLaw(
+                target=x.diff(context.get_value('time')),
+                rate=context.get_value('k') * (getattr(context.get_value(self.source), self.state) - x),
+            ),
+        ]
 
 
 class RosslerSystem(BaseSystem):

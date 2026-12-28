@@ -151,15 +151,23 @@ class StochasticEnergyBalanceInteraction(Interaction):
                 The namespace of the planet, the time `t`, and the constants.
         """
         super()._prepare(context)
-        T, mu, lam, t = context.target.T, context.target.mu, context.target.lam, context.t
-        b2 = context.b_ini + lam * (context.b_fin - context.b_ini)
-        a2 = context.a_ini + context.c1 * mu * (b2**2 - context.b_ini**2) / 4
-        coalbedo = maximum(b2 * T**2 - a2, context.ice_coalbedo)
+        T, mu, lam, t = (
+            context.get_value(f'{self.target}.T'),
+            context.get_value(f'{self.target}.mu'),
+            context.get_value(f'{self.target}.lam'),
+            context.get_value('time'),
+        )
+        b2 = context.get_value('b_ini') + lam * (context.get_value('b_fin') - context.get_value('b_ini'))
+        a2 = context.get_value('a_ini') + context.get_value('c1') * mu * (b2**2 - context.get_value('b_ini') ** 2) / 4
+        coalbedo = maximum(b2 * T**2 - a2, context.get_value('ice_coalbedo'))
         self.laws_ = [
-            DynamicLaw(target=T.diff(t), rate=context.c0 * (-(T**4) + context.c1 * mu * coalbedo)),
-            DynamicLaw(target=mu.diff(t), rate=-context.drift),
-            DynamicLaw(target=lam.diff(t), rate=context.rho * lam * (1 - lam)),
-            DynamicLaw(target=T, noise=context.nu**0.5),
+            DynamicLaw(
+                target=T.diff(t),
+                rate=context.get_value('c0') * (-(T**4) + context.get_value('c1') * mu * coalbedo),
+            ),
+            DynamicLaw(target=mu.diff(t), rate=-context.get_value('drift')),
+            DynamicLaw(target=lam.diff(t), rate=context.get_value('rho') * lam * (1 - lam)),
+            DynamicLaw(target=T, noise=context.get_value('nu') ** 0.5),
         ]
 
 

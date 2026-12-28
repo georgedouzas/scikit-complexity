@@ -86,14 +86,14 @@ class CuckerSmaleAlignmentInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t = context.target, context.t
+        s, t = context.get_value(self.target), context.get_value('time')
         separation = s.x - s.other.x
-        weight = (1 + separation.dot_product(separation)) ** (-context.beta)
+        weight = (1 + separation.dot_product(separation)) ** (-context.get_value('beta'))
         pull = neighbors(
             weight * (s.other.x.diff(t) - s.x.diff(t)),
             neighborhood=Neighborhood('radius', {'radius': self.cutoff}),
         )
-        self.laws_ = [DynamicLaw(target=s.x.diff(t, 2), rate=context.K / self.n_agents * pull)]
+        self.laws_ = [DynamicLaw(target=s.x.diff(t, 2), rate=context.get_value('K') / self.n_agents * pull)]
 
 
 class BirdElement(PointElement):

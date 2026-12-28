@@ -43,8 +43,13 @@ def _inertia(mass: float | list[float] = 1.0) -> Interaction:
 
 def _trap_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the pull `-k (x - center)` of a harmonic trap centred at `(6, 6)` on the gas."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=-s.k * (x - vector(SR, [6.0, 6.0])) / s.inertia.mass)]
+    x = s.get_value('gas.x')
+    return [
+        DynamicLaw(
+            target=x.diff(s.get_value('time'), 2),
+            rate=-s.get_value('k') * (x - vector(SR, [6.0, 6.0])) / s.get_value('inertia').mass,
+        ),
+    ]
 
 
 def _push_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -333,7 +338,7 @@ def test_lammps_walls_confine_atoms_on_their_own():
 @pytest.mark.parametrize(
     'interaction',
     [
-        Interaction('trap', roles={'target': 'gas'}, constants={'k': 2.0}, laws=_trap_laws),
+        Interaction('trap', constants={'k': 2.0}, laws=_trap_laws),
         Interaction('push', laws=_push_laws),
         DampingInteraction('air', target='gas', gamma=0.3),
     ],

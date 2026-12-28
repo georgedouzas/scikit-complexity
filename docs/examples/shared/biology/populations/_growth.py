@@ -96,15 +96,15 @@ class GrowthInteraction(Interaction):
 
         It is delayed by `tau` when the delay is above 0.
         """
-        population = getattr(namespace.target, self.state)
-        return population(t=namespace.t - namespace.tau) if self.tau else population
+        population = getattr(namespace.get_value(self.target), self.state)
+        return population(t=namespace.get_value('time') - namespace.get_value('tau')) if self.tau else population
 
     def _get_capacity(self, namespace: SimpleNamespace) -> Expression:
         """Return the capacity `K`.
 
         It is the hook a subclass overrides for a capacity that varies.
         """
-        capacity: Expression = namespace.K
+        capacity: Expression = namespace.get_value('K')
         return capacity
 
     def _get_crowding(self, namespace: SimpleNamespace) -> Expression:
@@ -112,22 +112,26 @@ class GrowthInteraction(Interaction):
 
         A subclass overrides it to fix the exponent.
         """
-        crowding: Expression = (self._get_limited(namespace) / self._get_capacity(namespace)) ** namespace.p
+        crowding: Expression = (self._get_limited(namespace) / self._get_capacity(namespace)) ** namespace.get_value(
+            'p',
+        )
         return crowding
 
     def _get_growth(self, namespace: SimpleNamespace) -> Expression:
         """Return the growth of the population by the form."""
         s = namespace
-        n = getattr(s.target, self.state)
+        n = getattr(s.get_value(self.target), self.state)
         if self.form == 'logistic':
-            return s.r * n * (1 - self._get_crowding(s))
+            return s.get_value('r') * n * (1 - self._get_crowding(s))
         if self.form == 'gompertz':
-            return s.r * n * log(self._get_capacity(s) / self._get_limited(s))
+            return s.get_value('r') * n * log(self._get_capacity(s) / self._get_limited(s))
         if self.form == 'power':
-            return s.r * n**s.p
+            return s.get_value('r') * n ** s.get_value('p')
         if self.form == 'bertalanffy':
-            return s.r * n**s.p * (1 - (n / self._get_capacity(s)) ** (1 - s.p))
-        return s.r * n
+            return (
+                s.get_value('r') * n ** s.get_value('p') * (1 - (n / self._get_capacity(s)) ** (1 - s.get_value('p')))
+            )
+        return s.get_value('r') * n
 
     def _check_state(self) -> None:
         """Raise an error for a state that is not a name."""
@@ -182,7 +186,9 @@ class GrowthInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=getattr(context.target, self.state), rate=self._get_rate(context))]
+        self.laws_ = [
+            DynamicLaw(target=getattr(context.get_value(self.target), self.state), rate=self._get_rate(context)),
+        ]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the rate of the population, the growth of the form minus the harvest.
@@ -195,5 +201,5 @@ class GrowthInteraction(Interaction):
             rate:
                 The rate of the population.
         """
-        n = getattr(namespace.target, self.state)
-        return self._get_growth(namespace) - namespace.h * n
+        n = getattr(namespace.get_value(self.target), self.state)
+        return self._get_growth(namespace) - namespace.get_value('h') * n

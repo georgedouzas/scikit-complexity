@@ -484,8 +484,10 @@ class Reaction(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        a, b, c = s.a.n, s.b.n, s.c.n
-        self.laws_ = [DynamicLaw(jumps={'jump': {'frequency': s.k * a * b, 'change': {a: -1, b: -1, c: +1}}})]
+        a, b, c = s.get_value(f'{self.a}.n'), s.get_value(f'{self.b}.n'), s.get_value(f'{self.c}.n')
+        self.laws_ = [
+            DynamicLaw(jumps={'jump': {'frequency': s.get_value('k') * a * b, 'change': {a: -1, b: -1, c: +1}}})
+        ]
 
 
 molecules = [Element('A', values={'n': 100}), Element('B', values={'n': 80}), Element('C', values={'n': 0})]

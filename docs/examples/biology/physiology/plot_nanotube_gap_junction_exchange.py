@@ -107,8 +107,8 @@ class MetabolismInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context.target
-        self.laws_ = [DynamicLaw(target=s.x, rate=-context.alpha * hill(s.x, context.beta))]
+        s = context.get_value(self.target)
+        self.laws_ = [DynamicLaw(target=s.x, rate=-context.get_value('alpha') * hill(s.x, context.get_value('beta')))]
 
 
 class NanotubeGapJunctionExchangeSystem(BaseSystem):

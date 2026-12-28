@@ -200,7 +200,9 @@ class DriftToLowPerformanceSystem(BaseSystem):
 
         It is the gap from the performance to the desired state over the correction time.
         """
-        return (s.target.desired - s.target.performance) / s.correction_time
+        return (s.get_value('performance.desired') - s.get_value('performance.performance')) / s.get_value(
+            'correction_time',
+        )
 
     @staticmethod
     def _get_perception(s: SimpleNamespace) -> Expression:
@@ -208,8 +210,10 @@ class DriftToLowPerformanceSystem(BaseSystem):
 
         The performance is lowered by the negative bias.
         """
-        performance = s.target
-        return ((1 - s.bias) * performance.performance - performance.perceived) / s.perception_time
+        performance = s.get_value('performance')
+        return ((1 - s.get_value('bias')) * performance.performance - performance.perceived) / s.get_value(
+            'perception_time',
+        )
 
     @staticmethod
     def _get_goal_erosion(s: SimpleNamespace) -> Expression:
@@ -217,8 +221,8 @@ class DriftToLowPerformanceSystem(BaseSystem):
 
         It is zero for absolute standards.
         """
-        performance = s.target
-        return s.erosion * (performance.perceived - performance.desired) / s.goal_time
+        performance = s.get_value('performance')
+        return s.get_value('erosion') * (performance.perceived - performance.desired) / s.get_value('goal_time')
 
     def _build_system(self) -> System:
         """Return the components built from the model constants."""
@@ -230,7 +234,6 @@ class DriftToLowPerformanceSystem(BaseSystem):
         )
         flows = Interaction(
             'flows',
-            roles={'target': 'performance'},
             constants={
                 'bias': self.bias,
                 'perception_time': self.perception_time,
@@ -239,9 +242,21 @@ class DriftToLowPerformanceSystem(BaseSystem):
                 'erosion': 0.0 if self.absolute else 1.0,
             },
             laws=lambda s: [
-                DynamicLaw(target={s.target.performance: +1}, rate=self._get_correction(s), label='correction'),
-                DynamicLaw(target={s.target.perceived: +1}, rate=self._get_perception(s), label='perception'),
-                DynamicLaw(target={s.target.desired: +1}, rate=self._get_goal_erosion(s), label='goal_erosion'),
+                DynamicLaw(
+                    target={s.get_value('performance.performance'): +1},
+                    rate=self._get_correction(s),
+                    label='correction',
+                ),
+                DynamicLaw(
+                    target={s.get_value('performance.perceived'): +1},
+                    rate=self._get_perception(s),
+                    label='perception',
+                ),
+                DynamicLaw(
+                    target={s.get_value('performance.desired'): +1},
+                    rate=self._get_goal_erosion(s),
+                    label='goal_erosion',
+                ),
             ],
         )
         return System(self.label, components=[element, flows])

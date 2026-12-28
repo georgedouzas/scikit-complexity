@@ -75,17 +75,17 @@ class SoftSphereInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, x = context, context.target.x
-        separation = x - s.target.other.x
+        s, x = context, context.get_value(f'{self.target}.x')
+        separation = x - s.get_value(f'{self.target}.other').x
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
-        slope = (s.k * (s.cutoff - distance) ** 2 / 2).diff(distance).subs({distance: r})
+        slope = (s.get_value('k') * (s.get_value('cutoff') - distance) ** 2 / 2).diff(distance).subs({distance: r})
         push = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
         if self.inertia:
-            mass = getattr(s.target, 'm', None)
-            self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=push if mass is None else push / mass)]
+            mass = getattr(s.get_value(self.target), 'm', None)
+            self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time'), 2), rate=push if mass is None else push / mass)]
         else:
-            self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=push)]
+            self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time')), rate=push)]
 
 
 class MotilityInducedPhaseSeparationSystem(BaseSystem):

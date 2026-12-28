@@ -89,10 +89,10 @@ class PhoreticAttractionInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        x = s.target.x
-        separation = x - s.target.other.x
+        x = s.get_value(f'{self.target}.x')
+        separation = x - s.get_value(f'{self.target}.other').x
         r = sqrt(separation.dot_product(separation))
-        drift = -s.v0 * s.R**2 / r**2 * separation / r
+        drift = -s.get_value('v0') * s.get_value('R') ** 2 / r**2 * separation / r
         self.laws_ = [
             DynamicLaw(target=x, rate=neighbors(drift, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))),
         ]

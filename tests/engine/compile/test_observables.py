@@ -477,9 +477,8 @@ def test_field_observable_with_an_operator_reads_the_constants_of_an_interaction
     field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
     scale = Interaction(
         'scale',
-        roles={'target': 'field'},
         constants={'k': 2.0},
-        laws=lambda s: [DynamicLaw(target=s.target.u, rate=0 * s.k)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('field.u'), rate=0 * s.get_value('k'))],
     )
     observable = Observable('psi', _scaled_streamfunction, group='field', kind=_field_values)
     system = System(components=[field, scale], observables=[observable])
@@ -500,7 +499,7 @@ class ScaleInteraction(Interaction):
     def _prepare(self, context):
         """Set a rate of zero that reads the scale of every member."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.target.u, rate=0 * context.k)]
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.u'), rate=0 * context.get_value('k'))]
 
 
 def _member_scaled(s):
@@ -816,9 +815,8 @@ def _drag_system(*interactions):
     group = Element('u', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
     drag = Interaction(
         'drag',
-        roles={'target': 'u'},
         constants={'k': 2.0},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=0 * s.k)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('u.x'), rate=0 * s.get_value('k'))],
     )
     observables = [Observable('dragged', _dragged, group='u', kind='sum')]
     return System(

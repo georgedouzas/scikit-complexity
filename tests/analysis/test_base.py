@@ -139,7 +139,6 @@ class ReactionSystem(BaseSystem):
         cells = Element('cells', values={'u': np.ones(self.shape)}, space=LatticeSpace(self.shape))
         autocatalysis = Interaction(
             'autocatalysis',
-            roles={'target': 'cells'},
             constants={'k': 1.0},
             laws=_autocatalysis_laws,
         )
@@ -148,7 +147,7 @@ class ReactionSystem(BaseSystem):
 
 def _autocatalysis_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of the amount of every cell at the rate `k`."""
-    return [DynamicLaw(target=s.target.u, rate=s.k * s.target.u)]
+    return [DynamicLaw(target=s.get_value('cells.u'), rate=s.get_value('k') * s.get_value('cells.u'))]
 
 
 def _charging_laws(s: SimpleNamespace) -> list[BaseTerm]:

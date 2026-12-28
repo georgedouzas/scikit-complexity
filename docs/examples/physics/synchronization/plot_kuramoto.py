@@ -99,9 +99,9 @@ class DelayedCouplingInteraction(Interaction):
                 The namespace of the source, the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        theta, t = context.target.theta, context.t
-        delayed = context.source.theta(t=t - context.tau)
-        self.laws_ = [DynamicLaw(target=theta.diff(t), rate=context.K * sin(delayed - theta))]
+        theta, t = context.get_value(f'{self.target}.theta'), context.get_value('time')
+        delayed = context.get_value(f'{self.source}.theta')(t=t - context.get_value('tau'))
+        self.laws_ = [DynamicLaw(target=theta.diff(t), rate=context.get_value('K') * sin(delayed - theta))]
 
 
 class EdgeCouplingInteraction(Interaction):

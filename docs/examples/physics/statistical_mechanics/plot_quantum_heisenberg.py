@@ -576,7 +576,7 @@ class _DriveInteraction(Interaction):
     def _prepare(self, context):
         """Set the field and the decay."""
         super()._prepare(context)
-        psi = context.target.psi
+        psi = context.get_value(f'{self.target}.psi')
         decay = {'frequency': 0.25, 'change': local_operator(psi, 'minus')}
         self.laws_ = [DynamicLaw(rate=local_operator(psi, 'x'), jumps={'decay': decay})]
 

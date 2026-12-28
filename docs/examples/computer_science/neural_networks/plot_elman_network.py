@@ -164,8 +164,10 @@ class InputCouplingInteraction(Interaction):
                 The namespace of the units, the time `t`, and the constants.
         """
         super()._prepare(context)
-        drive = reduction(context.source.x, weights=context.D)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.u, update=drive, label='drive')]
+        drive = reduction(context.get_value(f'{self.source}.x'), weights=context.get_value('D'))
+        self.laws_: list[DynamicLaw] = [
+            DynamicLaw(target=context.get_value(f'{self.target}.u'), update=drive, label='drive'),
+        ]
 
 
 class RecurrenceCouplingInteraction(Interaction):
@@ -199,8 +201,8 @@ class RecurrenceCouplingInteraction(Interaction):
                 The namespace of the units, the time `t`, and the constants.
         """
         super()._prepare(context)
-        hidden = context.target
-        recurrent = reduction(hidden.s, weights=context.A)
+        hidden = context.get_value(self.target)
+        recurrent = reduction(hidden.s, weights=context.get_value('A'))
         activity = 1 / (1 + exp(-(recurrent + hidden.u + hidden.b)))
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=hidden.s, update=activity, label='hidden')]
 
@@ -239,8 +241,8 @@ class ReadoutCouplingInteraction(Interaction):
                 The namespace of the units, the time `t`, and the constants.
         """
         super()._prepare(context)
-        outputs = context.target
-        readout = reduction(context.source.s, weights=context.W)
+        outputs = context.get_value(self.target)
+        readout = reduction(context.get_value(f'{self.source}.s'), weights=context.get_value('W'))
         prediction = 1 / (1 + exp(-(readout + outputs.c)))
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=outputs.y, update=prediction, label='readout')]
 

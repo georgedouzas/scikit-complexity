@@ -38,5 +38,5 @@ class FreeFlightInteraction(Interaction):
                 The namespace of the particle and the time `t`.
         """
         super()._prepare(context)
-        p, t = context.target, context.t
+        p, t = context.get_value(self.target), context.get_value('time')
         self.laws_ = [DynamicLaw(target=p.x.diff(t), rate=p.vx), DynamicLaw(target=p.y.diff(t), rate=p.vy)]

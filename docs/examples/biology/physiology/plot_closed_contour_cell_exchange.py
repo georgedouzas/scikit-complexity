@@ -114,9 +114,11 @@ class ContourUptakeInteraction(Interaction):
                 The namespace of the group of cells.
         """
         super()._prepare(context)
-        member = context.target
-        uptake = shift_member(member.x, 1) ** context.p * SR(1)
-        mixed = (1 - context.c) * context.r * member.x * (1 - member.x) + context.c * uptake
+        member = context.get_value(self.target)
+        uptake = shift_member(member.x, 1) ** context.get_value('p') * SR(1)
+        mixed = (1 - context.get_value('c')) * context.get_value('r') * member.x * (1 - member.x) + context.get_value(
+            'c',
+        ) * uptake
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=member.x, update=mixed)]
 
 

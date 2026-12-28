@@ -204,8 +204,13 @@ def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> Syst
 
 def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the restoring force `x'' = -k (x - center) / m` of a spring on a mass."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=-s.k * (x - s.center) / s.inertia.mass)]
+    x = s.get_value('mass.x')
+    return [
+        DynamicLaw(
+            target=x.diff(s.get_value('time'), 2),
+            rate=-s.get_value('k') * (x - s.get_value('center')) / s.get_value('inertia').mass,
+        ),
+    ]
 
 
 def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass: float = 1.0) -> System:
@@ -216,7 +221,7 @@ def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass
         constants={'mass': PerMember('target', mass)},
         laws=[],
     )
-    spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': k, 'center': 0.0}, laws=_spring_laws)
+    spring = Interaction('spring', constants={'k': k, 'center': 0.0}, laws=_spring_laws)
     return System('system', components=[Element('mass', values={'x': x, "x'": v}), inertia, spring])
 
 

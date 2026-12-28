@@ -547,8 +547,10 @@ class Spring(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        x, m = s.target.x, s.target.m
-        self.laws_ = [StaticLaw(constraint=m * x.diff(s.t, 2) == -s.k * x - s.b * x**3)]
+        x, m = s.get_value(f'{self.target}.x'), s.get_value(f'{self.target}.m')
+        self.laws_ = [
+            StaticLaw(constraint=m * x.diff(s.get_value('time'), 2) == -s.get_value('k') * x - s.get_value('b') * x**3)
+        ]
 
 
 cart = Element('cart', values={'x': 0.5, "x'": 0.5, 'm': 2.0})

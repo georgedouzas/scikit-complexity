@@ -179,30 +179,32 @@ class TumourImmuneChemotherapyInteraction(Interaction):
                 The namespace of the target.
         """
         super()._prepare(context)
-        s = context.target
+        s = context.get_value(self.target)
         E, A, N, U = s.E, s.A, s.N, s.U
         kill = 1 - exp(-U)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=E,
-                rate=context.s
-                + context.rho * E * A / (context.alpha + A)
-                - context.d1 * E
-                - context.c1 * E * A
-                - context.a1 * kill * E,
+                rate=context.get_value('s')
+                + context.get_value('rho') * E * A / (context.get_value('alpha') + A)
+                - context.get_value('d1') * E
+                - context.get_value('c1') * E * A
+                - context.get_value('a1') * kill * E,
             ),
             DynamicLaw(
                 target=A,
-                rate=context.r1 * A * (1 - context.b1 * A)
-                - context.c2 * E * A
-                - context.c3 * N * A
-                - context.a2 * kill * A,
+                rate=context.get_value('r1') * A * (1 - context.get_value('b1') * A)
+                - context.get_value('c2') * E * A
+                - context.get_value('c3') * N * A
+                - context.get_value('a2') * kill * A,
             ),
             DynamicLaw(
                 target=N,
-                rate=context.r2 * N * (1 - context.b2 * N) - context.c4 * N * A - context.a3 * kill * N,
+                rate=context.get_value('r2') * N * (1 - context.get_value('b2') * N)
+                - context.get_value('c4') * N * A
+                - context.get_value('a3') * kill * N,
             ),
-            DynamicLaw(target=U, rate=s.u - context.k * U),
+            DynamicLaw(target=U, rate=s.u - context.get_value('k') * U),
         ]
 
 

@@ -130,7 +130,7 @@ class WashingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target, update=self._work)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._work)]
 
     def _work(self, agent: AgentViewProtocol, system: SystemView) -> None:
         """Work one second on the front car of an area.
