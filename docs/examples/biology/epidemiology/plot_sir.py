@@ -74,7 +74,7 @@ class TravellerElement(Element):
         health:
             The health state.
 
-        values:
+        constants:
             Further values by name, such as the node `node` of the members.
 
         n_members:
@@ -91,11 +91,12 @@ class TravellerElement(Element):
         label: str,
         *,
         health: Annotated[float | Array, NN] = SUSCEPTIBLE,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.health = health
 
 
@@ -305,7 +306,7 @@ class SIRSystem(BaseSystem):
         group = TravellerElement(
             'travellers',
             health=health,
-            values={'node': np.array([node for node in nodes for _ in range(residents)])},
+            constants={'node': np.array([node for node in nodes for _ in range(residents)])},
             n_members=size,
             space=space,
         )

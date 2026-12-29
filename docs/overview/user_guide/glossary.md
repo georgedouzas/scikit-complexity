@@ -139,8 +139,8 @@ total rate and picks the event in proportion to its rate. See [Simulate](simulat
 
 ## Group
 
-A group holds many members of one element class, such as `Element('walkers', values={'x': 0.0}, n_members=1000)`, or one
-per site of a lattice or node of a network with `space=`. Laws may add and remove members as the run goes. See
+A group holds many members of one element class, such as
+`Element('walkers', states={'x': 0.0}, constants={'n_members': 1000})`, or one per site of a lattice or node of a network with `space=`. Laws may add and remove members as the run goes. See
 [Element](core_components/elements.md#element).
 
 ## Horizon
@@ -376,7 +376,7 @@ See [Spaces and neighbourhoods](core_components/spaces.md).
 
 A state is a value that some law changes as a system runs, such as the height of a falling ball. A value that no law
 changes is a constant. The starting value of a state is the value its element holds, such as `10.0` in
-`Element('ball', values={'x': 10.0})`. See [How the components fit](core_components/index.md#the-components).
+`Element('ball', states={'x': 10.0})`. See [How the components fit](core_components/index.md#the-components).
 
 ## Steady state
 

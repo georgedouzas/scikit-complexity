@@ -75,7 +75,7 @@ class LinearizationResult:
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
+        >>> system = System(components=[Element('mass', states={'x': 1.0, "x'": 0.0}), spring])
         >>> linearization(system).A.tolist()
         [[0.0, 1.0], [-1.0, 0.0]]
     """
@@ -160,7 +160,7 @@ def linearization(
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
+        >>> system = System(components=[Element('mass', states={'x': 1.0, "x'": 0.0}), spring])
         >>> result = linearization(system, controls=['spring.k'])
         >>> result.B.tolist(), result.controllability
         ([[0.0], [-1.0]], 2)

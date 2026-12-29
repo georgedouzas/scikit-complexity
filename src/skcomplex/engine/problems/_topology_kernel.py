@@ -341,7 +341,7 @@ class _CompiledRequest:
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
-        >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
+        >>> nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> system = System(components=[nodes, growth])
         >>> request = system.prepare().simulate(horizon=0).problem.topology.requests[0]
         >>> request.owner, request.rows
@@ -396,7 +396,7 @@ class TopologyKernel(BaseKernel):
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
-        >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
+        >>> nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> system = System(components=[nodes, growth])
         >>> kernel = system.prepare().simulate(horizon=0).problem.topology
         >>> type(kernel).__name__, kernel.requests[0].owner

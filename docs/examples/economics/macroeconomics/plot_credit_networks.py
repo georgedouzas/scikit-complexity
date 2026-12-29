@@ -112,7 +112,8 @@ class FirmElement(Element):
         defaulted: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.net_worth = net_worth
         self.demand = demand
         self.bid = bid
@@ -180,7 +181,8 @@ class LenderElement(Element):
         losses: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.equity = equity
         self.ask = ask
         self.supply = supply

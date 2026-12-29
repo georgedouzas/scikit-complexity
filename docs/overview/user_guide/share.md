@@ -134,7 +134,7 @@ class HareLynxSystem(BaseSystem):
                 DynamicLaw(target=s.get_value('lynx.x').diff(s.get_value('time')), rate=delta * contacts),
             ]
 
-        elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
+        elements = [Element('hares', states={'x': self.hares}), Element('lynx', states={'x': self.lynx})]
         interactions = [
             Interaction(
                 'births',
@@ -207,8 +207,8 @@ def hunt(s):
 
 reference = System(
     components=[
-        Element('hares', values={'x': 30.0}),
-        Element('lynx', values={'x': 4.0}),
+        Element('hares', states={'x': 30.0}),
+        Element('lynx', states={'x': 4.0}),
         Interaction('hunting', laws=hunt),
     ],
 )

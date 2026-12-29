@@ -102,11 +102,12 @@ class BodyElement(Element):
         x: npt.ArrayLike = 0.0,
         *,
         m: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.x = x
         self.m = m
 
@@ -119,11 +120,12 @@ class NodeElement(Element):
         label: str,
         *,
         x: object = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.x = x
 
 
@@ -135,11 +137,12 @@ class HoldingElement(Element):
         label: str,
         *,
         n: object = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.n = n
 
 
@@ -367,7 +370,7 @@ def _queue_run(until: int = 3) -> TrajectoryResult:
     """Return the trajectory of two queues."""
     orders = np.empty(2, dtype=object)
     orders[:] = [(), (7,)]
-    queues = Element('queues', values={'orders': orders}, n_members=2)
+    queues = Element('queues', states={'orders': orders}, constants={'n_members': 2})
     system = System(components=[queues, QueueInteraction('queue', target='queues')], random_state=0)
     return system.prepare().simulate(horizon=until)
 
@@ -405,7 +408,8 @@ class HeadingElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.x = x
         self.theta = theta
 
@@ -702,7 +706,7 @@ def _logistic_growth(
     return System(
         label,
         components=[
-            Element('population', values={'x': n}),
+            Element('population', states={'x': n}),
             Interaction(
                 'growth',
                 roles={'target': 'population'},
@@ -740,8 +744,8 @@ def _lotka_volterra(
     return System(
         label,
         components=[
-            Element('prey', values={'x': prey}),
-            Element('predators', values={'x': predators}),
+            Element('prey', states={'x': prey}),
+            Element('predators', states={'x': predators}),
             growth,
             Interaction(
                 'predation',
@@ -771,7 +775,7 @@ def _logistic_map(
     )
     return System(
         label,
-        components=[Element('map', values={'x': x}, n_members=size), logistic],
+        components=[Element('map', states={'x': x}, constants={'n_members': size}), logistic],
         **system_params,
     )
 
@@ -804,7 +808,7 @@ def _sir(
     return System(
         label,
         components=[
-            *[Element(name, values={'x': float(amount)}) for name, amount in species.items()],
+            *[Element(name, states={'x': float(amount)}) for name, amount in species.items()],
             infection,
             recovery,
         ],
@@ -827,7 +831,7 @@ def _lorenz(
     return System(
         label,
         components=[
-            Element('lorenz', values={'x': x, 'y': y, 'z': z}),
+            Element('lorenz', states={'x': x, 'y': y, 'z': z}),
             Interaction(
                 'flow',
                 constants={'sigma': sigma, 'rho': rho, 'beta': beta},
@@ -849,7 +853,7 @@ def _poisson_process(
     return System(
         label,
         components=[
-            Element('counters', values={'count': 0}, n_members=n_processes),
+            Element('counters', states={'count': 0}, constants={'n_members': n_processes}),
             Interaction('events', constants={'rate': rate}, laws=_poisson_laws),
         ],
         **system_params,
@@ -899,7 +903,7 @@ def _ising(
     )
     return System(
         label,
-        components=[Element('spins', values={'spin': spins}, space=space), sampling],
+        components=[Element('spins', states={'spin': spins}, space=space), sampling],
         **system_params,
     )
 
@@ -920,7 +924,12 @@ def _ideal_gas(
     velocities -= velocities.mean(axis=0)
     box = ContinuousSpace(extent=[size] * n_dim, boundary='reflecting')
     positions = rng.uniform(0.0, size, size=(n_molecules, n_dim))
-    molecules = Element('gas', values={'x': positions, "x'": velocities}, n_members=n_molecules, space=box)
+    molecules = Element(
+        'gas',
+        states={'x': positions, "x'": velocities},
+        constants={'n_members': n_molecules},
+        space=box,
+    )
     inertia = Interaction(
         'inertia',
         roles={'target': 'gas'},
@@ -948,8 +957,8 @@ def _boids(
     positions = rng.uniform(0.0, size, (n_boids, 2))
     flock = Element(
         'flock',
-        values={'x': positions[:, 0], 'y': positions[:, 1], "x'": np.cos(headings), "y'": np.sin(headings)},
-        n_members=n_boids,
+        states={'x': positions[:, 0], 'y': positions[:, 1], "x'": np.cos(headings), "y'": np.sin(headings)},
+        constants={'n_members': n_boids},
         space=space,
     )
     steering = {
@@ -1006,7 +1015,7 @@ def _schelling(
     )
     return System(
         label,
-        components=[Element('residents', n_members=size), relocation],
+        components=[Element('residents', constants={'n_members': size}), relocation],
         space=LatticeSpace((width, height), boundary='fixed', capacity=1),
         **system_params,
     )
@@ -1074,7 +1083,7 @@ def _gray_scott(
     u[middle], v[middle] = 0.5, 0.25
     noise = 0.01 * check_random_state(system_params.get('random_state')).uniform(-1.0, 1.0, size=sides)
     system_params.setdefault('solver', GRAY_SCOTT_SOLVER)
-    cells = Element('cells', values={'u': u + noise, 'v': v + np.abs(noise)}, space=LatticeSpace(sides))
+    cells = Element('cells', states={'u': u + noise, 'v': v + np.abs(noise)}, space=LatticeSpace(sides))
     target = {'target': 'cells'}
     return System(
         label,

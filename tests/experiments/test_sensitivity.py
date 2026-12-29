@@ -23,7 +23,7 @@ def _ishigami(s):
 @pytest.mark.slow
 def test_sobol_indices_of_ishigami():
     """Test that Sobol first-order indices of the Ishigami function match the known values within 0.05."""
-    point = Element('p', values={'x1': 0.0, 'x2': 0.0, 'x3': 0.0})
+    point = Element('p', constants={'x1': 0.0, 'x2': 0.0, 'x3': 0.0})
     system = System(components=[point], observables=[Observable('y', _ishigami)])
     bounds = {f'p.x{index}': (-math.pi, math.pi) for index in (1, 2, 3)}
     analysis = sensitivity(system, bounds, scoring='y', method_params={'n_samples': 2048}, random_state=0, horizon=0)

@@ -46,7 +46,7 @@ ELEMENT_CLASS = '''class {name}(Element):
 {declarations}
     ) -> None:
         """Store the label, the stocks, and the constants."""
-        super().__init__(label{n_members})
+        super().__init__(label)
 {assignments}'''
 FLOW_TABLE = """FLOWS = {{
 {rows}
@@ -231,6 +231,7 @@ class _ModuleWriter:
             assignments.append(f'{INDENT * 2}self.member = member')
             documented.append(f'{INDENT * 2}member:\n{INDENT * 3}The position of the member in the range of the file.')
             declarations.append(f'{INDENT * 2}n_members: int | None = None,')
+            assignments.append(f'{INDENT * 2}self.n_members = n_members')
             documented.append(
                 f'{INDENT * 2}n_members:\n{INDENT * 3}The number of members, one per subscript, or `None`.',
             )
@@ -238,7 +239,6 @@ class _ModuleWriter:
             name=self._get_class_name(),
             arguments='\n\n'.join(documented),
             declarations='\n'.join(declarations),
-            n_members=', n_members=n_members' if variables.members else '',
             assignments='\n'.join(assignments),
         )
 

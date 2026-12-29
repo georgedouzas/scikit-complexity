@@ -38,7 +38,7 @@ predation = Interaction(
     laws=hunt,
 )
 system = System(
-    components=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0}), predation],
+    components=[Element('prey', states={'x': 30.0}), Element('predators', states={'x': 4.0}), predation],
 )
 system.prepare().simulate(horizon=np.arange(21.0)).get_values('prey.x').round(1)[:6].tolist()
 ```
@@ -111,7 +111,7 @@ def speed(s):
 
 oscillator = System(
     components=[
-        Element('oscillator', values={'x': 1.0}),
+        Element('oscillator', states={'x': 1.0}),
         Interaction('swing', laws=swing),
     ],
     observables=[Observable('speed', speed)],
@@ -158,7 +158,7 @@ def order_parameter(s):
 values = {'theta': np.linspace(0, 1, 100), 'omega': np.linspace(0.9, 1.1, 100)}
 oscillators = System(
     components=[
-        Element('phases', values=values, n_members=100),
+        Element('phases', states=values, constants={'n_members': 100}),
         Interaction('turn', laws=turn),
     ],
 ).prepare()
@@ -190,7 +190,7 @@ def angular_velocity(member):
 
 spun = System(
     components=[
-        Element('phases', values=values, n_members=100),
+        Element('phases', states=values, constants={'n_members': 100}),
         Interaction('spin', constants={'speed': 2.0}, laws=spin),
     ],
     observables=[Observable('velocity', angular_velocity, group='phases')],
@@ -247,7 +247,7 @@ def sine(member):
 values = {'theta': np.linspace(0, 6, 100), 'omega': np.linspace(0.9, 1.1, 100)}
 coupled = System(
     components=[
-        Element('phases', values=values, n_members=100),
+        Element('phases', states=values, constants={'n_members': 100}),
         Interaction('turn', laws=turn),
         MeanField('coupling', target='phases', X='X', Y='Y', K=2.0),
     ],
@@ -304,7 +304,7 @@ predation = Interaction(
     laws=hunt,
 )
 system = System(
-    components=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0}), predation],
+    components=[Element('prey', states={'x': 30.0}), Element('predators', states={'x': 4.0}), predation],
 )
 folder = Path(tempfile.mkdtemp())
 observer = RerunObserver('pelts', save_path=folder / 'pelts.rrd', interval=5)
@@ -386,8 +386,8 @@ def spring(s):
 speed = ('points', {'position': 'x', 'color_by': "x'"})
 molecule = System(
     components=[
-        Element('a', values={'x': [0.0, 0.0, 0.0]}),
-        Element('b', values={'x': [1.5, 0.0, 0.0], "x'": [0.0, 0.5, 0.0]}),
+        Element('a', states={'x': [0.0, 0.0, 0.0]}),
+        Element('b', states={'x': [1.5, 0.0, 0.0], "x'": [0.0, 0.5, 0.0]}),
         Interaction('spring', laws=spring),
     ],
     space=ContinuousSpace(n_dim=3),
@@ -501,7 +501,7 @@ predation = Interaction(
     laws=hunt,
 )
 system = System(
-    components=[Element('prey', values={'x': 30.0}), Element('predators', values={'x': 4.0}), predation],
+    components=[Element('prey', states={'x': 30.0}), Element('predators', states={'x': 4.0}), predation],
 )
 trajectory = system.prepare().simulate(horizon=np.arange(201) * 0.1)
 times = 1900 + np.asarray(trajectory.times)

@@ -191,7 +191,7 @@ class HopfFormSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('form', values={'x': self.x, 'y': self.y}),
+                Element('form', states={'x': self.x, 'y': self.y}),
                 HopfFormInteraction('hopf_form', target='form', mu=self.mu, omega=self.omega, a=self.a),
             ],
         )

@@ -653,7 +653,7 @@ for move, settings in [
     ('rotate', {'width': 0.5}),
     ('gaussian', {'width': 0.5}),
 ]:
-    spins = Element('spins', values={'s': 1.0}, space=LatticeSpace((1, 8)))
+    spins = Element('spins', states={'s': 1.0}, space=LatticeSpace((1, 8)))
     sampling = SequenceSamplingInteraction(
         'walk',
         target='spins',
@@ -724,7 +724,7 @@ assert scores[-1] == 0
 
 # The compiler reports a row score of a group on a network as a law-space issue.
 space = NetworkSpace(nx.path_graph(4))
-spins = Element('spins', values={'s': 1.0}, space=space)
+spins = Element('spins', states={'s': 1.0}, space=space)
 sampling = SequenceSamplingInteraction(
     'walk',
     target='spins',

@@ -31,7 +31,7 @@ def squared_error(s):
 
 
 kept = 0.8 ** np.arange(1, 11)
-cohort = Element('cohort', values={'x': 1.0, 'a': 0.5, 'observed': 0.0})
+cohort = Element('cohort', states={'a': 0.5, 'x': 1.0}, constants={'observed': 0.0})
 churn = Interaction(
     'churn',
     laws=lambda s: [

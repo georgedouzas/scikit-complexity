@@ -35,7 +35,8 @@ class AmountElement(Element):
         n_members: int | None = None,
         space: LatticeSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.x = x
 
 

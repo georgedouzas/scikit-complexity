@@ -272,7 +272,7 @@ FIELD_CLASSES = (SpeedAdaptationInteraction,)
 
 def _stock(interaction):
     """Return a system of one stock at 0 that the interaction relaxes."""
-    return System(components=[Element('stock', values={'x': 0.0}), interaction])
+    return System(components=[Element('stock', states={'x': 0.0}), interaction])
 
 
 def test_relaxation_follows_the_exponential_approach() -> None:
@@ -336,7 +336,7 @@ assert (payne['flow__tau'], payne['flow__rho_max']) == (0.25, 1.0)
 # Check that adapting towards the desired speed `t` follows `t - time (1 - exp(-t / time))`.
 system = System(
     components=[
-        Element('car', values={'x': 0.0}),
+        Element('car', states={'x': 0.0}),
         SpeedAdaptationInteraction('adaptation', target='car', goal=lambda s: s.t, time=2.0),
     ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),

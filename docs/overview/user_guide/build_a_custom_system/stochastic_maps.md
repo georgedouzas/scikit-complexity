@@ -14,7 +14,7 @@ parameters, such as `draw('step', 'norm', loc=0, scale=1)`, `draw('u', 'uniform'
 In a persistent random walk each walker keeps its direction with probability `q` and turns back otherwise, with a
 small normal jitter on every step. The interaction `Persistence` sets two
 [`DynamicLaw`](../core_components/laws.md#dynamiclaw) instances with an `update`, one for the direction `d` and one for
-the position `x`, and an [`Element`](../core_components/elements.md#element) with `n_members=500` holds 500 walkers.
+the position `x`, and an [`Element`](../core_components/elements.md#element) with `constants={'n_members': 500}` holds 500 walkers.
 
 ```python
 import numpy as np
@@ -44,7 +44,7 @@ class Persistence(Interaction):
         ]
 
 
-walkers = Element('walkers', values={'d': 1.0, 'x': 0.0}, n_members=500)
+walkers = Element('walkers', states={'d': 1.0, 'x': 0.0}, constants={'n_members': 500})
 system = System(components=[walkers, Persistence('persistence', target='walkers')], random_state=0)
 final = system.prepare().simulate(horizon=np.arange(201.0)).get_values('walkers.x')[-1]
 round(float(final.var() / 200), 1)
@@ -117,7 +117,7 @@ class Weather(Interaction):
         ]
 
 
-source = Element('source', values={'hidden': 0, 'symbol': 0})
+source = Element('source', states={'hidden': 0, 'symbol': 0})
 system = System(components=[source, Weather('weather', target='source')], random_state=0).prepare()
 trajectory = system.simulate(horizon=np.arange(10001.0))
 round(float((trajectory.get_values('source.hidden') == 0).mean()), 1)

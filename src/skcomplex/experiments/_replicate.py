@@ -10,7 +10,7 @@ import numpy.typing as npt
 from sklearn.base import clone
 
 from ..components.elements import BaseElement
-from ..components.elements._element import GenericElement
+from ..components.elements._element import MEMBERS, GenericElement
 from ..components.interactions import BaseInteraction
 from ..engine._utils import declared_variables
 from ..engine.problems import BaseProblem, DeclaredElement, GroupElement
@@ -64,8 +64,8 @@ def _member_settings(element: GenericElement) -> dict[str, object]:
 
 
 def _declares(element: GenericElement) -> bool:
-    """Return whether an element declares its states and constants."""
-    kinds = [fields['kind'] for fields in element.get_declarations().values()]
+    """Return whether the class of an element declares its states and constants."""
+    kinds = [fields['kind'] for fields in type(element)._get_class_declarations().values()]
     return isinstance(element, DeclaredElement) or any(kind in ('state', 'constant') for kind in kinds)
 
 
@@ -76,7 +76,7 @@ def _get_value_names(element: GenericElement) -> set[str]:
     """
     if _declares(element):
         return set(_value_names(element))
-    return set(element._get_hints()) | set(element.values or {})
+    return set(element._get_hints()) | set(element._get_given_values())
 
 
 def _get_members(element: GenericElement, size: int, values: Mapping[str, object]) -> BaseElement:
@@ -94,7 +94,16 @@ def _get_members(element: GenericElement, size: int, values: Mapping[str, object
     entries = {name: value for name, value in values.items() if name not in arguments}
     members = clone(element).set_params(**arguments)
     members.n_members = size
-    members.values = {**(element.values or {}), **entries}
+    constants = {name: value for name, value in entries.items() if name in (element.constants or {})}
+    states = {name: value for name, value in entries.items() if name not in constants}
+    if element.states is None and element.constants is None:
+        members.values = {**(element.values or {}), **entries}
+    if states and (element.states is not None or element.constants is not None):
+        members.states = {**(element.states or {}), **states}
+    if constants:
+        members.constants = {**(element.constants or {}), **constants, MEMBERS: size}
+    elif element.constants is not None and MEMBERS in element.constants:
+        members.constants = {**element.constants, MEMBERS: size}
     return members
 
 
@@ -173,6 +182,7 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
     plain = all(
         isinstance(element, GenericElement)
         and element.n_members is None
+        and {**(element.states or {}), **(element.constants or {})}.get(MEMBERS) is None
         and element.space is None
         and element.on is None
         for element in system._get_elements()
@@ -180,7 +190,8 @@ def _replicate_prepared(system: System, size: int, values: Mapping[str, npt.Arra
     if system._get_systems() or not plain:
         error_msg = (
             f'Only systems of single elements and their interactions replicate, but {system.label!r} has nested '
-            'systems or elements of many members. Build the ensemble as an element with `n_members=` instead.'
+            'systems or elements of many members. Build the ensemble as an element with '
+            "`constants={'n_members': n}` instead."
         )
         raise ValidationError(error_msg)
     names = {element.label: _get_value_names(element) for element in system._get_elements()}

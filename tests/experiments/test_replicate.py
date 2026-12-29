@@ -34,7 +34,7 @@ def test_replicate_runs_systems_with_interactions():
 def test_replicate_rejects_systems_with_groups():
     """Test that a system with a group does not replicate and the error says why."""
     with pytest.raises(ValidationError, match='Only systems of single elements and their interactions'):
-        _replicate_prepared(System(components=[Element('particles', values={'x': 0.0}, n_members=4)]), 3)
+        _replicate_prepared(System(components=[Element('particles', constants={'x': 0.0, 'n_members': 4})]), 3)
 
 
 def test_replicate_checks_paths_and_rows():
@@ -47,7 +47,7 @@ def test_replicate_checks_paths_and_rows():
 
 def test_replicate_prepared_rejects_elements_of_many_members():
     """Test that a system whose element has many members does not replicate and the error says why."""
-    system = System(components=[Element('map', values={'x': [0.1, 0.2], 'r': 3.7}, n_members=2)])
+    system = System(components=[Element('map', constants={'x': [0.1, 0.2], 'r': 3.7, 'n_members': 2})])
     with pytest.raises(ValidationError, match='Only systems of single elements and their interactions'):
         _replicate_prepared(system, 3)
 
@@ -77,7 +77,7 @@ def test_replicate_prepared_takes_one_starting_derivative_per_member():
         'coast',
         laws=lambda s: [DynamicLaw(target=s.get_value('mass.x').diff(s.get_value('time'), 2), rate=0)],
     )
-    system = System(components=[Element('mass', values={'x': 0.0}), coast])
+    system = System(components=[Element('mass', states={'x': 0.0}), coast])
     replicated = _replicate_prepared(system, 2, {"mass.x'": np.array([1.0, -2.0])}).prepare()
     final = replicated.simulate(_horizon(1, 0.01)).get_values('mass.x')[-1]
     assert final == pytest.approx(np.array([1.0, -2.0]), rel=1e-6)

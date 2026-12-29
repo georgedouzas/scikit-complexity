@@ -34,7 +34,7 @@ def test_element_prepares_the_visual_of_its_class():
     """Test that preparing an element sets the drawing its class gives as its default visual."""
     element = PopulationElement('rabbits').prepare()
     assert element.default_visual_ == ('line', {})
-    assert Element('ball', values={'x': 1.0}).prepare().default_visual_ == ('scalars', {})
+    assert Element('ball', constants={'x': 1.0}).prepare().default_visual_ == ('scalars', {})
 
 
 def test_elements_derive_from_the_element_base_only():
@@ -86,6 +86,6 @@ def test_prepare_rejects_an_element_that_sets_laws():
 
 def test_prepare_twice_keeps_working():
     """Test that an element prepared once prepares again and holds no laws."""
-    element = Element('ball', values={'x': 1.0}).prepare()
+    element = Element('ball', constants={'x': 1.0}).prepare()
     assert element.prepare() is element
     assert not hasattr(element, 'laws_')

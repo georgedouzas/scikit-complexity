@@ -56,7 +56,7 @@ class InertialActiveParticleElement(Element):
         space:
             The continuous space of the particles, or `None` for none.
 
-        values:
+        constants:
             Further values by name, such as the initial velocities `x'` and angular velocities `theta'`, or `None`.
     """
 
@@ -70,9 +70,10 @@ class InertialActiveParticleElement(Element):
         theta: object = 0.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.x = x
         self.theta = theta
 

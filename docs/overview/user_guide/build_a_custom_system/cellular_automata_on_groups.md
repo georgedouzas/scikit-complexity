@@ -62,7 +62,7 @@ def majority(s):
 free = libgap.FreeGroup(['a', 'b'])
 tree, words, sizes = cayley_graph(dict(zip('ab', libgap.GeneratorsOfGroup(free))), radius=4)
 start = np.random.default_rng(0).integers(0, 2, len(tree))
-cells = Element('cells', values={'alive': start}, space=NetworkSpace(tree))
+cells = Element('cells', states={'alive': start}, space=NetworkSpace(tree))
 automaton = System(components=[cells, Interaction('majority', laws=majority)])
 sizes, automaton.prepare().simulate(horizon=np.arange(4.0)).get_values('cells.alive').shape
 ```

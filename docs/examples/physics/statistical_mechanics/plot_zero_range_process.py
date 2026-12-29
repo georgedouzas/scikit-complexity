@@ -231,7 +231,7 @@ class ZeroRangeProcessSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('sites', values={'n': occupations}, space=LatticeSpace(self.n_sites)),
+                Element('sites', states={'n': occupations}, space=LatticeSpace(self.n_sites)),
                 ZeroRangeHopsInteraction('hops', sites='sites', p=self.p, q=self.q, b=self.b),
             ],
             backend=NumbaBackend(),

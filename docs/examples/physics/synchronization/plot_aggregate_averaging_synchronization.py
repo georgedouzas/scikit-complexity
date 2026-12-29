@@ -43,12 +43,12 @@ class LogisticUnitElement(Element):
         x:
             The initial value.
 
-        values:
+        constants:
             Further values by name, such as the past values `'x[-1]'` that a delayed coupling reads, or `None`.
     """
 
-    def __init__(self, label: str, *, x: float = 0.3, values: Mapping[str, object] | None = None) -> None:
-        super().__init__(label, values=values)
+    def __init__(self, label: str, *, x: float = 0.3, constants: Mapping[str, object] | None = None) -> None:
+        super().__init__(label, constants=constants)
         self.x = x
 
 
@@ -277,7 +277,7 @@ class AggregateAveragingSynchronizationSystem(BaseSystem):
         """
         lags = range(1, self.delay + 1) if isinstance(self.delay, int) else range(0)
         units = [
-            LogisticUnitElement(label, x=value, values={f'x[-{lag}]': value for lag in lags} or None)
+            LogisticUnitElement(label, x=value, constants={f'x[-{lag}]': value for lag in lags} or None)
             for label, value in (('first', self.x1), ('second', self.x2))
         ]
         averaging = [

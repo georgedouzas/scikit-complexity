@@ -51,8 +51,8 @@ def _paths(space, weights, reduce='betweenness', backend='auto'):
     """Return the nodes and links of a network whose nodes drift by a reduction over the shortest paths."""
     return System(
         components=[
-            Element('nodes', values={'a': 0.0}, space=space),
-            Element('links', values={'a': weights}, space=space.get_cells('edges')),
+            Element('nodes', states={'a': 0.0}, space=space),
+            Element('links', constants={'a': weights}, space=space.get_cells('edges')),
             PathsInteraction('paths', nodes='nodes', links='links', reduce=reduce),
         ],
         backend=backend,
@@ -102,7 +102,7 @@ def test_neighborhood_kernel_reuses_the_paths_of_unchanged_links():
 def test_shortest_paths_follow_a_network_whose_nodes_are_removed(backend):
     """Test that the load read at every step is the betweenness of the network present, on both backends."""
     graph = nx.barabasi_albert_graph(60, 2, seed=3)
-    nodes = Element('nodes', values={'a': 0.0}, space=NetworkSpace(graph))
+    nodes = Element('nodes', states={'a': 0.0}, space=NetworkSpace(graph))
     load = Interaction(
         'load',
         laws=lambda s: [DynamicLaw(target=s.get_value('nodes.a'), update=shortest_paths(1))],

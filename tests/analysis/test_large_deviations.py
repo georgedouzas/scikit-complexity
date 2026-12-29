@@ -102,7 +102,7 @@ def _counter():
         'count',
         laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.get_value('counter.n'): 1}}})],
     )
-    return System(components=[Element('counter', values={'n': 0.0}), count])
+    return System(components=[Element('counter', states={'n': 0.0}), count])
 
 
 @pytest.mark.slow

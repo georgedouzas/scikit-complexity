@@ -46,7 +46,7 @@ class VanDerPolElement(Element):
         x:
             The initial displacement.
 
-        values:
+        states:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
@@ -55,9 +55,9 @@ class VanDerPolElement(Element):
         label: str,
         *,
         x: float = 2.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.x = x
 
 
@@ -202,10 +202,10 @@ class VanDerPolSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of the Van der Pol oscillator, of integer or fractional order."""
         if self.order == 1:
-            oscillator = VanDerPolElement('oscillator', x=self.x, values={"x'": self.v})
+            oscillator = VanDerPolElement('oscillator', x=self.x, states={"x'": self.v})
             drive = ForcedVanDerPolInteraction('drive', target='oscillator', mu=self.mu, A=self.A, omega=self.omega)
             return System(self.label, components=[oscillator, drive])
-        oscillator = Element('oscillator', values={'x': self.x, 'y': self.v})
+        oscillator = Element('oscillator', states={'x': self.x, 'y': self.v})
         drive = FractionalVanDerPolInteraction(
             'drive',
             target='oscillator',

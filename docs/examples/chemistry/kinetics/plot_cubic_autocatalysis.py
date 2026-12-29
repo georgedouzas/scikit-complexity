@@ -293,13 +293,13 @@ washed = built.set_params(decay__k=1.0).prepare().simulate(horizon=_horizon(200,
 assert washed.get_values('reactor.b')[-1] < 1e-3
 
 reaction = CubicAutocatalysisInteraction('autocatalysis', target='reactor', substrate='v', autocatalyst='u', k=0.5)
-reactor = Element('reactor', values={'u': 1.0, 'v': 1.0})
+reactor = Element('reactor', states={'u': 1.0, 'v': 1.0})
 states = System(components=[reactor, reaction]).prepare().simulate(horizon=_horizon(0.0001, 0.0001)).states
 np.testing.assert_allclose((states[-1] - states[0]) / 1e-4, [0.5, -0.5], rtol=1e-2)
 np.testing.assert_allclose(states.sum(axis=1), 2.0)
 
 values = {'u': np.array([0.0, 1.0, 2.0]), 'v': 1.0}
-cells = Element('cells', values=values, space=LatticeSpace((3,)))
+cells = Element('cells', states=values, space=LatticeSpace((3,)))
 reaction = CubicAutocatalysisInteraction('autocatalysis', target='cells', substrate='v', autocatalyst='u')
 sites = System(components=[cells, reaction]).prepare().simulate(horizon=_horizon(0.0001, 0.0001))
 change = (sites.get_lattice('cells.v')[-1] - 1.0) / 1e-4

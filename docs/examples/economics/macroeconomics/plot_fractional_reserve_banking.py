@@ -92,7 +92,8 @@ class DepositorElement(Element):
         loan: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.bank = bank
         self.deposit = deposit
         self.loan = loan
@@ -144,7 +145,8 @@ class ReserveBankElement(Element):
         reserve_ratio: Annotated[object, RealSet.open(0, oo)] = 0.1,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.reserves = reserves
         self.deposits = deposits
         self.loans = loans

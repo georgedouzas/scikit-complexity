@@ -39,8 +39,8 @@ def _aging(label='nodes'):
 
 def _network(space, nodes=None, links=None):
     """Return the nodes with an age and a value, and the links with a weight, of a network space."""
-    nodes = Element('nodes', values={'age': 0.0, 'x': 1.0} | (nodes or {}), space=space)
-    links = Element('links', values={'w': 1.0} | (links or {}), space=space.get_cells('edges'))
+    nodes = Element('nodes', states={'age': 0.0, 'x': 1.0} | (nodes or {}), space=space)
+    links = Element('links', constants={'w': 1.0} | (links or {}), space=space.get_cells('edges'))
     return [nodes, links]
 
 
@@ -210,8 +210,8 @@ def _prevalence(w, seed):
             DynamicLaw(jumps={'jump': {'frequency': nodes.gamma * nodes.i, 'change': {nodes.i: -1}}}),
         ]
 
-    nodes = Element('nodes', values={'i': infected.astype(float), 'beta': 0.3, 'gamma': 1.0}, space=space)
-    links = Element('links', values={'w': 1.0}, space=space.get_cells('edges'))
+    nodes = Element('nodes', states={'i': infected.astype(float)}, constants={'beta': 0.3, 'gamma': 1.0}, space=space)
+    links = Element('links', constants={'w': 1.0}, space=space.get_cells('edges'))
     system = System(
         components=[
             nodes,
@@ -239,7 +239,7 @@ def test_reductions_over_growing_groups_count_present_members():
         'counting',
         laws=lambda s: [DynamicLaw(target=s.get_value('counter.count'), update=reduction(s.get_value('nodes.x')))],
     )
-    elements = [*_network(NetworkSpace(nx.complete_graph(3))), Element('counter', values={'count': 0.0})]
+    elements = [*_network(NetworkSpace(nx.complete_graph(3))), Element('counter', states={'count': 0.0})]
     system = System(components=[*elements, _aging(), _growth(), counting], random_state=0).prepare()
     trajectory = system.simulate(horizon=np.arange(5.0))
     assert trajectory.get_values('counter.count').tolist() == [0.0, 3.0, 4.0, 5.0, 6.0]
@@ -257,7 +257,7 @@ def _reading(over, space):
             ),
         ],
     )
-    return System(components=[Element('nodes', values={'x': 0.0}, space=space), reading])
+    return System(components=[Element('nodes', states={'x': 0.0}, space=space), reading])
 
 
 def test_validation_reports_a_metric_neighbourhood_on_a_network():

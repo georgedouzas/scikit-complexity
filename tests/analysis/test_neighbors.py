@@ -53,7 +53,7 @@ def _lennard_jones_fluid(
     velocities = rng.normal(0, 1.0, (n_particles, 2))
     velocities -= velocities.mean(axis=0)
     box = ContinuousSpace(extent=(size, size), boundary='periodic')
-    fluid = Element('fluid', values={'x': positions, "x'": velocities}, n_members=n_particles, space=box)
+    fluid = Element('fluid', states={'x': positions, "x'": velocities}, constants={'n_members': n_particles}, space=box)
     inertia = Interaction(
         'inertia',
         roles={'target': 'fluid'},

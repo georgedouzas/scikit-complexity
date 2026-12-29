@@ -94,40 +94,40 @@ def test_element_clones_and_pickles_with_its_values():
 
 def test_element_lists_each_identifier_value_as_a_constant():
     """Test that deep params list each value named by an identifier, not primed or past values."""
-    params = Element('ball', values={'x': 10.0, "x'": 3.0, 'y[-1]': 0.5}).get_params()
+    params = Element('ball', constants={'x': 10.0, "x'": 3.0, 'y[-1]': 0.5}).get_params()
     assert params['x'] == 10.0
     assert "x'" not in params
     assert 'y[-1]' not in params
-    assert 'x' not in Element('ball', values={'x': 10.0}).get_params(deep=False)
+    assert 'x' not in Element('ball', constants={'x': 10.0}).get_params(deep=False)
 
 
 def test_element_lists_an_argument_value_once():
     """Test that a value an element takes as an argument is listed once, by its argument."""
     assert DecayingElement('stock', n=3.0).get_params() == {'label': 'stock', 'n': 3.0, 'k': 0.2}
-    element = Element('ball', values={'label': 'other', 'x': 1.0})
+    element = Element('ball', constants={'label': 'other', 'x': 1.0})
     assert element.get_params()['label'] == 'ball'
 
 
 def test_element_sets_a_value_without_changing_the_given_values():
-    """Test that setting a value replaces the mapping of values and leaves the one given unchanged."""
-    values = {'x': 10.0, "x'": 3.0}
-    element = Element('ball', values=values).set_params(x=2.0)
-    assert element.values == {'x': 2.0, "x'": 3.0}
-    assert values == {'x': 10.0, "x'": 3.0}
+    """Test that setting a value replaces the mapping of states and leaves the one given unchanged."""
+    states = {'x': 10.0, "x'": 3.0}
+    element = Element('ball', states=states).set_params(x=2.0)
+    assert element.states == {'x': 2.0, "x'": 3.0}
+    assert states == {'x': 10.0, "x'": 3.0}
 
 
 def test_element_rejects_a_value_it_does_not_hold():
     """Test that setting a value the element does not hold raises an error."""
     with pytest.raises(ValueError, match="'z'"):
-        Element('ball', values={'x': 10.0}).set_params(z=1.0)
+        Element('ball', constants={'x': 10.0}).set_params(z=1.0)
 
 
 def test_element_takes_its_own_deep_params():
-    """Test that the deep params of an element set back give the same element, with `values` set first."""
-    element = Element('ball', values={'x': 10.0, "x'": 3.0})
+    """Test that the deep params of an element set back give the same element, with `states` set first."""
+    element = Element('ball', states={'x': 10.0, "x'": 3.0})
     params = element.get_params()
     params['x'] = 2.0
-    assert element.set_params(**params).values == {'x': 2.0, "x'": 3.0}
+    assert element.set_params(**params).states == {'x': 2.0, "x'": 3.0}
     assert clone(element).get_params() == element.get_params()
 
 
@@ -164,14 +164,14 @@ def test_agent_state_named_like_view_raises_error():
         """Set the value the rule changes, so that it is a state."""
         agent.alive = agent.alive
 
-    settlers = Element('settlers', values={'alive': 0.0}, n_members=2)
+    settlers = Element('settlers', constants={'alive': 0.0, 'n_members': 2})
     with pytest.raises(LabelError, match=r'settlers declare the variables alive,.*reserved'):
         _system(settlers, lambda s: [DynamicLaw(target=s.target, update=stay)]).prepare()
 
 
 def test_numpy_scalar_times_vector_is_rejected():
     """Test that a law value that NumPy built as an array raises a named error that names the state."""
-    moving = Element('m', values={'v': [1.0, 2.0]})
+    moving = Element('m', constants={'v': [1.0, 2.0]})
     system = _system(
         moving,
         lambda s: [DynamicLaw(target=s.target.v, rate=np.float64(2.0) * s.target.v)],
@@ -196,7 +196,7 @@ def test_numpy_scalar_values_match_floats():
         return [DynamicLaw(target=s.target.x, rate=-0.5 * s.target.x), DynamicLaw(target=s.target.x, rate=1.0)]
 
     first, second = (
-        _system(Element('d', values={'x': 2.0}), laws).prepare().simulate(horizon=_horizon(2, 0.5)).get_values('d.x')
+        _system(Element('d', states={'x': 2.0}), laws).prepare().simulate(horizon=_horizon(2, 0.5)).get_values('d.x')
         for laws in (numpy_laws, float_laws)
     )
     assert np.array_equal(first, second)
@@ -204,7 +204,7 @@ def test_numpy_scalar_values_match_floats():
 
 def test_jump_increment_symbol_is_rejected():
     """Test that a jump whose increment is a constant raises a named error naming the state and the increment."""
-    counter = Element('c', values={'n': 0.0, 'k': 2.0})
+    counter = Element('c', constants={'n': 0.0, 'k': 2.0})
     with pytest.raises(ValidationError, match=r'jump of n_c has the increment k_c.*number'):
         _system(
             counter,
@@ -224,9 +224,9 @@ class _TableElement(Element):
     ('element', 'name'),
     [
         (_TableElement('table'), 'n_members'),
-        (Element('gas', values={'x': 1.0}, n_members=0), 'n_members'),
-        (Element('ball', values=[('x', 1.0)]), 'values'),
-        (Element('plate', values={'u': 0.0}, space='lattice'), 'space'),
+        (Element('gas', constants={'x': 1.0, 'n_members': 0}), 'n_members'),
+        (Element('ball', constants=[('x', 1.0)]), 'constants'),
+        (Element('plate', constants={'u': 0.0}, space='lattice'), 'space'),
     ],
 )
 def test_prepare_rejects_a_reserved_name_used_for_a_value(element, name):
@@ -244,7 +244,8 @@ def test_prepare_accepts_a_number_of_members_counted_by_numpy():
     Such a number is, for example, the side of a grid squared.
     """
     side = np.int64(5)
-    assert Element('namers', values={'words': 0.0}, n_members=side**2).prepare().n_members == 25
+    namers = Element('namers', states={'words': 0.0}, constants={'n_members': side**2}).prepare()
+    assert namers.simulate(horizon=0.0).get_values('namers.words').shape[-1] == 25
 
 
 @pytest.mark.parametrize(
@@ -254,19 +255,19 @@ def test_prepare_accepts_a_number_of_members_counted_by_numpy():
 def test_prepare_rejects_cells_that_a_space_does_not_have(cells, space):
     """Test that a view of cells a space does not have, such as a missing layer, raises an error that names them."""
     with pytest.raises(SpaceError, match=f'{cells!r}'):
-        Element('links', values={'sign': 1}, space=space.get_cells(cells)).prepare()
+        Element('links', constants={'sign': 1}, space=space.get_cells(cells)).prepare()
 
 
 def test_prepare_rejects_cells_of_a_system_without_a_network():
     """Test that an element on the edges of the space of its system needs a system with a network."""
     with pytest.raises(ValidationError, match=r"sits on the cells 'edges', which need a network space"):
-        Element('links', values={'sign': 1}, space=CellSpace(kind='edges'))._get_compiled().prepare()
+        Element('links', constants={'sign': 1}, space=CellSpace(kind='edges'))._get_compiled().prepare()
 
 
 def test_prepare_accepts_cells_of_a_layer_of_a_network():
     """Test that a view may name a layer of a network space, whose edges hold one member each."""
     space = NetworkSpace(nx.path_graph(3), layers={'roads': nx.complete_graph(3)})
-    assert Element('links', values={'sign': 1}, space=space.get_cells('roads'))._get_compiled().on == 'roads'
+    assert Element('links', constants={'sign': 1}, space=space.get_cells('roads'))._get_compiled().on == 'roads'
 
 
 def test_prepare_reads_cells_against_the_space_of_its_system():
@@ -292,8 +293,8 @@ def test_prepare_rejects_a_value_of_its_own_named_on():
 def test_element_on_a_space_has_the_tags_of_its_space():
     """Test that an element on a phase space asks for a solver of phase spaces, and one without a space for none."""
     space = PhaseSpace(LatticeSpace(4), [('v', 2, -1.0, 1.0, False)])
-    assert Element('gas', values={'x': 1.0}, space=space).get_tags().system_tags.space == frozenset({'phase space'})
-    assert not Element('ball', values={'x': 1.0}).get_tags().system_tags.space
+    assert Element('gas', constants={'x': 1.0}, space=space).get_tags().system_tags.space == frozenset({'phase space'})
+    assert not Element('ball', constants={'x': 1.0}).get_tags().system_tags.space
 
 
 class VoterElement(Element):
@@ -308,7 +309,7 @@ class VoterElement(Element):
 def test_plain_element_has_the_domains_of_all_its_values_before_prepare():
     """Test that a plain element, whose laws decide its states, has the domain tags of every numeric value."""
     assert VoterElement('voter').get_tags().system_tags.domains == {'boolean', 'real'}
-    assert Element('counter', values={'n': 3}).get_tags().system_tags.domains == {'integer'}
+    assert Element('counter', states={'n': 3}).get_tags().system_tags.domains == {'integer'}
 
 
 class HeatedElement(Element):
@@ -323,7 +324,7 @@ class HeatedElement(Element):
 def test_element_gives_the_hints_of_its_value_arguments():
     """Test that the hints of an element are the annotations of its value arguments, in their order."""
     assert HeatedElement('body')._get_hints() == {'T': Annotated[float, Quantity('energy')], 'm': float}
-    assert Element('ball', values={'x': 1.0})._get_hints() == {}
+    assert Element('ball', constants={'x': 1.0})._get_hints() == {}
 
 
 def _held(s):
@@ -333,7 +334,7 @@ def _held(s):
 
 def test_element_on_a_lattice_reads_values_of_the_lattice_shape_row_by_row():
     """Test that values of the shape of a lattice give one member per site, in row-major order."""
-    cells = Element('cells', values={'n': np.arange(6.0).reshape(2, 3)}, space=LatticeSpace((2, 3)))
+    cells = Element('cells', states={'n': np.arange(6.0).reshape(2, 3)}, space=LatticeSpace((2, 3)))
     hold = Interaction('hold', laws=_held)
     system = System(components=[cells, hold]).prepare()
     assert system.simulate(horizon=np.arange(2.0)).get_values('cells.n')[0].tolist() == [0.0, 1.0, 2.0, 3.0, 4.0, 5.0]
@@ -341,7 +342,7 @@ def test_element_on_a_lattice_reads_values_of_the_lattice_shape_row_by_row():
 
 def test_element_on_a_lattice_rejects_values_of_another_count():
     """Test that values neither shared nor one per site name the element, the value, and both counts."""
-    cells = Element('cells', values={'n': np.arange(5.0)}, space=LatticeSpace((2, 3)))
+    cells = Element('cells', constants={'n': np.arange(5.0)}, space=LatticeSpace((2, 3)))
     hold = Interaction('hold', laws=_held)
     with pytest.raises(ValidationError, match=r"'cells' has 6 members but its value 'n' has 5 entries"):
         System(components=[cells, hold]).prepare()

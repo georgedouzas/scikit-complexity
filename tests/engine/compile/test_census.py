@@ -37,7 +37,7 @@ def _rate(field, function=None, *, reduce='sum', backend=NumpyBackend, D=0.0, si
             )
         return [DynamicLaw(target=u, rate=rate)]
 
-    element = Element('m', values={'u': field, 'D': D}, n_members=size, space=space)
+    element = Element('m', states={'u': field}, constants={'D': D, 'n_members': size}, space=space)
     rule = Interaction('c', roles={'target': 'm'}, laws=laws)
     problem = System(components=[element, rule], backend=backend()).prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -122,7 +122,7 @@ def test_declared_laws_divide_the_mean_by_the_lattice_neighbours():
 
 def _get_plant(laws, **values):
     """Return the prepared system of a plant whose program a rule sets."""
-    plant = Element('plant', values={'v': 0.0, 'w': 0.0, **values})
+    plant = Element('plant', constants={**values}, states={'v': 0.0, 'w': 0.0})
     return System(components=[plant, Interaction('lp', roles={'target': 'plant'}, laws=laws)]).prepare()
 
 
@@ -161,7 +161,7 @@ def test_linear_program_records_the_duals_of_its_constraints():
 
 def test_linear_program_is_solved_at_every_time_of_a_run():
     """Test that a program whose capacity grows in time sets its targets at every time."""
-    plant = Element('plant', values={'v': 0.0, 'w': 0.0, 'cap': 1.0})
+    plant = Element('plant', states={'v': 0.0, 'w': 0.0, 'cap': 1.0})
     grow = Interaction(
         'grow',
         laws=lambda s: [DynamicLaw(target=s.get_value('plant.cap').diff(s.get_value('time')), rate=1.0)],
@@ -218,7 +218,7 @@ def test_objective_is_sought_only_where_it_is_active():
 
 def test_inequality_of_another_interaction_joins_the_program_of_its_target():
     """Test that a bound set by another interaction on a target of a program constrains the program."""
-    plant = Element('plant', values={'v': 0.0, 'w': 0.0, 'cap': 5.0})
+    plant = Element('plant', states={'v': 0.0, 'w': 0.0}, constants={'cap': 5.0})
     program = Interaction('lp', roles={'target': 'plant'}, laws=_get_dispatch)
     limit = Interaction(
         'limit',
@@ -235,7 +235,7 @@ def test_inequality_outside_a_program_names_its_target():
         laws=lambda s: [StaticLaw(constraint=s.get_value('plant.v') <= 1)],
     )
     with pytest.raises(ValidationError, match='in `over`'):
-        System(components=[Element('plant', values={'v': 0.0}), limit]).prepare()
+        System(components=[Element('plant', constants={'v': 0.0}), limit]).prepare()
 
 
 def test_nonlinear_objective_stays_a_minimum():
@@ -263,7 +263,7 @@ def _reflected(s):
 @pytest.mark.slow
 def test_update_law_beside_rate_laws_corrects_the_state_after_each_step():
     """Test that `UpdateTerm(x, abs(x))` beside rate laws reflects a walker at a wall after each step."""
-    walker = Element('walker', values={'x': 0.1})
+    walker = Element('walker', states={'x': 0.1})
     wall = Interaction('wall', laws=_reflected)
     system = System(components=[walker, wall], random_state=1).prepare()
     positions = np.ravel(system.simulate(horizon=20.0).get_values('walker.x'))
@@ -284,7 +284,7 @@ def test_update_law_that_steps_a_state_rates_change_is_rejected(update):
         'clash',
         laws=lambda s: [DynamicLaw(target=s.get_value('node.x'), rate=1.0), update(s.get_value('node.x'))],
     )
-    system = System(components=[Element('node', values={'x': 0.0}), clash])
+    system = System(components=[Element('node', states={'x': 0.0}), clash])
     with pytest.raises(IncompatibleLawsError, match=r'DynamicLaw rate: node; DynamicLaw update: node.*\[laws-mixed\]'):
         system.prepare()
 
@@ -301,8 +301,8 @@ def test_update_law_of_a_discrete_child_stays_a_map():
         'double',
         laws=lambda s: [DynamicLaw(target=s.get_value('count.n'), update=2 * s.get_value('count.n'))],
     )
-    child = System('counter', components=[Element('count', values={'n': 1.0}), double])
-    system = System(components=[Element('tank', values={'v': 1.0}), decay, child]).prepare()
+    child = System('counter', components=[Element('count', states={'n': 1.0}), double])
+    system = System(components=[Element('tank', states={'v': 1.0}), decay, child]).prepare()
     counts = np.ravel(system.simulate(horizon=3.0).get_values('counter/count.n'))
     assert counts[-1] == 8.0
 
@@ -313,7 +313,7 @@ def test_census_takes_the_solver_of_the_system_when_the_compiler_has_none():
     def laws(s):
         return [StaticLaw(objective=-s.target.s * neighbors(s.target.other.s) / s.target.T, over=s.target.s)]
 
-    ring = Element('ring', values={'s': np.ones(8), 'T': 1.0}, space=LatticeSpace(8))
+    ring = Element('ring', states={'s': np.ones(8)}, constants={'T': 1.0}, space=LatticeSpace(8))
     ising = Interaction('ising', roles={'target': 'ring'}, laws=laws)
     system = System(components=[ring, ising], solver=MetropolisSolver(moves={'ring.s': 'flip'}))
     assert PassCompiler().prepare(system).report_.issues == ()
@@ -321,7 +321,7 @@ def test_census_takes_the_solver_of_the_system_when_the_compiler_has_none():
 
 def test_census_corrects_after_each_step_an_input_of_an_element_that_equations_move():
     """Test that an update of the force on a mass whose equation of motion is a constraint runs after every step."""
-    mass = Element('mass', values={'x': 1.0, 'force': 0.0})
+    mass = Element('mass', states={'x': 1.0, 'force': 0.0})
     motion = Interaction(
         'motion',
         laws=lambda s: [
@@ -352,7 +352,7 @@ def test_a_named_jump_of_three_stocks_runs_as_its_mean():
             ),
         ],
     )
-    molecules = [Element(name, values={'n': n}) for name, n in (('A', 100.0), ('B', 80.0), ('C', 0.0))]
+    molecules = [Element(name, states={'n': n}) for name, n in (('A', 100.0), ('B', 80.0), ('C', 0.0))]
     trajectory = System(components=[*molecules, bind], solver=ScipyODESolver()).prepare().simulate(1.0)
     assert trajectory.get_values('C.n')[-1] == pytest.approx(100 * (1 - np.exp(-0.01)), rel=1e-4)
     assert trajectory.get_values('B.n')[-1] == pytest.approx(80 - 100 * (1 - np.exp(-0.01)), rel=1e-4)

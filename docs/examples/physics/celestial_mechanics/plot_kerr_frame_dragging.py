@@ -240,7 +240,7 @@ class KerrFrameDraggingSystem(BaseSystem):
         particle = GeodesicParticleElement(
             'particle',
             x=[0.0, self.radius, EQUATOR, 0.0],
-            values={"x'": [rate, 0.0, 0.0, omega * rate]},
+            states={"x'": [rate, 0.0, 0.0, omega * rate]},
         )
         geodesic = GeodesicInteraction('geodesic', target='particle', space=space)
         return System(

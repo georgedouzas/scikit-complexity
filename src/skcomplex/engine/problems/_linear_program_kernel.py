@@ -203,7 +203,7 @@ class _LinearProgram:
         ...     bounds = [StaticLaw(constraint=v + w <= 1), StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0)]
         ...     return [*bounds, StaticLaw(objective=-v - 2 * w, over=[v, w])]
         >>> fluxes = Interaction('fluxes', roles={'target': 'cell'}, laws=laws)
-        >>> system = System(components=[Element('cell', values={'v': 0.0, 'w': 0.0}), fluxes])
+        >>> system = System(components=[Element('cell', states={'v': 0.0, 'w': 0.0}), fluxes])
         >>> program = system.prepare().simulate(horizon=0).problem.programs[0].program
         >>> program.path, program.members
         ('cell', 1)
@@ -293,7 +293,7 @@ class LinearProgramKernel(BaseKernel):
         ...     bounds = [StaticLaw(constraint=v + w <= 1), StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0)]
         ...     return [*bounds, StaticLaw(objective=-v - 2 * w, over=[v, w])]
         >>> fluxes = Interaction('fluxes', roles={'target': 'cell'}, laws=laws)
-        >>> system = System(components=[Element('cell', values={'v': 0.0, 'w': 0.0}), fluxes])
+        >>> system = System(components=[Element('cell', states={'v': 0.0, 'w': 0.0}), fluxes])
         >>> kernel = system.prepare().simulate(horizon=0).problem.programs[0]
         >>> kernel.program.path, kernel.solves_
         ('cell', 1)

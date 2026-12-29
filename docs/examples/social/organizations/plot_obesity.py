@@ -136,7 +136,7 @@ class EaterElement(Element):
         day:
             The number of days lived in the system.
 
-        values:
+        constants:
             Further values by name, such as the position `x` and `y` of every member.
 
         n_members:
@@ -156,11 +156,12 @@ class EaterElement(Element):
         calories: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         bmi: Annotated[object, RealSet.open(0, oo)] = 24.0,
         day: Annotated[object, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.weight = weight
         self.calories = calories
         self.bmi = bmi
@@ -403,7 +404,7 @@ class RestaurantElement(Element):
         sold_high:
             The number of meals sold from the top half of the restaurant's calorie range.
 
-        values:
+        constants:
             Further values by name, such as the position `x` and `y` of every member.
 
         n_members:
@@ -419,11 +420,12 @@ class RestaurantElement(Element):
         *,
         sold: Annotated[object, NN] = 0.0,
         sold_high: Annotated[object, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.sold = sold
         self.sold_high = sold_high
 
@@ -563,7 +565,7 @@ class ObesitySystem(BaseSystem):
             'people',
             weight=weight,
             bmi=weight / (height / 100) ** 2,
-            values={'x': home[:, 0], 'y': home[:, 1]},
+            constants={'x': home[:, 0], 'y': home[:, 1]},
             n_members=self.n_people,
             space=space,
         )
@@ -571,7 +573,7 @@ class ObesitySystem(BaseSystem):
         x, y = rng.uniform(0, self.size, (self.n_places, 2)).T
         restaurants = RestaurantElement(
             'restaurants',
-            values={'x': x, 'y': y},
+            constants={'x': x, 'y': y},
             n_members=self.n_places,
             space=space,
         )

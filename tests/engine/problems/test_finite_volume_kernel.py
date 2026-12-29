@@ -85,7 +85,7 @@ def _shallow_water(n_cells, solver=FINITE_VOLUME_SOLVER):
         boundary={'h': 'zero-flux', 'q': 'zero-flux'},
         discretization='finite-volume',
     )
-    channel = Element('channel', values={'h': depth, 'q': np.zeros(n_cells)}, space=space)
+    channel = Element('channel', states={'h': depth, 'q': np.zeros(n_cells)}, space=space)
     mass = Interaction(
         'mass',
         laws=lambda s: [DynamicLaw(target=s.get_value('channel.h'), rate=-divergence([s.get_value('channel.q')]))],
@@ -113,7 +113,7 @@ def _burgers(n_cells):
     spacing = 2 * math.pi / n_cells
     centers = (np.arange(n_cells) + 0.5) * spacing
     space = LatticeSpace(n_cells, spacing=spacing, discretization='finite-volume')
-    line = Element('line', values={'u': 1.5 + np.sin(centers)}, space=space)
+    line = Element('line', states={'u': 1.5 + np.sin(centers)}, space=space)
     transport = Interaction(
         'transport',
         laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
@@ -192,7 +192,7 @@ def test_run_falls_back_to_numerical_eigenvalues_without_closed_form():
     centers = (np.arange(n) + 0.5) * 2 * math.pi / n
     values = {f'u{index}': 1.0 + 0.2 * np.sin(centers + index) for index in range(N_STATES)}
     space = LatticeSpace(n, spacing=2 * math.pi / n, discretization='finite-volume')
-    field = Element('line', values=values, space=space)
+    field = Element('line', states=values, space=space)
     flux = Interaction('flux', laws=_cyclic_laws)
     system = System(components=[field, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01))
     _, volume = _volume(system)

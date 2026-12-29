@@ -30,7 +30,7 @@ def _market(random_state: int) -> System:
         constants={'mu': 0.05, 'sigma': 0.2},
         laws=_geometric_brownian_motion_laws,
     )
-    return System(components=[Element('asset', values={'price': 100.0}), gbm], random_state=random_state)
+    return System(components=[Element('asset', states={'price': 100.0}), gbm], random_state=random_state)
 
 
 def _distribution(kind: str, source: object, **settings: object) -> DistributionResult:

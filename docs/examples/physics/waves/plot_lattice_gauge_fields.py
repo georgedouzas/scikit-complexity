@@ -91,7 +91,7 @@ class MaxwellLinkElement(Element):
         space:
             The cell complex of the links, or `None` for one link.
 
-        values:
+        constants:
             Further values by name, such as the initial velocity `A'`, minus the electric field, or `None`.
     """
 
@@ -103,9 +103,9 @@ class MaxwellLinkElement(Element):
         *,
         A: object = 0.0,
         space: BaseSpace | None = None,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, space=space)
+        super().__init__(label, constants=constants, space=space)
         self.A = A
 
 
@@ -337,7 +337,7 @@ class LatticeGaugeFieldsSystem(BaseSystem):
             'links',
             A=wave,
             space=space.get_cells('edges'),
-            values={"A'": -LatticeGaugeFieldsSystem._get_electric_field(space, self._get_density(space))},
+            constants={"A'": -LatticeGaugeFieldsSystem._get_electric_field(space, self._get_density(space))},
         )
         maxwell = MaxwellInteraction('maxwell', target='links', charges=tuple(self._get_density(space)))
         return System(self.label, components=[links, maxwell], solver=MAXWELL_SOLVER)

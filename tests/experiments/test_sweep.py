@@ -34,7 +34,7 @@ def _logistic(s):
 def logistic_map():
     """Return the logistic map of the element `map`, with `x = 0.2` and `r = 3`."""
     logistic = Interaction('logistic', laws=_logistic)
-    return System(components=[Element('map', values={'x': 0.2, 'r': 3.0}), logistic])
+    return System(components=[Element('map', states={'x': 0.2}, constants={'r': 3.0}), logistic])
 
 
 def _decay(s):
@@ -46,7 +46,7 @@ def _decay(s):
 def decaying_vector():
     """Return the decay of the element `bob`, whose state `x` of shape `(2,)` starts at `[1.0, 1.5]`."""
     decay = Interaction('decay', laws=_decay)
-    return System(components=[Element('bob', values={'x': np.array([1.0, 1.5])}), decay])
+    return System(components=[Element('bob', states={'x': np.array([1.0, 1.5])}), decay])
 
 
 def start(trajectory):
@@ -118,7 +118,7 @@ def test_sweep_of_one_value_of_an_element():
     result = sweep(system, {'map__r': [2.5, 3.2]}, scoring={'x': 'map.x'}, horizon=1)
     assert result['param_map__r'].tolist() == [2.5, 3.2]
     np.testing.assert_allclose(result['score_x'], [2.5 * 0.2 * 0.8, 3.2 * 0.2 * 0.8])
-    assert system._get_elements()[0].values == {'x': 0.2, 'r': 3.0}
+    assert (system._get_elements()[0].states, system._get_elements()[0].constants) == ({'x': 0.2}, {'r': 3.0})
 
 
 def test_sweep_of_nested_constants_matches_the_ready_made_system():

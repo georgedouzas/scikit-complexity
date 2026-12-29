@@ -36,7 +36,7 @@ class Conduction(Interaction):
 initial = np.zeros(400)
 initial[200] = 20.0
 space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
-rod = Element('rod', values={'u': initial}, space=space)
+rod = Element('rod', states={'u': initial}, space=space)
 heated = System(components=[rod, Conduction('conduction')]).prepare()
 trajectory = heated.simulate(horizon=np.arange(6) * 0.1)
 heat = trajectory.get_values('rod.u')
@@ -125,7 +125,7 @@ class Front(Interaction):
 
 positions = np.arange(1, 129) * 32 * np.pi / 128
 space = LatticeSpace(128, spacing=32 * np.pi / 128, discretization='spectral')
-line = Element('line', values={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
+line = Element('line', states={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
 system = System(components=[line, Front('front')], solver=SplitSolver(method='etdrk4', dt=0.25))
 trajectory = system.prepare().simulate(horizon=np.arange(11) * 10.0)
 round(float(np.abs(trajectory.get_values('line.u')[-1]).max()), 1)
@@ -190,7 +190,7 @@ def invade(s):
 
 
 space = LatticeSpace(400, spacing=0.05, boundary={'u': 'zero-flux'})
-line = Element('line', values={'u': (np.arange(400) < 20).astype(float)}, space=space)
+line = Element('line', states={'u': (np.arange(400) < 20).astype(float)}, space=space)
 invasion = Interaction('invasion', constants={'D': 1.0, 'r': 1.0}, laws=invade)
 system = System(components=[line, invasion], solver=ScipyODESolver(method='BDF'))
 stiff = system.prepare().simulate(horizon=np.arange(6.0))
@@ -247,8 +247,8 @@ from skcomplex.systems import System
 
 def rate_of(rate):
     centers = np.arange(128) * 0.1
-    values = {'u': np.exp(-((centers - 6.4) ** 2)), 'k': 2.0}
-    line = Element('line', values=values, space=LatticeSpace(128, spacing=0.1))
+    start = {'u': np.exp(-((centers - 6.4) ** 2))}
+    line = Element('line', states=start, constants={'k': 2.0}, space=LatticeSpace(128, spacing=0.1))
     laws = lambda s: [DynamicLaw(target=s.get_value('line.u').diff(s.get_value('time')), rate=rate(s))]
     interaction = Interaction('rate', laws=laws)
     system = System(components=[line, interaction])
@@ -342,7 +342,7 @@ def exchange_laws(s):
     return [DynamicLaw(target=u.diff(s.get_value('time')), rate=neighbors(0.2 * (s.get_value('cells.other').u - u)))]
 
 
-cells = Element('cells', values={'u': np.eye(32)[16]}, space=LatticeSpace(32))
+cells = Element('cells', states={'u': np.eye(32)[16]}, space=LatticeSpace(32))
 exchange = Interaction('exchange', laws=exchange_laws)
 trajectory = System(components=[cells, exchange]).prepare().simulate(horizon=np.arange(5) * 0.5)
 trajectory.get_values('cells.u')[-1].sum().round(6)

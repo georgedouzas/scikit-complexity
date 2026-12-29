@@ -109,7 +109,7 @@ class ObservableEvaluator:
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 0.1}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.x, rate=s.r * s.target.x)])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> problem = system.prepare().simulate(horizon=0).problem
         >>> ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_constants)
         {}

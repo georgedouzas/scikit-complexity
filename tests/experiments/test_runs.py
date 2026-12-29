@@ -26,7 +26,7 @@ def _logistic(s):
 def logistic_map():
     """Return the logistic map of the element `map`, with `x = 0.2` and `r = 3`."""
     logistic = Interaction('logistic', laws=_logistic)
-    return System(components=[Element('map', values={'x': 0.2, 'r': 3.0}), logistic])
+    return System(components=[Element('map', states={'x': 0.2}, constants={'r': 3.0}), logistic])
 
 
 def peak(trajectory):

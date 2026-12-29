@@ -554,7 +554,7 @@ with expect_error(ValidationError, 'time'):
 assert issubclass(PartialAdjustmentInteraction, RelaxationInteraction)
 stock = System(
     components=[
-        Element('stock', values={'x': 0.0}),
+        Element('stock', states={'x': 0.0}),
         PartialAdjustmentInteraction('relax', target='stock', goal=2.0, time=1.0),
     ],
 )

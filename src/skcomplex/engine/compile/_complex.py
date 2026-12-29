@@ -69,7 +69,7 @@ class LowerComplexPass(BasePass):
         >>> from skcomplex.systems import System
         >>> rotation = Interaction('rotation', roles={'target': 'state'}, laws=lambda s: [DynamicLaw(target=s.target.z,
         ...     rate=I * s.target.z)])
-        >>> system = System(components=[Element('state', values={'z': 0.5 + 0.2j}), rotation])
+        >>> system = System(components=[Element('state', states={'z': 0.5 + 0.2j}), rotation])
         >>> [law.target for _, laws, _ in PassCompiler().prepare(system).compilation_.lowered for law in laws]
         [z_state_re, z_state_im]
     """

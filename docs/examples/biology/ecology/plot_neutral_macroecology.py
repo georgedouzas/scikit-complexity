@@ -55,7 +55,8 @@ class NeutralSpeciesElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.x = x
 
 
@@ -253,7 +254,7 @@ np.testing.assert_allclose(trajectory.get_values('species.x')[-3:].mean(), 10, r
 # Check that births and deaths keep integer counts that stay at zero or above.
 system = System(
     components=[
-        Element('species', values={'x': 5.0}, n_members=10),
+        Element('species', states={'x': 5.0}, constants={'n_members': 10}),
         NeutralBirthInteraction('birth', target='species', b0=0.5, b1=0.9),
         NeutralDeathInteraction('death', target='species', d0=0.1, d1=1.0),
     ],
@@ -266,7 +267,7 @@ assert counts.min() >= 0
 # Check that deaths without births leave no individual after a long run.
 system = System(
     components=[
-        Element('species', values={'x': 3.0}),
+        Element('species', states={'x': 3.0}),
         NeutralDeathInteraction('death', target='species', d0=1.0, d1=1.0),
     ],
     random_state=0,

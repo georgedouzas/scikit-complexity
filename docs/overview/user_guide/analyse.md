@@ -46,8 +46,8 @@ class Predation(Interaction):
 
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )
@@ -81,8 +81,8 @@ def get_events(s):
 
 jumps = System(
     components=[
-        Element('hares', values={'x': 30}),
-        Element('lynx', values={'x': 4}),
+        Element('hares', states={'x': 30}),
+        Element('lynx', states={'x': 4}),
         Interaction('events', laws=get_events),
     ],
 )
@@ -132,7 +132,7 @@ def trap(s):
 
 
 oscillator = System(
-    components=[Element('p', values={'x': [1.0]}), Interaction('trap', laws=trap)],
+    components=[Element('p', states={'x': [1.0]}), Interaction('trap', laws=trap)],
     space=ContinuousSpace(n_dim=1),
 )
 equation = symbolic(oscillator).equations['p.x[0]']
@@ -185,7 +185,7 @@ bifurcation = Interaction(
         )
     ],
 )
-pitchfork = System(components=[Element('state', values={'m': 0.1}), bifurcation])
+pitchfork = System(components=[Element('state', states={'m': 0.1}), bifurcation])
 normal = stability(pitchfork)
 [str(point['state.m']) for point in normal.fixed_points], normal.classifications
 ```
@@ -216,7 +216,7 @@ locking = Interaction(
         )
     ],
 )
-locked = stability(System(components=[Element('difference', values={'phi': 0.0}), locking]))
+locked = stability(System(components=[Element('difference', states={'phi': 0.0}), locking]))
 [str(point['difference.phi']) for point in locked.fixed_points], locked.classifications
 ```
 
@@ -251,7 +251,7 @@ tipping = Interaction(
     constants={'c': PerMember('elements', [1.2, 0.0, 0.0, 0.0]), 'd': 0.17},
     laws=get_folds,
 )
-elements = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(4)))
+elements = Element('elements', states={'x': -1.0}, space=NetworkSpace(nx.path_graph(4)))
 cascade = System(components=[elements, tipping])
 near_fold = stability(cascade, kind_params={'points': [{'elements.x': [1.199, -0.633, -0.967, -0.997]}]})
 near_fold.classifications, np.sort(near_fold.eigenvalues[0].real).round(3).tolist()
@@ -291,7 +291,7 @@ def get_convection(s):
 
 lorenz = System(
     components=[
-        Element('lorenz', values={'x': 1.0, 'y': 1.0, 'z': 1.0}),
+        Element('lorenz', states={'x': 1.0, 'y': 1.0, 'z': 1.0}),
         Interaction('flow', laws=get_convection),
     ],
 )
@@ -305,7 +305,7 @@ growth = Interaction(
         )
     ],
 )
-logistic_map = System(components=[Element('map', values={'x': 0.3}), growth])
+logistic_map = System(components=[Element('map', states={'x': 0.3}), growth])
 periods = orbit_diagram(logistic_map, 'logistic.r', [2.9, 3.2, 3.5], 'map.x', transient=500, keep=32).periods
 exponents, periods.tolist()
 ```
@@ -341,7 +341,7 @@ def turn(s):
 
 
 rotation = Interaction('rotation', constants={'Omega': 0.25, 'K': 0.9}, laws=turn)
-circle_map = System(components=[Element('map', values={'theta': 0.1}), rotation])
+circle_map = System(components=[Element('map', states={'theta': 0.1}), rotation])
 windings = []
 for Omega in (0.1, 0.3, 0.5):
     circle = circle_map.set_params(rotation__Omega=Omega).prepare().simulate(horizon=1000)
@@ -376,7 +376,7 @@ def get_band(s):
 
 rossler = System(
     components=[
-        Element('rossler', values={'x': 1.0, 'y': 1.0, 'z': 1.0}),
+        Element('rossler', states={'x': 1.0, 'y': 1.0, 'z': 1.0}),
         Interaction('flow', laws=get_band),
     ],
 )
@@ -434,7 +434,7 @@ def get_spring(s):
 constants = {'delta': 0.3, 'alpha': -1.0, 'beta': 1.0, 'gamma': 0.5, 'omega': 1.2}
 duffing = System(
     components=[
-        Element('duffing', values={'x': 1.0, "x'": 0.0}),
+        Element('duffing', states={'x': 1.0, "x'": 0.0}),
         Interaction('spring', constants=constants, laws=get_spring),
     ],
 )
@@ -659,7 +659,7 @@ alignment = Interaction(
 )
 start = np.random.default_rng(0).choice([-1.0, 1.0], 32 * 32)
 ising = System(
-    components=[Element('spins', values={'spin': start}, space=LatticeSpace((32, 32))), alignment],
+    components=[Element('spins', states={'spin': start}, space=LatticeSpace((32, 32))), alignment],
     solver=MetropolisSolver(temperature=2.0, moves={'spins.spin': 'flip'}),
     random_state=0,
 )
@@ -1185,7 +1185,7 @@ tick = Interaction(
     'tick',
     laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.get_value('counter.n'): 1}}})],
 )
-counter = System(components=[Element('counter', values={'n': 0.0}), tick])
+counter = System(components=[Element('counter', states={'n': 0.0}), tick])
 settings = {'observable': 'counter.n', 'tilts': 0.5, 'n_clones': 200, 'until': 10.0}
 cloning = large_deviations(counter, kind='cloning', kind_params=settings, random_state=0)
 currents = np.random.default_rng(0).normal(10.0, np.sqrt(30.0), 5000)
@@ -1285,7 +1285,7 @@ def get_reactions(s):
 
 brusselator = System(
     components=[
-        Element('cells', values={'u': 1.0, 'v': 1.9}, space=LatticeSpace((128,))),
+        Element('cells', states={'u': 1.0, 'v': 1.9}, space=LatticeSpace((128,))),
         Interaction('reactions', constants={'b': 1.9}, laws=get_reactions),
     ],
 )
@@ -1377,7 +1377,7 @@ start = {'x': places[:, 0], 'y': places[:, 1], "x'": np.cos(headings), "y'": np.
 space = ContinuousSpace(extent=(30.0, 30.0), boundary='periodic')
 birds = System(
     components=[
-        Element('flock', values=start, n_members=40, space=space),
+        Element('flock', states=start, constants={'n_members': 40}, space=space),
         Interaction('flight', laws=lambda s: [DynamicLaw(target=s.get_value('flock'), update=fly)]),
     ],
     space=space,

@@ -153,7 +153,7 @@ class ImpulsiveCircuitsSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('circuit', values=values),
+                Element('circuit', states=values),
                 PulseInteraction('impulse', target='circuit', reset=kick, period=self.T),
                 KirchhoffVoltageInteraction('free', target='circuit', state='x', L=self.L, R=self.R, C=self.C),
             ],
@@ -258,7 +258,7 @@ class _CoastInteraction(Interaction):
 
 def _run_pulses(pulse, until):
     """Return the trajectory of a decaying amount with pulses."""
-    body = Element('body', values={'c': 0.0})
+    body = Element('body', states={'c': 0.0})
     system = System(components=[body, _DecayInteraction('decay', target='body'), pulse])
     return system.prepare().simulate(horizon=np.arange(0.0, until + 0.25 / 2, 0.25))
 
@@ -283,7 +283,7 @@ run = _run_pulses(_dose(period=1.5), 7.0)
 np.testing.assert_allclose([event.time for event in run.events], [1.5, 3.0, 4.5, 6.0], atol=1e-6)
 
 # Pulses on a group set every member from its own state.
-bodies = Element('bodies', n_members=3, values={'c': [0.0, 1.0, 2.0]})
+bodies = Element('bodies', states={'c': [0.0, 1.0, 2.0]}, constants={'n_members': 3})
 dose = PulseInteraction('dose', target='bodies', reset={'c': lambda s: s.target.c + 1.0}, times=(1.0,))
 decay = _DecayInteraction('decay', target='bodies')
 run = System(components=[bodies, decay, dose]).prepare().simulate(horizon=_horizon(2, 0.25))
@@ -293,7 +293,7 @@ np.testing.assert_allclose(run.get_values('bodies.c')[-1], expected, rtol=1e-3)
 # A pulse on `x'` at time 1 sets a body at rest moving, so it travels 2 by time 3.
 kick = PulseInteraction('kick', target='body', reset={"x'": lambda s: s.target.x.diff(s.t) + 1.0}, times=(1.0,))
 coasting = System(
-    components=[Element('body', values={'x': 0.0}), _CoastInteraction('coast', target='body'), kick],
+    components=[Element('body', states={'x': 0.0}), _CoastInteraction('coast', target='body'), kick],
 )
 assert np.isclose(coasting.prepare().simulate(horizon=_horizon(3, 0.5)).get_values('body.x')[-1], 2.0)
 

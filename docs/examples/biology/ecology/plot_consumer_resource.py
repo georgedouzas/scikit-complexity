@@ -67,7 +67,8 @@ class ConsumerElement(Element):
         N: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 0.1,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.N = N
 
 
@@ -97,7 +98,8 @@ class ResourceElement(Element):
         R: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.R = R
 
 

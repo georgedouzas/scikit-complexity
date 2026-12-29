@@ -29,7 +29,10 @@ def _market(groups, rule):
     """Return the system of groups of traders and a market whose rule pairs them."""
     roles = {label: label for label in groups}
     market = Interaction('market', roles=roles, laws=lambda s: [DynamicLaw(target=s, update=rule)])
-    elements = [Element(label, values={'paired': paired}, n_members=size) for label, (size, paired) in groups.items()]
+    elements = [
+        Element(label, states={'paired': paired}, constants={'n_members': size})
+        for label, (size, paired) in groups.items()
+    ]
     return System(components=[*elements, market])
 
 

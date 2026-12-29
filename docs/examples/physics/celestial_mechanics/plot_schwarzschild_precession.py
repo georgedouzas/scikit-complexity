@@ -177,7 +177,7 @@ class SchwarzschildPrecessionSystem(BaseSystem):
         particle = GeodesicParticleElement(
             'particle',
             x=[0.0, periapsis, EQUATOR, 0.0],
-            values={"x'": [energy / lapses[0], 0.0, 0.0, math.sqrt(momentum_squared) / periapsis**2]},
+            states={"x'": [energy / lapses[0], 0.0, 0.0, math.sqrt(momentum_squared) / periapsis**2]},
         )
         space = SchwarzschildSpace(mass=self.mass)
         geodesic = GeodesicInteraction('geodesic', target='particle', space=space)
@@ -295,7 +295,7 @@ assert np.asarray(defaults.get_values('particle.x')).shape[1] == 4
 
 def _geodesic_run(space, x, tangent, until):
     """Return the positions and tangents of a point that follows the geodesics of a space."""
-    point = Element('point', values={'x': x, "x'": tangent})
+    point = Element('point', states={'x': x, "x'": tangent})
     geodesic = GeodesicInteraction('geodesic', target='point', space=space)
     system = System(components=[point, geodesic], space=space, solver=GEODESIC).prepare()
     trajectory = system.simulate(horizon=np.arange(0.0, until + until / 50 / 2, until / 50))
@@ -378,7 +378,7 @@ def _check_spacetime():
     ]:
         with expect_error(error, message):
             geodesic.prepare()
-    point = Element('point', values={'x': [1.0, 0.0, 0.0]})
+    point = Element('point', states={'x': [1.0, 0.0, 0.0]})
     geodesic = GeodesicInteraction('geodesic', target='point', space=plane)
     system = System(components=[point, geodesic], space=ContinuousSpace(n_dim=3))
     with expect_error(ValidationError, '3 components for the 2 coordinates'):

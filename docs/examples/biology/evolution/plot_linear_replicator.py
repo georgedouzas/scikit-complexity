@@ -171,7 +171,7 @@ class LinearReplicatorSystem(BaseSystem):
         weights = np.asarray(self.matrix, dtype=float)
         types = len(weights)
         shares = [1 / types] * types if self.x is None else [float(share) for share in self.x]
-        population = Element('population', values={'x': shares}, n_members=types)
+        population = Element('population', states={'x': shares}, constants={'n_members': types})
 
         def get_laws(s: SimpleNamespace) -> list[DynamicLaw]:
             """Return the linear growth of the shares, renormalised by the mean production."""

@@ -207,7 +207,8 @@ class TechnologyElement(Element):
         cost: Annotated[object, NN] = 1,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.arity = arity
         self.table = table
         self.cost = cost

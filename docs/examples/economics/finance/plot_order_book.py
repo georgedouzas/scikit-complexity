@@ -110,7 +110,7 @@ class StockTraderElement(Element):
         gain:
             The change of the wealth in the last step.
 
-        values:
+        states:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -135,11 +135,12 @@ class StockTraderElement(Element):
         supply: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         wealth: object = 0.0,
         gain: object = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.strategy = strategy
         self.money = money
         self.shares = shares
@@ -592,7 +593,7 @@ class OrderBookSystem(BaseSystem):
             money=10 * self.fundamental,
             shares=10.0,
             wealth=20 * self.fundamental,
-            values={'x': x, 'y': y},
+            states={'x': x, 'y': y},
             n_members=len(cells),
             space=space,
         )

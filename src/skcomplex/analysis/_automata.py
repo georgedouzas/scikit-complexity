@@ -199,7 +199,7 @@ class AutomatonResult:
         >>> line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
         >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=(
         ...     0, 0, 1), update_params={'neighborhood': line, 'rule': 'linear'})])
-        >>> cells = Element('cells', values={'x': np.zeros(8)}, space=LatticeSpace(8))
+        >>> cells = Element('cells', states={'x': np.zeros(8)}, space=LatticeSpace(8))
         >>> automaton(System(components=[cells, rule])).injective
         True
     """
@@ -390,7 +390,7 @@ def automaton(
         >>> table = {(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}
         >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     update=table, update_params={'neighborhood': line, 'rule': 'table'})])
-        >>> cells = Element('cells', values={'x': np.zeros(8)}, space=LatticeSpace(8))
+        >>> cells = Element('cells', states={'x': np.zeros(8)}, space=LatticeSpace(8))
         >>> automaton(System(components=[cells, rule]), kind='injective').injective
         False
     """

@@ -77,7 +77,7 @@ class HerderElement(Element):
         quota:
             The largest herd of a herder, which a regulator may change.
 
-        values:
+        states:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
 
         n_members:
@@ -94,11 +94,12 @@ class HerderElement(Element):
         income: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         herd: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         quota: Annotated[object, RealSet.open(0, oo)] = UNLIMITED,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.income = income
         self.herd = herd
         self.quota = quota
@@ -127,7 +128,7 @@ class CowElement(Element):
         energy:
             The energy of the cow.
 
-        values:
+        states:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
 
         n_members:
@@ -145,11 +146,12 @@ class CowElement(Element):
         *,
         owner: Annotated[object, Member('herders')] = -1.0,
         energy: object = 4.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.owner = owner
         self.energy = energy
 
@@ -176,7 +178,7 @@ class PastureElement(Element):
         grass:
             The grass on the cell.
 
-        values:
+        states:
             Further values by name, such as the cells `x` and `y` of the members on the meadow.
 
         n_members:
@@ -193,11 +195,12 @@ class PastureElement(Element):
         label: str,
         *,
         grass: Annotated[object, RealSet.closed_open(0, oo)] = 2.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.grass = grass
 
 
@@ -698,14 +701,14 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         meadow = PastureElement(
             'meadow',
             grass=self.capacity,
-            values={'x': xs, 'y': ys},
+            states={'x': xs, 'y': ys},
             n_members=len(cells),
             space=space,
         )
         herders = HerderElement(
             'herders',
             quota=UNLIMITED if self.quota is None else self.quota,
-            values={'x': 0, 'y': 0},
+            states={'x': 0, 'y': 0},
             n_members=self.n_herders,
             space=space,
         )
@@ -714,7 +717,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
         herd = CowElement(
             'cows',
             owner=np.repeat(np.arange(self.n_herders), self.n_cows),
-            values={'x': xs[places], 'y': ys[places]},
+            states={'x': xs[places], 'y': ys[places]},
             n_members=n_cows,
             space=space,
         )

@@ -60,7 +60,7 @@ class FlockingAgentElement(PointElement):
         x:
             The initial position.
 
-        values:
+        constants:
             Further values by name, such as the starting velocity `"x'"`.
 
         n_members:
@@ -75,11 +75,12 @@ class FlockingAgentElement(PointElement):
         label: str,
         x: npt.ArrayLike = 0.0,
         *,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, values=values, n_members=n_members, space=space)
+        super().__init__(label, x=x, constants=constants, space=space)
+        self.n_members = n_members
 
 
 class SoftRepulsionInteraction(Interaction):
@@ -544,7 +545,7 @@ class ActivePassiveFlockingSystem(BaseSystem):
         agents = FlockingAgentElement(
             'agents',
             x=rng.uniform(0.0, self.size, (self.n_agents, 2)),
-            values={"x'": rng.uniform(-self.initial_speed, self.initial_speed, (self.n_agents, 2))},
+            constants={"x'": rng.uniform(-self.initial_speed, self.initial_speed, (self.n_agents, 2))},
             n_members=self.n_agents,
             space=box,
         )
@@ -741,7 +742,7 @@ def _crowd(positions, velocities, interactions, *, backend, crowd_solver='auto',
     agents = FlockingAgentElement(
         'agents',
         x=np.asarray(positions, dtype=float),
-        values={"x'": np.asarray(velocities, dtype=float)},
+        constants={"x'": np.asarray(velocities, dtype=float)},
         n_members=len(positions),
         space=box,
     )

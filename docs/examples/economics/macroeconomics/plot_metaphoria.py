@@ -93,7 +93,7 @@ class CentralBankElement(Element):
         loans:
             The loans the bank holds.
 
-        values:
+        states:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
         n_members:
@@ -109,11 +109,12 @@ class CentralBankElement(Element):
         *,
         money: Annotated[object, Quantity('money')] = 0.0,
         loans: Annotated[object, Quantity('credit')] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.money = money
         self.loans = loans
 
@@ -142,7 +143,7 @@ class PlotElement(Element):
         food:
             The food on the patch.
 
-        values:
+        states:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
         n_members:
@@ -157,11 +158,12 @@ class PlotElement(Element):
         label: str,
         *,
         food: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.food = food
 
 
@@ -239,7 +241,7 @@ class SettlerElement(Element):
         restlessness:
             The probability of quitting a job.
 
-        values:
+        states:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
         n_members:
@@ -266,11 +268,12 @@ class SettlerElement(Element):
         exploration: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         enterprise: Annotated[object, RealSet.closed_open(0, oo)] = 0.5,
         restlessness: Annotated[object, RealSet.closed_open(0, oo)] = 0.1,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.food = food
         self.money = money
         self.loans = loans
@@ -521,7 +524,7 @@ class BusinessElement(Element):
         revenue:
             The sales of the step.
 
-        values:
+        states:
             Further values by name, such as the cells `x` and `y` of the members on the land.
 
         n_members:
@@ -544,11 +547,12 @@ class BusinessElement(Element):
         workers: Annotated[object, NN] = 1.0,
         vacancies: Annotated[object, NN] = 1.0,
         revenue: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.money = money
         self.loans = loans
         self.stock = stock
@@ -1406,7 +1410,7 @@ class MetaphoriaSystem(BaseSystem):
         patches = PlotElement(
             'patches',
             food=capacity,
-            values=dict(zip(axes, np.array(sites).T, strict=True)),
+            states=dict(zip(axes, np.array(sites).T, strict=True)),
             n_members=len(sites),
             space=space,
         )
@@ -1418,18 +1422,18 @@ class MetaphoriaSystem(BaseSystem):
             'people',
             age=rng.integers(15, 40, self.n_people).astype(float),
             **traits,
-            values=dict(zip(axes, cells.T, strict=True)),
+            states=dict(zip(axes, cells.T, strict=True)),
             n_members=self.n_people,
             space=space,
         )
         firms = rng.integers(0, shape, size=(self.n_firms, len(shape)))
         businesses = BusinessElement(
             'businesses',
-            values=dict(zip(axes, firms.T, strict=True)),
+            states=dict(zip(axes, firms.T, strict=True)),
             n_members=self.n_firms,
             space=space,
         )
-        bank = CentralBankElement('bank', values=dict.fromkeys(axes, 0), n_members=1, space=space)
+        bank = CentralBankElement('bank', states=dict.fromkeys(axes, 0), n_members=1, space=space)
         economy = [businesses, bank] if self.economy == 'monetary' else []
         jobs = LabourMarketInteraction(
             'jobs',
@@ -1658,7 +1662,7 @@ assert set(harvested.values['harvested'][employed].tolist()) <= {0.0, 3.0}
 
 def _regrow(regrowth):
     """Return the levels of two stocks over three steps of a regrowth, one row per frame."""
-    stocks = Element('stocks', values={'level': [0.0, 3.0]}, n_members=2)
+    stocks = Element('stocks', states={'level': [0.0, 3.0]}, constants={'n_members': 2})
     run = System(components=[stocks, regrowth], random_state=0).prepare().simulate(horizon=3)
     return np.array([run.get_agents('stocks', frame).values['level'] for frame in range(4)])
 

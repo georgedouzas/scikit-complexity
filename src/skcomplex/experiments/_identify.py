@@ -52,7 +52,7 @@ DIFFERENCE_POINTS = 3
 MAP_POINTS = 2
 ECHO_STATE_WARMUP = 100
 SMALL_EXPONENT = 1e-12
-RESERVED_NAMES = frozenset({'label', 'values', 'n_members', 'space', 'on', 'bounds'})
+RESERVED_NAMES = frozenset({'label', 'states', 'constants', 'n_members', 'space', 'on', 'bounds'})
 
 
 class _SurrogateElement(Element):
@@ -65,10 +65,11 @@ class _SurrogateElement(Element):
         self,
         label: str,
         *,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         bounds: Mapping[str, tuple[float, float]] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states, constants=constants)
         self.bounds = bounds
 
     def _get_hints(self) -> dict[str, object]:
@@ -140,7 +141,7 @@ class _ReservoirStep:
                 The variables, then the memory.
 
         Returns:
-            values:
+            constants:
                 The variables, then the memory, one sample later.
         """
         del t
@@ -542,9 +543,9 @@ def _build_system(
         system:
             The system, whose time follows from its laws, continuous for rates and discrete for updates.
     """
-    values = {**initial, **{name: value for name, (value, _) in (inputs or {}).items()}}
+    controls = {name: value for name, (value, _) in (inputs or {}).items()}
     bounds = {name: bounds for name, (_, bounds) in (inputs or {}).items()}
-    element = _SurrogateElement(label, values=values, bounds=bounds)
+    element = _SurrogateElement(label, states=dict(initial), constants=controls or None, bounds=bounds)
     interaction = Interaction(f'{label}_dynamics', roles={'target': label}, laws=laws)
     return System(components=[element, interaction])
 

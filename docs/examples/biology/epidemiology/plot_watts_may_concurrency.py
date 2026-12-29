@@ -55,7 +55,7 @@ class PartnershipEpidemicElement(Element):
         J:
             The initial infection memory of current partnerships.
 
-        values:
+        constants:
             Further values by name, such as the infectious before the start `'I[-1]'`.
     """
 
@@ -68,9 +68,9 @@ class PartnershipEpidemicElement(Element):
         I: Annotated[float, FRACTION] = 0.01,
         R: Annotated[float, FRACTION] = 0.0,
         J: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, constants=constants)
         self.S = S
         self.E = E
         self.I = I
@@ -274,7 +274,7 @@ class WattsMayConcurrencySystem(BaseSystem):
             'population',
             S=1 - self.infected,
             I=self.infected,
-            values={'I[-1]': 0.0, 'J[-1]': 0.0},
+            constants={'I[-1]': 0.0, 'J[-1]': 0.0},
         )
         infection = PartnershipInfectionInteraction(
             'infection',

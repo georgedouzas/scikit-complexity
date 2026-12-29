@@ -34,10 +34,11 @@ TOY_REACTIONS = {
     'b2': ({'E': -1.0}, -1000.0, 1000.0),
     'vbio': ({'F': -1.0, 'G': -2.0, 'ATP': -10.0}, 0.0, 1000.0),
 }
-TOY_VALUES = {
+TOY_FLUXES = {f'v_{name}': 0.0 for name in TOY_REACTIONS}
+TOY_BOUNDS = {
     f'{kind}_{name}': value
     for name, (_, lower, upper) in TOY_REACTIONS.items()
-    for kind, value in (('v', 0.0), ('lower', lower), ('upper', upper))
+    for kind, value in (('lower', lower), ('upper', upper))
 }
 CULTURE_SOLVER = CoSimulationSolver(sync_dt=0.05, solvers={'culture': RungeKuttaSolver(dt=0.005)})
 COLONY_SOLVER = SplitSolver(dt=0.1)
@@ -110,7 +111,7 @@ def _culture_laws(s: SimpleNamespace, interval: float) -> list[BaseTerm]:
 def _toy_network() -> System:
     """Return the flux balance of the toy network of Raman, which grows on `A` alone."""
     network = Interaction('fba', roles={'cell': 'cell'}, laws=_network_laws)
-    return System(components=[MetabolicCellElement('cell', values=TOY_VALUES), network])
+    return System(components=[MetabolicCellElement('cell', states=TOY_FLUXES, constants=TOY_BOUNDS), network])
 
 
 def _toy_culture() -> System:
@@ -125,7 +126,7 @@ def _toy_culture() -> System:
     return System(
         components=[
             culture,
-            System('fba', components=[MetabolicCellElement('cell', values=TOY_VALUES), network]),
+            System('fba', components=[MetabolicCellElement('cell', states=TOY_FLUXES, constants=TOY_BOUNDS), network]),
             System('culture', components=[BiomassElement('biomass'), SubstrateElement('glucose')]),
         ],
         solver=CULTURE_SOLVER,
@@ -157,7 +158,7 @@ def _toy_colony(shape: tuple[int, int]) -> System:
     )
     return System(
         components=[
-            ColonyCellElement('cells', values=TOY_VALUES, space=space),
+            ColonyCellElement('cells', states=TOY_FLUXES, constants=TOY_BOUNDS, space=space),
             BiomassElement('biomass', x=initial, space=space),
             SubstrateElement('glucose', c=np.full(shape, 10.0), space=space),
             network,

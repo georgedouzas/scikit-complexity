@@ -26,20 +26,20 @@ site of a space has one member per site.
 ```mermaid
 flowchart TD
     A{Is it one amount, a vector, or many members?} -->|one amount or a few named numbers| B{Is the model a class of its own?}
-    B -->|no, the numbers are data| C["Element(label, values=...)"]
+    B -->|no, the numbers are data| C["Element(label, states=..., constants=...)"]
     B -->|yes| D[a subclass of Element]
     A -->|a vector, such as a position| E[a value given as a list]
-    A -->|many alike members| F["Element(..., n_members=n)"]
+    A -->|many alike members| F["Element(..., constants={'n_members': n})"]
     A -->|a value at every site of a space| G["Element(..., space=...)"]
     A -->|a word or a pattern of tiles| H[WordElement or PatchElement]
 ```
 
 | Leaf | Component |
 | --- | --- |
-| the numbers are data | [`Element`](elements.md#element) with `values={'x': 1.0}` |
+| the numbers are data | [`Element`](elements.md#element) with `states={'x': 1.0}` |
 | the model is a class of its own | a subclass of [`Element`](elements.md#element) whose arguments are its values |
-| a vector, such as a position | a value given as a list, such as `values={'x': [0.0, 1.0]}`, or the recipe [`PointElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#pointelement) |
-| many alike members | [`Element`](elements.md#element) with `n_members=n` and one value per member |
+| a vector, such as a position | a value given as a list, such as `states={'x': [0.0, 1.0]}`, or the recipe [`PointElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#pointelement) |
+| many alike members | [`Element`](elements.md#element) with `n_members` among its constants and one value per member |
 | a value at every site of a space | [`Element`](elements.md#element) with `space=`, or `space=network.get_cells('edges')` for the links of a network |
 | a word or a pattern of tiles | the recipe [`WordElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#wordelement) or [`PatchElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#patchelement) |
 
@@ -189,7 +189,7 @@ class AveragingInteraction(Interaction):
 
 
 friends = NetworkSpace(nx.path_graph(3))
-people = Element('people', values={'x': [0.0, 3.0, 9.0]}, space=friends)
+people = Element('people', states={'x': [0.0, 3.0, 9.0]}, space=friends)
 society = System(components=[people, AveragingInteraction('averaging')]).prepare()
 trajectory = society.simulate(horizon=20)
 trajectory.get_values('people.x')[[0, 1, 20]].round(3).tolist()

@@ -57,7 +57,7 @@ class DoublePendulumElement(Element):
         theta2:
             The initial angle of the lower rod.
 
-        values:
+        states:
             Further values by name, such as the initial angular velocities `theta1'` and `theta2'`, or `None`.
     """
 
@@ -72,9 +72,9 @@ class DoublePendulumElement(Element):
         *,
         theta1: Annotated[float, Period(2 * math.pi)] = math.pi / 2,
         theta2: Annotated[float, Period(2 * math.pi)] = math.pi / 2,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.theta1 = theta1
         self.theta2 = theta2
 
@@ -298,7 +298,7 @@ class DoublePendulumSystem(systems.BaseSystem):
             'pendulum',
             theta1=self.theta1,
             theta2=self.theta2,
-            values={"theta1'": self.omega1, "theta2'": self.omega2},
+            states={"theta1'": self.omega1, "theta2'": self.omega2},
         )
         motion = DoublePendulumInteraction(
             'motion',

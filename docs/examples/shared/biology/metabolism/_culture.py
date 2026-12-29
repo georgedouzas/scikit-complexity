@@ -34,7 +34,7 @@ class BiomassElement(Element):
         x:
             The biomass in gDW per L.
 
-        values:
+        constants:
             Further values by name.
 
         n_members:
@@ -49,11 +49,12 @@ class BiomassElement(Element):
         label: str,
         *,
         x: float | npt.ArrayLike = 0.01,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.x = x
 
 
@@ -67,7 +68,7 @@ class SubstrateElement(Element):
         c:
             The concentration in mM.
 
-        values:
+        constants:
             Further values by name.
 
         n_members:
@@ -82,11 +83,12 @@ class SubstrateElement(Element):
         label: str,
         *,
         c: float | npt.ArrayLike = 10.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.c = c
 
 

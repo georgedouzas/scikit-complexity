@@ -185,7 +185,7 @@ class ParticleInAWellSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('particle', values={'x': self.x, "x'": self.v}),
+                Element('particle', states={'x': self.x, "x'": self.v}),
                 InertiaInteraction('inertia', target='particle', mass=self.m),
                 ExponentialWellInteraction('well', target='particle', k=self.k),
             ],

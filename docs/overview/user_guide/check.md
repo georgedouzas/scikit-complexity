@@ -39,8 +39,8 @@ class Predation(Interaction):
 
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )
@@ -115,7 +115,7 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
-hares = Element('hares', values={'x': 30.0})
+hares = Element('hares', states={'x': 30.0})
 flow = Interaction(
     'births',
     laws=lambda s: [
@@ -152,7 +152,7 @@ def hunting_laws(s):
 
 births = Interaction('births', laws=births_laws)
 hunting = Interaction('hunting', laws=hunting_laws)
-lynx = Element('lynx', values={'x': 4.0})
+lynx = Element('lynx', constants={'x': 4.0})
 pair = System(components=[hares, lynx, births, hunting]).prepare()
 round(float(pair.simulate(horizon=1).get_values('hares.x')[-1]), 1)
 ```
@@ -208,7 +208,7 @@ Every child of a system needs a label of its own, because roles, states, and con
 ```python continuation
 from skcomplex.errors import LabelError
 
-twins = Element('hares', values={'x': 4.0})
+twins = Element('hares', constants={'x': 4.0})
 try:
     System(components=[hares, twins, births]).prepare()
 except LabelError as error:

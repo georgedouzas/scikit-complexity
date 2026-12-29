@@ -169,7 +169,7 @@ class NoseHooverSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('oscillator', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                Element('oscillator', states={'x': self.x, 'y': self.y, 'z': self.z}),
                 NoseHooverInteraction('thermostat', target='oscillator'),
             ],
         )

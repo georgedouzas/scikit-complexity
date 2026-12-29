@@ -33,7 +33,7 @@ of the hares and lynxes of [Build a custom system](index.md) are three such inte
 
 A general interaction acts on any [`Element`](../core_components/elements.md#element) that has the values it reads. A
 subclass of `Element` lists its values as the arguments of its `__init__`, with their allowed values in `Annotated`, as
-[Defining elements](defining_elements.md) shows. `Element(label, values=..., n_members=n)` holds `n` members, and
+[Defining elements](defining_elements.md) shows. `Element(label, states=..., constants={'n_members': n})` holds `n` members, and
 `space=` places one member at every site of a space, as [Groups of many elements](groups_of_many_elements.md) and
 [Fields](fields.md) show. A value whose law gives its second derivative also gets its first derivative `x'` as a state.
 The recipe [`PointElement`][point] of the gallery is such an element.
@@ -62,7 +62,7 @@ decay = Interaction(
         )
     ],
 )
-system = System(components=[Element('sample', values={'m': 8.0}), decay]).prepare()
+system = System(components=[Element('sample', states={'m': 8.0}), decay]).prepare()
 round(float(system.simulate(horizon=2.0).get_values('sample.m')[-1]), 3)
 ```
 
@@ -87,7 +87,7 @@ smoothing = Interaction(
         )
     ],
 )
-system = System(components=[Element('belief', values={'x': 0.0}), smoothing]).prepare()
+system = System(components=[Element('belief', states={'x': 0.0}), smoothing]).prepare()
 round(float(system.simulate(horizon=5.0).get_values('belief.x')[-1]), 3)
 ```
 
@@ -121,7 +121,7 @@ well = Interaction(
         )
     ],
 )
-flow = System(components=[Element('walker', values={'x': 1.0}), well]).prepare()
+flow = System(components=[Element('walker', states={'x': 1.0}), well]).prepare()
 round(float(flow.simulate(horizon=1.0).get_values('walker.x')[-1]), 4)
 ```
 
@@ -139,7 +139,7 @@ spring = Interaction(
         )
     ],
 )
-newton = System(components=[Element('point', values={'x': 1.0}), spring]).prepare()
+newton = System(components=[Element('point', states={'x': 1.0}), spring]).prepare()
 round(float(newton.simulate(horizon=np.append(np.arange(315) * 0.01, 3.1416)).get_values('point.x')[-1]), 3)
 ```
 
@@ -170,7 +170,7 @@ class Swing(Interaction):
         self.laws_ = [DynamicLaw(target=q.diff(s.get_value('time'), 2), rate=-sin(q))]
 
 
-pendulum = System(components=[Element('bob', values={'q': 0.1}), Swing('swing')]).prepare()
+pendulum = System(components=[Element('bob', states={'q': 0.1}), Swing('swing')]).prepare()
 round(float(pendulum.simulate(horizon=3.2).get_values('bob.q')[-1]), 2)
 ```
 
@@ -217,7 +217,7 @@ class Gravity(Interaction):
         ]
 
 
-planet = Element('planet', values={'x': 1.0, 'y': 0.0, 'px': 0.0, 'py': 1.0})
+planet = Element('planet', states={'x': 1.0, 'y': 0.0, 'px': 0.0, 'py': 1.0})
 system = System(
     components=[planet, Gravity('gravity')],
     solver=SymplecticSolver(order=4, dt=0.01),
@@ -254,7 +254,7 @@ def swing(s):
     return [StaticLaw(constraint=motion.subs(values) == 0, over=angle)]
 
 
-bob = Element('bob', values={'q': 0.1})
+bob = Element('bob', states={'q': 0.1})
 pendulum = System(components=[bob, Interaction('swing', laws=swing)]).prepare()
 round(float(pendulum.simulate(horizon=3.2).get_values('bob.q')[-1]), 2)
 ```
@@ -309,7 +309,7 @@ expansion = Interaction(
         )
     ],
 )
-universe = Element('universe', values={'a': 1.0, "a'": 1.0})
+universe = Element('universe', states={'a': 1.0, "a'": 1.0})
 system = System(components=[universe, expansion]).prepare()
 round(float(system.simulate(horizon=2.0).get_values('universe.a')[-1]), 3)
 ```
@@ -355,7 +355,7 @@ rates = {
 }
 totals = {}
 for label, laws in rates.items():
-    wave = Element('wave', values=values, space=space)
+    wave = Element('wave', states=values, space=space)
     interaction = Interaction(label, laws=laws)
     system = System(components=[wave, interaction]).prepare()
     total = system.simulate(horizon=0.5).get_values('wave.u')[-1].sum()
@@ -389,7 +389,7 @@ newton = Interaction(
         DynamicLaw(target=s.get_value('guess.x'), update=(s.get_value('guess.x') + 2 / s.get_value('guess.x')) / 2)
     ],
 )
-system = System(components=[Element('guess', values={'x': 1.0}), newton]).prepare()
+system = System(components=[Element('guess', states={'x': 1.0}), newton]).prepare()
 system.simulate(horizon=3).get_values('guess.x').round(6).tolist()
 ```
 
@@ -413,7 +413,7 @@ def step(s):
 
 
 search = Interaction('search', laws=step)
-system = System(components=[Element('quote', values={'x': 1.0}), search]).prepare()
+system = System(components=[Element('quote', states={'x': 1.0}), search]).prepare()
 system.simulate(horizon=3).get_values('quote.x').tolist()
 ```
 
@@ -444,7 +444,7 @@ parity = Interaction(
         )
     ],
 )
-cells = Element('cells', values={'c': np.eye(5)[2]}, space=LatticeSpace(5))
+cells = Element('cells', states={'c': np.eye(5)[2]}, space=LatticeSpace(5))
 system = System(components=[cells, parity], random_state=0).prepare()
 system.simulate(horizon=np.arange(2.0)).states[-1].tolist()
 ```
@@ -482,7 +482,7 @@ def kuramoto(s):
 
 rng = np.random.default_rng(0)
 values = {'theta': rng.uniform(-np.pi, np.pi, 50), 'omega': rng.normal(0.0, 0.5, 50)}
-oscillators = Element('oscillators', values=values, n_members=50)
+oscillators = Element('oscillators', states=values, constants={'n_members': 50})
 coupling = Interaction('kuramoto', laws=kuramoto)
 system = System(components=[oscillators, coupling]).prepare()
 phases = system.simulate(horizon=np.arange(11.0)).get_values('oscillators.theta')[-1]
@@ -524,7 +524,7 @@ def morse(s):
 
 
 plane = ContinuousSpace(n_dim=2)
-pair = Element('pair', values={'x': np.array([[0.0, 0.0], [1.5, 0.0]])}, n_members=2, space=plane)
+pair = Element('pair', states={'x': np.array([[0.0, 0.0], [1.5, 0.0]])}, constants={'n_members': 2}, space=plane)
 bond = Interaction('morse', space=Neighborhood('radius', {'radius': 3.0}), laws=morse)
 system = System(components=[pair, bond], space=plane).prepare()
 positions = system.simulate(horizon=np.arange(51) * 0.1).get_values('pair.x')
@@ -572,7 +572,7 @@ arrivals = Interaction(
     'arrivals',
     laws=lambda s: [DynamicLaw(jumps={'jump': {'frequency': 2.0, 'change': {s.get_value('queue.x'): 1}}})],
 )
-queue = System(components=[Element('queue', values={'x': 0.0}), arrivals], random_state=0).prepare()
+queue = System(components=[Element('queue', states={'x': 0.0}), arrivals], random_state=0).prepare()
 counts = queue.simulate(horizon=np.arange(6.0)).get_values('queue.x')
 counts.tolist()
 ```
@@ -607,7 +607,7 @@ def leave(s):
     return [DynamicLaw(target=state, update=where(state == 1, 1 + draw('leave', 'bernoulli', p=0.2), state))]
 
 
-holders = Element('holders', values={'state': 1}, n_members=1000)
+holders = Element('holders', states={'state': 1}, constants={'n_members': 1000})
 system = System(
     components=[holders, Interaction('move', laws=leave)],
     random_state=0,
@@ -662,7 +662,7 @@ def tick(s):
 
 
 ticking = Interaction('ticking', laws=tick)
-system = System(components=[Element('clock', values={'x': 0.0}), ticking]).prepare()
+system = System(components=[Element('clock', states={'x': 0.0}), ticking]).prepare()
 events = system.simulate(horizon=np.append(np.arange(5) * 0.5, 2.2)).events
 [(event.label, round(event.time, 3)) for event in events]
 ```
@@ -702,7 +702,7 @@ def potts(s):
 
 
 start = np.random.default_rng(0).integers(0, 3, 256).astype(float)
-tiles = Element('tiles', values={'colour': start}, space=LatticeSpace((16, 16)))
+tiles = Element('tiles', states={'colour': start}, space=LatticeSpace((16, 16)))
 solver = MetropolisSolver(moves={'tiles.colour': 'random-value'}, values={'tiles.colour': [0.0, 1.0, 2.0]})
 potts_model = Interaction('potts', constants={'T': 0.5}, laws=potts)
 system = System(components=[tiles, potts_model], solver=solver, random_state=0)
@@ -741,7 +741,7 @@ replay = Interaction(
     'replay',
     laws=lambda s: [DynamicLaw(target=s.get_value('harbour.level'), update=lambda t, values: tides[min(int(t), 4)])],
 )
-system = System(components=[Element('harbour', values={'level': 0.0}), replay]).prepare()
+system = System(components=[Element('harbour', states={'level': 0.0}), replay]).prepare()
 system.simulate(horizon=7).get_values('harbour.level').tolist()
 ```
 
@@ -782,7 +782,7 @@ class Step(Interaction):
 symbolic = Interaction(
     'step', laws=lambda s: [DynamicLaw(target=s.get_value('walkers.x'), update=s.get_value('walkers.x') + 1)]
 )
-walkers = Element('walkers', values={'x': 0.0, 'steps': 0.0}, n_members=3)
+walkers = Element('walkers', states={'x': 0.0, 'steps': 0.0}, constants={'n_members': 3})
 mapped = System(components=[walkers, symbolic]).prepare()
 agents = System(components=[walkers, Step('step')], random_state=0).prepare()
 mapped.simulate(horizon=4).get_values('walkers.x')[-1].tolist(), mapped.form_, agents.form_
@@ -821,7 +821,7 @@ def learn(s):
 
 
 learning = Interaction('learning', constants={'rate': 0.5}, laws=learn)
-learners = Element('learners', values={'first': 0.0, 'second': 0.0}, n_members=2)
+learners = Element('learners', states={'first': 0.0, 'second': 0.0}, constants={'n_members': 2})
 trajectory = System(components=[learners, learning]).prepare().simulate(horizon=10)
 first, second = trajectory.get_values('learners.first')[-1][0], trajectory.get_values('learners.second')[-1][0]
 round(float(first), 2), round(float(second), 2)
@@ -870,7 +870,7 @@ class Pipe(Interaction):
         ]
 
 
-tanks = [Element('upper', values={'level': 4.0}), Element('lower', values={'level': 0.0})]
+tanks = [Element('upper', states={'level': 4.0}), Element('lower', states={'level': 0.0})]
 trajectory = System(components=[*tanks, Pipe('pipe')]).prepare().simulate(horizon=np.arange(2.0))
 (trajectory.get_values('upper.level') + trajectory.get_values('lower.level')).tolist(), trajectory.get_values(
     'pipe.flow'
@@ -915,7 +915,7 @@ class Hops(Interaction):
         self.laws_ = [DynamicLaw(target=n, update=n - hop + shift_member(hop, -1))]
 
 
-ring = Element('ring', values={'occupied': np.tile([1.0, 0.0], 10)}, n_members=20)
+ring = Element('ring', states={'occupied': np.tile([1.0, 0.0], 10)}, constants={'n_members': 20})
 exclusion = System(components=[ring, Hops('hops')], random_state=0).prepare()
 trajectory = exclusion.simulate(horizon=np.arange(11.0))
 set(trajectory.get_values('ring.occupied').sum(axis=1).tolist())
@@ -955,7 +955,7 @@ def majority(s):
     ]
 
 
-voters = Element('voters', values={'s': [1.0, 1.0, 0.0]}, n_members=3)
+voters = Element('voters', states={'s': [1.0, 1.0, 0.0]}, constants={'n_members': 3})
 galam = Interaction('galam', space=CellSpace(kind='partition', params={'size': 3}), laws=majority)
 trajectory = System(components=[voters, galam], random_state=0).prepare().simulate(horizon=1)
 trajectory.get_values('voters.s')[-1].tolist()

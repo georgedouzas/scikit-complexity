@@ -74,7 +74,7 @@ class ShopperElement(Element):
         spent:
             The money spent.
 
-        values:
+        constants:
             Further values by name, or `None` for none.
 
         n_members:
@@ -92,11 +92,12 @@ class ShopperElement(Element):
         visited: Annotated[object, NN] = 0,
         missed: Annotated[object, NN] = 0,
         spent: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.wanted = wanted
         self.visited = visited
         self.missed = missed
@@ -299,7 +300,7 @@ class ProduceMarketSystem(BaseSystem):
         stocks = self._get_random_masks(np.full(self.n_stalls, self.n_items_stocked), rng)
         markups = rng.integers(1, MAX_MARKUP + 1, self.n_stalls) / 100
         lists = self._get_random_masks(rng.integers(1, MAX_LIST_LENGTH + 1, self.n_shoppers), rng)
-        stalls = Element('stalls', n_members=self.n_stalls)
+        stalls = Element('stalls', constants={'n_members': self.n_stalls})
         shoppers = ShopperElement('shoppers', wanted=lists, n_members=self.n_shoppers)
         return System(
             self.label,

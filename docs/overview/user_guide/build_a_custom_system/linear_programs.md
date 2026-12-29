@@ -41,7 +41,7 @@ class Routing(Interaction):
         ]
 
 
-routes = Element('flows', values={'direct': 0.0, 'detour': 0.0})
+routes = Element('flows', states={'direct': 0.0, 'detour': 0.0})
 system = System(components=[routes, Routing('routing')]).prepare()
 trajectory = system.simulate(horizon=0.0)
 trajectory.get_values('flows.objective_0')[0], trajectory.get_values('flows.direct')[0]
@@ -164,7 +164,7 @@ needs it. Here a store fills at the total flow of the roads, once with a rate an
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
 
-store = Element('store', values={'stock': 0.0})
+store = Element('store', states={'stock': 0.0})
 fill = Interaction(
     'fill',
     laws=lambda s: [
@@ -265,7 +265,7 @@ def balance(s):
     ]
 
 
-cell = Element('cell', values={'uptake': 0.0, 'growth': 0.0, 'leak': 0.0})
+cell = Element('cell', states={'uptake': 0.0, 'growth': 0.0, 'leak': 0.0})
 metabolism = Interaction('metabolism', constants={'supply': 10.0}, laws=balance)
 fluxes = System(components=[cell, metabolism]).prepare().simulate(horizon=0.0)
 [float(fluxes.get_values(f'cell.{name}')[-1]) for name in ('uptake', 'growth', 'leak')]

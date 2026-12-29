@@ -80,7 +80,7 @@ class BarterTraderElement(Element):
         partners:
             The number of partners that can match with the trader in a step, without limit.
 
-        values:
+        states:
             Further values by name, such as the `node` of every member.
 
         n_members:
@@ -99,11 +99,12 @@ class BarterTraderElement(Element):
         mrs: Annotated[object, RealSet.open(0, oo)] = 1.0,
         links: Annotated[object, NN] = 0.0,
         partners: object = math.inf,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.good1 = good1
         self.good2 = good2
         self.mrs = mrs
@@ -489,7 +490,7 @@ class WilhiteTradeNetworksSystem(BaseSystem):
             good2=goods[1],
             mrs=goods[1] / goods[0],
             links=np.array([graph.degree(node) for node in range(self.n_agents)], dtype=float),
-            values={'node': np.arange(self.n_agents)},
+            states={'node': np.arange(self.n_agents)},
             n_members=self.n_agents,
             space=space,
         )

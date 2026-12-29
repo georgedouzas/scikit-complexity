@@ -57,7 +57,7 @@ def _rule(label, target, rule, phase='', **roles):
 def _growing_herd() -> System:
     """Return the herd `herd` that grows exponentially at the rate 1."""
     growth = Interaction('growth', roles={'target': 'herd'}, constants={'r': 1.0}, laws=_exponential_growth_laws)
-    return System(components=[Element('herd', values={'x': 1.0}), growth])
+    return System(components=[Element('herd', states={'x': 1.0}), growth])
 
 
 def _moving(step: Callable[[AgentView, SystemView], object]) -> Callable[[AgentView, SystemView], None]:
@@ -115,18 +115,18 @@ def _idle(agent, system):
 
 def _breeders(size):
     """Return a herd of breeders, each with one offspring every step."""
-    return System(components=[Element('herd', n_members=size), _rule('breed', 'herd', _breed)])
+    return System(components=[Element('herd', states={'n_members': size}), _rule('breed', 'herd', _breed)])
 
 
 def _walkers(size, space, **values):
     """Return walkers that move to a random neighbouring cell and count their moves."""
-    walkers = Element('walkers', values={'moves': 0.0, **values}, n_members=size, space=space)
+    walkers = Element('walkers', states={'moves': 0.0, **values}, constants={'n_members': size}, space=space)
     return walkers, _rule('wander', 'walkers', _wander)
 
 
 def _probes(label, size, space, rule=None, **values):
     """Return a group of probes that record their neighbouring cells and neighbours, and the rule that probes."""
-    probes = Element(label, values={'cells': 0.0, 'near': 0.0, **values}, n_members=size, space=space)
+    probes = Element(label, states={'cells': 0.0, 'near': 0.0, **values}, constants={'n_members': size}, space=space)
     return probes, _rule('read', label, rule or _probe)
 
 
@@ -165,7 +165,7 @@ def _accept(agent, system):
 
 def _employers(size):
     """Return employers that post an offer in the phase `offers`, and their rule."""
-    return Element('employers', values={'offer': 0.0}, n_members=size), _rule(
+    return Element('employers', states={'offer': 0.0}, constants={'n_members': size}), _rule(
         'post',
         'employers',
         _post,
@@ -198,7 +198,7 @@ class Give(Interaction):
 
 def _money_system():
     """Return the Boltzmann wealth system as an ordinary system of 50 agents."""
-    agents = Element('agents', values={'wealth': 1.0}, n_members=50)
+    agents = Element('agents', states={'wealth': 1.0}, constants={'n_members': 50})
     return System('economy', components=[agents, Give('give', target='agents')])
 
 
@@ -223,7 +223,7 @@ class Pay(Interaction):
 def test_get_constant_reads_one_number_of_a_sequence_argument():
     """Test that a rule reads one entry of a tuple of numbers of its interaction, before and after `set_params`."""
     system = System(
-        components=[Element('agents', values={'wealth': 1.0}, n_members=2), Pay('pay', target='agents')],
+        components=[Element('agents', states={'wealth': 1.0}, constants={'n_members': 2}), Pay('pay', target='agents')],
     )
     assert system.prepare().simulate(horizon=1).get_agents('agents', 1).values['wealth'].tolist() == [0.75, 0.75]
     system.set_params(pay__fees=(0.5, 0.25))
@@ -250,7 +250,7 @@ class Tax(Interaction):
 
 def _taxed_system(source='give', params=None):
     """Return agents whose tax reads the transfer of the interaction labelled `give`, nested in a market."""
-    agents = Element('agents', values={'wealth': 1.0}, n_members=2)
+    agents = Element('agents', states={'wealth': 1.0}, constants={'n_members': 2})
     params = {'transfer': 0.25} if params is None else params
     give = Interaction('give', roles={'target': 'agents'}, constants=params, laws=lambda s: [])
     town = System('town', components=[agents, give, Tax('tax', target='agents', source=source)])
@@ -313,7 +313,7 @@ def _paid(s):
 
 def _levied_system(fee, breed=False):
     """Return two agents that pay their own fees, with the total of what they paid and own as an observable."""
-    agents = Element('agents', values={'wealth': 1.0}, n_members=2)
+    agents = Element('agents', states={'wealth': 1.0}, constants={'n_members': 2})
     paid = Observable('paid', group='agents', expression=_paid, kind='sum')
     return System(
         components=[agents, Levy('levy', target='agents', fee=fee, breed=breed)],
@@ -345,7 +345,7 @@ def test_get_constant_reads_the_vector_of_one_agent_from_an_entry_of_params():
         constants={'taxes': PerMember('agents', [[0.25, 0.5], [0.0, 1.0]])},
         laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=_pay_taxes)],
     )
-    system = System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), taxes])
+    system = System(components=[Element('agents', states={'wealth': 1.0}, constants={'n_members': 2}), taxes])
     trajectory = system.prepare().simulate(horizon=1)
     assert trajectory.get_agents('agents', 1).values['wealth'].tolist() == [0.5, 0.5]
     trajectory = system.set_params(taxes__taxes=np.zeros((2, 2))).prepare().simulate(horizon=1)
@@ -367,7 +367,7 @@ def test_get_constant_raises_for_a_vector_per_member_with_no_index():
         constants={'taxes': PerMember('agents', np.ones((2, 2)))},
         laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=_pay_all_taxes)],
     )
-    system = System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), taxes])
+    system = System(components=[Element('agents', states={'wealth': 1.0}, constants={'n_members': 2}), taxes])
     with pytest.raises(SimulationError, match=r'Read one of them for the agent as taxes\[j\], with j below 2'):
         system.prepare().simulate(horizon=1)
 
@@ -399,7 +399,7 @@ def _fee_system(rule):
         constants={'fee': PerMember('agents', [0.25, 0.25])},
         laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=rule)],
     )
-    return System(components=[Element('agents', values={'wealth': 1.0}, n_members=2), levy])
+    return System(components=[Element('agents', states={'wealth': 1.0}, constants={'n_members': 2}), levy])
 
 
 def test_set_constant_sets_the_value_of_one_agent():
@@ -437,7 +437,7 @@ class Culler(Interaction):
 def test_rules_make_groups_and_elements_agents():
     """Test that groups and elements bound to rules, and groups their rules grow, run on the agent stepper."""
     walkers, wander = _walkers(3, LatticeSpace((5, 5), boundary='fixed'))
-    coin = Element('coin', values={'heads': 0})
+    coin = Element('coin', states={'heads': 0})
     flip = _rule('flip', 'coin', _idle)
     herd = _growing_herd()
     assert System(components=[walkers, wander]).prepare().form_ == FormKind.AGENT
@@ -457,8 +457,8 @@ def test_elements_without_laws_are_passive_agents():
     """Test that a group without laws next to agents with rules is a group of agents that the rules change."""
     system = System(
         components=[
-            Element('stalls', values={'stock': 3.0}, n_members=1),
-            Element('shoppers', n_members=2),
+            Element('stalls', states={'stock': 3.0}, constants={'n_members': 1}),
+            Element('shoppers', constants={'n_members': 2}),
             _rule('buy', 'shoppers', _buy, stalls='stalls'),
         ],
         random_state=0,
@@ -521,7 +521,7 @@ def test_continuous_neighbours_within_radius():
     """Test that agents in a continuous space find the agents within a radius."""
     space = ContinuousSpace(extent=(10.0, 10.0))
     values = {'near': 0.0, 'radius': 1.0, 'x': [1.0, 1.5, 8.0], 'y': [1.0, 1.0, 8.0]}
-    drifters = Element('drifters', values=values, n_members=3, space=space)
+    drifters = Element('drifters', states=values, constants={'n_members': 3}, space=space)
     system = System(components=[drifters, _rule('count', 'drifters', _count_near)])
     snapshot = system.prepare().simulate(horizon=1).get_agents('drifters', 1)
     assert snapshot.values['near'].tolist() == [1.0, 1.0, 0.0]
@@ -531,7 +531,7 @@ def test_continuous_neighbours_of_a_delaunay_triangulation():
     """Test that the centre of a square of agents has four Delaunay neighbours and every corner three."""
     space = ContinuousSpace(extent=(10.0, 10.0))
     values = {'near': 0.0, 'x': [2.0, 6.0, 6.0, 2.0, 4.0], 'y': [2.0, 2.0, 6.0, 6.0, 4.0]}
-    cells = Element('cells', values=values, n_members=5, space=space)
+    cells = Element('cells', states=values, constants={'n_members': 5}, space=space)
     system = System(components=[cells, _rule('count', 'cells', _count_triangulated)])
     snapshot = system.prepare().simulate(horizon=1).get_agents('cells', 1)
     assert snapshot.values['near'].tolist() == [3.0, 3.0, 3.0, 3.0, 4.0]
@@ -631,8 +631,8 @@ def _census(looked_up='counted', space=None, data=None):
     farm = System(
         'farm',
         components=[
-            Element('cows', n_members=42),
-            Element('patches', n_members=43),
+            Element('cows', constants={'n_members': 42}),
+            Element('patches', constants={'n_members': 43}),
             _rule('graze', 'cows', _stay),
             _rule('grow', 'patches', _stay),
             Census('census', counted='cows', others='patches', looked_up=looked_up),
@@ -680,14 +680,14 @@ def test_rule_reads_grid_dimensions_and_torus():
 
 def _views(space, **values):
     """Return views of two agents placed at the values of their positions in a space."""
-    cows = Element('cows', values=values, n_members=2, space=space)
+    cows = Element('cows', states=values, constants={'n_members': 2}, space=space)
     stepper = _stepped(System(components=[cows, _rule('graze', 'cows', _stay)]), until=0)
     return [AgentView(agent, stepper) for agent in stepper._get_group_agents('cows')]
 
 
 def test_agent_view_reads_and_sets_a_primed_value_by_name():
     """Test that a view reads and sets `x'` with `get_value` and `set_value`, and holds no engine name `x_d1`."""
-    birds = Element('birds', values={'x': [1.0, 2.0], 'y': [1.0, 1.0], "x'": [0.5, -0.5]}, n_members=2)
+    birds = Element('birds', states={'x': [1.0, 2.0], 'y': [1.0, 1.0], "x'": [0.5, -0.5]}, constants={'n_members': 2})
     stepper = _stepped(System(components=[birds, _rule('fly', 'birds', _stay)]), until=0)
     first = MesaSolver._get_view_of(stepper._get_group_agents('birds')[0])
     assert first.get_value("x'") == 0.5
@@ -742,7 +742,7 @@ def test_agent_view_names_are_reserved():
 
 def test_agent_state_with_reserved_name_raises_error():
     """Test that an agent state named like an attribute of the agent view raises a label error at compilation."""
-    movers = Element('movers', values={'alive': 1.0}, n_members=2)
+    movers = Element('movers', constants={'alive': 1.0, 'n_members': 2})
     system = System(components=[movers, _rule('move', 'movers', _idle)])
     with pytest.raises(LabelError, match='declare the variables alive'):
         system.prepare()
@@ -750,7 +750,7 @@ def test_agent_state_with_reserved_name_raises_error():
 
 def test_non_agent_state_may_take_agent_view_name():
     """Test that an element without rule laws keeps states named like attributes of the agent view."""
-    cells = Element('cells', values={'alive': 1.0}, n_members=2)
+    cells = Element('cells', states={'alive': 1.0}, constants={'n_members': 2})
     decay = Interaction(
         'decay',
         laws=lambda s: [DynamicLaw(target=s.get_value('cells.alive'), rate=-s.get_value('cells.alive'))],
@@ -765,7 +765,7 @@ def _record_time(agent, system):
 
 def _clocks(size, space=None, **values):
     """Return a group of clocks that record the system time at every step."""
-    clocks = Element('clocks', values={'seen': -1.0, 'n': 0.0, **values}, n_members=size, space=space)
+    clocks = Element('clocks', states={'seen': -1.0, 'n': 0.0, **values}, constants={'n_members': size}, space=space)
     return System(components=[clocks, _rule('record', 'clocks', _record_time)])
 
 
@@ -811,7 +811,7 @@ def _forage(agent, system):
 def test_agent_views_read_and_set_states_as_properties():
     """Test that a rule sets a state through its view and that a value the agent lacks raises Python's own error."""
     UNDECLARED.clear()
-    foragers = Element('foragers', values={'food': 0.0}, n_members=2)
+    foragers = Element('foragers', states={'food': 0.0}, constants={'n_members': 2})
     system = System(components=[foragers, _rule('forage', 'foragers', _forage)], random_state=0)
     trajectory = system.prepare().simulate(horizon=np.arange(4.0))
     assert trajectory.get_agents('foragers', 3).values['food'].tolist() == [3.0, 3.0]
@@ -827,7 +827,7 @@ def _save(agent, system):
 
 def test_memory_window():
     """Agents remember the last values of a value given with its oldest past value."""
-    savers = Element('savers', values={'money': 0.0, 'money[-3]': 0.0, 'seen': 0.0}, n_members=2)
+    savers = Element('savers', states={'money': 0.0, 'seen': 0.0}, constants={'money[-3]': 0.0, 'n_members': 2})
     system = System(components=[savers, _rule('save', 'savers', _save)], random_state=0)
     trajectory = system.prepare().simulate(horizon=5)
     assert trajectory.get_agents('savers', 5).values['seen'].tolist() == [3.0, 3.0]
@@ -844,7 +844,8 @@ class AccountElement(Element):
         seen: float = -1.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.stall = stall
         self.seen = seen
 
@@ -860,7 +861,7 @@ def _accounts(stall, stalls=None):
     accounts = AccountElement('accounts', stall=np.asarray(stall), n_members=len(stall))
     if stalls is None:
         return System(components=[accounts, _rule('read', 'accounts', _read_stall)])
-    stalls = Element('stalls', values={'stock': np.asarray(stalls)}, n_members=len(stalls))
+    stalls = Element('stalls', states={'stock': np.asarray(stalls)}, constants={'n_members': len(stalls)})
     return System(
         components=[stalls, accounts, _rule('read', 'accounts', _read_stall, stalls='stalls')],
     )
@@ -900,7 +901,7 @@ class Budding(Interaction):
 
 def test_created_agent_takes_the_coordinates_of_its_location():
     """Test that an agent created at a cell without its positions takes the coordinates of that cell."""
-    cells = Element('cells', values={'x': 0, 'y': 1, 'mass': 2.0}, n_members=1, space=LatticeSpace((5, 5)))
+    cells = Element('cells', states={'x': 0, 'y': 1, 'mass': 2.0, 'n_members': 1}, space=LatticeSpace((5, 5)))
     system = System(components=[cells, Budding('budding')], random_state=0).prepare()
     snapshot = system.simulate(horizon=1).get_agents('cells', 1)
     assert snapshot.values['x'].tolist() == [0, 3]
@@ -927,7 +928,12 @@ class Hop(Interaction):
 def test_agents_on_a_network_start_at_the_node_their_value_gives_and_move_by_changing_it():
     """Test that more walkers than towns start at the towns their values `node` name and hop along the ring."""
     ring = NetworkSpace(nx.cycle_graph(TOWNS))
-    walkers = Element('walkers', values={'node': ['Bree', 'Bree', 'Dale', 'Esgaroth']}, n_members=4, space=ring)
+    walkers = Element(
+        'walkers',
+        states={'node': ['Bree', 'Bree', 'Dale', 'Esgaroth']},
+        constants={'n_members': 4},
+        space=ring,
+    )
     trajectory = System(components=[walkers, Hop('hop')], space=ring).prepare().simulate(horizon=1)
     assert trajectory.get_agents('walkers', 0).locations.tolist() == ['Bree', 'Bree', 'Dale', 'Esgaroth']
     assert trajectory.get_agents('walkers', 1).locations.tolist() == ['Dale', 'Dale', 'Esgaroth', 'Bree']
@@ -937,7 +943,12 @@ def test_agents_on_a_network_start_at_the_node_their_value_gives_and_move_by_cha
 def test_initial_state_places_agents_on_the_nodes_it_names():
     """Test that the initial state of the value `node` places the walkers of a network, which then hop from there."""
     ring = NetworkSpace(nx.cycle_graph(TOWNS))
-    walkers = Element('walkers', values={'node': ['Bree', 'Bree', 'Dale', 'Esgaroth']}, n_members=4, space=ring)
+    walkers = Element(
+        'walkers',
+        states={'node': ['Bree', 'Bree', 'Dale', 'Esgaroth']},
+        constants={'n_members': 4},
+        space=ring,
+    )
     system = System(components=[walkers, Hop('hop')], space=ring).prepare()
     trajectory = system.prepare({'walkers.node': ['Dale', 'Esgaroth', 'Esgaroth', 'Bree']}).simulate(horizon=1)
     assert trajectory.get_agents('walkers', 0).locations.tolist() == ['Dale', 'Esgaroth', 'Esgaroth', 'Bree']
@@ -960,7 +971,7 @@ def test_reference_beyond_the_referenced_group_raises():
 
 def test_memory_of_unremembered_state_raises():
     """Reading the memory of a state the type does not remember raises an error."""
-    agents = Element('agents', values={'money': 0.0}, n_members=1)
+    agents = Element('agents', states={'money': 0.0}, constants={'n_members': 1})
     system = System(
         components=[agents, _rule('read', 'agents', lambda agent, system: agent.get_lags('money'))],
     )
@@ -994,7 +1005,7 @@ class Echo(Interaction):
 def test_member_rules_run_in_the_activation_of_every_member_after_its_first_rules():
     """Test that the rule of a second interaction runs right after the rule of the first for each agent."""
     LOG.clear()
-    tickers = Element('tickers', n_members=5)
+    tickers = Element('tickers', constants={'n_members': 5})
     system = System(
         components=[tickers, _rule('tick', 'tickers', _tick), Echo('echo', target='tickers')],
         random_state=0,
@@ -1044,7 +1055,7 @@ def _stepped(
 
 def _visited_system(phases: dict, size: int = 4, interactions=()) -> System:
     """Return a group of visited agents whose rule runs in a phase of the solver."""
-    visited = Element('visited', values={'visits': 0.0, 'trait': 0.0, 'weight': 2.0}, n_members=size)
+    visited = Element('visited', states={'visits': 0.0, 'trait': 0.0, 'weight': 2.0}, constants={'n_members': size})
     return System(
         components=[visited, _rule('visit', 'visited', _visit, phase='visit'), *interactions],
         solver=MesaSolver(phases=phases),
@@ -1152,8 +1163,13 @@ def _hold(agent, system):
 def test_network_neighbours_of_one_group_read_the_member_sets_of_the_nodes_around():
     """Test that a holder on a path reads the tokens on its neighbouring nodes apart from the holders there."""
     path = NetworkSpace(nx.path_graph(4))
-    holders = Element('holders', values={'around': 0.0, 'every': 0.0, 'node': [0, 1, 2, 3]}, n_members=4, space=path)
-    tokens = Element('tokens', values={'node': [0, 0, 1, 2, 3, 3]}, n_members=6, space=path)
+    holders = Element(
+        'holders',
+        states={'around': 0.0, 'every': 0.0, 'node': [0, 1, 2, 3]},
+        constants={'n_members': 4},
+        space=path,
+    )
+    tokens = Element('tokens', states={'node': [0, 0, 1, 2, 3, 3]}, constants={'n_members': 6}, space=path)
     system = System(
         components=[holders, tokens, _rule('hold', 'holders', _hold, tokens='tokens')],
         random_state=0,
@@ -1174,7 +1190,7 @@ def _toss(agent, system):
 
 def _coins(rule):
     """Return a group of five coins whose rule draws."""
-    coins = Element('coins', values={'drawn': 0.0, 'expected': 0.0}, n_members=5)
+    coins = Element('coins', states={'drawn': 0.0, 'expected': 0.0}, constants={'n_members': 5})
     return System(components=[coins, _rule('toss', 'coins', rule)])
 
 
@@ -1217,7 +1233,7 @@ def test_two_dimensional_space_keeps_recorded_trajectories():
 
 def _depth_probes(size, rule, space, **values):
     """Return a system of probes in a box with a rule of their own."""
-    probes = Element('probes', values={'near': 0.0, **values}, n_members=size, space=space)
+    probes = Element('probes', states={'near': 0.0, **values}, constants={'n_members': size}, space=space)
     return System(components=[probes, _rule('read', 'probes', rule)])
 
 
@@ -1270,7 +1286,7 @@ def test_depth_counts_in_the_distance():
 def _walk_in_box(size, **values):
     """Return walkers in a periodic box of side 10 that move by Gaussian steps of deviation 0.1."""
     space = ContinuousSpace(extent=(10.0, 10.0, 10.0), boundary='periodic')
-    walkers = Element('walkers', values=values, n_members=size, space=space)
+    walkers = Element('walkers', states=values, constants={'n_members': size}, space=space)
     walk = _rule('walk', 'walkers', _moving(_gaussian_step))
     return System(components=[walkers, walk])
 
@@ -1315,7 +1331,7 @@ def test_unsupported_continuous_space_is_rejected_before_the_first_frame(space, 
 def test_move_to_of_the_wrong_length_raises_space_error():
     """Test that a move to a location that does not fit the space raises a named error during the run."""
     space = ContinuousSpace(extent=(5.0, 5.0, 5.0))
-    walkers = Element('walkers', values={'x': 1.0, 'y': 1.0, 'z': 1.0}, n_members=1, space=space)
+    walkers = Element('walkers', states={'x': 1.0, 'y': 1.0, 'z': 1.0}, constants={'n_members': 1}, space=space)
     walk = _rule('walk', 'walkers', _moving(lambda agent, system: (2.0, 2.0)))
     with pytest.raises(SpaceError, match='has 2 coordinates, and the space has 3 dimensions'):
         _simulate(System(components=[walkers, walk]), horizon=1)
@@ -1323,7 +1339,7 @@ def test_move_to_of_the_wrong_length_raises_space_error():
 
 def _people(size, space, rule=_idle, **values):
     """Return a group of people on a space with a rule of their own."""
-    people = Element('people', values=values, n_members=size, space=space)
+    people = Element('people', states=values, constants={'n_members': size}, space=space)
     return System(components=[people, _rule('live', 'people', rule)])
 
 
@@ -1387,7 +1403,7 @@ def test_move_to_a_favourite_place():
         found.append(agent.get_regions_here('places'))
 
     space = ContinuousSpace(extent=(10.0, 10.0), regions={'places': places, 'home': places[0]})
-    people = Element('people', values={'region': 'home'}, n_members=30, space=space)
+    people = Element('people', constants={'region': 'home', 'n_members': 30}, space=space)
     move = _rule('move', 'people', _moving(to_favourite))
     system = System(components=[people, _rule('read', 'people', read), move])
     locations = _simulate(system, horizon=2).get_agents('people', 2).locations
@@ -1422,7 +1438,7 @@ def test_created_agent_is_placed_in_a_polygon():
 def test_region_queries_and_invalid_polygons_raise_named_errors(step, error, message):
     """Test that an unknown layer, an unknown region, and an invalid polygon raise errors that say what is wrong."""
     space = ContinuousSpace(extent=(5.0, 5.0), regions={'places': [box(0.0, 0.0, 1.0, 1.0)]})
-    people = Element('people', values={'x': 1.0, 'y': 1.0}, n_members=1, space=space)
+    people = Element('people', states={'x': 1.0, 'y': 1.0}, constants={'n_members': 1}, space=space)
     move = _rule('move', 'people', _moving(step))
     with pytest.raises(error, match=message):
         _simulate(System(components=[people, _rule('live', 'people', _idle), move]), horizon=1)
@@ -1452,7 +1468,7 @@ def _queues():
     """Return two queues, the first empty and the second with the order 7."""
     orders = np.empty(2, dtype=object)
     orders[:] = [(), (7,)]
-    return Element('queues', values={'orders': orders}, n_members=2)
+    return Element('queues', states={'orders': orders}, constants={'n_members': 2})
 
 
 def test_composition_counts_agents_by_tuple():
@@ -1493,7 +1509,7 @@ def _market(label='system', solver=None, workers=0):
     employers, post = _employers(3 if workers else 2)
     elements, interactions = [employers], [post]
     if workers:
-        elements.append(Element('workers', values={'accepted': -1.0, 'stale': 0.0}, n_members=workers))
+        elements.append(Element('workers', states={'accepted': -1.0, 'stale': 0.0}, constants={'n_members': workers}))
         interactions.append(_rule('accept', 'workers', _accept, phase='acceptance', employers='employers'))
     return System(label, components=[*elements, *interactions], solver=solver or 'auto')
 
@@ -1526,7 +1542,7 @@ def test_phases_keep_unphased_systems():
     def tick(agent, system):
         agent.count += 1
 
-    counters = Element('counters', values={'count': 0.0}, n_members=3)
+    counters = Element('counters', states={'count': 0.0}, constants={'n_members': 3})
     system = System(
         components=[counters, _rule('tick', 'counters', tick)],
         solver=MesaSolver(phases={'extra': {'repeat': 2}}),
@@ -1543,8 +1559,8 @@ def test_sequential_and_by_type_order():
     def system(phases):
         return System(
             components=[
-                Element('first', n_members=3),
-                Element('second', n_members=3),
+                Element('first', constants={'n_members': 3}),
+                Element('second', constants={'n_members': 3}),
                 _rule('one', 'first', lambda agent, system: seen.append(('first', agent.id)), phase='go'),
                 _rule('two', 'second', lambda agent, system: seen.append(('second', agent.id)), phase='go'),
             ],
@@ -1604,7 +1620,7 @@ def _walk(agent, system):
 @pytest.mark.slow
 def test_random_walk_of_agents_spreads_with_the_number_of_steps():
     """Test that walkers that each take a standard normal step reach a variance equal to the number of steps."""
-    walkers = Element('walkers', values={'x': 0.0}, n_members=2000)
+    walkers = Element('walkers', states={'x': 0.0}, constants={'n_members': 2000})
     system = System(
         components=[walkers, AgentRule('walk', target='walkers', rule=_walk)],
         random_state=0,
@@ -1620,7 +1636,7 @@ def test_random_walk_of_agents_spreads_with_the_number_of_steps():
 @pytest.mark.slow
 def test_galton_watson_process_grows_by_the_mean_number_of_offspring():
     """Test that generation `n` of a branching process has `n_0 m^n` members on average, all of generation `n`."""
-    population = Element('population', values={'generation': 0}, n_members=20)
+    population = Element('population', states={'generation': 0}, constants={'n_members': 20})
     system = System(components=[population, Branching('branching', target='population', mean=1.5)])
     system.prepare()
     sizes = []
@@ -1633,7 +1649,7 @@ def test_galton_watson_process_grows_by_the_mean_number_of_offspring():
 
 def test_galton_watson_process_without_offspring_dies_out():
     """Test that a branching process whose individuals have no offspring is extinct after one generation."""
-    population = Element('population', values={'generation': 0}, n_members=10)
+    population = Element('population', states={'generation': 0, 'n_members': 10})
     system = System(
         components=[population, Branching('branching', target='population', mean=0.0)],
         random_state=0,
@@ -1649,7 +1665,7 @@ def test_birth_and_death_are_rules_that_add_and_remove_members():
         cell.mass /= 2
         cell.create(mass=cell.mass)
 
-    cells = Element('cells', values={'mass': 8.0}, n_members=1)
+    cells = Element('cells', states={'mass': 8.0, 'n_members': 1})
     division = System(
         components=[cells, AgentRule('division', target='cells', rule=divide)],
         random_state=0,
@@ -1666,7 +1682,7 @@ def test_single_element_with_a_rule_is_one_agent():
     def flip(coin, system):
         coin.heads += 1
 
-    coin = Element('coin', values={'heads': 0})
+    coin = Element('coin', states={'heads': 0})
     system = System(components=[coin, AgentRule('flip', target='coin', rule=flip)]).prepare()
     assert system.simulate(horizon=3).get_agents('coin', 3).values['heads'].tolist() == [3]
 
@@ -1674,7 +1690,7 @@ def test_single_element_with_a_rule_is_one_agent():
 def test_activation_of_the_solver_orders_the_agents():
     """Test that the activation setting of the solver activates the agents in their order of creation."""
     seen = []
-    walkers = Element('walkers', values={'x': 0.0}, n_members=5)
+    walkers = Element('walkers', states={'x': 0.0}, constants={'n_members': 5})
     rule = AgentRule('log', target='walkers', rule=lambda agent, system: seen.append(agent.id))
     solver = MesaSolver(activation='sequential')
     System(components=[walkers, rule], solver=solver, random_state=0).prepare().simulate(horizon=2)
@@ -1695,8 +1711,8 @@ def test_phases_of_the_solver_run_in_order():
             super().__init__(label, target=target, rule=rule, phase=phase)
             self.traders = traders
 
-    traders = Element('traders', values={'bid': 0.0}, n_members=4)
-    clerk = Element('clerk', values={'best': 0.0})
+    traders = Element('traders', states={'bid': 0.0}, constants={'n_members': 4})
+    clerk = Element('clerk', states={'best': 0.0})
     system = System(
         components=[
             traders,
@@ -1715,7 +1731,7 @@ def test_phases_of_the_solver_run_in_order():
 
 def test_unknown_activation_raises():
     """Test that an activation the solver does not know is named in the error."""
-    walkers = Element('walkers', values={'x': 0.0}, n_members=2)
+    walkers = Element('walkers', constants={'x': 0.0, 'n_members': 2})
     system = System(
         components=[walkers, AgentRule('walk', target='walkers', rule=_walk)],
         solver=MesaSolver(activation='chaotic'),
@@ -1730,7 +1746,7 @@ def test_rule_writing_a_value_the_agent_lacks_raises():
     def tail(agent, system):
         agent.tails = 1
 
-    coins = Element('coins', values={'heads': 0}, n_members=2)
+    coins = Element('coins', states={'heads': 0}, constants={'n_members': 2})
     system = System(components=[coins, AgentRule('tail', target='coins', rule=tail)]).prepare()
     with pytest.raises(AttributeError, match='tails'):
         system.simulate(horizon=1)
@@ -1744,7 +1760,7 @@ def _step_right(agent, system):
 def test_agents_start_at_the_points_of_their_values_and_move_with_them():
     """Test that walkers on a plane start at their values `x` and `y` and move when a rule changes `x`."""
     plane = ContinuousSpace(extent=[50.0, 50.0])
-    walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, n_members=2, space=plane)
+    walkers = Element('walkers', states={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, constants={'n_members': 2}, space=plane)
     walk = AgentRule('walk', target='walkers', rule=_step_right)
     trajectory = System(components=[walkers, walk], random_state=0).prepare().simulate(horizon=2)
     for frame, shift in enumerate([0.0, 1.0, 2.0]):
@@ -1756,7 +1772,12 @@ def test_agents_start_at_the_points_of_their_values_and_move_with_them():
 
 def test_agents_start_at_the_cells_of_their_values_and_wrap_around_a_ring():
     """Test that agents on a periodic lattice start at the cells their values name and wrap from the last cell."""
-    walkers = Element('walkers', values={'x': [0, 3], 'y': [4, 2]}, n_members=2, space=LatticeSpace((5, 5)))
+    walkers = Element(
+        'walkers',
+        states={'x': [0, 3], 'y': [4, 2]},
+        constants={'n_members': 2},
+        space=LatticeSpace((5, 5)),
+    )
     walk = AgentRule('walk', target='walkers', rule=_step_right)
     trajectory = System(components=[walkers, walk], random_state=0).prepare().simulate(horizon=2)
     assert trajectory.get_agents('walkers', 0).locations.tolist() == [[0, 4], [3, 2]]
@@ -1791,7 +1812,7 @@ class Braking(Interaction):
 @pytest.mark.parametrize(('p', 'moved'), [(1.0, [2, 3, 3]), (0.0, [2, 4, 6])])
 def test_a_rule_of_the_whole_road_runs_once_per_step_after_the_cars(p, moved):
     """Test that a braking event of the whole road slows every car once per step, after the cars have moved."""
-    cars = Element('cars', values={'x': [0, 3, 8], 'v': 2}, n_members=3, space=LatticeSpace(10))
+    cars = Element('cars', states={'x': [0, 3, 8], 'v': 2}, constants={'n_members': 3}, space=LatticeSpace(10))
     road = System(
         components=[cars, AgentRule('drive', target='cars', rule=_drive), Braking('road', p=p)],
         random_state=0,
@@ -1819,7 +1840,7 @@ class Arrive(Interaction):
 
 def test_created_agents_take_the_values_their_group_shares():
     """Test that a new agent of a plain element takes the shared values its creation leaves out."""
-    people = Element('people', values={'age': 5.0, 'kind': 2.0}, n_members=1)
+    people = Element('people', states={'age': 5.0, 'kind': 2.0, 'n_members': 1})
     trajectory = System(components=[people, Arrive('arrive')]).prepare().simulate(horizon=2)
     agents = trajectory.get_agents('people', 2)
     assert agents.values['age'].tolist() == [5.0, 0.0, 0.0]
@@ -1828,7 +1849,7 @@ def test_created_agents_take_the_values_their_group_shares():
 
 def test_created_agents_need_the_values_their_group_gives_per_member():
     """Test that a new agent of a plain element needs the values its group gives one per member."""
-    people = Element('people', values={'age': 5.0, 'kind': np.array([1.0, 2.0])}, n_members=2)
+    people = Element('people', states={'age': 5.0, 'kind': np.array([1.0, 2.0])}, constants={'n_members': 2})
     system = System(components=[people, Arrive('arrive')]).prepare()
     with pytest.raises(SimulationError, match="needs a value of 'kind'"):
         system.simulate(horizon=1)
@@ -1845,7 +1866,8 @@ class PersonElement(Element):
         kind: object = 7.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.age = age
         self.kind = kind
 
@@ -1868,7 +1890,11 @@ def test_created_agents_take_the_value_their_group_shares_over_the_class_default
 
 def test_created_agents_of_a_plain_element_name_every_value_they_lack():
     """Test that creating an agent of a plain element without the values its group gives per member names them all."""
-    people = Element('people', values={'kind': np.array([1.0, 2.0]), 'age': 5.0, 'height': np.ones(2)}, n_members=2)
+    people = Element(
+        'people',
+        states={'kind': np.array([1.0, 2.0]), 'age': 5.0, 'height': np.ones(2)},
+        constants={'n_members': 2},
+    )
     system = System(components=[people, Arrive('arrive')]).prepare()
     with pytest.raises(SimulationError, match="needs a value of 'kind', 'height', which its group gives per member"):
         system.simulate(horizon=1)
@@ -1882,7 +1908,7 @@ def test_rules_read_values_by_path():
         wealth, rate = system.get_value('traders.wealth', agent=agent), system.get_value('rate')
         read.append((wealth, rate, system.get_value('time')))
 
-    traders = Element('traders', values={'wealth': 2.0}, n_members=2)
+    traders = Element('traders', states={'wealth': 2.0}, constants={'n_members': 2})
     rule = Interaction(
         'record',
         constants={'rate': 0.5},

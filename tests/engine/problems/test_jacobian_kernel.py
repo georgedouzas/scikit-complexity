@@ -33,9 +33,9 @@ PAYOFF = RNG.normal(size=(20, 20))
 KURAMOTO_SIVASHINSKY_SOLVER = SplitSolver(method='etdrk4', dt=0.25)
 
 
-def _system(label, laws, values, size=None, space=None, **settings):
-    """Return one element of values, of a size or on a space, whose interaction `laws` sets its laws."""
-    element = Element(label, values=values, n_members=size, space=space)
+def _system(label, laws, states, size=None, space=None, *, constants=None, **settings):
+    """Return one element of states and constants, of a size or on a space, whose interaction `laws` sets its laws."""
+    element = Element(label, states=states, constants={**(constants or {}), 'n_members': size}, space=space)
     return System(
         components=[element, Interaction('laws', roles={'target': label}, laws=laws)],
         **settings,
@@ -93,7 +93,7 @@ def test_jacobian_against_finite_differences(laws):
 def _pair_ring(size):
     """Return phase oscillators on a periodic ring, coupled by the sine of their phase differences within two sites."""
     values = {'theta': RNG.uniform(0, 2 * np.pi, size), 'x': np.arange(size, dtype=float)}
-    ring = Element('ring', values=values, n_members=size)
+    ring = Element('ring', states=values, constants={'n_members': size})
     coupling = Interaction(
         'coupling',
         laws=lambda s: [
@@ -142,7 +142,7 @@ def _reactive_mesh(refine=2):
     """Return heat with a cubic reaction on the L-shaped mesh with fixed boundary temperatures."""
     grid = importlib.import_module('skfem').MeshTri.init_lshaped().refined(refine)
     space = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', 0.5)})
-    return _system('plate', _reactive_heat, {'u': 0.0, 'D': 1.0, 'r': 1.0}, space=space)
+    return _system('plate', _reactive_heat, {'u': 0.0}, space=space, constants={'D': 1.0, 'r': 1.0})
 
 
 def _heat(s):
@@ -155,14 +155,14 @@ def _heat_square(shape):
     u = np.zeros(shape)
     u[tuple(slice(size // 2 - max(size // 8, 1), size // 2 + max(size // 8, 1)) for size in shape)] = 1.0
     space = LatticeSpace(shape, spacing=1.0, boundary={'u': 'zero-flux'})
-    return _system('plate', _heat, {'u': u.ravel(), 'D': 1.0}, space=space)
+    return _system('plate', _heat, {'u': u.ravel()}, space=space, constants={'D': 1.0})
 
 
 def _heat_mesh(refine=2):
     """Return heat on the L-shaped mesh with fixed boundary temperatures."""
     grid = importlib.import_module('skfem').MeshTri.init_lshaped().refined(refine)
     space = CellComplexSpace(points=grid.p, cells=grid.t, boundary={'u': ('fixed', 0.5)})
-    return _system('plate', _heat, {'u': 0.0, 'D': 1.0}, space=space)
+    return _system('plate', _heat, {'u': 0.0}, space=space, constants={'D': 1.0})
 
 
 def _kuramoto_sivashinsky(n_modes, length=32 * np.pi):
@@ -185,7 +185,7 @@ def _kuramoto_sivashinsky(n_modes, length=32 * np.pi):
         ],
     )
     return System(
-        components=[Element('line', values={'u': u}, space=space), transport, linear],
+        components=[Element('line', states={'u': u}, space=space), transport, linear],
         solver=KURAMOTO_SIVASHINSKY_SOLVER,
     )
 
@@ -193,7 +193,7 @@ def _kuramoto_sivashinsky(n_modes, length=32 * np.pi):
 def _fisher_line(size, boundary):
     """Return Fisher-KPP on a line with an edge condition."""
     space = LatticeSpace(size, spacing=0.25, boundary={'u': boundary})
-    return _system('line', _fisher_kpp, {'u': 0.0, 'D': 1.0, 'r': 1.0}, space=space)
+    return _system('line', _fisher_kpp, {'u': 0.0}, space=space, constants={'D': 1.0, 'r': 1.0})
 
 
 @pytest.mark.parametrize(('boundary', 'entries'), [('zero-flux', 2998), ('periodic', 3000)])

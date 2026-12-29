@@ -66,7 +66,7 @@ class GoodsTraderElement(Element):
         salt:
             The holding of salt.
 
-        values:
+        constants:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -85,11 +85,12 @@ class GoodsTraderElement(Element):
         sugar: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
         spice: Annotated[object, RealSet.closed_open(0, oo)] = 10.0,
         salt: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.sugar = sugar
         self.spice = spice
         self.salt = salt
@@ -244,7 +245,7 @@ class GoodsTradersSystem(BaseSystem):
         x, y = np.array(locations).T
         traders = GoodsTraderElement(
             'traders',
-            values={**values, 'x': x, 'y': y},
+            constants={**values, 'x': x, 'y': y},
             n_members=self.n_traders,
             space=space,
         )

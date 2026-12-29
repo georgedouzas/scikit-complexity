@@ -63,7 +63,7 @@ class PersonElement(Element):
         health:
             The health state.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` or the node `node` of the members.
 
         n_members:
@@ -80,11 +80,12 @@ class PersonElement(Element):
         label: str,
         *,
         health: Annotated[float | Array, NN] = SUSCEPTIBLE,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.health = health
 
 
@@ -363,7 +364,7 @@ class AgentBasedSIRSystem(BaseSystem):
         group = PersonElement(
             'people',
             health=get_initial_health(self.people, self.infected, rng, INFECTED),
-            values={'x': cells[:, 0], 'y': cells[:, 1]},
+            constants={'x': cells[:, 0], 'y': cells[:, 1]},
             n_members=self.people,
             space=space,
         )

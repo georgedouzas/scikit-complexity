@@ -20,7 +20,7 @@ def spread(s):
     ]
 
 
-people = [Element(name, values={'x': count}) for name, count in (('S', 990.0), ('I', 10.0), ('R', 0.0))]
+people = [Element(name, states={'x': count}) for name, count in (('S', 990.0), ('I', 10.0), ('R', 0.0))]
 epidemic = Interaction('epidemic', laws=spread)
 sir = System(components=[*people, epidemic])
 sir.prepare().simulate(horizon=160).get_values('I.x').max().round()
@@ -72,7 +72,7 @@ results. They never change its params.
 Four small systems come back on many pages, each built on one kind of law. The README builds them, and the pages below
 take them further.
 
-- **A falling ball.** `Element('ball', values={'x': 10.0, 'm': 1.0})` and a gravity with the constant `g`, whose
+- **A falling ball.** `Element('ball', states={'x': 10.0}, constants={'m': 1.0})` and a gravity with the constant `g`, whose
   `DynamicLaw` says that $x'' = -g$. It shows states, constants, equations, and one prepared system run many times.
 - **A reaction network.** The reaction $A + B \to C$ as a jump of a `DynamicLaw` that removes one `A` and one `B` and
   adds one `C`. It runs as random jumps with `GillespieSolver` and as rate equations with `ScipyODESolver`, by changing
@@ -101,7 +101,7 @@ gravity = Interaction(
     constants={'g': 9.81},
     laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-s.get_value('g'))],
 )
-ball = System(components=[Element('ball', values={'x': 10.0, 'm': 1.0}), gravity])
+ball = System(components=[Element('ball', states={'x': 10.0}, constants={'m': 1.0}), gravity])
 
 bind = Interaction(
     'bind',
@@ -116,13 +116,13 @@ bind = Interaction(
         )
     ],
 )
-molecules = [Element(name, values={'n': n}) for name, n in (('A', 100), ('B', 80), ('C', 0))]
+molecules = [Element(name, states={'n': n}) for name, n in (('A', 100), ('B', 80), ('C', 0))]
 jumps = System(components=[*molecules, bind])
 mean = System(components=[*molecules, bind], solver=ScipyODESolver())
 
 start = np.zeros(21)
 start[10] = 1.0
-rod = Element('rod', values={'u': start}, space=LatticeSpace(21, boundary={'u': ('fixed', 0.0)}))
+rod = Element('rod', states={'u': start}, space=LatticeSpace(21, boundary={'u': ('fixed', 0.0)}))
 conduction = Interaction(
     'conduction',
     laws=lambda s: [
@@ -139,7 +139,7 @@ def ising(s):
     return [StaticLaw(objective=-spin * sum(neighbors(spin, kind='each', neighborhood=nearest)) / 1.5, over=spin)]
 
 
-spins = Element('spins', values={'spin': np.ones(256)}, space=LatticeSpace((16, 16)))
+spins = Element('spins', states={'spin': np.ones(256)}, space=LatticeSpace((16, 16)))
 magnet = System(
     components=[spins, Interaction('ising', laws=ising)],
     solver=MetropolisSolver(moves={'spins.spin': 'flip'}, neighborhood=nearest),

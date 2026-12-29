@@ -252,7 +252,7 @@ class NBodySystem(BaseSystem):
         velocities = preset_velocities if self.velocities is None else self.velocities
         G = preset_G if self.G is None else self.G
         bodies = [
-            Element(f'body_{index}', values={'x': list(position), "x'": list(velocity)})
+            Element(f'body_{index}', states={'x': list(position), "x'": list(velocity)})
             for index, (position, velocity) in enumerate(zip(positions, velocities, strict=True))
         ]
         inertias = [
@@ -345,8 +345,8 @@ def _run(system, until, dt, solver=ACCURATE, schedule=None):
 check_system(NBodySystem(preset='figure_eight'))
 circular = System(
     components=[
-        Element('sun', values={'x': [0.0, 0.0]}),
-        Element('planet', values={'x': [10.0, 0.0], "x'": [0.0, 10.0]}),
+        Element('sun', states={'x': [0.0, 0.0]}),
+        Element('planet', states={'x': [10.0, 0.0], "x'": [0.0, 10.0]}),
         InertiaInteraction('sun_inertia', target='sun', mass=1000.0),
         InertiaInteraction('planet_inertia', target='planet', mass=1e-6),
         GravityInteraction('gravity', first='sun', second='planet', G=1.0, inertia=('sun_inertia', 'planet_inertia')),

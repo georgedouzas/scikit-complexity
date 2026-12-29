@@ -145,7 +145,8 @@ class PlayerElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.state = state
         self.payoff = payoff
 
@@ -178,7 +179,12 @@ class PeerImitationInteraction(ImitationInteraction):
 def _agents(space: BaseSpace, places: dict[str, list[object]], **values: object) -> Element:
     """Return player agents placed by their values named after the axes of their space, with no payoff by default."""
     size = len(next(iter(places.values())))
-    return Element('players', values={'payoff': np.zeros(size), **values, **places}, n_members=size, space=space)
+    return Element(
+        'players',
+        states={'payoff': np.zeros(size), **values, **places},
+        constants={'n_members': size},
+        space=space,
+    )
 
 
 def _cells(cells: Sequence[tuple[int, ...]]) -> dict[str, list[object]]:

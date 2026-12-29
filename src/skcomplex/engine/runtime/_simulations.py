@@ -181,7 +181,7 @@ class Simulation(BaseConfig[None, float]):
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> from skcomplex.engine.runtime._simulations import Simulation
         >>> problem = system.prepare().simulate(horizon=0).problem
         >>> simulation = Simulation(problem).prepare().apply([1.0, 2.0])

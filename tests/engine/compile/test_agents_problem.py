@@ -15,7 +15,7 @@ def _turn(agent, system):
 
 def test_mesa_backend_rejects_complex_agent_state():
     """Test that an agent type with a complex state names the state and the Mesa backend."""
-    walkers = Element('walkers', values={'z': np.zeros(3, dtype=complex)}, n_members=3)
+    walkers = Element('walkers', constants={'z': np.zeros(3, dtype=complex), 'n_members': 3})
     rule = Interaction(
         'turn',
         laws=lambda s: [DynamicLaw(target=s.get_value('walkers'), update=_turn)],

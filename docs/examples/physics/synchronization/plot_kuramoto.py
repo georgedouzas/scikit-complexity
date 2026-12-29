@@ -425,7 +425,7 @@ class KuramotoSystem(BaseSystem):
     ) -> System:
         """Return the system of oscillators that read each other's delayed phases, all to all or along the edges."""
         labels = [f'oscillator_{index}' for index in range(self.n_oscillators)]
-        elements = [Element(label, values={'theta': float(phase)}) for label, phase in zip(labels, phases, strict=True)]
+        elements = [Element(label, states={'theta': float(phase)}) for label, phase in zip(labels, phases, strict=True)]
         interactions: list[Interaction] = [
             PhaseRotationInteraction(f'rotation_{index}', target=label, omega=float(omega))
             for index, (label, omega) in enumerate(zip(labels, omegas, strict=True))
@@ -791,18 +791,18 @@ def _turn(clock, omega, until):
 
 assert math.isclose(_turn(PhaseOscillatorElement('clock', theta=0.5), -1.5, 1.0)[-1], 0.5 - 1.5, rel_tol=1e-6)
 assert math.isclose(_turn(PhaseOscillatorElement('clock'), 1.0, 4.0)[-1], 4.0 - 2 * math.pi, rel_tol=1e-6)
-clock = Element('clock', values={'theta': 0.5})
+clock = Element('clock', states={'theta': 0.5})
 rotating = System(components=[clock, PhaseRotationInteraction('rotation', target='clock', omega=-1.5)])
 assert math.isclose(
     rotating.prepare().simulate(horizon=_horizon(2, 0.5)).get_values('clock.theta')[-1],
     -2.5,
     rel_tol=1e-6,
 )
-clocks = Element('clocks', values={'theta': [0.0, 1.0]}, n_members=2)
+clocks = Element('clocks', states={'theta': [0.0, 1.0]}, constants={'n_members': 2})
 rotation = PhaseRotationInteraction('rotation', target='clocks', omega=[2.0, -1.0])
 final = System(components=[clocks, rotation]).prepare().simulate(horizon=_horizon(1, 0.5))
 np.testing.assert_allclose(final.get_values('clocks.theta')[-1], [2.0, 0.0], rtol=1e-6, atol=1e-12)
-clocks = Element('clocks', values={'theta': [0.0, 0.0]}, n_members=2)
+clocks = Element('clocks', states={'theta': [0.0, 0.0]}, constants={'n_members': 2})
 rotating = System(components=[clocks, PhaseRotationInteraction('rotation', target='clocks')])
 rotating.set_params(rotation__omega=[0.5, 1.5])
 final = rotating.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('clocks.theta')[-1]

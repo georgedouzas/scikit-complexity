@@ -25,7 +25,7 @@ class BalanceInteraction(Interaction):
 def test_a_system_of_constraints_alone_is_static():
     """Test that a system whose laws are all constraints is solved once, as a static system."""
     system = System(
-        components=[Element('pair', values={'x': 0.0, 'y': 0.0}), BalanceInteraction('balance')],
+        components=[Element('pair', states={'x': 0.0, 'y': 0.0}), BalanceInteraction('balance')],
     ).prepare()
     trajectory = system.simulate(horizon=1.0)
     assert system.form_ == 'static solution'
@@ -36,7 +36,7 @@ def test_a_system_of_constraints_alone_is_static():
 def test_points_placed_in_a_space_with_no_laws_record_one_frame():
     """Test that a system with no laws is static, so it records its one frame for any `until` and `dt`."""
     square = ContinuousSpace(extent=(10.0, 10.0))
-    disks = Element('disks', values={'x': [[1.0, 2.0], [3.0, 4.0]]}, n_members=2, space=square)
+    disks = Element('disks', states={'x': [[1.0, 2.0], [3.0, 4.0]]}, constants={'n_members': 2}, space=square)
     system = System(components=[disks], space=square).prepare()
     trajectory = system.simulate(horizon=_horizon(1, 0.01))
     assert system.form_ == 'static solution'
@@ -67,7 +67,7 @@ class RoutingInteraction(Interaction):
 def test_a_linear_program_alone_is_static():
     """Test that a system whose laws form a linear program alone is solved once, as a static system."""
     system = System(
-        components=[Element('flows', values={'direct': 0.0, 'detour': 0.0}), RoutingInteraction('routing')],
+        components=[Element('flows', states={'direct': 0.0, 'detour': 0.0}), RoutingInteraction('routing')],
     ).prepare()
     trajectory = system.simulate(horizon=1.0)
     assert system.form_ == 'static solution'

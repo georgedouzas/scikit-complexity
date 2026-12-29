@@ -151,7 +151,7 @@ class DrivenDampedOscillatorSystem(systems.BaseSystem):
         return systems.System(
             self.label,
             components=[
-                Element('mass', values={'x': self.x, "x'": self.v}),
+                Element('mass', states={'x': self.x, "x'": self.v}),
                 InertiaInteraction('inertia', target='mass', mass=self.m),
                 RestoringForceInteraction('spring', target='mass', k=self.k),
                 LinearDragInteraction('damping', target='mass', gamma=self.c),
@@ -233,7 +233,7 @@ shared_mass.set_params(inertia__mass=[4.0, 4.0, 4.0])
 balls = shared_mass.prepare().simulate(horizon=_horizon(3, 0.5))
 np.testing.assert_allclose(balls.get_values('balls.x')[:, 0], np.cos(balls.times / 2.0), atol=1e-6)
 
-ball, inertia = Element('ball', values={'x': 0.0, 'y': 0.0}), InertiaInteraction('inertia', target='ball', mass=4.0)
+ball, inertia = Element('ball', states={'x': 0.0, 'y': 0.0}), InertiaInteraction('inertia', target='ball', mass=4.0)
 drag = LinearDragInteraction('air', target='ball', gamma=2.0, coordinates=('x', 'y'))
 dragged = System(components=[ball, inertia, drag], solver=TIGHT).prepare()
 dragged = dragged.prepare({"ball.x'": 2.0, "ball.y'": -1.0}).simulate(horizon=_horizon(4, 0.5))

@@ -47,7 +47,7 @@ class RenewalProblemPass(BasePass):
         >>> from skcomplex.systems import System
         >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(jumps={'jumps': {
         ...     'waiting': draw('wait', 'pareto', b=0.5), 'reset': {s.target.x: s.target.x + draw('step', 'norm')}}})])
-        >>> system = System(components=[Element('walkers', values={'x': 0.0}), jumps])
+        >>> system = System(components=[Element('walkers', states={'x': 0.0}), jumps])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> len(compilation.problem.renewals)
         1

@@ -61,7 +61,7 @@ class FractionalEulerMaruyamaSolver(Solver):
         >>> from skcomplex.systems import System
         >>> noise = Interaction('noise', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     noise=1.0, noise_params={'hurst': 0.3})])
-        >>> walkers = Element('walkers', values={'x': np.zeros((10, 2))}, n_members=10)
+        >>> walkers = Element('walkers', states={'x': np.zeros((10, 2))}, constants={'n_members': 10})
         >>> system = System(components=[walkers, noise], space=ContinuousSpace(n_dim=2)).prepare()
         >>> type(system.system_.solver_).__name__, system.simulate(horizon=np.arange(2.0)).get_values('walkers.x').shape
         ('FractionalEulerMaruyamaSolver', (2, 10, 2))

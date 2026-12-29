@@ -31,12 +31,12 @@ class Element(GenericElement, BaseSystem):
     """An element, a system of the states and constants of one thing or a group.
 
     It holds its states and constants by name, such as the height of a ball in `Element('ball', states={'x': 10.0})`,
-    and the laws of the system decide how the states change. With `n_members` in its values it holds a group of members
-    with values of their own, such as 1000 molecules of a gas, and with `space` one member per site or per cell, such as
-    the cells of a grid or the edges of a network. A subclass may take its values as arguments of `__init__` instead,
-    such as a population class with a growth rate. It is a system, so it prepares and simulates on its own, and inside
-    another system it is one of its components. It holds a prey population, a firm of an economy, and the charge of a
-    capacitor.
+    and the laws of the system decide how the states change. With `n_members` among its constants it holds a group of
+    members with values of their own, such as 1000 molecules of a gas, and among its states a group whose laws add and
+    remove members. With `space` it holds one member per site or per cell, such as the cells of a grid or the edges of a
+    network. A subclass may take its values as arguments of `__init__` instead, such as a population class with a growth
+    rate. It is a system, so it prepares and simulates on its own, and inside another system it is one of its
+    components. It holds a prey population, a firm of an economy, and the charge of a capacitor.
 
     Read more in the user guide, under Elements.
 
@@ -61,12 +61,6 @@ class Element(GenericElement, BaseSystem):
         space:
             The space of the element, with one member per site, such as a lattice of cells, or the cells of a space,
             such as `network.get_cells('edges')`, or `None` for the space of its system.
-
-        values:
-            Values by name whose kind the laws decide, or `None`.
-
-        n_members:
-            The number of members, each with its own values, or `None` for one.
 
         random_state:
             The seed or the generator of the random numbers of a run of the element alone, or `None`.
@@ -122,8 +116,6 @@ class Element(GenericElement, BaseSystem):
         laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
         components: Sequence[BaseComponent] | None = None,
         space: BaseSpace | BaseNeighborhood | None = None,
-        values: Mapping[str, object] | None = None,
-        n_members: int | None = None,
         random_state: int | np.random.Generator | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
@@ -153,8 +145,6 @@ class Element(GenericElement, BaseSystem):
             backend=backend,
             backend_params=backend_params,
         )
-        self.values = values
-        self.n_members = n_members
 
     def _check(self) -> None:
         """Raise an error for a bad argument or a component that is not an element.
@@ -170,7 +160,7 @@ class Element(GenericElement, BaseSystem):
         """Return the states and constants the element declares, with their domains."""
         declared: dict[str, tuple[object, Declaration]] = {}
         for kind, mapping in (('state', self.states), ('constant', self.constants)):
-            for name, value in (mapping or {}).items():
+            for name, value in (mapping if isinstance(mapping, Mapping) else {}).items():
                 if isinstance(name, str) and name.isidentifier() and name != MEMBERS:
                     domain = self._get_domain_of(inspect.Parameter.empty, value)
                     declared[name] = (value, {'kind': kind, 'domain': domain})

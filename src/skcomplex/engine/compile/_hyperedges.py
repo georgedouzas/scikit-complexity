@@ -51,7 +51,7 @@ class HyperedgeTables:
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> space = NetworkSpace(nx.path_graph(4), hyperedges=[(0, 1), (2, 3), (0, 1, 2)])
-        >>> nodes = Element('nodes', values={'infected': [1.0, 0.0, 0.0, 0.0]}, space=space)
+        >>> nodes = Element('nodes', states={'infected': [1.0, 0.0, 0.0, 0.0]}, space=space)
         >>> rate = lambda s: 0.1 * s.get_value('nodes', at='others')[0].infected
         >>> jump = lambda s: {'frequency': rate(s), 'change': {s.get_value('nodes.infected', at='member'): 1}}
         >>> laws = lambda s: [DynamicLaw(jumps={'jump': jump(s)})]

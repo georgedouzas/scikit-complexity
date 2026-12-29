@@ -51,7 +51,7 @@ class SemiLagrangianSolver(Solver):
         >>> space = PhaseSpace(LatticeSpace(16, discretization='finite-volume'), [('v', 8, -6.0, 6.0, False)])
         >>> stream = Interaction('stream', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=-divergence([coordinate('v') * s.target.x, 0]))])
-        >>> gas = Element('gas', values={'x': np.repeat([1.0, 0.5], 64)}, space=space)
+        >>> gas = Element('gas', states={'x': np.repeat([1.0, 0.5], 64)}, space=space)
         >>> solver = SemiLagrangianSolver(dt=0.5)
         >>> run = System(components=[gas, stream], solver=solver).prepare().simulate([0.0, 1.0])
         >>> round(float(run.get_values('gas.x')[-1].sum() / run.get_values('gas.x')[0].sum()), 4)

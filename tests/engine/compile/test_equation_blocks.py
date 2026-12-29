@@ -130,12 +130,12 @@ class GroundInteraction(Interaction):
 
 def _nodes(*labels):
     """Return a node of zero potential for every label."""
-    return [Element(label, values={'v': 0.0}) for label in labels]
+    return [Element(label, states={'v': 0.0}) for label in labels]
 
 
 def _branches(*labels, **values):
     """Return a branch of zero current, and of further values, for every label."""
-    return [Element(label, values={'i': 0.0, **values}) for label in labels]
+    return [Element(label, states={'i': 0.0, **values}) for label in labels]
 
 
 def _ground(node):
@@ -167,7 +167,7 @@ def _ticking():
         'ticking',
         laws=lambda s: [DynamicLaw(target=s.get_value('clock.n'), rate=0.0)],
     )
-    return Element('clock', values={'n': 0.0}), tick
+    return Element('clock', states={'n': 0.0}), tick
 
 
 def _run(system, until=1.0, dt=0.25):
@@ -189,7 +189,7 @@ def _watcher(nonlinear=False, *interactions, x=0.0):
 
     return System(
         components=[
-            Element('watch', values={'x': x, 'y': 0.0}),
+            Element('watch', states={'x': x, 'y': 0.0}),
             Interaction('watching', roles={'target': 'watch'}, laws=laws),
             *interactions,
         ],
@@ -349,7 +349,7 @@ def test_structurally_regular_singular_block_raises_an_error():
     clock, tick = _ticking()
     system = System(
         components=[
-            Element('twin', values={'x': 0.0, 'y': 0.0}),
+            Element('twin', states={'x': 0.0, 'y': 0.0}),
             clock,
             Interaction('equations', roles={'target': 'twin'}, laws=laws),
             tick,
@@ -367,7 +367,7 @@ def test_nonlinear_block_without_a_solution_raises_an_error():
         laws=lambda s: [StaticLaw(constraint=s.get_value('hopeless.y') ** 2 == -1.0, over=s.get_value('hopeless.y'))],
     )
     with pytest.raises(SolverError, match='did not converge'):
-        _run(System(components=[Element('hopeless', values={'y': 1.0}), hopeless]))
+        _run(System(components=[Element('hopeless', states={'y': 1.0}), hopeless]))
 
 
 def test_guard_reads_the_symbolic_solution_of_an_algebraic_state():
@@ -399,7 +399,7 @@ def test_rate_law_on_an_algebraic_state_raises_a_named_error():
             DynamicLaw(target=s.get_value('integrated.x'), rate=1.0),
         ],
     )
-    system = System(components=[Element('integrated', values={'x': 0.0}), laws])
+    system = System(components=[Element('integrated', states={'x': 0.0}), laws])
     with pytest.raises(ValidationError, match=r'x_integrated == 0\.0 of integration contains no highest derivative'):
         system.prepare()
 
@@ -444,7 +444,7 @@ def test_coupled_problem_records_the_algebraic_states_of_its_partition():
         'waiting',
         laws=lambda s: [DynamicLaw(target=s.get_value('farmers'), update=lambda agent, system: None)],
     )
-    agents = System('village', components=[Element('farmers', values={'x': 0.0}, n_members=2), waiting])
+    agents = System('village', components=[Element('farmers', states={'x': 0.0}, constants={'n_members': 2}), waiting])
     trajectory = _run(System(components=[circuit, agents]), until=2, dt=1)
     assert trajectory.problem.form == FormKind.COUPLED
     assert np.allclose(trajectory.get_values('circuit/top.v').ravel(), trajectory.get_values('circuit/tank.u').ravel())
@@ -460,7 +460,7 @@ def test_noise_law_reads_a_symbolic_solution():
             DynamicLaw(target=s.get_value('watch.x'), noise=s.get_value('watch.y')),
         ],
     )
-    system = System(components=[Element('watch', values={'x': 1.0, 'y': 0.0}), laws], random_state=0)
+    system = System(components=[Element('watch', states={'x': 1.0, 'y': 0.0}), laws], random_state=0)
     trajectory = system.prepare().simulate(horizon=_horizon(0.5, 0.1))
     assert np.allclose(trajectory.get_values('watch.x').ravel(), 1.0)
 
@@ -512,7 +512,7 @@ class ShiftInteraction(Interaction):
 )
 def test_constraint_of_a_group_holds_for_every_member(rate, expected):
     """Test that a constraint of an interaction on a group holds for every point, in a map and in a DAE."""
-    points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, n_members=3)
+    points = Element('points', states={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, constants={'n_members': 3})
     system = System(components=[points, SquareInteraction('square'), ShiftInteraction('shift', rate=rate)])
     trajectory = system.prepare().simulate(horizon=2.0)
     np.testing.assert_allclose(trajectory.get_values('points.y')[-1], expected, rtol=1e-5)
@@ -521,7 +521,7 @@ def test_constraint_of_a_group_holds_for_every_member(rate, expected):
 @pytest.mark.slow
 def test_constraint_of_a_group_holds_for_every_member_of_a_static_system():
     """Test that a static system solves the constraint of every point."""
-    points = Element('points', values={'x': np.array([1.0, 2.0, 3.0]), 'y': 0.0}, n_members=3)
+    points = Element('points', states={'y': 0.0}, constants={'x': np.array([1.0, 2.0, 3.0]), 'n_members': 3})
     system = System(components=[points, SquareInteraction('square')]).prepare()
     assert system.form_ == 'static solution'
     np.testing.assert_allclose(system.simulate(horizon=1.0).get_values('points.y')[-1], [2.0, 8.0, 18.0])

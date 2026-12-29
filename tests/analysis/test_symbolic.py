@@ -58,13 +58,13 @@ def _system(element, rates):
 
 def _relaxing():
     """Return a value that relaxes with a Caputo derivative of order 0.6."""
-    element = Element('r', values={'x': 2.0, 'lam': 0.5})
+    element = Element('r', states={'x': 2.0}, constants={'lam': 0.5})
     return _system(element, lambda s: [DynamicLaw(target=fractional(s.target.x, 0.6), rate=-s.target.lam * s.target.x)])
 
 
 def _saturating():
     """Return a fractional value that follows a nonlinear law."""
-    element = Element('s', values={'x': 0.5})
+    element = Element('s', states={'x': 0.5})
     return _system(
         element,
         lambda s: [DynamicLaw(target=fractional(s.target.x, 0.6), rate=s.target.x * (1 - s.target.x))],
@@ -118,8 +118,8 @@ def _lennard_jones_fluid() -> System:
     box = ContinuousSpace(extent=(2.0 * FLUID_SIDE, 2.0 * FLUID_SIDE), boundary='periodic')
     fluid = Element(
         'fluid',
-        values={'x': 2.0 * grid + 1.0, "x'": np.zeros((FLUID_SIZE, 2))},
-        n_members=FLUID_SIZE,
+        states={'x': 2.0 * grid + 1.0, "x'": np.zeros((FLUID_SIZE, 2))},
+        constants={'n_members': FLUID_SIZE},
         space=box,
     )
     pairs = Interaction(
@@ -160,7 +160,7 @@ def _field_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _heisenberg_chain() -> System:
     """Return an open chain `chain` of two spins one half with the XXZ exchange and a field."""
     space = LatticeSpace(2, boundary='fixed')
-    chain = Element('chain', values={'psi': ['down', 'up'], 'hilbert': SpinHalfSpace()}, space=space)
+    chain = Element('chain', states={'psi': ['down', 'up']}, constants={'hilbert': SpinHalfSpace()}, space=space)
     exchange = Interaction(
         'exchange',
         space=space.get_cells('edges'),
@@ -184,7 +184,7 @@ def _squared_output(unit: SimpleNamespace) -> Expression:
 def _trainer() -> System:
     """Return a system that trains the weight of a nested unit by gradient steps."""
     readout = Interaction('readout', constants={'w': 0.5}, laws=_readout_laws)
-    net = System('net', components=[Element('unit', values={'x': 1.0, 'y': 0.0}), readout])
+    net = System('net', components=[Element('unit', states={'y': 0.0}, constants={'x': 1.0}), readout])
     loss = Observable('error', group='unit', kind='sum', expression=_squared_output)
     return System(components=[net], solver=GradientDescentSolver(system='net', trained=['readout.w'], loss=loss))
 
@@ -269,7 +269,7 @@ def test_solve_symbolically_harmonic_oscillator():
     """Test that an oscillator from its initial state oscillates with frequency `sqrt(k / m)`."""
     system = System(
         components=[
-            BodyElement('p', x=[1.0], values={"x'": [0.0]}),
+            BodyElement('p', x=[1.0], states={"x'": [0.0]}),
             _inertia('p'),
             Interaction('trap', constants={'k': 1.0, 'center': 0.0}, laws=_trap_laws),
         ],
@@ -295,7 +295,7 @@ def test_solve_symbolically_not_ode_raises_error():
         constants={'mu': 0.05, 'sigma': 0.2},
         laws=_geometric_brownian_motion_laws,
     )
-    system = System(components=[Element('s', values={'price': 1.0}), growth])
+    system = System(components=[Element('s', states={'price': 1.0}), growth])
     with pytest.raises(AnalysisError, match='stochastic differential equations'):
         symbolic(system, kind='solve')
 
@@ -339,7 +339,7 @@ def test_sage_expression_compiles_like_number():
 
 def _pendulum(rates, theta=0.1):
     """Return a pendulum `bob` of length `l` under the gravity `g`, whose angle follows rates of the namespace."""
-    return _system(Element('bob', values={'theta': theta, "theta'": 0.0, 'g': 9.81, 'l': 1.0}), rates)
+    return _system(Element('bob', states={'theta': theta, "theta'": 0.0}, constants={'g': 9.81, 'l': 1.0}), rates)
 
 
 def _pendulum_rates(s):
@@ -356,7 +356,7 @@ def _small_angle_rates(s):
 
 def _first_order_pendulum():
     """Return a pendulum written as two first order equations of its angle and its angular velocity."""
-    bob = Element('bob', values={'theta': 0.1, 'omega': 0.0, 'g': 9.81, 'l': 1.0})
+    bob = Element('bob', states={'theta': 0.1, 'omega': 0.0}, constants={'g': 9.81, 'l': 1.0})
 
     def rates(s):
         """Return the rates of the angle and of the angular velocity."""
@@ -371,13 +371,13 @@ def _first_order_pendulum():
 
 def _third_order():
     """Return the third order equation of `x` whose third derivative is minus its first, from `sin(0)`."""
-    element = Element('a', values={'x': 0.0, "x'": 1.0, "x''": 0.0})
+    element = Element('a', states={'x': 0.0, "x'": 1.0, "x''": 0.0})
     return _system(element, lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 3), rate=-s.target.x.diff(s.t))])
 
 
 def _fibonacci():
     """Return the Fibonacci numbers, each the sum of the two before."""
-    element = Element('f', values={'x': 1.0, 'x[-1]': 1.0})
+    element = Element('f', states={'x': 1.0}, constants={'x[-1]': 1.0})
     return _system(element, lambda s: [DynamicLaw(target=s.target.x, update=s.target.x + s.target.x(t=s.t - 1))])
 
 
@@ -439,7 +439,7 @@ def test_nonlinear_pendulum_has_no_false_solution(system):
 
 def test_remaining_sign_question_names_constant():
     """Test that a sign Maxima still needs raises an error that names the constant and the domain to declare."""
-    spring = Element('a', values={'x': 0.1, "x'": 0.0, 'k': 0.0})
+    spring = Element('a', states={'x': 0.1, "x'": 0.0}, constants={'k': 0.0})
     system = _system(spring, lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.target.k * s.target.x)])
     with pytest.raises(AnalysisError, match=r'sign of k_a.*Solve the equations numerically'):
         symbolic(system, kind='solve', kind_params={'use_initial_state': True})

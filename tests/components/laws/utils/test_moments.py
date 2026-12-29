@@ -172,7 +172,7 @@ def test_law_reads_a_moment():
     system = System(
         components=[
             AmountElement('wealth', x=PROFILE, space=CLASSES_SPACE),
-            Element('recorder', values={'y': 0.0}),
+            Element('recorder', states={'y': 0.0}),
             ReadMeanInteraction('read', recorder='recorder', population='wealth'),
         ],
         backend=NumpyBackend(),

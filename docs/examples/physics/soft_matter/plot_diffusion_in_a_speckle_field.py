@@ -229,7 +229,7 @@ class DiffusionInASpeckleFieldSystem(BaseSystem):
             lengths=tuple(float(item) for item in lengths),
         )
         positions = rng.uniform(self.size / 4, 3 * self.size / 4, (self.n_particles, 2))
-        beads = Element('beads', values={'x': positions}, n_members=self.n_particles)
+        beads = Element('beads', states={'x': positions}, constants={'n_members': self.n_particles})
         return System(
             self.label,
             components=[beads, speckle, FrictionNoiseInteraction('bath', target='beads', temperature=self.D)],

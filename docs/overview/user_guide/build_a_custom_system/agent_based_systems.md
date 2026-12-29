@@ -9,7 +9,7 @@ space.
 ## Agents with update functions
 
 A thousand walkers take random steps along a line. The walkers are one
-[`Element`](../core_components/elements.md#element) with `n_members=1000`, each with its own position `x`. The
+[`Element`](../core_components/elements.md#element) with `constants={'n_members': 1000}`, each with its own position `x`. The
 interaction `Walk` binds the walkers through its role `target`, and its `_prepare` sets the law
 `DynamicLaw(target=s.target, update=self.move)`. An update whose target is a group and whose value is a function is an
 update function, and every walker runs `move(agent, system)` once per step.
@@ -36,7 +36,7 @@ class Walk(Interaction):
         agent.x += self.step * system.random_state.normal()
 
 
-walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
+walkers = Element('walkers', states={'x': 0.0}, constants={'n_members': 1000})
 system = System(components=[walkers, Walk('walk')], random_state=0).prepare()
 x = system.simulate(horizon=100).get_agents('walkers', 100).values['x']
 system.states_, system.form_, round(float(x.var()))
@@ -85,7 +85,7 @@ class Branching(Interaction):
         agent.remove()
 
 
-population = Element('population', values={'generation': 0}, n_members=20)
+population = Element('population', states={'generation': 0, 'n_members': 20})
 system = System(components=[population, Branching('branching', m=1.5)], random_state=0).prepare()
 system.simulate(horizon=4).get_values('population.n_members').tolist()
 ```
@@ -139,7 +139,7 @@ class Forage(Interaction):
 
 
 system = System(
-    components=[Element('foragers', values={'food': 5.0}, n_members=50), Forage('forage')],
+    components=[Element('foragers', states={'food': 5.0, 'n_members': 50}), Forage('forage')],
     space=LatticeSpace((30, 30), boundary='periodic'),
     random_state=0,
 )
@@ -164,7 +164,7 @@ The values of an agent named after the axes of its space are its location. On a
 [`ContinuousSpace`](../core_components/spaces.md#continuousspace) of two dimensions they are `x` and `y`, and on a
 [`LatticeSpace`](../core_components/spaces.md#latticespace) they are the coordinates of a cell, `x` along the first
 axis and `y` along the second. On a [`NetworkSpace`](../core_components/spaces.md#networkspace) the one axis is
-`node`, so `values={'node': ['Paris', 'Rome']}` puts two agents at those nodes. The agent starts where its values say,
+`node`, so `states={'node': ['Paris', 'Rome']}` puts two agents at those nodes. The agent starts where its values say,
 and an update function that changes them moves it. Here two
 walkers start at given points of a box of 50 by 50 and drift one unit to the right per step.
 
@@ -192,7 +192,7 @@ class Drift(Interaction):
 
 
 plane = ContinuousSpace(extent=[50.0, 50.0])
-walkers = Element('walkers', values={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, n_members=2, space=plane)
+walkers = Element('walkers', states={'x': [22.7, 5.0], 'y': [1.5, 30.0]}, constants={'n_members': 2}, space=plane)
 trajectory = System(components=[walkers, Drift('drift')], random_state=0).prepare().simulate(horizon=3)
 [trajectory.get_agents('walkers', step).locations.round(1).tolist() for step in (0, 3)]
 ```
@@ -250,7 +250,7 @@ class Frost(Interaction):
                 plant.rate = 0
 
 
-plants = Element('plants', values={'height': [0, 10, 20], 'rate': 0}, n_members=3)
+plants = Element('plants', states={'height': [0, 10, 20], 'rate': 0}, constants={'n_members': 3})
 field = System(components=[plants, Growth('growth'), Frost('frost')], random_state=0).prepare()
 trajectory = field.simulate(horizon=6)
 [trajectory.get_agents('plants', step).values['height'].tolist() for step in range(7)]
@@ -317,8 +317,8 @@ class Settle(Interaction):
         clerk.fee = 0.01 * clerk.best
 
 
-traders = Element('traders', values={'value': np.random.default_rng(0).uniform(0.5, 2, 20), 'bid': 0.0}, n_members=20)
-clerk = Element('clerk', values={'best': 0.0, 'fee': 0.0})
+traders = Element('traders', states={'value': np.random.default_rng(0).uniform(0.5, 2, 20), 'bid': 0.0}, constants={'n_members': 20})
+clerk = Element('clerk', states={'best': 0.0, 'fee': 0.0})
 market = System(
     components=[traders, clerk, Quote('quote'), Settle('settle')],
     solver=MesaSolver(phases={'quote': {'laws': ['quote']}, 'settle': {'laws': ['settle']}}),
@@ -367,7 +367,7 @@ class Flip(Interaction):
 
 
 coins = System(
-    components=[Element('coins', values={'heads': 0}, n_members=10), Flip('flip')],
+    components=[Element('coins', states={'heads': 0}, constants={'n_members': 10}), Flip('flip')],
     random_state=0,
 ).prepare()
 int(coins.simulate(horizon=10).get_agents('coins', 10).values['heads'].sum())

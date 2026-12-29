@@ -245,7 +245,7 @@ class LoopsResult:
         ...     laws=lambda s: [DynamicLaw(target=s.target.A, rate=(s.p + s.q * s.target.A / (
         ...     s.target.P + s.target.A)) * s.target.P), DynamicLaw(target=s.target.P, rate=-(s.p + s.q * s.target.A / (
         ...     s.target.P + s.target.A)) * s.target.P)])
-        >>> system = System(components=[Element('market', values={'P': 1000.0, 'A': 0.0}), adoption])
+        >>> system = System(components=[Element('market', states={'P': 1000.0, 'A': 0.0}), adoption])
         >>> loops(system.prepare().system_).polarities
         ['reinforcing', 'balancing', 'balancing']
     """
@@ -329,7 +329,7 @@ def loops(
         ...     laws=lambda s: [DynamicLaw(target=s.target.A, rate=(s.p + s.q * s.target.A / (
         ...     s.target.P + s.target.A)) * s.target.P), DynamicLaw(target=s.target.P, rate=-(s.p + s.q * s.target.A / (
         ...     s.target.P + s.target.A)) * s.target.P)])
-        >>> system = System(components=[Element('market', values={'P': 1000.0, 'A': 0.0}), adoption])
+        >>> system = System(components=[Element('market', states={'P': 1000.0, 'A': 0.0}), adoption])
         >>> trajectory = system.prepare().simulate(horizon=np.arange(3.0))
         >>> loops(trajectory, kind='dominance').gains.shape
         (3, 3)

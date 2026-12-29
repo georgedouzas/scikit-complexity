@@ -32,11 +32,11 @@ from skcomplex.systems import Element, Interaction, System
 from ...conftest import _horizon
 
 
-def _field(label, laws, space, *, size=None, solver=None, backend=None, **values):
+def _field(label, laws, space, *, size=None, solver=None, backend=None, constants=None, **values):
     """Return the system of one field of values on a space whose laws are a function of its namespace."""
     rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
     settings = {name: value for name, value in {'solver': solver, 'backend': backend}.items() if value is not None}
-    element = Element(label, values=values, n_members=size, space=space)
+    element = Element(label, states=values, constants={**(constants or {}), 'n_members': size}, space=space)
     return System(components=[element, rule], **settings)
 
 
@@ -46,7 +46,8 @@ def _heat(label, space, **values):
         label,
         lambda m: [DynamicLaw(target=m.u, rate=m.D * laplacian(m.u))],
         space,
-        **({'u': 0.0, 'D': 1.0} | values),
+        constants={'D': 1.0},
+        **({'u': 0.0} | values),
     )
 
 
@@ -64,7 +65,13 @@ def _heat_kernel(backend):
 
 def test_uniform_decay():
     """Test that every site of a 50 x 50 field follows the exponential decay of the single-site equation."""
-    grid = _field('grid', lambda m: [DynamicLaw(target=m.u, rate=-m.k * m.u)], LatticeSpace((50, 50)), u=2.0, k=0.5)
+    grid = _field(
+        'grid',
+        lambda m: [DynamicLaw(target=m.u, rate=-m.k * m.u)],
+        LatticeSpace((50, 50)),
+        u=2.0,
+        constants={'k': 0.5},
+    )
     trajectory = grid.prepare().simulate(horizon=_horizon(2, 0.5))
     expected = 2 * np.exp(-0.5 * trajectory.times)[:, None] * np.ones(2500)
     assert trajectory.get_values('grid.u') == pytest.approx(expected, rel=1e-5)
@@ -166,7 +173,7 @@ def _mark(agent, system):
 def test_agents_read_and_deposit_fields():
     """Test that deposits reach the field at every synchronisation point and agents read the value there."""
     space = LatticeSpace((4, 3), boundary='fixed')
-    markers = Element('markers', values={'seen': 0.0, 'x': 1, 'y': 2}, n_members=1, space=space)
+    markers = Element('markers', states={'seen': 0.0, 'x': 1, 'y': 2}, constants={'n_members': 1}, space=space)
     walkers = System(
         'walkers',
         components=[
@@ -208,13 +215,15 @@ def _rate(law, space, values, backend=None):
 
     The field holds the values `u` and `v` and the constants `k` and `w`, and `u` changes at the rate `law(s)`.
     """
-    values = {'u': 0.0, 'v': 0.0, 'k': 1.0, 'w': 1.0} | values
+    constants = {'k': 1.0, 'w': 1.0} | {name: value for name, value in values.items() if name in ('k', 'w')}
+    states = {'u': 0.0, 'v': 0.0} | {name: value for name, value in values.items() if name not in constants}
     field = _field(
         'm',
         lambda m: [DynamicLaw(target=m.u, rate=law(m)), DynamicLaw(target=m.v, rate=0 * m.v)],
         space,
         backend=backend,
-        **values,
+        constants=constants,
+        **states,
     )
     problem = field.prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -559,7 +568,7 @@ def _colliding_gas(kernel):
             ),
         ]
 
-    return _field('gas', laws, space, x=start[None], nu=1.0), start
+    return _field('gas', laws, space, x=start[None], constants={'nu': 1.0}), start
 
 
 def test_collision_integral_of_maxwell_molecules_matches_the_fast_spectral_integral():

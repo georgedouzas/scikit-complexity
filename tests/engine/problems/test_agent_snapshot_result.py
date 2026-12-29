@@ -31,7 +31,7 @@ def _traders(n_agents: int) -> System:
     """Return the traders `traders`, each starting with one unit, who give units to each other."""
     return System(
         components=[
-            Element('traders', values={'wealth': 1.0}, n_members=n_agents),
+            Element('traders', states={'wealth': 1.0}, constants={'n_members': n_agents}),
             Interaction('gifts', roles={'target': 'traders'}, laws=_gift_laws),
         ],
         random_state=0,

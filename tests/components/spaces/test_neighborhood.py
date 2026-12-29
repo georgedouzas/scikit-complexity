@@ -161,8 +161,8 @@ def _system(positions, side, boundary, backend='auto', tags=None):
     values = {'out': np.zeros(size), 'tag': np.ones(size) if tags is None else tags, 'x': positions}
     cells = Element(
         'cells',
-        values=values,
-        n_members=size,
+        states=values,
+        constants={'n_members': size},
         space=ContinuousSpace(extent=(side, side), boundary=boundary),
     )
     counting = Interaction('counting', laws=_count)
@@ -238,7 +238,7 @@ def test_adjacency_neighbourhood_puts_the_node_first_when_it_is_included():
 def test_adjacency_neighbourhood_of_a_missing_layer_lists_the_layers():
     """Test that a neighbourhood that names a missing layer raises a space error that lists the layers."""
     space = NetworkSpace(nx.path_graph(5))
-    people = Element('people', values={'x': [1.0, 0.0, 0.0, 0.0, 0.0]}, space=space)
+    people = Element('people', states={'x': [1.0, 0.0, 0.0, 0.0, 0.0]}, space=space)
     spread = Interaction(
         'spread',
         laws=lambda s: [

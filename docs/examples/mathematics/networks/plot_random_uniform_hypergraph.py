@@ -87,9 +87,9 @@ class HypergraphNodeElement(NetworkNodeElement):
             clustering=clustering,
             betweenness=betweenness,
             community=community,
-            n_members=n_members,
             space=space,
         )
+        self.n_members = n_members
         self.hyperdegree = hyperdegree
 
 

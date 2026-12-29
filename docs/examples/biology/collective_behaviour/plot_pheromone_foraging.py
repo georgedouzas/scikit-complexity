@@ -99,7 +99,7 @@ class AntElement(Element):
         arrived:
             Whether the ant stood at the nest with food, or near the food without it, at the end of the previous step.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the ants, or `None`.
 
         n_members:
@@ -117,11 +117,12 @@ class AntElement(Element):
         *,
         carrying: Annotated[float, FiniteEnumeratedSet([0, 1])] = 0.0,
         arrived: Annotated[float, FiniteEnumeratedSet([0, 1])] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.carrying = carrying
         self.arrived = arrived
 
@@ -367,7 +368,7 @@ class PheromoneForagingSystem(BaseSystem):
         grid = LatticeSpace(self.shape, boundary='fixed')
         ants = AntElement(
             'ants',
-            values={'x': np.full(self.n_ants, nest[0]), 'y': np.full(self.n_ants, nest[1])},
+            constants={'x': np.full(self.n_ants, nest[0]), 'y': np.full(self.n_ants, nest[1])},
             n_members=self.n_ants,
             space=grid,
         )

@@ -37,7 +37,7 @@ class _Drag(Interaction):
 
 def test_derivative_of_a_constant_is_zero():
     """Test that the derivative of a constant mass is zero, so the speed decays at the rate `c / m`."""
-    body = Element('body', values={'v': 1.0, 'm': 2.0})
+    body = Element('body', states={'v': 1.0}, constants={'m': 2.0})
     system = System(components=[body, _Drag('drag')]).prepare()
     assert system.equations_ == {'body.v': '-drag.c*body.v/body.m'}
     speeds = system.simulate(horizon=np.arange(2.0)).get_values('body.v')
@@ -46,7 +46,7 @@ def test_derivative_of_a_constant_is_zero():
 
 def test_derivative_of_a_state_at_its_order_raises_a_clear_error():
     """Test that a rate law that reads the derivative it gives names the order and how to raise it."""
-    body = Element('body', values={'v': 1.0, 'm': 2.0})
+    body = Element('body', states={'v': 1.0}, constants={'m': 2.0})
     system = System(components=[body, _Drag('drag', reads_speed=True)])
     with pytest.raises(ValidationError, match=r'only below its declared order, here 1'):
         system.prepare()
@@ -67,8 +67,8 @@ def test_hyperedges_read_the_derivatives_of_their_other_members():
     """Test that `others[0].x.diff(t)` in a reduction over pairs of neighbours reads the velocity of the other."""
     birds = Element(
         'birds',
-        values={'x': np.array([[0.0, 0.0], [1.0, 0.0]]), "x'": np.array([[1.0, 0.0], [-1.0, 0.0]])},
-        n_members=2,
+        states={'x': np.array([[0.0, 0.0], [1.0, 0.0]]), "x'": np.array([[1.0, 0.0], [-1.0, 0.0]])},
+        constants={'n_members': 2},
         space=ContinuousSpace(n_dim=2),
     )
     align = Interaction('align', laws=_velocity_alignment)

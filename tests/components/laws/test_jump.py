@@ -44,7 +44,7 @@ def test_jump_rejects_invalid_clocks_and_increments(arguments, message):
 
 def test_jump_moving_a_quantity_between_two_stocks_conserves_their_total():
     """Test that a jump that takes one unit from a stock and gives it to another keeps their total."""
-    stocks = Element('stocks', values={'a': 50.0, 'b': 0.0})
+    stocks = Element('stocks', states={'a': 50.0, 'b': 0.0})
     move = Interaction(
         'move',
         laws=lambda s: [

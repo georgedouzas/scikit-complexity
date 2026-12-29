@@ -43,7 +43,7 @@ class InvariantObserver(BaseObserver):
         >>> from skcomplex.types import Observable
         >>> mixing = Interaction('mixing', roles={'target': 'tanks'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=reduction(s.target.x, 'mean') - s.target.x)])
-        >>> tanks = Element('tanks', values={'x': [1.0, 3.0]}, n_members=2)
+        >>> tanks = Element('tanks', states={'x': [1.0, 3.0]}, constants={'n_members': 2})
         >>> total = Observable('total', group='tanks', variable='x', kind='sum')
         >>> system = System(components=[tanks, mixing], observables=[total])
         >>> observer = InvariantObserver({'total': 1e-6})

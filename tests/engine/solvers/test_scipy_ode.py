@@ -50,7 +50,7 @@ def _exponential_growth(s: SimpleNamespace) -> list[BaseTerm]:
 def _population(r: float) -> System:
     """Return the population `a` of size 1 that grows exponentially at the rate `r` of the interaction `g`."""
     growth = Interaction('g', constants={'r': r}, laws=_exponential_growth)
-    return System(components=[Element('a', values={'x': 1.0}), growth])
+    return System(components=[Element('a', states={'x': 1.0}), growth])
 
 
 def _mass_action(s: SimpleNamespace) -> list[BaseTerm]:
@@ -117,7 +117,7 @@ def _heat(shape: tuple[int, int]) -> System:
     u = np.zeros(shape)
     u[tuple(slice(size // 2 - max(size // 8, 1), size // 2 + max(size // 8, 1)) for size in shape)] = 1.0
     space = LatticeSpace(shape, boundary={'u': 'zero-flux'})
-    return _system('plate', _heat_laws, space=space, u=u, D=1.0)
+    return _system('plate', _heat_laws, space=space, u=u, constants={'D': 1.0})
 
 
 def _fisher_line(
@@ -130,7 +130,15 @@ def _fisher_line(
     """Return Fisher-KPP on a zero-flux line of a length, invaded from its first twentieth."""
     space = LatticeSpace(length, spacing=spacing, boundary={'u': 'zero-flux'})
     initial = (np.arange(length) < 0.05 * length).astype(float)
-    return _system('line', _fisher_kpp, space=space, u=initial, D=1.0, r=1.0, solver=solver, backend=backend)
+    return _system(
+        'line',
+        _fisher_kpp,
+        space=space,
+        u=initial,
+        constants={'D': 1.0, 'r': 1.0},
+        solver=solver,
+        backend=backend,
+    )
 
 
 def _growth_problem():
@@ -138,13 +146,13 @@ def _growth_problem():
     return _population(1.0).prepare()._problem
 
 
-def _system(label, laws, size=None, space=None, interactions=(), **settings):
+def _system(label, laws, size=None, space=None, interactions=(), *, constants=None, **settings):
     """Return one element of values, a group of a size, or a field on a space, with laws of the namespace.
 
     The values are the settings that are not `solver` or `backend`.
     """
     runners = {name: settings.pop(name) for name in ('solver', 'backend') if name in settings}
-    element = Element(label, values=settings, n_members=size, space=space)
+    element = Element(label, states=settings, constants={**(constants or {}), 'n_members': size}, space=space)
     own = Interaction('laws', roles={'target': label}, laws=laws)
     return System(components=[element, own, *interactions], **runners)
 
@@ -192,7 +200,7 @@ class ExplosionInteraction(Interaction):
 
 def test_scipy_ode_failure_raises_error():
     """Test that an integrator failure raises a named error."""
-    system = System(components=[Element('a', values={'x': 1.0}), ExplosionInteraction('boom', target='a')])
+    system = System(components=[Element('a', states={'x': 1.0}), ExplosionInteraction('boom', target='a')])
     problem = system.prepare()._problem
     stepper = ScipyODESolver()
     stepper.prepare(dataclasses.replace(problem, random_state=np.random.default_rng(0)))
@@ -352,7 +360,7 @@ def test_default_solver_names_a_blow_up():
     """Test that a solution that diverges in finite time ends in an error that names the blow-up."""
     with pytest.raises(SolverError, match='blows up'):
         System(
-            components=[Element('growth', values={'x': 1.0}), ExplosionInteraction('boom', target='growth')],
+            components=[Element('growth', states={'x': 1.0}), ExplosionInteraction('boom', target='growth')],
         ).prepare().simulate(horizon=_horizon(2, 0.01))
 
 
@@ -424,8 +432,7 @@ def _hutchinson_run(jacobian):
         _diffusive_hutchinson,
         space=LatticeSpace(size, spacing=0.05),
         u=initial,
-        D=1.0,
-        r=1.2,
+        constants={'D': 1.0, 'r': 1.2},
         solver=ScipyODESolver(method='BDF', jacobian=jacobian),
         backend=NumpyBackend(),
     )
@@ -496,8 +503,7 @@ def _event_time(size, jacobian):
         space=LatticeSpace(size, spacing=0.05, boundary={'u': 'zero-flux'}),
         interactions=[LevelInteraction('threshold', line='line', level=1.5 * initial.sum())],
         u=initial,
-        D=1.0,
-        r=1.0,
+        constants={'D': 1.0, 'r': 1.0},
         solver=ScipyODESolver(method='BDF', jacobian=jacobian),
     )
     trajectory = system.prepare().simulate(horizon=np.arange(11.0))
@@ -514,8 +520,7 @@ def _hutchinson(size, jacobian):
         _diffusive_hutchinson,
         space=LatticeSpace(size, spacing=0.05, boundary={'u': 'zero-flux'}),
         u=initial,
-        D=1.0,
-        r=1.2,
+        constants={'D': 1.0, 'r': 1.2},
         solver=ScipyODESolver(method='BDF', jacobian=jacobian),
     )
     trajectory = system.prepare().simulate(horizon=np.arange(5.0))
@@ -619,7 +624,7 @@ def test_lsoda_receives_half_bandwidths():
 def test_lsoda_without_narrow_band_receives_nothing():
     """Test that LSODA receives no bandwidths when periodic edges make the band as wide as the line."""
     space = LatticeSpace(50, spacing=0.25, boundary={'u': 'periodic'})
-    system = _system('line', _fisher_kpp, space=space, u=np.linspace(0, 1, 50), D=1.0, r=1.0)
+    system = _system('line', _fisher_kpp, space=space, u=np.linspace(0, 1, 50), constants={'D': 1.0, 'r': 1.0})
     _, stepper = _advance(system.prepare()._problem, method='LSODA')
     assert stepper.jacobian_options_ == {}
     assert stepper.jacobian_pattern_ is not None

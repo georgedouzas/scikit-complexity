@@ -97,9 +97,9 @@ def _elman(
     net = System(
         'net',
         components=[
-            Element('inputs', values={'x': 0.0}, n_members=1),
-            Element('hidden', values={'s': 0.5, 'u': 0.0, 'b': 0.0}, n_members=n_hidden),
-            Element('outputs', values={'y': 0.5, 'c': 0.0, 'target': 0.0}, n_members=1),
+            Element('inputs', constants={'x': 0.0, 'n_members': 1}),
+            Element('hidden', states={'s': 0.5, 'u': 0.0, 'b': 0.0}, constants={'n_members': n_hidden}),
+            Element('outputs', states={'y': 0.5, 'c': 0.0}, constants={'target': 0.0, 'n_members': 1}),
             Interaction(
                 'input',
                 constants={'D': rng.normal(0.0, WEIGHT_SCALE, (n_hidden, 1))},
@@ -515,7 +515,7 @@ def test_tensor_trains():
     inner = System(
         'community',
         components=[
-            Element('species', values={'x': np.full(4, 0.5), 'target': np.zeros(4)}, n_members=4),
+            Element('species', constants={'x': np.full(4, 0.5), 'target': np.zeros(4), 'n_members': 4}),
             CubicInteraction('cubic', target='species', T=tensor),
         ],
     )

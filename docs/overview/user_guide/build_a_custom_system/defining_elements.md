@@ -122,7 +122,7 @@ class Interest(Interaction):
 
 data = {'savings': 1000.0, 'pension': 2000.0}
 bank = System(
-    components=[Element('accounts', values=data), Interest('interest', target='accounts')],
+    components=[Element('accounts', states=data), Interest('interest', target='accounts')],
 )
 lower = clone(bank).set_params(interest__rate=0.03)
 bank.get_params()['interest__rate'], lower.get_params()['interest__rate']
@@ -136,7 +136,7 @@ round(float(bank.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('acc
 ```
 
 The pension fund grows from 2000.0 to 2102.55 after one year, which is $2000 e^{0.05}$. An element given
-`n_members=N` holds one value per member as an array, and one given a `space` holds one per site of the space, as
+`constants={'n_members': N}` holds one value per member as an array, and one given a `space` holds one per site of the space, as
 [groups of many elements](groups_of_many_elements.md) and [fields](fields.md) show.
 
 ## Writing laws
@@ -195,7 +195,7 @@ class Cull(Interaction):
         ]
 
 
-culled = System(components=[Element('deer', values={'n': 60.0}), Cull('cull', target='deer')])
+culled = System(components=[Element('deer', states={'n': 60.0}), Cull('cull', target='deer')])
 round(float(culled.prepare().simulate(horizon=np.arange(21.0)).get_values('deer.n')[-1]))
 ```
 
@@ -237,10 +237,10 @@ class Ranching(Interaction):
 
 ranch = System(
     'ranch',
-    components=[Element('south', values={'n': 100.0}), Ranching('ranching', target='south')],
+    components=[Element('south', states={'n': 100.0}), Ranching('ranching', target='south')],
 )
 farm = System(
-    components=[Element('north', values={'n': 100.0}), Ranching('ranching', target='north'), ranch],
+    components=[Element('north', states={'n': 100.0}), Ranching('ranching', target='north'), ranch],
 )
 trajectory = farm.prepare().simulate(horizon=2)
 north, south = trajectory.get_values('north.n'), trajectory.get_values('ranch/south.n')
@@ -294,7 +294,7 @@ class Walk(Interaction):
 
 def walk(seed):
     system = System(
-        components=[Element('walker', values={'x': 0.0}), Walk('walk', target='walker')],
+        components=[Element('walker', states={'x': 0.0}), Walk('walk', target='walker')],
         random_state=seed,
     )
     return system.prepare().simulate(horizon=5).get_values('walker.x')
@@ -327,7 +327,7 @@ class Trading(Interaction):
 
 sizes = []
 for even_out in (False, True):
-    herds = Element('herds', values={'n': [100.0, 200.0, 400.0]}, n_members=3)
+    herds = Element('herds', states={'n': [100.0, 200.0, 400.0]}, constants={'n_members': 3})
     system = System(components=[herds, Trading('trading', target='herds', even_out=even_out)])
     sizes.append(system.prepare().simulate(horizon=1).get_values('herds.n')[-1].round(1).tolist())
 sizes
@@ -357,7 +357,7 @@ class Division(Interaction):
 
 
 colony = System(
-    components=[Element('colony', values={'n': 1.0}), Division('division', target='colony')],
+    components=[Element('colony', states={'n': 1.0}), Division('division', target='colony')],
     random_state=0,
 )
 cells = colony.prepare().simulate(horizon=10).get_values('colony.n')[-1]
@@ -374,7 +374,7 @@ def births(t, values):
 
 
 observables = [Observable('births', function=births)]
-pasture = System(components=[Element('north', values={'n': 100.0}), Ranching('ranching', target='north')])
+pasture = System(components=[Element('north', states={'n': 100.0}), Ranching('ranching', target='north')])
 observed = pasture.set_params(observables=observables).prepare().simulate(horizon=np.arange(3) * 0.5)
 observed.get_values('births').round(1).tolist()
 ```
@@ -508,7 +508,7 @@ class Rotation(Interaction):
 
 
 phase = System(
-    components=[Element('osc', values={'z': 1.0 + 0j}), Rotation('rotation', target='osc')],
+    components=[Element('osc', states={'z': 1.0 + 0j}), Rotation('rotation', target='osc')],
 )
 z = phase.prepare().simulate(horizon=np.arange(21) * 0.5).get_values('osc.z')
 z.dtype == np.complex128, bool(np.allclose(np.abs(z), 1.0, atol=1e-4))
@@ -553,7 +553,7 @@ class Spring(Interaction):
         ]
 
 
-cart = Element('cart', values={'x': 0.5, "x'": 0.5, 'm': 2.0})
+cart = Element('cart', states={'x': 0.5, "x'": 0.5}, constants={'m': 2.0})
 spring = System(components=[cart, Spring('spring', target='cart')]).prepare()
 spring.states_, spring.constants_
 ```
@@ -579,7 +579,7 @@ with the third derivative `x.diff(s.t, 3)`.
 
 Difference equations read past values as `x(t=s.t - j)`, the value `j` steps before the current one, and an `update`
 gives the next value. Past values are named with an index, such as `'x[-1]'`. So the Fibonacci recurrence
-$x_{n+1} = x_n + x_{n-1}$ starts from `values={'x': 1, 'x[-1]': 0}`.
+$x_{n+1} = x_n + x_{n-1}$ starts from `states={'x': 1, 'x[-1]': 0}`.
 
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
@@ -592,7 +592,7 @@ fibonacci = Interaction(
         )
     ],
 )
-numbers = System(components=[Element('fib', values={'x': 1, 'x[-1]': 0}), fibonacci]).prepare()
+numbers = System(components=[Element('fib', states={'x': 1}, constants={'x[-1]': 0}), fibonacci]).prepare()
 numbers.simulate(horizon=6).get_values('fib.x').tolist()
 ```
 

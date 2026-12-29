@@ -48,7 +48,7 @@ class EpidemicCenterElement(Element):
         x:
             The initial fraction of infected individuals.
 
-        values:
+        constants:
             Further values by name, such as the past fractions `'x[-1]'` that the immunity reads, or `None`.
     """
 
@@ -57,9 +57,9 @@ class EpidemicCenterElement(Element):
         label: str,
         *,
         x: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, constants=constants)
         self.x = x
 
 
@@ -200,8 +200,8 @@ class DelayedSIRSSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                EpidemicCenterElement('first', x=self.first, values=past),
-                EpidemicCenterElement('second', x=self.second, values=past),
+                EpidemicCenterElement('first', x=self.first, constants=past),
+                EpidemicCenterElement('second', x=self.second, constants=past),
                 Interaction(
                     'visits_first',
                     roles={'target': 'first', 'other': 'second'},

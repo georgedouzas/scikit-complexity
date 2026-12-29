@@ -112,7 +112,7 @@ class FarmerElement(Element):
         wealth:
             The initial wealth.
 
-        values:
+        constants:
             Further values by name, or `None` for none.
 
         n_members:
@@ -127,11 +127,12 @@ class FarmerElement(Element):
         label: str,
         *,
         wealth: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.wealth = wealth
 
 

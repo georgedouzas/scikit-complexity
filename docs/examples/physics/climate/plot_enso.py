@@ -173,7 +173,7 @@ class ENSOSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('pacific', values={'T': self.T}),
+                Element('pacific', states={'T': self.T}),
                 DelayedOscillatorInteraction('oscillator', target='pacific', alpha=self.alpha, delta=self.delta),
             ],
         )

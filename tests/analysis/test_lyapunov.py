@@ -38,7 +38,7 @@ def _henon_map(a: float = 1.4, b: float = 0.3) -> System:
             DynamicLaw(target=s.get_value('map.y'), update=s.get_value('b') * s.get_value('map.x')),
         ],
     )
-    return System(components=[Element('map', values={'x': 0.0, 'y': 0.0}), henon])
+    return System(components=[Element('map', states={'x': 0.0, 'y': 0.0}), henon])
 
 
 def _rossler_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -58,7 +58,7 @@ def _rossler() -> System:
         constants={'omega': 1.0, 'a': 0.2, 'b': 0.2, 'c': 5.7},
         laws=_rossler_laws,
     )
-    return System(components=[Element('rossler', values={'x': 1.0, 'y': 1.0, 'z': 1.0}), flow])
+    return System(components=[Element('rossler', states={'x': 1.0, 'y': 1.0, 'z': 1.0}), flow])
 
 
 def _jerk_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -69,7 +69,7 @@ def _jerk_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _sprott_jerk(A: float = 0.6) -> System:
     """Return Sprott's jerk equation of the element `jerk`."""
-    jerk = Element('jerk', values={'x': 0.0, "x'": 0.0, "x''": 1.0})
+    jerk = Element('jerk', states={'x': 0.0, "x'": 0.0, "x''": 1.0})
     law = Interaction('jerk_law', constants={'A': A}, laws=_jerk_laws)
     return System(components=[jerk, law])
 
@@ -90,7 +90,7 @@ def _decay(size: int) -> System:
     """Return a group of members that each decay at the rate `x + x^3`."""
     return System(
         components=[
-            Element('group', values={'x': np.linspace(1.0, 2.0, size)}, n_members=size),
+            Element('group', states={'x': np.linspace(1.0, 2.0, size)}, constants={'n_members': size}),
             Interaction(
                 'decay',
                 laws=lambda s: [

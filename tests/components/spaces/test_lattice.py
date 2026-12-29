@@ -33,7 +33,7 @@ def test_lattice_of_another_discretization_takes_no_scheme():
     """Test that a finite-difference lattice rejects a finite-volume scheme, and so does a field on it."""
     with pytest.raises(ValidationError, match="discretization='finite-volume'"):
         LatticeSpace(8, scheme='rusanov').prepare()
-    field = Element('line', values={'u': 0.0}, space=LatticeSpace(8, scheme='rusanov'))
+    field = Element('line', constants={'u': 0.0}, space=LatticeSpace(8, scheme='rusanov'))
     with pytest.raises(ValidationError, match="discretization='finite-volume'"):
         System(components=[field]).prepare()
 
@@ -177,7 +177,7 @@ def _heat(s):
 def _heated(space):
     """Return a prepared system of a field `u`, zero at first, that diffuses on a space."""
     heat = Interaction('heat', laws=_heat)
-    return System(components=[Element('f', values={'u': 0.0}, space=space), heat]).prepare()
+    return System(components=[Element('f', states={'u': 0.0}, space=space), heat]).prepare()
 
 
 @pytest.mark.parametrize(

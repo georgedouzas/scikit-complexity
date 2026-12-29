@@ -69,7 +69,7 @@ class LifeInteraction(Interaction):
 
 glider = np.zeros((20, 20))
 glider[1, 2] = glider[2, 3] = glider[3, 1] = glider[3, 2] = glider[3, 3] = 1
-cells = Element('cells', values={'alive': glider.ravel()}, space=LatticeSpace((20, 20)))
+cells = Element('cells', states={'alive': glider.ravel()}, space=LatticeSpace((20, 20)))
 system = System(components=[cells, LifeInteraction('life')]).prepare()
 trajectory = system.simulate(horizon=np.arange(5.0))
 np.array_equal(trajectory.get_lattice('cells.alive')[-1], np.roll(glider, (1, 1), axis=(0, 1)))
@@ -165,7 +165,7 @@ def avalanche(s):
 
 
 heights = np.random.default_rng(0).integers(0, 4, size=(20, 20)).astype(float)
-pile = Element('pile', values={'height': heights.ravel()}, space=LatticeSpace((20, 20), boundary='fixed'))
+pile = Element('pile', states={'height': heights.ravel()}, space=LatticeSpace((20, 20), boundary='fixed'))
 toppling = Interaction('toppling', laws=avalanche)
 sandpile = System(components=[pile, toppling], random_state=0)
 trajectory = sandpile.prepare().simulate(horizon=np.arange(21) * 100.0)
@@ -239,7 +239,7 @@ def burning(s):
 
 cover = np.ones(100)
 cover[0] = 2
-trees = Element('forest', values={'cover': cover}, space=LatticeSpace((10, 10), boundary='fixed'))
+trees = Element('forest', states={'cover': cover}, space=LatticeSpace((10, 10), boundary='fixed'))
 forest = System(components=[trees, Interaction('fire', laws=burning)])
 (fire,) = forest.prepare().simulate(horizon=np.arange(31.0)).events
 fire.size, fire.duration, fire.profile[:4]
@@ -316,7 +316,7 @@ class Freezing(Interaction):
 
 ice = np.zeros((40, 40))
 ice[20, 20] = 1
-water = Element('water', values={'ice': ice.ravel()}, space=LatticeSpace((40, 40), geometry='triangular'))
+water = Element('water', states={'ice': ice.ravel()}, space=LatticeSpace((40, 40), geometry='triangular'))
 crystal = System(components=[water, Freezing('freezing')]).prepare()
 frozen = crystal.simulate(horizon=np.arange(4.0)).get_lattice('water.ice')
 [int(item.sum()) for item in frozen]
@@ -357,7 +357,7 @@ def vote(s):
 
 
 graph = nx.random_regular_graph(4, 200, seed=0)
-voters = Element('voters', values={'opinion': (np.arange(200) < 100).astype(float)}, space=NetworkSpace(graph))
+voters = Element('voters', states={'opinion': (np.arange(200) < 100).astype(float)}, space=NetworkSpace(graph))
 copying = Interaction('copying', laws=vote)
 election = System(components=[voters, copying], random_state=0).prepare()
 opinions = election.simulate(horizon=np.arange(0, 201, 40.0)).get_values('voters.opinion')
@@ -418,7 +418,7 @@ def move(s):
     return [DynamicLaw(target=s.get_value('cells.value'), update=translate, update_params={'arrays': True})]
 
 
-cells = Element('cells', values={'value': [1, 2, 3, 4, 5, 0]}, space=LatticeSpace(6))
+cells = Element('cells', states={'value': [1, 2, 3, 4, 5, 0]}, space=LatticeSpace(6))
 system = System(components=[cells, Interaction('shift', laws=move)])
 system.prepare().simulate(horizon=1).get_values('cells.value')[-1].tolist()
 ```
@@ -501,7 +501,7 @@ def extinction(s):
 
 
 fitness = np.random.default_rng(0).random(100)
-ring = Element('ring', values={'fitness': fitness}, space=LatticeSpace(100))
+ring = Element('ring', states={'fitness': fitness}, space=LatticeSpace(100))
 system = System(
     components=[ring, Interaction('evolution', laws=extinction)],
     random_state=0,

@@ -295,7 +295,7 @@ class WheelRailContactSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the rail and its sleeper, the wheels, the pad, and the ballast."""
-        rail = Element('rail', values={'z': 0.0, 'zs': 0.0})
+        rail = Element('rail', states={'z': 0.0, 'zs': 0.0})
         wheels = WheelLoadInteraction(
             'wheels',
             target='rail',

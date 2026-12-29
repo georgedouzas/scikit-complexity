@@ -109,7 +109,7 @@ class WalkerElement(Element):
         arrived:
             Whether the walker stood at its goal at the end of the previous step, 1 or 0.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the walkers, or `None`.
 
         n_members:
@@ -128,11 +128,12 @@ class WalkerElement(Element):
         goal_x: float | Array = 0.0,
         goal_y: float | Array = 0.0,
         arrived: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.goal_x = goal_x
         self.goal_y = goal_y
         self.arrived = arrived
@@ -395,7 +396,7 @@ class ActiveWalkersSystem(BaseSystem):
             'walkers',
             goal_x=np.array([float(goal[0]) for goal in goals]),
             goal_y=np.array([float(goal[1]) for goal in goals]),
-            values={'x': [corners[start][0] for start in starts], 'y': [corners[start][1] for start in starts]},
+            constants={'x': [corners[start][0] for start in starts], 'y': [corners[start][1] for start in starts]},
             n_members=self.n_walkers,
             space=grid,
         )

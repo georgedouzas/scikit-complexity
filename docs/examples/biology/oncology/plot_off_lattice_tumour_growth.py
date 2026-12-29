@@ -78,7 +78,7 @@ class SpringCellElement(Element):
         age:
             The hours since the cell was born or last divided.
 
-        values:
+        states:
             Further values by name, such as the coordinates `x` and `y` of the cells, or `None`.
 
         n_members:
@@ -94,11 +94,12 @@ class SpringCellElement(Element):
         *,
         cancer: Annotated[float | Array, BINARY] = 0,
         age: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.cancer = cancer
         self.age = age
 
@@ -427,7 +428,7 @@ class OffLatticeTumourGrowthSystem(BaseSystem):
         cells = SpringCellElement(
             'cells',
             cancer=cancer,
-            values={'x': positions[:, 0], 'y': positions[:, 1]},
+            states={'x': positions[:, 0], 'y': positions[:, 1]},
             n_members=len(positions),
             space=space,
         )

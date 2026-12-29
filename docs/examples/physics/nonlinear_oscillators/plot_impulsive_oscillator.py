@@ -108,7 +108,7 @@ class ImpulsiveOscillatorElement(Element):
         x:
             The initial displacement.
 
-        values:
+        states:
             Further values by name, such as the initial velocity `x'`, or `None`.
     """
 
@@ -117,9 +117,9 @@ class ImpulsiveOscillatorElement(Element):
         label: str,
         *,
         x: float = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.x = x
 
 
@@ -334,7 +334,7 @@ class ImpulsiveOscillatorSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of an oscillator kicked by a periodic train of impulses of alternating sign."""
         kick = 2 / (1 - self.gamma**2) * self.H
-        oscillator = ImpulsiveOscillatorElement('oscillator', x=self.x, values={"x'": self.v})
+        oscillator = ImpulsiveOscillatorElement('oscillator', x=self.x, states={"x'": self.v})
         restoring = ImpulsiveSpringInteraction('spring', target='oscillator', spring=self.spring, omega0=self.omega0)
         pull = KickInteraction(
             'pull',

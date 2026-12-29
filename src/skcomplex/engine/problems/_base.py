@@ -41,7 +41,7 @@ class BaseKernel(BaseConfig[object, RunState]):
         >>> from skcomplex.systems import System
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
         ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
-        >>> system = System(components=[Element('a', values={'psi': 'up', 'hilbert': qubit})])
+        >>> system = System(components=[Element('a', states={'psi': 'up'}, constants={'hilbert': qubit})])
         >>> problem = OperatorCompiler().prepare(system).apply().problem_
         >>> isinstance(problem.generator[0], BaseKernel)
         True
@@ -158,7 +158,7 @@ class BaseRecord:
         ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
         ...     return [DynamicLaw(jumps={'jumps': {'waiting': draw('wait', 'pareto', b=0.5), 'reset': step}})]
         >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=laws)
-        >>> walkers = Element('walkers', values={'x': 0.0}, n_members=3)
+        >>> walkers = Element('walkers', states={'x': 0.0}, constants={'n_members': 3})
         >>> system = System(components=[walkers, jumps], random_state=0)
         >>> trajectory = system.prepare().simulate(horizon=10)
         >>> isinstance(trajectory.events[0], BaseRecord), trajectory.events[0].label

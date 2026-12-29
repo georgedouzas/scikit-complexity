@@ -130,8 +130,8 @@ class Killing(Interaction):
         ]
 
 
-tumour = Element('tumour', values={'f': 1.0}, space=LatticeSpace(1))
-immune = Element('immune', values={'f': 0.4}, space=LatticeSpace(1))
+tumour = Element('tumour', states={'f': 1.0}, space=LatticeSpace(1))
+immune = Element('immune', states={'f': 0.4}, space=LatticeSpace(1))
 body = System(components=[tumour, immune, Killing('killing')])
 body.prepare().simulate(horizon=np.arange(2) * 5.0).get_values('tumour.f').round(3).tolist()
 ```
@@ -162,7 +162,7 @@ class Persuasion(Interaction):
         ]
 
 
-opinions = Element('opinions', values={'f': [0.6, 0.1, 0.3]}, space=LatticeSpace(3))
+opinions = Element('opinions', states={'f': [0.6, 0.1, 0.3]}, space=LatticeSpace(3))
 debate = System(components=[opinions, Persuasion('persuasion')])
 shares = debate.prepare().simulate(horizon=np.arange(2) * 10.0).get_values('opinions.f')
 shares.round(3).tolist(), shares.sum(axis=1).round(12).tolist()
@@ -196,7 +196,7 @@ class Coagulation(Interaction):
         self.laws_ = [DynamicLaw(target=derivative, rate=gain), DynamicLaw(target=derivative, rate=loss)]
 
 
-clusters = Element('clusters', values={'f': [1.0, 0, 0, 0, 0, 0]}, space=LatticeSpace(6))
+clusters = Element('clusters', states={'f': [1.0, 0, 0, 0, 0, 0]}, space=LatticeSpace(6))
 smoke = System(components=[clusters, Coagulation('coagulation')])
 sizes = smoke.prepare().simulate(horizon=np.arange(2.0)).get_values('clusters.f')
 sizes[-1].round(3).tolist(), round(float(sizes[-1] @ np.arange(1, 7)), 3)
@@ -258,7 +258,7 @@ class Policy(Interaction):
         self.laws_ = [DynamicLaw(target=s.get_value(f'{self.population}.f').diff(s.get_value('time')), rate=form)]
 
 
-government = Element('government', values={'f': 1.0}, space=LatticeSpace(1))
+government = Element('government', states={'f': 1.0}, space=LatticeSpace(1))
 welfare = System(components=[wealth, government, Exchange('exchange'), Policy('policy')])
 welfare.prepare().simulate(horizon=np.arange(11) * 10.0).get_values('wealth.f')[-1].round(3).tolist()
 ```
@@ -350,10 +350,10 @@ from skcomplex.analysis import coarse_grain
 
 profile = densities[-1] / densities[-1].sum()
 wealths = classes[np.random.default_rng(0).choice(classes.size, size=1000, p=profile)]
-traders = Element('traders', values={'w': wealths}, n_members=1000)
-density = coarse_grain(traders.values['w'], over=classes).field
+traders = Element('traders', states={'w': wealths}, constants={'n_members': 1000})
+density = coarse_grain(traders.states['w'], over=classes).field
 binned = WealthDensity('wealth', f=density, space=LatticeSpace(classes.size, boundary='fixed'))
-round(float(density.sum()), 6), round(float(density @ classes), 3), round(float(traders.values['w'].mean()), 3)
+round(float(density.sum()), 6), round(float(density @ classes), 3), round(float(traders.states['w'].mean()), 3)
 ```
 
 The binned densities sum to 1.0, and their mean wealth of 0.524 equals the mean wealth of the 1000 traders.

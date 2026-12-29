@@ -43,7 +43,7 @@ def _equations(
         constants=params,
         laws=lambda s: [DynamicLaw(target=getattr(s.target, name), rate=rate(s)) for name in states],
     )
-    return System(components=[Element('state', values=states), equations])
+    return System(components=[Element('state', states=states), equations])
 
 
 def _cusp_form(beta1: float, beta2: float) -> System:
@@ -58,7 +58,7 @@ def _cusp_form(beta1: float, beta2: float) -> System:
             ),
         ],
     )
-    return System(components=[Element('form', values={'x': 0.5}), cusp])
+    return System(components=[Element('form', states={'x': 0.5}), cusp])
 
 
 def _cascade_push(s: SimpleNamespace) -> list[BaseTerm]:
@@ -70,7 +70,7 @@ def _cascade_push(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _tipping_cascade(c: Sequence[float], d: float) -> System:
     """Return the tipping elements `elements` on the path of four nodes, coupled by the interaction `coupling`."""
-    elements = Element('elements', values={'x': np.full(4, -1.0)}, space=NetworkSpace(nx.path_graph(4)))
+    elements = Element('elements', states={'x': np.full(4, -1.0)}, space=NetworkSpace(nx.path_graph(4)))
     cascade = Interaction(
         'coupling',
         constants={'d': d, 'c': PerMember('elements', np.asarray(c, dtype=float))},
@@ -211,7 +211,7 @@ def _hawks_and_doves(V=2.0, C=3.0, size=2):
 
     return System(
         components=[
-            Element('population', values={'x': [1 / size] * size}, n_members=size),
+            Element('population', states={'x': [1 / size] * size}, constants={'n_members': size}),
             Interaction('replication', laws=replication),
         ],
     )
@@ -229,7 +229,7 @@ def test_hawks_and_doves_as_group():
 
 def test_group_above_limit():
     """Test that the Jacobian of a group of 1000 members that reads reductions states the limit of 64 members."""
-    group = Element('group', values={'x': 0.0}, n_members=1000)
+    group = Element('group', states={'x': 0.0}, constants={'n_members': 1000})
     system = System(
         components=[group, _rate('pull', 'x', lambda s: reduction(s.target.x) - s.target.x, 'group')],
     )
@@ -296,7 +296,7 @@ def test_dispersion_relation_of_kuramoto_sivashinsky():
 def test_dispersion_relation_of_a_central_difference():
     """Test that the flux `u^2 / 2` around `u = 2` carries a mode at the frequency `-2 sin(k h) / h`."""
     space = LatticeSpace(32, spacing=0.5, discretization='finite-difference')
-    line = Element('line', values={'u': np.full(32, 2.0)}, space=space)
+    line = Element('line', states={'u': np.full(32, 2.0)}, space=space)
     transport = _rate('transport', 'u', lambda s: -divergence([s.target.u**2 / 2]), 'line')
     relation = stability(
         System(components=[line, transport]),
@@ -337,7 +337,7 @@ class _Fisher(Interaction):
 
 def test_dispersion_relation_of_a_system_of_a_plain_element():
     """Test that the modes of Fisher's equation around `u = 1` decay at `r + 2 - 2 cos(k)` on a unit lattice."""
-    plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
+    plate = Element('plate', states={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
     relation = stability(System(components=[plate, _Fisher('fisher')]), kind='dispersion')
     assert relation.uniform == pytest.approx({'u': 1.0})
     assert relation.growth_rates == pytest.approx(-0.5 - (2 - 2 * np.cos(relation.magnitudes)))
@@ -345,7 +345,7 @@ def test_dispersion_relation_of_a_system_of_a_plain_element():
 
 def test_dispersion_relation_reads_the_params_of_a_one_off_interaction():
     """Test that Fisher's equation written as a one-off interaction with `params` has the same dispersion relation."""
-    plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
+    plate = Element('plate', states={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
     fisher = Interaction(
         'fisher',
         laws=lambda s: [
@@ -373,7 +373,7 @@ def _spread(s):
 
 def test_dispersion_relation_reads_a_constant_of_another_interaction():
     """Test that a diffusion that reads `s.growth.D` gives the dispersion relation of Fisher's equation."""
-    plate = Element('plate', values={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
+    plate = Element('plate', states={'u': np.full(16, 0.9)}, space=LatticeSpace(16))
     growth = Interaction(
         'growth',
         laws=lambda s: [
@@ -496,7 +496,7 @@ def test_stability_writes_out_a_neighbour_mean():
     """Test that coupled logistic maps with a neighbour mean get the Jacobian of their closed form."""
     graph = nx.path_graph(3)
     x = np.array([0.2, 0.5, 0.7])
-    maps = Element('maps', values={'x': list(x)}, space=NetworkSpace(graph))
+    maps = Element('maps', states={'x': list(x)}, space=NetworkSpace(graph))
     coupling = Interaction(
         'coupling',
         constants={'r': 3.5, 'epsilon': 0.3},
@@ -526,7 +526,7 @@ def _maximum_push(s: SimpleNamespace) -> list[BaseTerm]:
 
 def test_stability_rejects_a_neighbour_maximum():
     """Test that a neighbour maximum, which has no explicit sum, raises an error naming it."""
-    elements = Element('elements', values={'x': [0.0, 0.1, 0.2]}, space=NetworkSpace(nx.path_graph(3)))
+    elements = Element('elements', states={'x': [0.0, 0.1, 0.2]}, space=NetworkSpace(nx.path_graph(3)))
     push = Interaction('push', laws=_maximum_push)
     system = System(components=[elements, push])
     with pytest.raises(AnalysisError, match="kind 'max'"):

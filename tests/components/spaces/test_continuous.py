@@ -16,7 +16,7 @@ from ...conftest import _horizon
 def _ball(x: float, velocity: float, boundary: str, solver: object = 'auto') -> System:
     """Return one point `p` of a box of side 1 at a position, which moves at a starting velocity with no law."""
     box = ContinuousSpace(extent=(1.0,), boundary=boundary)
-    ball = Element('p', values={'x': [[x]], "x'": [[velocity]]}, n_members=1, space=box)
+    ball = Element('p', states={'x': [[x]], "x'": [[velocity]]}, constants={'n_members': 1}, space=box)
     return System(components=[ball], solver=solver)
 
 

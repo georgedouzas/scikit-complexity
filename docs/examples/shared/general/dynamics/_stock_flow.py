@@ -233,7 +233,7 @@ class StockFlowSystem(BaseSystem):
         self._check_flows()
         element = AnnotatedElement(
             self._get_element_label(),
-            values=dict(self._get_stocks()),
+            states=dict(self._get_stocks()),
             allowed=self._get_allowed(),
             quantities=self._get_quantities(),
         )

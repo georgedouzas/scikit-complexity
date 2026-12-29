@@ -72,7 +72,7 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
-reactant = Element('reactant', values={'c': 1.0, 'k': 0.5})
+reactant = Element('reactant', states={'c': 1.0}, constants={'k': 0.5})
 reaction = Interaction(
     'reaction',
     laws=lambda s: [
@@ -92,7 +92,7 @@ The same law gives the acceleration of a mass on a spring. On the second derivat
 $-k x$ is Hooke's law for a unit mass.
 
 ```python continuation
-spring = Element('spring', values={'x': 1.0, 'k': 4.0})
+spring = Element('spring', states={'x': 1.0}, constants={'k': 4.0})
 hooke = Interaction(
     'hooke',
     laws=lambda s: [
@@ -128,7 +128,7 @@ from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
-orbit = Element('orbit', values={'x': 1.0, 'y': 0.0})
+orbit = Element('orbit', constants={'x': 1.0, 'y': 0.0})
 rotation = Interaction(
     'rotation',
     laws=lambda s: [
@@ -168,7 +168,7 @@ class RecoveryInteraction(Interaction):
         self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time')), rate=-s.get_value('gamma') * x)]
 
 
-infected = Element('infected', values={'x': 100.0})
+infected = Element('infected', states={'x': 100.0})
 epidemic = System(
     components=[infected, RecoveryInteraction('recovery', infected='infected')])
 epidemic.prepare().simulate(horizon=np.arange(2) * 10.0).get_values('infected.x').round(1).tolist()
@@ -200,7 +200,7 @@ def brownian_motion(s):
     ]
 
 
-stocks = Element('stocks', values={'price': 100.0, 'mu': 0.05, 'sigma': 0.2}, n_members=2000)
+stocks = Element('stocks', states={'price': 100.0}, constants={'mu': 0.05, 'sigma': 0.2, 'n_members': 2000})
 market = Interaction('market', laws=brownian_motion)
 system = System(components=[stocks, market], random_state=0).prepare()
 prices = system.simulate(horizon=1).get_values('stocks.price')
@@ -214,7 +214,7 @@ The same law moves a particle that diffuses in a fluid. With the amplitude $\sqr
 position grows as $2 D t$.
 
 ```python continuation
-particles = Element('particles', values={'x': 0.0, 'D': 0.5}, n_members=2000)
+particles = Element('particles', states={'x': 0.0}, constants={'D': 0.5, 'n_members': 2000})
 diffusion = Interaction(
     'diffusion',
     laws=lambda s: [DynamicLaw(target=s.get_value('particles.x'), noise=(2 * s.get_value('particles.D')) ** 0.5)],
@@ -244,7 +244,7 @@ from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
-particle = Element('particle', values={'x': 1.0})
+particle = Element('particle', constants={'x': 1.0})
 kicks = Interaction(
     'kicks',
     laws=lambda s: [DynamicLaw(target=s.get_value('particle.x'), noise=1.0, noise_params={'hurst': 1.0})],
@@ -274,7 +274,7 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.systems import System
 
-insects = Element('insects', values={'x': 0.2, 'r': 2.5})
+insects = Element('insects', states={'x': 0.2}, constants={'r': 2.5})
 breeding = Interaction(
     'breeding',
     laws=lambda s: [
@@ -294,7 +294,7 @@ The same law compounds interest monthly. A balance of 1000 at a yearly rate of 6
 month.
 
 ```python continuation
-account = Element('account', values={'balance': 1000.0, 'rate': 0.06})
+account = Element('account', states={'balance': 1000.0}, constants={'rate': 0.06})
 interest = Interaction(
     'interest',
     laws=lambda s: [
@@ -331,7 +331,7 @@ from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
-account = Element('account', values={'x': 1.0})
+account = Element('account', constants={'x': 1.0})
 deposit = Interaction(
     'deposit',
     laws=lambda s: [
@@ -374,7 +374,7 @@ def drop(values, *, random, **kwargs):
     return following
 
 
-pile = Element('pile', values={'height': 0.0}, space=LatticeSpace((5, 5)))
+pile = Element('pile', states={'height': 0.0}, space=LatticeSpace((5, 5)))
 rain = Interaction(
     'rain',
     laws=lambda s: [
@@ -398,7 +398,7 @@ def mutate(values, *, random, **kwargs):
     return following
 
 
-genome = Element('genome', values={'base': 0.0}, space=LatticeSpace(30))
+genome = Element('genome', states={'base': 0.0}, space=LatticeSpace(30))
 mutation = Interaction(
     'mutation',
     laws=lambda s: [
@@ -453,7 +453,7 @@ class GrainDropInteraction(Interaction):
         ]
 
 
-table = Element('table', values={'height': 0.0}, space=LatticeSpace((3, 3)))
+table = Element('table', states={'height': 0.0}, space=LatticeSpace((3, 3)))
 dropping = System(components=[table, GrainDropInteraction('rain', pile='table')], random_state=0).prepare()
 int(dropping.simulate(horizon=4).get_lattice('table.height')[-1].sum())
 ```
@@ -500,7 +500,7 @@ def sandpile(s):
 
 def run(label, space, laws, until, dt, values):
     """Return the trajectory of one element on a space under the laws of one interaction."""
-    element = Element(label, values=values, space=space)
+    element = Element(label, states=values, space=space)
     interaction = Interaction('cascade', laws=laws)
     system = System(components=[element, interaction], random_state=0).prepare()
     return system.simulate(horizon=np.arange(round(until / dt) + 1) * dt)
@@ -681,7 +681,7 @@ class AnomalousRelaxation(Interaction):
 
 
 system = System(
-    components=[Element('charge', values={'x': 1.0}), AnomalousRelaxation('relax')],
+    components=[Element('charge', states={'x': 1.0}), AnomalousRelaxation('relax')],
 ).prepare()
 trajectory = system.simulate(horizon=np.arange(11) * 0.5)
 error = np.abs(trajectory.get_values('charge.x') - erfcx(0.8 * np.sqrt(trajectory.times))).max()
@@ -746,7 +746,7 @@ def divide_and_die(s):
     ]
 
 
-colony = Element('colony', values={'n': 10.0, 'b': 0.5, 'd': 0.4})
+colony = Element('colony', states={'n': 10.0}, constants={'b': 0.5, 'd': 0.4})
 life = Interaction('life', laws=divide_and_die)
 colonies = System(components=[colony, life], random_state=0).prepare()
 colonies.simulate(horizon=np.arange(3) * 5.0).get_values('colony.n').tolist()
@@ -769,7 +769,7 @@ def arrive_and_leave(s):
     ]
 
 
-desk = Element('desk', values={'q': 0.0, 'arrival': 2.0, 'service': 3.0})
+desk = Element('desk', states={'q': 0.0}, constants={'arrival': 2.0, 'service': 3.0})
 queue = Interaction('queue', laws=arrive_and_leave)
 lengths = System(components=[desk, queue], random_state=0).prepare().simulate(horizon=1000)
 round(float(lengths.get_values('desk.q').mean()), 1)
@@ -796,7 +796,7 @@ from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
-pool = Element('pool', values={'n': 5.0, 'k': 1.0})
+pool = Element('pool', constants={'n': 5.0, 'k': 1.0})
 draining = Interaction(
     'draining',
     laws=lambda s: [
@@ -846,7 +846,7 @@ def bounce(s):
     ]
 
 
-ball = Element('ball', values={'h': 1.0, 'e': 0.8})
+ball = Element('ball', states={'h': 1.0}, constants={'e': 0.8})
 system = System(components=[ball, Interaction('bounce', laws=bounce)])
 trajectory = system.prepare().simulate(horizon=2)
 [round(event.time, 3) for event in trajectory.events]
@@ -869,7 +869,7 @@ def fire(s):
     ]
 
 
-neuron = Element('neuron', values={'v': 0.0, 'current': 1.5, 'tau': 10.0})
+neuron = Element('neuron', states={'v': 0.0}, constants={'current': 1.5, 'tau': 10.0})
 system = System(components=[neuron, Interaction('fire', laws=fire)])
 spikes = system.prepare().simulate(horizon=np.arange(501) * 0.1).events
 [round(event.time, 2) for event in spikes]
@@ -896,7 +896,7 @@ from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
-ball = Element('ball', values={'h': 1.0})
+ball = Element('ball', constants={'h': 1.0})
 bounce = Interaction(
     'bounce',
     laws=lambda s: [DynamicLaw(events={'event': {'when': s.get_value('ball.h'), 'direction': 2}})],
@@ -948,7 +948,7 @@ class Qubit:
         return OperatorCompiler()
 
 
-atom = Element('atom', values={'psi': 'up', 'hilbert': Qubit()})
+atom = Element('atom', states={'psi': 'up'}, constants={'hilbert': Qubit()})
 drive = Interaction(
     'drive',
     laws=lambda s: [DynamicLaw(rate=local_operator(s.get_value('atom.psi'), 'x') / 2)],
@@ -1081,7 +1081,7 @@ def swing(s):
     return [StaticLaw(constraint=m * l * theta.diff(s.get_value('time'), 2) == -m * 9.81 * sin(theta))]
 
 
-bob = Element('bob', values={'theta': 0.1, 'm': 1.0, 'l': 1.0})
+bob = Element('bob', states={'theta': 0.1}, constants={'m': 1.0, 'l': 1.0})
 system = System(
     components=[bob, Interaction('swing', laws=swing)])
 system.prepare().simulate(horizon=np.arange(3.0)).get_values('bob.theta').round(3).tolist()
@@ -1099,7 +1099,7 @@ def discharge(s):
     return [StaticLaw(constraint=L * q.diff(s.get_value('time'), 2) + R * q.diff(s.get_value('time')) + q / C == 0)]
 
 
-rlc = Element('rlc', values={'q': 1.0, 'L': 1.0, 'R': 0.5, 'C': 0.25})
+rlc = Element('rlc', states={'q': 1.0}, constants={'L': 1.0, 'R': 0.5, 'C': 0.25})
 system = System(
     components=[rlc, Interaction('discharge', laws=discharge)])
 system.prepare().simulate(horizon=np.arange(4.0)).get_values('rlc.q').round(3).tolist()
@@ -1125,7 +1125,7 @@ from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
-pendulum = Element('pendulum', values={'x': 1.0})
+pendulum = Element('pendulum', constants={'x': 1.0})
 balance = Interaction(
     'balance',
     laws=lambda s: [StaticLaw(constraint=lambda t, values: 0.0 == 0.0)],
@@ -1172,7 +1172,7 @@ class HangingInteraction(Interaction):
         self.laws_ = [StaticLaw(objective=s.get_value('k') * x**2 / 2 - s.get_value('m') * 9.81 * x, over=x)]
 
 
-mass = Element('mass', values={'x': 0.0})
+mass = Element('mass', states={'x': 0.0})
 hanging = System(components=[mass, HangingInteraction('spring')]).prepare()
 round(float(hanging.simulate(horizon=1.0).get_values('mass.x')[0]), 4)
 ```
@@ -1194,7 +1194,7 @@ def spend(s):
     ]
 
 
-goods = [Element('a', values={'x': 0.5}), Element('b', values={'x': 0.5})]
+goods = [Element('a', states={'x': 0.5}), Element('b', states={'x': 0.5})]
 spending = Interaction('spending', laws=spend)
 budget = System(components=[*goods, spending]).prepare().simulate(horizon=1.0)
 round(float(budget.get_values('a.x')[0]), 4), round(float(budget.get_values('b.x')[0]), 4)
@@ -1220,7 +1220,7 @@ from skcomplex.systems import Interaction
 from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 
-design = Element('design', values={'x': 1.0})
+design = Element('design', constants={'x': 1.0})
 cost = Interaction(
     'cost', laws=lambda s: [StaticLaw(objective=lambda values: 0.0, over=s.get_value('design.x'))]
 )

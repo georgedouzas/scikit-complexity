@@ -59,7 +59,8 @@ class NetworkNodeElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.degree = degree
         self.clustering = clustering
         self.betweenness = betweenness

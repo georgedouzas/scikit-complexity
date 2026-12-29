@@ -246,7 +246,7 @@ class PowerGridSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the nodes, their swing equations, and the lines of the ring."""
         powers = [self.power if index < self.n_nodes // 2 else -self.power for index in range(self.n_nodes)]
-        elements = [Element(f'node_{index}', values={'phi': 0.0}) for index in range(self.n_nodes)]
+        elements = [Element(f'node_{index}', states={'phi': 0.0}) for index in range(self.n_nodes)]
         swings = [
             SwingInteraction(f'swing_{index}', target=f'node_{index}', P=power, gamma=self.gamma)
             for index, power in enumerate(powers)

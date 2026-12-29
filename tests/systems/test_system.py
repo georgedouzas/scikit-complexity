@@ -70,17 +70,17 @@ def ball_system() -> System:
             DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-s.get_value('ball.g')),
         ],
     )
-    return System(components=[Element('ball', values={'x': 10.0, "x'": 3.0, 'g': 9.8}), fall])
+    return System(components=[Element('ball', states={'x': 10.0, "x'": 3.0}, constants={'g': 9.8}), fall])
 
 
 def test_set_params_reaches_a_value_of_an_element() -> None:
     """A nested name `<element>__<value>` sets one value of an element and changes its run."""
     system = ball_system()
-    given = system._get_elements()[0].values
+    given = system._get_elements()[0].states
     system.set_params(ball__x=2.0)
     assert system.get_params()['ball__x'] == 2.0
-    assert system._get_elements()[0].values == {'x': 2.0, "x'": 3.0, 'g': 9.8}
-    assert given == {'x': 10.0, "x'": 3.0, 'g': 9.8}
+    assert system._get_elements()[0].states == {'x': 2.0, "x'": 3.0}
+    assert given == {'x': 10.0, "x'": 3.0}
     assert system.prepare().simulate(horizon=0.0).get_values('ball.x')[0] == pytest.approx(2.0)
 
 
@@ -89,9 +89,9 @@ def test_clone_and_deep_params_round_trip() -> None:
     system = ball_system()
     params = system.get_params()
     assert clone(system).get_params().keys() == params.keys()
-    assert clone(system).get_params()['ball__values'] == params['ball__values']
+    assert clone(system).get_params()['ball__states'] == params['ball__states']
     nested = {name: value for name, value in params.items() if name.startswith('ball__')}
-    assert system.set_params(**nested).get_params()['ball__values'] == params['ball__values']
+    assert system.set_params(**nested).get_params()['ball__states'] == params['ball__states']
 
 
 def test_set_params_unknown_component_raises() -> None:
@@ -234,8 +234,8 @@ class _Consensus(Interaction):
 
 def test_prepare_writes_reductions_readably():
     """Test that sums over neighbours and means over a group appear in the equations by the states they read."""
-    nodes = Element('nodes', values={'x': [1.0, 0.0, 0.0]}, space=NetworkSpace(nx.path_graph(3)))
-    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, n_members=3)
+    nodes = Element('nodes', states={'x': [1.0, 0.0, 0.0]}, space=NetworkSpace(nx.path_graph(3)))
+    crowd = Element('crowd', states={'x': [1.0, 2.0, 6.0]}, constants={'n_members': 3})
     system = System(
         components=[nodes, crowd, _Consensus('consensus'), _Consensus('pull', target='crowd', over='group')],
     ).prepare()
@@ -274,7 +274,7 @@ class _Rules(Interaction):
 
 def test_prepare_writes_local_rules_by_their_names():
     """Test that local rules appear in the equations by name and the neighbours they read, one after the other."""
-    cells = Element('cells', values={'alive': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
+    cells = Element('cells', states={'alive': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
     system = System(components=[cells, _Rules('rules')]).prepare()
     reads = "neighbors(cells.alive, kind='each')"
     assert system.equations_ == {'cells.alive[i]': f'keep({reads}), then parity({reads})'}
@@ -316,7 +316,7 @@ class _Process(Interaction):
 def _process(kind: str, solver: object = 'auto') -> System:
     """Return a system of one element whose laws make one kind of problem."""
     values = {'x': 1.0, 'y': 0.0} if kind == 'dae' else {'x': 10.0 if kind == 'jump' else 1.0}
-    return System(components=[Element('p', values=values), _Process('law', kind=kind)], solver=solver)
+    return System(components=[Element('p', states=values), _Process('law', kind=kind)], solver=solver)
 
 
 @pytest.mark.parametrize(
@@ -379,7 +379,7 @@ class _Conversion(Interaction):
 
 def test_one_reaction_runs_as_jumps_or_as_its_mean_with_two_solvers():
     """Test that one conversion runs as a jump process by default and as its mean `100 exp(-t)` with an ODE solver."""
-    elements = [Element('A', values={'n': 100.0}), Element('B', values={'n': 0.0})]
+    elements = [Element('A', states={'n': 100.0}), Element('B', states={'n': 0.0})]
     jumps = System(components=[*elements, _Conversion('convert')], random_state=0).prepare()
     mean = clone(jumps).set_params(solver=ScipyODESolver()).prepare()
     assert (jumps.form_, mean.form_) == ('jump process', 'ordinary differential equations')
@@ -424,8 +424,8 @@ def test_nested_systems_keep_the_time_their_laws_imply() -> None:
         components=[
             _Hold('policy', control='control/input', plant='house/plant'),
             _Plant('rate', plant='house/plant', control='control/input'),
-            System('control', components=[Element('input', values={'u': 0.0})]),
-            System('house', components=[Element('plant', values={'x': 1.0})]),
+            System('control', components=[Element('input', states={'u': 0.0})]),
+            System('house', components=[Element('plant', states={'x': 1.0})]),
         ],
     ).prepare()
     trajectory = system.simulate(horizon=np.arange(3.0))
@@ -437,7 +437,7 @@ def test_nested_systems_keep_the_time_their_laws_imply() -> None:
 
 def test_system_without_laws_is_static() -> None:
     """A system whose values no law changes reports a static problem."""
-    system = System(components=[Element('ball', values={'x': 1.0, 'm': 2.0})]).prepare()
+    system = System(components=[Element('ball', constants={'x': 1.0, 'm': 2.0})]).prepare()
     assert (system.form_, system.states_, system.constants_) == ('static solution', (), ('ball.x', 'ball.m'))
 
 
@@ -458,7 +458,7 @@ class _Balance(Interaction):
 
 def test_system_of_constraints_alone_is_static() -> None:
     """A system whose laws are all constraints is solved once, as a static problem."""
-    system = System(components=[Element('market', values={'p': 0.0}), _Balance('balance')]).prepare()
+    system = System(components=[Element('market', states={'p': 0.0}), _Balance('balance')]).prepare()
     assert system.form_ == 'static solution'
     assert system.simulate(horizon=1.0).get_values('market.p')[-1] == pytest.approx(2.0)
 
@@ -521,9 +521,9 @@ class _Majority(Interaction):
 
 def test_prepare_names_the_other_members_a_law_reads():
     """Test that equations name the other member of a group as `[j]` and those of a hyperedge as `[j0]`, `[j1]`."""
-    crowd = Element('crowd', values={'x': [1.0, 2.0, 6.0]}, n_members=3)
+    crowd = Element('crowd', states={'x': [1.0, 2.0, 6.0]}, constants={'n_members': 3})
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[(0, 1, 2)])
-    nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
+    nodes = Element('nodes', states={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
     system = System(components=[crowd, nodes, _Attraction('attraction'), _Majority('majority')]).prepare()
     assert system.equations_['crowd.x[i]'] == '-(sum(1)*crowd.x[i] - sum(crowd.x[j]))/count(1)'
     assert 'nodes.x[i]' in system.equations_['nodes.x[i]']
@@ -534,7 +534,7 @@ def test_prepare_names_the_other_members_a_law_reads():
 def test_prepare_reduces_over_the_members_of_a_hyperedge():
     """Test that a mean over `s.members` on a hyperedge pulls its three members to their mean, and others not."""
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[(0, 1, 2)])
-    nodes = Element('nodes', values={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
+    nodes = Element('nodes', states={'x': np.array([3.0, 0.0, 0.0, 5.0])}, space=space)
     system = System(components=[nodes, _Majority('majority')]).prepare()
     last = system.simulate(horizon=_horizon(0.5, 0.01)).get_values('nodes.x')[-1]
     assert last == pytest.approx([1.0 + 2.0 * np.exp(-1.0), 1.0 - np.exp(-1.0), 1.0 - np.exp(-1.0), 5.0], abs=1e-5)
@@ -564,7 +564,7 @@ def test_prepare_keeps_the_breakpoints_of_a_lookup_table():
 
     The state therefore falls at the rate 2 above 1.
     """
-    system = System(components=[Element('stock', values={'x': 2.0}), _Lookup('lookup')]).prepare()
+    system = System(components=[Element('stock', states={'x': 2.0}), _Lookup('lookup')]).prepare()
     assert '< 0.25' in system.equations_['stock.x']
     assert system.simulate(horizon=_horizon(0.5, 0.5)).get_values('stock.x')[-1] == pytest.approx(1.0)
 
@@ -583,19 +583,19 @@ def _growth(label: str, target: str) -> Interaction:
 def test_prepare_checks_every_component():
     """Test that preparing a system checks its components, which reject their invalid labels."""
     with pytest.raises(LabelError, match='must be a string'):
-        System(components=[Element(1, values={'n': 1.0})]).prepare()
+        System(components=[Element(1, constants={'n': 1.0})]).prepare()
 
 
 def test_prepare_reports_two_children_of_one_label():
     """Test that two direct children with one label raise an error that names the label."""
-    elements = [Element('a', values={'n': 1.0}), Element('a', values={'n': 1.0})]
+    elements = [Element('a', constants={'n': 1.0}), Element('a', constants={'n': 1.0})]
     with pytest.raises(LabelError, match="'a' is used by more than one child"):
         System('farm', components=[*elements]).prepare()
 
 
 def test_elements_on_edges_take_the_network_of_their_system():
     """Test that an element on the edges of the network of its system has one member per edge."""
-    weights = Element('weights', values={'n': 1.0}, space=CellSpace(kind='edges'))
+    weights = Element('weights', states={'n': 1.0}, space=CellSpace(kind='edges'))
     system = System(
         components=[weights, _growth('growth', 'weights')],
         space=NetworkSpace(nx.cycle_graph(30)),
@@ -605,7 +605,7 @@ def test_elements_on_edges_take_the_network_of_their_system():
 
 def test_interactions_couple_the_elements_of_nested_systems_by_path():
     """Test that an interaction couples the elements of a nested system by their path."""
-    meadow = System('meadow', components=[Element('rabbits', values={'n': 2.0})])
+    meadow = System('meadow', components=[Element('rabbits', states={'n': 2.0})])
     system = System(components=[_growth('growth', 'meadow/rabbits'), meadow]).prepare()
     trajectory = system.simulate(horizon=_horizon(1, 0.5))
     assert trajectory.get_values('meadow/rabbits.n')[-1] == pytest.approx(2.0 * np.e, rel=1e-4)
@@ -614,10 +614,10 @@ def test_interactions_couple_the_elements_of_nested_systems_by_path():
 def test_periodic_space_wraps_positions_and_keeps_velocities():
     """Test that a point crossing the side of a periodic space re-enters on the opposite side with its velocity."""
     space = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
-    point = Element('p', values={'x': 0.9, 'y': 0.5, "x'": 1.0, "y'": 0.0})
+    point = Element('p', states={'x': 0.9, 'y': 0.5, "x'": 1.0, "y'": 0.0})
     trajectory = System(components=[point], space=space).prepare().simulate(horizon=_horizon(0.2, 0.2))
     assert trajectory.get_values('p.x')[-1] == pytest.approx(0.1)
-    gas = Element('gas', values={'x': [0.95], 'y': [0.5], "x'": [1.0], "y'": [0.0]}, n_members=1)
+    gas = Element('gas', states={'x': [0.95], 'y': [0.5], "x'": [1.0], "y'": [0.0]}, constants={'n_members': 1})
     trajectory = System(components=[gas], space=space).prepare().simulate(horizon=_horizon(0.2, 0.1))
     assert trajectory.get_values('gas.x')[-1] == pytest.approx([0.15])
     assert trajectory.get_values("gas.x'")[-1] == pytest.approx([1.0])
@@ -626,7 +626,7 @@ def test_periodic_space_wraps_positions_and_keeps_velocities():
 def test_tags_follow_the_laws_of_the_components():
     """Test that a system of a rate and a noise interaction is stochastic, with both law kinds."""
     noisy = LangevinInteraction('growth', roles={'target': 'stock'}, constants={'k': 1.0}, laws=_langevin_birth_laws)
-    tags = System(components=[Element('stock', values={'n': 1.0}), noisy]).get_tags().system_tags
+    tags = System(components=[Element('stock', constants={'n': 1.0}), noisy]).get_tags().system_tags
     assert (tags.laws, tags.randomness, tags.time, tags.space, tags.domains) == (
         {'rate', 'noise'},
         'stochastic',
@@ -638,8 +638,8 @@ def test_tags_follow_the_laws_of_the_components():
 
 def test_tags_reject_elements_on_spaces_that_nothing_joins():
     """Test that elements on a lattice and on a network, in a system without a space, disagree on the space."""
-    cells = Element('cells', values={'n': 1.0}, space=LatticeSpace((3,)))
-    nodes = Element('nodes', values={'n': 1.0}, space=NetworkSpace(nx.cycle_graph(3)))
+    cells = Element('cells', constants={'n': 1.0}, space=LatticeSpace((3,)))
+    nodes = Element('nodes', constants={'n': 1.0}, space=NetworkSpace(nx.cycle_graph(3)))
     with pytest.raises(TagError, match=r"Element 'cells' and Element 'nodes' disagree on the space"):
         System(components=[cells, nodes]).get_tags()
     assert System(components=[cells, nodes], space=ContinuousSpace(n_dim=2)).get_tags().system_tags.space == {
@@ -667,7 +667,7 @@ def test_observables_read_the_constants_of_interactions():
         constants={'q': 0.2},
     )
     system = System(
-        components=[Element('fish', values={'n': 100.0}), fishing],
+        components=[Element('fish', states={'n': 100.0}), fishing],
         observables=[Observable('harvest', _harvest)],
     )
     trajectory = system.prepare().simulate(horizon=np.arange(2.0))

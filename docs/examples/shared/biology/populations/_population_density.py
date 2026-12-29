@@ -40,4 +40,5 @@ class PopulationDensityElement(NonnegativeElement):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, x=x, n_members=n_members, space=space)
+        super().__init__(label, x=x, space=space)
+        self.n_members = n_members

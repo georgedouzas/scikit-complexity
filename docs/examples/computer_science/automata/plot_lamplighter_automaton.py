@@ -228,7 +228,7 @@ quotient = CayleySpace(lamplighter().PermGroupOnLevel(3)).prepare()
 memory = MemoryNeighborhood(('1', 'a', 'b'))
 parity = System(
     components=[
-        Element('cells', values={'alive': 0}, space=quotient),
+        Element('cells', states={'alive': 0}, space=quotient),
         Interaction(
             'parity',
             laws=lambda s: [

@@ -122,7 +122,7 @@ class SpreadInteraction(Interaction):
 
 def test_a_square_matrix_of_an_interaction_is_laid_out_as_its_entries():
     """Test that a square matrix setting of an interaction, such as weights, is laid out as its entries."""
-    nodes = Element('nodes', values={'x': [1.0, 2.0]}, n_members=2)
+    nodes = Element('nodes', states={'x': [1.0, 2.0]}, constants={'n_members': 2})
     spread = SpreadInteraction('spread', weights=[[0.0, 1.0], [1.0, 0.0]])
     trajectory = System(components=[nodes, spread], random_state=0).prepare().simulate(horizon=1)
     assert trajectory.get_agents('nodes', 1).values['x'].tolist() == [2.0, 1.0]
@@ -173,8 +173,8 @@ class SpeciesGrowthInteraction(Interaction):
 
 def _species(**arguments):
     """Return three species of unit size that grow by a growth of their own rates."""
-    species = Element('species', values={'x': np.ones(3)}, n_members=3)
-    resources = Element('resources', values={'R': [0.25, 0.25]}, n_members=2)
+    species = Element('species', states={'x': np.ones(3)}, constants={'n_members': 3})
+    resources = Element('resources', constants={'R': [0.25, 0.25], 'n_members': 2})
     growth = SpeciesGrowthInteraction('growth', target='species', **arguments)
     return System(components=[species, resources, growth])
 
@@ -227,7 +227,7 @@ class DriftInteraction(Interaction):
 def _drifting(v, n_members=3):
     """Return particles at rest that drift by their own vectors, or one particle for no members."""
     start = 0.0 if n_members is None else np.zeros(n_members)
-    particles = Element('particles', values={'x': start}, n_members=n_members)
+    particles = Element('particles', states={'x': start}, constants={'n_members': n_members})
     return System(components=[particles, DriftInteraction('drift', target='particles', v=v)])
 
 
@@ -263,7 +263,7 @@ def test_constant_per_member_rejects_vectors_for_other_members():
 def test_matrix_argument_shaped_by_the_members_of_a_group_is_a_matrix_constant(size):
     """Test that an array argument of one row and one column per member couples the members, also for three."""
     matrix = np.arange(size * size, dtype=float).reshape(size, size) / 10
-    nodes = Element('nodes', values={'x': np.arange(1.0, size + 1)}, n_members=size)
+    nodes = Element('nodes', states={'x': np.arange(1.0, size + 1)}, constants={'n_members': size})
     system = System(components=[nodes, Coupling('coupling', a=matrix)]).prepare()
     trajectory = system.simulate(horizon=1)
     np.testing.assert_allclose(trajectory.get_values('nodes.x')[-1], matrix @ np.arange(1.0, size + 1))
@@ -301,6 +301,6 @@ def test_a_law_counts_the_members_of_a_group_with_no_values_off_a_network():
         ],
     )
     system = System(
-        components=[Element('stock', values={'x': 0.0}), Element('cells', n_members=4), counting],
+        components=[Element('stock', states={'x': 0.0}), Element('cells', constants={'n_members': 4}), counting],
     )
     assert system.prepare().simulate(horizon=1).get_values('stock.x')[-1] == pytest.approx(4.0)

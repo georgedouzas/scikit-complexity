@@ -57,7 +57,7 @@ class RungeKuttaSolver(Solver):
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=s.target.x)])
-        >>> population = Element('population', values={'x': 1.0})
+        >>> population = Element('population', states={'x': 1.0})
         >>> solver = RungeKuttaSolver('euler', dt=0.5)
         >>> system = System(components=[population, growth], solver=solver).prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('population.x').tolist()

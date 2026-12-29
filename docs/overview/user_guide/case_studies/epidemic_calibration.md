@@ -70,7 +70,7 @@ def get_school(beta=0.0003, gamma=0.1):
     recovery = Interaction('recovery', constants={'gamma': gamma}, laws=recover)
     start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
     return System(
-        components=[*[Element(label, values={'x': size}) for label, size in start.items()], infection, recovery],
+        components=[*[Element(label, states={'x': size}) for label, size in start.items()], infection, recovery],
     )
 
 
@@ -244,7 +244,7 @@ def get_school(beta=0.0003, gamma=0.1):
     recovery = Interaction('recovery', constants={'gamma': gamma}, laws=recover)
     start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
     return System(
-        components=[*[Element(label, values={'x': size}) for label, size in start.items()], infection, recovery],
+        components=[*[Element(label, states={'x': size}) for label, size in start.items()], infection, recovery],
     )
 
 

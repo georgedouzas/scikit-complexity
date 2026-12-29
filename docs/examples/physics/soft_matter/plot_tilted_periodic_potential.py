@@ -211,8 +211,8 @@ class TiltedPeriodicPotentialSystem(BaseSystem):
         """Return the system of overdamped particles in a tilted periodic potential."""
         particles = Element(
             'particles',
-            values={'x': np.zeros((self.n_particles, 1))},
-            n_members=self.n_particles,
+            states={'x': np.zeros((self.n_particles, 1))},
+            constants={'n_members': self.n_particles},
         )
         washboard = TiltedWashboardInteraction('washboard', target='particles', U0=self.U0, L=self.L, f=self.f)
         bath = FrictionNoiseInteraction('bath', target='particles', temperature=self.kT, gamma=self.gamma)

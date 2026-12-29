@@ -169,7 +169,7 @@ class FiniteTimeBlowUpSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('growth', values={'x': self.x}),
+                Element('growth', states={'x': self.x}),
                 FiniteTimeBlowUpInteraction('finite_time_blow_up', target='growth', a=self.a, p=self.p),
             ],
         )

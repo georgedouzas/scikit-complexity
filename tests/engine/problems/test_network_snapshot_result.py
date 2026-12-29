@@ -31,7 +31,7 @@ def _percolation(n_nodes: int, random_state: int) -> System:
     linking = UpdateTerm(None, 1, request='add-edge', request_params={'candidates': 2, 'score': _get_product})
     return System(
         components=[
-            Element('nodes', values={'cluster_size': 1.0}, space=space),
+            Element('nodes', states={'cluster_size': 1.0}, space=space),
             Element('links', space=space.get_cells('edges')),
             Interaction('size', laws=_size_laws),
             Interaction('linking', laws=lambda s: [linking]),

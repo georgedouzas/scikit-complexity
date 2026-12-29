@@ -122,7 +122,7 @@ def test_spaces_give_their_tags():
 
 def _get_people(n_members: int = 6) -> Element:
     """Return a group of people with one value `x` each, the first at 1 and the others at 0."""
-    return Element('people', values={'x': [1.0] + [0.0] * (n_members - 1)}, n_members=n_members)
+    return Element('people', states={'x': [1.0] + [0.0] * (n_members - 1)}, constants={'n_members': n_members})
 
 
 def _diffuse(system):
@@ -136,7 +136,7 @@ def _diffuse(system):
 
 def test_get_cells_of_a_lattice_have_no_edges():
     """Test that a group on the edges of a lattice raises a `SpaceError` that asks for a network space."""
-    cells = Element('links', values={'w': 1.0}, space=LatticeSpace((3, 3)).get_cells('edges'))
+    cells = Element('links', constants={'w': 1.0}, space=LatticeSpace((3, 3)).get_cells('edges'))
     with pytest.raises(SpaceError, match='need a network space'):
         System(components=[cells]).prepare()
 
@@ -152,7 +152,7 @@ def test_get_cells_of_hyperedges_need_a_network_that_has_them():
 def test_get_cells_of_edges_hold_one_member_per_edge():
     """Test that a group on the edges of a network holds one member per edge."""
     network = NetworkSpace(nx.cycle_graph(6))
-    links = Element('links', values={'w': 1.0}, space=network.get_cells('edges'))
+    links = Element('links', states={'w': 1.0}, space=network.get_cells('edges'))
     grow = Interaction('grow', laws=lambda system: [DynamicLaw(target=system.get_value('links.w', order=1), rate=1.0)])
     run = System(components=[links, _get_people(), grow], space=network).prepare().simulate(horizon=1.0)
     assert np.asarray(run.get_values('links.w')[-1]).tolist() == pytest.approx([2.0] * 6)
@@ -162,8 +162,8 @@ def test_get_cells_of_edges_hold_one_member_per_edge_in_the_order_of_the_graph()
     """Test that a group on the 30 edges of a network holds 30 members, one per edge in the order of its edges."""
     graph = nx.gnm_random_graph(15, 30, seed=0)
     network = NetworkSpace(graph)
-    nodes = Element('nodes', values={'index': np.arange(15.0)}, space=network)
-    links = Element('links', values={'w': np.zeros(30)}, space=network.get_cells('edges'))
+    nodes = Element('nodes', constants={'index': np.arange(15.0)}, space=network)
+    links = Element('links', states={'w': np.zeros(30)}, space=network.get_cells('edges'))
 
     def mark(system):
         ends = 100 * system.get_value('nodes.index', at='source') + system.get_value('nodes.index', at='target')
@@ -207,7 +207,7 @@ def test_get_cells_of_a_partition_are_drawn_again_at_every_step():
         return [DynamicLaw(target=system.get_value('voters.x', at='member'), update=mean)]
 
     lattice = LatticeSpace((12,))
-    voters = Element('voters', values={'x': list(np.arange(12.0))}, n_members=12)
+    voters = Element('voters', states={'x': list(np.arange(12.0))}, constants={'n_members': 12})
     talk = Interaction('talk', space=lattice.get_cells('partition', size=3), laws=share)
     run = System(components=[voters, talk], space=lattice, random_state=0).prepare().simulate(horizon=2)
     first, second = (np.asarray(values) for values in run.get_values('voters.x')[1:])
@@ -221,8 +221,8 @@ def test_neighborhood_as_space_runs_the_laws_for_pairs_within_its_radius():
     space = ContinuousSpace(n_dim=1)
     gas = Element(
         'gas',
-        values={'x': np.array([[0.0], [1.0], [4.0]]), "x'": np.zeros((3, 1))},
-        n_members=3,
+        states={'x': np.array([[0.0], [1.0], [4.0]]), "x'": np.zeros((3, 1))},
+        constants={'n_members': 3},
         space=space,
     )
 

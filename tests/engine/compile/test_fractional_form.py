@@ -21,7 +21,7 @@ def _system(label, laws, size=None, **settings):
     The element carries the given laws of its namespace.
     """
     rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
-    element = Element(label, values={'x': 0.0, 'D': 1.0}, n_members=size)
+    element = Element(label, states={'x': 0.0}, constants={'D': 1.0, 'n_members': size})
     return System(components=[element, rule], **settings)
 
 

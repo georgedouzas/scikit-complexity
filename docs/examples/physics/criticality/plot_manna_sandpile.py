@@ -129,7 +129,7 @@ class MannaSandpileSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('pile', values={'height': heights.ravel()}, space=space),
+                Element('pile', states={'height': heights.ravel()}, space=space),
                 AvalancheInteraction('avalanche', target='pile', threshold=MANNA_THRESHOLD, relaxation='random'),
             ],
         )

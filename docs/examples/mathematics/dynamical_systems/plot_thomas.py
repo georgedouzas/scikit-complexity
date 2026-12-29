@@ -181,7 +181,7 @@ class ThomasSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('thomas', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                Element('thomas', states={'x': self.x, 'y': self.y, 'z': self.z}),
                 ThomasInteraction('flow', target='thomas', a=self.a),
             ],
         )

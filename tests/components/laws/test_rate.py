@@ -27,9 +27,9 @@ class PendulumElement(Element):
         label: str,
         *,
         theta: Annotated[float, Period(2 * math.pi)] = 0.1,
-        values: dict[str, object] | None = None,
+        states: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.theta = theta
 
 
@@ -147,7 +147,7 @@ def test_rate_gives_its_value():
 def test_initial_angular_velocity():
     """Test that a state of order 2 starts from its angle and its angular velocity, both recorded by path."""
     system = System(
-        components=[PendulumElement('bob', theta=0.1, values={"theta'": 0.5}), SwingInteraction('swing', target='bob')],
+        components=[PendulumElement('bob', theta=0.1, states={"theta'": 0.5}), SwingInteraction('swing', target='bob')],
     )
     trajectory = system.prepare().simulate(horizon=_horizon(1, 0.1))
     assert trajectory.get_values('bob.theta')[0] == pytest.approx(0.1)
@@ -157,7 +157,7 @@ def test_initial_angular_velocity():
 
 def test_first_order_unchanged():
     """Test that a state without a higher derivative compiles without companion states."""
-    system = System(components=[Element('a', values={'n': 1.0}), _decay('a', 'n', -1.0)])
+    system = System(components=[Element('a', states={'n': 1.0}), _decay('a', 'n', -1.0)])
     trajectory = system.prepare().simulate(horizon=_horizon(1, 0.5))
     assert trajectory.problem.states.names == ['a.n']
 

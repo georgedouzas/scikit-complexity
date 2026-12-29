@@ -156,7 +156,7 @@ class RlcCircuitSystem(BaseSystem):
             V=self.V,
             omega=self.omega,
         )
-        return System(self.label, components=[Element('circuit', values=values), kvl])
+        return System(self.label, components=[Element('circuit', states=values), kvl])
 
 
 SYSTEM = 'rlc_circuit'
@@ -217,7 +217,7 @@ charge = (
 )
 oscillator = System(
     components=[
-        Element('mass', values={'x': 1.0, "x'": 0.0}),
+        Element('mass', states={'x': 1.0, "x'": 0.0}),
         InertiaInteraction('inertia', target='mass', mass=2.0),
         RestoringForceInteraction('spring', target='mass', k=8.0),
         LinearDragInteraction('damping', target='mass', gamma=0.4),

@@ -228,7 +228,7 @@ class LandauRelaxationSystem(BaseSystem):
         )
         return System(
             self.label,
-            components=[Element('magnet', values={'phi': self.phi}), relaxation],
+            components=[Element('magnet', states={'phi': self.phi}), relaxation],
         )
 
 

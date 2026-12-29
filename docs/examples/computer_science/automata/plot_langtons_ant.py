@@ -76,7 +76,8 @@ class AntElement(Element):
         heading: Annotated[int, {0, 1, 2, 3}] = 0,
         colors: AnyArray | None = None,
     ) -> None:
-        super().__init__(label, n_members=1)
+        super().__init__(label)
+        self.n_members = 1
         self.row = row
         self.column = column
         self.heading = heading

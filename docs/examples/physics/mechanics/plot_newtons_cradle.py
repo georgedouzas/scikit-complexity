@@ -45,7 +45,7 @@ class HangingBallElement(Element):
         x:
             The initial horizontal position.
 
-        values:
+        states:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
@@ -54,9 +54,9 @@ class HangingBallElement(Element):
         label: str,
         *,
         x: float = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.x = x
 
 
@@ -288,7 +288,7 @@ class NewtonsCradleSystem(systems.BaseSystem):
         """Return the system of pendulum balls in a row that pass momentum along by elastic collisions."""
         spacing = self.diameter + self.gap
         elements = [
-            HangingBallElement(f'ball_{index}', x=index * spacing, values={"x'": self.speed if index == 0 else 0.0})
+            HangingBallElement(f'ball_{index}', x=index * spacing, states={"x'": self.speed if index == 0 else 0.0})
             for index in range(self.n_balls)
         ]
         swings: list[BaseInteraction] = [

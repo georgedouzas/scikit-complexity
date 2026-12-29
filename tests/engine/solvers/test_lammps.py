@@ -190,7 +190,7 @@ def _lennard_jones_gas(n=100, interactions=(), space=None):
     velocities = np.random.default_rng(0).normal(0, 0.5, (n, 2))
     return System(
         components=[
-            BodyElement('gas', x=_lattice(n), n_members=n, values={"x'": velocities}),
+            BodyElement('gas', x=_lattice(n), n_members=n, states={"x'": velocities}),
             _inertia(),
             LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF),
             *interactions,
@@ -401,7 +401,7 @@ def test_lammps_runs_10000_atoms_in_real_time():
                 'gas',
                 x=_lattice(n),
                 n_members=n,
-                values={"x'": np.random.default_rng(0).normal(0, 1, (n, 2))},
+                states={"x'": np.random.default_rng(0).normal(0, 1, (n, 2))},
             ),
             LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF),
         ],
@@ -476,11 +476,16 @@ def _lennard_jones_coefficients(value):
 def _crowds(solver):
     """Return the positions of two crowds of four atoms that a Lennard-Jones force within the cutoff couples."""
     space = ContinuousSpace(n_dim=2)
-    left = Element('left', values={'x': _lattice(4, spacing=2.4), "x'": np.zeros((4, 2))}, n_members=4, space=space)
+    left = Element(
+        'left',
+        states={'x': _lattice(4, spacing=2.4), "x'": np.zeros((4, 2))},
+        constants={'n_members': 4},
+        space=space,
+    )
     right = Element(
         'right',
-        values={'x': _lattice(4, spacing=2.4) + 1.2, "x'": np.zeros((4, 2))},
-        n_members=4,
+        states={'x': _lattice(4, spacing=2.4) + 1.2, "x'": np.zeros((4, 2))},
+        constants={'n_members': 4},
         space=space,
     )
     forces = CrowdsLennardJonesInteraction('lj', first='left', second='right')

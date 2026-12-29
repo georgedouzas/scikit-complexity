@@ -213,7 +213,7 @@ def _community_problem(members: list[Member], medium: Mapping[str, float] | None
         for position, member in enumerate(members)
         for column in range(len(member[0].reactions))
     ]
-    community = Element(ELEMENT_LABEL, values={**dict.fromkeys(names, 0.0), 'rate': 0.0})
+    community = Element(ELEMENT_LABEL, states={**dict.fromkeys(names, 0.0), 'rate': 0.0})
     program = Interaction(
         'steadycom',
         roles={'target': ELEMENT_LABEL},

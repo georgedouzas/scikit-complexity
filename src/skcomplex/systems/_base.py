@@ -160,7 +160,7 @@ class BaseSystem(BaseComponent[None]):
         >>> from skcomplex.systems import BaseSystem, System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> system = system.prepare({'population.x': 20.0})
         >>> isinstance(system, BaseSystem), float(system.simulate(horizon=5.0).times[-1]), system.bindings_
         (True, 5.0, {'population.x': ('population.x', 'start')})
@@ -1070,7 +1070,7 @@ class BaseSystem(BaseComponent[None]):
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-            >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+            >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
             >>> system = system.prepare({'population.x': 50.0})
             >>> system.initial_state_, round(float(system.simulate(horizon=1.0).get_values('population.x')[0]), 1)
             ({'population.x': 50.0}, 50.0)
@@ -1173,7 +1173,7 @@ class BaseSystem(BaseComponent[None]):
             >>> from skcomplex.systems import System
             >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
             ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-            >>> meadow = System('meadow', components=[Element('population', values={'x': 10.0}), growth])
+            >>> meadow = System('meadow', components=[Element('population', states={'x': 10.0}), growth])
             >>> system = System(components=[meadow]).prepare()
             >>> short, frames = system.simulate(horizon=5.0), system.simulate(horizon=[1.0, 2.5, 10.0])
             >>> float(short.times[-1]), frames.times.tolist()

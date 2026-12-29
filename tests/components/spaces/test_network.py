@@ -176,7 +176,7 @@ def test_reductions_read_the_edges_of_their_layer(backend):
 
     values = {'y': np.array([1.0, 10.0, 100.0, 1000.0]), 'contacts': np.zeros(4), 'colleagues': np.zeros(4)}
     system = System(
-        components=[Element('g', values=values, space=space), Interaction('sums', laws=sums)],
+        components=[Element('g', states=values, space=space), Interaction('sums', laws=sums)],
         backend=backend,
     )
     problem = system.prepare()._problem

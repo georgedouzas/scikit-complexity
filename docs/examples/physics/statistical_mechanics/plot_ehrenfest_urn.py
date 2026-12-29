@@ -168,7 +168,7 @@ class EhrenfestUrnSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('urn', values={'n': n}),
+                Element('urn', states={'n': n}),
                 EhrenfestMoveInteraction('move', target='urn', n_balls=self.n_balls),
             ],
         )

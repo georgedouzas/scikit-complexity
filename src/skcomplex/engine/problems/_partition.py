@@ -61,8 +61,8 @@ class Partition:
         ...     StaticLaw(objective=-s.target.v, over=s.target.v)])
         >>> decay = Interaction('decay', roles={'target': 'pool'}, laws=lambda s: [DynamicLaw(target=s.target.y,
         ...     rate=-s.target.y)])
-        >>> fba = System('fba', components=[Element('cell', values={'v': 0.0}), best])
-        >>> culture = System('culture', components=[Element('pool', values={'y': 1.0}), decay])
+        >>> fba = System('fba', components=[Element('cell', states={'v': 0.0}), best])
+        >>> culture = System('culture', components=[Element('pool', states={'y': 1.0}), decay])
         >>> system = System(components=[fba, culture], solver=CoSimulationSolver())
         >>> partition = system.prepare().simulate(horizon=0).problem.partitions[0]
         >>> partition.name, sorted(partition.owners)

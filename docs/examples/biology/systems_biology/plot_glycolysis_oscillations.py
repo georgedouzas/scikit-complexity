@@ -247,7 +247,7 @@ class GlycolysisOscillationsSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the glycolysis of a yeast extract in a flow reactor."""
-        extract = Element('extract', values=CONCENTRATIONS)
+        extract = Element('extract', states=CONCENTRATIONS)
         glycolysis = GlycolysisInteraction(
             'glycolysis',
             target='extract',

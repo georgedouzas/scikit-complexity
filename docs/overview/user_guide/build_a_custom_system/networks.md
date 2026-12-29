@@ -87,8 +87,8 @@ class Hebbian(Interaction):
 
 
 space = NetworkSpace(nx.cycle_graph(6))
-neurons = Element('neurons', values={'a': [1.0, 1.0, 1.0, 0.0, 0.0, 0.0]}, space=space)
-synapses = Element('synapses', values={'w': 0.1}, space=space.get_cells('edges'))
+neurons = Element('neurons', constants={'a': [1.0, 1.0, 1.0, 0.0, 0.0, 0.0]}, space=space)
+synapses = Element('synapses', states={'w': 0.1}, space=space.get_cells('edges'))
 hebb = Hebbian('hebb', space=space.get_cells('edges'))
 system = System(components=[neurons, synapses, hebb]).prepare()
 trajectory = system.simulate(horizon=np.arange(3) * 0.5)
@@ -147,7 +147,7 @@ class Triads(Interaction):
 
 triangles = xgi.Hypergraph([list(nodes) for nodes in itertools.combinations(range(5), 3)])
 space = NetworkSpace(nx.complete_graph(5), hyperedges=triangles)
-phases = Element('phases', values={'theta': np.linspace(0, 1, 5)}, space=space)
+phases = Element('phases', states={'theta': np.linspace(0, 1, 5)}, space=space)
 system = System(components=[phases, Triads('triads', space=space.get_cells('hyperedges', size=3))]).prepare()
 problem = system.simulate(horizon=0.0).problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -200,7 +200,7 @@ def majority(s):
 
 
 opinions = (np.random.default_rng(0).random(30) < 0.7).astype(float)
-voters = Element('voters', values={'s': opinions}, n_members=30)
+voters = Element('voters', states={'s': opinions}, constants={'n_members': 30})
 galam = Interaction('galam', space=CellSpace(kind='partition', params={'size': 3}), laws=majority)
 run = System(components=[voters, galam], random_state=0).prepare().simulate(horizon=5)
 run.get_values('voters.s').mean(axis=1).round(2).tolist()
@@ -225,7 +225,7 @@ def goods(s):
 
 strategies = (np.random.default_rng(1).random(100) < 0.5).astype(float)
 lattice = LatticeSpace((10, 10), metric='manhattan')
-players = Element('players', values={'s': strategies, 'payoff': 0.0}, space=lattice)
+players = Element('players', states={'payoff': 0.0}, constants={'s': strategies}, space=lattice)
 game = Interaction('goods', space=lattice.get_cells('neighborhoods'), laws=goods)
 run = System(components=[players, game]).prepare().simulate(horizon=1)
 run.get_values('players.payoff')[-1][:5].round(2).tolist()
@@ -279,7 +279,7 @@ def triads(s):
 
 triangles = [list(nodes) for nodes in itertools.combinations(range(5), 3)]
 space = NetworkSpace(nx.complete_graph(5), hyperedges=triangles)
-oscillators = Element('oscillators', values={'theta': np.linspace(0, 1, 5)}, space=space)
+oscillators = Element('oscillators', states={'theta': np.linspace(0, 1, 5)}, space=space)
 coupling = Interaction('triads', laws=triads)
 problem = System(components=[oscillators, coupling]).prepare().simulate(horizon=0.0).problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -308,7 +308,7 @@ def sis(s):
 
 
 groups = NetworkSpace(nx.complete_graph(5), hyperedges=[[0, 1, 2], [1, 2, 3, 4], [0, 4]])
-people = Element('people', values={'p': [1.0, 0.0, 0.0, 0.0, 0.0]}, space=groups)
+people = Element('people', states={'p': [1.0, 0.0, 0.0, 0.0, 0.0]}, space=groups)
 spread = Interaction('sis', constants={'beta': 0.2, 'gamma': 0.1}, laws=sis)
 run = System(components=[people, spread]).prepare().simulate(horizon=30)
 run.get_values('people.p')[1].round(2).tolist(), run.get_values('people.p')[-1].round(2).tolist()
@@ -369,7 +369,7 @@ def glide(s):
 plane = ContinuousSpace(extent=(10.0, 10.0))
 x = np.array([[5.0, 5.0], [4.5, 5.0], [5.5, 5.0], [8.0, 8.0]])
 u = np.array([[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 0.0]])
-gliders = Element('gliders', values={'x': x, 'u': u}, n_members=4, space=plane)
+gliders = Element('gliders', states={'x': x, 'u': u}, constants={'n_members': 4}, space=plane)
 system = System(
     components=[gliders, Interaction('glide', laws=glide)])
 problem = system.prepare().simulate(horizon=0.0).problem
@@ -425,7 +425,7 @@ def imitate(s):
 
 strategies = (np.random.default_rng(0).random(400) < 0.5).astype(float)
 lattice = LatticeSpace((20, 20), metric='manhattan')
-players = Element('players', values={'s': strategies, 'payoff': 0.0}, space=lattice)
+players = Element('players', states={'s': strategies, 'payoff': 0.0}, space=lattice)
 interactions = [
     Interaction('play', space=lattice.get_cells('neighborhoods'), laws=play),
     Interaction('imitation', laws=imitate),
@@ -485,8 +485,8 @@ class BondExchange(Interaction):
 
 
 space = NetworkSpace(nx.path_graph(3))
-nodes = Element('nodes', values={'u': [0.0, 1.0, 4.0]}, space=space)
-links = Element('links', values={'w': [1.0, 10.0]}, space=space.get_cells('edges'))
+nodes = Element('nodes', states={'u': [0.0, 1.0, 4.0]}, space=space)
+links = Element('links', constants={'w': [1.0, 10.0]}, space=space.get_cells('edges'))
 system = System(components=[nodes, links, BondExchange('seepage')])
 problem = system.prepare().simulate(horizon=0.0).problem
 drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
@@ -535,7 +535,7 @@ def clusters(s):
 
 
 occupied = [1.0, 1.0, 1.0, 0.0, 1.0, 1.0]
-sites = Element('sites', values={'occupied': occupied}, space=NetworkSpace(nx.path_graph(6)))
+sites = Element('sites', states={'occupied': occupied}, space=NetworkSpace(nx.path_graph(6)))
 system = System(
     components=[sites, Interaction('clusters', laws=clusters)])
 problem = system.prepare().simulate(horizon=0.0).problem
@@ -606,7 +606,7 @@ loads = nx.betweenness_centrality(graph, normalized=False)
 capacity = [1.2 * loads[node] for node in graph.nodes]
 capacity[max(loads, key=loads.get)] = -1.0
 space = NetworkSpace(graph)
-nodes = Element('nodes', values={'capacity': capacity}, space=space)
+nodes = Element('nodes', states={'capacity': capacity}, space=space)
 links = Element('links', space=space.get_cells('edges'))
 cascade = Interaction('overload', laws=overload)
 trajectory = System(components=[nodes, links, cascade], space=space).prepare().simulate(horizon=10)
@@ -644,7 +644,7 @@ from skcomplex.components.laws.utils import node
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
-nodes = Element('nodes', values={'a': [1.0, 0, 0, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(6)))
+nodes = Element('nodes', states={'a': [1.0, 0, 0, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(6)))
 death = Interaction(
     'death',
     laws=lambda s: [
@@ -687,7 +687,7 @@ def arrive(s):
 
 
 space = NetworkSpace(nx.complete_graph(3))
-nodes, links = Element('nodes', values={'age': 0.0}, space=space), Element('links', space=space.get_cells('edges'))
+nodes, links = Element('nodes', states={'age': 0.0}, space=space), Element('links', space=space.get_cells('edges'))
 growth = Interaction('growth', space=space.get_cells('pairs'), laws=arrive)
 system = System(components=[nodes, links, growth], space=space, random_state=1)
 network = system.prepare().simulate(horizon=np.arange(5) * 50.0).get_network(-1)
@@ -757,7 +757,7 @@ def arrive(s):
 
 
 space = NetworkSpace(nx.complete_graph(3))
-nodes, links = Element('nodes', values={'age': 0.0}, space=space), Element('links', space=space.get_cells('edges'))
+nodes, links = Element('nodes', states={'age': 0.0}, space=space), Element('links', space=space.get_cells('edges'))
 growth = Interaction('growth', space=space.get_cells('pairs'), laws=arrive)
 system = System(components=[nodes, links, growth], space=space, random_state=0)
 network = system.prepare().simulate(horizon=200).get_network(-1)
@@ -793,7 +793,7 @@ def offspring(s):
 
 
 space = NetworkSpace(nx.empty_graph(1))
-nodes, links = Element('nodes', values={'trait': 0.0}, space=space), Element('links', space=space.get_cells('edges'))
+nodes, links = Element('nodes', states={'trait': 0.0}, space=space), Element('links', space=space.get_cells('edges'))
 birth = Interaction('birth', space=space.get_cells('pairs'), laws=offspring)
 system = System(components=[nodes, links, birth], space=space, random_state=0)
 trajectory = system.prepare().simulate(horizon=30)
@@ -846,7 +846,7 @@ def arrive(s):
 
 
 space = NetworkSpace(nx.empty_graph(80))
-nodes = Element('nodes', values={'angle': np.linspace(0.0, 6.0, 80)}, space=space)
+nodes = Element('nodes', states={'angle': np.linspace(0.0, 6.0, 80)}, space=space)
 links = Element('links', space=space.get_cells('edges'))
 growth = Interaction('growth', space=space.get_cells('pairs'), laws=arrive)
 system = System(components=[nodes, links, growth], space=space, random_state=0)
@@ -1016,7 +1016,7 @@ def link(s):
 
 
 space = NetworkSpace(nx.empty_graph(500))
-nodes = Element('nodes', values={'cluster_size': 1.0}, space=space)
+nodes = Element('nodes', states={'cluster_size': 1.0}, space=space)
 links = Element('links', space=space.get_cells('edges'))
 size = Interaction(
     'size',
@@ -1146,8 +1146,8 @@ class Gossip(Interaction):
 
 
 space = NetworkSpace(nx.path_graph(5))
-villages = Element('villages', values={'node': list(range(5))}, n_members=5, space=space)
-stories = Element('stories', values={'node': [0, 4], 'topic': [1.0, 2.0]}, n_members=2, space=space)
+villages = Element('villages', states={'node': list(range(5))}, constants={'n_members': 5}, space=space)
+stories = Element('stories', states={'node': [0, 4], 'topic': [1.0, 2.0], 'n_members': 2}, space=space)
 system = System(components=[villages, stories, Gossip('gossip')], space=space, random_state=0)
 system.prepare().simulate(horizon=3).get_values('stories.n_members').tolist()
 ```

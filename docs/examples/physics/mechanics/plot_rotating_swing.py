@@ -51,7 +51,7 @@ class RotatingSwingElement(Element):
         theta:
             The initial angle of the chains.
 
-        values:
+        states:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
@@ -61,9 +61,9 @@ class RotatingSwingElement(Element):
         *,
         phi: Annotated[float, Period(2 * math.pi)] = 0.0,
         theta: float = 0.1,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.phi = phi
         self.theta = theta
 
@@ -321,7 +321,7 @@ class RotatingSwingSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of a stand that turns with chairs on chains."""
-        swing = RotatingSwingElement('swing', theta=self.theta, values={"phi'": self.omega})
+        swing = RotatingSwingElement('swing', theta=self.theta, states={"phi'": self.omega})
         motion = RotatingSwingInteraction(
             'motion',
             target='swing',
@@ -476,14 +476,14 @@ class _CartesianPairInteraction(LagrangianInteraction):
         return u**2 + u * v + v**2 - (x**2 + y**2) / 2
 
 
-mass = Element('mass', values={'x': 0.0, 'm': 1.0, 'k': 4.0})
+mass = Element('mass', states={'x': 0.0}, constants={'m': 1.0, 'k': 4.0})
 motion = _DampedSpringInteraction('motion', target='mass', c=0.4, F=2.0)
 spring = System(components=[mass, motion], solver=ACCURATE).prepare().simulate(horizon=_horizon(5, 0.1))
 t = spring.times
 frequency = np.sqrt(4.0 - 0.2**2)
 expected = 0.5 - 0.5 * np.exp(-0.2 * t) * (np.cos(frequency * t) + 0.2 / frequency * np.sin(frequency * t))
 np.testing.assert_allclose(spring.get_values('mass.x'), expected, atol=1e-8)
-body = Element('body', values={'x': 1.0, 'y': 0.0})
+body = Element('body', states={'x': 1.0, 'y': 0.0})
 pair = System(components=[body, _CartesianPairInteraction('motion', target='body')], solver=ACCURATE)
 coupled = pair.prepare({"body.y'": 0.5}).simulate(horizon=_horizon(10, 0.1))
 x, y, u, v = (coupled.get_values(name) for name in ('body.x', 'body.y', "body.x'", "body.y'"))

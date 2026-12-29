@@ -23,7 +23,7 @@ box = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
 coast = Interaction(
     'coast', laws=lambda s: [DynamicLaw(target=s.get_value('gas.x').diff(s.get_value('time'), 2), rate=0.0)]
 )
-gas = System(components=[Element('gas', values=values, n_members=1_000, space=box), coast]).prepare()
+gas = System(components=[Element('gas', states=values, constants={'n_members': 1_000}, space=box), coast]).prepare()
 trajectory = gas.simulate(horizon=0.5)
 trajectory.get_values('gas.x').shape
 ```
@@ -56,7 +56,7 @@ def relax(s):
     return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-x + tanh(reduction(x)))]
 
 
-units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
+units = Element('units', states={'x': np.linspace(-1, 1, 50)}, constants={'n_members': 50})
 system = System(components=[units, Interaction('relax', laws=relax)]).prepare()
 system.simulate(horizon=np.arange(5) * 0.5).get_values('units.x')[-1, :3].round(3).tolist()
 ```
@@ -98,7 +98,7 @@ class Replication(Interaction):
         ]
 
 
-population = Element('population', values={'x': [0.1, 0.9]}, n_members=2)
+population = Element('population', states={'x': [0.1, 0.9]}, constants={'n_members': 2})
 game = System(components=[population, Replication('replication')]).prepare()
 game.simulate(horizon=np.arange(41.0)).get_values('population.x')[-1].round(3).tolist()
 ```
@@ -152,7 +152,7 @@ class Inhibition(Interaction):
 
 network = System(
     components=[
-        *[Element(f'unit_{index}', values={'x': 0.1 * (index + 1)}) for index in range(3)],
+        *[Element(f'unit_{index}', states={'x': 0.1 * (index + 1)}) for index in range(3)],
         Inhibition('inhibition', units=['unit_0', 'unit_1', 'unit_2']),
     ],
 ).prepare()
@@ -200,8 +200,8 @@ class Drive(Interaction):
 W = np.array([[1.0, 0.0], [0.5, 0.5], [0.0, 2.0]])
 system = System(
     components=[
-        Element('cells', values={'x': 0.0}, n_members=3),
-        Element('inputs', values={'x': [1.0, 2.0]}, n_members=2),
+        Element('cells', states={'x': 0.0}, constants={'n_members': 3}),
+        Element('inputs', constants={'x': [1.0, 2.0], 'n_members': 2}),
         Drive('drive', target='cells', source='inputs', W=W),
     ],
 ).prepare()
@@ -235,7 +235,7 @@ class Triplets(Interaction):
         self.laws_ = [DynamicLaw(target=x.diff(s.get_value('time')), rate=x * (1 - x) + x * competition)]
 
 
-species = Element('species', values={'x': 0.1}, n_members=4)
+species = Element('species', states={'x': 0.1}, constants={'n_members': 4})
 triplets = Triplets('triplets', target='species', T=-np.ones((4, 4, 4)))
 community = System(components=[species, triplets]).prepare()
 trajectory = community.simulate(horizon=np.arange(501) * 0.1)
@@ -279,10 +279,10 @@ class WeightedSum(Interaction):
 
 summed = System(
     components=[
-        Element('a', values={'x': 1.0}),
-        Element('b', values={'x': 2.0}),
-        Element('out', values={'x': 0.0}),
-        Element('nodes', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, n_members=5),
+        Element('a', constants={'x': 1.0}),
+        Element('b', constants={'x': 2.0}),
+        Element('out', states={'x': 0.0}),
+        Element('nodes', constants={'x': [0.0, 1.0, 2.0, 3.0, 4.0], 'n_members': 5}),
         WeightedSum('sum', target='out', inputs=('a', 'b', 'nodes[3]'), weights=[1.0, 1.0, 10.0]),
     ],
 ).prepare()
@@ -338,7 +338,7 @@ class Following(Interaction):
 
 
 positions = np.arange(20) * 2.0 + np.eye(20)[0] * 0.1
-cars = Element('cars', values={'x': positions, 'v': 1.0}, n_members=20)
+cars = Element('cars', states={'x': positions, 'v': 1.0}, constants={'n_members': 20})
 ring = System(components=[cars, Following('following', length=40.0)]).prepare()
 bool(ring.simulate(horizon=np.arange(51.0)).get_values('cars.v')[-1].std() > 0.1)
 ```
@@ -383,7 +383,7 @@ def relax(s):
     return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-x + tanh(reduction(x)))]
 
 
-units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
+units = Element('units', states={'x': np.linspace(-1, 1, 50)}, constants={'n_members': 50})
 system = System(components=[units, Interaction('relax', laws=relax)]).prepare()
 problem = system.simulate(horizon=1).problem
 state = RunState(0.0, problem.initial_state, problem.initial_constants)
@@ -442,7 +442,7 @@ def lennard_jones(s):
 side = np.arange(10) * 1.2
 positions = np.stack(np.meshgrid(side, side), axis=-1).reshape(-1, 2)
 plane = ContinuousSpace(n_dim=2)
-atoms = Element('atoms', values={'x': positions}, n_members=100, space=plane)
+atoms = Element('atoms', states={'x': positions}, constants={'n_members': 100}, space=plane)
 pairs = Interaction('lj', space=Neighborhood('radius', {'radius': 2.5}), laws=lennard_jones)
 liquid = System(components=[atoms, pairs], space=plane).prepare()
 liquid.simulate(horizon=np.arange(21) * 0.05).get_values('atoms.x').shape
@@ -479,7 +479,7 @@ def reflected(s):
     ]
 
 
-walkers = Element('walkers', values={'x': 0.1}, n_members=1000)
+walkers = Element('walkers', states={'x': 0.1}, constants={'n_members': 1000})
 wall = Interaction('wall', laws=reflected)
 system = System(components=[walkers, wall], random_state=0).prepare()
 trajectory = system.simulate(horizon=np.arange(1001) * 0.01)

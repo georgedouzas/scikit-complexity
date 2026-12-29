@@ -43,7 +43,7 @@ class LandCellElement(Element):
         distance:
             The distance from the market.
 
-        values:
+        constants:
             Further values by name, or `None` for none.
 
         n_members:
@@ -59,11 +59,12 @@ class LandCellElement(Element):
         *,
         crop: object = 0.0,
         distance: object = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.crop = crop
         self.distance = distance
 

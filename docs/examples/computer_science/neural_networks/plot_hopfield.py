@@ -54,7 +54,7 @@ class NeuronElement(Element):
         spin:
             The initial state, -1 or 1.
 
-        values:
+        states:
             Further values by name, such as the node `node` of every neuron.
 
         n_members:
@@ -71,11 +71,12 @@ class NeuronElement(Element):
         label: str,
         *,
         spin: Annotated[object, ZZ] = 1.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.spin = spin
 
 
@@ -261,7 +262,7 @@ class HopfieldSystem(BaseSystem):
         neurons = NeuronElement(
             'neurons',
             spin=spins,
-            values={'node': np.arange(size)},
+            states={'node': np.arange(size)},
             n_members=size,
             space=graph,
         )

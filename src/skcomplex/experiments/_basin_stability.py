@@ -273,7 +273,7 @@ def basin_stability(
         >>> from skcomplex.systems import System
         >>> well = Interaction('well', roles={'target': 'ball'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=s.target.x - s.target.x**3)])
-        >>> system = System(components=[Element('ball', values={'x': 0.5}), well])
+        >>> system = System(components=[Element('ball', states={'x': 0.5}), well])
         >>> sorted(basin_stability(system, {'ball.x': (-2, 2)}, lambda run: 'tipped', n=3, horizon=1.0).rows[0])
         ['ball.x']
     """

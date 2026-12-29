@@ -290,7 +290,7 @@ class DynamicalSystem(BaseSystem):
         """
         return AnnotatedElement(
             self._get_element_label(),
-            values=dict(self._get_states()),
+            states=dict(self._get_states()),
             allowed=self._get_allowed(),
             quantities=self._get_quantities(),
         )

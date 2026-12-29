@@ -336,7 +336,7 @@ def test_gauss_law_holds_for_rate_laws_of_a_first_order_pair():
 def test_gauss_law_holds_for_velocity_verlet():
     """Test the Gauss law of 1000 steps of velocity Verlet on a periodic 32 by 32 lattice with a static charge pair."""
     space, field, density = _maxwell(32, {0: 1.0, 500: -1.0})
-    links = Element('links', values={'a': 0.0, "a'": -field}, space=space.get_cells('edges'))
+    links = Element('links', states={'a': 0.0, "a'": -field}, space=space.get_cells('edges'))
     rate = Interaction('field', laws=_wave)
     system = System(components=[links, rate], solver=SymplecticSolver(dt=0.05))
     trajectory = system.prepare().simulate(horizon=50.0)
@@ -356,7 +356,7 @@ def test_lattice_dispersion_follows_the_lattice_laplacian(spacing):
     along_second = np.arange(sources.size) >= size * size
     positions = np.unravel_index(sources, (size, size))[0] * spacing
     amplitude = np.where(along_second, np.cos(wave_number * positions), 0.0)
-    links = Element('links', values={'a': amplitude}, space=space.get_cells('edges'))
+    links = Element('links', states={'a': amplitude}, space=space.get_cells('edges'))
     rate = Interaction('field', laws=_wave)
     expected = (2 / spacing) * np.sin(wave_number * spacing / 2)
     period = 2 * np.pi / expected

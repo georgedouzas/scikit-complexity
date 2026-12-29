@@ -165,7 +165,7 @@ class LightBendingSystem(BaseSystem):
         photon = GeodesicParticleElement(
             'photon',
             x=[0.0, radius, EQUATOR, math.atan2(self.impact_parameter, -self.distance)],
-            values={"x'": [1 / lapse, radial, 0.0, -self.impact_parameter / radius**2]},
+            states={"x'": [1 / lapse, radial, 0.0, -self.impact_parameter / radius**2]},
         )
         space = SchwarzschildSpace(mass=self.mass)
         geodesic = GeodesicInteraction('geodesic', target='photon', space=space)

@@ -56,7 +56,7 @@ class HerdedSheepElement(Element):
         hy:
             The second component of the heading of the last move.
 
-        values:
+        states:
             Further values by name, such as the coordinates `x` and `y` of the sheep, or `None`.
 
         n_members:
@@ -74,11 +74,12 @@ class HerdedSheepElement(Element):
         *,
         hx: float | Array = 0.0,
         hy: float | Array = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.hx = hx
         self.hy = hy
 
@@ -104,7 +105,7 @@ class ShepherdElement(Element):
         driving:
             1 while the shepherd drives the flock and 0 while it collects a stray sheep.
 
-        values:
+        states:
             Further values by name, such as the coordinates `x` and `y` of the shepherd, or `None`.
 
         n_members:
@@ -121,11 +122,12 @@ class ShepherdElement(Element):
         label: str,
         *,
         driving: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.driving = driving
 
 
@@ -404,13 +406,13 @@ class ShepherdingSystem(BaseSystem):
         space = ContinuousSpace(extent=(self.size, self.size))
         sheep = HerdedSheepElement(
             'sheep',
-            values={'x': positions[:, 0], 'y': positions[:, 1]},
+            states={'x': positions[:, 0], 'y': positions[:, 1]},
             n_members=self.n_sheep,
             space=space,
         )
         dogs = ShepherdElement(
             'shepherds',
-            values={'x': [0.9 * self.size], 'y': [0.9 * self.size]},
+            states={'x': [0.9 * self.size], 'y': [0.9 * self.size]},
             n_members=1,
             space=space,
         )

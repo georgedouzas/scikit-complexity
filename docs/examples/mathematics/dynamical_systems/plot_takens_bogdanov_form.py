@@ -191,7 +191,7 @@ class TakensBogdanovFormSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('form', values={'x': self.x, 'y': self.y}),
+                Element('form', states={'x': self.x, 'y': self.y}),
                 TakensBogdanovFormInteraction(
                     'takens_bogdanov_form',
                     target='form',

@@ -86,7 +86,7 @@ class PremisesElement(Element):
         day:
             The number of days run.
 
-        values:
+        states:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -103,11 +103,12 @@ class PremisesElement(Element):
         bills: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         last_bills: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         day: Annotated[object, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.bills = bills
         self.last_bills = last_bills
         self.day = day
@@ -134,7 +135,7 @@ class TravellerElement(Element):
         trips:
             The number of train trips between cities.
 
-        values:
+        states:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -149,11 +150,12 @@ class TravellerElement(Element):
         label: str,
         *,
         trips: Annotated[object, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.trips = trips
 
 
@@ -438,7 +440,7 @@ class TraffickingSystem(BaseSystem):
         efficiency = rng.uniform(0, 3, n_places)
         premises = PremisesElement(
             'premises',
-            values={'x': x, 'y': y},
+            states={'x': x, 'y': y},
             n_members=n_places,
             space=space,
         )
@@ -448,7 +450,7 @@ class TraffickingSystem(BaseSystem):
         x, y = np.array(homes).T
         women = TravellerElement(
             'women',
-            values={'x': x, 'y': y},
+            states={'x': x, 'y': y},
             n_members=self.n_victims + self.n_free,
             space=space,
         )

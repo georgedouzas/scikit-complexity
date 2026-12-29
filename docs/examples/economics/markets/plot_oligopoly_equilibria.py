@@ -161,7 +161,8 @@ class PricePointElement(Element):
         price: Annotated[object, RealSet.open_closed(0, 1)] = 1.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.distribution = distribution
         self.price = price
 
@@ -331,7 +332,8 @@ class PricingFirmElement(Element):
         scores: npt.ArrayLike = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.price = price
         self.scores = scores
 

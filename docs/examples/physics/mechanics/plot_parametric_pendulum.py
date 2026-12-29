@@ -46,7 +46,7 @@ class ParametricPendulumElement(Element):
         theta:
             The initial angle.
 
-        values:
+        states:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
@@ -55,9 +55,9 @@ class ParametricPendulumElement(Element):
         label: str,
         *,
         theta: Annotated[float, Period(2 * math.pi)] = 0.1,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.theta = theta
 
 
@@ -316,7 +316,7 @@ class ParametricPendulumSystem(systems.BaseSystem):
             direction=self.direction,
             l=self.l,
         )
-        swing = ParametricPendulumElement('swing', theta=self.theta, values={"theta'": self.omega})
+        swing = ParametricPendulumElement('swing', theta=self.theta, states={"theta'": self.omega})
         return systems.System(self.label, components=[swing, motion])
 
 

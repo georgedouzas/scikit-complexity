@@ -229,7 +229,7 @@ steps = np.arange(values.shape[0])
 ring = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
 laplacian = System(
     components=[
-        Element('cells', values={'value': 0}, space=LatticeSpace(101)),
+        Element('cells', states={'value': 0}, space=LatticeSpace(101)),
         Interaction(
             'laplacian',
             laws=lambda s: [

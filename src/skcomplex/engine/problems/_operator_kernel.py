@@ -50,7 +50,7 @@ class OperatorKernel(BaseKernel):
         >>> from skcomplex.systems import System
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
         ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
-        >>> system = System(components=[Element('a', values={'psi': 'up', 'hilbert': qubit})])
+        >>> system = System(components=[Element('a', states={'psi': 'up'}, constants={'hilbert': qubit})])
         >>> problem = OperatorCompiler().prepare(system).apply().problem_
         >>> isinstance(problem.generator[0], OperatorKernel)
         True

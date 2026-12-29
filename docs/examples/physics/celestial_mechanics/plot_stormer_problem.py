@@ -44,7 +44,7 @@ class DipoleChargeElement(Element):
         z:
             The initial third coordinate, along the dipole.
 
-        values:
+        states:
             Further values by name, such as initial velocities named with a prime, or `None`.
     """
 
@@ -57,9 +57,9 @@ class DipoleChargeElement(Element):
         x: float = 1.0,
         y: float = 0.0,
         z: float = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.x = x
         self.y = y
         self.z = z
@@ -249,7 +249,7 @@ class StormerProblemSystem(BaseSystem):
             x=self.x,
             y=self.y,
             z=self.z,
-            values={"x'": self.vx, "y'": self.vy, "z'": self.vz},
+            states={"x'": self.vx, "y'": self.vy, "z'": self.vz},
         )
         return System(
             self.label,

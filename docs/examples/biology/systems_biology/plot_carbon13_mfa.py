@@ -1310,7 +1310,7 @@ SECOND_TRACER = {'AcCoA': {'00': 0.5, '11': 0.5}, 'Asp': ASPARTATE}
 def _get_system(reactions):
     """Return the system of a network of some reactions whose cell is `net`."""
     network = FluxBalanceInteraction('fba', cell='net', reactions=reactions)
-    return System(components=[Element('net', values=network.get_values()), network])
+    return System(components=[Element('net', states=network.get_values()), network])
 
 
 def _system():

@@ -193,7 +193,7 @@ class WinfreeSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('oscillators', values={'theta': theta}, n_members=self.n_oscillators),
+                Element('oscillators', states={'theta': theta}, constants={'n_members': self.n_oscillators}),
                 WinfreeMeanFieldInteraction('coupling', target='oscillators', K=self.K, omega=omega),
             ],
         )

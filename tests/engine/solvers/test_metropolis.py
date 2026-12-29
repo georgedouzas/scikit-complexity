@@ -18,7 +18,7 @@ def test_metropolis_samples_the_boltzmann_weight_of_a_well():
     """Test that the states of a well `(x - 2)^2` at temperature 0.5 have mean 2 and variance 0.25."""
     solver = MetropolisSolver(temperature=0.5, step=0.5)
     system = System(
-        components=[Element('ball', values={'x': 2.0}), Well('well')],
+        components=[Element('ball', states={'x': 2.0}), Well('well')],
         solver=solver,
         random_state=0,
     )
@@ -31,7 +31,7 @@ def test_metropolis_samples_the_boltzmann_weight_of_a_well():
 def test_metropolis_rejects_a_setting_that_is_not_positive(setting):
     """Test that a temperature or a step of zero raises an error naming it."""
     solver = MetropolisSolver(**{setting: 0.0})
-    system = System(components=[Element('ball', values={'x': 0.0}), Well('well')], solver=solver)
+    system = System(components=[Element('ball', constants={'x': 0.0}), Well('well')], solver=solver)
     with pytest.raises(ValidationError, match=f'{setting} of MetropolisSolver must be positive'):
         system.prepare().simulate(horizon=1.0)
 
@@ -50,7 +50,7 @@ def _potts(s):
 def test_metropolis_moves_the_members_of_a_group_by_their_moves():
     """Test that random values drawn from three colors by the heat bath order a cold lattice and keep the colors."""
     colors = np.random.default_rng(1).integers(0, 3, 144).astype(float)
-    sites = Element('sites', values={'color': colors, 'T': 0.1}, space=LatticeSpace((12, 12)))
+    sites = Element('sites', states={'color': colors}, constants={'T': 0.1}, space=LatticeSpace((12, 12)))
     solver = MetropolisSolver(
         moves={'sites.color': 'random-value'},
         rule='heat-bath',

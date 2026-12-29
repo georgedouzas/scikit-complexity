@@ -23,7 +23,7 @@ class ContinuousSpace(BaseSpace):
     """A space of real positions, a box with a boundary or the whole of `R^d`.
 
     Members move to any real position, and a value named after an axis is the position along it, such as `x` in
-    `Element('walker', values={'x': 0.0}, space=ContinuousSpace(n_dim=1))`. The axes are `x`, `y`, and `z`, or `x0`,
+    `Element('walker', states={'x': 0.0}, space=ContinuousSpace(n_dim=1))`. The axes are `x`, `y`, and `z`, or `x0`,
     `x1`, and so on beyond three dimensions. A box runs from 0 to `extent` along every dimension, and without an extent
     the space has no edges. The space has no sites, since the positions are values of the members. A plane can hold
     named regions of a map, which agents start in, move to, and ask about. Atoms move in the box of a gas, birds fly in

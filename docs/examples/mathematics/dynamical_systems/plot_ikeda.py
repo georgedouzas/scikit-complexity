@@ -173,7 +173,7 @@ class IkedaSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('ikeda', values={'x': self.x}),
+                Element('ikeda', states={'x': self.x}),
                 IkedaInteraction('feedback', target='ikeda', a=self.a, tau=self.tau),
             ],
         )

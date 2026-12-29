@@ -42,12 +42,12 @@ class BouncingBallElement(Element):
         h:
             The initial height.
 
-        values:
+        states:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
-    def __init__(self, label: str, *, h: float = 1.0, values: Mapping[str, object] | None = None) -> None:
-        super().__init__(label, values=values)
+    def __init__(self, label: str, *, h: float = 1.0, states: Mapping[str, object] | None = None) -> None:
+        super().__init__(label, states=states)
         self.h = h
 
 
@@ -194,7 +194,7 @@ class BouncingBallSystem(systems.BaseSystem):
         return systems.System(
             self.label,
             components=[
-                BouncingBallElement('ball', h=self.h, values={"h'": self.v}),
+                BouncingBallElement('ball', h=self.h, states={"h'": self.v}),
                 UniformGravityInteraction('gravity', target='ball', g=self.g, coordinate='h'),
                 FloorImpactInteraction('impact', target='ball', e=self.e),
             ],

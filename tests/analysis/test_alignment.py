@@ -90,7 +90,12 @@ def _random_walk_with_memory(
     **system_params: Unpack[SystemParams],
 ) -> System:
     """Return the walkers `walkers` on a line, whose velocity remembers its last value."""
-    walkers = Element('walkers', values={'x': 0.0, 'v': 0.0}, n_members=n_walkers, space=ContinuousSpace(n_dim=1))
+    walkers = Element(
+        'walkers',
+        states={'x': 0.0, 'v': 0.0},
+        constants={'n_members': n_walkers},
+        space=ContinuousSpace(n_dim=1),
+    )
     step = DrawingInteraction(
         'step',
         roles={'target': 'walkers'},
@@ -123,8 +128,8 @@ def _optimal_velocity(
     speed = V0 * (np.tanh(length / n_cars - hc) + np.tanh(hc))
     cars = Element(
         'cars',
-        values={'x': [float(position) for position in positions], "x'": float(speed)},
-        n_members=n_cars,
+        states={'x': [float(position) for position in positions], "x'": float(speed)},
+        constants={'n_members': n_cars},
         space=ContinuousSpace(extent=(length,)),
     )
     following = Interaction(

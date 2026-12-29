@@ -49,7 +49,7 @@ def _system(phases: dict | None = None, count: str | None = 'count', copy: str |
     """Return a counter whose count and copy run in phases of a schedule."""
     interaction = CountThenCopyInteraction('steps', counter='c', count=count, copy=copy)
     settings = {'solver': IterationSolver(phases=phases)} if phases else {}
-    counter = Element('c', values={'count': 0.0, 'copy': 0.0})
+    counter = Element('c', states={'count': 0.0, 'copy': 0.0})
     return System(components=[counter, interaction], **settings)
 
 

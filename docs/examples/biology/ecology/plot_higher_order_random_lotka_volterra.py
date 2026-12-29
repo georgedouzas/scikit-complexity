@@ -237,7 +237,7 @@ class HigherOrderRandomLotkaVolterraSystem(BaseSystem):
         """
         rng = check_random_state(self.random_state)
         tensor = self._draw_tensor(self.n_species, self.mu, self.sigma, self.gamma, rng)
-        species = Element('species', values={'x': rng.random(self.n_species)}, n_members=self.n_species)
+        species = Element('species', states={'x': rng.random(self.n_species)}, constants={'n_members': self.n_species})
         return System(
             self.label,
             components=[
@@ -433,7 +433,7 @@ for i in range(size):
     for j, k in combinations(set(range(size)) - {i}, 2):
         tensor[i, j, k] = tensor[i, k, j] = rng.normal()
 x = rng.random(size)
-species = Element('species', values={'x': x}, n_members=size)
+species = Element('species', states={'x': x}, constants={'n_members': size})
 triplets = TripletInteraction('triplets', target='species', a=tensor, state='x')
 problem = PassCompiler(backend=NumpyBackend()).prepare(System(components=[species, triplets])).apply().problem_
 rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'species.x')

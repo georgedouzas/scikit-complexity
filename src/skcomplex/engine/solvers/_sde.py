@@ -53,7 +53,7 @@ class SDESolver(Solver):
         >>> gbm = Interaction('gbm', roles={'target': 'asset'}, constants={'mu': 0.05, 'sigma': 0.2}, laws=lambda s: [
         ...     DynamicLaw(target=s.target.price, rate=s.mu * s.target.price), DynamicLaw(target=s.target.price,
         ...     noise=s.sigma * s.target.price)])
-        >>> asset = Element('asset', values={'price': 100.0})
+        >>> asset = Element('asset', states={'price': 100.0})
         >>> solver = SDESolver('heun', dt=0.01)
         >>> system = System(components=[asset, gbm], solver=solver, random_state=0).prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('asset.price').round(2).tolist()

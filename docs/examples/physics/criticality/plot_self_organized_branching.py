@@ -192,7 +192,7 @@ class SelfOrganizedBranchingSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('tree', values={'p': self.p, 'z': 1, 'g': 0, 'sigma': 0}),
+                Element('tree', states={'p': self.p, 'z': 1, 'g': 0, 'sigma': 0}),
                 BranchingInteraction('branching', target='tree', generations=self.generations),
             ],
         )

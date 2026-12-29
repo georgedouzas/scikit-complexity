@@ -130,7 +130,7 @@ class ResidentElement(Element):
         visits:
             The number of steps the resident stood in its favourite place.
 
-        values:
+        constants:
             Further values by name, such as the region `region` a resident starts in or its position `x` and `y`, or
             `None`.
 
@@ -150,11 +150,12 @@ class ResidentElement(Element):
         sentiment: Annotated[object, RealSet.closed(-1, 1)] = 0.0,
         home: npt.ArrayLike = (math.nan, math.nan),
         visits: object = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.sentiment = sentiment
         self.home = home
         self.visits = visits
@@ -648,7 +649,7 @@ class KauaiPopulationSystem(BaseSystem):
             'residents',
             sentiment=sentiment,
             home=np.full((size, 2), np.nan),
-            values={'region': [f'census_{region}' for region in census.tolist()]},
+            constants={'region': [f'census_{region}' for region in census.tolist()]},
             n_members=size,
             space=space,
         )
@@ -742,7 +743,7 @@ def _pair(first, second, **constants):
         'residents',
         sentiment=np.array([first, second]),
         home=np.full((2, 2), np.nan),
-        values={'x': [500.0, 500.0], 'y': [500.0, 500.0]},
+        constants={'x': [500.0, 500.0], 'y': [500.0, 500.0]},
         n_members=2,
         space=space,
     )
@@ -789,7 +790,7 @@ lone = ResidentElement(
     'residents',
     sentiment=np.array([-0.3]),
     home=np.full((1, 2), np.nan),
-    values={'x': [500.0], 'y': [500.0]},
+    constants={'x': [500.0], 'y': [500.0]},
     n_members=1,
     space=ContinuousSpace(extent=(1000.0, 1000.0)),
 )
@@ -824,7 +825,7 @@ apart = ResidentElement(
     'residents',
     sentiment=np.array([0.5, -0.5]),
     home=np.full((2, 2), np.nan),
-    values={'x': [990.0, 1010.0], 'y': [500.0, 500.0]},
+    constants={'x': [990.0, 1010.0], 'y': [500.0, 500.0]},
     n_members=2,
     space=ContinuousSpace(extent=(2000.0, 1000.0)),
 )

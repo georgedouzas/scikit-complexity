@@ -38,7 +38,7 @@ def rewrite(word, productions, generations):
 
 
 growth = Interaction('growth', laws=grow)
-algae = System(components=[Element('algae', values={'A': 1.0, 'B': 0.0}), growth]).prepare()
+algae = System(components=[Element('algae', states={'A': 1.0, 'B': 0.0}), growth]).prepare()
 trajectory = algae.simulate(horizon=5)
 sizes = trajectory.get_values('algae.A') + trajectory.get_values('algae.B')
 sizes.tolist(), rewrite('A', productions, 5)
@@ -86,7 +86,7 @@ class Shrinking(Interaction):
         ]
 
 
-apex = Element('plant', values={'x': 1.0, 'stem': 0.0})
+apex = Element('plant', states={'x': 1.0, 'stem': 0.0})
 plant = System(components=[apex, Shrinking('shrinking', target='plant')]).prepare()
 trajectory = plant.simulate(horizon=5)
 trajectory.get_values('plant.x').tolist(), float(trajectory.get_values('plant.stem')[-1])
@@ -140,7 +140,7 @@ def draw_curve(word, step, angle):
     return np.array(points)
 
 
-koch = Element('koch', values={'segments': 1.0, 'step': 1.0})
+koch = Element('koch', states={'segments': 1.0, 'step': 1.0})
 curve = System(components=[koch, Interaction('bend', laws=bend)]).prepare()
 segments, step = (curve.simulate(horizon=4).get_values(f'koch.{name}')[-1] for name in ('segments', 'step'))
 
@@ -184,7 +184,7 @@ def clear_middles(t, values):
 removal = Interaction(
     'removal', laws=lambda s: [DynamicLaw(target=s.get_value('cantor.kept'), update=clear_middles)]
 )
-interval = Element('cantor', values={'kept': np.ones(729)}, space=LatticeSpace(729, boundary='fixed'))
+interval = Element('cantor', states={'kept': np.ones(729)}, space=LatticeSpace(729, boundary='fixed'))
 kept = System(components=[interval, removal]).prepare().simulate(horizon=5).get_values('cantor.kept')
 n_intervals = int(np.sum(np.diff(kept[-1], prepend=0.0) == 1))
 n_intervals, round(float(kept[-1].sum() / 729), 6)

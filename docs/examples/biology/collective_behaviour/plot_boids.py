@@ -60,7 +60,7 @@ class BoidElement(Element):
         y:
             The initial vertical position.
 
-        values:
+        constants:
             Further values by name, such as the velocity `{"x'": 1.0, "y'": 0.0}`.
 
         n_members:
@@ -78,11 +78,12 @@ class BoidElement(Element):
         *,
         x: float | Array = 0.0,
         y: float | Array = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.x = x
         self.y = y
 
@@ -110,7 +111,7 @@ class SpatialBoidElement(Element):
         z:
             The initial position along the third axis.
 
-        values:
+        constants:
             Further values by name, such as the velocity `{"x'": 1.0, "y'": 0.0, "z'": 0.0}`.
 
         n_members:
@@ -129,11 +130,12 @@ class SpatialBoidElement(Element):
         x: float | Array = 0.0,
         y: float | Array = 0.0,
         z: float | Array = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.x = x
         self.y = y
         self.z = z
@@ -588,7 +590,7 @@ class BoidsSystem(BaseSystem):
             'flock',
             x=positions[:, 0],
             y=positions[:, 1],
-            values={"x'": np.cos(headings), "y'": np.sin(headings)},
+            constants={"x'": np.cos(headings), "y'": np.sin(headings)},
             n_members=self.n_boids,
             space=space,
         )
@@ -603,7 +605,7 @@ class BoidsSystem(BaseSystem):
             x=positions[:, 0],
             y=positions[:, 1],
             z=positions[:, 2],
-            values={"x'": velocities[:, 0], "y'": velocities[:, 1], "z'": velocities[:, 2]},
+            constants={"x'": velocities[:, 0], "y'": velocities[:, 1], "z'": velocities[:, 2]},
             n_members=self.n_boids,
             space=space,
         )
@@ -748,7 +750,7 @@ def _velocities(values, locations, interactions, until=1):
         x=points[:, 0],
         y=points[:, 1],
         z=points[:, 2],
-        values={"x'": velocity[:, 0], "y'": velocity[:, 1], "z'": velocity[:, 2]},
+        constants={"x'": velocity[:, 0], "y'": velocity[:, 1], "z'": velocity[:, 2]},
         n_members=len(locations),
         space=space,
     )
@@ -799,7 +801,7 @@ def _walkers(space: BaseSpace, places: Sequence[object], **values: object) -> El
     axes = space.prepare().axes_
     points = [place if isinstance(place, tuple) else (place,) for place in places]
     located = {axis: [point[index] for point in points] for index, axis in enumerate(axes)}
-    return Element('walkers', values={**values, **located}, n_members=len(places), space=space)
+    return Element('walkers', states={**values, **located}, constants={'n_members': len(places)}, space=space)
 
 
 def _budget_walkers(space: BaseSpace, places: Sequence[object], level: object = 10.0) -> Element:
@@ -1139,7 +1141,7 @@ flock = BoidElement(
     'flock',
     x=[29.6, 0.4],
     y=[1.0, 1.0],
-    values={"x'": [0.5, 0.0], "y'": [0.0, 0.5]},
+    constants={"x'": [0.5, 0.0], "y'": [0.0, 0.5]},
     n_members=2,
     space=torus,
 )
@@ -1159,7 +1161,7 @@ flock = BoidElement(
     'flock',
     x=[29.5, 1.0],
     y=[1.0, 2.0],
-    values={"x'": [1.0, -2.0], "y'": [0.5, 0.0]},
+    constants={"x'": [1.0, -2.0], "y'": [0.5, 0.0]},
     n_members=2,
     space=torus,
 )

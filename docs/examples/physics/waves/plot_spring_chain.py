@@ -508,7 +508,7 @@ run = ball.prepare().simulate(horizon=_horizon(3, 0.1))
 np.testing.assert_allclose(run.get_values('ball.x')[:, 0], 1.0 + np.cos(2.0 * run.times), atol=1e-6)
 pair = System(
     components=[
-        PointElement('a', x=[0.0, 0.0], values={"x'": [0.0, 1.0]}),
+        PointElement('a', x=[0.0, 0.0], states={"x'": [0.0, 1.0]}),
         PointElement('b', x=[2.0, 0.0]),
         InertiaInteraction('a_inertia', target='a'),
         InertiaInteraction('b_inertia', target='b', mass=2.0),

@@ -142,7 +142,7 @@ class ForagerElement(Element):
         experience:
             The distress the animal experienced in the step, before it moved.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the animals.
 
         n_members:
@@ -163,11 +163,12 @@ class ForagerElement(Element):
         happiness: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         distress: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         experience: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.age = age
         self.hunger = hunger
         self.happiness = happiness
@@ -273,7 +274,7 @@ class PlantElement(Element):
         age:
             The steps since the plant last spread.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the plants.
 
         n_members:
@@ -290,11 +291,12 @@ class PlantElement(Element):
         label: str,
         *,
         age: Annotated[float | Array, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.age = age
 
 
@@ -824,7 +826,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
             PlantElement(
                 PLANTS,
                 age=rng.integers(0, 4, self.plants).astype(float),
-                values=self._get_cells(plant_cells),
+                constants=self._get_cells(plant_cells),
                 n_members=self.plants,
                 space=grid,
             ),
@@ -956,7 +958,7 @@ gone = plants.index(0)
 assert prey[gone + 12] == 0
 
 # Check that the mark of every cell of a field decays exponentially at the rate of the evaporation.
-marks = Element('marks', values={'level': np.array([1.0, 2.0, 3.0, 4.0])}, space=LatticeSpace((4,)))
+marks = Element('marks', states={'level': np.array([1.0, 2.0, 3.0, 4.0])}, space=LatticeSpace((4,)))
 evaporation = EvaporationInteraction('evaporation', target='marks', state='level', evaporation=0.5)
 system = System(components=[marks, evaporation])
 trajectory = system.prepare().simulate(horizon=_horizon(1, 0.001))
@@ -966,7 +968,7 @@ np.testing.assert_allclose(np.asarray(trajectory.get_values('marks.level'))[-1],
 # Check that the rate of evaporation is a constant of the system that `set_params` changes.
 system = System(
     components=[
-        Element('marks', values={'level': 1.0}),
+        Element('marks', states={'level': 1.0}),
         EvaporationInteraction('evaporation', target='marks', state='level'),
     ],
 )
@@ -976,7 +978,7 @@ np.testing.assert_allclose(float(trajectory.get_values('marks.level')[-1]), np.e
 
 # Check that the rate of evaporation cannot be negative.
 evaporation = EvaporationInteraction('evaporation', target='marks', evaporation=-1.0)
-system = System(components=[Element('marks', values={'level': 1.0}), evaporation])
+system = System(components=[Element('marks', states={'level': 1.0}), evaporation])
 with expect_error(ValidationError, 'evaporation'):
     system.prepare()
 assert '\nReferences:\n' in str(StigmergicPredatorPreySystem.__doc__)

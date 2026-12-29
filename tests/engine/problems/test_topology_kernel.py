@@ -31,7 +31,7 @@ def test_topology_kernel_changes_edges():
 def _grown_graph(closing: float, until: int = 30) -> nx.Graph:
     """Return the last graph of a complete seed on four nodes that grows by new nodes with further edges."""
     space = NetworkSpace(nx.complete_graph(4))
-    nodes = Element('nodes', values={'age': 0.0}, space=space)
+    nodes = Element('nodes', states={'age': 0.0}, space=space)
     links = Element('links', space=space.get_cells('edges'))
     request = {'further': 2, 'closing': closing}
     growth = Interaction('growth', laws=lambda s: [UpdateTerm(None, 1, request='add-node', request_params=request)])
@@ -60,8 +60,8 @@ def _linked_system(keep: str = 'source', mark: str | None = 'added') -> System:
     graph = nx.empty_graph(6)
     graph.add_edge(1, 4)
     space = NetworkSpace(graph)
-    nodes = Element('nodes', values={'age': 0.0}, space=space)
-    links = Element('links', values={'added': 0.0}, space=space.get_cells('edges'))
+    nodes = Element('nodes', constants={'age': 0.0}, space=space)
+    links = Element('links', constants={'added': 0.0}, space=space.get_cells('edges'))
     request = {'keep': keep, 'values': (('added', 1.0),), 'mark': mark}
     shortcut = Interaction(
         'shortcut',
@@ -102,7 +102,7 @@ def test_topology_kernel_without_a_mark_fires_again():
 def test_topology_kernel_marks_the_node_a_request_fired_for():
     """Test that a node request keeps its meaning, a new edge from the node itself, and marks the node."""
     space = NetworkSpace(nx.empty_graph(5))
-    nodes = Element('nodes', values={'joined': 0.0}, space=space)
+    nodes = Element('nodes', constants={'joined': 0.0}, space=space)
     links = Element('links', space=space.get_cells('edges'))
     request = {'mark': 'joined'}
     linking = Interaction(

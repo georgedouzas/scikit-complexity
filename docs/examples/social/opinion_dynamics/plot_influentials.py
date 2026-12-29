@@ -66,7 +66,7 @@ class BelieverElement(Element):
         caring:
             The initial level of caring, the index of the largest weight.
 
-        values:
+        states:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -84,11 +84,12 @@ class BelieverElement(Element):
         *,
         belief: npt.ArrayLike = 0.0,
         caring: Annotated[object, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.belief = belief
         self.caring = caring
 
@@ -272,7 +273,7 @@ class InfluentialsSystem(BaseSystem):
             'people',
             belief=belief,
             caring=belief.argmax(axis=1).astype(float),
-            values={'x': x, 'y': y},
+            states={'x': x, 'y': y},
             n_members=size,
             space=space,
         )

@@ -33,7 +33,7 @@ class RenewalSolver(Solver):
         >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(jumps={'jump': {
         ...     'waiting': draw('wait', 'pareto', b=0.5, scale=1.0), 'reset': {x: x + draw(f'jump{i}', 'norm', loc=0,
         ...     scale=1.0) for i, x in enumerate(s.target.x)}}})])
-        >>> walkers = Element('walkers', values={'x': np.zeros((3, 2))}, n_members=3)
+        >>> walkers = Element('walkers', states={'x': np.zeros((3, 2))}, constants={'n_members': 3})
         >>> system = System(components=[walkers, jumps], space=ContinuousSpace(n_dim=2)).prepare()
         >>> run = system.simulate(horizon=[0.0, 10.0])
         >>> type(system.system_.solver_).__name__, run.get_values('walkers.x').shape

@@ -192,7 +192,7 @@ class CompiledElement:
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> element = system.prepare().simulate(horizon=0).problem.elements[0]
         >>> element.path, element.states
         ('population', {'x': 'population.x'})

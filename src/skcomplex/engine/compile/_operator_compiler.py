@@ -17,7 +17,7 @@ from sage.modules.free_module import FreeModule_generic
 from sklearn.base import clone
 
 from ...components.elements import BaseElement
-from ...components.elements._element import RESERVED, GenericElement
+from ...components.elements._element import MEMBERS, RESERVED, GenericElement
 from ...components.interactions import BaseInteraction
 from ...components.laws.terms import (
     BaseTerm,
@@ -97,7 +97,7 @@ class OperatorCompiler(BaseCompiler):
         >>> from skcomplex.systems import System
         >>> space = SimpleNamespace(dimension=2, operators=None, basis=None, display=None,
         ...     _get_compiler=OperatorCompiler)
-        >>> qubits = [Element(label, values={'psi': [1.0, 0.0], 'hilbert': space}) for label in 'ab']
+        >>> qubits = [Element(label, states={'psi': [1.0, 0.0]}, constants={'hilbert': space}) for label in 'ab']
         >>> problem = OperatorCompiler().prepare(System(components=[*qubits])).apply().problem_
         >>> problem.dimensions
         (2, 2)
@@ -228,7 +228,8 @@ class OperatorCompiler(BaseCompiler):
             return None
         if isinstance(member, HilbertSpaceProtocol):
             return member if member.dimension is not None else None
-        values = [*member.get_params(deep=False).values(), *(member.values or {}).values()]
+        given = member._get_given_values() if isinstance(member, GenericElement) else member.values or {}
+        values = [*member.get_params(deep=False).values(), *given.values()]
         return next((value for value in values if isinstance(value, HilbertSpaceProtocol)), None)
 
     @staticmethod
@@ -303,16 +304,23 @@ class OperatorCompiler(BaseCompiler):
             'space': None,
             'values': None,
         }
-        if element.values:
-            settings['values'] = {
-                name: OperatorCompiler._get_member_value(value, member, size) for name, value in element.values.items()
-            }
+        for holder, given in element._get_mappings().items():
+            if given:
+                settings[holder] = {
+                    name: OperatorCompiler._get_member_value(value, member, size)
+                    for name, value in given.items()
+                    if name != MEMBERS
+                }
         settings |= {
             name: OperatorCompiler._get_member_value(params[name], member, size)
             for name in element._get_hints()
             if name in params
         }
-        return clone(element).set_params(**{name: value for name, value in settings.items() if name in params})
+        copied = clone(element).set_params(**{name: value for name, value in settings.items() if name in params})
+        for name in ('n_members', 'values'):
+            if name not in params:
+                setattr(copied, name, settings[name])
+        return copied
 
     @staticmethod
     def _get_member_of(element: BaseElement) -> GenericElement | None:

@@ -76,7 +76,7 @@ def _harvesting() -> System:
     land = System(
         'land',
         components=[
-            Element('stock', values={'n': 1000.0}),
+            Element('stock', states={'n': 1000.0}),
             Interaction(
                 'growth',
                 constants={'r': 1.0, 'K': 1000.0},

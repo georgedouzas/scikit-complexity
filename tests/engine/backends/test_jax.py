@@ -85,7 +85,7 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', seed=SEED
             ),
         ]
 
-    drawn = Element('g', values={'b': np.zeros(size), 'p': np.full(size, 0.3)}, n_members=size)
+    drawn = Element('g', states={'b': np.zeros(size)}, constants={'p': np.full(size, 0.3), 'n_members': size})
     system = System(components=[drawn, Interaction('draw', roles={'target': 'g'}, laws=laws)])
     backend = JaxBackend()
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
@@ -146,7 +146,7 @@ def test_jax_reports_discrete_draws_without_a_temperature():
         'flip',
         laws=lambda s: [DynamicLaw(target=s.get_value('a.b'), update=draw('flip', 'bernoulli', p=0.4))],
     )
-    system = System(components=[Element('a', values={'b': 0.0}), flip])
+    system = System(components=[Element('a', states={'b': 0.0}), flip])
     with pytest.warns(ValidationWarning) as caught:
         system.set_params(backend=JaxBackend()).prepare()
     (issue,) = {str(item.message) for item in caught}

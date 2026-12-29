@@ -42,7 +42,7 @@ class SitnikovBodyElement(Element):
         z:
             The initial height.
 
-        values:
+        states:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
@@ -51,9 +51,9 @@ class SitnikovBodyElement(Element):
         label: str,
         *,
         z: float = 0.5,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.z = z
 
 
@@ -198,7 +198,7 @@ class SitnikovSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                SitnikovBodyElement('body', z=self.z, values={"z'": self.vz}),
+                SitnikovBodyElement('body', z=self.z, states={"z'": self.vz}),
                 SitnikovGravityInteraction('gravity', target='body', e=self.e),
             ],
         )

@@ -21,7 +21,7 @@ from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 
 prey = [1.5, 1.0, 0.5, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
-habitats = Element('habitats', values={'prey': prey, 'predators': 0.5}, space=LatticeSpace((3, 3)))
+habitats = Element('habitats', states={'prey': prey, 'predators': 0.5}, space=LatticeSpace((3, 3)))
 births = Interaction(
     'births',
     laws=lambda s: [
@@ -60,7 +60,7 @@ The same class holds a savings account. Interest of 5 percent a year grows the b
 draw it down.
 
 ```python continuation
-account = Element('account', values={'x': 1000.0})
+account = Element('account', states={'x': 1000.0})
 interest = Interaction(
     'interest',
     laws=lambda s: [
@@ -92,7 +92,7 @@ as `savings/account`. A family fund grows by 10 percent a year of the balance of
 that the account itself does not pay.
 
 ```python continuation
-fund = Element('fund', values={'x': 0.0})
+fund = Element('fund', states={'x': 0.0})
 deposit = Interaction(
     'deposit',
     laws=lambda s: [
@@ -286,7 +286,7 @@ class OutbreakSystem(BaseSystem):
         self.population = population
 
     def _build_system(self):
-        infected = Element('infected', values={'x': 10.0})
+        infected = Element('infected', states={'x': 10.0})
         growth = lambda x: self.beta * x * (1 - x / self.population)
         laws = lambda s: [
             DynamicLaw(
@@ -344,7 +344,7 @@ class CoolingSystem(BaseSystem):
         self.room = room
 
     def _build_system(self):
-        cup = Element('coffee', values={'T': 90.0})
+        cup = Element('coffee', states={'T': 90.0})
         newton = lambda T: -self.k * (T - self.room)
         laws = lambda s: [
             DynamicLaw(target=s.get_value('coffee.T').diff(s.get_value('time')), rate=newton(s.get_value('coffee.T')))
@@ -459,7 +459,7 @@ class OutbreakSystem(BaseSystem):
         self.beta = beta
 
     def _build_system(self):
-        infected = Element('infected', values={'x': 10.0})
+        infected = Element('infected', states={'x': 10.0})
         growth = lambda s: self.beta * s.target.x * (1 - s.target.x / 1000)
         spread = Interaction(
             'spread',
@@ -517,7 +517,7 @@ class PendulumSystem(BaseSystem):
         self.length = length
 
     def _build_system(self):
-        bob = Element('bob', values={'theta': 0.1})
+        bob = Element('bob', states={'theta': 0.1})
         gravity = Interaction(
             'gravity',
             laws=lambda s: [

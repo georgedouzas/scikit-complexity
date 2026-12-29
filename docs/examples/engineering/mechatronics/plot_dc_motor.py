@@ -272,8 +272,8 @@ class DcMotorSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                *[Element(name, values={'v': 0.0}) for name in ('supply', 'middle', 'terminal', 'neutral')],
-                *[Element(name, values={'i': 0.0}) for name in ('source', 'coil', 'winding', 'earth')],
+                *[Element(name, states={'v': 0.0}) for name in ('supply', 'middle', 'terminal', 'neutral')],
+                *[Element(name, states={'i': 0.0}) for name in ('source', 'coil', 'winding', 'earth')],
                 InertiaElement('rotor'),
                 VoltageSourceInteraction('mains', a='supply', b='neutral', branch='source', V=self.V),
                 ResistorInteraction('resistor', a='supply', b='middle', R=self.R),
@@ -397,9 +397,9 @@ def _check_simulate_matches_the_equation_of_a_damped_driven_pendulum() -> None:
         dissipation=lambda s: DAMPING * s.target.q.diff(s.t) ** 2 / 2,
         forcing=lambda s: FORCE * cos(OMEGA * s.t),
     )
-    by_lagrangian = _run_euler_lagrange([Element('bob', values={'q': 1.0})], [pendulum], 10.0)
+    by_lagrangian = _run_euler_lagrange([Element('bob', states={'q': 1.0})], [pendulum], 10.0)
     by_hand = _run_euler_lagrange(
-        [Element('bob', values={'q': 1.0})],
+        [Element('bob', states={'q': 1.0})],
         [PendulumInteraction('pendulum', target='bob')],
         10.0,
     )
@@ -427,8 +427,8 @@ def _check_simulate_holds_an_inertia_of_the_element_fixed_beside_a_constraint() 
             ),
         ],
     )
-    wheel = Element('wheel', values={'q': 0.0, "q'": 1.0, 'J': 2.0, 'b': 1.0})
-    trajectory = _run_euler_lagrange([wheel, Element('node', values={'v': 1.0})], [rotor, hold], 2.0)
+    wheel = Element('wheel', states={'q': 0.0, "q'": 1.0}, constants={'J': 2.0, 'b': 1.0})
+    trajectory = _run_euler_lagrange([wheel, Element('node', states={'v': 1.0})], [rotor, hold], 2.0)
     np.testing.assert_allclose(trajectory.get_values("wheel.q'"), np.exp(-trajectory.times / 2), atol=1e-6)
 
 
@@ -445,7 +445,7 @@ def _check_simulate_solves_a_mass_matrix_of_several_coordinates() -> None:
             - (s.target.a**2 + s.target.b**2) / 2
         ),
     )
-    trajectory = _run_euler_lagrange([Element('pair', values={'a': 1.0, 'b': 0.0})], [coupled], 5.0)
+    trajectory = _run_euler_lagrange([Element('pair', states={'a': 1.0, 'b': 0.0})], [coupled], 5.0)
     inverse = np.linalg.inv(np.array([[1.0, 0.5], [0.5, 1.0]]))
     generator = np.block([[np.zeros((2, 2)), np.eye(2)], [-inverse, np.zeros((2, 2))]])
     expected = np.array([expm(generator * time) @ [1.0, 0.0, 0.0, 0.0] for time in trajectory.times])
@@ -485,7 +485,7 @@ def _check_simulate_adds_the_equations_of_one_coordinate_from_several_interactio
         )
         for label in ('left', 'right')
     ]
-    elements = [Element('left', values={'q': 1.0}), Element('right', values={'q': 1.0})]
+    elements = [Element('left', states={'q': 1.0}), Element('right', states={'q': 1.0})]
     trajectory = _run_euler_lagrange(
         elements,
         [*free, SpringInteraction('spring', first='left', second='right')],

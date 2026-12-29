@@ -162,7 +162,7 @@ class SaddleNodeFormSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('form', values={'x': self.x}),
+                Element('form', states={'x': self.x}),
                 SaddleNodeFormInteraction('saddle_node_form', target='form', mu=self.mu),
             ],
         )

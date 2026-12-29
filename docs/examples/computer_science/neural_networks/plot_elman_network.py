@@ -65,7 +65,8 @@ class HiddenUnitElement(Element):
         b: float = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.s = s
         self.u = u
         self.b = b
@@ -88,7 +89,8 @@ class InputUnitElement(Element):
     """
 
     def __init__(self, label: str, *, x: float = 0.0, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.x = x
 
 
@@ -123,7 +125,8 @@ class OutputUnitElement(Element):
         target: float = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.y = y
         self.c = c
         self.target = target

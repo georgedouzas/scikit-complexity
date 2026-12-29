@@ -62,7 +62,7 @@ class GrassElement(Element):
         countdown:
             The steps left until the grass is grown again.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the members on the grid.
 
         n_members:
@@ -83,11 +83,12 @@ class GrassElement(Element):
         *,
         grown: Annotated[object, NN] = 1.0,
         countdown: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.grown = grown
         self.countdown = countdown
 
@@ -169,7 +170,7 @@ class SheepElement(Element):
         energy:
             The initial energy.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the members on the grid.
 
         n_members:
@@ -186,11 +187,12 @@ class SheepElement(Element):
         label: str,
         *,
         energy: object = 8.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.energy = energy
 
 
@@ -218,7 +220,7 @@ class WolfElement(Element):
         energy:
             The initial energy.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the members on the grid.
 
         n_members:
@@ -235,11 +237,12 @@ class WolfElement(Element):
         label: str,
         *,
         energy: object = 20.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.energy = energy
 
 
@@ -457,7 +460,7 @@ class WolfSheepSystem(BaseSystem):
             'grass',
             grown=grown,
             countdown=countdown,
-            values={'x': [cell[0] for cell in cells], 'y': [cell[1] for cell in cells]},
+            constants={'x': [cell[0] for cell in cells], 'y': [cell[1] for cell in cells]},
             n_members=len(cells),
             space=space,
         )
@@ -582,9 +585,10 @@ class ReserveElement(Element):
         trait: object = 0.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
-        values: dict[str, object] | None = None,
+        states: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.reserve = reserve
         self.trait = trait
 
@@ -613,13 +617,18 @@ def _members(
     """Return members with a reserve and a trait of their own, zero by default, at places of a space if given."""
     own = {name: np.broadcast_to(np.asarray(value, dtype=float), size).copy() for name, value in values.items()}
     located = None if space is None or places is None else _places(space, places)
-    return ReserveElement(label, **own, n_members=size, space=space, values=located)
+    return ReserveElement(label, **own, n_members=size, space=space, states=located)
 
 
 def _resources(space: BaseSpace, places: object, resource: object) -> Element:
     """Return cells that hold a resource at places of a space, one cell for a single place."""
     size = len(places) if isinstance(places, list) else 1
-    return Element('cells', values={'resource': resource, **_places(space, places)}, n_members=size, space=space)
+    return Element(
+        'cells',
+        states={'resource': resource, **_places(space, places)},
+        constants={'n_members': size},
+        space=space,
+    )
 
 
 def _feeding(uptake: float, gain: float, regrowth: float = 0.0) -> Interaction:

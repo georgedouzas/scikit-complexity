@@ -69,7 +69,7 @@ def _even_process() -> np.ndarray:
     """Return 50,000 symbols of the even process, whose runs of 0 between two 1s have even lengths."""
     chain = DrawingInteraction('chain', roles={'target': 'source'}, laws=_even_laws)
     source = System(
-        components=[Element('source', values={'hidden': 0, 'symbol': 0}), chain],
+        components=[Element('source', states={'hidden': 0, 'symbol': 0}), chain],
         random_state=1894,
     )
     return np.ravel(source.prepare().simulate(horizon=50000).get_values('source.symbol')).astype(int)

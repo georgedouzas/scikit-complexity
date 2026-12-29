@@ -62,7 +62,7 @@ class AdopterElement(Element):
         adopted:
             Whether the agent starts as an adopter.
 
-        values:
+        constants:
             Further values by name, such as the position `x` and `y` of every member.
 
         n_members:
@@ -79,11 +79,12 @@ class AdopterElement(Element):
         label: str,
         *,
         adopted: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.adopted = adopted
 
 
@@ -330,7 +331,7 @@ class ThresholdAdoptionSystem(BaseSystem):
         people = AdopterElement(
             'people',
             adopted=adopted,
-            values={'x': x, 'y': y},
+            constants={'x': x, 'y': y},
             n_members=self.n_agents,
             space=space,
         )

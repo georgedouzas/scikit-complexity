@@ -119,7 +119,7 @@ class CascadeKernel(BaseKernel):
         ...     topple = DynamicLaw(target=h, update=lambda h, **_: np.where(h >= 2, h - 2, h), update_params=arrays)
         ...     return [DynamicLaw(target=h, update=relax(h, topple, lambda h: bool((h < 2).all()), drive=grain),
         ...         label='avalanche')]
-        >>> pile = Element('pile', values={'h': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
+        >>> pile = Element('pile', states={'h': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
         >>> system = System(components=[pile, Interaction('fall', roles={'target': 'pile'}, laws=laws)])
         >>> type(kernel := system.prepare().simulate(horizon=0).problem.lattice[0]).__name__, kernel.label
         ('CascadeKernel', 'avalanche')

@@ -110,7 +110,7 @@ class MonteCarloKernel(BaseKernel):
         >>> from skcomplex.systems import System
         >>> sampling = Interaction('sampling', roles={'target': 'spins'}, laws=lambda s: [StaticLaw(
         ...     objective=-s.target.spin * neighbors(s.target.other.spin), over=s.target.spin)])
-        >>> spins = Element('spins', values={'spin': [1.0] * 16}, space=LatticeSpace((4, 4)))
+        >>> spins = Element('spins', states={'spin': [1.0] * 16}, space=LatticeSpace((4, 4)))
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
         >>> system = System(components=[spins, sampling], solver=solver)
         >>> kernel = system.prepare().simulate(horizon=0).problem.lattice[0]

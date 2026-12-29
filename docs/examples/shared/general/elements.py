@@ -56,7 +56,8 @@ class NonnegativeElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.x = x
 
 
@@ -79,7 +80,7 @@ class PointElement(Element):
         x:
             The initial position. A number applies to every component.
 
-        values:
+        states:
             Further values by name, such as the starting velocity `"x'"`.
 
         n_members:
@@ -96,11 +97,12 @@ class PointElement(Element):
         label: str,
         x: npt.ArrayLike = 0.0,
         *,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.x = x
 
 

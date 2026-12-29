@@ -238,7 +238,7 @@ class OptimalControlSolver(Solver):
         >>> from skcomplex.systems import System
         >>> control = Interaction('control', roles={'target': 'plant'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=s.target.u), StaticLaw(objective=integral(s.target.x**2 + s.target.u**2), over=[s.target.u])])
-        >>> plant = Element('plant', values={'x': 1.0, 'u': 0.0})
+        >>> plant = Element('plant', states={'x': 1.0, 'u': 0.0})
         >>> solver = OptimalControlSolver(method='pontryagin')
         >>> system = System(components=[plant, control], solver=solver).prepare()
         >>> trajectory = system.simulate(horizon=5.0)

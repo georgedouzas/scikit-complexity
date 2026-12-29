@@ -54,7 +54,7 @@ class WalkerElement(Element):
         health:
             The health state.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` or the node `node` of the members.
 
         n_members:
@@ -71,11 +71,12 @@ class WalkerElement(Element):
         label: str,
         *,
         health: Annotated[float | Array, NN] = HEALTHY,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.health = health
 
 
@@ -271,7 +272,7 @@ class RandomWalkerEpidemicsSystem(BaseSystem):
         group = WalkerElement(
             'walkers',
             health=health,
-            values=places,
+            constants=places,
             n_members=self.walkers,
             space=space,
         )

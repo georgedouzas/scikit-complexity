@@ -71,7 +71,7 @@ class BallElement(Element):
         drawn:
             1 when the node has drawn the colour, and 0 when it has not.
 
-        values:
+        states:
             Further values by name, such as the node `node` of each member on the network.
 
         n_members:
@@ -88,11 +88,12 @@ class BallElement(Element):
         color: Annotated[object, NN] = 0,
         count: Annotated[object, NN] = 1,
         drawn: Annotated[object, NN] = 0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.color = color
         self.count = count
         self.drawn = drawn
@@ -129,7 +130,7 @@ class UrnElement(Element):
         novel:
             1 when the last draw was a novelty, and 0 when it was not.
 
-        values:
+        states:
             Further values by name, such as the node `node` of each member on the network.
 
         n_members:
@@ -146,11 +147,12 @@ class UrnElement(Element):
         novelties: Annotated[object, NN] = 0,
         color: object = -1,
         novel: Annotated[object, NN] = 0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.novelties = novelties
         self.color = color
         self.novel = novel
@@ -392,11 +394,11 @@ class InteractingUrnsNetworkSystem(BaseSystem):
             components=[
                 UrnElement(
                     'urns',
-                    values={'node': nodes},
+                    states={'node': nodes},
                     n_members=len(nodes),
                     space=space,
                 ),
-                BallElement(BALLS, color=colors, values={'node': places}, n_members=len(places), space=space),
+                BallElement(BALLS, color=colors, states={'node': places}, n_members=len(places), space=space),
                 TriggeringInteraction('triggering', rho=self.rho, nu=self.nu),
             ],
             space=space,

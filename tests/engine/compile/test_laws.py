@@ -145,7 +145,7 @@ class ReplayInteraction(Interaction):
 def test_drive_replays_an_ensemble_by_the_time_of_the_step():
     """Test that positions at frame 10 are member 10, and positions at frame 40 are member 37 of 38 members."""
     ensemble = np.random.default_rng(0).normal(size=(38, 20, 3))
-    chain = Element('chain', values={'x': ensemble[0]}, space=LatticeSpace((20, 3), boundary='fixed'))
+    chain = Element('chain', states={'x': ensemble[0]}, space=LatticeSpace((20, 3), boundary='fixed'))
     replay = ReplayInteraction('replay', target='chain', ensemble=ensemble)
     system = System(components=[chain, replay], random_state=0).prepare()
     frames = system.simulate(horizon=40).get_lattice('chain.x')
@@ -166,7 +166,7 @@ def test_drive_receives_the_keywords_of_every_rule(stochastic):
         return values
 
     space = LatticeSpace((2, 3), boundary='fixed')
-    chain = Element('chain', values={'x': 0.0}, space=space)
+    chain = Element('chain', states={'x': 0.0}, space=space)
     interaction = _DriveInteraction('drive', target='chain', function=drive, stochastic=stochastic)
     System(components=[chain, interaction], random_state=0).prepare().simulate(horizon=1)
     assert set(seen) == {'time', 'space', 'degree', 'random'}
@@ -832,7 +832,7 @@ def test_increment_flow_steps_in_discrete_time_and_records_its_amount():
             UpdateTerm({s.get_value('tank.level'): -1}, s.get_value('tank.level') / 2, increment=True, label='drain'),
         ],
     )
-    system = System(components=[Element('tank', values={'level': 8.0}), drain]).prepare()
+    system = System(components=[Element('tank', states={'level': 8.0}), drain]).prepare()
     trajectory = system.simulate(horizon=3)
     assert system.form_ == 'discrete map'
     np.testing.assert_allclose(trajectory.get_values('tank.level'), [8.0, 4.0, 2.0, 1.0])
@@ -848,7 +848,7 @@ def test_increment_flow_to_the_next_member_moves_every_amount_along_the_group(bo
         return [UpdateTerm({n: -1, shift_member(n, 1, boundary=boundary): +1}, n, increment=True, label='hops')]
 
     hops = Interaction('hops', roles={'target': 'sites'}, laws=laws)
-    sites = Element('sites', values={'n': np.array([2.0, 1.0, 3.0])}, space=LatticeSpace(3, boundary=boundary))
+    sites = Element('sites', states={'n': np.array([2.0, 1.0, 3.0])}, space=LatticeSpace(3, boundary=boundary))
     trajectory = System(components=[sites, hops]).prepare().simulate(horizon=1)
     np.testing.assert_allclose(trajectory.get_values('sites.n')[-1], expected)
     assert np.sum(trajectory.get_values('sites.hops')[0]) == pytest.approx(6.0 if boundary == 'periodic' else 3.0)

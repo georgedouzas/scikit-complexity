@@ -34,7 +34,7 @@ def _field(laws, scheme=None):
         discretization='finite-volume',
         scheme=scheme,
     )
-    line = Element('line', values={'u': 1.0 + 0.5 * np.sin(centers)}, space=space)
+    line = Element('line', states={'u': 1.0 + 0.5 * np.sin(centers)}, space=space)
     return System(components=[line, Interaction('transport', roles={'target': 'line'}, laws=laws)])
 
 

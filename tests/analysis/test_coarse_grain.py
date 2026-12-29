@@ -77,8 +77,8 @@ def _run_and_tumble(
     positions, angles = rng.uniform(0.0, size, (n_agents, 2)), rng.uniform(0.0, 2 * math.pi, n_agents)
     bacteria = Element(
         'bacteria',
-        values={'x': positions[:, 0], 'y': positions[:, 1], 'theta': angles},
-        n_members=n_agents,
+        states={'x': positions[:, 0], 'y': positions[:, 1], 'theta': angles},
+        constants={'n_members': n_agents},
         space=ContinuousSpace(extent=(size, size), boundary='periodic'),
     )
     run = DrawingInteraction(
@@ -151,7 +151,7 @@ def test_density_over_a_state_starts_a_distribution():
 def test_density_over_a_state_of_a_trajectory():
     """Test that the members of a group of a trajectory give one density per frame over the values of a state."""
     wealth = np.random.default_rng(1).integers(0, 9, size=50).astype(float)
-    traders = Element('traders', values={'wealth': wealth}, n_members=50)
+    traders = Element('traders', states={'wealth': wealth}, constants={'n_members': 50})
     hold = Interaction(
         'hold',
         laws=lambda s: [DynamicLaw(target=s.get_value('traders.wealth').diff(s.get_value('time')), rate=0)],

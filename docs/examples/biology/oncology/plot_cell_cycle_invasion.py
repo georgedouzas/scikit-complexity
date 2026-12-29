@@ -103,7 +103,8 @@ class CellSiteElement(Element):
         open_5: Annotated[float | Array, BINARY] = 1,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.g1 = g1
         self.es = es
         self.sg2m = sg2m

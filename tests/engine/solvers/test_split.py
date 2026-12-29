@@ -65,7 +65,7 @@ def _decaying_turbulence(random_state: int, shape: tuple[int, int] = (64, 64), m
     space = LatticeSpace(shape, spacing=(2 * math.pi / shape[0], 2 * math.pi / shape[1]), discretization='spectral')
     flow = Interaction('advection', constants={'nu': 1e-3}, laws=_turbulence_laws)
     return System(
-        components=[Element('flow', values={'omega': vorticity.ravel()}, space=space), flow],
+        components=[Element('flow', states={'omega': vorticity.ravel()}, space=space), flow],
         solver=SplitSolver(method='etdrk4', dt=0.05),
     )
 
@@ -99,7 +99,7 @@ def _rayleigh_benard(Ra: float, shape: tuple[int, int]) -> System:
         discretization='spectral',
         symmetry={'omega': (None, 'odd'), 'theta': (None, 'odd')},
     )
-    flow = Element('flow', values={'omega': 0.0, 'theta': temperature.ravel()}, space=space)
+    flow = Element('flow', states={'omega': 0.0, 'theta': temperature.ravel()}, space=space)
     convection = Interaction(
         'convection',
         constants={'Ra': Ra, 'Pr': 1.0},
@@ -125,7 +125,7 @@ def _kuramoto_sivashinsky(solver: BaseSolver | None = None) -> System:
     space = LatticeSpace(128, spacing=spacing, discretization='spectral')
     return System(
         components=[
-            Element('line', values={'u': u}, space=space),
+            Element('line', states={'u': u}, space=space),
             Interaction('equation', laws=_kuramoto_sivashinsky_laws),
         ],
         solver=SplitSolver(method='etdrk4', dt=0.25) if solver is None else solver,
@@ -141,7 +141,7 @@ def _burgers() -> System:
         'transport',
         laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],
     )
-    line = Element('line', values={'u': 1.5 + np.sin(centers)}, space=space)
+    line = Element('line', states={'u': 1.5 + np.sin(centers)}, space=space)
     return System(components=[line, transport], solver=FINITE_VOLUME_SOLVER)
 
 
@@ -163,7 +163,7 @@ def _dam_break() -> System:
         boundary={'h': 'zero-flux', 'q': 'zero-flux'},
         discretization='finite-volume',
     )
-    channel = Element('channel', values={'h': depth, 'q': np.zeros(400)}, space=space)
+    channel = Element('channel', states={'h': depth, 'q': np.zeros(400)}, space=space)
     water = Interaction('water', constants={'g': 9.81}, laws=_shallow_water_laws)
     return System(components=[channel, water], solver=FINITE_VOLUME_SOLVER)
 
@@ -184,7 +184,7 @@ def _swift_hohenberg(random_state: int) -> System:
     u = 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=(64, 64))
     space = LatticeSpace((64, 64), spacing=16 * math.pi / 64, discretization='spectral')
     energy = Interaction('energy', constants={'r': 0.3}, laws=_swift_hohenberg_laws)
-    return System(components=[Element('cells', values={'u': u.ravel()}, space=space), energy])
+    return System(components=[Element('cells', states={'u': u.ravel()}, space=space), energy])
 
 
 def _l_shaped_plate(refine: int) -> System:
@@ -195,7 +195,7 @@ def _l_shaped_plate(refine: int) -> System:
         'conduction',
         laws=lambda s: [DynamicLaw(target=s.get_value('plate.u'), rate=laplacian(s.get_value('plate.u')))],
     )
-    plate = Element('plate', values={'u': 0.0}, space=mesh)
+    plate = Element('plate', states={'u': 0.0}, space=mesh)
     return System(components=[plate, conduction], solver=SplitSolver(dt=0.05))
 
 
@@ -217,8 +217,8 @@ def _colony(shape: tuple[int, int]) -> System:
     space = LatticeSpace(shape)
     biomass = np.zeros(shape)
     biomass[shape[0] // 2, shape[1] // 2] = 1.0
-    cells = Element('cells', values={'uptake': 0.0, 'growth': 0.0, 'biomass': biomass.ravel()}, space=space)
-    medium = Element('medium', values={'glucose': np.full(math.prod(shape), 5.0)}, space=space)
+    cells = Element('cells', states={'biomass': biomass.ravel(), 'growth': 0.0, 'uptake': 0.0}, space=space)
+    medium = Element('medium', states={'glucose': np.full(math.prod(shape), 5.0)}, space=space)
     spread = Interaction(
         'spread',
         laws=lambda s: [
@@ -291,7 +291,7 @@ def _heat_rod(space: LatticeSpace, solver: object = 'auto', **values: object) ->
         ],
     )
     return System(
-        components=[Element('rod', values={'u': 0.0, **values}, space=space), heat],
+        components=[Element('rod', states={'u': 0.0, **values}, space=space), heat],
         solver=solver,
     )
 

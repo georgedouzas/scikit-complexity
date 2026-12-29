@@ -159,7 +159,7 @@ class NeighborhoodKernel(BaseKernel):
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
-        >>> nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
+        >>> nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> from skcomplex.components.laws.utils import neighbors
         >>> degree = Interaction('degree', roles={'target': 'nodes'}, laws=lambda s: [DynamicLaw(target=s.target.k,
         ...     update=neighbors(1))])
@@ -602,7 +602,7 @@ class _ReductionSchedule:
         >>> from skcomplex.systems import System
         >>> pull = Interaction('pull', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=reduction(s.target.x) / reduction(1, kind='count') - s.target.x)])
-        >>> agents = Element('agents', values={'x': [0.0, 1.0, 2.0]}, n_members=3)
+        >>> agents = Element('agents', states={'x': [0.0, 1.0, 2.0]}, constants={'n_members': 3})
         >>> system = System(components=[agents, pull])
         >>> schedule = system.prepare().simulate(horizon=0).problem.jacobian.reductions
         >>> [kernel.kind for kernel in schedule.reductions]

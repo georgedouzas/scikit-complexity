@@ -252,7 +252,7 @@ class NextGenerationReservoirSystem(BaseSystem):
             for name, past in initial.items()
             for steps, value in enumerate(past)
         }
-        return Element('reservoir', values=values)
+        return Element('reservoir', states=values)
 
     @staticmethod
     def _increment(

@@ -11,7 +11,7 @@ A draw can come from any distribution of `scipy.stats`, such as a Lévy stable l
 `draw(name, distribution, **parameters)` takes the name of the distribution, such as `'pareto'`, `'lomax'`,
 `'expon'`, `'beta'`, or `'levy_stable'`, with its shape parameters, `loc`, and `scale` as keywords.
 
-In a Lévy flight, 100 fliers, an [`Element`](../core_components/elements.md#element) with `n_members=100`, each take
+In a Lévy flight, 100 fliers, an [`Element`](../core_components/elements.md#element) with `constants={'n_members': 100}`, each take
 a step drawn from a symmetric stable law of index 1.5 on every step, through the `update` of a
 [`DynamicLaw`](../core_components/laws.md#dynamiclaw).
 
@@ -30,7 +30,7 @@ def fly(s):
     return [DynamicLaw(target=x, update=x + draw('jump', 'levy_stable', alpha=1.5, beta=0.0))]
 
 
-fliers = Element('fliers', values={'x': 0.0}, n_members=100)
+fliers = Element('fliers', states={'x': 0.0}, constants={'n_members': 100})
 system = System(
     components=[fliers, Interaction('flight', laws=fly)],
     random_state=0,
@@ -91,7 +91,7 @@ class Trapping(Interaction):
         ]
 
 
-walkers = Element('walkers', values={'x': 0.0}, n_members=1000)
+walkers = Element('walkers', states={'x': 0.0}, constants={'n_members': 1000})
 system = System(components=[walkers, Trapping('trapping', target='walkers')], random_state=0).prepare()
 walk = system.simulate(horizon=np.arange(11) * 100.0)
 renewals = walk.get_values('jumps.renewals')
@@ -133,7 +133,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.engine.solvers import FractionalEulerMaruyamaSolver
 from skcomplex.systems import System
 
-walkers = Element('walkers', values={'x': 0.0}, n_members=500)
+walkers = Element('walkers', states={'x': 0.0}, constants={'n_members': 500})
 roughness = Interaction(
     'roughness',
     laws=lambda s: [DynamicLaw(target=s.get_value('walkers.x'), noise=1, noise_params={'hurst': 0.3})],
@@ -188,7 +188,7 @@ def relax(s):
 
 relaxation = Interaction('relaxation', laws=relax)
 solver = FractionalSolver(method='l1', dt=0.01, method_params={'memory': 10.0})
-system = System(components=[Element('a', values={'x': 1.0}), relaxation], solver=solver)
+system = System(components=[Element('a', states={'x': 1.0}), relaxation], solver=solver)
 relaxing = system.prepare().simulate(horizon=np.arange(21.0))
 solution = symbolic(system, kind='solve', kind_params={'use_initial_state': True}).solutions['a.x'].rhs()
 exact = solution.subs({solution.variables()[0]: 20.0})

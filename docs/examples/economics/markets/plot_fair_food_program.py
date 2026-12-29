@@ -73,7 +73,8 @@ class ProgramMemberElement(Element):
         traded: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.level = level
         self.traded = traded
 

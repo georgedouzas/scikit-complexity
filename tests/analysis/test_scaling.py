@@ -34,7 +34,7 @@ def _ott_antonsen(r: float, K: float, Delta: float) -> System:
         constants={'mu': K / 2 - Delta, 'kappa': K / 2},
         laws=_ott_antonsen_laws,
     )
-    return System(components=[Element('field', values={'x': r, 'y': 0.0}), flow])
+    return System(components=[Element('field', states={'x': r, 'y': 0.0}), flow])
 
 
 def _scaling(

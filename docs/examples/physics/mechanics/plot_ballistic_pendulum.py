@@ -50,7 +50,7 @@ class BallisticPendulumElement(Element):
         theta:
             The initial angle of the pendulum.
 
-        values:
+        states:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
@@ -60,9 +60,9 @@ class BallisticPendulumElement(Element):
         *,
         x: float = -1.0,
         theta: Annotated[float, Period(2 * math.pi)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.x = x
         self.theta = theta
 
@@ -304,7 +304,7 @@ class BallisticPendulumSystem(systems.BaseSystem):
 
     def _build_system(self) -> systems.System:
         """Return the system of a bullet that sticks in the block of a pendulum at rest."""
-        pendulum = BallisticPendulumElement('pendulum', x=-self.distance, values={"x'": self.speed})
+        pendulum = BallisticPendulumElement('pendulum', x=-self.distance, states={"x'": self.speed})
         return systems.System(
             self.label,
             components=[

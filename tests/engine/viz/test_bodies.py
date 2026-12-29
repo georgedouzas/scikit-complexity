@@ -49,7 +49,7 @@ def _gyration_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _double_pendulum() -> System:
     """Return the pendulum `pendulum` with the angles `theta1` and `theta2` of its rods of lengths `l1` and `l2`."""
-    pendulum = Element('pendulum', values={'theta1': 1.0, 'theta2': 0.5})
+    pendulum = Element('pendulum', states={'theta1': 1.0, 'theta2': 0.5})
     params = {'l1': 1.0, 'l2': 1.0, 'g': 9.81}
     return System(
         components=[pendulum, Interaction('swing', constants=params, laws=_swing_laws)],
@@ -58,14 +58,14 @@ def _double_pendulum() -> System:
 
 def _billiard() -> System:
     """Return the particle `particle` that moves in the plane inside a unit circle."""
-    particle = Element('particle', values={'x': 0.2, 'y': 0.1})
+    particle = Element('particle', states={'x': 0.2, 'y': 0.1})
     drift = Interaction('drift', constants={'u': 0.6, 'w': 0.8}, laws=_drift_laws)
     return System(components=[particle, drift])
 
 
 def _charge() -> System:
     """Return the charge `charge` with the three coordinates `x`, `y`, and `z`."""
-    charge = Element('charge', values={'x': 1.0, 'y': 0.0, 'z': 0.0})
+    charge = Element('charge', states={'x': 1.0, 'y': 0.0, 'z': 0.0})
     gyration = Interaction('gyration', constants={'w': 0.1}, laws=_gyration_laws)
     return System(components=[charge, gyration])
 
@@ -196,7 +196,7 @@ def test_bodies_visual_reads_the_constants_of_the_interactions_that_bind_its_ele
         constants={'l': 2.0},
         laws=lambda s: [DynamicLaw(target=s.get_value('bob.theta'), rate=0 * s.get_value('l'))],
     )
-    system = System(components=[Element('bob', values={'theta': np.pi / 2}), swing])
+    system = System(components=[Element('bob', states={'theta': np.pi / 2}), swing])
     for length in (2.0, 3.0):
         problem, frames = _frames(system.set_params(swing__l=length).prepare(), steps=1, dt=0.1)
         logs = Logs()

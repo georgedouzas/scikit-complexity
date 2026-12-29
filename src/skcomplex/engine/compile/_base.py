@@ -50,7 +50,7 @@ FIXES: dict[type[SkcomplexError], tuple[str, str]] = {
         'role-element',
         (
             'Bind the role to an element that has the value, give the element the value, such as '
-            "`Element('ball', values={'x': 0.0})`, or read another value. `get_requirements()` of an interaction shows "
+            "`Element('ball', states={'x': 0.0})`, or read another value. `get_requirements()` of an interaction shows "
             'the values its roles read.'
         ),
     ),

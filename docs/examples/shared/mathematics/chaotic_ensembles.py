@@ -169,7 +169,7 @@ class SkewTentMapSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('points', values={'x': start}, n_members=self.n_points),
+                Element('points', states={'x': start}, constants={'n_members': self.n_points}),
                 SkewTentMapInteraction('tent', target='points', a=self.a),
             ],
         )

@@ -22,7 +22,7 @@ def get_run(element: Element, laws: Laws, horizon: object, solver: object = 'aut
         random_state=0,
     ).prepare()
     trajectory = system.simulate(horizon=horizon)
-    names = list(element.get_params(deep=False)['values'])
+    names = [name for name in element.get_params(deep=False)['states'] if name != 'n_members']
     run = np.column_stack(
         [
             np.asarray(trajectory.get_values(f'{element.label}.{name}'), dtype=float).reshape(len(trajectory.times), -1)
@@ -43,7 +43,8 @@ def check_same_run(element: Element, old: Laws, new: Laws, horizon: object, solv
     )
     assert lowered.form_ == system.form_
     assert type(lowered.solver_) is type(system.solver_)
-    start = np.concatenate([np.ravel(value) for value in element.get_params(deep=False)['values'].values()])
+    states = element.get_params(deep=False)['states']
+    start = np.concatenate([np.ravel(value) for name, value in states.items() if name != 'n_members'])
     assert np.ptp(run) > 0 if len(run) > 1 else not np.allclose(run[0], start)
     np.testing.assert_allclose(lowered_run, run)
     assert lowered_events == events
@@ -58,8 +59,8 @@ class MassElement(Element):
         *,
         x: float = 1.0,
         m: float = 2.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, constants=constants)
         self.x = x
         self.m = m

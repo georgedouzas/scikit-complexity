@@ -258,7 +258,7 @@ class FeedInteraction(Interaction):
 def test_a_role_typed_role_or_none_is_optional(source, expected):
     """Test that `Role | None` is an optional role, which binds an element or nothing."""
     assert FeedInteraction('feed', target='a').get_declarations()['source'] == _role(optional=True)
-    elements = [Element('a', values={'x': 1.0}), Element('b', values={'x': 2.0})]
+    elements = [Element('a', states={'x': 1.0}), Element('b', constants={'x': 2.0})]
     system = System(components=[*elements, FeedInteraction('feed', target='a', source=source)]).prepare()
     assert system.equations_['a.x'] == expected
 

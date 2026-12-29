@@ -51,7 +51,7 @@ class GyroscopeElement(Element):
         gamma:
             The initial angle of the rotor.
 
-        values:
+        states:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
@@ -62,9 +62,9 @@ class GyroscopeElement(Element):
         alpha: Annotated[float, Period(2 * math.pi)] = 0.0,
         beta: float = 0.3,
         gamma: Annotated[float, Period(2 * math.pi)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.alpha = alpha
         self.beta = beta
         self.gamma = gamma
@@ -306,7 +306,7 @@ class GimballedGyroscopeSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of a gyroscope in a gimbal, its rotor spinning."""
-        gyroscope = GyroscopeElement('gyroscope', beta=self.beta, values={"gamma'": self.spin})
+        gyroscope = GyroscopeElement('gyroscope', beta=self.beta, states={"gamma'": self.spin})
         motion = GyroscopeInteraction(
             'motion',
             target='gyroscope',

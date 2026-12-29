@@ -243,7 +243,7 @@ class RosslerSystem(BaseSystem):
             return System(
                 self.label,
                 components=[
-                    Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                    Element('rossler', states={'x': self.x, 'y': self.y, 'z': self.z}),
                     RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c),
                 ],
             )
@@ -257,7 +257,7 @@ class RosslerSystem(BaseSystem):
         copies = [
             Element(
                 f'rossler_{index}',
-                values={'x': float(starts[index, 0]), 'y': float(starts[index, 1]), 'z': self.z},
+                states={'x': float(starts[index, 0]), 'y': float(starts[index, 1]), 'z': self.z},
             )
             for index in range(count)
         ]

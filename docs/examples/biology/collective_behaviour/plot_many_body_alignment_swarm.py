@@ -493,7 +493,7 @@ class ManyBodyAlignmentSwarmSystem(BaseSystem):
         speed = np.sqrt(self.alpha / self.beta)
         velocities = speed * headings / np.linalg.norm(headings, axis=1, keepdims=True)
         space = ContinuousSpace(extent=(spacing * sides,) * self.n_dim, boundary='periodic')
-        agents = PointElement('agents', x=positions, values={"x'": velocities}, n_members=self.n_agents, space=space)
+        agents = PointElement('agents', x=positions, states={"x'": velocities}, n_members=self.n_agents, space=space)
         propulsion = RayleighPropulsionInteraction('propulsion', target='agents', alpha=self.alpha, beta=self.beta)
         pairs = MorseAlignmentInteraction(
             'pairs',

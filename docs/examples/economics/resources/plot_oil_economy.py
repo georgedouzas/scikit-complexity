@@ -333,7 +333,7 @@ assert math.isclose(monitored.get_values('oil.depreciation')[0], 5.0 / 20.0, rel
 
 def _population(flows, constants=None):
     """Return a population whose flows and their constants are given."""
-    population = Element('population', values={'n': 10.0, 'm': 0.0})
+    population = Element('population', states={'n': 10.0, 'm': 0.0})
     return System(
         components=[population, FlowInteraction('flows', target='population', flows=flows, constants=constants)],
     )

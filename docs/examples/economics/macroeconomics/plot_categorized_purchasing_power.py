@@ -338,7 +338,7 @@ class CategorizedPurchasingPowerSystem(BaseSystem):
             feedback=self.feedback,
             constants={**policies, **times},
         )
-        economy = Element('economy', values=dynamics._get_values())
+        economy = Element('economy', states=dynamics._get_values())
 
         system = System(self.label, components=[economy, dynamics])
         return system.set_params(observables=tuple(CategorizedPurchasingPowerSystem._get_observables(system)))

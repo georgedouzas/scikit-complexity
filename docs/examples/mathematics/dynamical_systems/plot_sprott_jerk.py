@@ -166,7 +166,7 @@ class SprottJerkSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('jerk', values={'x': self.x, "x'": self.velocity, "x''": self.acceleration}),
+                Element('jerk', states={'x': self.x, "x'": self.velocity, "x''": self.acceleration}),
                 SprottJerkInteraction('jerk_law', target='jerk', A=self.A),
             ],
         )

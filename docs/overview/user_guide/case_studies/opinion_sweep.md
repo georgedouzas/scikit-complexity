@@ -65,7 +65,7 @@ def get_model(confidence=0.2, convergence=0.5, random_state=0, observables=()):
     opinions = np.random.default_rng(random_state).random(100)
     return System(
         components=[
-            Element('people', values={'opinion': opinions}, n_members=100),
+            Element('people', states={'opinion': opinions}, constants={'n_members': 100}),
             Meetings('meetings', confidence=confidence, convergence=convergence),
         ],
         observables=observables,

@@ -61,7 +61,7 @@ class SectionResult:
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
+        >>> system = System(components=[Element('mass', states={'x': 1.0, "x'": 0.0}), spring])
         >>> crossings = section(system, kind_params={'state': 'mass.x', 'until': 20.0})
         >>> crossings.values["mass.x'"].round(3).tolist()
         [1.0, 1.0, 1.0]
@@ -142,7 +142,7 @@ def section(
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
+        >>> system = System(components=[Element('mass', states={'x': 1.0, "x'": 0.0}), spring])
         >>> len(section(system, kind_params={'state': 'mass.x', 'until': 20.0}).times) > 2
         True
     """

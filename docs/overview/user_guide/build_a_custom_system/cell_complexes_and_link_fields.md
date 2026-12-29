@@ -72,7 +72,7 @@ def maxwell(s):
 
 space = CellComplexSpace(LatticeSpace((8, 8))).prepare()
 potential = np.random.default_rng(0).normal(size=128)
-links = Element('links', values={'A': potential, 'E': 0.0}, space=space.get_cells('edges'))
+links = Element('links', states={'A': potential, 'E': 0.0}, space=space.get_cells('edges'))
 system = System(
     components=[links, Interaction('maxwell', laws=maxwell)])
 trajectory = system.prepare().simulate(horizon=np.arange(21) * 0.1)

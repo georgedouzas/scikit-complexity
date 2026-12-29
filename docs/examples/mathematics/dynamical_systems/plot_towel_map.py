@@ -190,7 +190,7 @@ class TowelMapSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('map', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                Element('map', states={'x': self.x, 'y': self.y, 'z': self.z}),
                 TowelMapInteraction('towel', target='map', a=self.a, b=self.b),
             ],
         )

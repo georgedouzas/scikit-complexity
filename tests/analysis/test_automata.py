@@ -222,7 +222,8 @@ class BooleanNodeElement(Element):
     """Nodes of a Boolean network, each 0 or 1."""
 
     def __init__(self, label: str, *, x: Annotated[object, BOOLEAN] = 0, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.x = x
 
 
@@ -372,7 +373,7 @@ class SubshiftCellElement(Element):
     """Cells whose value has a subshift as its allowed values, one per site of a space."""
 
     def __init__(self, label, *, subshift=None, space=None):
-        super().__init__(label, values={'alive': 0}, space=space)
+        super().__init__(label, states={'alive': 0}, space=space)
         self.subshift = subshift
 
     def _get_hints(self):
@@ -1016,14 +1017,14 @@ def test_automaton_of_a_system_with_plain_cells():
             ),
         ],
     )
-    system = System(components=[Element('cells', values={'alive': 0}, space=LatticeSpace(7)), interaction])
+    system = System(components=[Element('cells', states={'alive': 0}, space=LatticeSpace(7)), interaction])
     assert _automaton('surjective', system, kind_params={'infinite': True}).surjective
     assert not _automaton('injective', system, kind_params={'infinite': True}).injective
 
 
 def test_automaton_of_an_interaction_that_sets_an_update_with_a_neighbourhood():
     """Test that an interaction whose `_prepare` sets an update law with a neighbourhood is an automaton."""
-    cells = Element('cells', values={'alive': np.zeros(5, dtype=int)}, space=LatticeSpace(5))
+    cells = Element('cells', states={'alive': np.zeros(5, dtype=int)}, space=LatticeSpace(5))
     system = System(components=[cells, ParityInteraction('parity', target='cells')])
     declared = _automaton_system(
         LatticeSpace(5),

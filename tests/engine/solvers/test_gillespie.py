@@ -19,8 +19,8 @@ def test_gillespie_conserves_individuals():
     """Test that recoveries move individuals without creating or destroying them."""
     system = System(
         components=[
-            Element('I', values={'x': 50.0}),
-            Element('R', values={'x': 0.0}),
+            Element('I', states={'x': 50.0}),
+            Element('R', states={'x': 0.0}),
             Interaction(
                 'rec',
                 roles={'infected': 'I', 'recovered': 'R'},

@@ -158,7 +158,7 @@ class LennardJonesFluidSystem(BaseSystem):
                 LangevinThermostatInteraction('thermostat', target='fluid', temperature=self.temperature),
             )
         box = ContinuousSpace(extent=(size, size), boundary='periodic')
-        fluid = PointElement('fluid', x=positions, values={"x'": velocities}, n_members=self.n_particles, space=box)
+        fluid = PointElement('fluid', x=positions, states={"x'": velocities}, n_members=self.n_particles, space=box)
         solver = SymplecticSolver() if self.temperature is None else 'auto'
         return System(self.label, components=[fluid, *interactions], space=box, solver=solver)
 
@@ -264,7 +264,7 @@ pushed = System(
 assert np.allclose(pushed.prepare().simulate(horizon=np.arange(3.0)).get_values('p.x')[-1], [2.0, 2.0])
 damped = System(
     components=[
-        PointElement('p', x=[0.0], values={"x'": [1.0]}),
+        PointElement('p', x=[0.0], states={"x'": [1.0]}),
         InertiaInteraction('inertia', target='p'),
         DampingInteraction('air', target='p', gamma=0.5),
     ],
@@ -274,7 +274,7 @@ velocity = damped.prepare().simulate(horizon=np.arange(5) * 0.5).get_values("p.x
 assert math.isclose(velocity, np.exp(-1.0), rel_tol=1e-4)
 damped = System(
     components=[
-        PointElement('p', x=[0.0, 0.0], values={"x'": [2.0, -1.0]}),
+        PointElement('p', x=[0.0, 0.0], states={"x'": [2.0, -1.0]}),
         InertiaInteraction('inertia', target='p', mass=4.0),
         DampingInteraction('air', target='p', gamma=2.0),
     ],

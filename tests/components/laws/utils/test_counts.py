@@ -21,7 +21,7 @@ HORIZON = np.arange(5.0)
 def _get_star(laws: Callable[[SimpleNamespace], list[object]], backend: str, on_edges: bool = False) -> System:
     """Return a star of six leaves whose centre alone has `a` 1, under one interaction of its nodes or edges."""
     values = {'a': [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
-    nodes = Element('nodes', values=values, space=NetworkSpace(nx.star_graph(6)))
+    nodes = Element('nodes', states=values, space=NetworkSpace(nx.star_graph(6)))
     binding = {'space': CellSpace(kind='edges')} if on_edges else {'roles': {'target': 'nodes'}}
     return System(components=[nodes, Interaction('change', laws=laws, **binding)], backend=backend)
 
@@ -121,7 +121,7 @@ def test_count_jumps_are_checked(jump, message):
 @BACKENDS
 def test_degree_counts_the_edges_left_at_every_step(backend):
     """Test that the degree of a node of a changing network counts the edges it still has at every step."""
-    nodes = Element('nodes', values={'d': 0.0}, space=NetworkSpace(nx.star_graph(4)))
+    nodes = Element('nodes', states={'d': 0.0}, space=NetworkSpace(nx.star_graph(4)))
     degree = Interaction(
         'degree',
         laws=lambda s: [DynamicLaw(target=s.get_value('nodes.d'), update=s.get_value('nodes.degree'))],

@@ -49,7 +49,7 @@ class CompileEncountersPass(BasePass):
         >>> table = np.full((2, 2, 2), 0.5)
         >>> talks = Interaction('talks', roles={'target': 'opinions'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=bilinear(1.0, table, s.target.x, s.target.x, conserved=True))])
-        >>> opinions = Element('opinions', values={'x': [0.5, 0.5]}, space=LatticeSpace(2, boundary='fixed'))
+        >>> opinions = Element('opinions', states={'x': [0.5, 0.5]}, space=LatticeSpace(2, boundary='fixed'))
         >>> system = System(components=[opinions, talks])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [encounter.kind for encounter in compilation.encounters]

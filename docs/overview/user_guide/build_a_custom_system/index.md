@@ -74,8 +74,8 @@ def die(s):
     return [DynamicLaw(target=lynx.diff(s.get_value('time')), rate=-s.get_value('gamma') * lynx)]
 
 
-hare_population = Element('hares', values={'x': 30.0})
-lynx_population = Element('lynx', values={'x': 4.0})
+hare_population = Element('hares', states={'x': 30.0})
+lynx_population = Element('lynx', states={'x': 4.0})
 births = Interaction('births', constants={'alpha': 0.55}, laws=grow)
 hunting = Interaction('hunting', constants={'beta': 0.028}, laws=hunt)
 feeding = Interaction('feeding', constants={'delta': 0.024}, laws=feed)
@@ -133,7 +133,7 @@ def build_reactions(species, reactions, mode='rate'):
     for label, (reactants, products, k) in reactions.items():
         laws = get_reaction_laws(reactants, products, mode)
         interactions.append(Interaction(label, constants={'k': k}, laws=laws))
-    elements = [Element(name, values={'x': amount}) for name, amount in species.items()]
+    elements = [Element(name, states={'x': amount}) for name, amount in species.items()]
     return System(components=[*elements, *interactions])
 
 
@@ -218,7 +218,7 @@ class PeltSystem(BaseSystem):
             Interaction('feeding', constants={'delta': self.delta}, laws=feed),
             Interaction('deaths', constants={'gamma': self.gamma}, laws=die),
         ]
-        elements = [Element('hares', values={'x': self.hares}), Element('lynx', values={'x': self.lynx})]
+        elements = [Element('hares', states={'x': self.hares}), Element('lynx', states={'x': self.lynx})]
         return System(self.label, components=[*elements, *interactions])
 
 
@@ -265,8 +265,8 @@ class Predation(Interaction):
 
 cycle = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )

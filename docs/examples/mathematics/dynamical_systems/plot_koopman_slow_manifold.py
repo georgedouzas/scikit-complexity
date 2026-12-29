@@ -186,7 +186,7 @@ class KoopmanSlowManifoldSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('flow', values={'x1': self.x1, 'x2': self.x2}),
+                Element('flow', states={'x1': self.x1, 'x2': self.x2}),
                 KoopmanSlowManifoldInteraction('koopman_slow_manifold', target='flow', mu=self.mu, lam=self.lam),
             ],
         )

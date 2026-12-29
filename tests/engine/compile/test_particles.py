@@ -17,7 +17,7 @@ def _step(agent, system):
 def _get_walkers(boundary, order):
     """Return two walkers in a box of side 10 whose `x` and `y` follow rate laws of an order."""
     box = ContinuousSpace(extent=(10.0, 10.0), boundary=boundary)
-    walkers = Element('walkers', values={'x': [9.0, 1.0], 'y': [5.0, 5.0]}, n_members=2, space=box)
+    walkers = Element('walkers', states={'x': [9.0, 1.0], 'y': [5.0, 5.0]}, constants={'n_members': 2}, space=box)
 
     def laws(s):
         if order == 1:
@@ -51,7 +51,7 @@ def test_reflecting_boundary_mirrors_scalar_positions_and_reverses_their_velocit
 def test_periodic_boundary_leaves_agents_to_their_space():
     """Test that agents whose rule walks `x` past a periodic wall run, with no boundary law on their positions."""
     box = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
-    walkers = Element('walkers', values={'x': [8.5, 1.0], 'y': [5.0, 5.0]}, n_members=2, space=box)
+    walkers = Element('walkers', states={'x': [8.5, 1.0], 'y': [5.0, 5.0]}, constants={'n_members': 2}, space=box)
     walk = Interaction(
         'walk',
         laws=lambda s: [DynamicLaw(target=s.get_value('walkers'), update=_step)],

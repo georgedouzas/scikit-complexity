@@ -42,7 +42,7 @@ class CowElement(Element):
         label:
             The label of the agent or group.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the cows, or `None`.
 
         n_members:
@@ -58,11 +58,12 @@ class CowElement(Element):
         self,
         label: str,
         *,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
 
 
 class PastureView(AgentViewProtocol, Protocol):
@@ -84,7 +85,7 @@ class PastureElement(Element):
         grass:
             The amount of grass, between 0 and 1.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the patches, or `None`.
 
         n_members:
@@ -101,11 +102,12 @@ class PastureElement(Element):
         label: str,
         *,
         grass: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.grass = grass
 
 
@@ -409,13 +411,16 @@ class MeadowCapacitySystem(BaseSystem):
             components=[
                 PastureElement(
                     'pasture',
-                    values={'x': [cell[0] for cell in cells], 'y': [cell[1] for cell in cells]},
+                    constants={'x': [cell[0] for cell in cells], 'y': [cell[1] for cell in cells]},
                     n_members=len(cells),
                     space=space,
                 ),
                 CowElement(
                     'cows',
-                    values={'x': [cells[int(pick)][0] for pick in picks], 'y': [cells[int(pick)][1] for pick in picks]},
+                    constants={
+                        'x': [cells[int(pick)][0] for pick in picks],
+                        'y': [cells[int(pick)][1] for pick in picks],
+                    },
                     n_members=self.cows,
                     space=space,
                 ),

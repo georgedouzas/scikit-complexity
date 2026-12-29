@@ -244,7 +244,7 @@ class LangfordSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('langford', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                Element('langford', states={'x': self.x, 'y': self.y, 'z': self.z}),
                 LangfordInteraction(
                     'flow',
                     target='langford',

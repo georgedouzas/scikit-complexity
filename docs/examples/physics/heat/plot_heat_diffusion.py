@@ -205,7 +205,7 @@ def _gaussian(positions, variance):
 
 positions = np.arange(CELLS) * SPACING
 rod_space = LatticeSpace((CELLS,), spacing=SPACING, boundary='periodic')
-rod = Element('rod', values={'u': _gaussian(positions, WIDTH**2)}, space=rod_space)
+rod = Element('rod', states={'u': _gaussian(positions, WIDTH**2)}, space=rod_space)
 conduction = DiffusivityInteraction('heat', target='rod', state='u', coefficient=lambda s: COEFFICIENT)
 values = System(components=[rod, conduction]).prepare().simulate(horizon=np.arange(0.0, UNTIL + 0.25, 0.5))
 values = values.get_values('rod.u')
@@ -215,7 +215,7 @@ with expect_error(ValidationError, 'coefficient'):
     DiffusivityInteraction('heat', target='rod', coefficient='fast').prepare()
 bound = []
 for label in ('rod', 'bar'):
-    field = Element(label, values={'u': _gaussian(positions, WIDTH**2)}, space=rod_space)
+    field = Element(label, states={'u': _gaussian(positions, WIDTH**2)}, space=rod_space)
     conduction = DiffusivityInteraction('heat', target=label, state='u', coefficient=lambda s: COEFFICIENT)
     run = System(components=[field, conduction]).prepare().simulate(horizon=np.array([0.0, 0.5, 1.0]))
     bound.append(run.get_values(f'{label}.u'))

@@ -272,7 +272,7 @@ class BirdSwarmSystem(BaseSystem):
         rng = check_random_state(self.random_state)
         positions, velocities = rng.uniform(-3.0, 3.0, (self.n_birds, 2)), rng.normal(0.0, 1.0, (self.n_birds, 2))
         plane = ContinuousSpace(n_dim=2)
-        birds = PointElement('birds', x=positions, values={"x'": velocities}, n_members=self.n_birds, space=plane)
+        birds = PointElement('birds', x=positions, states={"x'": velocities}, n_members=self.n_birds, space=plane)
         potential = MorsePotentialInteraction(
             'flocking',
             target='birds',

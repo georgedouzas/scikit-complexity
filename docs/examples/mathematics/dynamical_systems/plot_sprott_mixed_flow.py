@@ -170,7 +170,7 @@ class SprottMixedFlowSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('flow', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                Element('flow', states={'x': self.x, 'y': self.y, 'z': self.z}),
                 MixedFlowInteraction('mixed_flow', target='flow'),
             ],
         )

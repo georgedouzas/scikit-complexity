@@ -149,7 +149,7 @@ class RerunObserver(BaseObserver):
         >>> predation = Interaction('predation', roles={'prey': 'prey', 'predator': 'predators'}, laws=lambda s: [
         ...     DynamicLaw(target=s.prey.x, rate=1.1 * s.prey.x - 0.4 * s.prey.x * s.predator.x), DynamicLaw(
         ...     target=s.predator.x, rate=0.1 * s.prey.x * s.predator.x - 0.4 * s.predator.x)])
-        >>> populations = [Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})]
+        >>> populations = [Element('prey', states={'x': 40.0}), Element('predators', states={'x': 9.0})]
         >>> system = System(components=[*populations, predation])
         >>> observer = RerunObserver(interval=10)
         >>> _ = system.prepare().simulate(observers=[observer], horizon=[0.1 * k for k in range(11)])

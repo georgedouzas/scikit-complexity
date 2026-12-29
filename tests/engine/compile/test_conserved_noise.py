@@ -28,7 +28,7 @@ def _conserved(element, amplitude=lambda s: s.target.a):
 def _field(shape, boundary='periodic', spacing=1.0):
     """Return a system of one field with conserved noise on a lattice."""
     space = LatticeSpace(shape, spacing=spacing, boundary={'rho': boundary})
-    return _conserved(Element('f', values={'rho': 0.0, 'a': 2.0}, space=space))
+    return _conserved(Element('f', states={'rho': 0.0}, constants={'a': 2.0}, space=space))
 
 
 def _noise_matrix(problem):
@@ -67,7 +67,7 @@ def test_compiler_leaves_out_outer_links_of_zero_flux_edges():
 
 def test_compiler_rejects_conserved_amplitude_of_state():
     """Test that a conserved noise whose amplitude reads the field is rejected as out of scope."""
-    field = Element('f', values={'rho': 1.0}, space=LatticeSpace((4,)))
+    field = Element('f', states={'rho': 1.0}, space=LatticeSpace((4,)))
     system = _conserved(field, lambda s: s.target.rho)
     with pytest.raises(ValidationError, match='reads the states'):
         system.prepare()
@@ -75,7 +75,9 @@ def test_compiler_rejects_conserved_amplitude_of_state():
 
 def test_validate_reports_conserved_noise_off_lattice():
     """Test that conserved noise on an element that is not a field reports `noise-unsupported` naming lattices."""
-    (issue,) = PassCompiler().prepare(_conserved(Element('c', values={'rho': 0.0, 'a': 2.0}))).report_.issues
+    (issue,) = (
+        PassCompiler().prepare(_conserved(Element('c', states={'rho': 0.0}, constants={'a': 2.0}))).report_.issues
+    )
     assert issue.code == 'noise-unsupported'
     assert 'c.rho' in issue.message
     assert 'LatticeSpace' in issue.fix
@@ -84,7 +86,7 @@ def test_validate_reports_conserved_noise_off_lattice():
 def test_validate_reports_conserved_noise_on_network():
     """Test that conserved noise on a field of a network reports `noise-unsupported`."""
     space = NetworkSpace(nx.cycle_graph(5))
-    system = _conserved(Element('f', values={'rho': 0.0, 'a': 2.0}, space=space))
+    system = _conserved(Element('f', states={'rho': 0.0}, constants={'a': 2.0}, space=space))
     report = PassCompiler().prepare(system).report_
     issues = report.issues
     assert [issue.code for issue in issues] == ['noise-unsupported']

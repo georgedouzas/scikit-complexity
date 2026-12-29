@@ -96,7 +96,7 @@ def _ring():
             ),
         ],
     )
-    ring = Element('ring', values={'value': np.arange(6.0)}, space=LatticeSpace(6))
+    ring = Element('ring', states={'value': np.arange(6.0)}, space=LatticeSpace(6))
     return System(components=[ring, rule])
 
 
@@ -286,7 +286,7 @@ def _lennard_jones_gas(n=400, boundary='reflecting'):
     side = int(np.ceil(np.sqrt(n)))
     grid = np.stack(np.meshgrid(np.arange(side), np.arange(side)), axis=-1).reshape(-1, 2)[:n] * 1.2 + 0.5
     size = side * 1.2 + 1.0
-    gas = BodyElement('gas', x=grid + rng.normal(0, 0.05, (n, 2)), values={"x'": rng.normal(0, 1, (n, 2))}, n_members=n)
+    gas = BodyElement('gas', x=grid + rng.normal(0, 0.05, (n, 2)), states={"x'": rng.normal(0, 1, (n, 2))}, n_members=n)
     return System(
         components=[gas, LennardJonesInteraction('lj', first='gas', second='gas', cutoff=CUTOFF)],
         space=ContinuousSpace(extent=(size, size), boundary=boundary),
@@ -296,7 +296,7 @@ def _lennard_jones_gas(n=400, boundary='reflecting'):
 def _herds(interaction, n=5):
     """Return a group of populations with one interaction."""
     return System(
-        components=[Element('herds', values={'x': np.linspace(1.0, 50.0, n)}, n_members=n), interaction],
+        components=[Element('herds', states={'x': np.linspace(1.0, 50.0, n)}, constants={'n_members': n}), interaction],
     )
 
 
@@ -351,8 +351,8 @@ def test_backends_agree_on_two_groups(numba_backend):
     rng = np.random.default_rng(1)
     system = System(
         components=[
-            BodyElement('a', x=rng.uniform(0, 12, (150, 2)), values={"x'": np.zeros((150, 2))}, n_members=150),
-            BodyElement('b', x=rng.uniform(3, 15, (100, 2)), values={"x'": np.zeros((100, 2))}, n_members=100),
+            BodyElement('a', x=rng.uniform(0, 12, (150, 2)), states={"x'": np.zeros((150, 2))}, n_members=150),
+            BodyElement('b', x=rng.uniform(3, 15, (100, 2)), states={"x'": np.zeros((100, 2))}, n_members=100),
             LennardJonesInteraction('lj', first='a', second='b', cutoff=CUTOFF),
         ],
         space=ContinuousSpace(n_dim=2),
@@ -476,7 +476,10 @@ def test_rk4_matches_exponential(backend, numba_backend):
             self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=s.get_value(f'{self.target}.x'))]
 
     system = System(
-        components=[Element('a', values={'x': np.ones(2)}, n_members=2), GrowthInteraction('g', target='a')],
+        components=[
+            Element('a', states={'x': np.ones(2)}, constants={'n_members': 2}),
+            GrowthInteraction('g', target='a'),
+        ],
     )
     problem = _problem(system, numba_backend if backend == 'numba' else NumpyBackend())
     stepper = RungeKuttaSolver(dt=0.001)
@@ -536,7 +539,7 @@ def test_compiled_iteration_matches_numpy(numba_backend):
 def test_velocity_verlet_conserves_energy(backend, numba_backend):
     """Test that velocity Verlet keeps the energy of an oscillator within 1e-3 over 1000 time units."""
     system = System(
-        components=[BodyElement('p', x=[[1.0]], values={"x'": [[0.0]]}, n_members=1), _trap('p')],
+        components=[BodyElement('p', x=[[1.0]], states={"x'": [[0.0]]}, n_members=1), _trap('p')],
         space=ContinuousSpace(n_dim=1),
     )
     runner = numba_backend if backend == 'numba' else NumpyBackend()

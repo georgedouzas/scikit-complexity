@@ -298,7 +298,7 @@ assert np.isclose(unreacted.get_values('pellet.c')[-1], 1.0, atol=1e-3)
 
 following = System(
     components=[
-        Element('cell', values={'x': 0.0}),
+        Element('cell', states={'x': 0.0}),
         MassExchangeInteraction('relaxation', target='cell', goal=lambda s: s.t, time=2.0),
     ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
@@ -317,7 +317,7 @@ relaxation = MassExchangeInteraction(
     time=lambda s: 1 / s.F,
     constants={'F': 2.0},
 )
-exchange = System(components=[Element('cell', values={'x': 0.0}), relaxation])
+exchange = System(components=[Element('cell', states={'x': 0.0}), relaxation])
 assert exchange.get_params()['relaxation__F'] == 2.0
 run = exchange.set_params(relaxation__F=4.0).prepare().simulate(horizon=_horizon(0.5, 0.5))
 assert np.isclose(run.get_values('cell.x')[-1], 1 - np.exp(-2.0), rtol=1e-3)
@@ -325,7 +325,7 @@ assert np.isclose(run.get_values('cell.x')[-1], 1 - np.exp(-2.0), rtol=1e-3)
 assert issubclass(MassExchangeInteraction, RelaxationInteraction)
 stock = System(
     components=[
-        Element('stock', values={'x': 0.0}),
+        Element('stock', states={'x': 0.0}),
         MassExchangeInteraction('relax', target='stock', goal=2.0, time=1.0),
     ],
 )

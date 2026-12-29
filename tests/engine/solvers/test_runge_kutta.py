@@ -54,7 +54,7 @@ def _swing_up_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _swing_up(solver: BaseSolver) -> System:
     """Return a pendulum whose pivot a bang-bang control of its energy swings up to the inverted position."""
-    pendulum = Element('pendulum', values={'theta': 0.0, "theta'": 0.5, 'f': 0.0, "f'": 0.0})
+    pendulum = Element('pendulum', states={'theta': 0.0, "theta'": 0.5, 'f': 0.0, "f'": 0.0})
     equations = Interaction(
         'equations',
         constants={'omega': 1.5652475842498528, 'mu': 0.1},
@@ -174,7 +174,7 @@ def test_numerical_fluxes_conserve(riemann):
         discretization='finite-volume',
         scheme=riemann,
     )
-    line = Element('line', values={'u': initial}, space=space)
+    line = Element('line', states={'u': initial}, space=space)
     flux = Interaction('flux', laws=_shock_laws)
     system = System(components=[line, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
     values = system.simulate(horizon=_horizon(2, 2)).states[-1]
@@ -189,7 +189,7 @@ def test_viscous_burgers_respects_diffusive_limit():
     spacing = 2 * math.pi / n
     initial = 1.5 + np.sin((np.arange(n) + 0.5) * spacing)
     space = LatticeSpace(n, spacing=spacing, discretization='finite-volume')
-    line = Element('line', values={'u': initial, 'nu': 0.5}, space=space)
+    line = Element('line', states={'u': initial}, constants={'nu': 0.5}, space=space)
     flux = Interaction('flux', laws=_viscous_burgers_laws)
     system = System(components=[line, flux], solver=RungeKuttaSolver(method='ssprk', dt=0.01)).prepare()
     with warnings.catch_warnings():

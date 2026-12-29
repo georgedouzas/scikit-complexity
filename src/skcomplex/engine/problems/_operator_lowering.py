@@ -382,7 +382,8 @@ class _OperatorView:
             ValidationError:
                 The initial state names no basis state, or is a vector of the wrong size or norm.
         """
-        given = self.element.values or {}
+        reader = getattr(self.element, '_get_given_values', None)
+        given = reader() if callable(reader) else self.element.values or {}
         initial = given[self.state] if self.state in given else getattr(self.element, self.state)
         if isinstance(initial, str | int | np.integer):
             vector = np.zeros(self.dimension, dtype=complex)
@@ -469,7 +470,7 @@ class OperatorLowering(BaseConfig[None, tuple[object, str]]):
         >>> from skcomplex.systems import System
         >>> qubit = SimpleNamespace(dimension=2, basis={'up': 0, 'down': 1}, display='z',
         ...     operators={'z': (np.diag([1.0, -1.0]), True)}, _get_compiler=OperatorCompiler)
-        >>> system = System(components=[Element('a', values={'psi': 'up', 'hilbert': qubit})])
+        >>> system = System(components=[Element('a', states={'psi': 'up'}, constants={'hilbert': qubit})])
         >>> problem = OperatorCompiler().prepare(system).apply().problem_
         >>> type(problem.generator[0]).__name__
         'OperatorKernel'

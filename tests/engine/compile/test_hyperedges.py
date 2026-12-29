@@ -68,7 +68,7 @@ def _system(reduce: str, values: np.ndarray) -> System:
     space = NetworkSpace(nx.complete_graph(5), hyperedges=HYPEREDGES)
     return System(
         components=[
-            Element('nodes', values={'x': values}, space=space),
+            Element('nodes', states={'x': values}, space=space),
             ReducedInteraction('reduced', group='nodes', reduce=reduce),
         ],
     )

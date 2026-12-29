@@ -44,7 +44,7 @@ def _schnakenberg(
     """Return the Schnakenberg field `cells` on a periodic lattice, near its steady state with small noise."""
     noise = 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=shape)
     u, v = (a + b) * (1 + noise), np.full(shape, b / (a + b) ** 2)
-    cells = Element('cells', values={'u': u, 'v': v}, space=LatticeSpace(shape))
+    cells = Element('cells', states={'u': u, 'v': v}, space=LatticeSpace(shape))
     reactions = Interaction(
         'equations',
         constants={'a': a, 'b': b, 'Du': Du, 'Dv': Dv},
@@ -74,8 +74,8 @@ def _crowd(*, n_agents: int, backend: BaseBackend, random_state: int) -> System:
     box = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
     agents = Element(
         'agents',
-        values={'x': rng.uniform(0.0, 1.0, (n_agents, 2)), "x'": rng.uniform(-1.0, 1.0, (n_agents, 2))},
-        n_members=n_agents,
+        states={'x': rng.uniform(0.0, 1.0, (n_agents, 2)), "x'": rng.uniform(-1.0, 1.0, (n_agents, 2))},
+        constants={'n_members': n_agents},
         space=box,
     )
     forces = Interaction(

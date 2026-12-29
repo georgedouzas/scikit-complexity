@@ -77,7 +77,7 @@ class SplitSolver(Solver):
         >>> reaction = Interaction('reaction', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.u,
         ...     rate=laplacian(s.target.u) + s.target.u - s.target.u**3)])
         >>> space = LatticeSpace((32, 32), discretization='spectral')
-        >>> cells = Element('cells', values={'u': np.random.default_rng(0).normal(0.0, 0.01, 1024)}, space=space)
+        >>> cells = Element('cells', states={'u': np.random.default_rng(0).normal(0.0, 0.01, 1024)}, space=space)
         >>> solver = SplitSolver('etdrk4', dt=0.25)
         >>> system = System(components=[cells, reaction], solver=solver).prepare()
         >>> system.simulate(horizon=[0.0, 1.0]).get_values('cells.u').shape

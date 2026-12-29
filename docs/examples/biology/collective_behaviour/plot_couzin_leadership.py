@@ -82,7 +82,7 @@ class ShoalMemberElement(Element):
         deviation:
             The angular noise of the last turn.
 
-        values:
+        states:
             Further values by name, such as the coordinates `x` and `y` of the fish on the torus.
 
         n_members:
@@ -99,11 +99,12 @@ class ShoalMemberElement(Element):
         vx: object = 1.0,
         vy: object = 0.0,
         deviation: object = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.vx = vx
         self.vy = vy
         self.deviation = deviation
@@ -458,7 +459,7 @@ class CouzinLeadershipSystem(BaseSystem):
             'shoal',
             vx=np.cos(headings),
             vy=np.sin(headings),
-            values={'x': locations[:, 0], 'y': locations[:, 1]},
+            states={'x': locations[:, 0], 'y': locations[:, 1]},
             n_members=self.n_fish,
             space=ContinuousSpace(extent=(self.side, self.side), boundary='periodic'),
         )
@@ -594,7 +595,7 @@ def _headings(locations):
     points = np.asarray(locations)
     fish = ShoalMemberElement(
         'shoal',
-        values={'x': points[:, 0], 'y': points[:, 1]},
+        states={'x': points[:, 0], 'y': points[:, 1]},
         n_members=len(locations),
         space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
     )
@@ -616,7 +617,7 @@ def _velocities(locations, velocities, **arguments):
         'vx': np.array([item[0] for item in velocities], dtype=float),
         'vy': np.array([item[1] for item in velocities], dtype=float),
     }
-    agents = Element('agents', values=values, n_members=len(locations), space=space)
+    agents = Element('agents', states=values, constants={'n_members': len(locations)}, space=space)
     coupling = ZoneCouplingInteraction('coupling', target='agents', write=('vx', 'vy'), **arguments)
     built = System(components=[agents, coupling], space=space, random_state=0)
     snapshot = built.prepare().simulate(horizon=1).get_agents('agents', 1)
@@ -638,7 +639,7 @@ assert many > 0.6
 fish = ShoalMemberElement(
     'shoal',
     deviation=0.5,
-    values={'x': [99.0], 'y': [1.0]},
+    states={'x': [99.0], 'y': [1.0]},
     n_members=1,
     space=ContinuousSpace(extent=(100.0, 100.0), boundary='periodic'),
 )
@@ -693,7 +694,7 @@ for arguments, message in (
 
 space = ContinuousSpace(extent=(10.0, 10.0))
 values = {'x': np.array([1.0, 1.5]), 'y': np.array([1.0, 1.0]), "x'": np.zeros(2), "y'": np.zeros(2)}
-agents = Element('agents', values=values, n_members=2, space=space)
+agents = Element('agents', states=values, constants={'n_members': 2}, space=space)
 radii = [(1.0, lambda agent, other, system: (1.0, -1.0), 'sum', 0)]
 coupling = ZoneCouplingInteraction('coupling', target='agents', write=("x'", "y'"), radii=radii)
 built = System(components=[agents, coupling], space=space, random_state=0)

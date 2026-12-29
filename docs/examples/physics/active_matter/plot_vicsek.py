@@ -209,7 +209,7 @@ first = seeded.set_params(random_state=1).prepare().simulate(horizon=10).get_val
 second = seeded.set_params(random_state=1).prepare().simulate(horizon=10).get_values('flock.x')
 np.testing.assert_array_equal(first, second)
 
-walker = Element('walker', values={'x': np.array([1.0, 1.0]), 'theta': math.pi / 3})
+walker = Element('walker', states={'x': np.array([1.0, 1.0])}, constants={'theta': math.pi / 3})
 step = PropulsionStepInteraction('propulsion', target='walker', speed=0.5)
 walk = System(components=[walker, step], space=ContinuousSpace(n_dim=2)).prepare().simulate(horizon=4)
 expected = [1.0 + 2.0 * math.cos(math.pi / 3), 1.0 + 2.0 * math.sin(math.pi / 3)]

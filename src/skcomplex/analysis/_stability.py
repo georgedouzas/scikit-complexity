@@ -362,7 +362,7 @@ class StabilityResult:
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> stability(system, kind_params={'points': [{'population.x': 100.0}]}).classifications
         ['stable node']
     """
@@ -449,7 +449,7 @@ def stability(
         >>> from skcomplex.systems import System
         >>> well = Interaction('well', roles={'target': 'wells'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     rate=s.target.x - s.target.x**3)])
-        >>> system = System(components=[Element('wells', values={'x': [0.0, 0.0]}, n_members=2), well])
+        >>> system = System(components=[Element('wells', states={'x': [0.0, 0.0]}, constants={'n_members': 2}), well])
         >>> point = {'wells.x': [1.0, -1.0]}
         >>> stability(system, kind_params={'points': [point]}).classifications
         ['stable node']

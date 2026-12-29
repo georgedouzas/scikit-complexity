@@ -29,7 +29,7 @@ class AnnotatedElement(Element):
         label:
             The name of the element, unique among the components of its system, such as `'population'`.
 
-        values:
+        states:
             The values by name, such as `{'n': 40.0, 'r': 0.5}`, or `None` for none.
 
         allowed:
@@ -44,11 +44,11 @@ class AnnotatedElement(Element):
         self,
         label: str,
         *,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         allowed: Mapping[str, object] | None = None,
         quantities: Mapping[str, str] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.allowed = allowed
         self.quantities = quantities
 

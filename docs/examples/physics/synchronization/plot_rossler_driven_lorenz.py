@@ -340,9 +340,9 @@ class RosslerDrivenLorenzSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of a chaotic Rössler system that drives a Lorenz-63 system."""
-        responses = [Element('response', values={'x': 1.0, 'y': 1.0, 'z': 1.0})]
+        responses = [Element('response', states={'x': 1.0, 'y': 1.0, 'z': 1.0})]
         if self.auxiliary:
-            responses.append(Element('auxiliary', values={'x': -5.0, 'y': 3.0, 'z': 20.0}))
+            responses.append(Element('auxiliary', states={'x': -5.0, 'y': 3.0, 'z': 20.0}))
         interactions: list[Interaction] = [RosslerFlowInteraction('drive_flow', target='drive', p=self.p)]
         for response in responses:
             interactions.append(LorenzFlowInteraction(f'{response.label}_flow', target=response.label, beta=2.666))

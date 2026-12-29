@@ -46,7 +46,7 @@ def _local(label, state, function, neighborhood, space, *, rule=None, schedule=N
             ),
         ],
     )
-    return System(components=[Element(label, values={state: 0.0} | values, space=space), local])
+    return System(components=[Element(label, states={state: 0.0} | values, space=space), local])
 
 
 def _forest_fire() -> System:
@@ -212,7 +212,7 @@ def test_neighbor_sum_ignores_padding():
 
     graph = nx.star_graph(4)
     angles = np.random.default_rng(0).uniform(0, 2 * np.pi, 5)
-    xy = Element('xy', values={'theta': angles, 'J': 1.3}, space=NetworkSpace(graph))
+    xy = Element('xy', states={'theta': angles}, constants={'J': 1.3}, space=NetworkSpace(graph))
     solver = MetropolisSolver(moves={'xy.theta': 'rotate'}, schedule='colored', neighborhood=Neighborhood('adjacency'))
     system = System(
         components=[xy, Interaction('energy', roles={'target': 'xy'}, laws=laws)],
@@ -266,7 +266,7 @@ def _hexagonal_spins(space):
             ),
         ]
 
-    spins = Element('spins', values={'spin': 1.0, 'temperature': 2.0}, space=space)
+    spins = Element('spins', states={'spin': 1.0}, constants={'temperature': 2.0}, space=space)
     solver = MetropolisSolver(moves={'spins.spin': 'flip'}, schedule='colored', neighborhood=hexagonal)
     return System(
         components=[spins, Interaction('ising', roles={'target': 'spins'}, laws=laws)],
@@ -456,7 +456,7 @@ class CarryInteraction(Interaction):
 def test_local_rule_reads_a_constant_per_member_of_its_interaction_at_the_neighbours():
     """Test that a function rule receives a constant per member of its interaction at every neighbour."""
     weight = np.arange(5.0)
-    ring = Element('ring', values={'x': 0.0}, space=LatticeSpace(5))
+    ring = Element('ring', states={'x': 0.0}, space=LatticeSpace(5))
     system = System(components=[ring, CarryInteraction('carry', weight=weight)])
     final = system.prepare().simulate(horizon=np.arange(2.0)).get_values('ring.x')[-1]
     np.testing.assert_array_equal(final, np.roll(weight, 1))

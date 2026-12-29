@@ -34,7 +34,7 @@ def _life_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _life(shape: tuple[int, int], random_state: int) -> System:
     """Return Conway's Game of Life on a torus, every cell alive with the chance 0.3."""
     alive = (check_random_state(random_state).random(shape) < 0.3).astype(float)
-    cells = Element('cells', values={'alive': alive.ravel()}, space=LatticeSpace(shape))
+    cells = Element('cells', states={'alive': alive.ravel()}, space=LatticeSpace(shape))
     life = Interaction('rule', laws=_life_laws)
     return System(components=[cells, life], random_state=random_state)
 
@@ -53,7 +53,7 @@ def test_member_keeps_the_constants_of_interactions():
     lotka = _lotka_volterra()
     plain = System(
         components=[
-            *[Element(element.label, values={'x': element.values['x']}) for element in lotka._get_elements()],
+            *[Element(element.label, states={'x': element.states['x']}) for element in lotka._get_elements()],
             *lotka._get_interactions(),
         ],
     )
@@ -70,7 +70,7 @@ def _falling_trajectory() -> TrajectoryResult:
         'gravity',
         laws=lambda s: [DynamicLaw(target=s.get_value('body.h').diff(s.get_value('time'), 2), rate=-9.81)],
     )
-    system = System(components=[Element('body', values={'h': 1.0}), gravity]).prepare()
+    system = System(components=[Element('body', states={'h': 1.0}), gravity]).prepare()
     return system.prepare({"body.h'": 2.0}).simulate(horizon=_horizon(1, 0.5))
 
 
@@ -109,7 +109,7 @@ def _herd(rule) -> TrajectoryResult:
         'rules',
         laws=lambda s: [DynamicLaw(target=s.get_value('herd'), update=rule)],
     )
-    system = System(components=[Element('herd', values={'age': 0.0}, n_members=2), rules])
+    system = System(components=[Element('herd', states={'age': 0.0, 'n_members': 2}), rules])
     return system.prepare().simulate(horizon=2)
 
 

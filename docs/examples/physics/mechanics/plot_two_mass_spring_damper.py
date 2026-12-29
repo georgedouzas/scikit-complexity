@@ -262,8 +262,8 @@ class TwoMassSpringDamperSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('first', values={'x': self.x1}),
-                Element('second', values={'x': self.x2}),
+                Element('first', states={'x': self.x1}),
+                Element('second', states={'x': self.x2}),
                 InertiaInteraction('first_inertia', target='first', mass=self.m1),
                 InertiaInteraction('second_inertia', target='second', mass=self.m2),
                 RestoringForceInteraction(
@@ -369,7 +369,7 @@ x1, x2, v1, v2 = _series(
 energy = 0.5 * (v1**2 + v2**2) + 0.5 * (x1 - 1) ** 2 + 0.5 * (x2 - 2) ** 2 + (x2 - x1 - 1) ** 2
 assert np.ptp(energy) < 1e-8
 
-masses = [Element('a', values={'x': 0.0}), Element('b', values={'x': 2.0})]
+masses = [Element('a', states={'x': 0.0}), Element('b', states={'x': 2.0})]
 inertias = [InertiaInteraction('a_inertia', target='a'), InertiaInteraction('b_inertia', target='b', mass=2.0)]
 link = ElasticLinkInteraction('spring', first='a', second='b', k=3.0, length=1.0, inertia=('a_inertia', 'b_inertia'))
 pair = System(components=[*masses, *inertias, link], solver=ScipyODESolver(rtol=1e-10, atol=1e-12))

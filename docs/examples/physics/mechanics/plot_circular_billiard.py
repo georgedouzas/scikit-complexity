@@ -291,7 +291,7 @@ incidence = [abs(event.before[0] * event.before[2] + event.before[1] * event.bef
 assert len(incidence) > 5
 assert np.ptp(incidence) < 1e-6
 
-particle = Element('particle', values={'x': 1.0, 'y': -1.0, 'vx': 0.5, 'vy': 2.0})
+particle = Element('particle', states={'x': 1.0, 'y': -1.0}, constants={'vx': 0.5, 'vy': 2.0})
 flight = System(components=[particle, FreeFlightInteraction('flight', target='particle')]).prepare()
 straight = flight.simulate(horizon=_horizon(2, 0.5))
 np.testing.assert_allclose(straight.get_values('particle.x'), 1.0 + 0.5 * straight.times, rtol=1e-6)

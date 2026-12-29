@@ -198,7 +198,7 @@ class StommelSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('ocean', values={'T': self.T, 'S': self.S}),
+                Element('ocean', states={'T': self.T, 'S': self.S}),
                 StommelInteraction('circulation', target='ocean', eta1=self.eta1, eta2=self.eta2, eta3=self.eta3),
             ],
         )

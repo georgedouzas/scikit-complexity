@@ -398,7 +398,7 @@ with expect_error(ParamError, 'Unknown nonlinearity'):
 
 def _nodes(*names):
     """Return one node element of potential `v` per name."""
-    return [Element(name, values={'v': 0.0}) for name in names]
+    return [Element(name, states={'v': 0.0}) for name in names]
 
 
 def _series_rlc(solver='auto', backend='auto'):
@@ -406,9 +406,9 @@ def _series_rlc(solver='auto', backend='auto'):
     return System(
         components=[
             *_nodes('top', 'middle', 'bottom'),
-            Element('tank', values={'u': 1.0, 'i': 0.0}),
-            Element('coil', values={'i': 0.0}),
-            Element('earth', values={'i': 0.0}),
+            Element('tank', states={'u': 1.0, 'i': 0.0}),
+            Element('coil', states={'i': 0.0}),
+            Element('earth', states={'i': 0.0}),
             CapacitorInteraction('capacitor', a='top', b='bottom', branch='tank', C=0.2),
             ResistorInteraction('resistor', a='top', b='middle', R=0.05),
             InductorInteraction('inductor', a='middle', b='bottom', branch='coil', L=0.5),
@@ -424,10 +424,10 @@ def _component_chua(solver='auto'):
     return System(
         components=[
             *_nodes('one', 'two', 'zero'),
-            Element('first', values={'u': 0.1, 'i': 0.0}),
-            Element('second', values={'u': 0.0, 'i': 0.0}),
-            Element('coil', values={'i': 0.0}),
-            Element('earth', values={'i': 0.0}),
+            Element('first', states={'u': 0.1, 'i': 0.0}),
+            Element('second', states={'u': 0.0, 'i': 0.0}),
+            Element('coil', states={'i': 0.0}),
+            Element('earth', states={'i': 0.0}),
             CapacitorInteraction('first_capacitor', a='one', b='zero', branch='first', C=1 / 15.6),
             CapacitorInteraction('second_capacitor', a='two', b='zero', branch='second', C=1.0),
             InductorInteraction('inductor', a='zero', b='two', branch='coil', L=1 / 28.0),
@@ -464,8 +464,8 @@ np.testing.assert_allclose(run.get_values('tank.i'), -run.get_values('coil.i'), 
 diode_circuit = System(
     components=[
         *_nodes('plus', 'middle', 'zero'),
-        Element('cell', values={'i': 0.0}),
-        Element('earth', values={'i': 0.0}),
+        Element('cell', states={'i': 0.0}),
+        Element('earth', states={'i': 0.0}),
         VoltageSourceInteraction('source', a='plus', b='zero', branch='cell', V=1.0),
         ResistorInteraction('resistor', a='plus', b='middle', R=100.0),
         DiodeInteraction('diode', a='middle', b='zero', Is=1e-6, Vt=0.025),
@@ -487,7 +487,7 @@ assert np.allclose(run.get_values('cell.i').ravel(), -expected, rtol=0, atol=1e-
 source_circuit = System(
     components=[
         *_nodes('top', 'zero'),
-        Element('earth', values={'i': 0.0}),
+        Element('earth', states={'i': 0.0}),
         CurrentSourceInteraction('source', a='top', b='zero', current=0.5),
         ResistorInteraction('load', a='top', b='zero', R=4.0),
         GroundInteraction('ground', node='zero', branch='earth'),
@@ -499,7 +499,7 @@ assert np.allclose(source_circuit.prepare().simulate(horizon=_horizon(1, 0.5)).g
 amplifier = System(
     components=[
         *_nodes('plus', 'sum', 'output', 'zero'),
-        *[Element(name, values={'i': 0.0}) for name in ('cell', 'drive', 'earth')],
+        *[Element(name, states={'i': 0.0}) for name in ('cell', 'drive', 'earth')],
         VoltageSourceInteraction('source', a='plus', b='zero', branch='cell', V=0.5),
         ResistorInteraction('input', a='plus', b='sum', R=1.0),
         ResistorInteraction('feedback', a='sum', b='output', R=3.0),

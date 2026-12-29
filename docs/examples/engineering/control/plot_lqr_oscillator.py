@@ -263,7 +263,7 @@ class LqrOscillatorSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the components of the system built from its model constants."""
-        oscillator = Element('oscillator', values={'x': self.x, 'force': 0.0})
+        oscillator = Element('oscillator', states={'x': self.x, 'force': 0.0})
         motion = DrivenOscillatorInteraction('motion', target='oscillator', omega=self.omega, zeta=self.zeta)
 
         linear = linearization(

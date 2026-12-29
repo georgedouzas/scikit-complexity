@@ -67,7 +67,7 @@ def _toy_network(total=False, duals=False):
     """Return the system of the toy network of Raman."""
     return System(
         components=[
-            Element('net', values=dict.fromkeys(TOY_NAMES, 0.0)),
+            Element('net', states=dict.fromkeys(TOY_NAMES, 0.0)),
             ToyNetworkInteraction('network', total=total, duals=duals),
         ],
     )
@@ -157,12 +157,12 @@ class CellInteraction(Interaction):
 
 def _cell(label='cell', biomass=1.0, space=None):
     """Return a cell, or a cell at every site of a space."""
-    return Element(label, values={'uptake': 0.0, 'growth': 0.0, 'biomass': biomass}, space=space)
+    return Element(label, states={'uptake': 0.0, 'growth': 0.0, 'biomass': biomass}, space=space)
 
 
 def _medium(label='medium', glucose=10.0, space=None):
     """Return a medium that holds one substrate, or one at every site of a space."""
-    return Element(label, values={'glucose': glucose}, space=space)
+    return Element(label, states={'glucose': glucose}, space=space)
 
 
 class UptakeInteraction(Interaction):
@@ -238,7 +238,7 @@ def test_lowered_flow_network_equals_the_maximum_flow_of_networkx():
         return [*constraints, StaticLaw(objective=-(n.ab + n.sb), over=[n.sa, n.ab, n.sb])]
 
     system = System(
-        components=[Element('n', values={'sa': 0.0, 'ab': 0.0, 'sb': 0.0}), _one_off('routes', 'n', routes)],
+        components=[Element('n', states={'sa': 0.0, 'ab': 0.0, 'sb': 0.0}), _one_off('routes', 'n', routes)],
     )
     trajectory = system.prepare().simulate(horizon=1.0)
     expected, _ = nx.maximum_flow(graph, 's', 'b')
@@ -262,7 +262,7 @@ def test_issues_report_a_nonlinear_relation_with_both_variables():
         return [StaticLaw(constraint=p.v * p.w <= 1), StaticLaw(objective=-p.v, over=[p.v, p.w])]
 
     system = System(
-        components=[Element('p', values={'v': 0.0, 'w': 0.0}), _one_off('product', 'p', product)],
+        components=[Element('p', states={'v': 0.0, 'w': 0.0}), _one_off('product', 'p', product)],
     )
     report = PassCompiler().prepare(system).report_
     issues = [issue for issue in report.issues if issue.code == 'linear-program-form']
@@ -284,7 +284,7 @@ def test_issues_report_a_coefficient_that_reads_a_state():
         ]
 
     system = System(
-        components=[Element('p', values={'v': 0.0, 'x': 1.0}), _one_off('reading', 'p', reading)],
+        components=[Element('p', states={'v': 0.0, 'x': 1.0}), _one_off('reading', 'p', reading)],
     )
     with pytest.raises(ValidationError, match='linear-program-form'):
         system.prepare()
@@ -306,7 +306,7 @@ def test_issues_report_two_laws_that_hold_objectives():
 
 def test_issues_name_a_variable_that_no_constraint_bounds():
     """Test that a target of a program that no constraint reads is an issue of `prepare`."""
-    flows = Element('flows', values={'direct': 0.0, 'detour': 0.0})
+    flows = Element('flows', states={'detour': 0.0, 'direct': 0.0})
 
     def laws(s):
         direct, detour = s.target.direct, s.target.detour
@@ -372,8 +372,8 @@ def test_switches_follow_a_repressing_node_through_an_update_law():
 
     system = System(
         components=[
-            Element('cell', values={'v': 0.0, 'switch': 0.0}),
-            Element('node', values={'expressed': 1.0}),
+            Element('cell', states={'v': 0.0, 'switch': 0.0}),
+            Element('node', states={'expressed': 1.0}),
             _one_off('program', 'cell', program),
             Interaction('r', laws=repression),
         ],
@@ -406,7 +406,7 @@ def test_infeasible_program_raises_with_the_program_time_and_subset():
 
         return System(
             components=[
-                Element('cell', values={'maintenance': 0.0, 'uptake': 0.0}),
+                Element('cell', states={'maintenance': 0.0, 'uptake': 0.0}),
                 _one_off('maintenance', 'cell', laws),
             ],
         )
@@ -442,7 +442,7 @@ def test_recorded_duals_give_the_change_of_the_objective():
 def _clock():
     """Return a counter whose update makes its system step in discrete time."""
     count = _one_off('tick', 'clock', lambda s: [DynamicLaw(target=s.target.n, update=s.target.n + 1)])
-    return Element('clock', values={'n': 0.0}), count
+    return Element('clock', states={'n': 0.0}), count
 
 
 def test_form_of_programs_keeps_the_form_of_the_laws_beside_them():
@@ -486,7 +486,7 @@ def test_drift_solves_the_program_once_per_evaluation(backend):
         ]
 
     system = System(
-        components=[Element('e', values={'v': 0.0, 'a': 1.0, 'b': 1.0, 'c': 1.0}), _one_off('rates', 'e', rates)],
+        components=[Element('e', states={'v': 0.0, 'a': 1.0, 'b': 1.0, 'c': 1.0}), _one_off('rates', 'e', rates)],
         backend=backend(),
     )
     problem = system.prepare()._problem
@@ -556,8 +556,8 @@ class CultureGrowthInteraction(Interaction):
 
 def _culture(*, nested: bool, biomass: float = 0.01, glucose: float = 10.0, solver='auto'):
     """Return a culture whose program runs beside its rates, or in a discrete system beside them."""
-    fluxes = Element('fluxes', values={'uptake': 0.0, 'growth': 0.0})
-    culture = Element('culture', values={'x': biomass, 'g': glucose})
+    fluxes = Element('fluxes', states={'uptake': 0.0, 'growth': 0.0})
+    culture = Element('culture', states={'x': biomass, 'g': glucose})
     if not nested:
         return System(
             components=[

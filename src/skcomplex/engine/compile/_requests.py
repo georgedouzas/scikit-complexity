@@ -38,7 +38,7 @@ class SplitRequestsPass(BasePass):
         >>> space = NetworkSpace(nx.complete_graph(3))
         >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
-        >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
+        >>> nodes = Element('nodes', constants={'x': 0.0}, space=space)
         >>> system = System(components=[nodes, growth], space=space)
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [scope.owner for scope, _ in compilation.apart]
@@ -92,7 +92,7 @@ class MaskRequestsPass(BasePass):
         >>> space = NetworkSpace(nx.complete_graph(3))
         >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
-        >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
+        >>> nodes = Element('nodes', constants={'x': 0.0}, space=space)
         >>> system = System(components=[nodes, growth], space=space)
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [scope.owner for scope, _ in compilation.drawn_apart]
@@ -192,7 +192,7 @@ class RequestJumpsPass(BasePass):
         >>> space = NetworkSpace(nx.complete_graph(3))
         >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
-        >>> nodes = Element('nodes', values={'x': 0.0}, space=space)
+        >>> nodes = Element('nodes', constants={'x': 0.0}, space=space)
         >>> system = System(components=[nodes, growth], space=space)
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.request_jumps

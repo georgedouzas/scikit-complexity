@@ -370,7 +370,7 @@ def _advect(*interactions, discretization='finite-volume', label='tube'):
     centers = (np.arange(CELLS) + 0.5) * spacing
     values = {'u': np.exp(-(((centers - 0.5) / 0.1) ** 2)), 'v': 1.0 + 0.5 * np.sin(2 * np.pi * centers)}
     space = LatticeSpace((CELLS,), spacing=spacing, boundary='periodic', discretization=discretization)
-    field = Element(label, values=values, space=space)
+    field = Element(label, states=values, space=space)
     system = System(components=[field, *list(interactions)]).prepare()
     return system.simulate(horizon=_horizon(0.2, 0.05)).get_values(f'{label}.u')
 
@@ -389,7 +389,7 @@ assert issubclass(RelaxationTimeInteraction, RelaxationInteraction)
 theta, sigma = 2.0, 0.6
 process = RelaxationTimeInteraction('ou', target='walkers', state='n', goal=0.0, time=1 / theta, noise=sigma)
 walkers = System(
-    components=[Element('walkers', values={'n': np.zeros(20_000)}, n_members=20_000), process],
+    components=[Element('walkers', states={'n': np.zeros(20_000)}, constants={'n_members': 20_000}), process],
     solver=SDESolver(dt=0.005),
     random_state=0,
 )
@@ -398,7 +398,7 @@ assert math.isclose(values.var(axis=1).mean(), sigma**2 / (2 * theta), rel_tol=0
 assert abs(values.mean()) <= 0.01
 belief = System(
     components=[
-        Element('belief', values={'x': 0.0}),
+        Element('belief', states={'x': 0.0}),
         RelaxationTimeInteraction('adaptation', target='belief', goal=lambda s: s.t, time=2.0),
     ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
@@ -408,7 +408,7 @@ expected = adapted.times - 2.0 * (1 - np.exp(-adapted.times / 2.0))
 np.testing.assert_allclose(adapted.get_values('belief.x'), expected, rtol=1e-7, atol=1e-9)
 point = System(
     components=[
-        Element('point', values={'x': np.array([0.0, 2.0])}),
+        Element('point', states={'x': np.array([0.0, 2.0])}),
         RelaxationTimeInteraction('relaxation', target='point', goal=1.0, time=0.1),
     ],
 )

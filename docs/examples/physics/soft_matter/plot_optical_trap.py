@@ -239,8 +239,8 @@ class OpticalTrapSystem(BaseSystem):
         n_dim = len(self.k)
         beads = Element(
             'beads',
-            values={'x': np.zeros((self.n_particles, n_dim))},
-            n_members=self.n_particles,
+            states={'x': np.zeros((self.n_particles, n_dim))},
+            constants={'n_members': self.n_particles},
         )
         trap = OpticalTrapInteraction(
             'tweezers',
@@ -318,7 +318,7 @@ moving = blinking.prepare().simulate(horizon=np.arange(11.0))
 assert np.isfinite(moving.get_values('beads.x')).all()
 
 # Check that beads in a plane spread with the variance `2 temperature t / gamma` along each axis.
-beads = Element('beads', values={'x': np.zeros((4000, 2))}, n_members=4000)
+beads = Element('beads', states={'x': np.zeros((4000, 2))}, constants={'n_members': 4000})
 bath = FrictionNoiseInteraction('bath', target='beads', temperature=2.0, gamma=4.0)
 solver = SDESolver(dt=0.05)
 system = System(

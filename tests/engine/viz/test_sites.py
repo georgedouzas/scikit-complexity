@@ -32,7 +32,7 @@ def _network_diffusion() -> System:
     graph = nx.karate_club_graph()
     initial = np.zeros(graph.number_of_nodes())
     initial[0] = 1.0
-    nodes = Element('nodes', values={'u': initial}, space=NetworkSpace(graph))
+    nodes = Element('nodes', states={'u': initial}, space=NetworkSpace(graph))
     diffusion = Interaction('diffusion', constants={'D': 1.0}, laws=_diffusion_laws)
     return System(components=[nodes, diffusion])
 

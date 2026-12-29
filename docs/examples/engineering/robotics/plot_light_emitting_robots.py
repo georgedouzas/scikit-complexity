@@ -60,7 +60,7 @@ class LightEmittingRobotElement(Element):
         speed:
             The speed the robot moves at.
 
-        values:
+        states:
             Further values by name, such as the position `x` and `y` of every robot.
 
         n_members:
@@ -79,11 +79,12 @@ class LightEmittingRobotElement(Element):
         phi: Annotated[object, Period(2 * math.pi)] = 0.0,
         light: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.phi = phi
         self.light = light
         self.speed = speed
@@ -356,7 +357,7 @@ class LightEmittingRobotsSystem(BaseSystem):
             'robots',
             phi=rng.uniform(0.0, 2 * np.pi, self.n_robots),
             speed=self.V0,
-            values={'x': positions[:, 0], 'y': positions[:, 1]},
+            states={'x': positions[:, 0], 'y': positions[:, 1]},
             n_members=self.n_robots,
             space=arena,
         )

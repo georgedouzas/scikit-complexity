@@ -97,7 +97,7 @@ class SproutElement(Element):
         label:
             The label of the agent or group.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the members.
 
         n_members:
@@ -111,11 +111,12 @@ class SproutElement(Element):
         self,
         label: str,
         *,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
 
 
 @runtime_checkable
@@ -145,7 +146,7 @@ class TumourCellElement(Element):
         hypoxic:
             Whether the cell is hypoxic, `1`, or not, `0`.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the members.
 
         n_members:
@@ -162,11 +163,12 @@ class TumourCellElement(Element):
         label: str,
         *,
         hypoxic: Annotated[float, FiniteEnumeratedSet([0, 1])] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.hypoxic = hypoxic
 
 
@@ -179,7 +181,7 @@ class VesselElement(Element):
         label:
             The label of the agent or group.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the members.
 
         n_members:
@@ -193,11 +195,12 @@ class VesselElement(Element):
         self,
         label: str,
         *,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
 
 
 class TumourAngiogenesisSystem(BaseSystem):
@@ -621,16 +624,16 @@ class TumourAngiogenesisSystem(BaseSystem):
         tips = sorted(int(row) for row in rng.choice(self.shape[1], size=self.n_sprouts, replace=False))
         grid = LatticeSpace(self.shape, boundary='fixed')
         groups = [
-            TumourCellElement('tumour', values=self._get_places(tumour), n_members=len(tumour), space=grid),
+            TumourCellElement('tumour', constants=self._get_places(tumour), n_members=len(tumour), space=grid),
             VesselElement(
                 'vessels',
-                values=self._get_places([(0, row) for row in range(self.shape[1])]),
+                constants=self._get_places([(0, row) for row in range(self.shape[1])]),
                 n_members=self.shape[1],
                 space=grid,
             ),
             SproutElement(
                 'sprouts',
-                values=self._get_places([(0, row) for row in tips]),
+                constants=self._get_places([(0, row) for row in tips]),
                 n_members=self.n_sprouts,
                 space=grid,
             ),

@@ -79,7 +79,8 @@ class StrategyElement(Element):
         score: object = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.actions = actions
         self.score = score
 
@@ -264,7 +265,8 @@ class AgedStrategyElement(StrategyElement):
         age: Annotated[object, NN] = 0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, actions=actions, score=score, n_members=n_members)
+        super().__init__(label, actions=actions, score=score)
+        self.n_members = n_members
         self.age = age
 
 

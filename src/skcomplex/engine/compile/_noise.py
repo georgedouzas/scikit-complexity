@@ -57,7 +57,7 @@ class NoisePass(BasePass):
         >>> drift = Interaction('drift', roles={'target': 'variables'}, constants={'D': 0.5},
         ...     laws=lambda s: [DynamicLaw(
         ...         target=s.target.x, noise=sqrt(2 * s.D) * s.target.x, noise_params={'convention': 'stratonovich'})])
-        >>> system = System(components=[Element('variables', values={'x': 1.0}), drift])
+        >>> system = System(components=[Element('variables', states={'x': 1.0}), drift])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [law.value for _, laws in compilation.corrected for law in laws][-1]
         1.0*D_drift*x_variables

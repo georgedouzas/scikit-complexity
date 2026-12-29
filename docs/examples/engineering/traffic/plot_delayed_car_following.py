@@ -282,7 +282,7 @@ class DelayedCarFollowingSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the components of the system built from its model constants."""
         cars = [
-            CarElement(f'car_{index}', -index * self.spacing, values={"x'": self.u}) for index in range(self.n_cars)
+            CarElement(f'car_{index}', -index * self.spacing, states={"x'": self.u}) for index in range(self.n_cars)
         ]
         lead = LeadCarInteraction('lead', target='car_0', u=self.u, amplitude=self.amplitude, omega=self.omega)
         followers = [

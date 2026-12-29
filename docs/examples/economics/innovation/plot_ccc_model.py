@@ -66,7 +66,8 @@ class CombinatorialEntityElement(Element):
         fitness: object = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.exists = exists
         self.fitness = fitness
 
@@ -417,7 +418,7 @@ def _report_total(system):
 
 controlled = System(
     components=[
-        Element('counters', values={'level': 0.0}, n_members=1),
+        Element('counters', states={'level': 0.0}, constants={'n_members': 1}),
         CountInteraction('count'),
         ControllerInteraction('controller'),
     ],
@@ -429,7 +430,7 @@ np.testing.assert_array_equal(np.diff(run.get_values('controller.rate')), (total
 
 undeclared = System(
     components=[
-        Element('participants', values={'level': 0.0}, n_members=1),
+        Element('participants', states={'level': 0.0}, constants={'n_members': 1}),
         CountInteraction('count', target='participants'),
         PolicyRuleInteraction('reader', rule=_report_total),
     ],
@@ -439,7 +440,7 @@ with expect_error(SimulationError, 'declare'):
 
 ruleless = System(
     components=[
-        Element('participants', values={'level': 0.0}, n_members=1),
+        Element('participants', states={'level': 0.0}, constants={'n_members': 1}),
         CountInteraction('count', target='participants'),
         PolicyRuleInteraction('reader'),
     ],

@@ -193,7 +193,7 @@ class ForcedTodaSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the forced Toda oscillator."""
-        toda = Element('toda', values={'x': self.x, "x'": self.v})
+        toda = Element('toda', states={'x': self.x, "x'": self.v})
         spring = TodaInteraction('spring', target='toda', d=self.d, a=self.a, omega=self.omega)
         return System(self.label, components=[toda, spring])
 

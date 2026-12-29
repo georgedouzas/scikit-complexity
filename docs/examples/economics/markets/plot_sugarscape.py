@@ -77,7 +77,7 @@ class ForagerElement(Element):
         age:
             The age of the forager in steps.
 
-        values:
+        constants:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -95,11 +95,12 @@ class ForagerElement(Element):
         *,
         sugar: object = 10.0,
         age: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.sugar = sugar
         self.age = age
 
@@ -124,7 +125,7 @@ class SugarPatchElement(Element):
         sugar:
             The sugar on the patch.
 
-        values:
+        constants:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -141,11 +142,12 @@ class SugarPatchElement(Element):
         label: str,
         *,
         sugar: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.sugar = sugar
 
 
@@ -525,7 +527,7 @@ class SugarscapeSystem(BaseSystem):
         patches = SugarPatchElement(
             'patches',
             sugar=capacity,
-            values={'x': xs, 'y': ys},
+            constants={'x': xs, 'y': ys},
             n_members=len(cells),
             space=space,
         )
@@ -533,7 +535,7 @@ class SugarscapeSystem(BaseSystem):
         foragers = ForagerElement(
             'foragers',
             sugar=rng.uniform(self.low_sugar, self.high_sugar, len(occupied)),
-            values={'x': xs[occupied], 'y': ys[occupied]},
+            constants={'x': xs[occupied], 'y': ys[occupied]},
             n_members=len(occupied),
             space=space,
         )

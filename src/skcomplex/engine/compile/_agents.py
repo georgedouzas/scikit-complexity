@@ -42,7 +42,7 @@ class AgentsPass(BasePass):
         ...     transfer(traders[0], traders[view.random_state.integers(1, len(traders))], 1.0, 'wealth')
         >>> gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
         ...     update=give)])
-        >>> traders = Element('traders', values={'wealth': 1.0}, n_members=10)
+        >>> traders = Element('traders', constants={'wealth': 1.0, 'n_members': 10})
         >>> system = System(components=[traders, gifts])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [node.path for node in compilation.nodes if node.agent]

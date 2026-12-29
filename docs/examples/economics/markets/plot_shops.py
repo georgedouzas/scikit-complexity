@@ -274,7 +274,7 @@ class ResidentElement(Element):
         travel:
             The travel cost per cell of the current step, zero online.
 
-        values:
+        states:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -294,11 +294,12 @@ class ResidentElement(Element):
         demand: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         money: object = 1000.0,
         travel: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.bid = bid
         self.demand = demand
         self.money = money
@@ -360,7 +361,7 @@ class StoreElement(Element):
         direction:
             The direction of the last change of the price, 1 up or -1 down.
 
-        values:
+        states:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -383,11 +384,12 @@ class StoreElement(Element):
         money: object = 100.0,
         profit: object = 0.0,
         direction: object = 1.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.price = price
         self.ask = ask
         self.supply = supply
@@ -638,14 +640,14 @@ class ShopsSystem(BaseSystem):
         shoppers = ResidentElement(
             'shoppers',
             bid=self.value,
-            values={'x': xs, 'y': ys},
+            states={'x': xs, 'y': ys},
             n_members=len(cells),
             space=space,
         )
         stores = StoreElement(
             'shops',
             price=rng.uniform(0.25 * self.value, 0.75 * self.value, len(places)),
-            values={'x': xs[places], 'y': ys[places]},
+            states={'x': xs[places], 'y': ys[places]},
             n_members=len(places),
             space=space,
         )
@@ -775,7 +777,8 @@ class _ShopElement(Element):
     """Shop with a price and the drift of its price."""
 
     def __init__(self, label: str, *, price: float = 1.0, drift: float = 0.03, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.price = price
         self.drift = drift
 
@@ -828,7 +831,8 @@ class _QuoteElement(Element):
         goal: object = 2.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.x = x
         self.goal = goal
 

@@ -74,7 +74,8 @@ class EnergyLevelElement(Element):
     _visual = ('histograms', {'color_by': 'energy'})
 
     def __init__(self, label: str, *, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
 
 
 class BoltzmannSumInteraction(Interaction):

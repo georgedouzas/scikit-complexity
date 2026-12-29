@@ -97,9 +97,9 @@ class SectorElement(Element):
         label: str,
         *,
         deposits: Annotated[object, RealSet.closed_open(0, oo), Quantity('money')] = 0.0,
-        values: dict[str, object] | None = None,
+        states: dict[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.deposits = deposits
 
 
@@ -185,7 +185,7 @@ def _economy() -> System:
     return System(
         components=[
             SectorElement('households', deposits=60.0),
-            SectorElement('firms', deposits=20.0, values={'loans': 50.0, 'sales': 40.0}),
+            SectorElement('firms', deposits=20.0, states={'loans': 50.0, 'sales': 40.0}),
             SectorElement('bank', deposits=10.0),
             Interaction('circuit', roles=sectors, constants=shares, laws=_get_circuit_laws),
             Interaction('ledger', laws=_get_ledger_laws),
@@ -202,7 +202,7 @@ def _market() -> System:
 def _asset(**system_params: object) -> System:
     """Return an asset whose price follows geometric Brownian motion from 100."""
     gbm = Interaction('gbm', constants={'mu': 0.05, 'sigma': 0.2}, laws=_get_brownian_laws)
-    return System(components=[Element('asset', values={'price': 100.0}), gbm], **system_params)
+    return System(components=[Element('asset', states={'price': 100.0}), gbm], **system_params)
 
 
 def _life(shape: tuple[int, int], **system_params: object) -> System:
@@ -225,7 +225,7 @@ def _life(shape: tuple[int, int], **system_params: object) -> System:
 
 def _pushed_gas(n=500):
     """Return a group pushed by a constant force, whose velocity change depends on the mass."""
-    gas = BodyElement('gas', x=np.zeros((n, 2)), values={"x'": np.zeros((n, 2))}, n_members=n)
+    gas = BodyElement('gas', x=np.zeros((n, 2)), states={"x'": np.zeros((n, 2))}, n_members=n)
     push = Interaction(
         'push',
         constants={'F': [1.0, 0.0]},
@@ -277,7 +277,7 @@ def _growth(r=1.0):
     """Return a system of exponential growth."""
     return System(
         components=[
-            Element('a', values={'x': 1.0}),
+            Element('a', states={'x': 1.0}),
             Interaction('g', roles={'target': 'a'}, constants={'r': r}, laws=_get_growth_laws),
         ],
     )
@@ -295,7 +295,7 @@ def _logistic():
         constants={'r': 1.0, 'K': 100.0},
         laws=_get_logistic_laws,
     )
-    return System(components=[Element('rabbits', values={'x': 10.0}), growth])
+    return System(components=[Element('rabbits', states={'x': 10.0}), growth])
 
 
 def _save(agent, system):
@@ -337,7 +337,7 @@ class ChainInteraction(Interaction):
 
 def _chain():
     """Return a Markov chain of two symbols."""
-    return System(components=[Element('c', values={'x': 0}), ChainInteraction('chain')])
+    return System(components=[Element('c', states={'x': 0}), ChainInteraction('chain')])
 
 
 def test_simulation_updates_one_per_entry_weight_live():
@@ -526,7 +526,7 @@ def test_simulation_agent_constants_follow_drive_data():
         laws=lambda s: [DynamicLaw(target=s.get_value('savers'), update=_save)],
     )
     system = System(
-        components=[Element('savers', values={'savings': 0.0, 'rate': 1.0}, n_members=3), saving],
+        components=[Element('savers', states={'savings': 0.0, 'rate': 1.0}, constants={'n_members': 3}), saving],
     )
     trajectory = system.prepare().simulate(2, {'savers.rate': ([0.0], [5.0])})
     assert trajectory.get_agents('savers', 2).values['savings'].tolist() == [10.0, 10.0, 10.0]
@@ -585,7 +585,7 @@ def test_trajectory_gives_agent_locations_over_frames():
 def test_start_data_replace_the_values_of_components():
     """Test that a run starts from start data by state name, and a simulation rejects unknown initial names."""
     growth = Interaction('growth', roles={'target': 'rabbits'}, constants={'r': 0.0}, laws=_get_growth_laws)
-    system = System(components=[Element('rabbits', values={'x': 10.0}), growth])
+    system = System(components=[Element('rabbits', states={'x': 10.0}), growth])
     trajectory = system.prepare({'rabbits.x': 20.0}).simulate(np.arange(2.0))
     assert trajectory.get_values('rabbits.x')[0] == pytest.approx(20.0)
     with pytest.raises(ValidationError, match=r'foxes\.x'):
@@ -826,7 +826,7 @@ class AttachmentInteraction(Interaction):
 @pytest.mark.slow
 def test_run_grows_a_network_from_one_node_in_one_continuous_run():
     """Test that a network of one node grows to 500 by preferential attachment, and observers see each frame once."""
-    nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
+    nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
     system = System(components=[nodes, AttachmentInteraction('attach')], random_state=0).prepare()
     observer = FrameCounterObserver()
     trajectory = system.simulate(499, observers=[observer])
@@ -840,7 +840,7 @@ def test_run_grows_a_network_from_one_node_in_one_continuous_run():
 
 def test_run_grows_a_network_and_keeps_recording_its_observables():
     """Test that a network that grows past the rows of its groups keeps every observable of the run once."""
-    nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
+    nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
     system = System(components=[nodes, AttachmentInteraction('attach')]).prepare()
     largest = Observable('largest', group='nodes', variable='k', kind='max')
     trajectory = system.set_params(random_state=0, observables=[largest]).prepare().simulate(horizon=20)
@@ -850,8 +850,8 @@ def test_run_grows_a_network_and_keeps_recording_its_observables():
 def _get_growing():
     """Return a network of two nodes that age by one at every step and gain one node per step, and its links."""
     space = NetworkSpace(nx.path_graph(2))
-    nodes = Element('nodes', values={'age': 0.0}, space=space)
-    links = Element('links', values={'w': 1.0}, space=space.get_cells('edges'))
+    nodes = Element('nodes', states={'age': 0.0}, space=space)
+    links = Element('links', constants={'w': 1.0}, space=space.get_cells('edges'))
     aging = Interaction(
         'aging',
         laws=lambda s: [DynamicLaw(target=s.get_value('nodes.age'), update=s.get_value('nodes.age') + 1)],

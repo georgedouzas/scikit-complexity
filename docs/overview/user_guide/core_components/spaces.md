@@ -22,7 +22,7 @@ from skcomplex.systems import Interaction
 from skcomplex.systems import System
 
 ring = LatticeSpace(5, boundary='periodic')
-rod = Element('rod', values={'u': [10.0, 0.0, 0.0, 0.0, 0.0]}, space=ring)
+rod = Element('rod', states={'u': [10.0, 0.0, 0.0, 0.0, 0.0]}, space=ring)
 
 
 def conduct(s):
@@ -47,7 +47,7 @@ discrete time.
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import Neighborhood
 
-cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
+cells = Element('cells', states={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
 pair = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan'})
 rule90 = Interaction(
     'rule90',
@@ -151,7 +151,7 @@ def infect(s):
 
 
 contacts = NetworkSpace(nx.star_graph(3))
-people = Element('people', values={'x': [1.0, 0.0, 0.0, 0.0]}, space=contacts)
+people = Element('people', states={'x': [1.0, 0.0, 0.0, 0.0]}, space=contacts)
 infection = Interaction('infection', space=contacts.get_cells('edges'), laws=infect)
 system = System(components=[people, infection]).prepare()
 system.simulate(horizon=np.arange(3) * 2.0).get_values('people.x').round(2).tolist()
@@ -176,7 +176,7 @@ def pull(s):
 
 
 grid = NetworkSpace(nx.cycle_graph(4))
-generators = Element('generators', values={'theta': [0.0, 0.4, 0.8, 1.2]}, space=grid)
+generators = Element('generators', states={'theta': [0.0, 0.4, 0.8, 1.2]}, space=grid)
 sync = Interaction('sync', space=grid.get_cells('edges'), laws=pull)
 system = System(components=[generators, sync]).prepare()
 system.simulate(horizon=np.arange(3) * 3.0).get_values('generators.theta').round(2).tolist()
@@ -251,7 +251,7 @@ coast = Interaction(
     'coast', laws=lambda s: [DynamicLaw(target=s.get_value('atoms.x').diff(s.get_value('time'), 2), rate=0.0)]
 )
 box = ContinuousSpace(extent=(1.0, 1.0), boundary='periodic')
-atoms = Element('atoms', values=moving, n_members=2, space=box)
+atoms = Element('atoms', states=moving, constants={'n_members': 2}, space=box)
 gas = System(components=[atoms, coast]).prepare()
 gas.simulate(horizon=np.arange(2) * 0.2).get_values('atoms.x')[-1].round(2).tolist()
 ```
@@ -291,7 +291,7 @@ def settle(agent, system):
 
 town = ContinuousSpace(extent=(4.0, 2.0), regions={'west': districts[0], 'east': districts[1]})
 residents = Element(
-    'residents', values={'steps': 0.0, 'region': ['west'] * 10 + ['east'] * 20}, n_members=30, space=town
+    'residents', states={'steps': 0.0}, constants={'region': ['west'] * 10 + ['east'] * 20, 'n_members': 30}, space=town
 )
 living = Interaction(
     'living', laws=lambda s: [DynamicLaw(target=s.get_value('residents'), update=settle)]
@@ -309,7 +309,7 @@ use the nearest periodic image.
 
 ```python continuation
 walls = ContinuousSpace(extent=(1.0, 1.0), boundary='reflecting')
-atoms = Element('atoms', values=moving, n_members=2, space=walls)
+atoms = Element('atoms', states=moving, constants={'n_members': 2}, space=walls)
 trajectory = System(components=[atoms, coast]).prepare().simulate(horizon=np.arange(2) * 0.2)
 trajectory.get_values('atoms.x')[-1].round(2).tolist(), trajectory.get_values("atoms.x'")[-1].round(2).tolist()
 ```
@@ -417,7 +417,7 @@ class Conduction(Interaction):
 
 shape = skfem.MeshTri.init_lshaped().refined(1)
 mesh = CellComplexSpace(points=shape.p, cells=shape.t, boundary={'u': ('fixed', 0.0)})
-bracket = Element('bracket', values={'u': 1.0}, space=mesh)
+bracket = Element('bracket', states={'u': 1.0}, space=mesh)
 system = System(components=[bracket, Conduction('conduction')]).prepare()
 system.simulate(horizon=np.arange(3) * 0.5).get_values('bracket.u').max(axis=1).round(3).tolist()
 ```
@@ -594,7 +594,7 @@ def conduct(system):
 
 
 ring = NetworkSpace(nx.cycle_graph(4))
-rooms = Element('rooms', values={'u': [20.0, 10.0, 10.0, 10.0]}, n_members=4)
+rooms = Element('rooms', states={'u': [20.0, 10.0, 10.0, 10.0]}, constants={'n_members': 4})
 heat = Interaction('heat', space=ring.get_cells('edges'), laws=conduct)
 system = System(components=[rooms, heat], space=ring).prepare()
 system.simulate(horizon=5.0).get_values('rooms.u')[-1].round(2).tolist()
@@ -611,7 +611,7 @@ Edges, hyperedges, and layers need a network space, and `prepare` raises a `Spac
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.errors import SpaceError
 
-links = Element('links', values={'w': 1.0}, space=LatticeSpace((3, 3)).get_cells('edges'))
+links = Element('links', constants={'w': 1.0}, space=LatticeSpace((3, 3)).get_cells('edges'))
 try:
     System(components=[links]).prepare()
 except SpaceError as error:
@@ -688,7 +688,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import LatticeSpace, Neighborhood
 from skcomplex.systems import System
 
-cells = Element('cells', values={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
+cells = Element('cells', states={'c': [0, 0, 0, 1, 0, 0, 0]}, space=LatticeSpace(7))
 sides = Neighborhood('lattice', {'offsets': [(-1,), (1,)]})
 parity = lambda left, right, **kwargs: (left + right) % 2
 rule90 = Interaction(
@@ -705,7 +705,7 @@ In a model of advection a pulse of pollutant moves one cell downstream at every 
 cell, the cell at offset -1.
 
 ```python continuation
-river = Element('river', values={'c': [0, 1, 1, 0, 0, 0]}, space=LatticeSpace(6))
+river = Element('river', states={'c': [0, 1, 1, 0, 0, 0]}, space=LatticeSpace(6))
 upwind = Neighborhood('lattice', {'offsets': [(-1,)]})
 flow = Interaction(
     'flow',
@@ -773,7 +773,7 @@ def spread_over(neighborhood):
     ]
 
 
-people = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.path_graph(5)))
+people = Element('people', states={'x': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.path_graph(5)))
 spread = Interaction('spread', laws=spread_over(Neighborhood('adjacency', {'center': True})))
 system = System(components=[people, spread]).prepare()
 system.simulate(horizon=2).get_values('people.x').astype(int).tolist()
@@ -788,7 +788,7 @@ neighbourhood reads it by its label.
 office = nx.empty_graph(5)
 office.add_edges_from([(0, 4), (4, 3)])
 town = NetworkSpace(nx.path_graph(5), layers={'work': office})
-colleagues = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=town)
+colleagues = Element('people', states={'x': [1, 0, 0, 0, 0]}, space=town)
 at_work = Neighborhood('adjacency', {'center': True, 'layer': 'work'})
 spread = Interaction('spread', laws=spread_over(at_work))
 system = System(components=[colleagues, spread]).prepare()
@@ -810,7 +810,7 @@ It reads a network, not a lattice, and a local law on a lattice raises a `Valida
 ```python continuation
 from skcomplex.errors import ValidationError
 
-row = Element('people', values={'x': [1, 0, 0, 0, 0]}, space=LatticeSpace(5))
+row = Element('people', states={'x': [1, 0, 0, 0, 0]}, space=LatticeSpace(5))
 spread = Interaction('spread', laws=spread_over(Neighborhood('adjacency')))
 try:
     System(components=[row, spread]).prepare().simulate(horizon=1)
@@ -841,7 +841,7 @@ from skcomplex.systems import System
 ring = nx.cycle_graph(4)
 ring.add_edge(0, 2)
 links = CellComplexSpace(NetworkSpace(ring)).get_cells('edges')
-flows = Element('flows', values={'a': [1, 0, 0, 0, 0], 'n': 0.0}, space=links)
+flows = Element('flows', states={'n': 0.0}, constants={'a': [1, 0, 0, 0, 0]}, space=links)
 cofaces = Neighborhood('coface')
 circulation = lambda s: neighbors(exterior_derivative(s.get_value('flows.a')), kind='sum', neighborhood=cofaces)
 around = Interaction('around', laws=lambda s: [DynamicLaw(target=s.get_value('flows.n'), update=circulation(s))])
@@ -864,7 +864,7 @@ def counting_cofaces(group):
     ]
 
 
-links = Element('links', values={'n': 0.0}, space=CellComplexSpace(LatticeSpace((3, 3))).get_cells('edges'))
+links = Element('links', states={'n': 0.0}, space=CellComplexSpace(LatticeSpace((3, 3))).get_cells('edges'))
 count = Interaction('count', laws=counting_cofaces('links'))
 counts = System(components=[links, count]).prepare().simulate(horizon=1)
 set(counts.get_values('links.n')[-1].tolist())
@@ -886,7 +886,7 @@ complex the run raises a `ValidationError`.
 ```python continuation
 from skcomplex.errors import ValidationError
 
-nodes = Element('nodes', values={'n': 0.0}, space=NetworkSpace(ring))
+nodes = Element('nodes', states={'n': 0.0}, space=NetworkSpace(ring))
 count = Interaction('count', laws=counting_cofaces('nodes'))
 try:
     System(components=[nodes, count]).prepare().simulate(horizon=1)
@@ -919,7 +919,7 @@ def counting(neighborhood):
 
 birds = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'seen': 0.0}
 sky = ContinuousSpace(extent=(10.0, 10.0))
-flock = Element('flock', values=birds, n_members=5, space=sky)
+flock = Element('flock', states=birds, constants={'n_members': 5}, space=sky)
 sight = Interaction('sight', laws=counting(Neighborhood('radius', {'radius': 1.0})))
 system = System(components=[flock, sight]).prepare()
 system.simulate(horizon=1).get_values('flock.seen')[-1].tolist()
@@ -933,7 +933,7 @@ periodic image. With a cutoff of 1.5 the atom at `x = 9.8` reaches the atom at `
 
 ```python continuation
 crystal = ContinuousSpace(extent=(10.0, 10.0), boundary='periodic')
-atoms = Element('flock', values=birds, n_members=5, space=crystal)
+atoms = Element('flock', states=birds, constants={'n_members': 5}, space=crystal)
 cutoff = Interaction('cutoff', laws=counting(Neighborhood('radius', {'radius': 1.5})))
 system = System(components=[atoms, cutoff]).prepare()
 system.simulate(horizon=1).get_values('flock.seen')[-1].tolist()
@@ -959,7 +959,7 @@ def topple(height, *neighbours, **kwargs):
 
 
 board = LatticeSpace((3, 3), boundary='fixed')
-pile = Element('pile', values={'h': [0, 0, 0, 0, 4, 0, 0, 0, 0]}, space=board)
+pile = Element('pile', states={'h': [0, 0, 0, 0, 4, 0, 0, 0, 0]}, space=board)
 cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
 toppling = Interaction(
     'toppling',
@@ -986,7 +986,7 @@ def majority(opinion, *neighbours, **kwargs):
 
 camps = [1, 1, 0, 0] * 4
 camps[5] = 0
-people = Element('people', values={'o': camps}, space=LatticeSpace((4, 4)))
+people = Element('people', states={'o': camps}, space=LatticeSpace((4, 4)))
 moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev', 'center': True})
 vote = Interaction(
     'vote',
@@ -1054,7 +1054,7 @@ def following(k):
 
 starlings = {'x': [1.0, 1.5, 2.0, 6.0, 9.8], 'y': [1.0, 1.0, 1.2, 6.0, 1.0], 'heading': [0.0, 0.5, 1.0, 2.0, 3.0]}
 sky = ContinuousSpace(extent=(10.0, 10.0))
-flock = Element('flock', values=starlings, n_members=5, space=sky)
+flock = Element('flock', states=starlings, constants={'n_members': 5}, space=sky)
 follow = Interaction('follow', laws=following(1))
 system = System(components=[flock, follow]).prepare()
 system.simulate(horizon=1).get_values('flock.heading')[-1].tolist()
@@ -1119,7 +1119,7 @@ def touching(group, neighborhood):
 
 cells = {'x': [0.5, 1.5, 1.5, 0.5, 1.0], 'y': [0.5, 0.5, 1.5, 1.5, 1.0], 'touching': 0.0}
 dish = ContinuousSpace(extent=(2.0, 2.0))
-tissue = Element('tissue', values=cells, n_members=5, space=dish)
+tissue = Element('tissue', states=cells, constants={'n_members': 5}, space=dish)
 touch = Interaction('touch', laws=touching('tissue', Neighborhood('delaunay')))
 system = System(components=[tissue, touch]).prepare()
 system.simulate(horizon=1).get_values('tissue.touching')[-1].tolist()
@@ -1151,7 +1151,7 @@ A group with too few members to triangulate gives each member all the others. On
 ```python continuation
 from skcomplex.errors import ValidationError
 
-row = Element('row', values={'touching': 0.0}, space=LatticeSpace(4))
+row = Element('row', states={'touching': 0.0}, space=LatticeSpace(4))
 touch = Interaction('touch', laws=touching('row', Neighborhood('delaunay')))
 try:
     System(components=[row, touch]).prepare().simulate(horizon=1)

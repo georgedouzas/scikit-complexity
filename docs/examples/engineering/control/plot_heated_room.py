@@ -411,13 +411,13 @@ class HeatedRoomSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('supply', values={'v': 0.0}),
-                Element('neutral', values={'v': 0.0}),
-                Element('source', values={'i': 0.0}),
-                Element('earth', values={'i': 0.0}),
-                Element('heater', values={'closed': 1.0}),
-                Element('room', values={'T': self.T}),
-                Element('wall', values={'T': self.outside}),
+                Element('supply', states={'v': 0.0}),
+                Element('neutral', states={'v': 0.0}),
+                Element('source', states={'i': 0.0}),
+                Element('earth', states={'i': 0.0}),
+                Element('heater', states={'closed': 1.0}),
+                Element('room', states={'T': self.T}),
+                Element('wall', states={'T': self.outside}),
                 VoltageSourceInteraction('mains', a='supply', b='neutral', branch='source', V=self.V),
                 GroundInteraction('ground', node='neutral', branch='earth'),
                 HeatingResistorInteraction(
@@ -504,8 +504,8 @@ assert np.allclose(checked.get_values('power').ravel(), 230.0**2 / 25.0)
 
 cooling = System(
     components=[
-        Element('body', values={'T': 80.0}),
-        Element('skin', values={'T': 0.0}),
+        Element('body', states={'T': 80.0}),
+        Element('skin', states={'T': 0.0}),
         HeatCapacityInteraction('capacity', node='body', C=4.0),
         ThermalConductorInteraction('wall', a='body', b='skin', G=2.0),
         ConvectionInteraction('surface', node='skin', h=2.0, fluid=20.0),

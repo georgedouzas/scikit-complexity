@@ -240,7 +240,7 @@ plt.show()
 
 def _get_growth(network, **values):
     """Return the greatest weighted flux of a network whose cell starts with some values replaced."""
-    cell = Element(network.cell, values=network.get_values() | values)
+    cell = Element(network.cell, states=network.get_values() | values)
     trajectory = System(components=[cell, network]).prepare().simulate(horizon=0.0)
     return -float(trajectory.get_values(f'{network.cell}.objective_0')[0])
 
@@ -253,7 +253,7 @@ ANAEROBIC = 0.2116629
 
 def _get_system(network, **values):
     """Return the system of a network whose cell starts with some values replaced."""
-    return System(components=[Element(network.cell, values=network.get_values() | values), network])
+    return System(components=[Element(network.cell, states=network.get_values() | values), network])
 
 
 def _core_system(**values):
@@ -341,7 +341,7 @@ with expect_error(ValidationError, 'gene rule of fba'):
 # A network with no objective takes any fluxes its balances and bounds allow.
 reactions = {'in': ({'A': 1.0}, 2.0, 2.0, ''), 'use': ({'A': -1.0}, 0.0, 1000.0, '')}
 network = FluxBalanceInteraction('fba', cell='cell', reactions=reactions)
-cell = Element('cell', values=network.get_values())
+cell = Element('cell', states=network.get_values())
 trajectory = System(components=[cell, network]).prepare().simulate(horizon=0.0)
 assert np.allclose(float(trajectory.get_values('cell.v_use')[0]), 2.0, rtol=1e-6, atol=1e-12)
 
@@ -354,7 +354,7 @@ reactions = {
     'grow': ({'B': -1.0}, 0.0, 1000.0, ''),
 }
 network = FluxBalanceInteraction('fba', reactions=reactions, objective={'grow': 1.0}, parsimonious=True)
-cell = Element('cell', values=network.get_values())
+cell = Element('cell', states=network.get_values())
 trajectory = System(components=[cell, network]).prepare().simulate(horizon=0.0)
 assert np.allclose(float(trajectory.get_values('cell.v_short')[0]), 4.0, rtol=1e-6, atol=1e-12)
 assert np.allclose(float(trajectory.get_values('cell.v_first')[0]), 0.0, rtol=1e-6, atol=1e-12)

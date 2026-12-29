@@ -87,7 +87,8 @@ class ZeroIntelligenceBuyerElement(Element):
         profit: object = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.bid = bid
         self.demand = demand
         self.profit = profit
@@ -138,7 +139,8 @@ class ZeroIntelligenceSellerElement(Element):
         profit: object = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.ask = ask
         self.supply = supply
         self.profit = profit
@@ -614,7 +616,8 @@ class ParticipantElement(Element):
         value: object = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.reserve = reserve
         self.quantity = quantity
         self.cap = cap
@@ -964,11 +967,16 @@ def test_match_partners_considers_local_cells_and_distances_only() -> None:
     """Test that requesters match only with providers in their cell or around it, or within a distance."""
     for candidates, expected in (('local', 1.0), (1.5, 1.0), ('all', 2.0)):
         space = LatticeSpace((5, 5), metric='chebyshev', boundary='fixed')
-        requesters = Element('requesters', values={'reserve': 10.0, 'x': [0, 4], 'y': [0, 4]}, n_members=2, space=space)
+        requesters = Element(
+            'requesters',
+            states={'reserve': 10.0, 'x': [0, 4], 'y': [0, 4]},
+            constants={'n_members': 2},
+            space=space,
+        )
         providers = Element(
             'providers',
-            values={'reserve': 1.0, 'quantity': 2.0, 'x': [1], 'y': [1]},
-            n_members=1,
+            states={'reserve': 1.0, 'quantity': 2.0, 'x': [1], 'y': [1]},
+            constants={'n_members': 1},
             space=space,
         )
         matching = MatchingInteraction(

@@ -25,7 +25,7 @@ from skcomplex.engine.solvers import IterationSolver
 from skcomplex.errors import SkcomplexError
 from skcomplex.systems import System
 
-hares = Element('hares', values={'x': 30.0})
+hares = Element('hares', states={'x': 30.0})
 births = Interaction(
     'births',
     laws=lambda s: [
@@ -59,7 +59,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import NotPreparedError
 from skcomplex.systems import System
 
-hares = Element('hares', values={'x': 30.0})
+hares = Element('hares', states={'x': 30.0})
 births = Interaction(
     'births',
     laws=lambda s: [
@@ -103,8 +103,8 @@ def hunt(s):
 
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Interaction('hunting', laws=hunt),
     ],
 ).prepare()
@@ -161,8 +161,8 @@ def hunt(s):
 
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Interaction('hunting', laws=hunt),
     ],
 )
@@ -196,7 +196,7 @@ hold = Interaction(
     'hold',
     laws=lambda s: [StaticLaw(constraint=s.get_value('level.x') == 2.0, over=s.get_value('level.x'))],
 )
-level = System(components=[Element('level', values={'x': 0.0}), hold]).prepare()
+level = System(components=[Element('level', states={'x': 0.0}), hold]).prepare()
 level.simulate(horizon=np.arange(2.0)).get_values('level.x').tolist()
 ```
 
@@ -235,8 +235,8 @@ def get_conserved(t, values):
 
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Interaction('hunting', laws=hunt),
     ],
 )
@@ -383,7 +383,7 @@ class NilpotentRule(Interaction):
 def get_ring(n):
     alive = np.array([0.0, 1.0, 1.0, 1.0, 0.0, 1.0, 1.0, 0.0])
     return System(
-        components=[Element('cells', values={'alive': alive}, space=LatticeSpace(8)), NilpotentRule('rule', n=n)],
+        components=[Element('cells', states={'alive': alive}, space=LatticeSpace(8)), NilpotentRule('rule', n=n)],
     )
 
 
@@ -433,7 +433,7 @@ class Coupling(Interaction):
 
 coupling = Coupling('coupling', a=np.ones((4, 4)) / 4)
 try:
-    System(components=[Element('nodes', values={'x': 1.0}), coupling]).prepare()
+    System(components=[Element('nodes', constants={'x': 1.0}), coupling]).prepare()
 except ConstantShapeError as error:
     message = str(error)
 message.splitlines()[-1]
@@ -443,7 +443,7 @@ The code is `constant-shape`. The message names `coupling.a` and its shape `(4, 
 member per row and column, so the group of four nodes shapes the matrix.
 
 ```python continuation
-nodes = Element('nodes', values={'x': [1.0, 2.0, 3.0, 4.0]}, n_members=4)
+nodes = Element('nodes', states={'x': [1.0, 2.0, 3.0, 4.0]}, constants={'n_members': 4})
 System(components=[nodes, coupling]).prepare().form_
 ```
 
@@ -461,8 +461,8 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import LabelError
 from skcomplex.systems import System
 
-hares = Element('hares', values={'x': 30.0})
-twins = Element('hares', values={'x': 4.0})
+hares = Element('hares', constants={'x': 30.0})
+twins = Element('hares', constants={'x': 4.0})
 births = Interaction(
     'births',
     laws=lambda s: [
@@ -505,7 +505,7 @@ class Hunting(Interaction):
         self.laws_ = [DynamicLaw(target=prey.diff(s.get_value('time')), rate=-0.028 * prey * predators)]
 
 
-hares = Element('hares', values={'x': 30.0})
+hares = Element('hares', constants={'x': 30.0})
 hunting = Hunting('hunting')
 try:
     System(components=[hares, hunting]).prepare()
@@ -531,7 +531,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleElementError
 from skcomplex.systems import System
 
-hares = Element('hares', values={'x': 30.0})
+hares = Element('hares', constants={'x': 30.0})
 wrong_state = Interaction(
     'births', laws=lambda s: [DynamicLaw(target=s.get_value('hares.n').diff(s.get_value('time')), rate=0.55)]
 )
@@ -561,7 +561,7 @@ from skcomplex.errors import TagError
 from skcomplex.experiments import ensemble
 from skcomplex.systems import System
 
-hares = Element('hares', values={'x': 30.0})
+hares = Element('hares', states={'x': 30.0})
 births = Interaction(
     'births',
     laws=lambda s: [
@@ -604,7 +604,7 @@ def age(agent, system):
 
 def run(extent):
     space = ContinuousSpace(extent=extent, regions={'park': box(0, 0, 2, 2)})
-    agents = Element('agents', values={'region': 'park', 'age': 0}, n_members=10, space=space)
+    agents = Element('agents', states={'age': 0}, constants={'region': 'park', 'n_members': 10}, space=space)
     aging = Interaction('aging', laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=age)])
     return System(components=[agents, aging], random_state=0).prepare().simulate(horizon=1)
 
@@ -694,7 +694,7 @@ def grow(s):
     ]
 
 
-hares = Element('hares', values={'x': 30.0})
+hares = Element('hares', states={'x': 30.0})
 try:
     System(components=[hares, Interaction('births', laws=grow)]).prepare()
 except IncompatibleLawsError as error:
@@ -733,7 +733,7 @@ class SpinHalf:
         return OperatorCompiler()
 
 
-spin = Element('spin', values={'psi': 'up', 'hilbert': SpinHalf()})
+spin = Element('spin', states={'psi': 'up'}, constants={'hilbert': SpinHalf()})
 kick = Interaction(
     'kick', laws=lambda s: [DynamicLaw(target=s.get_value('spin.psi'), noise=0.1, label='kick')]
 )
@@ -773,8 +773,8 @@ def hunt(s):
 
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Interaction('hunting', laws=hunt),
     ],
 )
@@ -815,7 +815,7 @@ spread = Interaction(
         DynamicLaw(target=s.get_value('fire.x').diff(s.get_value('time')), rate=s.get_value('fire.x') ** 2)
     ],
 )
-system = System(components=[Element('fire', values={'x': 1.0}), spread])
+system = System(components=[Element('fire', states={'x': 1.0}), spread])
 try:
     system.prepare().simulate(horizon=2)
 except SolverError as error:
@@ -855,7 +855,7 @@ def dispatch(s):
 
 
 def run(demand):
-    grid = Element('grid', values={'coal': 0.0, 'gas': 0.0, 'demand': demand})
+    grid = Element('grid', states={'coal': 0.0, 'gas': 0.0}, constants={'demand': demand})
     interaction = Interaction('dispatch', laws=dispatch)
     return System(components=[grid, interaction]).prepare().simulate(horizon=0.0)
 
@@ -892,7 +892,7 @@ noise = Interaction(
     laws=lambda s: [DynamicLaw(target=s.get_value('walkers.x'), noise=1.4, noise_params={'hurst': 0.3})],
 )
 walkers = System(
-    components=[Element('walkers', values={'x': np.zeros(10)}, n_members=10), noise],
+    components=[Element('walkers', states={'x': np.zeros(10)}, constants={'n_members': 10}), noise],
     solver=FractionalEulerMaruyamaSolver(dt=0.01, horizon=1.0),
 )
 try:
@@ -921,7 +921,7 @@ from skcomplex.engine.runtime import RecorderObserver
 from skcomplex.errors import SimulationError
 from skcomplex.systems import System
 
-hares = Element('hares', values={'x': 30.0})
+hares = Element('hares', states={'x': 30.0})
 births = Interaction(
     'births',
     laws=lambda s: [
@@ -958,7 +958,7 @@ from skcomplex.components.laws.utils import node
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
-nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
+nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
 arrive = lambda s: [
     DynamicLaw(jumps={'arrive': {'probability': 1.0, 'change': {node(s.get_value('nodes', at='created')): 1}}})
 ]
@@ -990,7 +990,7 @@ def build(r):
             DynamicLaw(target=s.get_value('hares.x').diff(s.get_value('time')), rate=r * s.get_value('hares.x'))
         ],
     )
-    System(components=[Element('hares', values={'x': 30.0}), births])
+    System(components=[Element('hares', constants={'x': 30.0}), births])
 
 
 try:
@@ -1028,8 +1028,8 @@ def hunt(s):
 
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Interaction('hunting', laws=hunt),
     ],
 )

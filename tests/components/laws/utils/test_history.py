@@ -39,7 +39,7 @@ def _jerk(s):
 @pytest.mark.slow
 def test_coupled_equations_conserve_energy():
     """Test that the double pendulum's coupled equations are solved jointly and conserve its energy."""
-    pendulum = Element('dp', values={'a': 1.0, 'b': 0.5, 'g': 9.81})
+    pendulum = Element('dp', states={'a': 1.0, 'b': 0.5}, constants={'g': 9.81})
     trajectory = _run(pendulum, _double_pendulum, 10, dt=0.05, solver=PRECISE)
     a, b = trajectory.get_values('dp.a'), trajectory.get_values('dp.b')
     a_d1, b_d1 = trajectory.get_values("dp.a'"), trajectory.get_values("dp.b'")
@@ -50,9 +50,15 @@ def test_coupled_equations_conserve_energy():
 @pytest.mark.slow
 def test_third_order_jerk_is_bounded_and_chaotic():
     """Test that Sprott's jerk equation compiles to three equations and gives a bounded, sensitive trajectory."""
-    first = _run(Element('j', values={'x': 0.0, "x''": 1.0, 'A': 0.6}), _jerk, 300, dt=0.5, solver=PRECISE)
+    first = _run(Element('j', states={'x': 0.0, "x''": 1.0}, constants={'A': 0.6}), _jerk, 300, dt=0.5, solver=PRECISE)
     assert first.problem.states.names == ['j.x', 'j.x_d1', 'j.x_d2']
-    second = _run(Element('j', values={'x': 1e-8, "x''": 1.0, 'A': 0.6}), _jerk, 300, dt=0.5, solver=PRECISE)
+    second = _run(
+        Element('j', states={'x': 1e-8, "x''": 1.0}, constants={'A': 0.6}),
+        _jerk,
+        300,
+        dt=0.5,
+        solver=PRECISE,
+    )
     x = first.get_values('j.x')
     assert np.all(np.isfinite(x))
     assert np.abs(x).max() < 10
@@ -71,7 +77,7 @@ def test_derivative_at_order_is_rejected_in_rates():
 
 def test_residence_counts_the_steps_a_state_holds_its_value():
     """Test that the residence is 0 in the step a state takes a value and grows by 1 every step it keeps it."""
-    toggles = Element('toggles', values={'x': 0.0, 'held': [2.0, 1.0]}, n_members=2)
+    toggles = Element('toggles', states={'x': 0.0}, constants={'held': [2.0, 1.0], 'n_members': 2})
 
     def switch(s):
         """Return the switch of the value after it has held it for `held` steps."""

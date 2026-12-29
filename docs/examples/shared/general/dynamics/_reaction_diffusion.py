@@ -223,7 +223,7 @@ class ReactionDiffusionSystem(DynamicalSystem):
 
         An initial value is one number for every site or an array of the shape of the lattice.
         """
-        return Element(self._get_element_label(), values=dict(self._get_states()), space=self._get_space())
+        return Element(self._get_element_label(), states=dict(self._get_states()), space=self._get_space())
 
     def _get_rates(self) -> Equations:
         """Return the kinetics of every field, with `D laplacian(u)` where it diffuses."""

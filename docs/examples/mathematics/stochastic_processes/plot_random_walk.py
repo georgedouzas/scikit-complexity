@@ -67,7 +67,8 @@ class RandomWalkerElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.x = x
 
 
@@ -195,7 +196,7 @@ class NetworkWalkerElement(Element):
         steps:
             The initial number of steps taken, one per walker or shared.
 
-        values:
+        states:
             Further values by name, such as the node `node` of every walker, or `None` for none.
 
         n_members:
@@ -213,11 +214,12 @@ class NetworkWalkerElement(Element):
         label: str,
         *,
         steps: Annotated[object, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.steps = steps
 
 
@@ -457,7 +459,7 @@ class RandomWalkSystem(BaseSystem):
         space = NetworkSpace(graph)
         walkers = NetworkWalkerElement(
             'walkers',
-            values={'node': self._get_start_nodes(graph)},
+            states={'node': self._get_start_nodes(graph)},
             n_members=self.n_walkers,
             space=space,
         )

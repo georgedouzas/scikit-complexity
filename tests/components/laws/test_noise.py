@@ -75,10 +75,11 @@ def _diffuse(s):
     ]
 
 
-def _density(space, laws, values, **settings):
+def _density(space, laws, states, constants, **settings):
     """Return a prepared system of a density on a lattice under the laws of one interaction."""
     noise = Interaction('noise', roles={'target': 'f'}, laws=laws)
-    return System(components=[Element('f', values=values, space=space), noise], **settings).prepare()
+    density = Element('f', states=states, constants=constants, space=space)
+    return System(components=[density, noise], **settings).prepare()
 
 
 @pytest.mark.parametrize(
@@ -95,7 +96,8 @@ def test_conserved_noise_keeps_total(backend, method, boundary):
     system = _density(
         space,
         _shake,
-        {'rho': values, 'a': 0.5},
+        {'rho': values},
+        {'a': 0.5},
         solver=SDESolver(method=method, dt=0.01),
         backend=backend,
     )
@@ -108,7 +110,7 @@ def test_conserved_noise_keeps_total(backend, method, boundary):
 def test_conserved_noise_has_site_variance_of_links():
     """Test that every site of a periodic lattice gains the variance `2 d (a / h)^2` per unit time."""
     space = LatticeSpace((16, 16), spacing=0.5)
-    system = _density(space, _shake, {'rho': 0.0, 'a': 0.5}, solver=SDESolver(dt=0.05))
+    system = _density(space, _shake, {'rho': 0.0}, {'a': 0.5}, solver=SDESolver(dt=0.05))
     sites = system.set_params(random_state=0).prepare().simulate(horizon=_horizon(4, 4)).get_values('f.rho')[-1]
     assert sites.var() == pytest.approx(4 * (0.5 / 0.5) ** 2 * 4, rel=0.15)
 
@@ -116,8 +118,7 @@ def test_conserved_noise_has_site_variance_of_links():
 @pytest.mark.slow
 def test_conserved_noise_gives_flat_structure_factor():
     """Test that diffusion with conserved noise has the flat structure factor `T / D` and a fixed mean."""
-    values = {'rho': 0.0, 'D': 1.0, 'T': 0.5}
-    system = _density(LatticeSpace((16, 16)), _diffuse, values, solver=SDESolver(dt=0.01))
+    system = _density(LatticeSpace((16, 16)), _diffuse, {'rho': 0.0}, {'D': 1.0, 'T': 0.5}, solver=SDESolver(dt=0.01))
     trajectory = system.set_params(random_state=0).prepare().simulate(horizon=np.arange(1001.0))
     frames = trajectory.get_values('f.rho')[50:].reshape(-1, 16, 16)
     factor = spectrum(frames, kind='structure-factor', kind_params={'per_frame': True})

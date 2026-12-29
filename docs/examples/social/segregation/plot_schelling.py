@@ -190,7 +190,7 @@ class DwellerElement(Element):
         block:
             The index of the agent's block, which the block rule of `SchellingSystem` sets after every move.
 
-        values:
+        constants:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -205,11 +205,12 @@ class DwellerElement(Element):
         label: str,
         *,
         block: Annotated[object, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.block = block
 
 
@@ -577,7 +578,7 @@ class SchellingSystem(BaseSystem):
         width, height = (int(length) for length in self.shape)
         size = int(width * height * self.density)
         kinds = (rng.random(size) < self.minority).astype(float)
-        residents = Element('residents', n_members=size)
+        residents = Element('residents', constants={'n_members': size})
         settings = self._get_rule_params()
         relocation = (
             RelocationInteraction('relocation', target='residents', threshold=self.threshold, kind=kinds)
@@ -612,7 +613,7 @@ class SchellingSystem(BaseSystem):
         dwellers = DwellerElement(
             'dwellers',
             block=np.array(blocks, dtype=float),
-            values={'x': x, 'y': y},
+            constants={'x': x, 'y': y},
             n_members=size,
             space=space,
         )

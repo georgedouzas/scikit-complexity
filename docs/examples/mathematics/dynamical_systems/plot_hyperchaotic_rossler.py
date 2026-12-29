@@ -217,7 +217,7 @@ class HyperchaoticRosslerSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z, 'w': self.w}),
+                Element('rossler', states={'x': self.x, 'y': self.y, 'z': self.z, 'w': self.w}),
                 HyperchaoticRosslerInteraction(
                     'hyperchaotic_rossler',
                     target='rossler',

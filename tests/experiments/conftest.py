@@ -47,7 +47,7 @@ def _henon(*, a: float = 1.4, b: float = 0.3, label: str = 'henon_map') -> Syste
     return System(
         label,
         components=[
-            Element('map', values={'x': 0.0, 'y': 0.0}),
+            Element('map', states={'x': 0.0, 'y': 0.0}),
             Interaction('henon', constants={'a': a, 'b': b}, laws=_henon_laws),
         ],
     )
@@ -179,7 +179,7 @@ class TumourSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                *[Element(name, values={'x': float(amounts.get(name, 0.0))}) for name in names],
+                *[Element(name, states={'x': float(amounts.get(name, 0.0))}) for name in names],
                 Interaction('qsp', roles={name: name for name in names}, constants=params, laws=_qsp_laws),
             ],
             solver=QSP_SOLVER,

@@ -59,7 +59,7 @@ class DriverElement(Element):
         rank:
             The order of the car along the ring.
 
-        values:
+        states:
             Further values by name, such as the position `x` and `y` of every driver on the road.
 
         n_members:
@@ -77,11 +77,12 @@ class DriverElement(Element):
         *,
         speed: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         rank: Annotated[object, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.speed = speed
         self.rank = rank
 
@@ -306,7 +307,7 @@ class RingRoadDriversSystem(BaseSystem):
         drivers = DriverElement(
             'drivers',
             rank=np.arange(self.n_cars, dtype=float),
-            values={'x': positions, 'y': ROAD_WIDTH / 2},
+            states={'x': positions, 'y': ROAD_WIDTH / 2},
             n_members=self.n_cars,
             space=road,
         )

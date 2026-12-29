@@ -50,7 +50,7 @@ def _avalanche_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _sandpile(shape: tuple[int, int], random_state: int) -> System:
     """Return the Bak-Tang-Wiesenfeld sandpile `pile` on a lattice with open edges, from random stable heights."""
     heights = check_random_state(random_state).integers(0, TOPPLING_THRESHOLD, size=shape).astype(float)
-    pile = Element('pile', values={'height': heights.ravel()}, space=LatticeSpace(shape, boundary='fixed'))
+    pile = Element('pile', states={'height': heights.ravel()}, space=LatticeSpace(shape, boundary='fixed'))
     avalanche = DrawingInteraction('avalanche', roles={'target': 'pile'}, laws=_avalanche_laws)
     return System(components=[pile, avalanche], random_state=random_state)
 
@@ -241,7 +241,7 @@ def _two_avalanches() -> list[object]:
         return [DynamicLaw(target=n, update=n + 1, update_params={'activity': level}, label='avalanche')]
 
     rule = Interaction('count', roles={'target': 'counter'}, laws=laws)
-    system = System(components=[Element('counter', values={'n': 0.0}), rule])
+    system = System(components=[Element('counter', states={'n': 0.0}), rule])
     return system.prepare().simulate(horizon=np.arange(6.0)).events
 
 

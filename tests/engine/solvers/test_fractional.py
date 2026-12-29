@@ -32,13 +32,13 @@ def _relaxation(s, alpha):
 def _relaxing(label: str = 'a') -> System:
     """Return a value that relaxes with a Caputo derivative of order 0.6."""
     relax = Interaction('relax', laws=lambda s: [_relaxation(s, 0.6)])
-    return System(label, components=[Element('a', values={'x': 1.0}), relax])
+    return System(label, components=[Element('a', states={'x': 1.0}), relax])
 
 
 def _decaying() -> System:
     """Return a value that decays exponentially."""
     decay = Interaction('decay', laws=lambda s: [_relaxation(s, 1)])
-    return System(components=[Element('a', values={'x': 1.0}), decay])
+    return System(components=[Element('a', states={'x': 1.0}), decay])
 
 
 def _mixed() -> System:
@@ -50,7 +50,7 @@ def _mixed() -> System:
             DynamicLaw(target=s.get_value('a.y').diff(s.get_value('time')), rate=-s.get_value('a.y')),
         ],
     )
-    return System(components=[Element('a', values={'x': 1.0, 'y': 1.0}), relax])
+    return System(components=[Element('a', states={'x': 1.0, 'y': 1.0}), relax])
 
 
 def _counter(label: str) -> System:
@@ -59,7 +59,7 @@ def _counter(label: str) -> System:
         'count',
         laws=lambda s: [DynamicLaw(target=s.get_value('c.k'), update=s.get_value('c.k') + 1)],
     )
-    return System(label, components=[Element('c', values={'k': 0.0}), count])
+    return System(label, components=[Element('c', states={'k': 0.0}), count])
 
 
 def _advance(stepper, problem, until, frames=1):

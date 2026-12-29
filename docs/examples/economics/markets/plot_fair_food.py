@@ -62,7 +62,7 @@ class ConsumerElement(Element):
         fair:
             One when the consumer bought fair food in the last step, zero otherwise.
 
-        values:
+        states:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -79,11 +79,12 @@ class ConsumerElement(Element):
         label: str,
         *,
         fair: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.fair = fair
 
 
@@ -261,7 +262,7 @@ class FairFoodSystem(BaseSystem):
         budget = rng.uniform(self.low_budget, self.high_budget, size)
         consumers = ConsumerElement(
             'consumers',
-            values={'x': x, 'y': y},
+            states={'x': x, 'y': y},
             n_members=size,
             space=space,
         )

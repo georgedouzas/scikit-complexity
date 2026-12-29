@@ -62,7 +62,7 @@ class DumbbellElement(Element):
         psi:
             The initial polar angle of the arm, `pi / 2` in the orbital plane.
 
-        values:
+        states:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
@@ -75,9 +75,9 @@ class DumbbellElement(Element):
         v: float = 0.0,
         phi: float = 0.0,
         psi: float = math.pi / 2,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.u = u
         self.theta = theta
         self.v = v
@@ -383,7 +383,7 @@ class KeplerianDumbbellSystem(BaseSystem):
             v=self.v,
             phi=self.phi,
             psi=self.psi,
-            values={"u'": self.vu, "theta'": self.omega, "v'": self.vv, "phi'": self.spin, "psi'": self.vpsi},
+            states={"u'": self.vu, "theta'": self.omega, "v'": self.vv, "phi'": self.spin, "psi'": self.vpsi},
         )
         motion = DumbbellMotionInteraction(
             'motion',

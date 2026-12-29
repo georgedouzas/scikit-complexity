@@ -213,7 +213,7 @@ def test_compiler_rejects_classical_elements_and_laws():
     """Test that operator systems hold neither classical elements nor classical laws."""
     with pytest.raises(IncompatibleLawsError, match='rabbits'):
         OperatorCompiler().prepare(
-            System(components=[QubitElement('q'), Element('rabbits', values={'x': 1.0})]),
+            System(components=[QubitElement('q'), Element('rabbits', constants={'x': 1.0})]),
         ).apply()
     with pytest.raises(IncompatibleLawsError, match='with `rate`, which OperatorCompiler cannot compile'):
         OperatorCompiler().prepare(_qubit(lambda q: [DynamicLaw(target=symbol('x'), rate=1)])).apply()
@@ -307,7 +307,7 @@ def test_operator_compiler_reports_a_classical_system():
     """Test that the operator compiler accepts an operator system and reports a classical one."""
     compiler = OperatorCompiler()
     assert compiler.prepare(_chain(2)).report_.ok
-    assert not compiler.prepare(System(components=[Element('rabbits', values={'x': 10.0})])).report_.ok
+    assert not compiler.prepare(System(components=[Element('rabbits', constants={'x': 10.0})])).report_.ok
 
 
 def test_operator_compiler_is_a_system_compiler_and_not_a_pass():
@@ -369,7 +369,7 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
     states = ['up'] * 5 + ['down']
     plain = System(
         components=[
-            Element('chain', values={'psi': states, 'hilbert': QubitSpace()}, space=LatticeSpace(6)),
+            Element('chain', states={'psi': states}, constants={'hilbert': QubitSpace()}, space=LatticeSpace(6)),
             ExchangeInteraction('h', group='chain', J=0.7),
         ],
     )
@@ -384,12 +384,15 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
 def test_compiler_reads_the_complex_value_of_a_plain_element_as_its_state():
     """Test that the state of a plain element is its value with complex allowed values, or its only other value."""
     assert OperatorCompiler._get_plain_state(TwoStateElement('q')) == 'phi'
-    assert OperatorCompiler._get_plain_state(Element('q', values={'psi': 'up', 'hilbert': QubitSpace()})) == 'psi'
+    assert (
+        OperatorCompiler._get_plain_state(Element('q', states={'psi': 'up'}, constants={'hilbert': QubitSpace()}))
+        == 'psi'
+    )
 
 
 def test_system_runs_a_plain_quantum_element_with_the_compiler_its_hilbert_space_names():
     """Test that a system of a plain element that takes a Hilbert space prepares the quantum problem by itself."""
-    system = System(components=[Element('qubit', values={'psi': 'up', 'hilbert': QubitSpace()})]).prepare()
+    system = System(components=[Element('qubit', states={'psi': 'up'}, constants={'hilbert': QubitSpace()})]).prepare()
     assert isinstance(system.solver_, ExpmSolver)
 
 

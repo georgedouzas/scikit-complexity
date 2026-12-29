@@ -242,8 +242,8 @@ class FlashingRatchetSystem(BaseSystem):
         times = np.cumsum(rng.exponential(1 / self.rate, int(2 * self.rate * self.duration) + 10))
         particles = Element(
             'particles',
-            values={'x': np.zeros((self.n_particles, 1))},
-            n_members=self.n_particles,
+            states={'x': np.zeros((self.n_particles, 1))},
+            constants={'n_members': self.n_particles},
         )
         sawtooth = FlashingSawtoothInteraction(
             'sawtooth',

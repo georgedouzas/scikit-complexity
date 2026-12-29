@@ -49,7 +49,7 @@ def _system(element, laws, **settings):
 
 def _readout(**settings):
     """Return the rotation of a complex value with its modulus read into a real value."""
-    element = Element('a', values={'z': 2.0 + 0j, 'r': 0.0})
+    element = Element('a', states={'r': 0.0, 'z': 2.0 + 0j})
     return _system(
         element,
         lambda a, t: [DynamicLaw(target=a.z, update=a.z * exp(I * 0.3)), DynamicLaw(target=a.r, update=abs(a.z))],
@@ -59,7 +59,7 @@ def _readout(**settings):
 
 def _stuart(**settings):
     """Return the Stuart-Landau oscillator `dz/dt = (1 + i) z - |z|^2 z`, whose law is not holomorphic."""
-    element = Element('o', values={'z': 0.5 + 0.2j})
+    element = Element('o', states={'z': 0.5 + 0.2j})
     return _system(element, lambda o, t: [DynamicLaw(target=o.z, rate=(1 + I) * o.z - abs(o.z) ** 2 * o.z)], **settings)
 
 
@@ -73,7 +73,7 @@ def _split_stuart(**settings):
             DynamicLaw(target=o.v, rate=o.u + o.v - square * o.v),
         ]
 
-    return _system(Element('o', values={'u': 0.5, 'v': 0.2}), laws, **settings)
+    return _system(Element('o', states={'u': 0.5, 'v': 0.2}), laws, **settings)
 
 
 def _ginzburg_landau(shape=(32, 32), discretization='spectral'):
@@ -81,7 +81,7 @@ def _ginzburg_landau(shape=(32, 32), discretization='spectral'):
     rng = np.random.default_rng(0)
     u, v = 0.01 * rng.uniform(-1, 1, shape), 0.01 * rng.uniform(-1, 1, shape)
     lattice = LatticeSpace(shape, spacing=1.0, discretization=discretization)
-    field = Element('m', values={'A': u + 1j * v, 'b': 1.0, 'c': -1.5}, space=lattice)
+    field = Element('m', states={'A': u + 1j * v}, constants={'b': 1.0, 'c': -1.5}, space=lattice)
     joined = _system(
         field,
         lambda m, t: [
@@ -102,7 +102,10 @@ def _ginzburg_landau(shape=(32, 32), discretization='spectral'):
             ),
         ]
 
-    split = _system(Element('m', values={'u': u.ravel(), 'v': v.ravel(), 'b': 1.0, 'c': -1.5}, space=lattice), laws)
+    split = _system(
+        Element('m', states={'u': u.ravel(), 'v': v.ravel()}, constants={'b': 1.0, 'c': -1.5}, space=lattice),
+        laws,
+    )
     return joined, split
 
 
@@ -132,7 +135,7 @@ def test_real_state_reads_modulus_of_complex_state(backend):
 
 def test_complex_value_for_real_state_is_rejected():
     """Test that a complex value for a real state names the law, the state, and the ways out."""
-    system = _system(Element('a', values={'x': 1.0}), lambda a, t: [DynamicLaw(target=a.x, rate=I * a.x)])
+    system = _system(Element('a', states={'x': 1.0}), lambda a, t: [DynamicLaw(target=a.x, rate=I * a.x)])
     with pytest.raises(
         ValidationError,
         match=r'DynamicLaw rate of rule .* real state a\.x.*real_part.*imag_part.*domain=CC',
@@ -143,7 +146,7 @@ def test_complex_value_for_real_state_is_rejected():
 def test_ordering_complex_value_is_rejected():
     """Test that a condition `z > 2` on a complex state suggests the modulus or the real part."""
     system = _system(
-        Element('a', values={'z': 1.0 + 0j}),
+        Element('a', states={'z': 1.0 + 0j}),
         lambda a, t: [DynamicLaw(target=a.z, update=where(a.z > 2, a.z, 2 * a.z))],
     )
     with pytest.raises(ValidationError, match=r'DynamicLaw update of rule .*no order.*abs.*real_part'):
@@ -159,11 +162,11 @@ def test_complex_functions_split_into_parts():
             DynamicLaw(target=a.w, update=real_part(a.z) + I * imag_part(conjugate(a.z)) + arg(a.z)),
         ]
 
-    problem = _system(Element('a', values={'z': 3 + 4j, 'w': 0j}), parts).prepare()._problem
+    problem = _system(Element('a', states={'w': 0j, 'z': 3 + 4j}), parts).prepare()._problem
     updated = problem.update(0.0, problem.initial_state, problem.initial_constants)
     assert np.isclose(problem.states.read(updated, 'a.w'), 3 - 4j + np.angle(3 + 4j))
     values = np.array([0.0, 1.0, 2.0])
-    group = Element('g', values={'z': values + 0j, 'm': np.zeros(3, dtype=complex)}, n_members=3)
+    group = Element('g', states={'m': np.zeros(3, dtype=complex), 'z': values + 0j}, constants={'n_members': 3})
     problem = (
         _system(
             group,
@@ -255,7 +258,7 @@ def test_free_schrodinger_equation_keeps_the_norm():
     positions = np.arange(256) * 0.25
     packet = np.exp(-((positions - 32) ** 2) / 4 + 2j * positions)
     space = LatticeSpace((256,), spacing=0.25, discretization='spectral')
-    wave = Element('wave', values={'psi': packet}, space=space)
+    wave = Element('wave', states={'psi': packet}, space=space)
     system = _system(
         wave,
         lambda w, t: [DynamicLaw(target=w.psi, rate=I / 2 * laplacian(w.psi))],
@@ -275,7 +278,7 @@ def test_complex_equation_and_event_split_into_parts():
             DynamicLaw(events={'event': {'when': real_part(o.z) - 2, 'reset': {o.z: 0}, 'stop': True}}),
         ]
 
-    oscillator = Element('o', values={'z': 1.0 + 0j, "z'": 1j})
+    oscillator = Element('o', states={'z': 1.0 + 0j}, constants={"z'": 1j})
     system = _system(oscillator, laws, solver=ScipyODESolver(rtol=1e-10, atol=1e-10))
     trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
     assert np.allclose(trajectory.get_values('o.z'), np.exp(1j * trajectory.times), atol=1e-7)
@@ -302,7 +305,7 @@ def test_complex_equation_and_event_split_into_parts():
 )
 def test_unsupported_complex_laws_are_rejected(law, message):
     """Test that a law the compiler cannot split names what it takes."""
-    system = _system(Element('a', values={'z': 1.0 + 0j}), lambda a, t: law(a))
+    system = _system(Element('a', states={'z': 1.0 + 0j}), lambda a, t: law(a))
     with pytest.raises(ValidationError, match=message):
         system.prepare()
 

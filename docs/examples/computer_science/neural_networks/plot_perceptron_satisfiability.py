@@ -239,7 +239,8 @@ class BinaryWeightElement(Element):
         active: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.active = active
 
 
@@ -424,7 +425,8 @@ class WeightElement(Element):
         active: Annotated[float, FiniteEnumeratedSet([0, 1])] = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.active = active
 
 
@@ -468,7 +470,7 @@ with expect_error(ValidationError, 'n_weights'):
     PerceptronSatisfiabilitySystem(n_weights=20, random_state=0).prepare()
 
 # A state that is not Boolean is reported by the role domain check with the role and the state.
-group = Element('weights', values={'active': np.zeros(3)}, n_members=3)
+group = Element('weights', states={'active': np.zeros(3)}, constants={'n_members': 3})
 decide = SatisfiabilityInteraction('decide', target='weights', state='active', clauses=[(1,)])
 system = System(components=[group, decide])
 with expect_error(RoleElementError, 'active'):

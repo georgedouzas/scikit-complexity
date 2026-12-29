@@ -65,7 +65,7 @@ class SwarmRobotElement(Element):
         illuminated:
             Whether the robot sees the beacon.
 
-        values:
+        states:
             Further values by name, such as the position `x` and `y` of every robot.
 
         n_members:
@@ -84,11 +84,12 @@ class SwarmRobotElement(Element):
         heading: Annotated[object, Period(2 * math.pi)] = 0.0,
         connections: Annotated[float, NN] = 0.0,
         illuminated: Annotated[float, FiniteEnumeratedSet([0, 1])] = 1.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.heading = heading
         self.connections = connections
         self.illuminated = illuminated
@@ -404,7 +405,7 @@ class SwarmtaxisSystem(BaseSystem):
         robots = SwarmRobotElement(
             'robots',
             heading=rng.uniform(0.0, 2 * np.pi, self.n_robots),
-            values={'x': points[:, 0], 'y': points[:, 1]},
+            states={'x': points[:, 0], 'y': points[:, 1]},
             n_members=self.n_robots,
             space=arena,
         )

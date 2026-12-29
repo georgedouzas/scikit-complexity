@@ -123,7 +123,7 @@ class _Output:
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> kernel = system.prepare().simulate(horizon=0).problem.jacobian.kernels[0]
         >>> kernel.outputs[0].expression
         -r_growth*x_population*(x_population/K_growth - 1)
@@ -254,7 +254,7 @@ class LawKernel(BaseKernel):
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> kernel = system.prepare().simulate(horizon=0).problem.jacobian.kernels[0]
         >>> kernel.owner, kernel.names['target.x']
         ('growth', 'population.x')

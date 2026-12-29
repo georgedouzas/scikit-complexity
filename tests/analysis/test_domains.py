@@ -37,7 +37,7 @@ def _swift_hohenberg(random_state: int) -> System:
     space = LatticeSpace(shape, spacing=16 * math.pi / shape[0], discretization='spectral')
     energy = Interaction('energy', constants={'r': 0.3}, laws=_swift_hohenberg_laws)
     return System(
-        components=[Element('cells', values={'u': u.ravel()}, space=space), energy],
+        components=[Element('cells', states={'u': u.ravel()}, space=space), energy],
         random_state=random_state,
         solver=SWIFT_HOHENBERG_SOLVER,
     )
@@ -78,7 +78,7 @@ def _brusselator(b: float, random_state: int) -> System:
     """Return the Brusselator field `cells` at the supplies `a = 1` and `b` on 64 x 64 sites, near its steady state."""
     shape = (64, 64)
     u = 1.0 + 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=shape)
-    cells = Element('cells', values={'u': u, 'v': b + np.zeros(shape)}, space=LatticeSpace(shape))
+    cells = Element('cells', states={'u': u, 'v': b + np.zeros(shape)}, space=LatticeSpace(shape))
     target = {'target': 'cells'}
     return System(
         components=[

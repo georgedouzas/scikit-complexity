@@ -136,7 +136,7 @@ def _walker_currents(forward, backward, duration, paths, seed):
             DynamicLaw(jumps={'jump': {'frequency': backward, 'change': {s.get_value('walker.behind'): 1}}}),
         ]
 
-    walker = Element('walker', values={'ahead': 0.0, 'behind': 0.0})
+    walker = Element('walker', states={'ahead': 0.0, 'behind': 0.0})
     system = System(components=[walker, Interaction('steps', laws=steps)])
     system.prepare()
     currents = []

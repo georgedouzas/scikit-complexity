@@ -1017,7 +1017,7 @@ def _run(space, regions, score, *, until=200, intensity=1.0, neighborhood=None, 
         intensity=intensity,
         neighborhood=neighborhood,
     )
-    sites = Element('sites', values={'cell': regions}, space=space)
+    sites = Element('sites', states={'cell': regions}, space=space)
     built = System(components=[sites, copies], random_state=seed).prepare()
     values = built.simulate(horizon=until).get_values('sites.cell')
     return np.rint(values.reshape(values.shape[0], -1)).astype(int)

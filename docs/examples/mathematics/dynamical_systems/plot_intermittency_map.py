@@ -164,7 +164,7 @@ class IntermittencyMapSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('map', values={'x': self.x}),
+                Element('map', states={'x': self.x}),
                 IntermittencyMapInteraction('intermittency', target='map', z=self.z),
             ],
         )

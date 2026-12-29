@@ -83,14 +83,14 @@ class _StateInference:
 
     @staticmethod
     def _get_values(element: GenericElement) -> dict[str, object]:
-        """Return the values of a plain element by name, from its arguments and `values`."""
-        given = {name: value for name, value in (element.values or {}).items() if not STARTING.fullmatch(name)}
+        """Return the values of a plain element by name, from its arguments and mappings."""
+        given = {name: value for name, value in element._get_given_values().items() if not STARTING.fullmatch(name)}
         for name in given:
             if name in RESERVED or not name.isidentifier():
                 error_msg = (
                     f'Element {element.label!r} cannot take a value named {name!r}. Values need Python names that are '
-                    f'not one of {", ".join(RESERVED)}, such as values={{"x": 10.0}}, or the name of a value with '
-                    "primes or a past index, such as values={\"x'\": 1.0} or values={'y[-1]': 0.5}."
+                    f'not one of {", ".join(RESERVED)}, such as states={{"x": 10.0}}, or the name of a value with '
+                    "primes or a past index, such as states={\"x'\": 1.0} or states={'y[-1]': 0.5}."
                 )
                 raise ValidationError(error_msg)
         params = element.get_params(deep=False)
@@ -117,7 +117,7 @@ class _StateInference:
             if base not in values:
                 error_msg = (
                     f'Element {element.label!r} takes the starting value {name!r}, but it has no value named '
-                    f'{base!r}. Give it with the value, such as values={{{base!r}: 0.0, {name!r}: 1.0}}.'
+                    f'{base!r}. Give it with the value, such as states={{{base!r}: 0.0, {name!r}: 1.0}}.'
                 )
                 raise ValidationError(error_msg)
             index = len(found.group('primes')) if found.group('primes') else int(found.group('lag'))
@@ -691,9 +691,11 @@ class _StateInference:
 
     @staticmethod
     def _get_declared_order(element: GenericElement, path: str, name: str, orders: Mapping[str, float]) -> float | None:
-        """Return the order of a value the laws read, or 1 for a declared state."""
+        """Return the order of a value the laws read, or the free order of a state."""
         order = orders.get(f'{path}.{name}')
-        return 1 if order is None and name in element._declared_states else order
+        if order is None and name in element._declared_states:
+            return _StateInference._get_free_order(element, name) or 1
+        return order
 
     @staticmethod
     def _is_field(element: GenericElement, kinds: frozenset[str]) -> bool:
@@ -913,7 +915,8 @@ class _StateInference:
         if not agents:
             error_msg = (
                 f'Element {element.label!r} starts in a region, which members that run agent rules on a continuous '
-                "space do, such as Element('residents', values={'region': 'tract_1'}, n_members=100, space=space)."
+                "space do, such as Element('residents', states={'region': 'tract_1'}, constants={'n_members': 100}, "
+                'space=space).'
             )
             raise ValidationError(error_msg)
         named = dict(space.regions or {})

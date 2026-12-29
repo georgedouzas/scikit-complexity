@@ -58,7 +58,7 @@ def test_field_has_no_participants():
 def test_contacts_end_with_a_person_and_the_people_go_on():
     """Test that the contacts at the edges of a removed person end in the same step, and the others go on."""
     space = NetworkSpace(nx.complete_graph(6))
-    people = Element('people', values={'x': [1.0] * 6}, space=space)
+    people = Element('people', states={'x': [1.0] * 6}, space=space)
     contacts = Element('contacts', space=space.get_cells('edges'))
     removal = Interaction(
         'removal',
@@ -173,7 +173,7 @@ def _count_steps(system):
 
 def test_interaction_ends_with_the_member_it_reads():
     """Test that an interaction that reads one member stops when that member is removed, and an element goes on."""
-    people = Element('people', values={'x': [1.0] * 6}, space=NetworkSpace(nx.complete_graph(6)))
+    people = Element('people', states={'x': [1.0] * 6}, space=NetworkSpace(nx.complete_graph(6)))
     removal = Interaction('removal', roles={'target': 'people'}, laws=_remove_people)
     watcher = Element('watcher', states={'n': 0.0})
     keeper = Element('keeper', states={'n': 0.0}, laws=_count_steps)
@@ -193,5 +193,5 @@ def test_a_bare_label_reads_the_whole_component():
         constants={'r': 0.5},
         laws=lambda s: [DynamicLaw(target=s.get_value('prey').x.diff(s.get_value('time')), rate=s.get_value('r'))],
     )
-    trajectory = System(components=[Element('prey', values={'x': 1.0}), growth]).prepare().simulate(horizon=1.0)
+    trajectory = System(components=[Element('prey', states={'x': 1.0}), growth]).prepare().simulate(horizon=1.0)
     np.testing.assert_allclose(trajectory.get_values('prey.x')[-1], 1.5)

@@ -67,7 +67,8 @@ class BalanceSheetElement(Element):
         status: Annotated[object, NN] = SOLVENT,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.external = external
         self.equity = equity
         self.payment = payment

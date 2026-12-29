@@ -38,7 +38,7 @@ class JacobianPass(BasePass):
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> prey, predators = Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0})
+        >>> prey, predators = Element('prey', states={'x': 40.0}), Element('predators', states={'x': 9.0})
         >>> growth = Interaction('growth', roles={'target': 'prey'}, constants={'r': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x, rate=s.r * s.target.x)])
         >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,

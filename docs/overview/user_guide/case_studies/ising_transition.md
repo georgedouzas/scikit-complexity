@@ -51,7 +51,7 @@ def align(s):
 
 
 def get_lattice(side=16, temperature=1.8):
-    spins = Element('spins', values={'spin': np.ones(side**2)}, space=LatticeSpace((side, side)))
+    spins = Element('spins', states={'spin': np.ones(side**2)}, space=LatticeSpace((side, side)))
     coupling = Interaction('coupling', constants={'temperature': temperature}, laws=align)
     return System(
         components=[spins, coupling],

@@ -40,7 +40,7 @@ class TaggedNoiseInteraction(NoiseInteraction):
 
 def _walkers(hurst, members=1000, fractional=True, solver='auto', noise=NoiseInteraction):
     """Return a system of walkers driven by fractional noise of a Hurst index, or by ordinary noise."""
-    walkers = Element('w', values={'x': np.zeros(members)}, n_members=members)
+    walkers = Element('w', states={'x': np.zeros(members)}, constants={'n_members': members})
     interaction = noise('noise', hurst=hurst if fractional else None)
     return System(components=[walkers, interaction], solver=solver)
 
@@ -137,7 +137,7 @@ def test_fractional_euler_maruyama_rejects_a_changed_hurst_index():
     )
     solver = FractionalEulerMaruyamaSolver(dt=0.1, horizon=10)
     system = System(
-        components=[Element('w', values={'x': 0.0, 'H': 0.3}), noise],
+        components=[Element('w', states={'x': 0.0}, constants={'H': 0.3}), noise],
         solver=solver,
         random_state=0,
     )

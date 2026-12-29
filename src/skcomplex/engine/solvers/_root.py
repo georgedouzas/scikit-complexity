@@ -53,7 +53,7 @@ class RootSolver(Solver):
         >>> best_responses = Interaction('best_responses', roles={'target': 'cournot'}, laws=lambda s: [StaticLaw(
         ...     constraint=10 - 2 * s.target.q_i - s.target.q_j == 1, over=s.target.q_i), StaticLaw(
         ...     constraint=10 - 2 * s.target.q_j - s.target.q_i == 2, over=s.target.q_j)])
-        >>> cournot = Element('cournot', values={'q_i': 0.0, 'q_j': 0.0})
+        >>> cournot = Element('cournot', states={'q_i': 0.0, 'q_j': 0.0})
         >>> trajectory = System(components=[cournot, best_responses]).prepare().simulate()
         >>> [round(float(trajectory.get_values(name)[0]), 4) for name in ('cournot.q_i', 'cournot.q_j')]
         [3.3333, 2.3333]

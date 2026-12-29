@@ -56,7 +56,7 @@ LIFE_RULE = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
 MOORE = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
 CELLS = Element(
     'cells',
-    values={'alive': np.random.default_rng(0).integers(0, 2, LIFE_SHAPE).astype(float)},
+    states={'alive': np.random.default_rng(0).integers(0, 2, LIFE_SHAPE).astype(float)},
     space=LatticeSpace(LIFE_SHAPE),
 )
 LIFE = Interaction(
@@ -150,7 +150,7 @@ def test_get_tags_reads_objects_tags_and_carried_tags():
 
     assert get_tags(mean) is tags
     assert get_tags(tags) is tags
-    assert get_tags(Element('ball', values={'x': 1.0})).kind == 'element'
+    assert get_tags(Element('ball', constants={'x': 1.0})).kind == 'element'
     with pytest.raises(ValidationError, match='carries no tags'):
         get_tags(object())
 

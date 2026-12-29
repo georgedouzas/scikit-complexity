@@ -34,7 +34,7 @@ def _step(x, gain, function, reduce):
             ),
         ]
 
-    members = Element('members', values={'x': x, 'gain': gain}, n_members=len(x))
+    members = Element('members', states={'x': x}, constants={'gain': gain, 'n_members': len(x)})
     coupling = Interaction('coupling', roles={'target': 'members'}, laws=laws)
     return System(components=[members, coupling]).prepare().simulate(horizon=1).get_values('members.x')[-1]
 
@@ -85,7 +85,7 @@ def test_reduction_lowering_reads_a_state_with_its_own_edges_beyond_them(kind, p
             DynamicLaw(target=s.get_value('m.u'), rate=neighbors(s.get_value('m.other').u ** 2, kind='sum')),
         ],
     )
-    element = Element('m', values={'u': field}, space=LatticeSpace(6, boundary=boundary))
+    element = Element('m', states={'u': field}, space=LatticeSpace(6, boundary=boundary))
     problem = System(components=[element, rule]).prepare()._problem
     rate = problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'm.u')
     extended = np.pad(field, 1, mode=padded, **({'constant_values': 0.5} if kind == 'fixed' else {})) ** 2
@@ -123,8 +123,8 @@ class IntakeInteraction(Interaction):
 
 def test_reduction_reads_a_constant_per_member_of_the_group_it_reduces():
     """Test that a reduction over the resources reads the energy of each resource, held by the interaction."""
-    consumers = Element('consumers', values={'N': np.ones(3)}, n_members=3)
-    resources = Element('resources', values={'R': [0.5, 0.5]}, n_members=2)
+    consumers = Element('consumers', states={'N': np.ones(3)}, constants={'n_members': 3})
+    resources = Element('resources', constants={'R': [0.5, 0.5], 'n_members': 2})
     intake = IntakeInteraction('intake', consumers='consumers', resources='resources', w=[1.0, 3.0])
     system = System(components=[consumers, resources, intake])
     np.testing.assert_allclose(

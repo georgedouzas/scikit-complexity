@@ -51,7 +51,7 @@ def heisenberg(s):
 
 def spin_chain(n_sites, observables=()):
     values = {'psi': ['up', 'down'] * (n_sites // 2), 'hilbert': SpinHalf()}
-    spins = Element('chain', values=values, space=LatticeSpace(n_sites))
+    spins = Element('chain', constants=values, space=LatticeSpace(n_sites))
     exchange = Interaction('exchange', space=CellSpace(kind='edges'), constants={'J': 1.0}, laws=heisenberg)
     return System(components=[spins, exchange], observables=observables)
 

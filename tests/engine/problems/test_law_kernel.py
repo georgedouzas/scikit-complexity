@@ -23,7 +23,7 @@ BATCH_SHAPES: list[tuple[int, ...]] = []
 
 def _counts(label, laws, *, n=1.0, r=0.5, size=None):
     """Return an element with one count `n` and one rate `r`, and the interaction whose `laws` change them."""
-    return Element(label, values={'n': n, 'r': r}, n_members=size), Interaction(
+    return Element(label, states={'n': n}, constants={'r': r, 'n_members': size}), Interaction(
         f'{label}_laws',
         roles={'target': label},
         laws=laws,
@@ -194,7 +194,7 @@ def _chain(step, backend=None):
     laws = step if step is _step else lambda s: [DynamicLaw(target=s.target.x, update=step)]
     chain = Interaction('chain', roles={'target': 'a'}, laws=laws)
     system = System(
-        components=[Element('a', values={'x': 0}), chain],
+        components=[Element('a', states={'x': 0}), chain],
         backend=backend or NumpyBackend(),
         random_state=7,
     )
@@ -310,7 +310,7 @@ def _burgers(scheme, scheme_params=None):
         scheme=scheme,
         scheme_params=scheme_params,
     )
-    field = Element('line', values={'u': 1.0 + 0.5 * np.sin(centers)}, space=space)
+    field = Element('line', states={'u': 1.0 + 0.5 * np.sin(centers)}, space=space)
     flux = Interaction(
         'flux',
         laws=lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]))],

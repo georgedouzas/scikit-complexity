@@ -77,7 +77,7 @@ class PhaseOscillatorElement(Element):
         space:
             The space of the oscillators, or `None` for none.
 
-        values:
+        constants:
             Further values by name, or `None`.
     """
 
@@ -88,9 +88,10 @@ class PhaseOscillatorElement(Element):
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.theta = theta
 
 
@@ -162,7 +163,7 @@ class SitedOscillatorElement(PhaseOscillatorElement):
         space:
             The continuous space of the oscillators, or `None` for none.
 
-        values:
+        constants:
             Further values by name, or `None`.
     """
 
@@ -174,9 +175,10 @@ class SitedOscillatorElement(PhaseOscillatorElement):
         x: object = 0.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, theta=theta, n_members=n_members, space=space, values=values)
+        super().__init__(label, theta=theta, space=space, constants=constants)
+        self.n_members = n_members
         self.x = x
 
 

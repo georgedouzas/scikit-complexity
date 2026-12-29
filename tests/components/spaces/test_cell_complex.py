@@ -255,8 +255,8 @@ def test_cofaces_list_the_faces_of_every_link_with_their_signs():
 def test_potential_and_field_strength_groups_hold_one_member_per_cell():
     """Test that groups on the edges and hyperedges of a periodic 16 by 16 complex hold 512 and 256 values."""
     space = CellComplexSpace(LatticeSpace((16, 16)))
-    potentials = Element('potentials', values={'A': 0.0}, space=space.get_cells('edges'))
-    strengths = Element('strengths', values={'F': 0.0}, space=space.get_cells('hyperedges'))
+    potentials = Element('potentials', constants={'A': 0.0}, space=space.get_cells('edges'))
+    strengths = Element('strengths', constants={'F': 0.0}, space=space.get_cells('hyperedges'))
     constants = System(components=[potentials, strengths]).prepare()._problem.constants
     assert (constants.get_entry('potentials.A').size, constants.get_entry('strengths.F').size) == (512, 256)
 

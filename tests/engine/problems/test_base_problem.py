@@ -18,7 +18,7 @@ def test_a_problem_answers_the_runtime_trivially_by_default():
 
 def test_get_namespace_nests_the_symbols_by_element():
     """The namespace of a problem holds the symbol of every state under its element, and the time."""
-    system = System(components=[Element('rabbits', values={'x': 1.0})])
+    system = System(components=[Element('rabbits', constants={'x': 1.0})])
     problem = PassCompiler().prepare(system).apply().problem_
     namespace = problem.get_namespace()
     assert (str(namespace.rabbits.x), str(namespace.t)) == ('x_rabbits', 't')

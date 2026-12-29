@@ -35,7 +35,7 @@ def _traders(rule):
         'gifts',
         laws=lambda s: [DynamicLaw(target=s.get_value('traders'), update=rule)],
     )
-    return System(components=[Element('traders', values={'wealth': 10.0}, n_members=4), gifts]).prepare()
+    return System(components=[Element('traders', states={'wealth': 10.0}, constants={'n_members': 4}), gifts]).prepare()
 
 
 def test_invariant_observer_passes_when_the_laws_conserve_the_invariant():
@@ -69,7 +69,7 @@ def test_invariant_observer_checks_continuous_runs():
         laws=lambda s: [DynamicLaw(target=s.get_value('tank.a'), rate=1.0)],
     )
     level = Observable('level', group='tank', variable='a', kind='sum')
-    system = System(components=[Element('tank', values={'a': 1.0}), filling]).prepare()
+    system = System(components=[Element('tank', states={'a': 1.0}), filling]).prepare()
     with pytest.raises(ConservationError, match=r'invariant level .* at frame 1'):
         system.set_params(observables=[level], invariants={'level': 0.1}).prepare().simulate(horizon=_horizon(2, 0.5))
 

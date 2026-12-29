@@ -79,7 +79,7 @@ def _chain():
     """Return a chain of four points of three coordinates, one coordinate per site of a lattice, all at the origin."""
     stretch = np.outer(np.arange(4.0), [1.0, 0.0, 0.0])
     space = LatticeSpace((4, 3), boundary='fixed')
-    return Element('chain', values={'x': np.zeros((4, 3)), 'stretch': stretch}, space=space)
+    return Element('chain', states={'x': np.zeros((4, 3))}, constants={'stretch': stretch}, space=space)
 
 
 def test_shape_reads_a_lattice_state_of_a_trajectory():

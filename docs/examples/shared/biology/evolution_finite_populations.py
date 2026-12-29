@@ -30,7 +30,7 @@ class IndividualElement(Element):
         fitness:
             The fitness of the trait.
 
-        values:
+        constants:
             Further values by name, or `None` for none.
 
         n_members:
@@ -48,10 +48,11 @@ class IndividualElement(Element):
         *,
         trait: Annotated[float | npt.ArrayLike, ZZ] = 0.0,
         fitness: Annotated[float | npt.ArrayLike, RealSet.closed_open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.trait = trait
         self.fitness = fitness

@@ -81,7 +81,7 @@ def _mackey_glass(*, x: float = 0.5, tau: float = 17.0) -> System:
         constants={'beta': 0.2, 'gamma': 0.1, 'n': 10.0, 'tau': tau},
         laws=_mackey_glass_laws,
     )
-    return System(components=[Element('cells', values={'x': x}), production])
+    return System(components=[Element('cells', states={'x': x}), production])
 
 
 def _delayed_logistic_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -102,7 +102,7 @@ def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
         constants={'r': r, 'K': 100.0, 'tau': tau},
         laws=_delayed_logistic_laws,
     )
-    return System(components=[Element('population', values={'x': 50.0}), growth])
+    return System(components=[Element('population', states={'x': 50.0}), growth])
 
 
 def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -125,7 +125,7 @@ def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _bouncing_ball(solver: BaseSolver | str = 'auto') -> System:
     """Return a ball dropped from the height 1 that falls under gravity and bounces with restitution 0.8."""
-    ball = Element('ball', values={'h': 1.0, "h'": 0.0})
+    ball = Element('ball', states={'h': 1.0, "h'": 0.0})
     motion = Interaction('motion', constants={'g': 9.81, 'e': 0.8}, laws=_bouncing_ball_laws)
     return System(components=[ball, motion], solver=solver)
 
@@ -154,7 +154,7 @@ def _clock_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _clocks(n_clocks: int = 2) -> System:
     """Return pendulum clocks with escapements, the first starting at the angle 0.2 and the others at rest."""
-    clocks = [Element(f'clock_{index}', values={'theta': 0.2 if index == 0 else 0.0}) for index in range(n_clocks)]
+    clocks = [Element(f'clock_{index}', states={'theta': 0.2 if index == 0 else 0.0}) for index in range(n_clocks)]
     motions = [
         Interaction(
             f'motion_{index}',
@@ -325,10 +325,10 @@ def test_solver_with_methods_fills_the_defaults_of_the_method():
     assert SDESolver('heun').get_method_params() == {}
 
 
-def _system(label, laws, solver='auto', **values):
+def _system(label, laws, solver='auto', constants=None, **values):
     """Return one element of values whose interaction `laws` sets the laws, a function of the namespace."""
     interaction = Interaction('laws', roles={'target': label}, laws=laws)
-    return System(components=[Element(label, values=values), interaction], solver=solver)
+    return System(components=[Element(label, states=values, constants=constants), interaction], solver=solver)
 
 
 def _clock(s):
@@ -359,7 +359,7 @@ def _geometric(convention):
 
 def _geometric_system(convention, solver='auto'):
     """Return a geometric Brownian motion whose noise follows a convention."""
-    return _system('g', _geometric(convention), solver, x=1.0, mu=0.5, sigma=0.8)
+    return _system('g', _geometric(convention), solver, x=1.0, constants={'mu': 0.5, 'sigma': 0.8})
 
 
 def _delayed(s):
@@ -515,7 +515,7 @@ def test_events_of_one_name_in_two_components_fire_together():
             DynamicLaw(events={'refill': {'when': x - 2, 'reset': {x: 1.0}, 'direction': 1}}),
         ]
 
-    tanks = [Element(name, values={'x': 1.0}) for name in ('a', 'b')]
+    tanks = [Element(name, states={'x': 1.0}) for name in ('a', 'b')]
     interactions = [Interaction(f'fill_{name}', roles={'target': name}, laws=fill) for name in ('a', 'b')]
     trajectory = System(components=[*tanks, *interactions], solver=ScipyODESolver()).prepare().simulate(2.0)
     assert [event.label for event in trajectory.events] == ['refill', 'refill']
@@ -525,7 +525,9 @@ def test_events_of_one_name_in_two_components_fire_together():
 @pytest.mark.parametrize('solver', [ScipyODESolver, pytest.param(RungeKuttaSolver, marks=pytest.mark.slow)])
 def test_step_response(solver):
     """Test that a first-order system is unforced before a step at 5 and follows the step response after it."""
-    trajectory = _system('f', _first_order, solver(), y=0.0, k=1.0).prepare().simulate(horizon=_horizon(10, 0.25))
+    trajectory = (
+        _system('f', _first_order, solver(), y=0.0, constants={'k': 1.0}).prepare().simulate(horizon=_horizon(10, 0.25))
+    )
     times, values = trajectory.times, trajectory.get_values('f.y')
     assert np.all(values[times < 5] == 0.0)
     assert values == pytest.approx(np.where(times >= 5, 1 - np.exp(-(times - 5)), 0.0), abs=1e-6)
@@ -547,7 +549,7 @@ def test_pulse_train_and_series_breakpoints():
 
 def test_schedule_ramps_a_constant():
     """Test that a scheduled constant takes the value of its function of time before every frame."""
-    system = _system('f', _first_order, y=0.0, k=1.0).prepare()
+    system = _system('f', _first_order, y=0.0, constants={'k': 1.0}).prepare()
     times = np.arange(4.0)
     trajectory = system.simulate(times, data={'f.k': (times, 1.0 + times)})
     assert trajectory.constants[:, 0].tolist() == [1.0, 2.0, 3.0, 4.0]
@@ -637,7 +639,7 @@ def _short_delay(s):
 @pytest.mark.parametrize('tau', [1e-4, 1e-6])
 def test_very_short_delay_with_scipy(tau):
     """Test that ScipyODE integrates a delay shorter than its first step and matches the delay-free decay."""
-    system = _system('d', _short_delay, ScipyODESolver(), x=1.0, tau=tau).prepare()
+    system = _system('d', _short_delay, ScipyODESolver(), x=1.0, constants={'tau': tau}).prepare()
     trajectory = system.simulate(horizon=0.2)
     assert trajectory.get_values('d.x')[-1] == pytest.approx(math.exp(-0.2), abs=1e-3)
 
@@ -650,7 +652,7 @@ def _monthly_dose(s):
 
 def test_periodic_breakpoints_over_unbounded_runs():
     """Test that periodic breakpoints bound a persistent integrator, which looks for the next one without an end."""
-    system = _system('a', _monthly_dose, c=0.0, k=0.1).prepare()
+    system = _system('a', _monthly_dose, c=0.0, constants={'k': 0.1}).prepare()
     assert system._problem.breakpoints.get_next_after(1.0) == 21.0
     trajectory = system.simulate(horizon=_horizon(10, 0.5))
     expected = (1 - math.exp(-0.1 / 24)) / 0.1 * math.exp(-0.1 * (10 - 1 / 24))
@@ -665,7 +667,7 @@ def _scaled_delay(s):
 
 def test_delay_of_constant_expression():
     """Test that a delay that is an expression of constants takes its smallest value from their values."""
-    system = _system('d', _scaled_delay, x=1.0, tau=0.5).prepare()
+    system = _system('d', _scaled_delay, x=1.0, constants={'tau': 0.5}).prepare()
     assert system._problem.delays[0].minimum == 1.0
     trajectory = system.simulate(horizon=_horizon(3, 0.5))
     assert trajectory.get_values('d.x')[-1] == pytest.approx(-1 / 6, abs=1e-6)
@@ -720,7 +722,7 @@ def test_apply_runs_tied_crossings_in_declaration_order(solver):
         ((_doubling(), _adding()), 11.0, ['doubling', 'adding']),
         ((_adding(), _doubling()), 21.0, ['adding', 'doubling']),
     ):
-        counter = Element('counter', values={'tally': 0.0})
+        counter = Element('counter', states={'tally': 0.0})
         system = System(components=[counter, *list(crossings)], solver=solver)
         trajectory = system.prepare().simulate(horizon=1.0)
         assert trajectory.get_values('counter.tally')[-1] == pytest.approx(expected)
@@ -729,7 +731,7 @@ def test_apply_runs_tied_crossings_in_declaration_order(solver):
 
 def test_apply_fires_every_member_of_a_group_that_crosses_at_one_time():
     """Test that identical members whose guards cross at one time each fire their reset."""
-    group = Element('counter', values={'tally': np.zeros(3)}, n_members=3)
+    group = Element('counter', states={'tally': np.zeros(3)}, constants={'n_members': 3})
     crossing = _crossing('tick', lambda n: n.t - 0.5 - n.target.tally, lambda n: n.target.tally + 1)
     trajectory = System(components=[group, crossing]).prepare().simulate(horizon=1.0)
     assert np.allclose(trajectory.get_values('counter.tally')[-1], 1.0)

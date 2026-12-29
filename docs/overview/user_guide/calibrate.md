@@ -50,8 +50,8 @@ lynx = np.array(
 )
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )
@@ -211,8 +211,8 @@ lynx = np.array(
 )
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )
@@ -290,8 +290,8 @@ lynx = np.array(
 )
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )
@@ -370,8 +370,8 @@ lynx = np.array(
 )
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )
@@ -460,8 +460,8 @@ def lynx_peak(trajectory):
 
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )
@@ -528,8 +528,8 @@ lynx = np.array(
 )
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )

@@ -28,7 +28,7 @@ def survive(s):
     return [StaticLaw(constraint=survival == exp(-0.3 * dose - 0.03 * dose**2), over=survival)]
 
 
-cells = Element('cells', values={'survival': 0.0, 'dose': 2.0})
+cells = Element('cells', states={'survival': 0.0}, constants={'dose': 2.0})
 tissue = System(components=[cells, Interaction('radiation', laws=survive)])
 result = sweep(tissue, {'cells__dose': [0.0, 2.0]}, scoring={'survival': 'cells.survival'}, horizon=0.0)
 result['score_survival'].round(4).tolist()
@@ -92,7 +92,7 @@ sums = Interaction(
     constants={'temperature': 2.0, 'energy': PerMember('levels', energies)},
     laws=entropy_law,
 )
-levels, average = Element('levels', n_members=2**n_spins), Element('average', values={'entropy': 0.0})
+levels, average = Element('levels', constants={'n_members': 2**n_spins}), Element('average', states={'entropy': 0.0})
 trajectory = System(components=[levels, average, sums]).prepare().simulate(horizon=1.0)
 round(float(trajectory.get_values('average.entropy')[0]), 4)
 ```

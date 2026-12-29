@@ -41,10 +41,10 @@ class AngleElement(Element):
         self.theta = theta
 
 
-def _cells(space, laws, label='cells', **values):
+def _cells(space, laws, label='cells', constants=None, **values):
     """Return cells at the sites of a lattice whose laws are a function of the namespace of the role `target`."""
     rule = Interaction('rule', roles={'target': label}, laws=laws)
-    return System(components=[Element(label, values=values, space=space), rule])
+    return System(components=[Element(label, states=values, constants=constants, space=space), rule])
 
 
 def _symbolic(s):
@@ -387,7 +387,7 @@ def test_rule_reads_constants_by_keyword():
         ]
 
     trajectory = (
-        _cells(LatticeSpace(2), grow, value=[0.0, 0.0], rate=[1.0, 1.0])
+        _cells(LatticeSpace(2), grow, value=[0.0, 0.0], constants={'rate': [1.0, 1.0]})
         .prepare()
         .simulate(np.arange(4.0), data={'cells.rate': (np.array([0.0, 2.0]), np.array([[1.0, 1.0], [5.0, 5.0]]))})
     )
@@ -528,7 +528,7 @@ def test_relaxation_without_end_raises():
 
 def test_local_rule_needs_lattice_group():
     """Test that a local rule on a state outside a lattice group is rejected."""
-    cells = Element('cells', values={'value': [0.0, 0.0, 0.0]}, n_members=3)
+    cells = Element('cells', states={'value': [0.0, 0.0, 0.0]}, constants={'n_members': 3})
     system = System(components=[cells, Interaction('rule', roles={'target': 'cells'}, laws=_copy)])
     with pytest.raises(ValidationError, match='DynamicLaw update of rule needs a space among cell complex'):
         system.prepare()
@@ -544,7 +544,7 @@ def test_monte_carlo_energy_change_is_symbolic():
         energy = -s.target.J * spin * sum(neighbors(spin, kind='each', neighborhood=nearest))
         return [StaticLaw(objective=energy / s.target.T, over=spin)]
 
-    spins = Element('spins', values={'spin': 1, 'J': 1.0, 'T': 1.0}, space=LatticeSpace((4, 4)))
+    spins = Element('spins', states={'spin': 1}, constants={'J': 1.0, 'T': 1.0}, space=LatticeSpace((4, 4)))
     solver = MetropolisSolver(moves={'spins.spin': 'flip'})
     system = System(
         components=[spins, Interaction('ising', roles={'target': 'spins'}, laws=laws)],

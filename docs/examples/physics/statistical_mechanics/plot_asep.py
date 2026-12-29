@@ -206,7 +206,7 @@ class ASEPSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the asymmetric simple exclusion process on an open line, in continuous time."""
         occupied = (check_random_state(self.random_state).random(self.n_sites) < self.density).astype(float)
-        lane = Element('lane', values={'n': occupied}, space=LatticeSpace(self.n_sites, boundary='fixed'))
+        lane = Element('lane', states={'n': occupied}, space=LatticeSpace(self.n_sites, boundary='fixed'))
         interactions = [
             ExclusionHopsInteraction('hops', sites='lane', p=self.p, q=self.q),
             ReservoirInteraction('entry', sites=('lane[0]',), inflow=self.alpha, exclusion=True),

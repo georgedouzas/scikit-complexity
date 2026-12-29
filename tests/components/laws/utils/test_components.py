@@ -82,8 +82,8 @@ def _drift(graph, weights, occupied, backend, reduce, *, sites=False):
     space = NetworkSpace(graph)
     system = System(
         components=[
-            Element('nodes', values={'a': occupied}, space=space),
-            Element('links', values={'a': weights}, space=space.get_cells('edges')),
+            Element('nodes', states={'a': occupied}, space=space),
+            Element('links', constants={'a': weights}, space=space.get_cells('edges')),
             ComponentsInteraction('components', nodes='nodes', links='links', reduce=reduce, sites=sites),
         ],
         backend=backend,

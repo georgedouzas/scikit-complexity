@@ -73,7 +73,7 @@ class HouseholdElement(Element):
         space:
             The space the households live on, or `None` for none.
 
-        values:
+        states:
             More values by name, such as the cells `x` and `y` of the households on a lattice, or `None` for none.
     """
 
@@ -87,9 +87,10 @@ class HouseholdElement(Element):
         phone: Annotated[object, NN] = 0.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.income = income
         self.phone = phone
 
@@ -322,7 +323,7 @@ class PhoneAdoptionSystem(BaseSystem):
             phone=owners,
             n_members=width * height,
             space=LatticeSpace((width, height), boundary='periodic'),
-            values={'x': columns, 'y': rows},
+            states={'x': columns, 'y': rows},
         )
         return System(
             self.label,

@@ -114,7 +114,7 @@ def sweep(
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> result = sweep(system, {'growth__r': [0.5, 1.0]}, horizon=5, scoring={'size': 'population.x'})
         >>> result['param_growth__r'].tolist(), bool(result['score_size'][1] > result['score_size'][0])
         ([0.5, 1.0], True)

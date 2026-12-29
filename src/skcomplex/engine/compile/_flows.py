@@ -81,7 +81,7 @@ class TransferLowering(
         >>> from skcomplex.systems import System
         >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [DynamicLaw(target={s.target.water: 1},
         ...     rate=5.0, label='faucet'), DynamicLaw(target={s.target.water: -1}, rate=5.0, label='drain')])
-        >>> system = System(components=[Element('tub', values={'water': 50.0}), flows])
+        >>> system = System(components=[Element('tub', states={'water': 50.0}), flows])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [born.flow.path for born in TransferLowering().prepare(compilation).flows_]
         ['tub.faucet', 'tub.drain']
@@ -618,7 +618,7 @@ class ExpandFlowsPass(BasePass):
         >>> from skcomplex.systems import System
         >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [DynamicLaw(target={s.target.water: 1},
         ...     rate=5.0, label='faucet'), DynamicLaw(target={s.target.water: -1}, rate=5.0, label='drain')])
-        >>> system = System(components=[Element('tub', values={'water': 50.0}), flows])
+        >>> system = System(components=[Element('tub', states={'water': 50.0}), flows])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> len(compilation.transfer.flows)
         2
@@ -664,7 +664,7 @@ class LowerFlowsPass(BasePass):
         >>> from skcomplex.systems import System
         >>> flows = Interaction('flows', roles={'target': 'tub'}, laws=lambda s: [DynamicLaw(target={s.target.water: 1},
         ...     rate=5.0, label='faucet'), DynamicLaw(target={s.target.water: -1}, rate=5.0, label='drain')])
-        >>> system = System(components=[Element('tub', values={'water': 50.0}), flows])
+        >>> system = System(components=[Element('tub', states={'water': 50.0}), flows])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [flow.path for flow in compilation.transfer_network.flows]
         ['tub.faucet', 'tub.drain']

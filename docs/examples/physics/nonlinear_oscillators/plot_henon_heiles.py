@@ -350,7 +350,7 @@ push = Interaction(
     'push',
     laws=lambda s: [DynamicLaw(target=s.get_value('mass.q').diff(s.get_value('time'), 2), rate=0.0)],
 )
-mass = Element('mass', values={'q': 1.0, "q'": 0.0, 'p': 0.0})
+mass = Element('mass', states={'q': 1.0, "q'": 0.0, 'p': 0.0})
 with expect_error(ValidationError, r'mass\.q has rate laws of order 1 and of order 2(.|\n)*Write each law on the same'):
     System(components=[mass, energy_law, push]).prepare()
 
@@ -361,7 +361,7 @@ MU = 0.01215
 
 def _kepler_system():
     """Return the Kepler problem of a planet around a heavy star in canonical coordinates."""
-    planet = Element('planet', values={'x': 10.0, 'y': 0.0, 'px': 0.0, 'py': 10.0})
+    planet = Element('planet', states={'x': 10.0, 'y': 0.0, 'px': 0.0, 'py': 10.0})
     gravity = HamiltonianInteraction(
         'gravity',
         target='planet',
@@ -386,7 +386,7 @@ def _rotating_lagrangian(s):
 def _lagrangian_three_body():
     """Return the restricted three-body problem written with an Euler-Lagrange interaction."""
     motion = EulerLagrangeInteraction('motion', target='body', coordinates=('x', 'y'), lagrangian=_rotating_lagrangian)
-    return System(components=[Element('body', values={'x': 0.5, 'y': 0.0}), motion])
+    return System(components=[Element('body', states={'x': 0.5, 'y': 0.0}), motion])
 
 
 planet = _kepler_system()

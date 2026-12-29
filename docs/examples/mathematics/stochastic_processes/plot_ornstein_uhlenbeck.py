@@ -129,7 +129,7 @@ class OrnsteinUhlenbeckSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the particles and the relaxation that pulls them to the mean with noise."""
-        particles = Element('particles', values={'x': self.mu}, n_members=self.n_particles)
+        particles = Element('particles', states={'x': self.mu}, constants={'n_members': self.n_particles})
         relaxation = RelaxationInteraction(
             'relaxation',
             target='particles',

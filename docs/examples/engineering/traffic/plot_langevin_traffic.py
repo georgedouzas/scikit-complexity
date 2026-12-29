@@ -151,7 +151,7 @@ class LangevinTrafficSystem(BaseSystem):
         cars = CarElement(
             'cars',
             positions,
-            values={"x'": np.full(self.n_cars, self.u0 * (1 - density / self.rho_max))},
+            states={"x'": np.full(self.n_cars, self.u0 * (1 - density / self.rho_max))},
             n_members=self.n_cars,
             space=ContinuousSpace(extent=(self.length,)),
         )

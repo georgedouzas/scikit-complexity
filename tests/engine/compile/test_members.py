@@ -101,7 +101,7 @@ def _zero_range_process(n_sites: int, random_state: int) -> System:
     occupations = np.bincount(sites, minlength=n_sites).astype(float)
     return System(
         components=[
-            Element('sites', values={'n': occupations}, space=LatticeSpace(n_sites)),
+            Element('sites', states={'n': occupations}, space=LatticeSpace(n_sites)),
             ZeroRangeHopsInteraction('hops', sites='sites'),
         ],
         backend=NumbaBackend(),
@@ -156,7 +156,7 @@ def _ahead(backend, **settings):
     """Return the read positions of a group of four cars after one update."""
     system = System(
         components=[
-            Element('cars', values={'x': [10.0, 11.0, 12.0, 13.0], 'ahead': 0.0}, n_members=4),
+            Element('cars', states={'ahead': 0.0}, constants={'x': [10.0, 11.0, 12.0, 13.0], 'n_members': 4}),
             LookAheadInteraction('look', cars='cars', **settings),
         ],
         backend=backend,
@@ -187,7 +187,10 @@ def test_shift_member_runs_the_same_on_both_backends():
     trajectories = []
     for backend in (NumpyBackend(), NumbaBackend()):
         system = System(
-            components=[Element('cars', values={'x': x}, n_members=1000), RingInteraction('ring', cars='cars')],
+            components=[
+                Element('cars', states={'x': x}, constants={'n_members': 1000}),
+                RingInteraction('ring', cars='cars'),
+            ],
             solver=RungeKuttaSolver(dt=0.01),
             backend=backend,
         )
@@ -200,7 +203,10 @@ def test_shift_member_runs_the_same_on_both_backends():
 def test_shift_member_of_a_single_element_raises_error():
     """Test that an offset read of a single element's state names the component and the state."""
     system = System(
-        components=[Element('car', values={'x': 1.0, 'ahead': 0.0}), LookAheadInteraction('look', cars='car')],
+        components=[
+            Element('car', states={'ahead': 0.0}, constants={'x': 1.0}),
+            LookAheadInteraction('look', cars='car'),
+        ],
     )
     with pytest.raises(ValidationError, match=r'look reads car\.x at a member offset'):
         system.prepare()
@@ -236,7 +242,7 @@ def test_shift_member_reads_a_constant_of_an_interaction_as_it_is():
     """Test that a constant of an interaction read at a member offset is the same at every member."""
     system = System(
         components=[
-            Element('cars', values={'x': [1.0, 2.0, 3.0], 'ahead': 0.0}, n_members=3),
+            Element('cars', states={'ahead': 0.0}, constants={'x': [1.0, 2.0, 3.0], 'n_members': 3}),
             ShiftedGapInteraction('gap', cars='cars', gap=0.5),
         ],
     )
@@ -278,7 +284,11 @@ class HopInteraction(Interaction):
 
 def _hopping(occupations, boundary='periodic'):
     """Return a group of sites whose particles hop to the next site."""
-    sites = Element('sites', values={'n': np.asarray(occupations, dtype=float)}, n_members=len(occupations))
+    sites = Element(
+        'sites',
+        states={'n': np.asarray(occupations, dtype=float)},
+        constants={'n_members': len(occupations)},
+    )
     return System(components=[sites, HopInteraction('hop', sites='sites', boundary=boundary)])
 
 
@@ -311,7 +321,7 @@ def test_jump_at_member_offset_matches_per_link_interactions(backend):
     """Test that a zero-range process of offset jumps and one of per-link interactions have one mean profile."""
     occupations = np.zeros(20)
     occupations[0] = 40.0
-    sites = Element('sites', values={'n': occupations}, space=LatticeSpace(20))
+    sites = Element('sites', states={'n': occupations}, space=LatticeSpace(20))
     links = [
         ZeroRangeHopInteraction(f'hop_{index}', link=[f'sites[{index}]', f'sites[{(index + 1) % 20}]'], q=0.5)
         for index in range(20)

@@ -22,11 +22,12 @@ class PhaseElement(Element):
         *,
         z: complex = 1.0,
         omega: float = 2.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.z = z
         self.omega = omega
 
@@ -40,11 +41,12 @@ class QuadraticElement(Element):
         *,
         z: complex = 0.0,
         c: complex = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.z = z
         self.c = c
 
@@ -89,7 +91,8 @@ def pair_system(size: int | None = None, conventions: tuple[str, str] = ('ito', 
     values: dict[str, object] = {'x': 1.0, 'y': 1.0, 'sigma': 0.5}
     if size is not None:
         values = {name: np.full(size, value) for name, value in values.items()}
-    pair = Element('pair', values=values, n_members=size)
+    sigma = values.pop('sigma')
+    pair = Element('pair', states=values, constants={'sigma': sigma, 'n_members': size})
     return System(components=[pair, PairNoiseInteraction('noise', conventions=conventions)])
 
 

@@ -60,8 +60,8 @@ class Predation(Interaction):
 
 system = System(
     components=[
-        Element('prey', values={'x': 40.0}),
-        Element('predators', values={'x': 9.0}),
+        Element('prey', states={'x': 40.0}),
+        Element('predators', states={'x': 9.0}),
         Growth('growth', target='prey'),
         Predation('predation', prey='prey', predators='predators'),
     ],
@@ -141,7 +141,7 @@ service = Interaction(
         )
     ],
 )
-desk = Element('desk', values={'n': 0})
+desk = Element('desk', states={'n': 0})
 counted = System(components=[desk, arrivals, service], random_state=0)
 mean = System(components=[desk, arrivals, service], solver='scipy_ode')
 minutes = np.arange(61.0)
@@ -179,7 +179,7 @@ def hunting(s):
 predation = Interaction('predation', laws=hunting)
 system = System(
     label='island',
-    components=[Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0}), predation],
+    components=[Element('prey', states={'x': 40.0}), Element('predators', states={'x': 9.0}), predation],
 )
 times = system.prepare().simulate(horizon=50).times
 float(times[-1]), float(times[1] - times[0])
@@ -285,7 +285,7 @@ def hunting(s):
 
 def build_island(label, prey):
     predation = Interaction('predation', laws=hunting)
-    populations = [Element('prey', values={'x': prey}), Element('predators', values={'x': 9.0})]
+    populations = [Element('prey', states={'x': prey}), Element('predators', states={'x': 9.0})]
     return System(label, components=[*populations, predation])
 
 

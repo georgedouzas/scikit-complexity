@@ -43,7 +43,8 @@ class UnitElement(Element):
         x: object = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.x = x
 
 
@@ -58,7 +59,8 @@ class PhaseElement(Element):
         omega: object = 1.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.theta = theta
         self.omega = omega
 
@@ -267,7 +269,8 @@ def test_instantaneous_mean_in_interaction():
         """Neuron element."""
 
         def __init__(self, label: str, *, theta: Annotated[object, Period(2 * math.pi)] = 0.0, n_members=None) -> None:
-            super().__init__(label, n_members=n_members)
+            super().__init__(label)
+            self.n_members = n_members
             self.theta = theta
 
     system = System(
@@ -485,7 +488,11 @@ def test_callable_observable_in_same_partition():
 
 def test_observable_read_in_its_own_partition():
     """Test that the value a law reads equals the recorded observable at every frame."""
-    savers = Element('savers', values={'W': RNG.uniform(1, 2, 5), 'r': RNG.uniform(0, 0.2, 5)}, n_members=5)
+    savers = Element(
+        'savers',
+        states={'W': RNG.uniform(1, 2, 5)},
+        constants={'r': RNG.uniform(0, 0.2, 5), 'n_members': 5},
+    )
     saving = Interaction(
         'saving',
         laws=lambda s: [

@@ -236,7 +236,7 @@ class HypergraphKuramotoSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('oscillators', values={'theta': theta}, space=space),
+                Element('oscillators', states={'theta': theta}, space=space),
                 coupling,
                 PhaseRotationInteraction('rotation', target='oscillators', omega=omega),
             ],

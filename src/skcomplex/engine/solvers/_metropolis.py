@@ -46,7 +46,7 @@ class MetropolisSolver(Solver):
         >>> ising = Interaction('ising', roles={'target': 'spins'}, laws=lambda s: [StaticLaw(
         ...     objective=-s.target.spin * neighbors(s.target.other.spin), over=s.target.spin)])
         >>> spin = np.random.default_rng(0).choice([-1.0, 1.0], 64)
-        >>> spins = Element('spins', values={'spin': spin}, space=LatticeSpace((8, 8)))
+        >>> spins = Element('spins', states={'spin': spin}, space=LatticeSpace((8, 8)))
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
         >>> system = System(components=[spins, ising], solver=solver, random_state=0).prepare()
         >>> abs(float(system.simulate(horizon=50).get_values('spins.spin')[-1].mean()))

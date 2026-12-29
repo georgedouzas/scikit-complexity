@@ -20,7 +20,7 @@ def _driven(s):
 
 def test_monte_carlo_kernel_objective_reads_the_time():
     """Test that a field that turns up at `t = 1.5` holds every spin down at first and up afterwards."""
-    ring = Element('ring', values={'s': np.ones(16), 'T': 0.01}, space=LatticeSpace(16))
+    ring = Element('ring', states={'s': np.ones(16)}, constants={'T': 0.01}, space=LatticeSpace(16))
     field = Interaction('field', laws=_driven)
     solver = MetropolisSolver(moves={'ring.s': 'flip'})
     system = System(components=[ring, field], solver=solver, random_state=0).prepare()

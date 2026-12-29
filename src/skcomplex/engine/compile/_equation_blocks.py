@@ -117,7 +117,7 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         >>> circuit = Interaction('circuit', roles={'target': 'capacitor'}, constants={'V': 1.0, 'R': 2.0},
         ...     laws=lambda s: [StaticLaw(constraint=s.target.q.diff(s.t) == s.target.i, over=s.target.q), StaticLaw(
         ...     constraint=s.R * s.target.i == s.V - s.target.q, over=s.target.i)])
-        >>> system = System(components=[Element('capacitor', values={'q': 0.0, 'i': 0.0}), circuit])
+        >>> system = System(components=[Element('capacitor', states={'q': 0.0, 'i': 0.0}), circuit])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [type(law).__name__ for _, laws in compilation.ordered for law in laws].count('_AlgebraicLaw')
         1

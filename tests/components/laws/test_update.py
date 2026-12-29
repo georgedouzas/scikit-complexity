@@ -22,7 +22,7 @@ AROUND = Neighborhood('radius', {'radius': 1, 'center': True})
 def _run(label, values, laws, until, *, size=None):
     """Return the run of one element, or group, under the laws of one interaction, a function of the namespace."""
     rule = Interaction('laws', roles={'target': label}, laws=laws)
-    system = System(components=[Element(label, values=values, n_members=size), rule])
+    system = System(components=[Element(label, states=values, constants={'n_members': size}), rule])
     return system.prepare().simulate(horizon=until)
 
 
@@ -178,7 +178,7 @@ def test_update_with_arrays_gives_a_function_of_two_arguments_the_whole_array():
         'shift',
         laws=lambda s: [UpdateTerm(s.get_value('row.x'), _shift, arrays=True)],
     )
-    row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=LatticeSpace(5))
+    row = Element('row', states={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=LatticeSpace(5))
     trajectory = System(components=[row, rule]).prepare().simulate(horizon=1)
     assert trajectory.get_values('row.x')[-1].tolist() == [4.0, 0.0, 1.0, 2.0, 3.0]
 
@@ -233,7 +233,7 @@ def _record(stochastic, settings):
         received.append(kwargs)
         return values
 
-    row = Element('row', values={'x': np.zeros(5), 'k': 2.0}, space=ROW)
+    row = Element('row', states={'x': np.zeros(5)}, constants={'k': 2.0}, space=ROW)
     law = Interaction(
         'rule',
         laws=lambda s: [UpdateTerm(s.get_value('row.x'), rule, stochastic=stochastic, **settings)],
@@ -264,7 +264,7 @@ def test_update_rule_with_kwargs_ignores_the_keywords_it_does_not_name():
         'shift',
         laws=lambda s: [UpdateTerm(s.get_value('row.x'), lambda x, left, right, **kwargs: left, neighborhood=AROUND)],
     )
-    row = Element('row', values={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=ROW)
+    row = Element('row', states={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=ROW)
     trajectory = System(components=[row, rule]).prepare().simulate(horizon=1)
     assert trajectory.get_values('row.x')[-1].tolist() == [4.0, 0.0, 1.0, 2.0, 3.0]
 
@@ -293,7 +293,7 @@ def test_update_rule_naming_random_without_stochastic_receives_none():
         received.append(random)
         return values
 
-    row = Element('row', values={'x': np.zeros(5)}, space=ROW)
+    row = Element('row', states={'x': np.zeros(5)}, space=ROW)
     law = Interaction(
         'draw',
         laws=lambda s: [UpdateTerm(s.get_value('row.x'), record, arrays=True)],
@@ -349,7 +349,7 @@ class StepTransferInteraction(Interaction):
 
 def test_update_increments_move_units_once_per_step_with_one_draw_per_edge():
     """Test that units move along a ring once per step, both ends of an edge reading one draw, so none is lost."""
-    cells = Element('cells', values={'level': np.tile([1.0, 0.0], 25)}, space=LatticeSpace(50))
+    cells = Element('cells', states={'level': np.tile([1.0, 0.0], 25)}, space=LatticeSpace(50))
     system = System(
         components=[cells, StepTransferInteraction('moves', target='cells')],
         random_state=0,

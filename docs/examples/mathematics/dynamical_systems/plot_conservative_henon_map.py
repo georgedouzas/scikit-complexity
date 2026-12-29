@@ -176,7 +176,7 @@ class ConservativeHenonMapSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('map', values={'x': self.x, 'y': self.y}),
+                Element('map', states={'x': self.x, 'y': self.y}),
                 ConservativeHenonMapInteraction('conservative_henon', target='map', nu=self.nu),
             ],
         )

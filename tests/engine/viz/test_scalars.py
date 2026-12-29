@@ -52,7 +52,7 @@ def _relaxation_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _daisyworld() -> System:
     """Return the planet `planet` with the white and black daisies."""
-    planet = Element('planet', values={'white': 0.2, 'black': 0.2})
+    planet = Element('planet', states={'white': 0.2, 'black': 0.2})
     bloom = Interaction('bloom', constants={'a': 0.1, 'b': 0.2}, laws=_bloom_laws)
     return System(components=[planet, bloom])
 
@@ -61,8 +61,8 @@ def _coupled_pendulums() -> System:
     """Return the pendulums `left` and `right`, the angle `theta` of each a second-order state."""
     return System(
         components=[
-            Element('left', values={'theta': 0.5}),
-            Element('right', values={'theta': 0.0}),
+            Element('left', states={'theta': 0.5}),
+            Element('right', states={'theta': 0.0}),
             Interaction('spring', constants={'k': 1.0}, laws=_spring_laws),
         ],
     )
@@ -74,8 +74,8 @@ def _delayed_sirs() -> System:
     params = {'a': 2.0, 'e': 0.1}
     return System(
         components=[
-            Element('first', values={'x': 0.01, **past}),
-            Element('second', values={'x': 0.0, **past}),
+            Element('first', states={'x': 0.01, **past}),
+            Element('second', states={'x': 0.0, **past}),
             Interaction(
                 'visits_first',
                 roles={'target': 'first', 'other': 'second'},
@@ -98,7 +98,7 @@ def _ring() -> System:
     values[0] += 0.01
     relaxation = Interaction('relaxation', constants={'F': 8.0}, laws=_relaxation_laws)
     return System(
-        components=[Element('ring', values={'x': values}), relaxation],
+        components=[Element('ring', states={'x': values}), relaxation],
         space=ContinuousSpace(n_dim=N_SITES),
     )
 

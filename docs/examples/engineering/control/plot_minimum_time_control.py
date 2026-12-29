@@ -52,7 +52,7 @@ class BangBangPlantElement(Element):
         u:
             The initial control, -1 or 1.
 
-        values:
+        states:
             Further values by name, such as the initial velocity `"x'"`.
     """
 
@@ -62,9 +62,9 @@ class BangBangPlantElement(Element):
         *,
         x: float = 0.0,
         u: Annotated[float, FiniteEnumeratedSet([-1, 1])] = 1.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.x = x
         self.u = u
 
@@ -297,7 +297,7 @@ class MinimumTimeControlSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                BangBangPlantElement('plant', x=self.x, u=start, values={"x'": self.v}),
+                BangBangPlantElement('plant', x=self.x, u=start, states={"x'": self.v}),
                 BangBangPlantInteraction('motion', target='plant', a=PLANTS[self.plant]),
                 PulseInteraction('sample', target='plant', reset=sample, period=self.interval, start=self.interval),
             ],

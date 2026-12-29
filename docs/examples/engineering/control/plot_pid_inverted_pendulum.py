@@ -340,8 +340,8 @@ class PidInvertedPendulumSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('cart', values=values),
-                Element('memory', values={'value': 0.0}),
+                Element('cart', states=values),
+                Element('memory', states={'value': 0.0}),
                 controller,
                 CartPendulumInteraction('motion', target='cart', M=self.M, m=self.m, l=self.l),
             ],
@@ -400,7 +400,7 @@ late = checked.times >= 2.0
 assert np.all(np.abs(checked.get_values('cart.theta')[late]) < 0.01)
 assert np.all(np.abs(checked.get_values('tilt')) <= 0.1 + 1e-12)
 
-cart = Element('cart', values={'x': 0.0, 'theta': 0.1, 'force': 0.0})
+cart = Element('cart', states={'x': 0.0, 'theta': 0.1}, constants={'force': 0.0})
 falling = System(components=[cart, CartPendulumInteraction('motion', target='cart')])
 assert falling.prepare().simulate(horizon=_horizon(1, 0.1)).get_values('cart.theta')[-1] > 0.5
 

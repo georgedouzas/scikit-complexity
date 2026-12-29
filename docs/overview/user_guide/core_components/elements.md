@@ -7,7 +7,7 @@ page](../../../components/elements.md) compares every element class and holds it
 ## Element
 
 An `Element` holds values. A class of your own is a plain Python class whose arguments are its values, stored
-unmodified, and `Element('label', values={...})` holds values without a class. An amount of rabbits grows through an
+unmodified, and `Element('label', states={...}, constants={...})` holds values without a class. An amount of rabbits grows through an
 interaction at the rate $r x$.
 
 ```python
@@ -64,7 +64,7 @@ deposit.states_, deposit.constants_
 
 The balance `deposit.x` is the state, and the rate `interest.r` is a constant.
 
-The laws of several interactions on one value add up. `n_members=N` makes `N` members of one element, and `space=` puts
+The laws of several interactions on one value add up. `n_members` among the constants makes `N` members of one element, and `space=` puts
 one member on every site of a space, so one class covers one member, a group, and a field. The members of a group whose
 values an interaction changes by a law with an update, one member at a time, are [agents](../glossary.md#agent).
 
@@ -145,8 +145,8 @@ class Exchange(Interaction):
 
 
 roads = NetworkSpace(nx.path_graph(3))
-cities = Element('cities', values={'x': [90.0, 0.0, 0.0]}, space=roads)
-links = Element('links', values={'w': [2.0, 0.5]}, space=roads.get_cells('edges'))
+cities = Element('cities', states={'x': [90.0, 0.0, 0.0]}, space=roads)
+links = Element('links', constants={'w': [2.0, 0.5]}, space=roads.get_cells('edges'))
 system = System(components=[cities, links, Exchange('exchange', space=roads.get_cells('edges'))]).prepare()
 system.simulate(horizon=np.arange(3) * 0.5).get_values('cities.x')[-1].round(1).tolist()
 ```
@@ -177,7 +177,7 @@ def attach(s):
     return [DynamicLaw(jumps={'attach': jump})]
 
 
-nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
+nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
 growth = Interaction('attach', space=CellSpace(kind='pairs'), laws=attach)
 web = System(components=[nodes, growth], random_state=0).prepare()
 grown = web.simulate(horizon=499).get_network(-1).get_graph()
@@ -239,7 +239,7 @@ tank.simulate(observers=[monitor], horizon=np.arange(3.0))
 round(monitor.totals_['water'], 3)
 ```
 
-About 3.679 of the 10 units of water are left after two units of time. A value given through `values=` has no quantity,
+About 3.679 of the 10 units of water are left after two units of time. A value given through `states=` or `constants=` has no quantity,
 since it has no annotation.
 
 See its [API entry][skcomplex.types.Quantity].
@@ -326,7 +326,8 @@ from skcomplex.types import Role
 
 class Worker(Element):
     def __init__(self, label, employer: Annotated[object, Member('firms')] = -1, n_members=None):
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.employer = employer
 
 
@@ -346,7 +347,7 @@ class Closing(Interaction):
 
 
 workers = Worker('workers', employer=[0, 1, 0, -1], n_members=4)
-firms = Element('firms', values={'wage': [1.0, 1.2]}, n_members=2)
+firms = Element('firms', states={'wage': [1.0, 1.2], 'n_members': 2})
 trajectory = System(components=[workers, firms, Closing('closing')]).prepare().simulate(horizon=1)
 [trajectory.get_agents('workers', step).values['employer'].tolist() for step in (0, 1)]
 ```

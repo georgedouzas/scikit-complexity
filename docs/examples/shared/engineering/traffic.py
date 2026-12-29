@@ -33,7 +33,7 @@ class CarElement(Element):
         x:
             The initial position, one value per car or one for all.
 
-        values:
+        states:
             Further values by name, such as the starting speed `"x'"`.
 
         n_members:
@@ -49,11 +49,12 @@ class CarElement(Element):
         label: str,
         x: object = 0.0,
         *,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.x = x
 
 

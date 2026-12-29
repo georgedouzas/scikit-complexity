@@ -225,8 +225,8 @@ class CoupledPendulumsSystem(systems.BaseSystem):
         return systems.System(
             self.label,
             components=[
-                Element('left', values={'theta': self.theta1}),
-                Element('right', values={'theta': self.theta2}),
+                Element('left', states={'theta': self.theta1}),
+                Element('right', states={'theta': self.theta2}),
                 PendulumSpringInteraction(
                     'spring',
                     first='left',

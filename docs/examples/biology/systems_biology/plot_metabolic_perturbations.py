@@ -187,7 +187,7 @@ AEROBIC = 0.8739215
 
 def _get_system(network, **values):
     """Return the system of a network whose cell starts with some values replaced."""
-    cell = Element(network.cell, values=network.get_values() | values)
+    cell = Element(network.cell, states=network.get_values() | values)
     return System(components=[cell, network])
 
 

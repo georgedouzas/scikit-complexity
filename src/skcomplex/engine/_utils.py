@@ -369,6 +369,8 @@ def declared_value(component: BaseComponent, name: str, fields: Declaration) -> 
         return component.get_value(name)
     tensor = fields.get('tensor')
     arguments = component._get_law_params() if isinstance(component, BaseInteraction) else component.get_params(False)
+    if name not in arguments and hasattr(component, '_get_given_values'):
+        arguments = component._get_given_values()
     return component._get_matrix_entries(arguments[name], None if tensor is None else str(tensor))
 
 

@@ -47,7 +47,8 @@ class InverseJuliaPointElement(Element):
     """
 
     def __init__(self, label: str, *, z: object = 0.5, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.z = z
 
 

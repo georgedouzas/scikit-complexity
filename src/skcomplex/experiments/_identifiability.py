@@ -317,7 +317,7 @@ def identifiability(
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> run = clone(system).set_params(growth__r=0.5).prepare().simulate(horizon=list(range(21)))
         >>> data = {'population.x': (run.times, run.get_values('population.x'))}
         >>> bounds = {'growth__r': (0.1, 2), 'growth__K': (50, 500)}

@@ -254,7 +254,7 @@ class CarbonCycleSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('ocean', values={'c': self.c, 'w': self.w}),
+                Element('ocean', states={'c': self.c, 'w': self.w}),
                 CarbonCycleInteraction('carbon', target='ocean', c_x=self.c_x, nu=self.nu),
             ],
         )

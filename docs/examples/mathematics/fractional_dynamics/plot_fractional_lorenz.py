@@ -215,7 +215,7 @@ class FractionalLorenzSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('lorenz', values={'x': self.x, 'y': self.y, 'z': self.z}),
+                Element('lorenz', states={'x': self.x, 'y': self.y, 'z': self.z}),
                 FractionalLorenzInteraction(
                     'flow',
                     target='lorenz',

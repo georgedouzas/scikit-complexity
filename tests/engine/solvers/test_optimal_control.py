@@ -61,7 +61,7 @@ class CappedPlantElement(Element):
 
 def _regulated_plant(solver='auto'):
     """Return the linear-quadratic problem written with an objective law that names its control."""
-    plant = Element('plant', values={'x': 1.0, 'u': 0.0})
+    plant = Element('plant', states={'x': 1.0, 'u': 0.0})
     regulator = Interaction(
         'regulator',
         laws=lambda s: [

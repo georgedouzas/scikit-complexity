@@ -105,7 +105,7 @@ class CabElement(Element):
         money:
             The fares the cab collected.
 
-        values:
+        states:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -129,11 +129,12 @@ class CabElement(Element):
         rider: float = -1.0,
         seats: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         money: float = 0.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.task = task
         self.target_x = target_x
         self.target_y = target_y
@@ -278,7 +279,7 @@ class RiderElement(Element):
         money:
             The money of the rider.
 
-        values:
+        states:
             Further values by name, such as the cell `x` and `y` of every member.
 
         n_members:
@@ -299,11 +300,12 @@ class RiderElement(Element):
         waited: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         seats: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         money: float = 100.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, states=states, space=space)
+        self.n_members = n_members
         self.destination_x = destination_x
         self.destination_y = destination_y
         self.waited = waited
@@ -577,13 +579,13 @@ class RidesharingSystem(BaseSystem):
             'riders',
             destination_x=float(rng.integers(self.shape[0])),
             destination_y=float(rng.integers(self.shape[1])),
-            values={'x': [int(cells[0, 0])], 'y': [int(cells[0, 1])]},
+            states={'x': [int(cells[0, 0])], 'y': [int(cells[0, 1])]},
             n_members=1,
             space=grid,
         )
         cabs = CabElement(
             'cabs',
-            values={'x': cells[1:, 0].astype(int), 'y': cells[1:, 1].astype(int)},
+            states={'x': cells[1:, 0].astype(int), 'y': cells[1:, 1].astype(int)},
             n_members=self.n_cabs,
             space=grid,
         )

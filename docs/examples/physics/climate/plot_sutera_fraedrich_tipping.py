@@ -316,7 +316,7 @@ class SuteraFraedrichTippingSystem(BaseSystem):
         values = TIPPING_TYPES[self.tipping]
         earth = Element(
             'earth',
-            values={'T': self._warm_state(1.0, values['b_ini'], values['a_ini']), 'mu': 1.0, 'lam': values['lam']},
+            states={'T': self._warm_state(1.0, values['b_ini'], values['a_ini']), 'mu': 1.0, 'lam': values['lam']},
         )
         balance = StochasticEnergyBalanceInteraction(
             'balance',

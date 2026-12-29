@@ -194,8 +194,8 @@ class KuramotoSakaguchiChimeraSystem(BaseSystem):
         first = rng.normal(0.0, self.spread, self.n_oscillators)
         second = rng.uniform(0, 2 * math.pi, self.n_oscillators)
         populations = [
-            Element('first', values={'theta': first}, n_members=self.n_oscillators),
-            Element('second', values={'theta': second}, n_members=self.n_oscillators),
+            Element('first', states={'theta': first}, constants={'n_members': self.n_oscillators}),
+            Element('second', states={'theta': second}, constants={'n_members': self.n_oscillators}),
         ]
         interactions = [
             PopulationCouplingInteraction(

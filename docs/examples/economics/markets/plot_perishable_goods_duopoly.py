@@ -94,7 +94,8 @@ class CustomerElement(Element):
         freshness: Annotated[object, RealSet.closed(0, 1)] = 1.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.s1 = s1
         self.s2 = s2
         self.shop = shop
@@ -198,7 +199,7 @@ class ProductElement(Element):
         shelved:
             The time at which the product was put on the shelf.
 
-        values:
+        constants:
             Further values by name, such as the `node` of the shop of every member.
 
         n_members:
@@ -213,11 +214,12 @@ class ProductElement(Element):
         label: str,
         *,
         shelved: object = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.shelved = shelved
 
 
@@ -421,7 +423,7 @@ class PerishableGoodsDuopolySystem(BaseSystem):
                 ),
                 ProductElement(
                     'products',
-                    values={'node': np.repeat(np.arange(N_SHOPS), shelf)},
+                    constants={'node': np.repeat(np.arange(N_SHOPS), shelf)},
                     n_members=N_SHOPS * shelf,
                     space=space,
                 ),

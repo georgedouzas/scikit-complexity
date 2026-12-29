@@ -36,7 +36,8 @@ class StockElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.n = n
 
 
@@ -401,7 +402,7 @@ def test_interaction_along_edges_runs_once_per_edge():
     """Test that an exchange along the edges of a path of four nodes follows the exact consensus `exp(-L t) x`."""
     graph = nx.path_graph(4)
     start = np.array([1.0, 0.0, 0.0, 0.0])
-    nodes = Element('nodes', values={'x': start}, space=NetworkSpace(graph))
+    nodes = Element('nodes', states={'x': start}, space=NetworkSpace(graph))
     system = System(components=[nodes, _ExchangeInteraction('exchange')]).prepare()
     last = system.simulate(horizon=_horizon(0.5, 0.01)).get_values('nodes.x')[-1]
     assert last == pytest.approx(expm(-nx.laplacian_matrix(graph).toarray() * 0.5) @ start, abs=1e-6)
@@ -411,7 +412,7 @@ def test_an_interaction_without_a_class_runs_along_edges():
     """Test that an exchange written without a class, with `among` and `along`, matches the exact consensus."""
     graph = nx.path_graph(4)
     start = np.array([1.0, 0.0, 0.0, 0.0])
-    nodes = Element('nodes', values={'x': start}, space=NetworkSpace(graph))
+    nodes = Element('nodes', states={'x': start}, space=NetworkSpace(graph))
     exchange = Interaction(
         'exchange',
         space=CellSpace(kind='edges'),
@@ -460,7 +461,7 @@ def test_interaction_along_hyperedges_runs_on_no_edge():
 def test_interaction_along_hyperedges_of_one_size_skips_the_others():
     """Test that hyperedges of size 3 run the laws on the triangle of a network and not on its pair."""
     space = NetworkSpace(nx.empty_graph(4), hyperedges=[[0, 1], [0, 1, 2]])
-    nodes = Element('nodes', values={'x': np.zeros(4)}, space=space)
+    nodes = Element('nodes', states={'x': np.zeros(4)}, space=space)
     push = Interaction(
         'push',
         space=space.get_cells('hyperedges', size=3),
@@ -496,7 +497,7 @@ def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
     """Test that a site adds up a function of every group of a site and its neighbours that holds it."""
     values = np.arange(16.0)
     space = LatticeSpace((4, 4), metric='manhattan', boundary='fixed')
-    voters = Element('voters', values={'s': values}, space=space)
+    voters = Element('voters', states={'s': values}, space=space)
     weighted = Interaction(
         'weighted',
         space=space.get_cells('neighborhoods'),
@@ -553,7 +554,7 @@ def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
     system = System(
         components=[
             Element('nodes', space=space),
-            Element('triangles', values={'age': 0.0}, space=space.get_cells('hyperedges')),
+            Element('triangles', states={'age': 0.0}, space=space.get_cells('hyperedges')),
             growth,
             _TriangleGrowthInteraction('ageing'),
         ],
@@ -568,7 +569,7 @@ def test_interaction_rewires_the_edges_of_a_network():
     """Test that updates on the edges move them away from disagreeing voters at every step until few remain."""
     graph = nx.random_regular_graph(4, 30, seed=1)
     opinions = np.array([0.0, 1.0] * 15)
-    voters = Element('voters', values={'opinion': opinions}, space=NetworkSpace(graph))
+    voters = Element('voters', constants={'opinion': opinions}, space=NetworkSpace(graph))
     system = System(components=[voters, _RewiringInteraction('rewiring')], random_state=0).prepare()
     trajectory = system.simulate(horizon=6)
     edges = [
@@ -585,7 +586,7 @@ def test_interaction_along_edges_removes_the_edges_whose_ends_disagree():
     """Test that a one-off interaction along edges removes every edge between disagreeing voters in one step."""
     graph = nx.cycle_graph(6)
     opinions = np.array([0.0, 0.0, 1.0, 1.0, 1.0, 0.0])
-    voters = Element('voters', values={'opinion': opinions}, space=NetworkSpace(graph))
+    voters = Element('voters', constants={'opinion': opinions}, space=NetworkSpace(graph))
     pruning = Interaction(
         'pruning',
         space=CellSpace(kind='edges'),
@@ -629,7 +630,7 @@ def test_an_interaction_without_a_class_runs_like_a_subclass():
         laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-9.81)],
     )
     trajectories = [
-        System(components=[Element('ball', values={'x': 10.0}), interaction])
+        System(components=[Element('ball', states={'x': 10.0}), interaction])
         .prepare()
         .simulate(horizon=_horizon(1, 0.5))
         for interaction in (one_off, GravityInteraction('gravity', target='ball'))
@@ -649,7 +650,7 @@ def test_an_interaction_without_a_class_reads_several_components_and_clones():
         ]
 
     interaction = Interaction('predation', laws=predation)
-    elements = [Element('foxes', values={'n': 1.0}), Element('rabbits', values={'n': 10.0})]
+    elements = [Element('foxes', states={'n': 1.0}), Element('rabbits', states={'n': 10.0})]
     system = System(components=[*elements, clone(interaction)]).prepare()
     assert system.equations_ == {'foxes.n': '0.1*foxes.n*rabbits.n', 'rabbits.n': '-0.1*foxes.n*rabbits.n'}
     assert clone(interaction).laws is predation
@@ -662,7 +663,7 @@ def test_an_interaction_without_a_class_reads_several_components_and_clones():
 def test_an_interaction_without_a_class_rejects_wrong_arguments(arguments, match):
     """Test that a role named after an argument, or laws that are no function, raise an error."""
     with pytest.raises(ValidationError, match=match):
-        System(components=[Element('ball', values={'x': 1.0}), Interaction('rule', **arguments)]).prepare()
+        System(components=[Element('ball', constants={'x': 1.0}), Interaction('rule', **arguments)]).prepare()
 
 
 def _grow(s):
@@ -678,7 +679,7 @@ def _grow(s):
 def test_an_interaction_without_a_class_declares_its_constants():
     """Test that the laws read an entry of `constants` as a constant, which the system lists and sets by nested name."""
     growth = Interaction('growth', constants={'r': 0.5}, laws=_grow)
-    system = System(components=[Element('fish', values={'n': 1.0}), growth])
+    system = System(components=[Element('fish', states={'n': 1.0}), growth])
     assert system.prepare().equations_ == {'fish.n': 'fish.n*growth.r'}
     assert system.get_params()['growth__r'] == 0.5
     assert system.simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(np.exp(0.5), rel=1e-3)
@@ -723,7 +724,7 @@ def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
     def scale(values, *, p, **kwargs):
         return values * p
 
-    cells = Element('cells', values={'x': np.ones(3)}, space=LatticeSpace((3,)))
+    cells = Element('cells', states={'x': np.ones(3)}, space=LatticeSpace((3,)))
     halving = Interaction(
         'halving',
         constants={'p': 0.5},
@@ -745,7 +746,7 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
             ),
         ],
     )
-    system = System(components=[Element('fish', values={'n': 1.0}), growth])
+    system = System(components=[Element('fish', states={'n': 1.0}), growth])
     assert system.prepare().simulate(horizon=_horizon(1, 0.5)).get_values('fish.n')[-1] == pytest.approx(
         np.exp(1.0),
         rel=1e-3,
@@ -768,13 +769,13 @@ def test_an_interaction_without_a_class_rejects_wrong_constants(constants, match
     """Test that `constants` that are no mapping, or have a bad name or a value that is no number, raise an error."""
     growth = Interaction('growth', roles={'target': 'fish'}, constants=constants, laws=_grow)
     with pytest.raises(ValidationError, match=match):
-        System(components=[Element('fish', values={'n': 1.0}), growth]).prepare()
+        System(components=[Element('fish', constants={'n': 1.0}), growth]).prepare()
 
 
 def _schools(**arguments):
     """Return three schools of fish that grow by a rule written without a class."""
     growth = Interaction('growth', roles={'target': 'fish'}, laws=_grow, **arguments)
-    fish = Element('fish', values={'n': np.ones(3)}, n_members=3)
+    fish = Element('fish', states={'n': np.ones(3)}, constants={'n_members': 3})
     return System(components=[fish, growth])
 
 
@@ -802,8 +803,8 @@ def _push_apart(s):
 def test_interaction_within_a_radius_runs_once_per_pair_of_two_groups(backend):
     """Test that a radius `within` pushes apart only the members of two groups closer than `r`."""
     space = ContinuousSpace(n_dim=1)
-    left = Element('left', values={'x': np.array([[0.0], [10.0]])}, n_members=2, space=space)
-    right = Element('right', values={'x': np.array([[1.0]])}, n_members=1, space=space)
+    left = Element('left', states={'x': np.array([[0.0], [10.0]])}, constants={'n_members': 2}, space=space)
+    right = Element('right', states={'x': np.array([[1.0]])}, constants={'n_members': 1}, space=space)
     push = Interaction(
         'push',
         roles={'first': 'left', 'second': 'right'},
@@ -821,7 +822,12 @@ def test_interaction_within_a_radius_of_one_group_pairs_its_members():
     space = ContinuousSpace(n_dim=1)
 
     def run(**binding):
-        walkers = Element('walkers', values={'x': np.array([[0.0], [1.0], [10.0]])}, n_members=3, space=space)
+        walkers = Element(
+            'walkers',
+            states={'x': np.array([[0.0], [1.0], [10.0]])},
+            constants={'n_members': 3},
+            space=space,
+        )
         push = Interaction('push', space=Neighborhood('radius', {'radius': 2.0}), laws=_push_apart, **binding)
         system = System(components=[walkers, push], space=space).prepare()
         return system.simulate(horizon=_horizon(0.001, 0.001)).get_values('walkers.x')[-1].ravel()

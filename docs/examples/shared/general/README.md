@@ -118,7 +118,7 @@ from sage.all__sagemath_symbolics import vector
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 
-ball = PointElement('ball', x=np.array([0.0, 0.0]), values={"x'": np.array([1.0, 2.0])})
+ball = PointElement('ball', x=np.array([0.0, 0.0]), states={"x'": np.array([1.0, 2.0])})
 fall = lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=vector([0, -1]))]
 gravity = Interaction('gravity', roles={'target': 'ball'}, laws=fall)
 flight = System(components=[ball, gravity], space=ContinuousSpace(n_dim=2)).prepare()
@@ -460,7 +460,7 @@ from skcomplex.systems import System
 from shared.general.gradients import GradientInteraction
 
 well = GradientInteraction('well', target='particle', potential=lambda s: (s.target.x**2 - 1) ** 2 / 4)
-landscape = System(components=[Element('particle', values={'x': 0.5}), well]).prepare()
+landscape = System(components=[Element('particle', states={'x': 0.5}), well]).prepare()
 landscape.simulate(horizon=np.arange(3) * 5.0).get_values('particle.x').round(3).tolist()
 ```
 
@@ -471,7 +471,7 @@ The same class fits the two weights of a model by descending its loss, the squar
 ```python continuation
 loss = lambda s: (s.target.a - 1) ** 2 + (s.target.b + 2) ** 2
 descent = GradientInteraction('descent', target='model', coordinates=('a', 'b'), potential=loss)
-model = Element('model', values={'a': 0.0, 'b': 0.0})
+model = Element('model', states={'a': 0.0, 'b': 0.0})
 trajectory = System(components=[model, descent]).prepare().simulate(horizon=np.arange(2) * 5.0)
 round(float(trajectory.get_values('model.a')[-1]), 3), round(float(trajectory.get_values('model.b')[-1]), 3)
 ```
@@ -514,7 +514,7 @@ class SpringInteraction(GradientInteraction):
 
 
 spring = SpringInteraction('spring', target='particle', k=2.0)
-relaxation = System(components=[Element('particle', values={'x': 1.0}), spring]).prepare()
+relaxation = System(components=[Element('particle', states={'x': 1.0}), spring]).prepare()
 round(float(relaxation.simulate(horizon=np.arange(2.0)).get_values('particle.x')[-1]), 3)
 ```
 
@@ -539,7 +539,7 @@ from shared.general.mechanics import EulerLagrangeInteraction
 
 lagrangian = lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q)
 swing = EulerLagrangeInteraction('swing', target='bob', coordinates='q', lagrangian=lagrangian)
-pendulum = System(components=[Element('bob', values={'q': 0.1}), swing]).prepare()
+pendulum = System(components=[Element('bob', states={'q': 0.1}), swing]).prepare()
 pendulum.simulate(horizon=np.arange(3) * 1.6).get_values('bob.q').round(3).tolist()
 ```
 
@@ -553,7 +553,7 @@ coordinate, the coil of inductance 2 stores `L q'^2 / 2`, and the capacitor of c
 energy = lambda s: 2.0 * s.target.q.diff(s.t) ** 2 / 2 - s.target.q**2 / (2 * 0.5)
 oscillation = EulerLagrangeInteraction('oscillation', target='circuit', coordinates='q', lagrangian=energy)
 circuit = System(
-    components=[Element('circuit', values={'q': 1.0}), oscillation]).prepare()
+    components=[Element('circuit', states={'q': 1.0}), oscillation]).prepare()
 circuit.simulate(horizon=np.arange(3) * 1.570795).get_values('circuit.q').round(3).tolist()
 ```
 
@@ -620,7 +620,7 @@ from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.dynamics import EquationInteraction
 
-tank = Element('tank', values={'x': 1.0})
+tank = Element('tank', states={'x': 1.0})
 decay = EquationInteraction('decay', target='tank', equations={'x': lambda s: -s.k * s.target.x}, constants={'k': 0.5})
 system = System(components=[tank, decay]).prepare()
 system.simulate(horizon=np.arange(3.0)).get_values('tank.x').round(3).tolist()
@@ -631,7 +631,7 @@ The same interaction with `time='discrete'` is the logistic map of a population,
 the start of the step.
 
 ```python continuation
-population = Element('population', values={'n': 0.2})
+population = Element('population', states={'n': 0.2})
 growth = EquationInteraction(
     'growth',
     target='population',
@@ -666,7 +666,7 @@ from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.dynamics import FlowInteraction
 
-population = Element('population', values={'alive': 100.0, 'dead': 0.0})
+population = Element('population', states={'alive': 100.0, 'dead': 0.0})
 flows = FlowInteraction(
     'flows',
     target='population',
@@ -705,7 +705,7 @@ from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.dynamics import RelaxationInteraction
 
-tank = Element('tank', values={'x': 0.0})
+tank = Element('tank', states={'x': 0.0})
 relax = RelaxationInteraction('relax', target='tank', goal=2.0, time=0.5)
 trajectory = System(components=[tank, relax]).prepare().simulate(horizon=np.arange(3) * 0.5)
 trajectory.get_values('tank.x').round(3).tolist()
@@ -718,7 +718,7 @@ Its source is [`shared.general.dynamics`](dynamics).
 
 ## AnnotatedElement
 
-An `AnnotatedElement` holds values by name, as `Element(label, values=...)` does, with the allowed values and the
+An `AnnotatedElement` holds values by name, as `Element(label, states=...)` does, with the allowed values and the
 quantity of some of them. It reads them as a class would read `Annotated` on its arguments, so a value outside its
 allowed values is rejected and the conservation monitor follows a quantity. `DynamicalSystem` and `StockFlowSystem`
 build it from their `allowed=` and `quantities=`. Here a herd that cannot have a negative size is given one.
@@ -731,7 +731,7 @@ from skcomplex.errors import ValidationError
 from skcomplex.systems import System
 from shared.general.dynamics import AnnotatedElement
 
-herd = AnnotatedElement('herd', values={'n': -5.0}, allowed={'n': RealSet.closed_open(0, oo)})
+herd = AnnotatedElement('herd', states={'n': -5.0}, allowed={'n': RealSet.closed_open(0, oo)})
 try:
     System(components=[herd]).prepare()
 except ValidationError as error:
@@ -1130,7 +1130,7 @@ from skcomplex.systems import System
 from shared.general.agents import MovementInteraction
 
 pasture = LatticeSpace((5, 5), metric='manhattan')
-sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2]}, n_members=2, space=pasture)
+sheep = Element('sheep', states={'x': [2, 2], 'y': [2, 2]}, constants={'n_members': 2}, space=pasture)
 walk = MovementInteraction('walk', target='sheep', step='neighbor')
 trajectory = System(components=[sheep, walk], space=pasture, random_state=0).prepare().simulate(horizon=1)
 [int(abs(cell - 2).sum()) for cell in trajectory.get_agents('sheep', 1).locations]
@@ -1146,7 +1146,7 @@ from skcomplex.components.spaces import ContinuousSpace
 from skcomplex.systems import System
 from shared.general.agents import MovementInteraction
 
-divers = Element('divers', values={}, n_members=4)
+divers = Element('divers', constants={'n_members': 4})
 swim = MovementInteraction('swim', target='divers', step='gaussian', scale=0.1)
 space = ContinuousSpace(extent=(10.0, 5.0, 2.0), boundary='periodic')
 trajectory = System(components=[divers, swim], space=space, random_state=0).prepare().simulate(horizon=5)
@@ -1180,7 +1180,7 @@ def pay(agent, system):
 
 
 pasture = LatticeSpace((5, 5), metric='manhattan')
-sheep = Element('sheep', values={'x': [2, 2], 'y': [2, 2], 'energy': 10.0}, n_members=2, space=pasture)
+sheep = Element('sheep', states={'x': [2, 2], 'y': [2, 2], 'energy': 10.0}, constants={'n_members': 2}, space=pasture)
 walk = MovementInteraction('walk', target='sheep', cost=pay, constants={'fare': 1.5})
 grazing = System(components=[sheep, walk], space=pasture, random_state=0)
 spent = grazing.prepare().simulate(horizon=2).get_agents('sheep', 2).values['energy'].tolist()
@@ -1245,7 +1245,7 @@ from shared.general.agents import MovementInteraction
 
 homes = {'home_0': box(0.0, 0.0, 4.0, 4.0), 'home_1': box(5.0, 0.0, 9.0, 4.0)}
 places = [box(1.0, 6.0, 3.0, 8.0)]
-people = Element('people', values={'region': ['home_0', 'home_0', 'home_1']}, n_members=3)
+people = Element('people', states={'region': ['home_0', 'home_0', 'home_1']}, constants={'n_members': 3})
 outing = MovementInteraction('outing', target='people', step=lambda agent, system: system.get_region('places', 0))
 space = ContinuousSpace(extent=(10.0, 10.0), regions={**homes, 'places': places})
 trajectory = System(components=[people, outing], space=space, random_state=0).prepare().simulate(horizon=1)
@@ -1321,7 +1321,7 @@ from shared.general.agents import ChoiceInteraction
 utility = lambda s, option: 2.0 * option * reduction(s.target.option, kind='mean')
 choice = ChoiceInteraction('choice', target='members', state='option', options=(-1, 1), utility=utility)
 initial = np.where(np.random.default_rng(0).random(500) < 0.6, 1.0, -1.0)
-members = Element('members', values={'option': initial}, n_members=500)
+members = Element('members', states={'option': initial}, constants={'n_members': 500})
 system = System(components=[members, choice], random_state=0).prepare()
 values = system.simulate(horizon=10).get_values('members.option')
 round(float(initial.mean()), 2), round(float(values[-1].mean()), 2)
@@ -1336,7 +1336,7 @@ higher. The logit rule gives the car the share `e / (1 + e)`, about 0.73.
 ```python continuation
 modes = (0, 1)
 commute = ChoiceInteraction('commute', target='commuters', state='mode', options=modes, utility=lambda s, k: k)
-commuters = Element('commuters', values={'mode': 0.0}, n_members=1000)
+commuters = Element('commuters', states={'mode': 0.0}, constants={'n_members': 1000})
 city = System(components=[commuters, commute], random_state=0).prepare()
 float(city.simulate(horizon=1).get_values('commuters.mode')[-1].mean())
 ```
@@ -1408,7 +1408,7 @@ from shared.general.agents import ImitationInteraction
 
 initial = np.array([1, 1, 1, 0, 1, 1, 1, 0, 0, 0, 0, 0], dtype=float)
 majority = ImitationInteraction('majority', target='voters', rule='majority', probability=1.0)
-voters = Element('voters', values={'state': initial}, space=LatticeSpace(12))
+voters = Element('voters', states={'state': initial}, space=LatticeSpace(12))
 system = System(components=[voters, majority], random_state=0).prepare()
 system.simulate(horizon=1).get_values('voters.state')[-1].tolist()
 ```
@@ -1424,7 +1424,7 @@ import networkx as nx
 
 from skcomplex.components.spaces import NetworkSpace
 
-farms = Element('farms', values={'state': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(4)))
+farms = Element('farms', states={'state': [1, 0, 0, 0, 0]}, space=NetworkSpace(nx.star_graph(4)))
 adoption = ImitationInteraction('adoption', target='farms', rule='random', probability=1.0)
 village = System(components=[farms, adoption], random_state=0).prepare()
 village.simulate(horizon=1).get_values('farms.state')[-1].tolist()
@@ -1494,7 +1494,7 @@ def score(agent, system):
 
 
 initial = np.random.default_rng(0).integers(0, 2, size=(40, 20)).astype(float)
-agents = Element('agents', values={'strategy': initial, 'fitness': 0.0}, n_members=40)
+agents = Element('agents', states={'strategy': initial, 'fitness': 0.0}, constants={'n_members': 40})
 scoring = Interaction(
     'scoring', laws=lambda s: [DynamicLaw(target=s.get_value('agents'), update=score, label='scoring')]
 )
@@ -1514,7 +1514,7 @@ price, highest at 3.
 
 ```python continuation
 prices = np.random.default_rng(0).uniform(0, 6, size=(30, 1))
-firms = Element('firms', values={'strategy': prices}, n_members=30)
+firms = Element('firms', states={'strategy': prices}, constants={'n_members': 30})
 learning = EvolutionInteraction(
     'learning',
     target='firms',
@@ -1582,7 +1582,7 @@ from skcomplex.components.spaces import LatticeSpace
 from skcomplex.systems import System
 from shared.general.agents import BirthDeathInteraction
 
-cells = Element('cells', values={'mass': 8.0}, n_members=1)
+cells = Element('cells', states={'mass': 8.0}, constants={'n_members': 1})
 division = BirthDeathInteraction('division', target='cells', birth=1.0, split=('mass',))
 system = System(
     components=[cells, division], space=LatticeSpace((3, 3)), random_state=0).prepare()
@@ -1602,7 +1602,7 @@ Rabbits in a warren breed with the probability 0.3 and die with the probability 
 the births and deaths of every step.
 
 ```python continuation
-rabbits = Element('rabbits', values={'mass': 0.0}, n_members=10)
+rabbits = Element('rabbits', states={'mass': 0.0}, constants={'n_members': 10})
 breeding = BirthDeathInteraction('breeding', target='rabbits', birth=0.3, death=0.1)
 field = System(
     components=[rabbits, breeding], space=LatticeSpace((10, 10)), random_state=0).prepare()
@@ -1667,8 +1667,8 @@ from shared.general.matching import MatchingInteraction
 def trade(rule, rule_params=None, on_match=None):
     bids = {'reserve': [10.0, 8.0, 6.0, 4.0], 'quantity': 1.0, 'money': 20.0, 'goods': 0.0, 'partner': -1.0}
     asks = {'reserve': [3.0, 5.0, 7.0, 9.0], 'quantity': 1.0, 'money': 0.0, 'goods': 1.0, 'partner': -1.0}
-    buyers = Element('buyers', values=bids, n_members=4)
-    sellers = Element('sellers', values=asks, n_members=4)
+    buyers = Element('buyers', states=bids, constants={'n_members': 4})
+    sellers = Element('sellers', states=asks, constants={'n_members': 4})
     transfers = (('money', -1), ('goods', 1))
     market = MatchingInteraction(
         'market',
@@ -1915,8 +1915,8 @@ buyers = {**quotes, 'value': rng.uniform(0.5, 2, 20), 'demand': 1.0, 'money': 2.
 sellers = {**quotes, 'value': rng.uniform(0, 1.5, 20), 'supply': 1.0}
 auction = System(
     components=[
-        Element('buyers', values=buyers, n_members=20),
-        Element('sellers', values=sellers, n_members=20),
+        Element('buyers', states=buyers, constants={'n_members': 20}),
+        Element('sellers', states=sellers, constants={'n_members': 20}),
         QuoteInteraction('buyer_quotes', target='buyers'),
         QuoteInteraction('seller_quotes', target='sellers'),
         MatchingInteraction(

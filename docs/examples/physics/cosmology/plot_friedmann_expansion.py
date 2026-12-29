@@ -43,7 +43,7 @@ class ScaleFactorElement(Element):
         a:
             The initial scale factor.
 
-        values:
+        states:
             Further values by name, such as the initial expansion rate `a'`, or `None`.
     """
 
@@ -52,9 +52,9 @@ class ScaleFactorElement(Element):
         label: str,
         *,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.a = a
 
 
@@ -247,7 +247,7 @@ class FriedmannExpansionSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the system of the scale factor of a homogeneous universe of matter and dark energy."""
-        universe = ScaleFactorElement('universe', a=self.a, values={"a'": math.sqrt(self._get_square())})
+        universe = ScaleFactorElement('universe', a=self.a, states={"a'": math.sqrt(self._get_square())})
         acceleration = FriedmannAccelerationInteraction(
             'acceleration',
             target='universe',

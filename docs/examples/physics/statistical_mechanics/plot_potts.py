@@ -316,7 +316,7 @@ plt.show()
 
 check_system(PottsSystem(shape=256, q=5, temperature=0.6, random_state=0))
 colors = np.random.default_rng(1).integers(0, 3, (12, 12)).astype(float)
-sites = Element('sites', values={'color': colors}, space=LatticeSpace((12, 12)))
+sites = Element('sites', states={'color': colors}, space=LatticeSpace((12, 12)))
 heat_bath = MetropolisSolver(
     moves={'sites.color': 'random-value'},
     rule='heat-bath',

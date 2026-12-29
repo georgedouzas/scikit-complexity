@@ -174,7 +174,7 @@ class StandardMapSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('map', values={'theta': self.theta, 'p': self.p}),
+                Element('map', states={'theta': self.theta, 'p': self.p}),
                 StandardMapInteraction('kick', target='map', K=self.K),
             ],
         )

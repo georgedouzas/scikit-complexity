@@ -200,7 +200,7 @@ class GeodynamoSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('dynamo', values={'Q': self.Q, 'D': self.D, 'V': self.V}),
+                Element('dynamo', states={'Q': self.Q, 'D': self.D, 'V': self.V}),
                 GeodynamoInteraction('dynamics', target='dynamo', mu=self.mu, nu=self.nu, Gamma=self.Gamma),
             ],
         )

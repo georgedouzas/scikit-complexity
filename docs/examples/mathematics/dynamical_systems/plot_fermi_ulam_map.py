@@ -182,7 +182,7 @@ class FermiUlamMapSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('map', values={'u': self.u, 'theta': self.theta}),
+                Element('map', states={'u': self.u, 'theta': self.theta}),
                 FermiUlamMapInteraction('fermi_ulam', target='map', epsilon=self.epsilon),
             ],
         )

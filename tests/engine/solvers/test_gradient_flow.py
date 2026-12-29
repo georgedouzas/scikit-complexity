@@ -14,7 +14,7 @@ from .test_solver import Well
 def test_gradient_flow_descends_like_its_exact_solution():
     """Test that the flow of a quadratic well follows `x = c (1 - exp(-2 t))` within the error of its steps."""
     system = System(
-        components=[Element('ball', values={'x': 0.0}), Well('well')],
+        components=[Element('ball', states={'x': 0.0}), Well('well')],
         solver=GradientFlowSolver(dt=1e-3),
     )
     trajectory = system.prepare().simulate(horizon=_horizon(1, 0.25))
@@ -25,7 +25,7 @@ def test_gradient_flow_descends_like_its_exact_solution():
 def test_gradient_flow_rejects_a_step_that_is_not_positive():
     """Test that a step of zero raises an error naming the step."""
     system = System(
-        components=[Element('ball', values={'x': 0.0}), Well('well')],
+        components=[Element('ball', constants={'x': 0.0}), Well('well')],
         solver=GradientFlowSolver(dt=0.0),
     )
     with pytest.raises(ValidationError, match='step dt of GradientFlowSolver must be positive'):

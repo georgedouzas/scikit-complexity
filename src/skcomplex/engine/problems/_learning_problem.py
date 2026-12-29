@@ -85,7 +85,7 @@ class LearningProblem(BaseProblem):
         >>> from skcomplex.types import Observable
         >>> readout = Interaction('readout', roles={'target': 'unit'}, constants={'w': 0.5}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.y, update=s.w * s.target.x)])
-        >>> net = System('net', components=[Element('unit', values={'x': 1.0, 'y': 0.0}), readout])
+        >>> net = System('net', components=[Element('unit', states={'y': 0.0}, constants={'x': 1.0}), readout])
         >>> loss = Observable('error', group='unit', kind='sum', expression=lambda unit: unit.y**2)
         >>> solver = GradientDescentSolver(system='net', trained=['readout.w'], loss=loss)
         >>> data = xr.Dataset({'net.unit.x': (('sample', 'step'), np.ones((2, 3)))})

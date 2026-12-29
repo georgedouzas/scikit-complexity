@@ -206,7 +206,7 @@ class NetworkDynamicalSystem(DynamicalSystem):
         """Return the element with one member on every node, which holds the values."""
         return Element(
             self._get_element_label(),
-            values=dict(self._get_states()),
+            states=dict(self._get_states()),
             space=NetworkSpace(self._get_graph()),
         )
 

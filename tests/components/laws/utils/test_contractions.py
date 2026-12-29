@@ -59,8 +59,8 @@ def _cubic(tensor, x, target='species', backend='auto'):
     return System(
         'community',
         components=[
-            Element('species', values={'x': x}, n_members=len(x)),
-            Element('single', values={'x': 0.0}),
+            Element('species', states={'x': x}, constants={'n_members': len(x)}),
+            Element('single', constants={'x': 0.0}),
             CubicInteraction('cubic', target=target, T=tensor),
         ],
         backend=backend,

@@ -131,7 +131,7 @@ class PendulumSystem(systems.BaseSystem):
 
     def _build_system(self) -> systems.System:
         """Return the system of a pendulum, whose angle follows Newton's second law `m l θ'' = -m g sin θ`."""
-        bob = Element('bob', values={'theta': self.theta, "theta'": self.omega})
+        bob = Element('bob', states={'theta': self.theta, "theta'": self.omega})
         swing = PendulumSwingInteraction('swing', target='bob', mass=self.m, length=self.l, g=self.g)
         return systems.System(self.label, components=[bob, swing])
 

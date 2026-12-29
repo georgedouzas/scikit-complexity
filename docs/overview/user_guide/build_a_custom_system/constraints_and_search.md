@@ -28,7 +28,7 @@ def cooled(s):
     return [StaticLaw(objective=(x - 2) ** 2 / (s.get_value('T') / (1 + s.get_value('time'))), over=x)]
 
 
-candidates = Element('candidates', values={'x': np.zeros(20)}, space=LatticeSpace(20))
+candidates = Element('candidates', states={'x': np.zeros(20)}, space=LatticeSpace(20))
 anneal = Interaction('anneal', constants={'T': 1.0}, laws=cooled)
 solver = MetropolisSolver(moves={'candidates.x': 'gaussian'})
 system = System(components=[candidates, anneal], solver=solver, random_state=0)
@@ -76,7 +76,7 @@ def fly(system):
 
 
 start = np.random.default_rng(1).uniform(-5.12, 5.12, (40, 2))
-candidates = Element('candidates', values={'x': start, 'v': np.zeros((40, 2)), 'best': start}, n_members=40)
+candidates = Element('candidates', states={'x': start, 'v': np.zeros((40, 2)), 'best': start}, constants={'n_members': 40})
 search = Interaction('search', roles={'target': 'candidates'}, laws=lambda s: [DynamicLaw(target=s, update=fly)])
 swarm = System(components=[candidates, search], random_state=1)
 found = swarm.prepare().simulate(horizon=np.arange(21.0)).get_values('candidates.best')

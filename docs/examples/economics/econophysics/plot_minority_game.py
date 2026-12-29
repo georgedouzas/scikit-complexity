@@ -117,7 +117,8 @@ class MinorityPlayerElement(Element):
         wealth: object = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.first = first
         self.second = second
         self.first_score = first_score
@@ -531,7 +532,8 @@ class LearnerElement(Element):
         value: float = 1.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.choice = choice
         self.first = first
         self.second = second
@@ -547,7 +549,8 @@ class PoolElement(Element):
     """Member whose scores of several options are the components of one vector state."""
 
     def __init__(self, label: str, *, scores: object = 0.0, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.scores = scores
 
 

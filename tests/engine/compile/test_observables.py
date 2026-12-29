@@ -112,7 +112,7 @@ def _road_step() -> System:
         laws=_road_laws,
     )
     return System(
-        components=[Element('car', values={'y': 0.0}), tire],
+        components=[Element('car', states={'y': 0.0}), tire],
         observables=[Observable('energy', _road_energy)],
     )
 
@@ -279,8 +279,8 @@ def _oscillators():
     """Return oscillators whose order parameter `ORDER` builds from a complex mean."""
     oscillators = Element(
         'osc',
-        values={'theta': np.linspace(0, 1, 50), 'omega': np.linspace(0.5, 1.5, 50)},
-        n_members=50,
+        states={'theta': np.linspace(0, 1, 50)},
+        constants={'omega': np.linspace(0.5, 1.5, 50), 'n_members': 50},
     )
     return System(
         components=[oscillators, _rule('osc', lambda o: [DynamicLaw(target=o.theta, rate=o.omega)])],
@@ -289,7 +289,7 @@ def _oscillators():
 
 def _decaying_group(*observables, until=0.0):
     """Return the trajectory of a decaying group of 4 members with observables until a time."""
-    group = Element('u', values={'x': np.arange(1.0, 5.0)}, n_members=4)
+    group = Element('u', states={'x': np.arange(1.0, 5.0)}, constants={'n_members': 4})
     system = System(components=[group, _rule('u', lambda u: [DynamicLaw(target=u.x, rate=-u.x)])])
     return (
         system.set_params(observables=list(observables))
@@ -310,7 +310,7 @@ def test_reductions_agree_with_observables(builder, observables):
     if not paths:
         pytest.skip('The system has no observable that laws read at the current state.')
     observed.label = 'system'
-    probes = [Element(f'probe_{index}', values={'y': 0.0}) for index in range(len(paths))]
+    probes = [Element(f'probe_{index}', constants={'y': 0.0}) for index in range(len(paths))]
     readers = [
         ReadInteraction(f'read_{index}', probe=f'probe_{index}', source=f'system/{path}')
         for index, path in enumerate(paths)
@@ -334,7 +334,7 @@ def test_laws_read_an_observable_of_time():
     observed.label = 'system'
     observables = [dataclasses.replace(item, label=f'system/{item.label}') for item in _tuned_observables(_road_step())]
     reader = ReadInteraction('read', probe='probe', source='system/energy')
-    system = System(components=[Element('probe', values={'y': 0.0}), reader, observed])
+    system = System(components=[Element('probe', states={'y': 0.0}), reader, observed])
     problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
     x, p = problem.initial_state, problem.initial_constants
@@ -418,13 +418,13 @@ def _village(interaction):
     village = System(
         'village',
         components=[
-            Element('a', values={'wealth': 1.0}, n_members=2),
-            Element('b', values={'wealth': 1.0}, n_members=2),
+            Element('a', constants={'wealth': 1.0, 'n_members': 2}),
+            Element('b', constants={'wealth': 1.0, 'n_members': 2}),
             _rule('a', lambda a: [DynamicLaw(target=a, update=_keep)]),
             _rule('b', lambda b: [DynamicLaw(target=b, update=_keep)]),
         ],
     )
-    land = System('land', components=[Element('soil', values={'x': 1.0})])
+    land = System('land', components=[Element('soil', states={'x': 1.0})])
     return System(components=[interaction, land, village])
 
 
@@ -457,7 +457,7 @@ def _field_values(values):
 def test_observable_evaluator_lowers_field_operators():
     """Test that an observable of a field applies a field inversion at every site, as a law of the field would."""
     values = np.sin(np.pi * np.arange(1, 9) / 9)
-    field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
+    field = Element('field', constants={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
     observable = Observable('psi', _field_streamfunction, group='field', kind=_field_values)
     problem = PassCompiler(observables=[observable]).prepare(System(components=[field])).apply().problem_
     evaluator = ObservableEvaluator(problem).prepare()
@@ -474,7 +474,7 @@ def _scaled_streamfunction(s):
 def test_field_observable_with_an_operator_reads_the_constants_of_an_interaction():
     """Test that an observable of a field that applies an operator reads `s.scale.k` and follows `set_params`."""
     values = np.sin(np.pi * np.arange(1, 9) / 9)
-    field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
+    field = Element('field', states={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
     scale = Interaction(
         'scale',
         constants={'k': 2.0},
@@ -514,7 +514,7 @@ def _member_scaled_streamfunction(s):
 
 def test_group_observable_reads_a_constant_per_member_of_an_interaction():
     """Test that an observable of a group reads its own value of a constant per member, and follows it."""
-    group = Element('field', values={'u': [1.0, 2.0, 3.0]}, n_members=3)
+    group = Element('field', states={'u': [1.0, 2.0, 3.0]}, constants={'n_members': 3})
     observable = Observable('scaled', _member_scaled, group='field', kind=_field_values)
     system = System(components=[group, ScaleInteraction('scale', target='field', k=[1.0, 2.0, 3.0])])
     system.set_params(observables=[observable])
@@ -526,7 +526,7 @@ def test_group_observable_reads_a_constant_per_member_of_an_interaction():
 def test_field_observable_with_an_operator_reads_a_constant_per_member_of_an_interaction():
     """Test that an observable of a field that applies an operator reads the scale of every site, and follows it."""
     values = np.sin(np.pi * np.arange(1, 9) / 9)
-    field = Element('field', values={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
+    field = Element('field', states={'u': values}, space=LatticeSpace(8, boundary={'u': ('fixed', 0)}))
     observable = Observable('psi', _member_scaled_streamfunction, group='field', kind=_field_values)
     system = System(components=[field, ScaleInteraction('scale', target='field', k=np.ones(8))])
     system.set_params(observables=[observable])
@@ -541,7 +541,7 @@ def test_observable_evaluator_get_held_reductions_of():
     village = System(
         'village',
         components=[
-            Element('farmers', values={'wealth': 0.0}, n_members=3),
+            Element('farmers', constants={'wealth': 0.0, 'n_members': 3}),
             _rule('farmers', lambda farmers: [DynamicLaw(target=farmers, update=_save)]),
         ],
     )
@@ -549,7 +549,7 @@ def test_observable_evaluator_get_held_reductions_of():
         'harvest',
         laws=_harvest_laws,
     )
-    land = System('land', components=[Element('soil', values={'x': 1.0})])
+    land = System('land', components=[Element('soil', states={'x': 1.0})])
     system = System(components=[harvest, land, village])
     problem = PassCompiler().prepare(system).apply().problem_
     assert [path for path, _ in ObservableEvaluator._get_held_reductions_of(problem)] == ['village/farmers_count']
@@ -597,7 +597,7 @@ def test_observable_by_subsystem_path():
 
 def test_agent_reduction_read_by_other_partition():
     """Test that the mean wealth of agents is recorded and read by an ODE in another partition."""
-    savers = Element('savers', values={'wealth': 1.0}, n_members=4)
+    savers = Element('savers', states={'wealth': 1.0}, constants={'n_members': 4})
     village = System(
         'village',
         components=[savers, _rule('savers', lambda a: [DynamicLaw(target=a, update=_save)])],
@@ -680,7 +680,7 @@ def test_observable_rejects_reduction_over_another_group():
 def test_observable_of_an_element_records_its_expression_with_delays():
     """Test that an observable of an element's expression records it under the element and reads its delays."""
     observed = Observable('perceived', _perceived, element='tank')
-    tank = Element('tank', values={'n': 1.0, 'perception_time': 2.0})
+    tank = Element('tank', states={'n': 1.0}, constants={'perception_time': 2.0})
     system = System(
         components=[tank, _rule('tank', lambda n: [DynamicLaw(target=n.n, rate=2.0 - _perceived(n))])],
     )
@@ -723,7 +723,7 @@ def _spring_jerk(s):
 
 def test_observable_reads_the_derivative_of_a_plain_element():
     """Test that an observable reads `x'` of a plain element as `s.mass.x.diff(s.t)`, so the energy is conserved."""
-    system = System(components=[Element('mass', values={'x': 1.0}), SpringInteraction('spring')])
+    system = System(components=[Element('mass', states={'x': 1.0}), SpringInteraction('spring')])
     trajectory = (
         system.set_params(observables=[Observable('energy', _spring_energy)])
         .prepare()
@@ -734,7 +734,7 @@ def test_observable_reads_the_derivative_of_a_plain_element():
 
 def test_observable_of_a_derivative_the_system_does_not_hold_raises():
     """Test that an observable of a derivative that no law reads raises an error that names it."""
-    system = System(components=[Element('mass', values={'x': 1.0}), SpringInteraction('spring')])
+    system = System(components=[Element('mass', states={'x': 1.0}), SpringInteraction('spring')])
     with pytest.raises(ValidationError, match=r"mass\.x'''"):
         system.set_params(observables=[Observable('jerk', _spring_jerk)]).prepare().simulate(horizon=1.0)
 
@@ -751,7 +751,7 @@ def _member_speed(member):
 
 def _springs():
     """Return masses on springs that start at rest at different places."""
-    masses = Element('masses', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
+    masses = Element('masses', states={'x': [1.0, 2.0, 3.0]}, constants={'n_members': 3})
     return System(components=[masses, SpringInteraction('spring', target='masses')])
 
 
@@ -768,7 +768,7 @@ def test_laws_read_a_reduction_of_the_derivatives_of_members():
     observed.label = 'system'
     observables = [Observable('system/speed', _member_speed, group='masses', kind='mean')]
     reader = ReadInteraction('read', probe='probe', source='system/speed')
-    system = System(components=[Element('probe', values={'y': 0.0}), reader, observed])
+    system = System(components=[Element('probe', states={'y': 0.0}), reader, observed])
     problem = PassCompiler(backend=NumpyBackend(), observables=observables).prepare(system).apply().problem_
     reading = next((item.problem for item in problem.partitions if 'probe' in item.owners), problem)
     x, p = problem.initial_state, problem.initial_constants
@@ -786,7 +786,7 @@ def _age(s):
 
 def test_reductions_over_a_grown_group_read_only_its_members():
     """Test that a network that gains one node per step counts and sums its nodes, not the spare rows of the group."""
-    goods = Element('goods', values={'age': 1.0}, space=NetworkSpace(nx.empty_graph(3)))
+    goods = Element('goods', states={'age': 1.0}, space=NetworkSpace(nx.empty_graph(3)))
     request = {'independent': True, 'one': True}
     growth = Interaction(
         'growth',
@@ -812,7 +812,7 @@ def _dragged(s):
 
 def _drag_system(*interactions):
     """Return a group of 3 members that a drag of rate `k = 2` slows, with the observable `dragged`."""
-    group = Element('u', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
+    group = Element('u', states={'x': [1.0, 2.0, 3.0]}, constants={'n_members': 3})
     drag = Interaction(
         'drag',
         constants={'k': 2.0},
@@ -820,7 +820,7 @@ def _drag_system(*interactions):
     )
     observables = [Observable('dragged', _dragged, group='u', kind='sum')]
     return System(
-        components=[group, Element('probe', values={'y': 0.0}), drag, *interactions],
+        components=[group, Element('probe', states={'y': 0.0}), drag, *interactions],
         observables=observables,
     )
 
@@ -849,7 +849,7 @@ def _leave(agent, system):
 
 def test_agent_group_observable_reads_the_constants_of_an_interaction():
     """Test that an observable of the agents of a group reads `s.drag.k` beside their values, and follows it."""
-    group = Element('u', values={'x': [1.0, 2.0, 3.0]}, n_members=3)
+    group = Element('u', states={'x': [1.0, 2.0, 3.0]}, constants={'n_members': 3})
     drag = Interaction(
         'drag',
         constants={'k': 2.0},

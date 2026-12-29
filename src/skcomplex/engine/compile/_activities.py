@@ -49,7 +49,7 @@ class ActivitiesPass(BasePass):
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> fire = Interaction('fire', roles={'target': 'forest'}, laws=lambda s: [DynamicLaw(target=s.target.x,
         ...     update=0 * s.target.x, update_params={'activity': s.target.x}, label='fire')])
-        >>> forest = Element('forest', values={'x': [1.0, 1.0, 0.0, 1.0]}, space=LatticeSpace((2, 2)))
+        >>> forest = Element('forest', states={'x': [1.0, 1.0, 0.0, 1.0]}, space=LatticeSpace((2, 2)))
         >>> system = System(components=[forest, fire])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [recorder.label for recorder in compilation.problem.activities]

@@ -38,7 +38,7 @@ class Inflow(Interaction):
         ]
 
 
-inflow = System(components=[Element('tank', values={'level': 1.0}), Inflow('fill', stock='tank')])
+inflow = System(components=[Element('tank', states={'level': 1.0}), Inflow('fill', stock='tank')])
 round(float(inflow.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')[-1]), 3)
 ```
 
@@ -56,7 +56,7 @@ fill = Interaction(
     constants={'q': 1.0},
     laws=lambda s: [DynamicLaw(target=s.get_value('tank.level').diff(s.get_value('time')), rate=s.get_value('q'))],
 )
-one_off = System(components=[Element('tank', values={'level': 1.0}), fill])
+one_off = System(components=[Element('tank', states={'level': 1.0}), fill])
 levels = one_off.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')
 one_off.get_params()['fill__q'], round(float(levels[-1]), 3)
 ```
@@ -95,7 +95,7 @@ try:
             )
         ],
     )
-    cells = Element('cells', values={'x': 0}, space=LatticeSpace(5))
+    cells = Element('cells', constants={'x': 0}, space=LatticeSpace(5))
     System(components=[cells, flip], solver=LatticeSolver(schedules={'flip': 'often'})).prepare()
 except ValidationError as error:
     message = str(error)
@@ -134,14 +134,14 @@ class BitFlip(Interaction):
 
 flip = BitFlip('flip', target='bits')
 try:
-    System(components=[Element('bits', values={'bit': 0.0}, n_members=2), flip]).prepare()
+    System(components=[Element('bits', states={'bit': 0.0}, constants={'n_members': 2}), flip]).prepare()
 except RoleElementError as error:
     message = str(error)
 message
 ```
 
 The message says that the role `target` of `flip` accepts the domain `boolean`, but the element `bits` has the state
-`bit` of the domain `real`. The fix is a Boolean value, such as `values={'bit': False}`.
+`bit` of the domain `real`. The fix is a Boolean value, such as `states={'bit': False}`.
 
 ### Partners and settlement
 
@@ -182,8 +182,8 @@ class Meal(Interaction):
 
 
 space = ContinuousSpace(extent=(10.0, 10.0))
-eaters = Element('eaters', values={'level': 0.0, 'sold': 0.0}, n_members=3, space=space)
-providers = Element('providers', values={'level': 0.0, 'sold': 0.0}, n_members=2, space=space)
+eaters = Element('eaters', states={'level': 0.0, 'sold': 0.0}, constants={'n_members': 3}, space=space)
+providers = Element('providers', states={'level': 0.0, 'sold': 0.0}, constants={'n_members': 2}, space=space)
 system = System(components=[eaters, providers, Meal('meal')], random_state=0)
 trajectory = system.prepare().simulate(horizon=1)
 trajectory.get_agents('eaters', 1).values['level'].tolist()
@@ -216,7 +216,8 @@ from skcomplex.systems import System
 
 class QueueElement(Element):
     def __init__(self, label, *, orders: object = (), n_members=None):
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.orders = orders
 
 

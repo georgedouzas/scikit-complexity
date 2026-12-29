@@ -171,7 +171,7 @@ class LogisticMapSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('map', values={'x': self.x}, n_members=size),
+                Element('map', states={'x': self.x}, constants={'n_members': size}),
                 LogisticMapInteraction('logistic', target='map', r=self.r),
             ],
         )

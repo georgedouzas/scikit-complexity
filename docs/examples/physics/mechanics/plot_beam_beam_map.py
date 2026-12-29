@@ -189,7 +189,7 @@ class BeamBeamMapSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('particle', values={'x': self.x, 'y': self.y}),
+                Element('particle', states={'x': self.x, 'y': self.y}),
                 BeamBeamInteraction('turn', target='particle', nu=self.nu, c=self.c),
             ],
         )

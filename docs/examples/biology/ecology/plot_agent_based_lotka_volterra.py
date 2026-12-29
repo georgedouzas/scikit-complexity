@@ -56,7 +56,7 @@ class PredatorElement(Element):
         meals:
             The prey the predator ate in the current step.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the predators, or `None`.
 
         n_members:
@@ -73,11 +73,12 @@ class PredatorElement(Element):
         label: str,
         *,
         meals: Annotated[float | Array, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.meals = meals
 
 
@@ -91,7 +92,7 @@ class PreyElement(Element):
         label:
             The label of the agent or group.
 
-        values:
+        constants:
             Further values by name, such as the cells `x` and `y` of the prey, or `None`.
 
         n_members:
@@ -107,11 +108,12 @@ class PreyElement(Element):
         self,
         label: str,
         *,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
 
 
 class AgentBasedLotkaVolterraSystem(BaseSystem):
@@ -336,13 +338,13 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
             components=[
                 PreyElement(
                     'prey',
-                    values={'x': prey[:, 0], 'y': prey[:, 1]},
+                    constants={'x': prey[:, 0], 'y': prey[:, 1]},
                     n_members=self.prey,
                     space=space,
                 ),
                 PredatorElement(
                     'predators',
-                    values={'x': predators[:, 0], 'y': predators[:, 1]},
+                    constants={'x': predators[:, 0], 'y': predators[:, 1]},
                     n_members=self.predators,
                     space=space,
                 ),

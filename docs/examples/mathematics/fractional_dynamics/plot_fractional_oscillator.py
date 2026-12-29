@@ -197,7 +197,7 @@ class FractionalOscillatorSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('oscillator', values={'x': self.x, 'v': self.v}),
+                Element('oscillator', states={'x': self.x, 'v': self.v}),
                 FractionalOscillatorInteraction(
                     'oscillator_law',
                     target='oscillator',

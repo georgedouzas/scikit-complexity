@@ -64,7 +64,7 @@ class EventKernel(BaseKernel):
         ...     v = s.target.h.diff(s.t)
         ...     return [DynamicLaw(events={'event': {'when': s.target.h, 'reset': {v: -0.8 * v}, 'direction': -1}})]
         >>> impact = Interaction('impact', roles={'target': 'ball'}, laws=bounce)
-        >>> system = System(components=[Element('ball', values={'h': 1.0, "h'": 0.0}), gravity, impact])
+        >>> system = System(components=[Element('ball', states={'h': 1.0, "h'": 0.0}), gravity, impact])
         >>> kernel = system.prepare().simulate(horizon=0).problem.events[0]
         >>> kernel.label, kernel.direction
         ('event', -1)

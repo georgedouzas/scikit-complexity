@@ -66,7 +66,7 @@ class OrdersPass(BasePass):
         >>> from skcomplex.systems import System
         >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
         ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
-        >>> system = System(components=[Element('mass', values={'x': 1.0, "x'": 0.0}), spring])
+        >>> system = System(components=[Element('mass', states={'x': 1.0}, constants={"x'": 0.0}), spring])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [law.target for _, laws in compilation.ordered for law in laws]
         [x_mass, x_d1_mass]

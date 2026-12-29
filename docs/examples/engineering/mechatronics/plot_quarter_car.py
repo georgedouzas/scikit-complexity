@@ -220,7 +220,7 @@ class QuarterCarSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the components of the system built from its model constants."""
-        car = Element('car', values={'y1': 0.0, 'y2': 0.0})
+        car = Element('car', states={'y1': 0.0, 'y2': 0.0})
         suspension = SpringDamperInteraction(
             'suspension',
             target='car',

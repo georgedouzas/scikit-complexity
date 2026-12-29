@@ -105,7 +105,7 @@ def compare_scenarios(
         >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, constants={'beta': 0.001}, laws=lambda s: [
         ...     DynamicLaw(target=s.S.x, rate=-s.beta * s.S.x * s.I.x), DynamicLaw(target=s.I.x,
         ...     rate=s.beta * s.S.x * s.I.x)])
-        >>> elements = [Element('S', values={'x': 990.0}), Element('I', values={'x': 10.0})]
+        >>> elements = [Element('S', states={'x': 990.0}), Element('I', states={'x': 10.0})]
         >>> system = System(components=[*elements, infection])
         >>> scenarios = {'baseline': {}, 'distancing': {'overrides': {'infection__beta': 0.0001}}}
         >>> result = compare_scenarios(system, scenarios, horizon=50, scoring={'infected': 'I.x'})

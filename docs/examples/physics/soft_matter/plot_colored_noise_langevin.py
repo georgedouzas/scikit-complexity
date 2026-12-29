@@ -49,7 +49,8 @@ class ColoredNoiseParticleElement(Element):
     """
 
     def __init__(self, label: str, *, v: object = 0.0, xi: object = 0.0, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.v = v
         self.xi = xi
 

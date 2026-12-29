@@ -106,7 +106,7 @@ def _linear_trajectory():
     solver = ScipyODESolver(method='DOP853', rtol=1e-12, atol=1e-12)
     system = System(
         components=[
-            Element('linear', values={'x': 1.0, 'y': 0.5, 'z': -1.0}),
+            Element('linear', states={'x': 1.0, 'y': 0.5, 'z': -1.0}),
             Interaction('flow', laws=_linear_laws),
         ],
         solver=solver,
@@ -331,7 +331,7 @@ def test_identify_fits_several_runs():
     stacked = identify(_data(np.stack(runs), ['x'], dt=0.1), method='dmd')
     assert stacked['eigenvalues'].tolist() == result['eigenvalues'].tolist()
     assert result['eigenvalues'].real.round(8).tolist() == [-0.5]
-    assert result['system']._get_elements()[0].values['x'] == 1.0
+    assert result['system']._get_elements()[0].states['x'] == 1.0
 
 
 def test_identify_rejects_runs_of_other_variables():
@@ -408,7 +408,7 @@ def test_identify_dmd_bounds_inputs_by_the_samples():
     lower, upper = joined.min(), joined.max()
     assert result['system'].prepare().constants_ == ('surrogate.u',)
     assert result['score_rmse'] < 1e-6
-    outside = result['system'].set_params(surrogate__values={'x': 0.0, 'y': 0.0, 'u': 2 * upper - lower})
+    outside = result['system'].set_params(surrogate__constants={'u': 2 * upper - lower})
     with pytest.raises(ValidationError, match=r'surrogate\.u .* is not in its domain'):
         outside.prepare()
 
@@ -483,7 +483,7 @@ def test_identify_dmd_names_an_input_apart_from_the_states():
         (['a.x', 'b.x'], ['a_x', 'b_x']),
         (['cells.n[0]', 'cells.n[1]'], ['n_0', 'n_1']),
         (['lambda', 'label'], ['lambda_', 'label_']),
-        (['values'], ['values_']),
+        (['states'], ['states_']),
         (['0', '1'], ['v_0', 'v_1']),
     ],
 )

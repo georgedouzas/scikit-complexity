@@ -17,7 +17,7 @@ def _held(x: float = 1.0) -> System:
         'hold',
         laws=lambda s: [DynamicLaw(target=s.get_value('a.x').diff(s.get_value('time')), rate=0)],
     )
-    return System(components=[Element('a', values={'x': x}), hold])
+    return System(components=[Element('a', states={'x': x}), hold])
 
 
 def test_recorder_builds_the_trajectory_of_its_frames():

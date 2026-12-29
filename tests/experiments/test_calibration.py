@@ -74,7 +74,7 @@ def _deffuant(*, confidence: float = 0.2, random_state: int | None = None) -> Sy
         constants={'confidence': confidence, 'steepness': 50.0},
         laws=_meetings_laws,
     )
-    people = Element('people', values={'opinion': opinions}, n_members=100)
+    people = Element('people', states={'opinion': opinions}, constants={'n_members': 100})
     return System(components=[people, meetings], random_state=random_state)
 
 

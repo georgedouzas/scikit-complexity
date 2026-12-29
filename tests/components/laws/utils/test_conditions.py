@@ -20,7 +20,7 @@ def _rate_system(label, state, rate, backend='auto', size=None, **values):
         roles={'target': label},
         laws=lambda s: [DynamicLaw(target=getattr(s.target, state).diff(s.t), rate=rate(s))],
     )
-    return System(components=[Element(label, values=values, n_members=size), laws], backend=backend)
+    return System(components=[Element(label, states=values, constants={'n_members': size}), laws], backend=backend)
 
 
 def test_functions_stay_unevaluated_on_symbols():

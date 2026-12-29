@@ -50,8 +50,8 @@ class Predation(Interaction):
 
 system = System(
     components=[
-        Element('prey', values={'x': 30.0}),
-        Element('predators', values={'x': 4.0}),
+        Element('prey', states={'x': 30.0}),
+        Element('predators', states={'x': 4.0}),
         Predation('predation', prey='prey', predators='predators'),
     ],
 )
@@ -140,7 +140,7 @@ systems, a function that takes the values of a row as keyword arguments and retu
 
 ```python continuation
 def get_pelts(hares, lynx, **rates):
-    elements = [Element('prey', values={'x': hares}), Element('predators', values={'x': lynx})]
+    elements = [Element('prey', states={'x': hares}), Element('predators', states={'x': lynx})]
     return System(components=[*elements, Predation('predation', prey='prey', predators='predators', **rates)])
 
 
@@ -249,7 +249,7 @@ events = Interaction(
     laws=get_events,
 )
 island = System(
-    components=[Element('prey', values={'x': 30}), Element('predators', values={'x': 4}), events]
+    components=[Element('prey', states={'x': 30}), Element('predators', states={'x': 4}), events]
 )
 runs = ensemble(island, replicates=20, scoring={'lynx': lynx}, random_state=0, horizon=np.arange(11.0))
 values = runs['score_lynx']
@@ -405,7 +405,7 @@ def get_folds(s):
     ]
 
 
-tipping = Element('elements', values={'x': -1.0}, space=NetworkSpace(nx.path_graph(2)))
+tipping = Element('elements', states={'x': -1.0}, space=NetworkSpace(nx.path_graph(2)))
 chain = System(components=[tipping, Interaction('cascade', laws=get_folds)])
 bounds = {'elements.x': (-2.0, 2.0), 'elements.x[1]': (0.5, 1.5)}
 first = basin_stability(chain, bounds, lambda run: 'any', n=3, horizon=1, random_state=0).rows[0]

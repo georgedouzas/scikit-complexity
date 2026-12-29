@@ -39,7 +39,7 @@ class _SpeedObserver(BaseObserver):
 
 def test_get_value_reads_a_derivative_by_its_name_with_a_prime():
     """Test that an observer reads the angular speed of a pendulum as `swing.phi'`."""
-    swing = Element('swing', values={'phi': 0.0, "phi'": 0.5})
+    swing = Element('swing', states={'phi': 0.0, "phi'": 0.5})
     observer = _SpeedObserver()
     system = System(components=[swing, _Swinging('swinging')]).prepare()
     trajectory = system.simulate(observers=[observer], horizon=_horizon(1, 0.5))

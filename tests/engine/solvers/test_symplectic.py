@@ -79,7 +79,7 @@ class SoftSphereInteraction(Interaction):
 
 def test_a_free_ball_moves_at_its_constant_speed():
     """A ball without forces keeps its speed."""
-    ball = Element('ball', values={'x': [0.0], "x'": [2.0]}, space=ContinuousSpace(n_dim=1))
+    ball = Element('ball', states={'x': [0.0], "x'": [2.0]}, space=ContinuousSpace(n_dim=1))
     problem = System(components=[ball]).prepare().simulate(horizon=0).problem
     stepper = SymplecticSolver(dt=0.1).prepare(dataclasses.replace(problem, random_state=0))
     step = Step(0.0, problem.initial_state, problem.initial_constants, 1.0)
@@ -92,7 +92,11 @@ def test_interacting_gas_of_100000_runs_in_real_time():
     n = 100_000
     size = float(np.sqrt(n))
     rng = np.random.default_rng(0)
-    gas = Element('gas', values={'x': rng.uniform(0, size, (n, 2)), "x'": rng.normal(0, 1, (n, 2))}, n_members=n)
+    gas = Element(
+        'gas',
+        states={'x': rng.uniform(0, size, (n, 2)), "x'": rng.normal(0, 1, (n, 2))},
+        constants={'n_members': n},
+    )
     system = System(
         components=[gas, SoftSphereInteraction('soft', target='gas', cutoff=1.0)],
         space=ContinuousSpace(extent=(size, size), boundary='reflecting'),

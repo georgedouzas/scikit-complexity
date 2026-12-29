@@ -39,7 +39,7 @@ class ConversionInteraction(Interaction):
         ]
 
 
-people = [Element('susceptible', values={'x': 99.0}), Element('infected', values={'x': 1.0})]
+people = [Element('susceptible', states={'x': 99.0}), Element('infected', states={'x': 1.0})]
 infection = ConversionInteraction('infection', target='susceptible', source='infected', a=0.01)
 epidemic = System(components=[*people, infection]).prepare()
 epidemic.simulate(horizon=np.arange(3) * 5.0).get_values('infected.x').round(1).tolist()
@@ -52,7 +52,7 @@ The same class describes autocatalysis in chemistry, where a molecule of `B` tur
 as in the reaction $A + B \to 2B$.
 
 ```python continuation
-species = [Element('A', values={'x': 2.0}), Element('B', values={'x': 0.1})]
+species = [Element('A', states={'x': 2.0}), Element('B', states={'x': 0.1})]
 autocatalysis = ConversionInteraction('autocatalysis', target='A', source='B', a=1.0)
 reactor = System(components=[*species, autocatalysis]).prepare()
 reactor.simulate(horizon=np.arange(3) * 2.0).get_values('B.x').round(3).tolist()
@@ -139,7 +139,7 @@ spring = Interaction(
         )
     ],
 )
-oscillator = System(components=[Element('mass', values={'x': 1.0}), spring]).prepare()
+oscillator = System(components=[Element('mass', states={'x': 1.0}), spring]).prepare()
 round(float(oscillator.simulate(horizon=np.arange(2.0)).get_values('mass.x')[-1]), 3)
 ```
 
@@ -181,7 +181,7 @@ class SpeciesGrowthInteraction(Interaction):
         ]
 
 
-species = Element('species', values={'x': np.ones(3)}, n_members=3)
+species = Element('species', states={'x': np.ones(3)}, constants={'n_members': 3})
 growth = SpeciesGrowthInteraction('growth', target='species', r=[0.0, 0.5, 1.0])
 community = System(components=[species, growth]).prepare()
 community.simulate(horizon=np.arange(2.0)).get_values('species.x')[-1].round(2).tolist(), community.constants_
@@ -212,7 +212,7 @@ drift = Interaction(
         )
     ],
 )
-particles = Element('particles', values={'x': np.zeros(3)}, n_members=3)
+particles = Element('particles', states={'x': np.zeros(3)}, constants={'n_members': 3})
 moving = System(components=[particles, drift]).prepare()
 moving.simulate(horizon=np.arange(2.0)).get_values('particles.x')[-1].round(2).tolist(), moving.constants_
 ```
@@ -251,7 +251,7 @@ play = Interaction(
 )
 players = Element(
     'players',
-    values={'strategy': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0], 'payoff': 0.0},
+    states={'payoff': 0.0}, constants={'strategy': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 1.0]},
     space=LatticeSpace((3, 3), metric='manhattan', boundary='fixed'),
 )
 game = System(components=[players, play]).prepare()
@@ -297,7 +297,7 @@ talks = Interaction(
         )
     ],
 )
-citizens = Element('citizens', values={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, n_members=9)
+citizens = Element('citizens', states={'opinion': [1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 0.0, 0.0]}, constants={'n_members': 9})
 debate = System(components=[citizens, talks], random_state=0).prepare()
 debate.simulate(horizon=4).get_values('citizens.opinion').sum(axis=1).tolist()
 ```

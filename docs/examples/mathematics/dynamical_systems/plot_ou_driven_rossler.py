@@ -212,7 +212,7 @@ class OUDrivenRosslerSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('rossler', values={'x': self.x, 'y': self.y, 'z': self.z, 'eta': self.eta}),
+                Element('rossler', states={'x': self.x, 'y': self.y, 'z': self.z, 'eta': self.eta}),
                 RosslerInteraction('flow', target='rossler', a=self.a, b=self.b, c=self.c),
                 OUDriveInteraction('control', target='rossler', tau=self.tau, rho=self.rho),
             ],

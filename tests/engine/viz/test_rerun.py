@@ -60,7 +60,8 @@ class VoterElement(Element):
     _visual = ('agents', {'color_by': 'opinion', 'color_range': (0.0, 1.0)})
 
     def __init__(self, label: str, *, opinion: object = 0.0, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.opinion = opinion
 
 
@@ -70,7 +71,8 @@ class IndividualElement(Element):
     _visual = ('agents', {'color_by': 'trait'})
 
     def __init__(self, label: str, *, trait: object = 0.0, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.trait = trait
 
 
@@ -108,7 +110,7 @@ def _higher_order_community() -> System:
     rng = np.random.default_rng(0)
     tensor = rng.normal(0.0, 0.1, (N_SPECIES,) * 3)
     tensor = (tensor + tensor.transpose(0, 2, 1)) / 2
-    species = Element('species', values={'x': rng.random(N_SPECIES)}, n_members=N_SPECIES)
+    species = Element('species', states={'x': rng.random(N_SPECIES)}, constants={'n_members': N_SPECIES})
     target = {'target': 'species'}
     return System(
         components=[
@@ -130,7 +132,7 @@ def _wolves_and_sheep() -> System:
     labels = ('grass', 'sheep', 'wolves')
     return System(
         components=[
-            *[Element(label, n_members=3, space=space) for label in labels],
+            *[Element(label, constants={'n_members': 3}, space=space) for label in labels],
             *[_staying(label) for label in labels],
         ],
     )
@@ -157,7 +159,7 @@ def _elementary_automaton() -> System:
     """Return a ring of cells, one alive in the middle, whose rule flips every cell every step."""
     alive = np.zeros(N_CELLS)
     alive[N_CELLS // 2] = 1.0
-    cells = Element('cells', values={'alive': alive}, space=LatticeSpace(N_CELLS))
+    cells = Element('cells', states={'alive': alive}, space=LatticeSpace(N_CELLS))
     rule = Interaction('rule', laws=_flip_laws)
     return System(components=[cells, rule])
 
@@ -470,7 +472,7 @@ def test_group_is_logged_as_one_batch(monkeypatch, tmp_path):
 
 def test_points_colored_by_speed_follow_the_color_scale():
     """Test that faster members get colors further along the color scale."""
-    gas = BodyElement('gas', x=np.zeros((3, 2)), values={"x'": [[0.1, 0.0], [1.0, 0.0], [2.0, 0.0]]}, n_members=3)
+    gas = BodyElement('gas', x=np.zeros((3, 2)), states={"x'": [[0.1, 0.0], [1.0, 0.0], [2.0, 0.0]]}, n_members=3)
     inertia = Interaction(
         'inertia',
         laws=lambda s: [DynamicLaw(target=s.get_value('gas.x').diff(s.get_value('time'), 2), rate=0)],
@@ -544,7 +546,7 @@ def test_removed_agents_disappear_from_logs(monkeypatch, tmp_path):
         tmp_path,
         System(
             components=[
-                Element('mortals', n_members=3),
+                Element('mortals', states={'n_members': 3}),
                 Interaction(
                     'death',
                     laws=lambda s: [DynamicLaw(target=s.get_value('mortals'), update=die)],
@@ -567,7 +569,7 @@ def _turning(label, z=1.0 + 0.0j, space=None):
         roles={'target': label},
         laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.z'), rate=I * s.get_value(f'{label}.z'))],
     )
-    return System(components=[Element(label, values={'z': z}, space=space), turning])
+    return System(components=[Element(label, states={'z': z}, space=space), turning])
 
 
 def _logged(monkeypatch, tmp_path, system):
@@ -665,7 +667,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
     )
     system = System(
         components=[
-            Element('nodes', values={'age': 0.0}, **owned),
+            Element('nodes', states={'age': 0.0}, **owned),
             Element('links', space=CellSpace(space=None if on_system else space, kind='edges')),
             ageing,
             growth,
@@ -710,7 +712,8 @@ def test_default_blueprint_shows_other_states_of_points_over_whole_run():
         _visual = ('points', {'position': 'x'})
 
         def __init__(self, label: str, *, x: object = 0.0, energy: object = 0.0, n_members: int | None = None) -> None:
-            super().__init__(label, n_members=n_members)
+            super().__init__(label)
+            self.n_members = n_members
             self.x = x
             self.energy = energy
 
@@ -874,7 +877,8 @@ def test_rerun_observer_reads_a_radius_from_the_constants_of_an_element():
         _visual = ('points', {'position': 'x', 'radius': 'R_0 / 2'})
 
         def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, n_members: int | None = None) -> None:
-            super().__init__(label, n_members=n_members)
+            super().__init__(label)
+            self.n_members = n_members
             self.x = x
             self.R_0 = R_0
 
@@ -893,7 +897,8 @@ def test_rerun_observer_reads_a_radius_from_the_constants_of_an_interaction():
         _visual = ('points', {'position': 'x', 'radius': 'R_0 / 2'})
 
         def __init__(self, label: str, x: object = 0.0, n_members: int | None = None) -> None:
-            super().__init__(label, n_members=n_members)
+            super().__init__(label)
+            self.n_members = n_members
             self.x = x
 
     growth = Interaction('growth', roles={'target': 'cells'}, constants={'R_0': 3.0}, laws=lambda s: [])
@@ -920,7 +925,8 @@ def test_rerun_observer_evaluates_an_expression_only_for_a_numeric_option():
         _visual = (LabelledPointsVisual, {'position': 'x', 'radius': 'R_0 / 2', 'title': 'R_0 / 2'})
 
         def __init__(self, label: str, x: object = 0.0, R_0: float = 1.0, n_members: int | None = None) -> None:
-            super().__init__(label, n_members=n_members)
+            super().__init__(label)
+            self.n_members = n_members
             self.x = x
             self.R_0 = R_0
 

@@ -41,7 +41,7 @@ def _get_settings_system(
     size: int | None = None,
 ) -> System:
     """Return a system of one element or group and one interaction, run by a solver."""
-    element = Element('c', values=values, n_members=size)
+    element = Element('c', states=values, constants={'n_members': size})
     return System(components=[element, Interaction('i', roles={'target': 'c'}, laws=laws)], solver=solver)
 
 
@@ -59,7 +59,7 @@ def test_iteration_applies_one_step_per_unit_time():
     """Test that the discrete stepper applies the map once per integer step."""
     system = System(
         components=[
-            Element('m', values={'price': 1.0}),
+            Element('m', states={'price': 1.0}),
             Interaction('c', constants={'a': 10, 'b': 2, 'c': 1, 'd': 1}, laws=_cobweb_laws),
         ],
     )
@@ -79,7 +79,7 @@ def _runs(activity):
         return [DynamicLaw(target=n, update=n + 1, update_params={'activity': level}, label='burst')]
 
     rule = Interaction('count', roles={'target': 'counter'}, laws=laws)
-    return System(components=[Element('counter', values={'n': 0.0}), rule])
+    return System(components=[Element('counter', states={'n': 0.0}), rule])
 
 
 def test_iteration_records_the_runs_of_activity_of_one_member():

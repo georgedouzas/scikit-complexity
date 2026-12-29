@@ -107,7 +107,7 @@ class FiniteVolumeKernel(BaseKernel):
         >>> transport = Interaction('transport', roles={'target': 'line'}, laws=lambda s: [DynamicLaw(target=s.target.u,
         ...     rate=-divergence([s.target.u**2 / 2]))])
         >>> space = LatticeSpace(4, discretization='finite-volume')
-        >>> line = Element('line', values={'u': [1.0, 0.0, 0.0, 0.0]}, space=space)
+        >>> line = Element('line', states={'u': [1.0, 0.0, 0.0, 0.0]}, space=space)
         >>> system = System(components=[line, transport])
         >>> kernel = system.prepare().simulate(horizon=0).problem.volumes[0]
         >>> kernel.riemann, kernel.limiter

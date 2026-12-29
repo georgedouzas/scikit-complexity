@@ -85,7 +85,7 @@ class HomogeneousUniverseElement(Element):
         a:
             The initial scale factor.
 
-        values:
+        states:
             Further values by name, such as the initial rate `a'` of the scale factor, or `None`.
     """
 
@@ -94,9 +94,9 @@ class HomogeneousUniverseElement(Element):
         label: str,
         *,
         a: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.a = a
 
 
@@ -269,7 +269,7 @@ class FLRWCosmologySystem(BaseSystem):
         universe = HomogeneousUniverseElement(
             'universe',
             a=self.a,
-            values={"a'": math.sqrt(square)},
+            states={"a'": math.sqrt(square)},
         )
         einstein = EinsteinFieldEquationsInteraction(
             'einstein',
@@ -396,7 +396,7 @@ dust = EinsteinFieldEquationsInteraction(
     index_pairs=[(1, 1)],
     source=lambda s: diagonal_matrix(SR, [-s.target.rho / s.target.a**3, 0, 0, 0]),
 )
-universe = Element('universe', values={'a': 1.0, "a'": 1.0, 'rho': rho})
+universe = Element('universe', states={'a': 1.0, "a'": 1.0}, constants={'rho': rho})
 run = System(components=[universe, dust], solver=ACCURATE).prepare().simulate(horizon=np.arange(21) * 0.1)
 expected = (1.5 * np.asarray(run.times) + 1) ** (2 / 3)
 np.testing.assert_allclose(np.ravel(run.get_values('universe.a')), expected, rtol=1e-8)
@@ -405,7 +405,7 @@ n_sites = 64
 spacing = 2 * math.pi / n_sites
 positions = spacing * np.arange(n_sites)
 lattice = LatticeSpace((n_sites,), spacing=spacing, boundary='periodic', discretization='spectral')
-plane = Element('plane', values={'u': 2 + 0.1 * np.sin(positions), "u'": 0.0}, space=lattice)
+plane = Element('plane', states={'u': 2 + 0.1 * np.sin(positions), "u'": 0.0}, space=lattice)
 wave = System(components=[plane, _warped_einstein([(2, 2)], {1: 0})], solver=ACCURATE).prepare()
 run = wave.simulate(horizon=np.arange(11) * 0.1)
 expected = 2 + 0.1 * np.sin(positions) * np.cos(1.0)

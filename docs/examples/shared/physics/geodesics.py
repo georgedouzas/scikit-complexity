@@ -54,7 +54,7 @@ class GeodesicParticleElement(Element):
         x:
             The initial position `(t, r, theta, phi)`.
 
-        values:
+        states:
             Further values by name, such as the initial four-velocity `x'`, or `None`.
     """
 
@@ -72,9 +72,9 @@ class GeodesicParticleElement(Element):
         label: str,
         x: npt.ArrayLike = (0.0, 0.0, 0.0, 0.0),
         *,
-        values: Mapping[str, object] | None = None,
+        states: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, states=states)
         self.x = x
 
 

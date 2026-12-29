@@ -172,7 +172,7 @@ class CuspFormSystem(BaseSystem):
         return System(
             self.label,
             components=[
-                Element('form', values={'x': self.x}),
+                Element('form', states={'x': self.x}),
                 CuspFormInteraction('cusp_form', target='form', beta1=self.beta1, beta2=self.beta2),
             ],
         )

@@ -399,7 +399,7 @@ def _per_car(system, interaction):
     n_cars, road = cars.n_members, following.road_length
     speeds = np.broadcast_to((cars.values or {}).get("x'", 0.0), n_cars)
     elements = [
-        CarElement(f'car_{index}', cars.x[index], values={"x'": float(speeds[index])}) for index in range(n_cars)
+        CarElement(f'car_{index}', cars.x[index], states={"x'": float(speeds[index])}) for index in range(n_cars)
     ]
     settings = {
         key: value for key, value in following.get_params().items() if key not in {'label', 'target', 'road_length'}

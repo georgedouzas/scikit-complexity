@@ -34,7 +34,8 @@ class LenderElement(Element):
         money: Annotated[float, Quantity('money')] = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.loans = loans
         self.money = money
 
@@ -51,7 +52,8 @@ class BorrowerElement(Element):
         settles: float = 1.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.loans = loans
         self.money = money
         self.settles = settles
@@ -105,7 +107,7 @@ class PaymentsInteraction(Interaction):
 def test_invariant_of_agents_names_the_observable_and_the_change():
     """Test that lowering assets alone breaks the balance sheet that an observable of the agents sums."""
     balance = Observable('balance', _balance, group='banks', kind='sum')
-    banks = Element('banks', values={'assets': 10.0, 'liabilities': 8.0, 'equity': 2.0}, n_members=1)
+    banks = Element('banks', states={'assets': 10.0, 'liabilities': 8.0, 'equity': 2.0}, constants={'n_members': 1})
     losses = Interaction(
         'losses',
         laws=lambda s: [DynamicLaw(target=s.get_value('banks'), update=_lose)],

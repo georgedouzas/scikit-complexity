@@ -77,7 +77,7 @@ def test_views_of_the_agent_stepper_offer_every_member_of_the_protocols() -> Non
             ),
         )
 
-    walkers = Element('walkers', values={'x': [0, 1], 'y': [0, 1]}, n_members=2)
+    walkers = Element('walkers', states={'x': [0, 1], 'y': [0, 1]}, constants={'n_members': 2})
     census = Interaction('census', roles={'walkers': 'walkers'}, laws=lambda s: [DynamicLaw(target=s, update=read)])
     system = System(components=[walkers, census], space=LatticeSpace((3, 3)), random_state=0)
     system.prepare().simulate(horizon=1)

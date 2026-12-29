@@ -56,28 +56,28 @@ def _get_routes_laws(s: SimpleNamespace) -> list[object]:
 
 FORMS: dict[str, tuple[Element, Laws, Laws, object, object]] = {
     'differential-algebraic equations': (
-        Element('e', values={'x': 1.0, 'y': 0.0}),
+        Element('e', states={'x': 1.0, 'y': 0.0}),
         _get_dae,
         _get_dae_laws,
         np.arange(3) * 0.5,
         'auto',
     ),
     'linear program': (
-        Element('e', values={'direct': 0.0, 'detour': 0.0}),
+        Element('e', states={'direct': 0.0, 'detour': 0.0}),
         _get_routes,
         _get_routes_laws,
         1.0,
         'auto',
     ),
     'static solution': (
-        Element('e', values={'x': 0.0}),
+        Element('e', states={'x': 0.0}),
         lambda s: [ObjectiveTerm((s.target.x - 2) ** 2, s.target.x)],
         lambda s: [StaticLaw(objective=(s.target.x - 2) ** 2, over=s.target.x)],
         None,
         'auto',
     ),
     'Monte Carlo sampling': (
-        Element('e', values={'x': 2.0}),
+        Element('e', states={'x': 2.0}),
         lambda s: [ObjectiveTerm((s.target.x - 2) ** 2, s.target.x)],
         lambda s: [StaticLaw(objective=(s.target.x - 2) ** 2, over=s.target.x)],
         np.arange(201.0),
@@ -110,8 +110,8 @@ def test_same_system_with_static_laws(form: str) -> None:
 
 def test_objective_params_record_the_duals() -> None:
     """Test that `objective_params` with `duals` records the dual values of the constraints as `duals=True` did."""
-    old = get_run(Element('e', values={'direct': 0.0, 'detour': 0.0}), _get_duals(ObjectiveTerm), 1.0)[0]
-    new = get_run(Element('e', values={'direct': 0.0, 'detour': 0.0}), _get_duals(StaticLaw), 1.0)[0]
+    old = get_run(Element('e', states={'direct': 0.0, 'detour': 0.0}), _get_duals(ObjectiveTerm), 1.0)[0]
+    new = get_run(Element('e', states={'direct': 0.0, 'detour': 0.0}), _get_duals(StaticLaw), 1.0)[0]
     duals = [system.simulate(horizon=1.0).get_values('e.dual_0').tolist() for system in (old, new)]
     assert duals[0] == duals[1]
 

@@ -45,7 +45,8 @@ class PhaseElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.theta = theta
 
 
@@ -178,7 +179,7 @@ def _adler(*, detuning: float, epsilon: float = 1.0) -> System:
         constants={'detuning': detuning, 'epsilon': epsilon},
         laws=_adler_laws,
     )
-    return System('system', components=[Element('difference', values={'phi': 0.0}), locking])
+    return System('system', components=[Element('difference', states={'phi': 0.0}), locking])
 
 
 def _van_der_pol_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -199,7 +200,7 @@ def _van_der_pol(*, mu: float = 1.0, A: float = 0.0, omega: float = 1.0) -> Syst
         constants={'mu': mu, 'A': A, 'omega': omega},
         laws=_van_der_pol_laws,
     )
-    return System('system', components=[Element('oscillator', values={'x': 2.0, "x'": 0.0}), drive])
+    return System('system', components=[Element('oscillator', states={'x': 2.0, "x'": 0.0}), drive])
 
 
 def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -222,7 +223,7 @@ def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass
         laws=[],
     )
     spring = Interaction('spring', constants={'k': k, 'center': 0.0}, laws=_spring_laws)
-    return System('system', components=[Element('mass', values={'x': x, "x'": v}), inertia, spring])
+    return System('system', components=[Element('mass', states={'x': x, "x'": v}), inertia, spring])
 
 
 def _glv_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
@@ -236,7 +237,7 @@ def _glv_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
 def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.ArrayLike) -> System:
     """Return the community `species` of the generalized Lotka-Volterra equations `x_i (b_i + sum_j a_ij x_j)`."""
     size = len(np.asarray(b))
-    species = Element('species', values={'x': [float(value) for value in np.asarray(x)]}, n_members=size)
+    species = Element('species', states={'x': [float(value) for value in np.asarray(x)]}, constants={'n_members': size})
     growth = Interaction(
         'growth',
         roles={'target': 'species'},
@@ -265,7 +266,7 @@ def _kuramoto_sivashinsky(n_modes: int = 128, length: float = 32 * math.pi) -> S
     spacing = length / n_modes
     positions = np.arange(1, n_modes + 1) * spacing
     space = LatticeSpace(n_modes, spacing=spacing, discretization='spectral')
-    line = Element('line', values={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
+    line = Element('line', states={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
     target = {'target': 'line'}
     transport = Interaction('transport', roles=target, laws=partial(_kuramoto_sivashinsky_laws, 'transport'))
     linear = Interaction('linear', roles=target, laws=partial(_kuramoto_sivashinsky_laws, 'linear'))
@@ -283,7 +284,7 @@ def _replicator(*, V: float = 2.0, C: float = 3.0) -> System:
     """Return the replicator dynamics of the hawks and doves of the group `population`, hawks first."""
     weights = np.array([[(V - C) / 2, V], [0.0, V / 2]])
     replication = Interaction('replication', roles={'target': 'population'}, laws=partial(_replicator_laws, weights))
-    return System(components=[Element('population', values={'x': [0.5, 0.5]}, n_members=2), replication])
+    return System(components=[Element('population', states={'x': [0.5, 0.5]}, constants={'n_members': 2}), replication])
 
 
 def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -303,7 +304,7 @@ def _exchange_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _network_diffusion() -> System:
     """Return the nodes `nodes` of the karate club graph, whose values diffuse along its edges."""
     graph = nx.karate_club_graph()
-    nodes = Element('nodes', values={'x': np.linspace(0.0, 1.0, graph.number_of_nodes())}, space=NetworkSpace(graph))
+    nodes = Element('nodes', states={'x': np.linspace(0.0, 1.0, graph.number_of_nodes())}, space=NetworkSpace(graph))
     exchange = Interaction('exchange', space=CellSpace(kind='edges'), laws=_exchange_laws)
     return System(components=[nodes, exchange])
 
@@ -351,7 +352,7 @@ def _swarmalators(
 def _on_off(*, n_realizations: int = 20, random_state: int | None = None) -> System:
     """Return the group `variables` of on-off intermittent variables, driven by a multiplicative noise."""
     drift = IntermittencyInteraction('drift', target='variables')
-    variables = Element('variables', values={'x': 1.0}, n_members=n_realizations)
+    variables = Element('variables', states={'x': 1.0}, constants={'n_members': n_realizations})
     return System(components=[variables, drift], random_state=random_state)
 
 
@@ -381,12 +382,12 @@ def _foraging(*, shape: tuple[int, int] = (20, 10), n_ants: int = 10, random_sta
     grid = LatticeSpace(shape, boundary='fixed')
     level = np.zeros(shape)
     level[shape[0] // 2, shape[1] // 2] = 1.0
-    pheromone = Element('pheromone', values={'level': level}, space=LatticeSpace(shape, boundary='fixed'))
+    pheromone = Element('pheromone', states={'level': level}, space=LatticeSpace(shape, boundary='fixed'))
     diffusion = Interaction('diffusion', constants={'D': 0.05}, laws=_pheromone_laws)
     return System(
         components=[
             DrawingInteraction('search', roles={'target': 'colony/ants'}, laws=_wandering_laws),
-            System('colony', components=[Element('ants', n_members=n_ants, space=grid)], space=grid),
+            System('colony', components=[Element('ants', constants={'n_members': n_ants}, space=grid)], space=grid),
             System('ground', components=[pheromone, diffusion]),
         ],
         random_state=random_state,

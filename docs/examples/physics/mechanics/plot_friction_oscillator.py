@@ -264,7 +264,7 @@ class FrictionOscillatorSystem(BaseSystem):
         )
         return System(
             self.label,
-            components=[Element('mass', values={'x': self.x, 'v': self.v}), friction],
+            components=[Element('mass', states={'x': self.x, 'v': self.v}), friction],
         )
 
 

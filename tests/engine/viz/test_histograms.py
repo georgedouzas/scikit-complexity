@@ -39,7 +39,8 @@ class IndividualElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.trait = trait
         self.fitness = fitness
 
@@ -56,7 +57,8 @@ class DiscussantElement(Element):
     _visual = ('histograms', {'color_by': 'opinion', 'color_range': (0.0, 1.0), 'histogram_first': True})
 
     def __init__(self, label: str, *, opinion: object = 0.0, n_members: int | None = None) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.opinion = opinion
 
 
@@ -75,7 +77,8 @@ class ContenderElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.strength = strength
         self.x = x
         self.y = y
@@ -95,7 +98,8 @@ class MotoristElement(Element):
         rank: object = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.x = x
         self.v = v
         self.rank = rank
@@ -318,7 +322,8 @@ def test_traits_visual_logs_the_states_of_a_group(monkeypatch, tmp_path):
         _visual = ('histograms', {'color_by': 'x', 'histogram_first': True})
 
         def __init__(self, label: str, *, x: float = 0.0, n_members: int | None = None) -> None:
-            super().__init__(label, n_members=n_members)
+            super().__init__(label)
+            self.n_members = n_members
             self.x = x
 
     walk = Interaction(

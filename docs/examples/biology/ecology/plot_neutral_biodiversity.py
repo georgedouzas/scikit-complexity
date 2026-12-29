@@ -40,7 +40,7 @@ class OrganismElement(Element):
         species:
             The label of the species.
 
-        values:
+        constants:
             Further values by name, or `None` for none.
 
         n_members:
@@ -57,11 +57,12 @@ class OrganismElement(Element):
         label: str,
         *,
         species: Annotated[object, NN] = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space)
+        super().__init__(label, constants=constants, space=space)
+        self.n_members = n_members
         self.species = species
 
 

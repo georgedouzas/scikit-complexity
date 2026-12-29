@@ -39,7 +39,7 @@ class ProblemRecordProtocol(Protocol):
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> from skcomplex.engine.runtime.types import ProblemRecordProtocol
         >>> record: ProblemRecordProtocol = system.prepare().simulate(horizon=0)
         >>> record.problem.states.names
@@ -70,7 +70,7 @@ class DatasetSourceProtocol(Protocol):
         >>> from skcomplex.systems import System
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
-        >>> system = System(components=[Element('population', values={'x': 10.0}), growth])
+        >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> from skcomplex.engine.runtime.types import DatasetSourceProtocol
         >>> record: DatasetSourceProtocol = system.prepare().simulate(horizon=1)
         >>> list(record.to_dataset().data_vars)
@@ -106,7 +106,7 @@ class SimulatorProtocol(Protocol):
         >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
         ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
         >>> from skcomplex.engine.runtime.types import SimulatorProtocol
-        >>> population = Element('population', values={'x': 10.0})
+        >>> population = Element('population', states={'x': 10.0})
         >>> system: SimulatorProtocol = System(components=[population, growth]).prepare()
         >>> system.simulate(horizon=0).problem.states.names
         ['population.x']

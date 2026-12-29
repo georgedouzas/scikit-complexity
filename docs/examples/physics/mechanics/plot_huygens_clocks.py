@@ -48,7 +48,7 @@ class ClockPendulumElement(Element):
         x:
             The initial position of the support.
 
-        values:
+        constants:
             Further values by name, such as an initial velocity named with a prime, or `None`.
     """
 
@@ -58,9 +58,9 @@ class ClockPendulumElement(Element):
         *,
         theta: float = 0.2,
         x: float = 0.0,
-        values: Mapping[str, object] | None = None,
+        constants: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values)
+        super().__init__(label, constants=constants)
         self.theta = theta
         self.x = x
 

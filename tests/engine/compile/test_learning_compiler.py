@@ -66,9 +66,9 @@ def _elman_network(random_state: int) -> System:
     net = System(
         'net',
         components=[
-            Element('inputs', values={'x': 0.0}, n_members=1),
-            Element('hidden', values={'s': 0.5, 'u': 0.0, 'b': 0.0}, n_members=N_HIDDEN),
-            Element('outputs', values={'y': 0.5, 'c': 0.0, 'target': 0.0}, n_members=1),
+            Element('inputs', constants={'x': 0.0, 'n_members': 1}),
+            Element('hidden', states={'b': 0.0, 's': 0.5, 'u': 0.0}, constants={'n_members': N_HIDDEN}),
+            Element('outputs', states={'c': 0.0, 'y': 0.5}, constants={'target': 0.0, 'n_members': 1}),
             Interaction(
                 'input',
                 constants={'D': rng.normal(0.0, 0.5, (N_HIDDEN, 1))},

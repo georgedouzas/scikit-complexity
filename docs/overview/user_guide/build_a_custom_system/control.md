@@ -203,7 +203,7 @@ def thermostat(s):
 
 constants = {'gain': 9.0, 'setpoint': 1.0}
 controller = Interaction('thermostat', constants=constants, laws=thermostat)
-room = Element('room', values={'T': 0.0, 'power': 0.0})
+room = Element('room', states={'T': 0.0, 'power': 0.0})
 heating = System(components=[room, controller], solver='runge_kutta', solver_params={'dt': 0.01})
 heating.prepare().simulate(horizon=np.arange(4.0)).get_values('room.T').round(3).tolist()
 ```
@@ -247,7 +247,7 @@ class Push(Interaction):
         self.laws_ = [DynamicLaw(target=cart.x.diff(t, 2), rate=cart.force)]
 
 
-cart = System(components=[Element('cart', values={'x': 0.0, 'force': 0.0}), Push('push', target='cart')])
+cart = System(components=[Element('cart', states={'x': 0.0}, constants={'force': 0.0}), Push('push', target='cart')])
 linear = linearization(
     cart,
     controls=['cart.force'],

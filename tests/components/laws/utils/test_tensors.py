@@ -30,7 +30,7 @@ def _rate_of_w(rate, space, values, **settings):
     """
     sites, dimensions = int(np.prod(space.shape)), len(space.shape)
     start = {'w': np.zeros((sites, dimensions)), 'g': np.zeros((sites, dimensions)), 'f': np.zeros(sites), **values}
-    field = Element('m', values=start, space=space.set_params(**settings))
+    field = Element('m', states=start, space=space.set_params(**settings))
     laws = Interaction(
         'rate',
         laws=lambda s: [DynamicLaw(target=s.get_value('m.w').diff(s.get_value('time')), rate=rate(s.get_value('m')))],

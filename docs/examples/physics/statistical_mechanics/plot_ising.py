@@ -265,7 +265,7 @@ ISING_TEMPERATURES = (2.15, 2.20, 2.25, 2.30, 2.35, 2.40, 2.45)
 
 def _run_sites(interaction, state, values, solver=None):
     """Return the values of a state of a 12 by 12 lattice of sites after 100 sweeps, flipping it by default."""
-    sites = Element('sites', values={**SITES, **values}, space=LatticeSpace((12, 12)))
+    sites = Element('sites', states={**SITES, **values}, space=LatticeSpace((12, 12)))
     solver = solver or MetropolisSolver(moves={f'sites.{state}': 'flip'})
     lattice = System(components=[sites, interaction], solver=solver, random_state=0).prepare()
     return np.asarray(lattice.simulate(horizon=100).get_values(f'sites.{state}'))
@@ -315,7 +315,7 @@ def _total_energy(spins):
 def _spins_at(energy, rule='metropolis'):
     """Return the lattice frames of random spins whose energy is sampled at a temperature near 0."""
     values = {'s': np.random.default_rng(0).choice([-1.0, 1.0], size=(16, 16))}
-    spins = Element('spins', values=values, space=LatticeSpace((16, 16)))
+    spins = Element('spins', states=values, space=LatticeSpace((16, 16)))
     sampling = ThermalSamplingInteraction('ising', target='spins', state='s', energy=energy, temperature=COLD)
     solver = MetropolisSolver(moves={'spins.s': 'flip'}, rule=rule, values={'spins.s': (-1.0, 1.0)})
     lattice = System(components=[spins, sampling], solver=solver, random_state=0).prepare()
@@ -456,7 +456,7 @@ for settings, name in [
 # Thermal sampling, the Boltzmann weight of an energy at a temperature.
 sampling = ThermalSamplingInteraction('sampling', target='spins', state='s', energy=_local_energy, temperature=0.5)
 lattice = System(
-    components=[Element('spins', values={'s': np.ones(256)}, space=LatticeSpace((16, 16))), sampling],
+    components=[Element('spins', states={'s': np.ones(256)}, space=LatticeSpace((16, 16))), sampling],
     solver=MetropolisSolver(moves={'spins.s': 'flip'}),
 )
 schedule = {'sampling.temperature': (np.array([0.0, 30.0]), np.array([0.5, 20.0]))}

@@ -29,8 +29,8 @@ def _town() -> System:
     x, y = rng.uniform(0.0, TOWN_SIZE, (2, N_PEOPLE))
     people = Element(
         'people',
-        values={'x': x, 'y': y, 'weight': rng.normal(70.0, 10.0, N_PEOPLE)},
-        n_members=N_PEOPLE,
+        states={'x': x, 'y': y, 'weight': rng.normal(70.0, 10.0, N_PEOPLE)},
+        constants={'n_members': N_PEOPLE},
         space=ContinuousSpace(extent=(TOWN_SIZE, TOWN_SIZE)),
     )
     resting = Interaction(
@@ -104,7 +104,7 @@ def test_agents_visual_has_a_three_dimensional_view():
         laws=lambda s: [DynamicLaw(target=s.get_value('flock'), update=_rest)],
     )
     system = System(
-        components=[Element('flock', n_members=2), resting],
+        components=[Element('flock', constants={'n_members': 2}), resting],
         space=ContinuousSpace(extent=(5.0, 5.0, 5.0)),
     )
     problem = system.prepare()._problem

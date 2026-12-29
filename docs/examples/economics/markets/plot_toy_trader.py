@@ -118,7 +118,8 @@ class ToyTraderElement(Element):
         price_down: Annotated[object, RealSet.closed(0, 1)] = PRICE_DOWN,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.x = x
         self.y = y
         self.money = money

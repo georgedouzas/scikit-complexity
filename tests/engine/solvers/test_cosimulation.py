@@ -56,7 +56,7 @@ def _rule(label, target, rule):
 
 def _population(label: str, x: float = 1.0) -> Element:
     """Return a population of the size `x`."""
-    return Element(label, values={'x': x})
+    return Element(label, states={'x': x})
 
 
 def _growth(target: str, r: float = 1.0) -> Interaction:
@@ -108,13 +108,16 @@ def _harvesting(
     land = System(
         'land',
         components=[
-            Element('stock', values={'n': K}),
+            Element('stock', states={'n': K}),
             Interaction('growth', constants={'r': r, 'K': K}, laws=_stock_growth_laws),
         ],
     )
     village = System(
         'village',
-        components=[Element('farmers', values={'wealth': 0.0}, n_members=n_farmers), _rule('catch', 'farmers', catch)],
+        components=[
+            Element('farmers', states={'wealth': 0.0}, constants={'n_members': n_farmers}),
+            _rule('catch', 'farmers', catch),
+        ],
     )
     harvest = Interaction(
         'harvest',
@@ -151,7 +154,7 @@ def _farmers(size, label='farmers'):
     return System(
         'village',
         components=[
-            Element(label, values={'wealth': 1.0, 'seen': 0.0}, n_members=size),
+            Element(label, states={'wealth': 1.0, 'seen': 0.0}, constants={'n_members': size}),
             _rule('observe', label, observe),
         ],
     )
@@ -196,7 +199,7 @@ def _counting_system(agents=3, solver='auto', village_first=False):
     land = System('land', components=[_population('soil', 0.0)])
     village = System(
         'village',
-        components=[Element('farmers', n_members=agents), _rule('breed', 'farmers', breed)],
+        components=[Element('farmers', states={'n_members': agents}), _rule('breed', 'farmers', breed)],
     )
     return System(
         components=[
@@ -212,10 +215,13 @@ def _ledger(interaction):
     return System(
         components=[
             interaction,
-            System('ledger', components=[Element('tally', values={'k': 0.0})]),
+            System('ledger', components=[Element('tally', states={'k': 0.0})]),
             System(
                 'herds',
-                components=[Element('herd', values={'x': [1.0, 2.0, 3.0]}, n_members=3), _growth('herd')],
+                components=[
+                    Element('herd', states={'x': [1.0, 2.0, 3.0]}, constants={'n_members': 3}),
+                    _growth('herd'),
+                ],
             ),
         ],
     )
@@ -242,7 +248,7 @@ def test_laws_join_the_partition_of_their_target():
         components=[
             tending,
             System('land', components=[_population('soil', 0.0)]),
-            System('village', components=[Element('farmers', values={'wealth': 1.0}, n_members=2)]),
+            System('village', components=[Element('farmers', states={'wealth': 1.0}, constants={'n_members': 2})]),
         ],
     ).prepare()
     land, village = system._problem.partitions
@@ -258,7 +264,7 @@ def test_mixed_leaf_subsystem_names_itself():
             System(
                 'economy',
                 components=[
-                    Element('market', values={'price': 1.0}),
+                    Element('market', states={'price': 1.0}),
                     _population('herd'),
                     _cobweb('market'),
                     _growth('herd'),
@@ -276,7 +282,7 @@ def test_mix_across_subsystems_gives_partitions():
         components=[
             System(
                 'market',
-                components=[Element('wheat', values={'price': 1.0}), _cobweb('wheat')],
+                components=[Element('wheat', states={'price': 1.0}), _cobweb('wheat')],
             ),
             System(
                 'herd',
@@ -474,14 +480,14 @@ def _tick(s):
 @pytest.mark.parametrize(('temperature', 'ordered'), [(0.1, True), (100.0, False)])
 def test_cosimulation_nested_system_keeps_its_metropolis_solver(temperature, ordered):
     """Test that a magnet nested beside a clock is sampled by its own Metropolis solver, ordered only when cold."""
-    ring = Element('ring', values={'s': np.ones(16), 'T': temperature}, space=LatticeSpace(16))
+    ring = Element('ring', states={'s': np.ones(16)}, constants={'T': temperature}, space=LatticeSpace(16))
     ising = Interaction('ising', roles={'target': 'ring'}, laws=_ising)
     tick = Interaction('tick', laws=_tick)
     solver = MetropolisSolver(moves={'ring.s': 'flip'})
     system = System(
         components=[
             System('magnet', components=[ring, ising], solver=solver),
-            System('timer', components=[Element('clock', values={'n': 0.0}), tick]),
+            System('timer', components=[Element('clock', states={'n': 0.0}), tick]),
         ],
         random_state=0,
     ).prepare()

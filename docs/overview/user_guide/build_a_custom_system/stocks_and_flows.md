@@ -148,7 +148,7 @@ def hunt(s):
 
 rates = {'r': 1.1, 'a': 0.4, 'b': 0.1, 'd': 0.4}
 hunting = Interaction('hunting', constants=rates, laws=hunt)
-animals = [Element('prey', values={'x': 10.0}), Element('predators', values={'x': 5.0})]
+animals = [Element('prey', states={'x': 10.0}), Element('predators', states={'x': 5.0})]
 predation = loops(System(components=[*animals, hunting]), kind_params={'state': [1.0, 1.0]})
 dict(zip(predation.loops, predation.polarities, strict=True))
 ```
@@ -159,7 +159,7 @@ The loops read `('prey.x',)` reinforcing, `('predators.x',)` balancing, and `('p
 
 Agents move conserved quantities, such as money, between each other. `transfer(source, sink, amount, state)` takes an
 amount from one agent and gives it to another in one move, so the total holdings stay constant, and a negative holding
-is an amount owed. Three traders, an [`Element`](../core_components/elements.md#element) with `n_members=3`, each hold
+is an amount owed. Three traders, an [`Element`](../core_components/elements.md#element) with `constants={'n_members': 3}`, each hold
 10 units of cash. At every step each one lends a unit to the first trader in exchange for a claim. The lending is the
 `update` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw), here an update function of each agent.
 
@@ -195,7 +195,8 @@ class Trader(Element):
         equity=10.0,
         n_members=None,
     ):
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.cash = cash
         self.claims = claims
         self.equity = equity
@@ -309,7 +310,7 @@ the table shows, and the trajectory reports each flow as `<element>.<flow>`.
 | An auxiliary | A private function `_name(s, t)` that the laws call, and an `Observable` under its snake-case name, such as `people.doubling_share` |
 | A lookup | A `series` of its input through its points |
 | A built-in function | `where`, `step`, `ramp`, `pulse`, `pulse_train`, `distributed_delay`, `delayed`, `minimum`, `maximum`, `clip`, or `draw` |
-| Stocks all subscripted over one range | An `Element` with `n_members=`, one member per subscript, with `reduction` for `SUM` and for a read of one subscript |
+| Stocks all subscripted over one range | An `Element` with `n_members` among its constants, one member per subscript, with `reduction` for `SUM` and for a read of one subscript |
 
 The default solver finds the exact solution. Vensim and Stella integrate with Euler steps by default. A run with
 `solver=RungeKuttaSolver(method='euler', dt=module.DT)` and frames at every step of `module.DT` reproduces their run

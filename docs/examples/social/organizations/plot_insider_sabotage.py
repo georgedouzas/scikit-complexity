@@ -136,7 +136,8 @@ class EmployeeElement(Element):
         feeling: object = 0.0,
         n_members: int | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members)
+        super().__init__(label)
+        self.n_members = n_members
         self.predisposed = predisposed
         self.disgruntlement = disgruntlement
         self.stress = stress
@@ -486,7 +487,7 @@ class InsiderSabotageSystem(BaseSystem):
             risk=predisposed + affect,
             n_members=self.n_employees,
         )
-        supervisors = Element('supervisors', n_members=self.n_supervisors)
+        supervisors = Element('supervisors', constants={'n_members': self.n_supervisors})
         wandering = MovementInteraction('wandering', target='supervisors', schedule='member')
         work = [
             MovementInteraction('working', target='employees', schedule='member'),

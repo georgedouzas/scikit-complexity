@@ -28,7 +28,7 @@ def _get_system(law: object) -> System:
     """Return a system of one value `x` whose interaction states one law."""
     return System(
         components=[
-            Element('x', values={'x': 1.0}),
+            Element('x', constants={'x': 1.0}),
             Interaction('change', laws=lambda s: [law(s.get_value('x.x'))]),
         ],
     )

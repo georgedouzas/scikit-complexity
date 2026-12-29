@@ -31,7 +31,7 @@ def _gbm_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _gbm(*, price: float = 1.0, mu: float = 0.05, sigma: float = 0.2, backend: BaseBackend | str = 'auto') -> System:
     """Return the price `s.price` of an asset that follows geometric Brownian motion."""
     gbm = Interaction('gbm', constants={'mu': mu, 'sigma': sigma}, laws=_gbm_laws)
-    return System(components=[Element('s', values={'price': price}), gbm], backend=backend)
+    return System(components=[Element('s', states={'price': price}), gbm], backend=backend)
 
 
 class DriveInteraction(Interaction):
@@ -58,8 +58,8 @@ def _correlated(covariance: npt.ArrayLike, backend: object) -> System:
     noise = ('market', 2, covariance)
     return System(
         components=[
-            Element('a', values={'n': 0.0}),
-            Element('b', values={'n': 0.0}),
+            Element('a', states={'n': 0.0}),
+            Element('b', states={'n': 0.0}),
             DriveInteraction('drive', first='a', second='b', noise=noise),
         ],
         solver=SDESolver(dt=1.0),
@@ -114,7 +114,7 @@ def test_shared_process_keeps_difference(backend, method):
     """Test that one process driving two states keeps their difference at every frame, with correlation 1."""
     system = System(
         components=[
-            Element('pair', values={'x': 1.0, 'y': 1.0}),
+            Element('pair', states={'x': 1.0, 'y': 1.0}),
             Interaction('noise', laws=_common_noise),
         ],
         solver=SDESolver(method=method, dt=0.01),
@@ -152,7 +152,7 @@ def test_shared_stratonovich_process_has_exact_mean():
 
     system = System(
         components=[
-            Element('crosses', values={'x': np.ones(4000), 'y': np.full(4000, 0.5)}, n_members=4000),
+            Element('crosses', states={'x': np.ones(4000), 'y': np.full(4000, 0.5)}, constants={'n_members': 4000}),
             Interaction('noise', laws=cross_noise),
         ],
         solver=SDESolver(dt=0.01),

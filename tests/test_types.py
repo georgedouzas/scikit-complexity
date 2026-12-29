@@ -81,7 +81,7 @@ class PullInteraction(Interaction):
 def _prepare(*elements: Element, **roles: Any) -> System:
     """Return the prepared system of a ball, the given elements, and one pull with the given roles."""
     return System(
-        components=[Element('ball', values={'x': 1.0}), *elements, PullInteraction('pull', **roles)],
+        components=[Element('ball', states={'x': 1.0}), *elements, PullInteraction('pull', **roles)],
     ).prepare()
 
 
@@ -101,14 +101,14 @@ def test_optional_role_may_bind_nothing():
 
 def test_role_with_words_accepts_these_domains():
     """`Annotated[Role, 'boolean']` declares a role that accepts boolean states only."""
-    assert _prepare(Element('lamp', values={'level': True}), switch='lamp').states_ == ('ball.x',)
+    assert _prepare(Element('lamp', constants={'level': True}), switch='lamp').states_ == ('ball.x',)
     with pytest.raises(RoleElementError, match="accepts the domains boolean, but the element 'lamp'"):
-        _prepare(Element('lamp', values={'level': 0.5}), switch='lamp')
+        _prepare(Element('lamp', constants={'level': 0.5}), switch='lamp')
 
 
 def test_tuple_of_roles_declares_a_role_that_binds_several_elements():
     """`tuple[Role, ...]` declares an argument that names several elements."""
-    a, b = Element('a', values={'x': 2.0}), Element('b', values={'x': 3.0})
+    a, b = Element('a', constants={'x': 2.0}), Element('b', constants={'x': 3.0})
     assert _prepare(a, b, inputs=('a', 'b')).equations_ == {'ball.x': 'a.x + b.x'}
 
 

@@ -101,7 +101,8 @@ class PhasedElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.x = x
         self.y = y
         self.phase = phase
@@ -121,7 +122,8 @@ class RobotElement(Element):
         n_members: int | None = None,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space)
+        super().__init__(label, space=space)
+        self.n_members = n_members
         self.x = x
         self.y = y
         self.phi = phi
@@ -136,7 +138,7 @@ class ReactionSystem(BaseSystem):
 
     def _build_system(self) -> System:
         """Return the cells and their autocatalysis."""
-        cells = Element('cells', values={'u': np.ones(self.shape)}, space=LatticeSpace(self.shape))
+        cells = Element('cells', constants={'u': np.ones(self.shape)}, space=LatticeSpace(self.shape))
         autocatalysis = Interaction(
             'autocatalysis',
             constants={'k': 1.0},
@@ -169,7 +171,7 @@ def _integrate_and_fire(*, n_oscillators: int = 5) -> System:
     target = {'target': 'oscillators'}
     return System(
         components=[
-            Element('oscillators', values={'x': charges}, n_members=n_oscillators),
+            Element('oscillators', states={'x': charges}, constants={'n_members': n_oscillators}),
             Interaction('charging', roles=target, constants={'S': 2.0, 'gamma': 1.0}, laws=_charging_laws),
             Interaction('fire', roles=target, constants={'epsilon': 0.1}, laws=_firing_laws),
         ],
@@ -179,7 +181,7 @@ def _integrate_and_fire(*, n_oscillators: int = 5) -> System:
 def _species_network(request: str) -> System:
     """Return the group `species` of the nodes of a network, which grows or loses nodes by the request `request`."""
     space = NetworkSpace(nx.complete_graph(4))
-    species = Element('species', values={'x': [0.25] * 4}, space=space)
+    species = Element('species', states={'x': [0.25] * 4}, space=space)
     links = Element('links', space=space.get_cells('edges'))
     if request == 'add-node':
         values = {'values': (('x', _draw_abundance),)}
@@ -239,8 +241,8 @@ def _cars(*, n_cars: int = 10, length: float = 50.0) -> System:
     """Return the cars `cars` on a road of the length `length`, each with a scalar position and a speed."""
     cars = Element(
         'cars',
-        values={'x': np.linspace(0.0, length, n_cars, endpoint=False), "x'": np.ones(n_cars)},
-        n_members=n_cars,
+        states={'x': np.linspace(0.0, length, n_cars, endpoint=False), "x'": np.ones(n_cars)},
+        constants={'n_members': n_cars},
         space=ContinuousSpace(extent=(length,)),
     )
     following = Interaction('follow', constants={'a': 1.0, 'v0': 2.0}, laws=_following_laws)
@@ -286,7 +288,7 @@ def _rewiring_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _coevolving_voters(*, random_state: int | None = None) -> System:
     """Return the voters `voters` of a regular network, whose edges move away from voters who disagree."""
     graph = nx.random_regular_graph(4, 30, seed=1)
-    voters = Element('voters', values={'opinion': np.array([0.0, 1.0] * 15)}, space=NetworkSpace(graph))
+    voters = Element('voters', constants={'opinion': np.array([0.0, 1.0] * 15)}, space=NetworkSpace(graph))
     rewiring = Interaction('rewiring', space=CellSpace(kind='edges'), laws=_rewiring_laws)
     return System(components=[voters, rewiring], random_state=random_state)
 
@@ -306,7 +308,7 @@ def _writing_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _vocabulary(*, random_state: int | None = None) -> System:
     """Return the words `words` of a text, which gains a new word and repeats its first word at every step."""
     writing = Interaction('writing', roles={'target': 'words'}, laws=_writing_laws)
-    words = Element('words', values={'count': 1.0}, n_members=1)
+    words = Element('words', states={'count': 1.0, 'n_members': 1})
     return System(components=[words, writing], random_state=random_state)
 
 
@@ -322,7 +324,7 @@ def _noisy_drift_laws(s: SimpleNamespace) -> list[BaseTerm]:
 def _noisy_drift(*, random_state: int | None = None) -> System:
     """Return the group `variables` of noisy variables, whose interaction is written as a function of laws."""
     drift = Interaction('drift', laws=_noisy_drift_laws)
-    variables = Element('variables', values={'x': 1.0}, n_members=4)
+    variables = Element('variables', states={'x': 1.0}, constants={'n_members': 4})
     return System(components=[variables, drift], random_state=random_state)
 
 

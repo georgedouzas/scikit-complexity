@@ -25,7 +25,7 @@ def _voters() -> System:
     opinions = (np.arange(N_VOTERS) % 2).astype(float)
     return System(
         components=[
-            Element('voters', values={'opinion': opinions}, n_members=N_VOTERS),
+            Element('voters', states={'opinion': opinions}, constants={'n_members': N_VOTERS}),
             Interaction('rule', roles={'target': 'voters'}, laws=_stay_laws),
         ],
         space=NetworkSpace(nx.cycle_graph(N_VOTERS)),

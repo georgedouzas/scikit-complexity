@@ -347,7 +347,7 @@ class FitzhughNagumoSystem(BaseSystem):
         )
         return System(
             self.label,
-            components=[Element('medium', values={'v': v, 'w': w}, space=space), kinetics, diffusion],
+            components=[Element('medium', states={'v': v, 'w': w}, space=space), kinetics, diffusion],
             space=space,
         )
 
