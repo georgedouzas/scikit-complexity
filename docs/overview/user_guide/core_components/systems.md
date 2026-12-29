@@ -287,12 +287,13 @@ class OutbreakSystem(BaseSystem):
 
     def _build_system(self):
         infected = Element('infected', values={'x': 10.0})
-        growth = lambda s: self.beta * s.target.x * (1 - s.target.x / self.population)
-        spread = Interaction(
-            'spread',
-            roles={'target': 'infected'},
-            laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=growth(s))],
-        )
+        growth = lambda x: self.beta * x * (1 - x / self.population)
+        laws = lambda s: [
+            DynamicLaw(
+                target=s.get_value('infected.x').diff(s.get_value('time')), rate=growth(s.get_value('infected.x'))
+            )
+        ]
+        spread = Interaction('spread', laws=laws)
         return System(self.label, components=[infected, spread])
 
 
@@ -344,12 +345,11 @@ class CoolingSystem(BaseSystem):
 
     def _build_system(self):
         cup = Element('coffee', values={'T': 90.0})
-        newton = lambda s: -self.k * (s.target.T - self.room)
-        cooling = Interaction(
-            'cooling',
-            roles={'target': 'coffee'},
-            laws=lambda s: [DynamicLaw(target=s.target.T.diff(s.t), rate=newton(s))],
-        )
+        newton = lambda T: -self.k * (T - self.room)
+        laws = lambda s: [
+            DynamicLaw(target=s.get_value('coffee.T').diff(s.get_value('time')), rate=newton(s.get_value('coffee.T')))
+        ]
+        cooling = Interaction('cooling', laws=laws)
         return System(self.label, components=[cup, cooling])
 
 

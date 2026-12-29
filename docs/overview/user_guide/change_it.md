@@ -169,14 +169,14 @@ from skcomplex.systems import System
 
 
 def hunting(s):
-    x, y = s.prey.x, s.predators.x
+    x, y = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=1.1 * x - 0.4 * x * y),
-        DynamicLaw(target=y.diff(s.t), rate=0.1 * x * y - 0.4 * y),
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=1.1 * x - 0.4 * x * y),
+        DynamicLaw(target=y.diff(s.get_value('time')), rate=0.1 * x * y - 0.4 * y),
     ]
 
 
-predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunting)
+predation = Interaction('predation', laws=hunting)
 system = System(
     label='island',
     components=[Element('prey', values={'x': 40.0}), Element('predators', values={'x': 9.0}), predation],
@@ -276,15 +276,15 @@ of its states, so two islands with the same model stay apart.
 
 ```python continuation
 def hunting(s):
-    x, y = s.prey.x, s.predators.x
+    x, y = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=1.1 * x - 0.4 * x * y),
-        DynamicLaw(target=y.diff(s.t), rate=0.1 * x * y - 0.4 * y),
+        DynamicLaw(target=x.diff(s.get_value('time')), rate=1.1 * x - 0.4 * x * y),
+        DynamicLaw(target=y.diff(s.get_value('time')), rate=0.1 * x * y - 0.4 * y),
     ]
 
 
 def build_island(label, prey):
-    predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunting)
+    predation = Interaction('predation', laws=hunting)
     populations = [Element('prey', values={'x': prey}), Element('predators', values={'x': 9.0})]
     return System(label, components=[*populations, predation])
 

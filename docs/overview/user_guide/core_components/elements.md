@@ -115,9 +115,9 @@ Capacitor('c1', v=5.0).get_params()
 
 ### Members on the links of a network
 
-`space=` puts one member of an element on every node of a network, and `on='edges'` puts one on every link instead, such
-as the width of every road between three cities. An interaction that runs `along` the edges reads the member of each
-link as `s.edge`, beside the two ends `s.source` and `s.target`.
+`space=` puts one member of an element on every node of a network, and `space=network.get_cells('edges')` puts one on
+every link instead, such as the width of every road between three cities. An interaction on the same view reads the
+member of each link with `at='edge'`, beside the two ends with `at='source'` and `at='target'`.
 
 ```python
 import numpy as np
@@ -128,32 +128,32 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Exchange(Interaction):
-    def __init__(self, label, *, among: Role = 'cities', along='edges'):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, space=None):
+        super().__init__(label, space=space)
 
     def _prepare(self, s):
         super()._prepare(s)
-        flow = s.edge.w * (s.source.x - s.target.x)
+        source, target = s.get_value('cities.x', at='source'), s.get_value('cities.x', at='target')
+        flow = s.get_value('links.w', at='edge') * (source - target)
         self.laws_ = [
-            DynamicLaw(target=s.target.x.diff(s.t), rate=flow),
-            DynamicLaw(target=s.source.x.diff(s.t), rate=-flow),
+            DynamicLaw(target=target.diff(s.get_value('time')), rate=flow),
+            DynamicLaw(target=source.diff(s.get_value('time')), rate=-flow),
         ]
 
 
 roads = NetworkSpace(nx.path_graph(3))
 cities = Element('cities', values={'x': [90.0, 0.0, 0.0]}, space=roads)
 links = Element('links', values={'w': [2.0, 0.5]}, space=roads.get_cells('edges'))
-system = System(components=[cities, links, Exchange('exchange')]).prepare()
+system = System(components=[cities, links, Exchange('exchange', space=roads.get_cells('edges'))]).prepare()
 system.simulate(horizon=np.arange(3) * 0.5).get_values('cities.x')[-1].round(1).tolist()
 ```
 
 After one unit of time the three cities hold 41.3, 36.4, and 12.3, since the wide first road carries four times the flow
-of the second. `on='hyperedges'` puts one member on every hyperedge of a network, which an interaction with
-`along='hyperedges'` reads as `s.hyperedge`, beside the members `s.member` and `s.others` of the hyperedge.
+of the second. `space=network.get_cells('hyperedges')` puts one member on every hyperedge of a network, which an
+interaction on that view reads with `at='hyperedge'`, beside the members at `'member'` and `'others'` of the hyperedge.
 
 ### Groups that grow
 

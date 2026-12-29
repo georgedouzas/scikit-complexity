@@ -182,10 +182,11 @@ from skcomplex.systems import System
 
 
 def relax(s):
-    return [DynamicLaw(target=fractional(s.target.x, 0.6), rate=-s.target.x)]
+    x = s.get_value('a.x')
+    return [DynamicLaw(target=fractional(x, 0.6), rate=-x)]
 
 
-relaxation = Interaction('relaxation', roles={'target': 'a'}, laws=relax)
+relaxation = Interaction('relaxation', laws=relax)
 solver = FractionalSolver(method='l1', dt=0.01, method_params={'memory': 10.0})
 system = System(components=[Element('a', values={'x': 1.0}), relaxation], solver=solver)
 relaxing = system.prepare().simulate(horizon=np.arange(21.0))

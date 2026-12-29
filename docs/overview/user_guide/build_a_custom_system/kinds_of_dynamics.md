@@ -19,16 +19,16 @@ from skcomplex.systems import System
 
 
 def pharmacokinetics(s):
-    absorption, elimination = s.ka * s.gut.x, s.ke * s.blood.x
+    gut, blood, cleared = s.get_value('gut.x'), s.get_value('blood.x'), s.get_value('cleared.x')
+    absorption, elimination = s.get_value('ka') * gut, s.get_value('ke') * blood
     return [
-        DynamicLaw(target={s.gut.x: -1, s.blood.x: +1}, rate=absorption, label='absorption'),
-        DynamicLaw(target={s.blood.x: -1, s.cleared.x: +1}, rate=elimination, label='elimination'),
+        DynamicLaw(target={gut: -1, blood: +1}, rate=absorption, label='absorption'),
+        DynamicLaw(target={blood: -1, cleared: +1}, rate=elimination, label='elimination'),
     ]
 
 
 body = [Element(name, values={'x': dose}) for name, dose in {'gut': 100.0, 'blood': 0.0, 'cleared': 0.0}.items()]
-roles = {'gut': 'gut', 'blood': 'blood', 'cleared': 'cleared'}
-drug = Interaction('drug', roles=roles, constants={'ka': 1.0, 'ke': 0.2}, laws=pharmacokinetics)
+drug = Interaction('drug', constants={'ka': 1.0, 'ke': 0.2}, laws=pharmacokinetics)
 system = System(components=[*body, drug]).prepare()
 tags = system.get_tags().system_tags
 run = system.simulate(horizon=np.arange(25.0))

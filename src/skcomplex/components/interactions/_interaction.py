@@ -21,7 +21,7 @@ from ..laws import DynamicLaw
 from ..laws.terms import BaseTerm
 from ..laws.utils._counts import _Count, _Links
 from ..spaces import BaseNeighborhood, BaseSpace, CellSpace, Neighborhood
-from ._base import BaseInteraction
+from ._base import PACKAGE, BaseInteraction
 
 ALONG_PARAMS = {
     'edges': ('layer',),
@@ -235,6 +235,44 @@ class GenericInteraction(BaseInteraction):
             return self.among
         return super()._get_binding(role)
 
+    @staticmethod
+    def _get_law_sources(law: Callable[..., object]) -> list[str]:
+        """Return the source of a law function and of every function it reaches.
+
+        It reaches them by name or closure, at any depth.
+
+        The functions of the library itself are left out, since none of them reads a position.
+        """
+        pending, seen, sources = [law], set(), []
+        while pending:
+            function = pending.pop()
+            if id(function) in seen:
+                continue
+            seen.add(id(function))
+            try:
+                sources.append(inspect.getsource(function))
+                names = inspect.getclosurevars(function)
+            except (OSError, TypeError, ValueError):
+                continue
+            reached = {**names.nonlocals, **names.globals}.values()
+            pending.extend(
+                value for value in reached if inspect.isfunction(value) and not value.__module__.startswith(PACKAGE)
+            )
+        return sources
+
+    def _get_created_group(self) -> str | None:
+        """Return the group the laws read at `created`, or `None`.
+
+        It is the group a jump creates a member of.
+
+        Only laws whose source, or that of a function they call, names `created` are probed, so the probe runs for the
+        interactions that create members.
+        """
+        law = self.laws if callable(self.laws) else type(self)._prepare
+        if not any(f"'{CREATED}'" in text or f'"{CREATED}"' in text for text in self._get_law_sources(law)):
+            return None
+        return next((head for head, _, at in self._get_read_paths() if at == CREATED), None)
+
     def _get_compiled(self) -> BaseComponent:
         """Return the interaction the engine compiles, its cells as bindings.
 
@@ -244,14 +282,14 @@ class GenericInteraction(BaseInteraction):
         and with none, the laws run once per step for one pair.
         """
         space = self.space
-        if not isinstance(space, CellSpace | BaseNeighborhood):
-            return self
         compiled = copy.copy(self)
+        created = None if self._get_binding(CREATED) is not None else self._get_created_group()
+        if created is not None:
+            compiled.roles = {**(self.roles or {}), CREATED: created}
+        if not isinstance(space, CellSpace | BaseNeighborhood):
+            return self if created is None else compiled
         compiled.space = None
         groups = self._get_cell_groups()
-        created = next((head for head, _, at in self._get_read_paths() if at == CREATED), None)
-        if created is not None and self._get_binding(CREATED) is None:
-            compiled.roles = {**(self.roles or {}), CREATED: created}
         if isinstance(space, CellSpace) and space._get_kind() == 'pairs' and compiled._get_binding(CREATED) is not None:
             starts = [head for head, _, at in self._get_read_paths() if at == PAIR_START]
             groups = tuple(dict.fromkeys(starts))

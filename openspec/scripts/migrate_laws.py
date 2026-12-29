@@ -966,9 +966,10 @@ def _find_law_target(
 
 
 def _get_local_function(module: _Module, call: ast.Call, name: str) -> ast.FunctionDef | None:
-    """Return the function of a name that the innermost scope around a call defines once, or `None`.
+    """Return the function of a name that the innermost scope around a call binds at the call, or `None`.
 
-    Interactions may share it, and their roles must then agree, as for a helper.
+    It is the last definition before the call, or the only one, as Python binds the name. Interactions may share it,
+    and their roles must then agree, as for a helper.
     """
     scopes = [
         node
@@ -981,7 +982,10 @@ def _get_local_function(module: _Module, call: ast.Call, name: str) -> ast.Funct
         defined = [node for node in nodes if isinstance(node, ast.FunctionDef) and node.name == name]
         if not defined:
             continue
-        return defined[0] if len(defined) == 1 else None
+        if len(defined) == 1:
+            return defined[0]
+        before = [node for node in defined if node.lineno < call.lineno]
+        return before[-1] if before else None
     return None
 
 

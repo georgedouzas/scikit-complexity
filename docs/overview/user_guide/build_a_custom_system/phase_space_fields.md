@@ -107,8 +107,8 @@ from skcomplex.systems import System
 
 
 def fight(s):
-    f = s.target.f
-    return [DynamicLaw(target=f.diff(s.t), rate=f * integral_transform(f, gain, ('z',)))]
+    f = s.get_value('groups.f')
+    return [DynamicLaw(target=f.diff(s.get_value('time')), rate=f * integral_transform(f, gain, ('z',)))]
 
 
 z, u = coordinate('z'), integration_variable('z')
@@ -116,7 +116,7 @@ rho = (1 + tanh(2 * (z - u))) / 2
 gain = rho - rho.subs({z: u, u: z}, hold=False)
 space = PhaseSpace(LatticeSpace((1,)), [('z', 50, 0.0, 1.0, False)])
 groups = Element('groups', values={'f': np.ones((1, 50))}, space=space)
-conflict = Interaction('conflict', roles={'target': 'groups'}, laws=fight)
+conflict = Interaction('conflict', laws=fight)
 system = System(components=[groups, conflict], solver=RungeKuttaSolver(dt=0.05))
 final = system.prepare().simulate(horizon=np.arange(6.0)).get_values('groups.f')[-1]
 round(float(final.sum() / 50), 10), bool(final[-1] > final[0])
@@ -177,15 +177,15 @@ class TriangleSpace(PhaseSpace):
 
 
 def fight(s):
-    f = s.target.f
+    f = s.get_value('groups.f')
     gain = tanh(2 * (coordinate('x') - integration_variable('x')))
-    return [DynamicLaw(target=f.diff(s.t), rate=f * integral_transform(f, gain, ('x', 'y')))]
+    return [DynamicLaw(target=f.diff(s.get_value('time')), rate=f * integral_transform(f, gain, ('x', 'y')))]
 
 
 axes = [('x', 20, 0.0, 1.0, False), ('y', 20, 0.0, 1.0, False)]
 simplex = TriangleSpace(LatticeSpace((1,)), axes).prepare()
 groups = Element('groups', values={'f': 2.0 * (simplex.volumes_ > 0)}, space=simplex)
-conflict = Interaction('conflict', roles={'target': 'groups'}, laws=fight)
+conflict = Interaction('conflict', laws=fight)
 system = System(components=[groups, conflict], solver=RungeKuttaSolver(dt=0.01))
 density = np.asarray(system.prepare().simulate(horizon=np.arange(2.0)).get_values('groups.f'))[-1]
 round(float((density.ravel() * simplex.volumes_.ravel()).sum() / 20**2), 6)

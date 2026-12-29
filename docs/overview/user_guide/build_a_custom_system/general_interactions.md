@@ -12,7 +12,7 @@ mechanisms and the section that shows each. The gallery holds a recipe class for
 | A metric follows the Einstein equations | Rates of second derivatives | [Curved spacetimes](#curved-spacetimes) |
 | A quantity of a field is conserved, carried, or spread | The rate `-divergence(flux)` on a finite-volume field | [Conservation laws](#conservation-laws) |
 | A state takes steps, searches, or follows a cellular automaton | `update` of a `DynamicLaw` | [Discrete time](#discrete-time) |
-| Members couple over a group or over close pairs | `reduction`, and `within=Neighborhood(...)` | [Coupling over a structure](#coupling-over-a-structure) |
+| Members couple over a group or over close pairs | `reduction`, and `space=Neighborhood(...)` | [Coupling over a structure](#coupling-over-a-structure) |
 | Random events change states by fixed amounts | `jumps` of a `DynamicLaw` | [Jumps](#jumps) |
 | A member moves between discrete values | An update with a draw, or a jump | [Transitions between values](#transitions-between-values) |
 | States reset when a condition crosses zero | `events` of a `DynamicLaw` | [Crossings and impulses](#crossings-and-impulses) |
@@ -20,7 +20,7 @@ mechanisms and the section that shows each. The gallery holds a recipe class for
 | A state is set from the time of the step | An update whose value is a Python function | [Updates that read the step](#updates-that-read-the-step) |
 | One operation runs as symbolic laws or as agent update functions | `update=expression` or `update=function` | [Agent and symbolic forms](#agent-and-symbolic-forms) |
 | Members learn from payoffs | An update of a score | [Learning](#learning) |
-| Amounts move between stocks, members form groups, a network rewires | Signed targets, `along='partition'`, jumps of counts | [Agents, groups, and exchange](#agents-groups-and-exchange) |
+| Amounts move between stocks, members form groups, a network rewires | Signed targets, partition views, jumps of counts | [Agents, groups, and exchange](#agents-groups-and-exchange) |
 | Laws use Hill functions, pulses, or group reductions | `skcomplex.components.laws.utils` | [Law utilities](#law-utilities) |
 | A field carries a tensor | `Tensor` in `Annotated` | [Tensor fields](#tensor-fields) |
 
@@ -342,15 +342,21 @@ from skcomplex.systems import System
 
 space = LatticeSpace((50,), spacing=0.1, boundary='periodic', discretization='finite-volume')
 values = {'u': 1.0 + np.sin(2 * np.pi * np.arange(50) / 50)}
+flux = {
+    'burgers': lambda u: -divergence([u**2 / 2]),
+    'drift': lambda u: -divergence([1.0 * u]),
+    'heat': lambda u: 0.1 * laplacian(u),
+}
 rates = {
-    'burgers': lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=-divergence([s.target.u**2 / 2]))],
-    'drift': lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=-divergence([1.0 * s.target.u]))],
-    'heat': lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=0.1 * laplacian(s.target.u))],
+    label: lambda s, rate=rate: [
+        DynamicLaw(target=s.get_value('wave.u').diff(s.get_value('time')), rate=rate(s.get_value('wave.u')))
+    ]
+    for label, rate in flux.items()
 }
 totals = {}
 for label, laws in rates.items():
     wave = Element('wave', values=values, space=space)
-    interaction = Interaction(label, roles={'target': 'wave'}, laws=laws)
+    interaction = Interaction(label, laws=laws)
     system = System(components=[wave, interaction]).prepare()
     total = system.simulate(horizon=0.5).get_values('wave.u')[-1].sum()
     totals[label] = round(float(total), 6)
@@ -402,10 +408,11 @@ from skcomplex.systems import System
 
 
 def step(s):
-    return [DynamicLaw(target=s.target.x, update=clip(s.target.x * (1 + 0.5 * sign(2 - s.target.x)), None, 2.0))]
+    x = s.get_value('quote.x')
+    return [DynamicLaw(target=x, update=clip(x * (1 + 0.5 * sign(2 - x)), None, 2.0))]
 
 
-search = Interaction('search', roles={'target': 'quote'}, laws=step)
+search = Interaction('search', laws=step)
 system = System(components=[Element('quote', values={'x': 1.0}), search]).prepare()
 system.simulate(horizon=3).get_values('quote.x').tolist()
 ```
@@ -484,13 +491,13 @@ round(float(np.abs(np.exp(1j * phases).mean())), 2)
 
 The order parameter, the length of the mean of $e^{i\theta}$, reaches 0.97 at the time 10, so the phases have locked.
 With `by=`, `reduction` reduces over the members that share a value. `neighbors(expression, kind=...)` reduces over the
-neighbours of a lattice or a network, where `s.target.other` reads the neighbour, as
+neighbours of a lattice or a network, where `.other` of a group, such as `s.get_value('cells').other`, reads the neighbour, as
 [Networks](networks.md#reductions-over-neighbourhoods) shows, and `hyperedges(expression, size=k)` reduces over the
 hyperedges of a member.
 
-An [`Interaction`](../core_components/interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})`
-runs its laws once for every pair of members closer than `r`. The laws read the two members as `s.first` and
-`s.second`, and give the laws of both. A Morse potential $V(r) = 2 (1 - e^{1 - r})^2$ holds two atoms together. Its
+An [`Interaction`](../core_components/interactions.md#interaction) whose space is
+`Neighborhood('radius', {'radius': r})` runs its laws once for every pair of members closer than `r`. The laws read the
+two members with `at='first'` and `at='second'`, and give the laws of both. A Morse potential $V(r) = 2 (1 - e^{1 - r})^2$ holds two atoms together. Its
 force on the first atom is $-V'(r)$ along the unit vector from the second atom, and the second atom feels the opposite
 force.
 
@@ -506,20 +513,19 @@ from skcomplex.systems import System
 
 
 def morse(s):
-    gap = s.first.x - s.second.x
+    first, second = s.get_value('pair.x', at='first'), s.get_value('pair.x', at='second')
+    gap = first - second
     r = sqrt(sum(item**2 for item in gap))
     force = -4 * (1 - exp(1 - r)) * exp(1 - r) * gap / r
     return [
-        DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
-        DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+        DynamicLaw(target=first.diff(s.get_value('time'), 2), rate=force),
+        DynamicLaw(target=second.diff(s.get_value('time'), 2), rate=-force),
     ]
 
 
 plane = ContinuousSpace(n_dim=2)
 pair = Element('pair', values={'x': np.array([[0.0, 0.0], [1.5, 0.0]])}, n_members=2, space=plane)
-bond = Interaction(
-    'morse', roles={'first': 'pair', 'second': 'pair'}, within=Neighborhood('radius', {'radius': 3.0}), laws=morse
-)
+bond = Interaction('morse', space=Neighborhood('radius', {'radius': 3.0}), laws=morse)
 system = System(components=[pair, bond], space=plane).prepare()
 positions = system.simulate(horizon=np.arange(51) * 0.1).get_values('pair.x')
 distances = np.linalg.norm(positions[:, 1] - positions[:, 0], axis=1)
@@ -746,7 +752,7 @@ The level starts at 0.0, takes the five recorded levels 1.2, 2.5, 1.1, -0.4 and 
 
 One operation can be written as a symbolic law or as an agent update function. A symbolic law, such as an `update`
 whose value is an expression, updates every member at once and runs on every solver. An agent update function,
-`DynamicLaw(target=s.target, update=function)`, is a Python function that reads and changes one agent, so it can also
+`DynamicLaw(target=s.get_value('walkers'), update=function)`, is a Python function that reads and changes one agent, so it can also
 read the history of the system and the neighbours and cell of the agent. Choose it when your members are agents, as
 [Agent-based systems](agent_based_systems.md) shows. Three walkers step by one, first as a symbolic map and then as an
 update function that also records the step each walker reached.
@@ -921,10 +927,10 @@ enters the next. `shift_member(x, k, boundary='fixed')` reads a line instead of 
 
 ### Grouping
 
-An [`Interaction`](../core_components/interactions.md#interaction) with `along='partition'` and
-`along_params={'size': k}` lets the members of the group `among` meet in random groups of `k` at every step and act
-together, here in the majority vote of Galam. The laws read the member they change as `s.member` and its group as
-`s.members`.
+An [`Interaction`](../core_components/interactions.md#interaction) on the view
+`CellSpace(kind='partition', params={'size': k})` lets the members of a group meet in random groups of `k` at every
+step and act together, here in the majority vote of Galam. The laws read the member they change with `at='member'` and
+its group with `at='members'`.
 
 ```python
 from skcomplex.components.laws import DynamicLaw
@@ -955,16 +961,16 @@ trajectory = System(components=[voters, galam], random_state=0).prepare().simula
 trajectory.get_values('voters.s')[-1].tolist()
 ```
 
-The three voters held `[1.0, 1.0, 0.0]`, and all hold 1.0 after one vote. `along_params={'size': 2}` draws pairs, and
-`along='neighborhoods'` groups every member with the members around it in the space, as
+The three voters held `[1.0, 1.0, 0.0]`, and all hold 1.0 after one vote. `params={'size': 2}` draws pairs, and the
+view `space.get_cells('neighborhoods')` groups every member with the members around it in the space, as
 [Networks](networks.md#random-groups-and-neighbourhoods) shows.
 
 ### Network topology
 
 A jump of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) that changes a count of the network, such as
-`{edge(s.source, s.target): -1}`, changes the network itself, with the probability it gives. Every edge of a ring of
-five in a [`NetworkSpace`](../core_components/spaces.md#networkspace) is removed in one step, through an interaction
-that runs along the edges.
+`{edge(source, target): -1}` with the two ends read at `'source'` and `'target'`, changes the network itself, with the
+probability it gives. Every edge of a ring of five in a [`NetworkSpace`](../core_components/spaces.md#networkspace) is
+removed in one step, through an interaction on the edges.
 
 ```python
 import networkx as nx
@@ -978,8 +984,9 @@ from skcomplex.systems import System
 
 space = NetworkSpace(nx.cycle_graph(5))
 nodes, links = Element('nodes', space=space), Element('links', space=space.get_cells('edges'))
-expire = lambda s: [DynamicLaw(jumps={'expire': {'probability': 1.0, 'change': {edge(s.source, s.target): -1}}})]
-expiry = Interaction('expiry', among='nodes', along='edges', laws=expire)
+ends = lambda s: edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='target'))
+expire = lambda s: [DynamicLaw(jumps={'expire': {'probability': 1.0, 'change': {ends(s): -1}}})]
+expiry = Interaction('expiry', space=space.get_cells('edges'), laws=expire)
 system = System(components=[nodes, links, expiry], space=space, random_state=0).prepare()
 trajectory = system.simulate(horizon=1)
 len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
@@ -987,20 +994,20 @@ len(trajectory.get_network(0).sources), len(trajectory.get_network(1).sources)
 
 The ring has 5 edges at the start and none after the step. The helpers `node`, `edge`, `hyperedge`, `copy_links`, and
 `move_links` name the counts a jump adds or removes, and rewire edges, preferentially towards a `weight`. An interaction
-that binds only a created node fires its jump once per step, such as a node that arrives from outside the network, as
+that creates a node and reads no other node fires its jump once per step, such as a node that arrives from outside the network, as
 [Networks](networks.md#counts-of-nodes-and-edges) shows.
 
 ### When no general class fits
 
-The bindings of [`Interaction`](../core_components/interactions.md#interaction) fix which members its laws run for, so
-they cover operations that the sections above do not.
+The `space` of an [`Interaction`](../core_components/interactions.md#interaction) fixes which members its laws run
+for, so it covers operations that the sections above do not.
 
-| Binding | The laws run for |
+| Space | The laws run for |
 | --- | --- |
-| `roles={'upper': 'upper', 'lower': 'lower'}` | The elements the roles bind |
-| `among=...` with `along='edges'` or a layer name | Every edge of a lattice or a network |
-| `within=Neighborhood('radius', {'radius': r})` | Every pair of members closer than `r` |
-| `along='hyperedges'`, optionally with `along_params={'size': k}` | The members of every hyperedge |
+| None | Once, reading every value by its path |
+| `space.get_cells('edges')` or a layer name | Every edge of a lattice or a network |
+| `Neighborhood('radius', {'radius': r})` | Every pair of members closer than `r` |
+| `space.get_cells('hyperedges')`, optionally with `size=k` | The members of every hyperedge |
 
 [Groups of many elements](groups_of_many_elements.md), [Networks](networks.md), and
 [Pair interactions](groups_of_many_elements.md#pair-interactions) show them.
@@ -1093,7 +1100,7 @@ The largest entry at the time 0.2 is smaller than at the start.
 `Tensor(symmetry)` in `Annotated` says that a value holds a rank-2 tensor of a field on a lattice of 2 or 3 dimensions.
 The symmetry is `'full'`, `'symmetric'`, `'antisymmetric'`, or `'traceless'`, which means symmetric and traceless. The
 element stores only the independent entries, such as $Q_{xx}$ and $Q_{xy}$ for a symmetric traceless state in 2
-dimensions, so start values give one value for each independent entry. Laws read `s.target.Q` as a Sage matrix whose
+dimensions, so start values give one value for each independent entry. Laws read `s.get_value('crystal.Q')` as a Sage matrix whose
 dependent entries are written in terms of the independent ones, and a `rate` on it takes a matrix.
 
 | Operation | What it gives |

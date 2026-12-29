@@ -313,7 +313,7 @@ After twelve months the balance is 1061.68, which is $1000 \cdot 1.005^{12}$.
 The law needs discrete time. `IterationSolver` computes every update from the states at the start of the step, so the
 order of the laws does not matter. With `order`, the members of a group update one after the other, and with `phase`,
 the law runs in a phase of the step. With `neighborhood`, the law is a local law of the cells of a lattice or a network,
-such as `DynamicLaw(target=s.target.alive, update=life, update_params={'neighborhood': MOORE})` for the Game of Life,
+such as `DynamicLaw(target=s.get_value('cells.alive'), update=life, update_params={'neighborhood': MOORE})` for the Game of Life,
 which the lattice solver runs with lookup tables and fused loops.
 
 A state takes one update law, unless each of its laws says how it combines: an `increment` law adds a change, and a law
@@ -491,7 +491,7 @@ def topple(z, *around, **kwargs):
 
 
 def sandpile(s):
-    height = s.target.height
+    height = s.get_value('pile.height')
     drive = DynamicLaw(target=height, update=drop, update_params={'arrays': True, 'stochastic': True})
     rule = DynamicLaw(target=height, update=topple, update_params={'neighborhood': cross})
     relaxed = relax(height, rule, lambda z: bool((z < 4).all()), drive=drive)
@@ -501,7 +501,7 @@ def sandpile(s):
 def run(label, space, laws, until, dt, values):
     """Return the trajectory of one element on a space under the laws of one interaction."""
     element = Element(label, values=values, space=space)
-    interaction = Interaction('cascade', roles={'target': label}, laws=laws)
+    interaction = Interaction('cascade', laws=laws)
     system = System(components=[element, interaction], random_state=0).prepare()
     return system.simulate(horizon=np.arange(round(until / dt) + 1) * dt)
 
@@ -526,7 +526,7 @@ def slip(z, *around, **kwargs):
 
 
 def fault(s):
-    stress = s.target.stress
+    stress = s.get_value('fault.stress')
     drive = DynamicLaw(target=stress, update=load, update_params={'arrays': True, 'stochastic': True})
     rule = DynamicLaw(target=stress, update=slip, update_params={'neighborhood': cross})
     relaxed = relax(stress, rule, lambda z: bool((z < 1.0).all()), drive=drive)
@@ -557,7 +557,7 @@ def burn(z, *around, **kwargs):
 
 
 def wildfire(s):
-    tree = s.target.tree
+    tree = s.get_value('forest.tree')
     rule = DynamicLaw(target=tree, update=burn, update_params={'neighborhood': cross})
     drive = DynamicLaw(target=tree, update=strike, update_params={'arrays': True, 'stochastic': True})
     relaxed = relax(tree, rule, lambda z: bool((z < 2.0).all()), drive=drive)
@@ -586,7 +586,7 @@ def fire(left, value, right, **kwargs):
 
 
 def neurons(s):
-    potential = s.target.potential
+    potential = s.get_value('neurons.potential')
     relaxed = relax(
         potential,
         DynamicLaw(target=potential, update=fire, update_params={'neighborhood': line}),
@@ -622,7 +622,7 @@ from skcomplex.errors import SolverError
 
 
 def stuck(s):
-    height = s.target.height
+    height = s.get_value('stuck.height')
     drive = DynamicLaw(target=height, update=drop, update_params={'arrays': True, 'stochastic': True})
     rule = DynamicLaw(target=height, update=topple, update_params={'neighborhood': cross})
     relaxed = relax(height, rule, lambda z: bool((z < 0).all()), drive=drive, max_iter=50)
@@ -838,16 +838,16 @@ from skcomplex.systems import System
 
 
 def bounce(s):
-    h, e = s.target.h, s.target.e
-    speed = h.diff(s.t)
+    h, e = s.get_value('ball.h'), s.get_value('ball.e')
+    speed = s.get_value('ball.h', order=1)
     return [
-        DynamicLaw(target=h.diff(s.t, 2), rate=-9.81),
+        DynamicLaw(target=s.get_value('ball.h', order=2), rate=-9.81),
         DynamicLaw(events={'event': {'when': h, 'reset': {speed: -e * speed}, 'direction': -1}}),
     ]
 
 
 ball = Element('ball', values={'h': 1.0, 'e': 0.8})
-system = System(components=[ball, Interaction('bounce', roles={'target': 'ball'}, laws=bounce)])
+system = System(components=[ball, Interaction('bounce', laws=bounce)])
 trajectory = system.prepare().simulate(horizon=2)
 [round(event.time, 3) for event in trajectory.events]
 ```
@@ -860,15 +860,17 @@ it reaches the threshold 1 it resets to 0.
 
 ```python continuation
 def fire(s):
-    v = s.target.v
+    v = s.get_value('neuron.v')
     return [
-        DynamicLaw(target=v.diff(s.t), rate=(s.target.current - v) / s.target.tau),
+        DynamicLaw(
+            target=v.diff(s.get_value('time')), rate=(s.get_value('neuron.current') - v) / s.get_value('neuron.tau')
+        ),
         DynamicLaw(events={'event': {'when': v - 1, 'reset': {v: 0}, 'direction': 1}}),
     ]
 
 
 neuron = Element('neuron', values={'v': 0.0, 'current': 1.5, 'tau': 10.0})
-system = System(components=[neuron, Interaction('fire', roles={'target': 'neuron'}, laws=fire)])
+system = System(components=[neuron, Interaction('fire', laws=fire)])
 spikes = system.prepare().simulate(horizon=np.arange(501) * 0.1).events
 [round(event.time, 2) for event in spikes]
 ```
@@ -1126,7 +1128,6 @@ from skcomplex.systems import System
 pendulum = Element('pendulum', values={'x': 1.0})
 balance = Interaction(
     'balance',
-    roles={'target': 'pendulum'},
     laws=lambda s: [StaticLaw(constraint=lambda t, values: 0.0 == 0.0)],
 )
 try:

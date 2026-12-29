@@ -249,24 +249,24 @@ def rate_of(rate):
     centers = np.arange(128) * 0.1
     values = {'u': np.exp(-((centers - 6.4) ** 2)), 'k': 2.0}
     line = Element('line', values=values, space=LatticeSpace(128, spacing=0.1))
-    interaction = Interaction(
-        'rate', roles={'target': 'line'}, laws=lambda s: [DynamicLaw(target=s.target.u.diff(s.t), rate=rate(s))]
-    )
+    laws = lambda s: [DynamicLaw(target=s.get_value('line.u').diff(s.get_value('time')), rate=rate(s))]
+    interaction = Interaction('rate', laws=laws)
     system = System(components=[line, interaction])
     return system.prepare().simulate(horizon=np.arange(5) * 0.05).get_values('line.u')
 
 
 def smoothing(s):
     kernel = exp(-displacement(0) ** 2) / sqrt(pi)
-    return convolve(s.target.u, kernel) - s.target.u
+    return convolve(s.get_value('line.u'), kernel) - s.get_value('line.u')
 
 
 def screened_drift(s):
-    return partial(inverse_helmholtz(s.target.u, s.target.k), 0)
+    return partial(inverse_helmholtz(s.get_value('line.u'), s.get_value('line.k')), 0)
 
 
 def look_ahead(s):
-    return shifted(s.target.u, [0.25 + s.target.u]) - s.target.u
+    u = s.get_value('line.u')
+    return shifted(u, [0.25 + u]) - u
 
 
 {rate.__name__: rate_of(rate)[-1].sum().round(3) for rate in (smoothing, screened_drift, look_ahead)}
@@ -322,8 +322,8 @@ use the operators too, which streams a streamfunction as an image.
 
 Sites of a field can couple without an operator. `neighbors(expression)` of `skcomplex.components.laws.utils` sums
 a function of each site and one neighbour over the neighbours of every site, and reads a fixed boundary value as
-`laplacian` does. In the expression, `s.target.u` is the value of the site and `s.target.other.u` that of the
-neighbour. Each cell of a periodic ring of 32 exchanges a fifth of its difference with each neighbour, starting from
+`laplacian` does. In the expression, `s.get_value('cells.u')` is the value of the site and `s.get_value('cells.other').u` that of
+the neighbour. Each cell of a periodic ring of 32 exchanges a fifth of its difference with each neighbour, starting from
 one unit at cell 16.
 
 ```python
@@ -350,7 +350,7 @@ trajectory.get_values('cells.u')[-1].sum().round(6)
 
 The total stays at 1.0 after two units of time, since each exchange moves as much into one cell as out of the other.
 
-A constant times `s.target.other.u - s.target.u` becomes `laplacian`, so spectral and finite-element fields keep their
+A constant times the difference of the neighbour and the site becomes `laplacian`, so spectral and finite-element fields keep their
 own operator.
 
 The gallery uses these operators in its scripts. The [neural field of Amari][amari-neural-field] holds a bump of

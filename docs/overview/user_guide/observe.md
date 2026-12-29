@@ -20,16 +20,20 @@ from skcomplex.systems import System
 
 
 def hunt(s):
-    prey, predators = s.prey.x, s.predators.x
+    prey, predators = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=prey.diff(s.t), rate=s.r * prey - s.a * prey * predators),
-        DynamicLaw(target=predators.diff(s.t), rate=s.b * prey * predators - s.d * predators),
+        DynamicLaw(
+            target=prey.diff(s.get_value('time')), rate=s.get_value('r') * prey - s.get_value('a') * prey * predators
+        ),
+        DynamicLaw(
+            target=predators.diff(s.get_value('time')),
+            rate=s.get_value('b') * prey * predators - s.get_value('d') * predators,
+        ),
     ]
 
 
 predation = Interaction(
     'predation',
-    roles={'prey': 'prey', 'predators': 'predators'},
     constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=hunt,
 )
@@ -287,16 +291,15 @@ from skcomplex.systems import System
 
 
 def hunt(s):
-    prey, predators = s.prey.x, s.predators.x
+    prey, predators = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=prey.diff(s.t), rate=s.r * prey - s.a * prey * predators),
-        DynamicLaw(target=predators.diff(s.t), rate=s.b * prey * predators - s.d * predators),
+        DynamicLaw(target=prey.diff(s.get_value('time')), rate=s.get_value('r') * prey - s.get_value('a') * prey * predators),
+        DynamicLaw(target=predators.diff(s.get_value('time')), rate=s.get_value('b') * prey * predators - s.get_value('d') * predators),
     ]
 
 
 predation = Interaction(
     'predation',
-    roles={'prey': 'prey', 'predators': 'predators'},
     constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=hunt,
 )
@@ -476,10 +479,10 @@ from skcomplex.systems import System
 
 
 def hunt(s):
-    prey, predators = s.prey.x, s.predators.x
+    prey, predators = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=prey.diff(s.t), rate=s.r * prey - s.a * prey * predators),
-        DynamicLaw(target=predators.diff(s.t), rate=s.b * prey * predators - s.d * predators),
+        DynamicLaw(target=prey.diff(s.get_value('time')), rate=s.get_value('r') * prey - s.get_value('a') * prey * predators),
+        DynamicLaw(target=predators.diff(s.get_value('time')), rate=s.get_value('b') * prey * predators - s.get_value('d') * predators),
     ]
 
 
@@ -494,7 +497,6 @@ lynx = np.array(
 )
 predation = Interaction(
     'predation',
-    roles={'prey': 'prey', 'predators': 'predators'},
     constants={'r': 0.55, 'a': 0.028, 'b': 0.024, 'd': 0.80},
     laws=hunt,
 )

@@ -52,12 +52,12 @@ from skcomplex.systems import System
 
 
 def relax(s):
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x + tanh(reduction(x)))]
+    x = s.get_value('units.x')
+    return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-x + tanh(reduction(x)))]
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
-system = System(components=[units, Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
+system = System(components=[units, Interaction('relax', laws=relax)]).prepare()
 system.simulate(horizon=np.arange(5) * 0.5).get_values('units.x')[-1, :3].round(3).tolist()
 ```
 
@@ -108,10 +108,10 @@ nests one reduction in another, and the inner one is computed first.
 
 `weights` gives the kinds `'sum'` and `'mean'` a constant matrix, a NumPy array or a SciPy sparse matrix, with one row
 per reading member and one column per reduced member, so member $i$ reads $\sum_j W_{ij} x_j$. A vector with one weight
-per reduced member is a row that every reading member shares. A constant of matrix shape, such as `weights=s.W`, gives
+per reduced member is a row that every reading member shares. A constant of matrix shape, such as `weights=s.get_value('W')`, gives
 weights that drive data, experiments, or training change, as [Shaped constants](#shaped-constants) shows. A condition in
-`where` keeps only the members that meet it, such as `reduction(1, kind='count', where=s.x > 0.5)`, and a reduction that
-keeps no member is 0. `over` names the group by its namespace, such as `over=s.neurons`, when the expression reads no
+`where` keeps only the members that meet it, such as `reduction(1, kind='count', where=x > 0.5)`, and a reduction that
+keeps no member is 0. `over` names the group read whole, such as `over=s.get_value('neurons')`, when the expression reads no
 symbol of it.
 
 A reduction reads one group, and an expression that reads two groups raises an error. Outside reductions an
@@ -379,12 +379,12 @@ from skcomplex.systems import System
 
 
 def relax(s):
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x + tanh(reduction(x)))]
+    x = s.get_value('units.x')
+    return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-x + tanh(reduction(x)))]
 
 
 units = Element('units', values={'x': np.linspace(-1, 1, 50)}, n_members=50)
-system = System(components=[units, Interaction('relax', roles={'target': 'units'}, laws=relax)]).prepare()
+system = System(components=[units, Interaction('relax', laws=relax)]).prepare()
 problem = system.simulate(horizon=1).problem
 state = RunState(0.0, problem.initial_state, problem.initial_constants)
 jacobian = problem.jacobian.prepare(problem).apply(state).values_
@@ -411,8 +411,9 @@ replicator dynamics are therefore derived symbolically. A larger group raises an
 ## Pair interactions
 
 Forces that depend on the distance between members, such as the forces between the atoms of a liquid, act on pairs. An
-[`Interaction`](../core_components/interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})`
-applies its laws to every pair closer than `r`. A hundred atoms on a square grid of spacing 1.2 interact through the
+[`Interaction`](../core_components/interactions.md#interaction) whose space is
+`Neighborhood('radius', {'radius': r})` applies its laws to every pair closer than `r`, reading the two members with
+`at='first'` and `at='second'`. A hundred atoms on a square grid of spacing 1.2 interact through the
 Lennard-Jones potential $4 (r^{-12} - r^{-6})$, cut off at the distance 2.5. Its force on the first atom of a pair is
 $24 (2 r^{-12} - r^{-6}) d / r^2$ for the gap $d$ from the second atom, and the second atom feels the opposite force.
 
@@ -428,12 +429,13 @@ from skcomplex.systems import System
 
 
 def lennard_jones(s):
-    gap = s.first.x - s.second.x
+    first, second = s.get_value('atoms.x', at='first'), s.get_value('atoms.x', at='second')
+    gap = first - second
     r = sqrt(sum(item**2 for item in gap))
     force = 24 * (2 * r**-12 - r**-6) * gap / r**2
     return [
-        DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
-        DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+        DynamicLaw(target=first.diff(s.get_value('time'), 2), rate=force),
+        DynamicLaw(target=second.diff(s.get_value('time'), 2), rate=-force),
     ]
 
 
@@ -441,12 +443,7 @@ side = np.arange(10) * 1.2
 positions = np.stack(np.meshgrid(side, side), axis=-1).reshape(-1, 2)
 plane = ContinuousSpace(n_dim=2)
 atoms = Element('atoms', values={'x': positions}, n_members=100, space=plane)
-pairs = Interaction(
-    'lj',
-    roles={'first': 'atoms', 'second': 'atoms'},
-    within=Neighborhood('radius', {'radius': 2.5}),
-    laws=lennard_jones,
-)
+pairs = Interaction('lj', space=Neighborhood('radius', {'radius': 2.5}), laws=lennard_jones)
 liquid = System(components=[atoms, pairs], space=plane).prepare()
 liquid.simulate(horizon=np.arange(21) * 0.05).get_values('atoms.x').shape
 ```

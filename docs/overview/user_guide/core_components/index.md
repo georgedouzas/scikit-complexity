@@ -110,13 +110,15 @@ start[:3].round(2).tolist()
 
 ### The interactions
 
-An interaction sets its laws in `_prepare`, where `s` holds the elements its roles bind and `s.t` the time. Predation
+An interaction sets its laws in `_prepare`, where `s.get_value` reads a value by its path, such as
+`s.get_value('habitats.prey')`, and `s.get_value('time')` the time. Predation
 gives the local equations of Lotka and Volterra. Prey grow at rate one and are eaten in proportion to the predators, and
 predators grow in proportion to the prey and die at rate one.
 
 ```python continuation
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
+from skcomplex.components.spaces import CellSpace
 from skcomplex.types import Role
 
 
@@ -135,25 +137,26 @@ class PredationInteraction(Interaction):
 
 
 class DispersalInteraction(Interaction):
-    def __init__(self, label, *, among: Role = 'habitats', along='edges'):
-        super().__init__(label, among=among, along=along)
+    def __init__(self, label, *, space=None):
+        super().__init__(label, space=space)
 
     def _prepare(self, s):
         super()._prepare(s)
-        flow = s.source.prey - s.target.prey
+        source, target = s.get_value('habitats.prey', at='source'), s.get_value('habitats.prey', at='target')
         self.laws_ = [
-            DynamicLaw(target=s.target.prey.diff(s.t), rate=flow),
-            DynamicLaw(target=s.source.prey.diff(s.t), rate=-flow),
+            DynamicLaw(target=target.diff(s.get_value('time')), rate=source - target),
+            DynamicLaw(target=source.diff(s.get_value('time')), rate=target - source),
         ]
 
 
 predation = PredationInteraction('predation')
-dispersal = DispersalInteraction('dispersal')
+dispersal = DispersalInteraction('dispersal', space=CellSpace(kind='edges'))
 predation.get_params()
 ```
 
-Dispersal moves prey between neighbouring sites. With `along='edges'` its laws run once for every edge of the space and
-read the two ends as `s.source` and `s.target`, so prey flow from crowded sites to empty ones.
+Dispersal moves prey between neighbouring sites. On the view `CellSpace(kind='edges')`, the edges of the space of its
+system, its laws run once for every edge and read the two ends with `at='source'` and `at='target'`, so prey flow from
+crowded sites to empty ones.
 
 ### The space
 

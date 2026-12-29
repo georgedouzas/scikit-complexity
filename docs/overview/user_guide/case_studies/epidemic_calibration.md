@@ -50,21 +50,24 @@ from skcomplex.systems import System
 
 
 def infect(s):
-    cases = s.beta * s.healthy.x * s.sick.x
+    cases = s.get_value('beta') * s.get_value('S.x') * s.get_value('I.x')
     return [
-        DynamicLaw(target=s.healthy.x.diff(s.t), rate=-cases),
-        DynamicLaw(target=s.sick.x.diff(s.t), rate=cases),
+        DynamicLaw(target=s.get_value('S.x').diff(s.get_value('time')), rate=-cases),
+        DynamicLaw(target=s.get_value('I.x').diff(s.get_value('time')), rate=cases),
     ]
 
 
 def recover(s):
-    cured = s.gamma * s.sick.x
-    return [DynamicLaw(target=s.sick.x.diff(s.t), rate=-cured), DynamicLaw(target=s.immune.x.diff(s.t), rate=cured)]
+    cured = s.get_value('gamma') * s.get_value('I.x')
+    return [
+        DynamicLaw(target=s.get_value('I.x').diff(s.get_value('time')), rate=-cured),
+        DynamicLaw(target=s.get_value('R.x').diff(s.get_value('time')), rate=cured),
+    ]
 
 
 def get_school(beta=0.0003, gamma=0.1):
-    infection = Interaction('infection', roles={'healthy': 'S', 'sick': 'I'}, constants={'beta': beta}, laws=infect)
-    recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, constants={'gamma': gamma}, laws=recover)
+    infection = Interaction('infection', constants={'beta': beta}, laws=infect)
+    recovery = Interaction('recovery', constants={'gamma': gamma}, laws=recover)
     start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
     return System(
         components=[*[Element(label, values={'x': size}) for label, size in start.items()], infection, recovery],
@@ -224,21 +227,21 @@ from skcomplex.systems import System
 
 
 def infect(s):
-    cases = s.beta * s.healthy.x * s.sick.x
+    cases = s.get_value('beta') * s.get_value('S.x') * s.get_value('I.x')
     return [
-        DynamicLaw(target=s.healthy.x.diff(s.t), rate=-cases),
-        DynamicLaw(target=s.sick.x.diff(s.t), rate=cases),
+        DynamicLaw(target=s.get_value('S.x').diff(s.get_value('time')), rate=-cases),
+        DynamicLaw(target=s.get_value('I.x').diff(s.get_value('time')), rate=cases),
     ]
 
 
 def recover(s):
-    cured = s.gamma * s.sick.x
-    return [DynamicLaw(target=s.sick.x.diff(s.t), rate=-cured), DynamicLaw(target=s.immune.x.diff(s.t), rate=cured)]
+    cured = s.get_value('gamma') * s.get_value('I.x')
+    return [DynamicLaw(target=s.get_value('I.x').diff(s.get_value('time')), rate=-cured), DynamicLaw(target=s.get_value('R.x').diff(s.get_value('time')), rate=cured)]
 
 
 def get_school(beta=0.0003, gamma=0.1):
-    infection = Interaction('infection', roles={'healthy': 'S', 'sick': 'I'}, constants={'beta': beta}, laws=infect)
-    recovery = Interaction('recovery', roles={'sick': 'I', 'immune': 'R'}, constants={'gamma': gamma}, laws=recover)
+    infection = Interaction('infection', constants={'beta': beta}, laws=infect)
+    recovery = Interaction('recovery', constants={'gamma': gamma}, laws=recover)
     start = {'S': 760.0, 'I': 3.0, 'R': 0.0}
     return System(
         components=[*[Element(label, values={'x': size}) for label, size in start.items()], infection, recovery],

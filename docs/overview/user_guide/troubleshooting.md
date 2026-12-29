@@ -94,10 +94,10 @@ from skcomplex.systems import System
 
 
 def hunt(s):
-    prey, predators = s.prey.x, s.predators.x
+    prey, predators = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.get_value('time')), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.get_value('time')), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -105,7 +105,7 @@ system = System(
     components=[
         Element('prey', values={'x': 30.0}),
         Element('predators', values={'x': 4.0}),
-        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+        Interaction('hunting', laws=hunt),
     ],
 ).prepare()
 try:
@@ -152,10 +152,10 @@ from skcomplex.systems import System
 
 
 def hunt(s):
-    prey, predators = s.prey.x, s.predators.x
+    prey, predators = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.get_value('time')), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.get_value('time')), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -163,7 +163,7 @@ system = System(
     components=[
         Element('prey', values={'x': 30.0}),
         Element('predators', values={'x': 4.0}),
-        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+        Interaction('hunting', laws=hunt),
     ],
 )
 try:
@@ -221,10 +221,10 @@ from skcomplex.types import Observable
 
 
 def hunt(s):
-    prey, predators = s.prey.x, s.predators.x
+    prey, predators = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.get_value('time')), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.get_value('time')), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -237,7 +237,7 @@ system = System(
     components=[
         Element('prey', values={'x': 30.0}),
         Element('predators', values={'x': 4.0}),
-        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+        Interaction('hunting', laws=hunt),
     ],
 )
 conserved = Observable('conserved', function=get_conserved)
@@ -324,11 +324,11 @@ from skcomplex.components.laws.utils import symmetric_part
 
 
 def relax(s):
-    S = s.target.S
+    S = s.get_value('sheet.S')
     return [DynamicLaw(target=S, rate=symmetric_part(matrix(SR, [[0, S[0, 0]], [-S[0, 0], 0]])) - S)]
 
 
-system = System(components=[sheet, Interaction('relax', roles={'target': 'sheet'}, laws=relax)])
+system = System(components=[sheet, Interaction('relax', laws=relax)])
 system.prepare().simulate(horizon=0.1).get_values('sheet.S').shape
 ```
 
@@ -481,8 +481,8 @@ element, such as to `lynx`, with a label of letters, digits, and underscores.
 
 ## RoleError
 
-A role names an element by its label. A typing error, or an element left out of the system, leaves the role bound to
-nothing.
+A role of an interaction class names an element by its label. A typing error, or an element left out of the system,
+leaves the role bound to nothing.
 
 ```python
 from skcomplex.systems import Element
@@ -490,14 +490,23 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.errors import RoleError
 from skcomplex.systems import System
+from skcomplex.types import Role
 
 
-def hunt(s):
-    return [DynamicLaw(target=s.target.x.diff(s.t), rate=-0.028 * s.target.x * s.source.x)]
+class Hunting(Interaction):
+    def __init__(self, label, *, target: Role = 'hares', source: Role = 'lynx'):
+        super().__init__(label)
+        self.target = target
+        self.source = source
+
+    def _prepare(self, s):
+        super()._prepare(s)
+        prey, predators = s.get_value(f'{self.target}.x'), s.get_value(f'{self.source}.x')
+        self.laws_ = [DynamicLaw(target=prey.diff(s.get_value('time')), rate=-0.028 * prey * predators)]
 
 
 hares = Element('hares', values={'x': 30.0})
-hunting = Interaction('hunting', roles={'target': 'hares', 'source': 'lynx'}, laws=hunt)
+hunting = Hunting('hunting')
 try:
     System(components=[hares, hunting]).prepare()
 except RoleError as error:
@@ -506,7 +515,8 @@ message.splitlines()[-1]
 ```
 
 The code is `role`. The message says that hunting binds the role `source` to `lynx`, which is not an element of the
-system. The fix adds the element `lynx`, or binds the role to a label the system holds. A role reaches an element of a
+system. The fix adds the element `lynx`, or binds the role to a label the system holds. A one-off interaction that
+reads a missing label, such as `s.get_value('lynx.x')`, raises a `LabelError` instead. A role reaches an element of a
 nested system by a path such as `forest/foxes`.
 
 ## RoleElementError
@@ -533,7 +543,7 @@ message.splitlines()[-1]
 ```
 
 The code is `role-element`. The message says that the role `target` of births reads the state `n`, but the element
-bound to it carries `x`. The fix reads `s.target.x`, or gives the element a value `n`. The page
+bound to it carries `x`. The fix reads `s.get_value('hares.x')`, or gives the element a value `n`. The page
 [Check a system](check.md#a-value-the-element-does-not-have) shows the same error for a one-off interaction.
 
 ## TagError
@@ -659,7 +669,7 @@ Each law compiles to a mathematical form, such as an ordinary differential equat
 [`DynamicLaw`](core_components/laws.md#dynamiclaw). A law object whose class the engine does not know raises this error
 with the code `law-unregistered`. It appears only for a class derived from the internal terms of the library. The fix
 states the law as a `DynamicLaw` or a [`StaticLaw`](core_components/laws.md#staticlaw), such as
-`DynamicLaw(target=s.target.x.diff(s.t), rate=0.55 * s.target.x)` for a growth at the rate $0.55 x$.
+`DynamicLaw(target=x.diff(s.get_value('time')), rate=0.55 * x)` with `x = s.get_value('hares.x')` for a growth at the rate $0.55 x$.
 
 ## IncompatibleLawsError
 
@@ -735,8 +745,8 @@ except OperatorTermError as error:
 ```
 
 The message names the law `'kick'` and its field `noise`, which OperatorCompiler cannot compile. The fix writes the
-evolution as a generator in `rate`, such as `DynamicLaw(rate=local_operator(s.target.psi, 'x'))`, with Lindblad jumps
-such as `jumps={'decay': {'frequency': 0.5, 'change': local_operator(s.target.psi, 'minus')}}`, or moves the term to a
+evolution as a generator in `rate`, such as `DynamicLaw(rate=local_operator(s.get_value('atom.psi'), 'x'))`, with Lindblad jumps
+such as `jumps={'decay': {'frequency': 0.5, 'change': local_operator(s.get_value('atom.psi'), 'minus')}}`, or moves the term to a
 classical value.
 
 ## BackendError
@@ -754,10 +764,10 @@ from skcomplex.systems import System
 
 
 def hunt(s):
-    prey, predators = s.prey.x, s.predators.x
+    prey, predators = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.get_value('time')), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.get_value('time')), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -765,7 +775,7 @@ system = System(
     components=[
         Element('prey', values={'x': 30.0}),
         Element('predators', values={'x': 4.0}),
-        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+        Interaction('hunting', laws=hunt),
     ],
 )
 try:
@@ -949,8 +959,10 @@ from skcomplex.components.spaces import NetworkSpace
 from skcomplex.systems import System
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
-arrive = lambda s: [DynamicLaw(jumps={'arrive': {'probability': 1.0, 'change': {node(s.created): 1}}})]
-growth = Interaction('growth', roles={'created': 'nodes'}, laws=arrive)
+arrive = lambda s: [
+    DynamicLaw(jumps={'arrive': {'probability': 1.0, 'change': {node(s.get_value('nodes', at='created')): 1}}})
+]
+growth = Interaction('growth', laws=arrive)
 network = System(components=[nodes, growth], random_state=0).prepare()
 network.simulate(horizon=3).get_network(-1).nodes.size
 ```
@@ -1007,10 +1019,10 @@ from skcomplex.systems import System
 
 
 def hunt(s):
-    prey, predators = s.prey.x, s.predators.x
+    prey, predators = s.get_value('prey.x'), s.get_value('predators.x')
     return [
-        DynamicLaw(target=prey.diff(s.t), rate=0.55 * prey - 0.028 * prey * predators),
-        DynamicLaw(target=predators.diff(s.t), rate=0.024 * prey * predators - 0.80 * predators),
+        DynamicLaw(target=prey.diff(s.get_value('time')), rate=0.55 * prey - 0.028 * prey * predators),
+        DynamicLaw(target=predators.diff(s.get_value('time')), rate=0.024 * prey * predators - 0.80 * predators),
     ]
 
 
@@ -1018,7 +1030,7 @@ system = System(
     components=[
         Element('prey', values={'x': 30.0}),
         Element('predators', values={'x': 4.0}),
-        Interaction('hunting', roles={'prey': 'prey', 'predators': 'predators'}, laws=hunt),
+        Interaction('hunting', laws=hunt),
     ],
 )
 try:
