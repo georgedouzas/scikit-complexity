@@ -42,7 +42,8 @@ The recipe [`PointElement`][point] of the gallery is such an element.
 
 ### Rates and relaxation
 
-`DynamicLaw(target=x.diff(s.t), rate=r)` gives the state `x` the rate `r`, and `DynamicLaw(target=x.diff(s.t, k),
+`DynamicLaw(target=s.get_value('ball.x', order=1), rate=r)` gives the state `x` the rate `r`, and
+`DynamicLaw(target=s.get_value('ball.x', order=k),
 rate=r)` gives the rate of its derivative of order `k`. A sample of 8 grams of a radioactive isotope decays at the rate
 0.5, so its mass `m` follows $m' = -0.5\, m$.
 
@@ -92,9 +93,10 @@ round(float(system.simulate(horizon=5.0).get_values('belief.x')[-1]), 3)
 ```
 
 The belief reaches 10.0 within five units of time, ten times its relaxation time. A `noise` added to the same law,
-`DynamicLaw(target=x.diff(s.t), rate=..., noise=a)`, makes it an Ornstein-Uhlenbeck process, a random walk pulled back
-towards a mean. The recipe [`EquationInteraction`][equation] of the gallery writes such laws from a dict of one function
-per state. A field that has its own name for this form gives it a subclass, such as the relaxation time of the
+`DynamicLaw(target=s.get_value('ball.x', order=1), rate=..., noise=a)`, makes it an Ornstein-Uhlenbeck process, a random
+walk pulled back towards a mean. The recipe [`EquationInteraction`][equation] of the gallery writes such laws from a
+dict of one function per state. A field that has its own name for this form gives it a subclass, such as the relaxation
+time of the
 [BGK equation][bgk] in physics or the [leaky integration][leaky] of neuroscience.
 
 ### Gradients and mechanics
@@ -669,10 +671,10 @@ events = system.simulate(horizon=np.append(np.arange(5) * 0.5, 2.2)).events
 
 The clock wraps at 1.0, is kicked at 1.5, and wraps again at 1.75, because the kick moved it from 0.5 to 0.75. An event
 `{'when': guard, 'reset': ..., 'direction': 0, 'stop': False}` fires when its guard crosses zero, and it resets states
-or, with `'stop': True`, ends the run. The guard `s.t - t_k` acts at the time $t_k$, and the guard
-`periodic_guard(s.t, period, start, n_crossings)` of `skcomplex.components.laws.utils` at periodic times. The gallery
-names these resets `PulseInteraction` in its [signals of engineering][signals], and periodic ones `KickInteraction` in
-its [impulsive oscillator][kicks].
+or, with `'stop': True`, ends the run. The guard `s.get_value('time') - t_k` acts at the time $t_k$, and the guard
+`periodic_guard(s.get_value('time'), period, start, n_crossings)` of `skcomplex.components.laws.utils` at periodic
+times. The gallery names these resets `PulseInteraction` in its [signals of engineering][signals], and periodic ones
+`KickInteraction` in its [impulsive oscillator][kicks].
 
 ### Monte Carlo sampling
 
@@ -880,7 +882,8 @@ trajectory = System(components=[*tanks, Pipe('pipe')]).prepare().simulate(horizo
 The two levels still sum to 4.0, and the flow falls from 2.0 to 1.213 as the upper tank empties. The trajectory records
 the flow under its label, `pipe.flow`. A flow whose stocks belong to one element is recorded under that element instead,
 such as `population.births`. A flow from outside the system names only the stock it enters, such as
-`DynamicLaw(target={s.tank.level: +1}, rate=f, label='tap')`, and a flow out of it only the stock it leaves. The
+`DynamicLaw(target={s.get_value('tank.level'): +1}, rate=f, label='tap')`, and a flow out of it only the stock it
+leaves. The
 [loops analysis](stocks_and_flows.md#feedback-loops) and its flow matrix read the signs, so they draw every flow from
 the stock it leaves to the stock it enters. The recipe [`FlowInteraction`][flow] of the gallery writes such flows
 between the stocks of one element from functions of their amounts, and [`StockFlowSystem`][stock-flow] builds a whole

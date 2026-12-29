@@ -101,10 +101,10 @@ left neighbour, the cell, and the right neighbour of the rule numbers of Wolfram
 
 A function receives the constants of the cells, `time`, `space`, `degree`, the number of neighbours of each cell, and
 `random`, one uniform number per cell when its `update_params` say `'stochastic': True`. It takes `**kwargs` for the
-keywords it ignores. A tuple of states as the target, such as `(s.target.color, s.target.ant)` for Langton's ant, sets
-them together from one function that returns one array per state, and the key `reads` names other states whose
-neighbours the function reads. Tables and totalistic rules run as lookups, fused into one compiled loop on the Numba
-backend, which a system picks for lattices of 1000 cells or more.
+keywords it ignores. A tuple of states as the target, such as `(s.get_value('grid.color'), s.get_value('grid.ant'))` for
+Langton's ant, sets them together from one function that returns one array per state, and the key `reads` names other
+states whose neighbours the function reads. Tables and totalistic rules run as lookups, fused into one compiled loop on
+the Numba backend, which a system picks for lattices of 1000 cells or more.
 
 Every cell updates at once from the previous step by default. The `schedules` of a `LatticeSolver` map the label of a
 law to `'random-sequential'`, `'random-site'`, `'checkerboard'`, or `'colored'`, such as
@@ -335,8 +335,8 @@ The nodes of a network can be the sites. An element takes a
 [`NetworkSpace`](../core_components/spaces.md#networkspace), with one member per node in the order of `graph.nodes`, and
 its start values are arrays in node order. In the voter model every person copies the opinion of a neighbour picked at
 random. So a person holds the opinion 1 at the next step with the probability that a neighbour holds it, the share
-`neighbors(s.target.other.opinion, kind='mean')` of the neighbours along the edges of the graph. Here 200 people, each
-with four friends on a random regular graph, start split in half.
+`neighbors(s.get_value('people.other').opinion, kind='mean')` of the neighbours along the edges of the graph. Here 200
+people, each with four friends on a random regular graph, start split in half.
 
 ```python
 import networkx as nx
@@ -368,12 +368,13 @@ opinions.mean(axis=1).round(2).tolist(), [int((row[ends[:, 0]] != row[ends[:, 1]
 The share of the opinion 1 drifts from 0.5 through 0.44, 0.21, and 0.1 to 0 by step 160, when everyone agrees. The
 friendships across the divide fall from 186 of the 400 to none.
 
-`neighbors(expression, kind=...)` reduces an expression of a site and one neighbour, read through `s.other`, over the
-real neighbours of the site, so a sum or a mean is exact on sites of any degree and beside fixed edges. Local rules,
-drives, relaxations, and Monte Carlo laws run on graphs as on lattices. `Neighborhood('adjacency')` pads the neighbours
-of every node to the largest degree with the `fill` value of the network, and a function rule receives the number of
-real neighbours of every site as the keyword `degree`. Lookup rules on graphs take the totalistic forms. The padded
-table grows with the largest degree, so a scale-free graph of more than about $10^5$ nodes uses much memory.
+`neighbors(expression, kind=...)` reduces an expression of a site and one neighbour, read through the path
+`<group>.other`, over the real neighbours of the site, so a sum or a mean is exact on sites of any degree and beside
+fixed edges. Local rules, drives, relaxations, and Monte Carlo laws run on graphs as on lattices.
+`Neighborhood('adjacency')` pads the neighbours of every node to the largest degree with the `fill` value of the
+network, and a function rule receives the number of real neighbours of every site as the keyword `degree`. Lookup rules
+on graphs take the totalistic forms. The padded table grows with the largest degree, so a scale-free graph of more than
+about $10^5$ nodes uses much memory.
 
 The schedule `'colored'` updates the classes of a proper coloring of the neighbour graph in turn, so the sites of one
 class, which are never neighbours, update independently. NetworkX computes the coloring once per law, and the

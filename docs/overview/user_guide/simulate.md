@@ -671,8 +671,9 @@ round(float(system.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('h
 Each herd grows from 1 to 1.5571 in one time unit. A function compiled with Numba runs inside the compiled kernels,
 and the NumPy backend calls it from Python. The group holds 2000 members, so the run picks Numba by itself.
 
-A plain Python function of the values, as in `DynamicLaw(target=s.target.n.diff(s.t), rate=lambda t, values: ...)`, also
-works with the Numba backend. It runs in Python, though, and turns off the compiled stepper loops for that kind of law.
+A plain Python function of the values, as in `DynamicLaw(target=s.get_value('rabbits.n', order=1), rate=lambda t,
+values: ...)`, also works with the Numba backend. It runs in Python, though, and turns off the compiled stepper loops
+for that kind of law.
 
 ## External simulators
 
@@ -898,13 +899,13 @@ an interaction of the parent system may contribute to several partitions. A nest
 kinds raises `IncompatibleLawsError`, with its path and the suggestion to split it.
 
 Every partition holds the states of the other partitions as inputs, which keep their values from the last
-synchronisation point while it advances. A law of one partition reads a reduction of a group of another through a
-[role](glossary.md#role) bound to the group, such as `reduction(1, kind='count', over=s.farmers)` or
-`reduction(s.farmers.wealth)`. The [co-simulation](glossary.md#co-simulation) computes every reduction of agents at
-each synchronisation point and holds it until the next, in the state `value` of an element next to the group, such as
-`village/farmers_count.value`. A reduction of an element group reads the states of the other partition, which keep
-their values from the last synchronisation point too. The update functions of agents read the states of other
-partitions through `system.inputs[name]`, such as `system.inputs['land/stock.n']`.
+synchronisation point while it advances. A law of one partition reads a reduction of a group of another through a path
+of the group, such as `reduction(1, kind='count', over=s.get_value('village/farmers'))` or
+`reduction(s.get_value('village/farmers.wealth'))`. The [co-simulation](glossary.md#co-simulation) computes every
+reduction of agents at each synchronisation point and holds it until the next, in the state `value` of an element next
+to the group, such as `village/farmers_count.value`. A reduction of an element group reads the states of the other
+partition, which keep their values from the last synchronisation point too. The update functions of agents read the
+states of other partitions through `system.inputs[name]`, such as `system.inputs['land/stock.n']`.
 
 `CoSimulationSolver` advances every partition with its own solver, chosen per partition through
 `solvers={'land': ScipyODESolver()}`, and exchanges inputs every `sync_dt`. This interval defaults to the frame

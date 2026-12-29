@@ -70,7 +70,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
   empty
 - [ ] 7.2 Rewrite the gallery scripts and the shared gallery modules with the script and by hand for the reported ones,
   and verify the fast gallery session and the touched scripts, leaving the full gallery to CI
-- [ ] 7.3 Rewrite the README, the user guide, the glossary, CONTRIBUTING, and the tests, explaining a state as a value
+- [x] 7.3 Rewrite the README, the user guide, the glossary, CONTRIBUTING, and the tests, explaining a state as a value
   with a trajectory, a constant as a value that keeps one value through a run, and a law as naming the values it acts
   on, and verify the markdown tests and the conventions check pass
 - [ ] 7.4 Write the changelog entries under "Breaking changes", reword the other specs that say "role" or `s.target` at

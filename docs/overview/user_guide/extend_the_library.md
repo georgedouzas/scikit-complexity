@@ -42,13 +42,13 @@ inflow = System(components=[Element('tank', states={'level': 1.0}), Inflow('fill
 round(float(inflow.prepare().simulate(horizon=np.arange(11) * 0.1).get_values('tank.level')[-1]), 3)
 ```
 
-The level rises from 1.0 to 2.0 in one unit of time. The laws read the role as `s.stock` and the constant as `s.q`,
-so `get_params` and `set_params` name the param `fill__q` in the system. A subclass of an interaction
-renames nothing: it keeps the arguments of its parent and adds its own.
+The level rises from 1.0 to 2.0 in one unit of time. The laws read the stock by the path `f'{self.stock}.level'` and the
+constant as `s.get_value('q')`, so `get_params` and `set_params` name the param `fill__q` in the system. A subclass of
+an interaction renames nothing: it keeps the arguments of its parent and adds its own.
 
 A one-off `Interaction` takes the same constant in `constants`, as scikit-learn's `FunctionTransformer` takes `kw_args`.
-Its laws read it as `s.q`, and the system names it `fill__q` too, so the class and the one-off interaction are
-interchangeable.
+Its laws read it as `s.get_value('q')`, and the system names it `fill__q` too, so the class and the one-off interaction
+are interchangeable.
 
 ```python continuation
 fill = Interaction(
@@ -358,8 +358,9 @@ Analyses follow the rule by their users too. An analysis that measures what syst
 
 One example for each step follows.
 
-1. [`Interaction`](core_components/interactions.md#interaction) binds roles, pairs within a neighbourhood, or the
-   edges of a network, and `System` holds the components of a system, so both are structural bases of the core.
+1. [`Interaction`](core_components/interactions.md#interaction) reads values by path and runs over the sites, pairs
+   within a neighbourhood, or the edges of a network, and `System` holds the components of a system, so both are
+   structural bases of the core.
 2. The cells `CellSpace(kind='partition')` of [`Interaction`](core_components/interactions.md#random-groups) stay in
    the core, since a compile pass lowers them to kernels over random groups redrawn every step. Their name is the
    mathematics they do, and economics and social science both form groups.
@@ -405,7 +406,7 @@ their import order, so a module imports only the modules above it.
 | `base` | `BaseComponent`, the base of every component of a system, which gives params, cloning, `get_tags`, and `prepare`, and no `apply` |
 | `spaces` | The continuous, lattice, network, cell complex, and phase spaces, and their neighbourhoods |
 | `laws` | The two laws `DynamicLaw` and `StaticLaw`, the internal terms they lower into in `laws.terms`, and what laws are written with besides Sage in `laws.utils` |
-| `elements`, `interactions` | `Element`, which covers one member, many members, and one member per site, and `Interaction`, which binds roles, pairs within a neighbourhood, or the edges of a network |
+| `elements`, `interactions` | `Element`, which covers one member, many members, and one member per site, and `Interaction`, which reads values by path and runs over the sites, pairs within a neighbourhood, or the edges of a network |
 
 The types of the components include the targets of laws and the pairings of transfers. `get_tags` gives the
 capability tags of a component. The engine reads the internal terms of `laws.terms`, and users never write them.

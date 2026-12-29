@@ -251,7 +251,9 @@ class Predation(Interaction):
             DynamicLaw(
                 target=s.get_value(f'{self.prey}.n').diff(s.get_value('time')), rate=-s.get_value('a') * contacts
             ),
-            DynamicLaw(target=s.get_value('predator').n.diff(s.get_value('time')), rate=s.get_value('b') * contacts),
+            DynamicLaw(
+                target=s.get_value(f'{self.predator}.n').diff(s.get_value('time')), rate=s.get_value('b') * contacts
+            ),
         ]
 
 

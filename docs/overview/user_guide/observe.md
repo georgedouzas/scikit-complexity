@@ -206,8 +206,8 @@ hides a component of the system of the same name.
 ### Laws that read observables
 
 A law may react to a quantity of the whole system, such as the mean field of all oscillators. It reads an observable
-through a role bound to the label of the observable, as `s.<role>.value`. The interaction below pulls every oscillator
-towards the mean phase, with the means `X` of $\cos\theta$ and `Y` of $\sin\theta$ as its roles. The laws need the
+by the path of the observable, as `s.get_value('<label>.value')`. The interaction below pulls every oscillator towards
+the mean phase, with the labels of the means `X` of $\cos\theta$ and `Y` of $\sin\theta$ as its roles. The laws need the
 observables when they are compiled, so `prepare(observables)` takes them before `simulate` records them.
 
 ```python continuation

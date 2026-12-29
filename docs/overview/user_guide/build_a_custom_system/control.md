@@ -64,10 +64,10 @@ trajectories record it like a state. Without data, a solver, or a controller, it
 ## Objectives and optimal control
 
 An optimal control minimises a cost over a run. The cost is a run objective, a `StaticLaw` whose objective adds up
-`integral` and `final` terms and whose `over` names the controls it steers,
-`StaticLaw(objective=integral(cost), over=[s.plant.u])`, and the bounds of a control are the allowed values of its
-element. A control is a value that no dynamic law changes. The plant $x' = u$ starts at $x = 1$, and the cost integrates
-$(x^2 + u^2) / 2$ over one time unit, so the control must pull the state to zero without spending too much effort.
+`integral` and `final` terms and whose `over` names the controls it steers, `StaticLaw(objective=integral(cost),
+over=[s.get_value('plant.u')])`, and the bounds of a control are the allowed values of its element. A control is a value
+that no dynamic law changes. The plant $x' = u$ starts at $x = 1$, and the cost integrates $(x^2 + u^2) / 2$ over one
+time unit, so the control must pull the state to zero without spending too much effort.
 `OptimalControlSolver(method='pontryagin')` solves the problem by the maximum principle of Pontryagin.
 
 ```python
@@ -123,9 +123,9 @@ Collocation on 21 nodes gives the initial control -0.761, within 0.001 of the Po
 
 A run objective has two terms. `integral(L)` holds the running cost $L$, integrated over the run. `final(Phi)` holds the
 terminal cost at the end time of the run, such as the value of the capital an economy leaves,
-`StaticLaw(objective=integral(-utility) + final(-value), over=[s.target.c])`. The run minimises the integral of the
-running cost plus the terminal cost, so a profit to maximise is minimised with its sign changed. `integral` and `final`
-belong to the objective of a `StaticLaw` alone, and a run objective needs continuous time.
+`StaticLaw(objective=integral(-utility) + final(-value), over=[s.get_value('economy.c')])`. The run minimises the
+integral of the running cost plus the terminal cost, so a profit to maximise is minimised with its sign changed.
+`integral` and `final` belong to the objective of a `StaticLaw` alone, and a run objective needs continuous time.
 
 `OptimalControlSolver(method='pontryagin')` builds the Hamiltonian $H = L + \lambda \cdot f$ of the running cost $L$ and
 the rates $f$. It derives the costate equations $\lambda' = -\partial H / \partial x$ and the stationarity condition
@@ -174,7 +174,8 @@ message
 
 The message reads "OptimalControlSolver needs a run objective", and the fix is to state the cost with a `StaticLaw`
 whose objective holds `integral` or `final`, such as
-`StaticLaw(objective=integral(s.plant.x**2 + s.plant.u**2), over=[s.plant.u])`.
+`StaticLaw(objective=integral(x**2 + u**2), over=[u])`, with `x` and `u` read as `s.get_value('plant.x')` and
+`s.get_value('plant.u')`.
 
 ## Feedback controllers
 

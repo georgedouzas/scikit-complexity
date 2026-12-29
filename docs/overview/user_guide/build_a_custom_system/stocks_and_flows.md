@@ -57,9 +57,10 @@ round(float(trajectory.get_values('crowd.births')[-1]), 3), round(float(trajecto
 ```
 
 After ten years the births run at 0.366 people a year and the deaths at 0.122. A flow between two stocks maps both, such
-as `DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths')`. The trajectory records every flow `f` under
-its label, after the element of its stocks, such as `crowd.births`, or after the interaction when its stocks belong to
-several elements. The gallery shares an interaction that takes the flows as a table, the
+as `DynamicLaw(target={s.get_value('crowd.alive'): -1, s.get_value('crowd.dead'): +1}, rate=f, label='deaths')`. The
+trajectory records every flow `f` under its label, after the element of its stocks, such as `crowd.births`, or after the
+interaction when its stocks belong to several elements. The gallery shares an interaction that takes the flows as a
+table, the
 [flow interaction][flowinteraction].
 
 An intermediate expression, such as the birth rate, is a function that the laws call. `Observable(label, function)`

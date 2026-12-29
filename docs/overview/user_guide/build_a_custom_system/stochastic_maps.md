@@ -129,7 +129,7 @@ $0.4 / (0.1 + 0.4)$.
 The chain takes the integers from 0 to one less than the number of rows of its transition matrix, and its current
 value selects the row that the next value is drawn from. The symbol is drawn from the row of the emission matrix that
 the new hidden value selects, so the two sequences align frame by frame. Matrix entries are numbers or expressions of
-constants, such as `s.stay`, and both laws are update laws, so they combine with other update laws.
+constants, such as `s.get_value('stay')`, and both laws are update laws, so they combine with other update laws.
 
 ## Stochastic maps of the gallery
 

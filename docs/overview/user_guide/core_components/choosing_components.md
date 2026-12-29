@@ -105,7 +105,7 @@ flowchart TD
 | every pair of close members | `Neighborhood('radius', {'radius': r})` | `at='first'` and `at='second'` |
 
 Inside the laws, the `neighbors` reduction reads the neighbours of every member, such as
-`neighbors(s.target.other.x, kind='mean')`.
+`neighbors(s.get_value('people.other').x, kind='mean')`.
 
 The shared recipes of the gallery, on the page [General
 realizations](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md), cover
@@ -146,9 +146,9 @@ flowchart TD
 | an optimum | the `objective` of a [`StaticLaw`](laws.md#staticlaw) | none |
 
 A flow that moves an amount from one stock to another is one `DynamicLaw` whose target maps each stock to the sign of
-its change, `DynamicLaw(target={s.alive: -1, s.dead: +1}, rate=f, label='deaths')`. An `update` beside rates corrects a
-value after every step, such as a wall that keeps $x$ at $|x|$. `prepare` records the problem the kinds add up to in
-`form_`.
+its change, `DynamicLaw(target={s.get_value('crowd.alive'): -1, s.get_value('crowd.dead'): +1}, rate=f,
+label='deaths')`. An `update` beside rates corrects a value after every step, such as a wall that keeps $x$ at $|x|$.
+`prepare` records the problem the kinds add up to in `form_`.
 
 ## A worked path
 
@@ -158,8 +158,9 @@ day every person moves their opinion halfway towards the mean opinion of their f
 1. There are many alike people, each with an opinion `x`, so the element is an [`Element`](elements.md#element) with one
 opinion per person. 2. The people sit on the nodes of a network, so the space is a
 [`NetworkSpace`](spaces.md#networkspace). 3. Each person reads the mean of their neighbours, so the interaction binds
-the people as its role `target` and its law reads `neighbors(s.target.other.x, kind='mean')`. 4. The opinions change
-once a day, so the law is a [`DynamicLaw`](laws.md#dynamiclaw) with an `update`, and the system steps.
+the people as its role `target` and its law reads `neighbors(s.get_value(f'{self.target}.other').x, kind='mean')`. 4.
+The opinions change once a day, so the law is a [`DynamicLaw`](laws.md#dynamiclaw) with an `update`, and the system
+steps.
 
 The network is a path of three people with the opinions 0, 3, and 9.
 

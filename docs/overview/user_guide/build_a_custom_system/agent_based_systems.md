@@ -11,8 +11,8 @@ space.
 A thousand walkers take random steps along a line. The walkers are one
 [`Element`](../core_components/elements.md#element) with `constants={'n_members': 1000}`, each with its own position `x`. The
 interaction `Walk` binds the walkers through its role `target`, and its `_prepare` sets the law
-`DynamicLaw(target=s.target, update=self.move)`. An update whose target is a group and whose value is a function is an
-update function, and every walker runs `move(agent, system)` once per step.
+`DynamicLaw(target=s.get_value(self.target), update=self.move)`. An update whose target is a group and whose value is a
+function is an update function, and every walker runs `move(agent, system)` once per step.
 
 ```python
 from skcomplex.systems import Element
@@ -272,11 +272,10 @@ How agents take turns is an argument of the solver, given to the system as `solv
 | `'by-type'` | Group after group, each in random order |
 
 A step can run in named phases. The solver takes them in `phases`, a dict from each phase's name to its settings, and a
-law joins a phase when the phase lists its `label` under `laws`, such as
-`DynamicLaw(target=s.target, update=self.quote, label='quote')` with `phases={'quote': {'laws': ['quote']}}`. Here
-20 traders quote bids in the phase `quote`, and then a clerk, a group of one agent, reads the best bid in the phase
-`settle` and sets a fee of one percent of it. The clerk reads the traders through the role `traders` of its
-interaction, with `system.get_agents('traders')`.
+law joins a phase when the phase lists its `label` under `laws`, such as `DynamicLaw(target=s.get_value(self.target),
+update=self.quote, label='quote')` with `phases={'quote': {'laws': ['quote']}}`. Here 20 traders quote bids in the phase
+`quote`, and then a clerk, a group of one agent, reads the best bid in the phase `settle` and sets a fee of one percent
+of it. The clerk reads the traders through the role `traders` of its interaction, with `system.get_agents('traders')`.
 
 ```python
 import numpy as np

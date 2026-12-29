@@ -150,8 +150,8 @@ The mass swings from 1 to -0.416 in one second, as $x = \cos(2 t)$ says for $k =
 
 A model may give every member of a group its own value of a constant, such as one growth rate per species. The
 interaction holds it as one array, and `PerMember` of `skcomplex.types`, written in `Annotated` beside the allowed
-values, names the role whose group it follows. A law that runs over the members of that group reads `s.r` as the rate of
-its own member, and a number gives every member the same rate.
+values, names the role whose group it follows. A law that runs over the members of that group reads `s.get_value('r')`
+as the rate of its own member, and a number gives every member the same rate.
 
 ```python continuation
 from typing import Annotated
@@ -196,10 +196,10 @@ the group reads it as `s.growth.r`. The value of an agent is the entry at its pl
 with, so an agent that a law creates during the run has none, and reading one for it raises a `SimulationError`.
 
 A member may hold a vector, such as the weights of the inputs of a neuron or the centre of a trap. An array of one row
-per member gives every member its row, which a law reads as `s.v`, a vector like a vector state, and an update function
-as an array. `prepare` checks that the array has one row per member of the group. An interaction without a class marks
-an entry of `constants` as a value per member with `PerMember`, which takes the role whose members the entry follows
-and its values, and the entry then compiles as a `PerMember` argument does.
+per member gives every member its row, which a law reads as `s.get_value('v')`, a vector like a vector state, and an
+update function as an array. `prepare` checks that the array has one row per member of the group. An interaction without
+a class marks an entry of `constants` as a value per member with `PerMember`, which takes the role whose members the
+entry follows and its values, and the entry then compiles as a `PerMember` argument does.
 
 ```python continuation
 drift = Interaction(

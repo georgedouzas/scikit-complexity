@@ -112,8 +112,8 @@ and after the reset, here a voltage of 1 before the first spike and 0 after it.
 ## Drivers
 
 A system can follow an input that switches or bends in time, such as a step, a ramp, or measured data. `step`, `ramp`,
-`pulse`, `pulse_train`, and `series` from `skcomplex.components.laws.utils` are inputs of the time `s.t`. Here a
-first-order filter receives a unit step at the time 5.
+`pulse`, `pulse_train`, and `series` from `skcomplex.components.laws.utils` are inputs of the time
+`s.get_value('time')`. Here a first-order filter receives a unit step at the time 5.
 
 ```python
 import numpy as np

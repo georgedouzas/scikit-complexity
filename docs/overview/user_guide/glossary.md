@@ -157,8 +157,8 @@ refitting noisy copies or by profiling the likelihood. See [Evaluate](evaluate.m
 ## Interaction
 
 An interaction acts on elements and changes their values through its laws, such as hunting that lowers the prey and
-feeds the predators. Its roles name the elements it acts on, and it can hold values of its own. See
-[Interactions](core_components/interactions.md).
+feeds the predators. Its laws name the values they act on by path, such as `system.get_value('hares.n')`, and it can
+hold values of its own. See [Interactions](core_components/interactions.md).
 
 ## Invariant
 
@@ -335,8 +335,10 @@ fit are built from residuals. See [Evaluate](evaluate.md#a-run-against-the-recor
 
 ## Role
 
-A role is a named slot of an interaction, such as `predator` or `prey`, bound to an element by its label. It names the
-kinds of element and the states it reads. See [Check a system](check.md#what-an-interaction-needs).
+A role is a constructor argument of an interaction class, annotated `Role`, such as `predator` or `prey`, that holds
+the label of an element. The laws read the element by the path that starts with it, such as `f'{self.prey}.n'`, and
+`get_requirements()` names the kinds of element and the states each role reads. See
+[Check a system](check.md#what-an-interaction-needs).
 
 ## Role of data
 

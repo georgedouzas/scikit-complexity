@@ -448,8 +448,8 @@ liquid.simulate(horizon=np.arange(21) * 0.05).get_values('atoms.x').shape
 ```
 
 The positions hold 21 frames of 100 atoms in two dimensions. The pairs come from one group, or from the groups bound to
-the roles `first` and `second`. The laws read the two members as `s.first` and `s.second` and change both. The laws give
-the second derivative of the positions, so the velocities `atoms.x'` are states too.
+the roles `first` and `second`. The laws read the two members at the positions `at='first'` and `at='second'` and change
+both. The laws give the second derivative of the positions, so the velocities `atoms.x'` are states too.
 
 ## Boundaries
 

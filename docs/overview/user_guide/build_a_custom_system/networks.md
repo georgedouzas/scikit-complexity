@@ -449,9 +449,9 @@ The share of cooperators falls from 0.46 to 0.04 over 30 steps.
 
 A law can sum, average, or count a quantity over the neighbours of every member, weighted by the state of the edge
 between them. `neighbors(expression, kind=..., neighborhood=..., weights=...)` reduces an expression written for one
-neighbour, through `s.other`, over the neighbours of every member. Here water seeps between three ponds joined in a
-path, whose second channel lets it through ten times faster than the first, and the interaction is a class of its own
-derived from [`Interaction`](../core_components/interactions.md#interaction).
+neighbour, through the path `<group>.other`, over the neighbours of every member. Here water seeps between three ponds
+joined in a path, whose second channel lets it through ten times faster than the first, and the interaction is a class
+of its own derived from [`Interaction`](../core_components/interactions.md#interaction).
 
 ```python
 import networkx as nx
@@ -509,7 +509,8 @@ The neighbours come from the space.
 The reductions are `'sum'`, `'mean'`, `'count'`, `'max'`, `'min'`, and `'normalized-mean'`. A weight may read the state
 of the edge group of the layer through a role of an interaction, as the weight of the edge that joins the member to its
 neighbour. The Kuramoto coupling on a network is
-`DynamicLaw(target=s.theta.diff(s.t), rate=s.omega + s.K * neighbors(sin(s.other.theta - s.theta), kind='mean'))`.
+`DynamicLaw(target=theta.diff(t), rate=omega + K * neighbors(sin(other.theta - theta), kind='mean'))`, with
+`theta = s.get_value('nodes.theta')` and `other = s.get_value('nodes.other')`.
 
 ### Connected components of a network
 
@@ -548,8 +549,8 @@ the empty site is a component of its own.
 
 `components(active, kind='label', neighborhood=None)` reduces over the connected components of the active links between
 the members of a group. The links are the pairs of neighbours of the neighbourhood, the graph of the network by default.
-The expression `active` is written for one link, as in `neighbors`. It reads `s.other`, `s`, and the edge group of a
-role, so a condition on both ends gives site percolation and an edge weight gives bond percolation.
+The expression `active` is written for one link, as in `neighbors`. It reads `<group>.other`, `<group>`, and the edge
+group of a role, so a condition on both ends gives site percolation and an edge weight gives bond percolation.
 
 | Kind | What it gives every member |
 | --- | --- |

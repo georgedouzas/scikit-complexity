@@ -57,7 +57,7 @@ system from, and the column "Engine" names what compiles and runs them.
 | Kinetics | [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with a rate of [`bilinear`](kinetic_systems_of_active_particles.md#the-bilinear-form), `moment` | the encounter passes, `KineticSolver` |
 | Fractional | [`fractional`](../core_components/laws.md#fractional)`(x, alpha)` with `alpha` in `(0, 1)`, [`DynamicLaw`](../core_components/laws.md#dynamiclaw) with `noise_params={'hurst': ...}` | the fractional passes, `FractionalSolver`, `FractionalSolver(method='grunwald-letnikov')`, `FractionalEulerMaruyamaSolver` |
 | Topology | jumps of a `DynamicLaw` that change `node`, `edge`, and `hyperedge` counts | the topology passes |
-| Particles | a vector position `x` with laws of `x.diff(s.t, 2)`, `neighbors` within `Neighborhood('radius')`, [gradients of a potential][gradientinteraction] | `SymplecticSolver`, `SymplecticSolver(order=4)`, `LammpsSolver` |
+| Particles | a vector position `x` with laws of `get_value('gas.x', order=2)`, `neighbors` within `Neighborhood('radius')`, [gradients of a potential][gradientinteraction] | `SymplecticSolver`, `SymplecticSolver(order=4)`, `LammpsSolver` |
 | Control | allowed values in `Annotated`, [`StaticLaw`](../core_components/laws.md#staticlaw)`(objective=integral(cost), over=controls)` | `OptimalControlSolver(method='pontryagin')`, `OptimalControlSolver` |
 
 `prepare` compiles a system into the problem of its form, and `simulate` runs it. You never name the compiler of a

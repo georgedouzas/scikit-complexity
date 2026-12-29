@@ -109,10 +109,11 @@ trajectory.get_values('sz').shape, round(float(np.ptp(trajectory.get_values('ene
 The record of `sz` has the shape `(5, 6)`, five output times by six sites. The energy varies by 0.0 over the run, so the
 unitary evolution conserves it exactly.
 
-Laws name the operators of a subsystem with `local_operator(s.psi, name)`, from `skcomplex.components.laws.utils`.
-Operators combine by sums, numbers, and symbolic coefficients of constants and time. `operator_product` and `dagger`
-keep the order of products and adjoints. A [`DynamicLaw`](../core_components/laws.md#dynamiclaw) builds the dynamics,
-and needs no `target`, since its operators name their subsystems.
+Laws name the operators of a subsystem with `local_operator(s.get_value('qubits.psi'), name)`, from
+`skcomplex.components.laws.utils`. Operators combine by sums, numbers, and symbolic coefficients of constants and time.
+`operator_product` and `dagger` keep the order of products and adjoints. A
+[`DynamicLaw`](../core_components/laws.md#dynamiclaw) builds the dynamics, and needs no `target`, since its operators
+name their subsystems.
 
 `DynamicLaw(rate=operator)` adds the operator to the Hamiltonian, with $\hbar = 1$. A jump whose `change` is an
 operator, such as `jumps={'decay': {'frequency': 0.5, 'change': L}}`, adds a Lindblad dissipator of the collapse

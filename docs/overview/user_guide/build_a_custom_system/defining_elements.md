@@ -104,7 +104,7 @@ so does the problem: the system becomes a jump process, which Gillespie's method
 Some elements cannot name their values in a signature, because the values come from data, such as the accounts of a
 bank or the metabolites of a network. A plain `Element` takes them in one argument, `values`, which keeps them in the
 order given. Here a savings account and a pension fund earn interest at the rate `rate` of an interaction that reads
-them by name, such as `getattr(s.target, 'pension')`.
+them by name, such as `s.get_value('bank.pension')`.
 
 ```python continuation
 class Interest(Interaction):
@@ -159,10 +159,10 @@ and raises an error that lists the kinds that do not combine.
 A law of one value takes the value as its `target`. A law that updates several values together takes a tuple of them,
 and a law that names its values elsewhere, such as the changes of a jump, changes the values it names.
 
-An expression that only combines values, such as `leverage = s.debt / s.equity`, is a Python variable inside the laws,
-not a value, and a function of the namespace shares it between laws. What a run records or checks is a param of the
-system. `System(observables=[...])` records named quantities, and `System(invariants={name: tolerance})` checks that
-the observables it names stay constant.
+An expression that only combines values, such as `leverage = s.get_value('bank.debt') / s.get_value('bank.equity')`, is
+a Python variable inside the laws, not a value, and a function of the namespace shares it between laws. What a run
+records or checks is a param of the system. `System(observables=[...])` records named quantities, and
+`System(invariants={name: tolerance})` checks that the observables it names stay constant.
 
 ## Functions as laws
 
@@ -262,7 +262,8 @@ laws that take a function, and the form the function takes.
 | `reduction(expression, kind=function)` | `function` | `f(array)` of the values of the members |
 | `Observable` | `function` | `f(t, values)` |
 
-`Call(f, (s.x, s.k))` calls `f(t, x, k)` once per member of a group. Its options change that.
+`Call(f, (s.get_value('cells.x'), s.get_value('k')))` calls `f(t, x, k)` once per member of a group. Its options change
+that.
 
 | Option | Effect |
 | --- | --- |
@@ -384,10 +385,10 @@ The herd has 50.0, 64.2, and 82.4 births a year at the times 0, 0.5, and 1, half
 Some laws need symbols by nature, and each says so when given a function. The `constraint` of a
 [`StaticLaw`](../core_components/laws.md#staticlaw) is solved symbolically, so a function goes in the `rate` of the
 highest derivative instead. The Hamiltonian and the collapse operators of a [quantum system](quantum_systems.md) are
-built from symbols. A conservation law `DynamicLaw(target=u.diff(s.t), rate=-divergence(flux))` on a finite-volume
-field differentiates its flux for the wave speeds and the Godunov flux, so a function goes in the `speed` of the
-`scheme_params` of the lattice instead. Crossings and the changes of jumps read no delays. The reset of a renewal, a
-jump on a clock of waiting times, stays symbolic, because it shares its draws with the waiting time.
+built from symbols. A conservation law `DynamicLaw(target=s.get_value('gas.u', order=1), rate=-divergence(flux))` on a
+finite-volume field differentiates its flux for the wave speeds and the Godunov flux, so a function goes in the `speed`
+of the `scheme_params` of the lattice instead. Crossings and the changes of jumps read no delays. The reset of a
+renewal, a jump on a clock of waiting times, stays symbolic, because it shares its draws with the waiting time.
 
 ## Symbolic expressions
 
@@ -528,7 +529,7 @@ values stay real, and the LAMMPS solver raises an error that names a complex val
 
 An equation of motion can be written as it reads, with second or higher derivatives. A cart of mass $m$ on a spring
 that stiffens as it stretches follows $m x'' = -k x - b x^3$. The equation is the `constraint` of a
-[`StaticLaw`](../core_components/laws.md#staticlaw) on the second derivative `x.diff(s.t, 2)`.
+[`StaticLaw`](../core_components/laws.md#staticlaw) on the second derivative `s.get_value('ball.x', order=2)`.
 
 ```python
 from skcomplex.systems import Element
@@ -570,15 +571,15 @@ spring.equations_
 The position changes at the velocity `cart.x'`, and the velocity at `-(spring.b*cart.x^3 + spring.k*cart.x)/cart.m`.
 
 Rates and noises on the same derivative add up, so separate interactions supply separate forces, voltages, or growth
-terms. A spring `DynamicLaw(target=x.diff(s.t, 2), rate=-k * x / m)` and a damper
-`DynamicLaw(target=x.diff(s.t, 2), rate=-c * x.diff(s.t) / m)` superpose. A law reads a lower derivative as
-`x.diff(s.t)`. The `constraint` of a `StaticLaw` may contain the highest derivative linearly, and the compiler solves
-all equations of a system jointly for those derivatives, which couples, for example, the two angles of a double
-pendulum. Any order works the same way, such as the chaotic jerk equation of Sprott, $x''' = -A x'' - x' + |x| - 1$,
-with the third derivative `x.diff(s.t, 3)`.
+terms. A spring `DynamicLaw(target=s.get_value('ball.x', order=2), rate=-k * x / m)` and a damper
+`DynamicLaw(target=s.get_value('ball.x', order=2), rate=-c * s.get_value('ball.x', order=1) / m)` superpose. A law reads
+a lower derivative as `s.get_value('ball.x', order=1)`. The `constraint` of a `StaticLaw` may contain the highest
+derivative linearly, and the compiler solves all equations of a system jointly for those derivatives, which couples, for
+example, the two angles of a double pendulum. Any order works the same way, such as the chaotic jerk equation of Sprott,
+$x''' = -A x'' - x' + |x| - 1$, with the third derivative `s.get_value('ball.x', order=3)`.
 
-Difference equations read past values as `x(t=s.t - j)`, the value `j` steps before the current one, and an `update`
-gives the next value. Past values are named with an index, such as `'x[-1]'`. So the Fibonacci recurrence
+Difference equations read past values as `s.get_value('ball.x', lag=j)`, the value `j` steps before the current one, and
+an `update` gives the next value. Past values are named with an index, such as `'x[-1]'`. So the Fibonacci recurrence
 $x_{n+1} = x_n + x_{n-1}$ starts from `states={'x': 1, 'x[-1]': 0}`.
 
 ```python continuation
