@@ -276,21 +276,23 @@ class EnergyReturnSystem(BaseSystem):
 
         Args:
             s:
-                The namespace of the flows, with the energy sector `s.target` and the constants of the flows.
+                The view of the flows, which reads the energy sector `energy` and the constants of the flows.
 
         Returns:
             laws:
                 The flows out of the reserve, the rate law of the capacity, and the births and deaths.
         """
-        sector = s.target
-        cost = _get_extraction_cost(sector, s)
-        net = _get_gross_energy(sector, s) - cost
+        sector = s.get_value('energy')
+        names = ('reserve_size', 'initial_eroi', 'decline', 'reinvestment', 'lifetime', 'birth_rate', 'death_rate')
+        params = SimpleNamespace(**{name: s.get_value(name) for name in names})
+        cost = _get_extraction_cost(sector, params)
+        net = _get_gross_energy(sector, params) - cost
         return [
             DynamicLaw(target={sector.reserve: -1}, rate=cost, label='energy_cost'),
             DynamicLaw(target={sector.reserve: -1}, rate=net, label='net_energy'),
-            DynamicLaw(target=sector.capacity, rate=s.reinvestment * net - sector.capacity / s.lifetime),
-            DynamicLaw(target={sector.population: +1}, rate=s.birth_rate * sector.population, label='births'),
-            DynamicLaw(target={sector.population: -1}, rate=s.death_rate * sector.population, label='deaths'),
+            DynamicLaw(target=sector.capacity, rate=params.reinvestment * net - sector.capacity / params.lifetime),
+            DynamicLaw(target={sector.population: +1}, rate=params.birth_rate * sector.population, label='births'),
+            DynamicLaw(target={sector.population: -1}, rate=params.death_rate * sector.population, label='deaths'),
         ]
 
     def _build_system(self) -> System:
@@ -307,7 +309,6 @@ class EnergyReturnSystem(BaseSystem):
         }
         flows = Interaction(
             'flows',
-            roles={'target': 'energy'},
             constants=params,
             laws=EnergyReturnSystem._get_sector_laws,
         )

@@ -78,21 +78,22 @@ class KuramotoCouplingInteraction(Interaction):
 
     def _get_group_sum(self, context: SimpleNamespace) -> tuple[Expression, Expression]:
         """Return the sum of the sines over the whole group and the number of terms, from the group sums."""
-        theta = context.target.theta
-        shifted = theta + context.alpha
+        theta, alpha = context.get_value(f'{self.target}.theta'), context.get_value('alpha')
+        shifted = theta + alpha
         sines, cosines = reduction(sin(theta)), reduction(cos(theta))
         summed = sines * cos(shifted) - cosines * sin(shifted)
         if self.include_self:
             return summed, reduction(1, kind='count')
-        return summed + sin(context.alpha), reduction(1, kind='count') - 1
+        return summed + sin(alpha), reduction(1, kind='count') - 1
 
     def _get_neighbour_sum(self, context: SimpleNamespace) -> tuple[Expression, Expression]:
         """Return the sum of the sines over the neighbourhood and the number of terms."""
-        theta, other = context.target.theta, context.target.other.theta
-        summed = neighbors(sin(other - theta - context.alpha), neighborhood=self.neighborhood)
+        theta, other = context.get_value(f'{self.target}.theta'), context.get_value(f'{self.target}.other').theta
+        alpha = context.get_value('alpha')
+        summed = neighbors(sin(other - theta - alpha), neighborhood=self.neighborhood)
         terms = neighbors(SR(1), neighborhood=self.neighborhood)
         if self.include_self:
-            return summed - sin(context.alpha), terms + 1
+            return summed - sin(alpha), terms + 1
         return summed, terms
 
     def _check(self) -> None:
@@ -112,10 +113,11 @@ class KuramotoCouplingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the constants.
+                The view of the interaction, which reads the target, the time, and the constants by path.
         """
         super()._prepare(context)
         get_sum = self._get_group_sum if self.neighborhood is None else self._get_neighbour_sum
         summed, terms = get_sum(context)
-        rate = context.K * summed if self.reduce == 'sum' else context.K * summed / terms
-        self.laws_ = [DynamicLaw(target=context.target.theta.diff(context.t), rate=rate)]
+        K = context.get_value('K')
+        rate = K * summed if self.reduce == 'sum' else K * summed / terms
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.target}.theta', order=1), rate=rate)]

@@ -146,7 +146,8 @@ class TentMapSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the tent map `x' = μ min(x, 1 - x)`."""
         return {
-            'x': lambda s: s.mu * where(s.target.x < 1 / 2, s.target.x, 1 - s.target.x),
+            'x': lambda s: s.get_value('mu')
+            * where(s.get_value('map.x') < 1 / 2, s.get_value('map.x'), 1 - s.get_value('map.x')),
         }
 
 
@@ -325,9 +326,11 @@ class LorenzSystem(DynamicalSystem):
 
     def _get_equations(self) -> Equations:
         return {
-            'x': lambda s: s.sigma * (s.target.y - s.target.x),
-            'y': lambda s: s.target.x * (s.rho - s.target.z) - s.target.y,
-            'z': lambda s: s.target.x * s.target.y - s.beta * s.target.z,
+            'x': lambda s: s.get_value('sigma') * (s.get_value('lorenz.y') - s.get_value('lorenz.x')),
+            'y': lambda s: s.get_value('lorenz.x') * (s.get_value('rho') - s.get_value('lorenz.z'))
+            - s.get_value('lorenz.y'),
+            'z': lambda s: s.get_value('lorenz.x') * s.get_value('lorenz.y')
+            - s.get_value('beta') * s.get_value('lorenz.z'),
         }
 
 
@@ -340,11 +343,12 @@ class LorenzInteraction(Interaction):
 
     def _prepare(self, context: SimpleNamespace) -> None:
         super()._prepare(context)
-        s, t = context.get_value(self.target), context.get_value('time')
+        x, y, z = (context.get_value(f'{self.target}.{name}') for name in ('x', 'y', 'z'))
+        sigma, rho, beta = (context.get_value(f'{self.target}.{name}') for name in ('sigma', 'rho', 'beta'))
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=s.x.diff(t), rate=s.sigma * (s.y - s.x)),
-            DynamicLaw(target=s.y.diff(t), rate=s.x * (s.rho - s.z) - s.y),
-            DynamicLaw(target=s.z.diff(t), rate=s.x * s.y - s.beta * s.z),
+            DynamicLaw(target=context.get_value(f'{self.target}.x', order=1), rate=sigma * (y - x)),
+            DynamicLaw(target=context.get_value(f'{self.target}.y', order=1), rate=x * (rho - z) - y),
+            DynamicLaw(target=context.get_value(f'{self.target}.z', order=1), rate=x * y - beta * z),
         ]
 
 
@@ -362,12 +366,15 @@ class DynamicalDecaySystem(DynamicalSystem):
         return {'k': self.k}
 
     def _get_equations(self) -> Equations:
-        return {'x': lambda s: -s.k * s.target.x}
+        return {'x': lambda s: -s.get_value('k') * s.get_value('tank.x')}
 
 
 def henon(order: str) -> DynamicalSystem:
     """Return the Hénon map with its states in the given order."""
-    equations = {'x': lambda s: 1 - s.a * s.target.x**2 + s.target.y, 'y': lambda s: s.b * s.target.x}
+    equations = {
+        'x': lambda s: 1 - s.get_value('a') * s.get_value('map.x') ** 2 + s.get_value('map.y'),
+        'y': lambda s: s.get_value('b') * s.get_value('map.x'),
+    }
     return DynamicalSystem(
         states=dict.fromkeys(order, 0.1),
         equations={name: equations[name] for name in order},
@@ -381,7 +388,7 @@ def test_dynamical_system_decays_exponentially() -> None:
     """Test that the rate `-k x` decays to `exp(-k t)` and names the state after the element."""
     system = DynamicalSystem(
         states={'x': 1.0},
-        equations={'x': lambda s: -s.k * s.target.x},
+        equations={'x': lambda s: -s.get_value('k') * s.get_value('tank.x')},
         constants={'k': 0.5},
         element='tank',
     )
@@ -394,7 +401,7 @@ def test_dynamical_system_rejects_a_state_outside_its_allowed_values() -> None:
     """Test that a population allowed only nonnegative sizes rejects a negative one."""
     system = DynamicalSystem(
         states={'n': -1.0},
-        equations={'n': lambda s: -s.target.n},
+        equations={'n': lambda s: -s.get_value('population.n')},
         allowed={'n': RealSet.closed_open(0, oo)},
         element='population',
     )
@@ -416,7 +423,7 @@ def test_dynamical_system_iterates_the_logistic_map() -> None:
     """Test that the logistic map of `r = 2` reaches its fixed point `1/2` and is a discrete update."""
     system = DynamicalSystem(
         states={'x': 0.2},
-        equations={'x': lambda s: s.r * s.target.x * (1 - s.target.x)},
+        equations={'x': lambda s: s.get_value('r') * s.get_value('state.x') * (1 - s.get_value('state.x'))},
         constants={'r': 2.0},
         time='discrete',
     )
@@ -429,7 +436,7 @@ def test_dynamical_system_iterates_the_logistic_map() -> None:
 
 def test_dynamical_system_tags_an_ornstein_uhlenbeck_process() -> None:
     """Test that a rate with a noise amplitude is tagged with a rate, a noise, and randomness."""
-    system = DynamicalSystem(states={'x': 1.0}, equations={'x': lambda s: -s.target.x}, noises={'x': 0.3})
+    system = DynamicalSystem(states={'x': 1.0}, equations={'x': lambda s: -s.get_value('state.x')}, noises={'x': 0.3})
     tags = system.prepare().get_tags().system_tags
     assert tags.laws == frozenset({'rate', 'noise'})
     assert tags.randomness == 'stochastic'
@@ -439,7 +446,7 @@ def test_dynamical_system_drives_an_acceleration_with_noise() -> None:
     """Test that a noise on the acceleration `x''` shakes the velocity of a damped particle."""
     system = DynamicalSystem(
         states={'x': 0.0},
-        equations={"x''": lambda s: -s.target.x.diff(s.t)},
+        equations={"x''": lambda s: -s.get_value('bead.x', order=1)},
         noises={"x''": 0.5},
         element='bead',
         random_state=0,
@@ -453,7 +460,7 @@ def test_dynamical_system_rejects_noise_in_discrete_time() -> None:
     """Test that a noise amplitude in discrete time asks for continuous time."""
     system = DynamicalSystem(
         states={'x': 1.0},
-        equations={'x': lambda s: s.target.x},
+        equations={'x': lambda s: s.get_value('state.x')},
         noises={'x': 0.1},
         time='discrete',
     )
@@ -471,7 +478,11 @@ def test_dynamical_system_maps_read_the_start_of_the_step() -> None:
 
 def test_dynamical_system_gives_the_rate_of_a_derivative() -> None:
     """Test that the equation of `"x''"` is an acceleration, so `x'' = -x` from rest at 1 swings as `cos t`."""
-    system = DynamicalSystem(states={'x': 1.0, "x'": 0.0}, equations={"x''": lambda s: -s.target.x}, element='spring')
+    system = DynamicalSystem(
+        states={'x': 1.0, "x'": 0.0},
+        equations={"x''": lambda s: -s.get_value('spring.x')},
+        element='spring',
+    )
     trajectory = system.prepare().simulate(horizon=_horizon(3, 0.5))
     assert system.states_ == ('spring.x', "spring.x'")
     np.testing.assert_allclose(trajectory.get_values('spring.x'), np.cos(trajectory.times), atol=1e-5)
@@ -535,7 +546,10 @@ def test_equations_of_several_states_share_their_constants() -> None:
     equations = EquationInteraction(
         'equations',
         target='pair',
-        equations={'x': lambda s: -s.k * s.target.x, 'y': lambda s: -s.k * s.target.y},
+        equations={
+            'x': lambda s: -s.get_value('k') * s.get_value('pair.x'),
+            'y': lambda s: -s.get_value('k') * s.get_value('pair.y'),
+        },
         constants={'k': 0.5},
     )
     system = System(components=[Element('pair', states={'x': 1.0, 'y': 2.0}), equations])
@@ -546,11 +560,21 @@ def test_equations_of_several_states_share_their_constants() -> None:
 
 def test_equations_take_a_noise_and_a_next_value() -> None:
     """Test that a noise makes the rates stochastic, and that a discrete equation is an update."""
-    noisy = EquationInteraction('equations', target='bead', equations={'x': lambda s: -s.target.x}, noises={'x': 0.1})
+    noisy = EquationInteraction(
+        'equations',
+        target='bead',
+        equations={'x': lambda s: -s.get_value('bead.x')},
+        noises={'x': 0.1},
+    )
     bead = Element('bead', states={'x': 1.0})
     tags = System(components=[bead, noisy]).prepare().get_tags().system_tags
     assert tags.laws == frozenset({'rate', 'noise'})
-    step = EquationInteraction('equations', target='bead', equations={'x': lambda s: s.target.x / 2}, time='discrete')
+    step = EquationInteraction(
+        'equations',
+        target='bead',
+        equations={'x': lambda s: s.get_value('bead.x') / 2},
+        time='discrete',
+    )
     system = System(components=[Element('bead', states={'x': 1.0}), step])
     assert system.prepare().simulate(horizon=2).get_values('bead.x').tolist() == [1.0, 0.5, 0.25]
 

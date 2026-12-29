@@ -320,7 +320,6 @@ class ExchangeRatesSystem(BaseSystem):
             ),
             Interaction(
                 'spending',
-                roles={'target': 'home'},
                 constants={
                     'import_share': self.imports / (self.demand + self.government + self.exports - self.imports),
                     'demand': self.demand,

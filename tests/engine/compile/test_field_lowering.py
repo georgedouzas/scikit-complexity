@@ -34,7 +34,7 @@ from ...conftest import _horizon
 
 def _field(label, laws, space, *, size=None, solver=None, backend=None, constants=None, **values):
     """Return the system of one field of values on a space whose laws are a function of its namespace."""
-    rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
+    rule = Interaction('rule', laws=lambda s: laws(s.get_value(label)))
     settings = {name: value for name, value in {'solver': solver, 'backend': backend}.items() if value is not None}
     element = Element(label, states=values, constants={**(constants or {}), 'n_members': size}, space=space)
     return System(components=[element, rule], **settings)

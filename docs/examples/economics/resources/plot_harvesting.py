@@ -243,7 +243,7 @@ class HarvestInteraction(Interaction):
                 The namespace of the stock, the harvesters, and the effort.
         """
         super()._prepare(context)
-        stock = getattr(context.get_value(self.target), self.state)
+        stock = context.get_value(f'{self.target}.{self.state}')
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=stock,

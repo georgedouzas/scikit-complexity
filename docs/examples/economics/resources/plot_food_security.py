@@ -49,6 +49,7 @@ SECTOR = {
     'degradation': 0.002,
     'learning_time': 5.0,
 }
+SECTOR_STATES = ('potential', 'soil_quality', 'practice', 'training', 'bio_fraction', 'cropping_intensity')
 LAND_USE = {'conversion_time': 8.0, 'discard_rate': 0.0085}
 GROWTH_RATE = 0.021
 EXTENSION_TIME = 5.0
@@ -337,7 +338,8 @@ class FoodSecuritySystem(BaseSystem):
     @staticmethod
     def _get_rice_laws(namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the yield potential, the soil, and the practice of the sector, with the constants it holds."""
-        s = SimpleNamespace(**{**vars(namespace), **vars(namespace.target)})
+        constants = {name: namespace.get_value(name) for name in ('research', 'subsidy', *SECTOR)}
+        s = SimpleNamespace(**constants, **{name: namespace.get_value(f'rice.{name}') for name in SECTOR_STATES})
         chemical = 1 - s.bio_fraction
         return [
             DynamicLaw(target=s.potential, rate=s.research * (s.potential_limit - s.potential) / s.research_time),
@@ -358,7 +360,6 @@ class FoodSecuritySystem(BaseSystem):
         transfers = [
             Interaction(
                 'sector',
-                roles={'target': 'rice'},
                 constants={'research': self.research, 'subsidy': self.subsidy, **SECTOR},
                 laws=self._get_rice_laws,
             ),
@@ -539,7 +540,7 @@ class _NodeElement(Element):
         self.x = x
 
 
-adjustment = PartialAdjustmentInteraction('adjustment', target='policy', goal=lambda s: s.t, time=2.0)
+adjustment = PartialAdjustmentInteraction('adjustment', target='policy', goal=lambda s: s.get_value('time'), time=2.0)
 moving = System(
     components=[_NodeElement('policy', x=0.0), adjustment],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),

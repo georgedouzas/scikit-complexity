@@ -303,7 +303,6 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
             MovementInteraction(f'{group}_walk', target=group, schedule='member'),
             Interaction(
                 f'{group}_eating',
-                roles={'target': group},
                 laws=lambda s: [DynamicLaw(target=s.get_value(group), update=eat)],
             ),
             BirthDeathInteraction(
@@ -322,7 +321,6 @@ class AgentBasedLotkaVolterraSystem(BaseSystem):
             ),
             Interaction(
                 f'{group}_digestion',
-                roles={'target': group},
                 laws=lambda s: [DynamicLaw(target=s.get_value(group), update=self._clear_meals)],
             ),
         ]

@@ -150,10 +150,10 @@ class RiccatiPricesSystem(DynamicalSystem):
 
         It is `k` times the demand `beta - lam P` less supply `delta + alpha P + g P^2`.
         """
-        price = s.target.P
-        demand = s.beta - s.lam * price
-        supply = s.delta + s.alpha * price + s.gamma * price**2
-        return s.k * (demand - supply)
+        price = s.get_value('market.P')
+        demand = s.get_value('beta') - s.get_value('lam') * price
+        supply = s.get_value('delta') + s.get_value('alpha') * price + s.get_value('gamma') * price**2
+        return s.get_value('k') * (demand - supply)
 
     def _get_states(self) -> dict[str, object]:
         """Return the initial value of every state by name."""

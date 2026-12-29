@@ -65,7 +65,10 @@ class BranchInteraction(Interaction):
     def _get_branch_laws(self, s: SimpleNamespace) -> list[StaticLaw]:
         """Return the laws of the component, the current into the balances of both nodes by default."""
         current = self._get_current(s)
-        return [StaticLaw(constraint=-current == 0, over=s.a.v), StaticLaw(constraint=current == 0, over=s.b.v)]
+        return [
+            StaticLaw(constraint=-current == 0, over=s.get_value(f'{self.a}.v')),
+            StaticLaw(constraint=current == 0, over=s.get_value(f'{self.b}.v')),
+        ]
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the laws of the component.
@@ -101,7 +104,7 @@ class ResistorInteraction(BranchInteraction):
 
     def _get_current(self, s: SimpleNamespace) -> Expression:
         """Return the current of Ohm's law."""
-        current: Expression = (s.a.v - s.b.v) / s.R
+        current: Expression = (s.get_value(f'{self.a}.v') - s.get_value(f'{self.b}.v')) / s.get_value('R')
         return current
 
 
@@ -142,12 +145,12 @@ class CapacitorInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s: SimpleNamespace) -> list[StaticLaw]:
         """Return the charge balance, the voltage, and the current into the balances of both nodes."""
-        u, i = s.branch.u, s.branch.i
+        u, i = s.get_value(f'{self.branch}.u'), s.get_value(f'{self.branch}.i')
         return [
-            StaticLaw(constraint=s.C * u.diff(s.t) == i, over=u),
-            StaticLaw(constraint=u == s.a.v - s.b.v, over=i),
-            StaticLaw(constraint=-i == 0, over=s.a.v),
-            StaticLaw(constraint=i == 0, over=s.b.v),
+            StaticLaw(constraint=s.get_value('C') * s.get_value(f'{self.branch}.u', order=1) == i, over=u),
+            StaticLaw(constraint=u == s.get_value(f'{self.a}.v') - s.get_value(f'{self.b}.v'), over=i),
+            StaticLaw(constraint=-i == 0, over=s.get_value(f'{self.a}.v')),
+            StaticLaw(constraint=i == 0, over=s.get_value(f'{self.b}.v')),
         ]
 
 
@@ -186,11 +189,15 @@ class InductorInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s: SimpleNamespace) -> list[StaticLaw]:
         """Return the voltage of the inductor and its current into the balances of both nodes."""
-        i = s.branch.i
+        i = s.get_value(f'{self.branch}.i')
         return [
-            StaticLaw(constraint=s.L * i.diff(s.t) == s.a.v - s.b.v, over=i),
-            StaticLaw(constraint=-i == 0, over=s.a.v),
-            StaticLaw(constraint=i == 0, over=s.b.v),
+            StaticLaw(
+                constraint=s.get_value('L') * s.get_value(f'{self.branch}.i', order=1)
+                == s.get_value(f'{self.a}.v') - s.get_value(f'{self.b}.v'),
+                over=i,
+            ),
+            StaticLaw(constraint=-i == 0, over=s.get_value(f'{self.a}.v')),
+            StaticLaw(constraint=i == 0, over=s.get_value(f'{self.b}.v')),
         ]
 
 
@@ -223,11 +230,11 @@ class VoltageSourceInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s: SimpleNamespace) -> list[StaticLaw]:
         """Return the voltage of the source as the equation of its current, and the current into both balances."""
-        i = s.branch.i
+        i = s.get_value(f'{self.branch}.i')
         return [
-            StaticLaw(constraint=s.a.v - s.b.v == s.V, over=i),
-            StaticLaw(constraint=-i == 0, over=s.a.v),
-            StaticLaw(constraint=i == 0, over=s.b.v),
+            StaticLaw(constraint=s.get_value(f'{self.a}.v') - s.get_value(f'{self.b}.v') == s.get_value('V'), over=i),
+            StaticLaw(constraint=-i == 0, over=s.get_value(f'{self.a}.v')),
+            StaticLaw(constraint=i == 0, over=s.get_value(f'{self.b}.v')),
         ]
 
 
@@ -254,7 +261,7 @@ class CurrentSourceInteraction(BranchInteraction):
 
     def _get_current(self, s: SimpleNamespace) -> Expression:
         """Return the current from `a` to `b`, the opposite of the current the source drives."""
-        current: Expression = -s.current
+        current: Expression = -s.get_value('current')
         return current
 
 
@@ -329,7 +336,9 @@ class DiodeInteraction(BranchInteraction):
 
     def _get_current(self, s: SimpleNamespace) -> Expression:
         """Return the current of the diode."""
-        current: Expression = s.Is * (exp((s.a.v - s.b.v) / s.Vt) - 1)
+        current: Expression = s.get_value('Is') * (
+            exp((s.get_value(f'{self.a}.v') - s.get_value(f'{self.b}.v')) / s.get_value('Vt')) - 1
+        )
         return current
 
 
@@ -362,8 +371,9 @@ class ChuaDiodeInteraction(BranchInteraction):
 
     def _get_current(self, s: SimpleNamespace) -> Expression:
         """Return the current of the nonlinear resistor."""
-        voltage = s.a.v - s.b.v
-        current: Expression = s.m1 * voltage + (s.m0 - s.m1) * (abs(voltage + 1) - abs(voltage - 1)) / 2
+        voltage = s.get_value(f'{self.a}.v') - s.get_value(f'{self.b}.v')
+        m0, m1 = s.get_value('m0'), s.get_value('m1')
+        current: Expression = m1 * voltage + (m0 - m1) * (abs(voltage + 1) - abs(voltage - 1)) / 2
         return current
 
 

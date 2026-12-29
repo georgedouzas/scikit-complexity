@@ -60,6 +60,9 @@ class CarDealershipElement(Element):
         self.inventory = inventory
 
 
+FLOW_CONSTANTS = ('demand', 'demand_step', 'step_time', 'coverage', 'perception_delay', 'response_delay')
+
+
 def _get_perceived(s: SimpleNamespace) -> Expression:
     """Return the perceived sales of the car dealership.
 
@@ -188,7 +191,8 @@ class CarDealerSystem(BaseSystem):
     @staticmethod
     def _get_dealer(s: SimpleNamespace) -> SimpleNamespace:
         """Return the inventory of the dealership the flows move cars of, with the constants of the flows."""
-        return SimpleNamespace(**{**vars(s), **vars(s.target)})
+        constants = {name: s.get_value(name) for name in FLOW_CONSTANTS}
+        return SimpleNamespace(**constants, inventory=s.get_value('dealer.inventory'), t=s.get_value('time'))
 
     def __init__(
         self,
@@ -262,10 +266,11 @@ class CarDealerSystem(BaseSystem):
     def _get_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the deliveries into the lot, the orders through a third-order delay, and the sales out of it."""
         dealer = CarDealerSystem._get_dealer(s)
-        deliveries = distributed_delay(_get_orders(dealer), order=3, time=s.delivery_delay)
+        deliveries = distributed_delay(_get_orders(dealer), order=3, time=s.get_value('delivery_delay'))
+        inventory = s.get_value('dealer.inventory')
         return [
-            DynamicLaw(target={s.target.inventory: +1}, rate=deliveries, label='deliveries'),
-            DynamicLaw(target={s.target.inventory: -1}, rate=_get_sales(dealer), label='sales'),
+            DynamicLaw(target={inventory: +1}, rate=deliveries, label='deliveries'),
+            DynamicLaw(target={inventory: -1}, rate=_get_sales(dealer), label='sales'),
         ]
 
     def _build_system(self) -> System:
@@ -273,7 +278,6 @@ class CarDealerSystem(BaseSystem):
         dealer = CarDealershipElement('dealer', inventory=self.inventory)
         cars = Interaction(
             'cars',
-            roles={'target': 'dealer'},
             constants={
                 'demand': self.demand,
                 'demand_step': self.demand_step,

@@ -250,9 +250,9 @@ class BarabasiAlbertSystem(BaseSystem):
             raise ValidationError(error_msg)
 
     def _get_weight(self, s: SimpleNamespace) -> object:
-        """Return the weight of a candidate node `s.j` for a new edge, or `None` for uniform attachment.
+        """Return the weight of a candidate node at `j` for a new edge, or `None` for uniform attachment.
 
-        It is `k + offset`, with the offset `s.offset` of the growth, times the fitness of the node with `fitness`.
+        It is `k + offset`, with the offset of the growth, times the fitness of the node with `fitness`.
         """
         if self.attachment == 'uniform':
             return None

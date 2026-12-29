@@ -27,8 +27,7 @@ def _count_partners(system):
 
 def _market(groups, rule):
     """Return the system of groups of traders and a market whose rule pairs them."""
-    roles = {label: label for label in groups}
-    market = Interaction('market', roles=roles, laws=lambda s: [DynamicLaw(target=s, update=rule)])
+    market = Interaction('market', laws=lambda s: [DynamicLaw(target=s, update=rule)])
     elements = [
         Element(label, states={'paired': paired}, constants={'n_members': size})
         for label, (size, paired) in groups.items()

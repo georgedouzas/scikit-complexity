@@ -15,11 +15,27 @@ from skcomplex.systems import Element, Interaction, System
 
 HYPEREDGES = [(0, 1, 2), (1, 2, 3, 4), (2, 4)]
 REDUCTIONS = {
-    'sum': (lambda s: reduction(s.members.x, over=s.members), np.sum),
-    'mean': (lambda s: reduction(s.members.x, kind='mean', over=s.members), np.mean),
-    'max': (lambda s: reduction(s.members.x, kind='max', over=s.members), np.max),
-    'min': (lambda s: reduction(s.members.x, kind='min', over=s.members), np.min),
-    'where': (lambda s: reduction(s.members.x, over=s.members, where=s.members.x > 0.5), lambda v: v[v > 0.5].sum()),
+    'sum': (lambda s: reduction(s.get_value('nodes.x', at='members'), over=s.get_value('nodes', at='members')), np.sum),
+    'mean': (
+        lambda s: reduction(s.get_value('nodes.x', at='members'), kind='mean', over=s.get_value('nodes', at='members')),
+        np.mean,
+    ),
+    'max': (
+        lambda s: reduction(s.get_value('nodes.x', at='members'), kind='max', over=s.get_value('nodes', at='members')),
+        np.max,
+    ),
+    'min': (
+        lambda s: reduction(s.get_value('nodes.x', at='members'), kind='min', over=s.get_value('nodes', at='members')),
+        np.min,
+    ),
+    'where': (
+        lambda s: reduction(
+            s.get_value('nodes.x', at='members'),
+            over=s.get_value('nodes', at='members'),
+            where=s.get_value('nodes.x', at='members') > 0.5,
+        ),
+        lambda v: v[v > 0.5].sum(),
+    ),
 }
 
 

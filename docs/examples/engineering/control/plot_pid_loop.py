@@ -205,11 +205,15 @@ class PidLoopSystem(DynamicalSystem):
         return {
             'y': lambda s: (
                 (
-                    -s.target.y
-                    + s.gain * (s.Kp * PidLoopSystem._get_error(s) + s.Ki * s.target.integral)
-                    + s.disturbance * step(s.t, DISTURBANCE_TIME)
+                    -s.get_value('process.y')
+                    + s.get_value('gain')
+                    * (
+                        s.get_value('Kp') * PidLoopSystem._get_error(s)
+                        + s.get_value('Ki') * s.get_value('process.integral')
+                    )
+                    + s.get_value('disturbance') * step(s.get_value('time'), DISTURBANCE_TIME)
                 )
-                / (s.tau + s.gain * s.Kd)
+                / (s.get_value('tau') + s.get_value('gain') * s.get_value('Kd'))
             ),
             'integral': PidLoopSystem._get_error,
         }
@@ -220,7 +224,11 @@ class PidLoopSystem(DynamicalSystem):
 
         It is the set point after its change less the output.
         """
-        return s.setpoint + s.change * step(s.t, CHANGE_TIME) - s.target.y
+        return (
+            s.get_value('setpoint')
+            + s.get_value('change') * step(s.get_value('time'), CHANGE_TIME)
+            - s.get_value('process.y')
+        )
 
 
 SYSTEM = 'pid_loop'

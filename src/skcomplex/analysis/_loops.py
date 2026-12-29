@@ -237,14 +237,13 @@ class LoopsResult:
 
     Examples:
         >>> from skcomplex.analysis import loops
-        >>> from skcomplex.systems import Element
-        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.systems import Element, Interaction, System
         >>> from skcomplex.components.laws import DynamicLaw
-        >>> from skcomplex.systems import System
-        >>> adoption = Interaction('adoption', roles={'target': 'market'}, constants={'p': 0.03, 'q': 0.38},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.A, rate=(s.p + s.q * s.target.A / (
-        ...     s.target.P + s.target.A)) * s.target.P), DynamicLaw(target=s.target.P, rate=-(s.p + s.q * s.target.A / (
-        ...     s.target.P + s.target.A)) * s.target.P)])
+        >>> def adopt(s):
+        ...     potential, adopters = s.get_value('market.P'), s.get_value('market.A')
+        ...     rate = (s.get_value('p') + s.get_value('q') * adopters / (potential + adopters)) * potential
+        ...     return [DynamicLaw(target=adopters, rate=rate), DynamicLaw(target=potential, rate=-rate)]
+        >>> adoption = Interaction('adoption', constants={'p': 0.03, 'q': 0.38}, laws=adopt)
         >>> system = System(components=[Element('market', states={'P': 1000.0, 'A': 0.0}), adoption])
         >>> loops(system.prepare().system_).polarities
         ['reinforcing', 'balancing', 'balancing']
@@ -321,14 +320,13 @@ def loops(
     Examples:
         >>> import numpy as np
         >>> from skcomplex.analysis import loops
-        >>> from skcomplex.systems import Element
-        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.systems import Element, Interaction, System
         >>> from skcomplex.components.laws import DynamicLaw
-        >>> from skcomplex.systems import System
-        >>> adoption = Interaction('adoption', roles={'target': 'market'}, constants={'p': 0.03, 'q': 0.38},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.A, rate=(s.p + s.q * s.target.A / (
-        ...     s.target.P + s.target.A)) * s.target.P), DynamicLaw(target=s.target.P, rate=-(s.p + s.q * s.target.A / (
-        ...     s.target.P + s.target.A)) * s.target.P)])
+        >>> def adopt(s):
+        ...     potential, adopters = s.get_value('market.P'), s.get_value('market.A')
+        ...     rate = (s.get_value('p') + s.get_value('q') * adopters / (potential + adopters)) * potential
+        ...     return [DynamicLaw(target=adopters, rate=rate), DynamicLaw(target=potential, rate=-rate)]
+        >>> adoption = Interaction('adoption', constants={'p': 0.03, 'q': 0.38}, laws=adopt)
         >>> system = System(components=[Element('market', states={'P': 1000.0, 'A': 0.0}), adoption])
         >>> trajectory = system.prepare().simulate(horizon=np.arange(3.0))
         >>> loops(trajectory, kind='dominance').gains.shape

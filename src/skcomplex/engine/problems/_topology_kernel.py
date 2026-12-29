@@ -340,7 +340,8 @@ class _CompiledRequest:
         >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
+        >>> growth = Interaction('growth', laws=lambda s: [UpdateTerm(None, 1, request='add-node',
+        ...     request_params={'edges': 1})])
         >>> nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> system = System(components=[nodes, growth])
         >>> request = system.prepare().simulate(horizon=0).problem.topology.requests[0]
@@ -395,7 +396,8 @@ class TopologyKernel(BaseKernel):
         >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
+        >>> growth = Interaction('growth', laws=lambda s: [UpdateTerm(None, 1, request='add-node',
+        ...     request_params={'edges': 1})])
         >>> nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> system = System(components=[nodes, growth])
         >>> kernel = system.prepare().simulate(horizon=0).problem.topology

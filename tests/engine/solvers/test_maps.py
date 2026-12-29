@@ -17,17 +17,24 @@ from skcomplex.types import Step
 
 def _get_total(s: SimpleNamespace) -> list[object]:
     """Return the update of every counter to the total of the group, labelled `total`."""
-    return [DynamicLaw(target=s.target.x, update=reduction(s.target.x), label='total')]
+    return [DynamicLaw(target=s.get_value('c.x'), update=reduction(s.get_value('c.x')), label='total')]
 
 
 def _get_ordered_total(s: SimpleNamespace) -> list[object]:
     """Return the update to the total of the group, labelled `total`, with the members in the order of their index."""
-    return [DynamicLaw(target=s.target.x, update=reduction(s.target.x), update_params={'order': 0}, label='total')]
+    return [
+        DynamicLaw(
+            target=s.get_value('c.x'),
+            update=reduction(s.get_value('c.x')),
+            update_params={'order': 0},
+            label='total',
+        ),
+    ]
 
 
 def _get_count_and_copy(s: SimpleNamespace) -> list[object]:
     """Return a count and its copy, labelled `count` and `copy`."""
-    count, copy = s.target.count, s.target.copy
+    count, copy = s.get_value('c.count'), s.get_value('c.copy')
     return [
         DynamicLaw(target=count, update=count + 1, label='count'),
         DynamicLaw(target=copy, update=count, label='copy'),
@@ -42,7 +49,7 @@ def _get_settings_system(
 ) -> System:
     """Return a system of one element or group and one interaction, run by a solver."""
     element = Element('c', states=values, constants={'n_members': size})
-    return System(components=[element, Interaction('i', roles={'target': 'c'}, laws=laws)], solver=solver)
+    return System(components=[element, Interaction('i', laws=laws)], solver=solver)
 
 
 def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -74,11 +81,11 @@ def _runs(activity):
 
     def laws(s):
         """Return the count of steps, active by the series at every count."""
-        n = s.target.n
+        n = s.get_value('counter.n')
         level = sum(where(n == step, value, 0) for step, value in enumerate(activity))
         return [DynamicLaw(target=n, update=n + 1, update_params={'activity': level}, label='burst')]
 
-    rule = Interaction('count', roles={'target': 'counter'}, laws=laws)
+    rule = Interaction('count', laws=laws)
     return System(components=[Element('counter', states={'n': 0.0}), rule])
 
 

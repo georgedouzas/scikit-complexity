@@ -162,12 +162,13 @@ class DuffingSystem(DynamicalSystem):
 
     def _get_equations(self) -> Equations:
         """Return the components of the system, built from its model constants."""
+        label = self._get_element_label()
         return {
             "x''": lambda s: (
-                -s.delta * s.target.x.diff(s.t)
-                - s.alpha * s.target.x
-                - s.beta * s.target.x**3
-                + s.gamma * cos(s.omega * s.t)
+                -s.get_value('delta') * s.get_value(f'{label}.x', order=1)
+                - s.get_value('alpha') * s.get_value(f'{label}.x')
+                - s.get_value('beta') * s.get_value(f'{label}.x') ** 3
+                + s.get_value('gamma') * cos(s.get_value('omega') * s.get_value('time'))
             ),
         }
 

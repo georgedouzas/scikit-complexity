@@ -68,7 +68,7 @@ class HamiltonianInteraction(Interaction):
 
         constants:
             The model constants the Hamiltonian reads, by name, such as `{'G': 1.0}`, or `None`. The Hamiltonian reads
-            them as `s.<name>`, and a system lists them as `<label>__<name>`.
+            them as `s.get_value('<name>')`, and a system lists them as `<label>__<name>`.
 
     Raises:
         ValidationError:
@@ -143,12 +143,12 @@ class HamiltonianInteraction(Interaction):
             raise ValidationError(error_msg)
         return self.hamiltonian(namespace)
 
-    def _get_members(self, namespace: SimpleNamespace) -> list[SimpleNamespace]:
-        """Return the namespaces of the members whose states are canonical pairs.
+    def _get_members(self) -> list[str]:
+        """Return the paths of the members whose states are canonical pairs.
 
         These are the members of every role of one path.
         """
-        return [getattr(namespace, name) for name in self._get_roles(single=True)]
+        return [getattr(self, name) for name in self._get_roles(single=True)]
 
     def _get_pairs(self, namespace: SimpleNamespace) -> list[tuple[Target, Target]]:
         """Return the canonical pairs of every member.
@@ -157,9 +157,9 @@ class HamiltonianInteraction(Interaction):
         """
         pairs = []
         names = list(zip(self._get_names(self.coordinates), self._get_names(self.momenta), strict=True))
-        for member in self._get_members(namespace):
+        for member in self._get_members():
             for coordinate, momentum in names:
-                q, p = getattr(member, coordinate), getattr(member, momentum)
+                q, p = namespace.get_value(f'{member}.{coordinate}'), namespace.get_value(f'{member}.{momentum}')
                 if len(self._get_components(q)) != len(self._get_components(p)):
                     error_msg = (
                         f'The coordinate {coordinate} and the momentum {momentum} of {self.label!r} differ in size. '
@@ -198,7 +198,7 @@ class HamiltonianInteraction(Interaction):
 
         Args:
             namespace:
-                The namespace of the symbols the laws can use, with the namespaces of the roles.
+                The view of the interaction, which reads the states of its members and its constants by path.
 
         Returns:
             laws:
@@ -355,7 +355,10 @@ def _components(value: object) -> list[Expression]:
 
 
 def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteraction) -> SimpleNamespace:
-    """Return the namespace an interaction reads, with the namespaces of its roles and its constants."""
+    """Return the namespace an interaction reads, with the namespaces of its roles and its constants.
+
+    It reads a value by path as the view of a law does, such as `get_value('body.q', order=1)`.
+    """
     roles: dict[str, object] = {}
     for name in interaction.get_requirements().roles:
         value = interaction._get_binding(name)
@@ -364,7 +367,20 @@ def _get_interaction_namespace(base: InvariantsResult, interaction: BaseInteract
         elif isinstance(value, Sequence) and value:
             roles[name] = tuple(express(base.namespace, item) for item in value)
     own = getattr(base.namespace, interaction.label, SimpleNamespace())
-    return SimpleNamespace(**vars(own), **roles, t=base.namespace.t)
+    time = base.namespace.t
+
+    def get_value(path: str, *, order: int = 0, **options: object) -> object:
+        del options
+        head, dot, name = path.partition('.')
+        if path == 'time':
+            value = time
+        elif dot and head == interaction.label:
+            value = getattr(own, name)
+        else:
+            value = getattr(own, path) if not dot and hasattr(own, path) else express(base.namespace, path)
+        return value.diff(time, order) if order else value
+
+    return SimpleNamespace(**vars(own), **roles, t=time, get_value=get_value)
 
 
 def _get_hamiltonians(system: System) -> list[HamiltonianInteraction]:
@@ -510,7 +526,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the constants.
+                The view of the interaction, which reads the roles, the time, and the constants by path.
 
         Returns:
             coordinates:
@@ -528,7 +544,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the constants.
+                The view of the interaction, which reads the roles, the time, and the constants by path.
 
             positions:
                 A symbol for the position of every coordinate.
@@ -551,7 +567,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the constants.
+                The view of the interaction, which reads the roles, the time, and the constants by path.
 
             positions:
                 A symbol for the position of every coordinate.
@@ -575,7 +591,7 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the constants.
+                The view of the interaction, which reads the roles, the time, and the constants by path.
 
             positions:
                 A symbol for the position of every coordinate.
@@ -589,19 +605,17 @@ class LagrangianInteraction(Interaction):
         """
         return [SR(0)] * len(positions)
 
-    @staticmethod
-    def _get_frozen(context: SimpleNamespace) -> dict[Expression, Expression]:
+    def _get_frozen(self, context: SimpleNamespace) -> dict[Expression, Expression]:
         """Return a symbol for every value of a role, which the derivative in time then leaves alone.
 
         The values of the elements are functions of time until the laws fix which of them are states, so only the
         coordinates, given as symbols, and the time itself may change with time in the equations.
         """
         frozen: dict[Expression, Expression] = {}
-        for role in vars(context).values():
-            if not isinstance(role, SimpleNamespace):
-                continue
-            for value in vars(role).values():
-                if isinstance(value, Expression) and value.has(context.t):
+        time = context.get_value('time')
+        for name in self._get_roles(single=True):
+            for value in vars(context.get_value(getattr(self, name))).values():
+                if isinstance(value, Expression) and value.has(time):
                     frozen[value] = SR.symbol(f'_frozen_{len(frozen)}')
         return frozen
 
@@ -610,10 +624,10 @@ class LagrangianInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the roles, the time `t`, and the constants.
+                The view of the interaction, which reads the roles, the time, and the constants by path.
         """
         super()._prepare(context)
-        t = context.t
+        t = context.get_value('time')
         coordinates = self._get_coordinates(context)
         count = len(coordinates)
         positions = [SR.symbol(f'_position_{index}') for index in range(count)]
@@ -650,7 +664,8 @@ class PendulumSwingInteraction(LagrangianInteraction):
 
     The equation is Newton's law `m l² θ'' = -m g l sin θ` for the angle `θ` of the target. The interaction holds the
     mass `m` of the bob and the length `l` of the rod of every pendulum, which the other forces on the pendulum read as
-    `s.<label>.mass` and `s.<label>.length`, under the gravity `g`.
+    `s.get_value('<label>.mass')` and `s.get_value('<label>.length')`, under the gravity `g`.
+
 
     Args:
         label:
@@ -686,7 +701,7 @@ class PendulumSwingInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum."""
-        return [context.target.theta]
+        return [context.get_value(f'{self.target}.theta')]
 
     def _get_lagrangian(
         self,
@@ -698,7 +713,7 @@ class PendulumSwingInteraction(LagrangianInteraction):
 
         Args:
             context:
-                The namespace of the pendulum, the time `t`, and the constants.
+                The view of the interaction, which reads the pendulum, the time, and the constants by path.
 
             positions:
                 The symbol of the angle.
@@ -710,8 +725,8 @@ class PendulumSwingInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        mass, length = context.mass, context.length
-        return mass * length**2 * velocities[0] ** 2 / 2 + mass * context.g * length * cos(positions[0])
+        mass, length, g = context.get_value('mass'), context.get_value('length'), context.get_value('g')
+        return mass * length**2 * velocities[0] ** 2 / 2 + mass * g * length * cos(positions[0])
 
 
 __all__: list[str] = [

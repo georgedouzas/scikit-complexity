@@ -133,8 +133,12 @@ class TrailChoiceInteraction(ReactionInteraction):
                 The propensity of the marking.
         """
         s = namespace
-        attraction = (s.k + s.chosen.x) ** s.h
-        propensity: Expression = s.flux * attraction / (attraction + (s.k + s.other.x) ** s.h)
+        attraction = (s.get_value('k') + s.get_value(f'{self.chosen}.x')) ** s.get_value('h')
+        propensity: Expression = (
+            s.get_value('flux')
+            * attraction
+            / (attraction + (s.get_value('k') + s.get_value(f'{self.other}.x')) ** s.get_value('h'))
+        )
         return propensity
 
 

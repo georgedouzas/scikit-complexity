@@ -84,8 +84,8 @@ def get_general_problem(system: CompositeSystem | BaseProblem, purpose: str) -> 
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
+        >>> spring = Interaction('spring', constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        ...     target=s.get_value('mass.x', order=2), rate=-s.get_value('k') * s.get_value('mass.x'))])
         >>> system = System(components=[Element('mass', states={'x': 1.0, "x'": 0.0}), spring])
         >>> trajectory = system.prepare().simulate(horizon=1.0)
         >>> get_general_problem(trajectory.problem, 'Linear stability').states.names

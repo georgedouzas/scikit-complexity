@@ -113,7 +113,7 @@ class BhatnagarGrossKrookInteraction(RelaxationTimeInteraction):
 
     def _get_goal(self, namespace: SimpleNamespace) -> object:
         """Return the maximum-entropy density with the moments of the state of the target."""
-        return maximum_entropy(getattr(namespace.target, self.state), axes=self.axes)
+        return maximum_entropy(namespace.get_value(f'{self.target}.{self.state}'), axes=self.axes)
 
 
 class BGKEquationSystem(BaseSystem):
@@ -399,7 +399,7 @@ assert abs(values.mean()) <= 0.01
 belief = System(
     components=[
         Element('belief', states={'x': 0.0}),
-        RelaxationTimeInteraction('adaptation', target='belief', goal=lambda s: s.t, time=2.0),
+        RelaxationTimeInteraction('adaptation', target='belief', goal=lambda s: s.get_value('time'), time=2.0),
     ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
 )
@@ -420,7 +420,7 @@ np.testing.assert_allclose(
 with expect_error(ValidationError, 'goal'):
     RelaxationTimeInteraction('ou', target='walkers', goal='zero').prepare()
 
-advection = AdvectionInteraction('drift', target='tube', state='u', drift=lambda s: s.target.v)
+advection = AdvectionInteraction('drift', target='tube', state='u', drift=lambda s: s.get_value('tube.v'))
 flux = Interaction(
     'drift',
     laws=lambda s: [
@@ -438,7 +438,7 @@ assert math.isclose(values[-1].sum(), values[0].sum(), rel_tol=1e-9)
 assert not np.allclose(values[-1], values[0])
 with expect_error(ValidationError, 'drift'):
     AdvectionInteraction('drift', target='tube', drift=1.0).prepare()
-renamed = AdvectionInteraction('drift', target='pipe', state='u', drift=lambda s: s.target.v)
+renamed = AdvectionInteraction('drift', target='pipe', state='u', drift=lambda s: s.get_value('pipe.v'))
 np.testing.assert_allclose(_advect(renamed, label='pipe'), _advect(advection))
 
 phase_space = PhaseSpace(LatticeSpace(4, discretization='finite-volume'), [('v', 3, -1.0, 1.0, False)])

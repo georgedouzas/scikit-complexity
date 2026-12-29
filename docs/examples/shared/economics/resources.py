@@ -81,7 +81,7 @@ class RegrowthInteraction(Interaction):
 
     def _regrow(self, system: SystemViewProtocol) -> None:
         """Grow the resource of every agent back, at most to its capacity."""
-        for agent in system.get_agents('target'):
+        for agent in system.get_agents(self.target):
             capacity = system.get_constant('capacity', agent)
             growth = system.get_constant('growth') * (capacity if self.relative else 1.0)
             agent.set_value(self.state, min(capacity, cast(float, agent.get_value(self.state)) + growth))

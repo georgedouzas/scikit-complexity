@@ -67,21 +67,23 @@ def _tipping_network(graph: nx.Graph) -> System:
 
 def _magnet_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the swing of the bob on its string, with friction, above three magnets on the unit circle."""
-    x, y = s.target.x, s.target.y
+    x, y = s.get_value('bob.x'), s.get_value('bob.y')
+    vx, vy = s.get_value('bob.x', order=1), s.get_value('bob.y', order=1)
+    k, q, gamma, d = (s.get_value(name) for name in ('k', 'q', 'gamma', 'd'))
     forces = [
-        [s.gamma * (x0 - x) / ((x0 - x) ** 2 + (y0 - y) ** 2 + s.d**2) ** 1.5 for x0, y0 in MAGNETS],
-        [s.gamma * (y0 - y) / ((x0 - x) ** 2 + (y0 - y) ** 2 + s.d**2) ** 1.5 for x0, y0 in MAGNETS],
+        [gamma * (x0 - x) / ((x0 - x) ** 2 + (y0 - y) ** 2 + d**2) ** 1.5 for x0, y0 in MAGNETS],
+        [gamma * (y0 - y) / ((x0 - x) ** 2 + (y0 - y) ** 2 + d**2) ** 1.5 for x0, y0 in MAGNETS],
     ]
     return [
-        DynamicLaw(target=x.diff(s.t, 2), rate=-s.k * x - s.q * x.diff(s.t) + sum(forces[0])),
-        DynamicLaw(target=y.diff(s.t, 2), rate=-s.k * y - s.q * y.diff(s.t) + sum(forces[1])),
+        DynamicLaw(target=s.get_value('bob.x', order=2), rate=-k * x - q * vx + sum(forces[0])),
+        DynamicLaw(target=s.get_value('bob.y', order=2), rate=-k * y - q * vy + sum(forces[1])),
     ]
 
 
 def magnetic_pendulum(*, x: float = 1.0, y: float = 1.5) -> System:
     """Return the bob `bob` of a magnetic pendulum that starts at rest at `(x, y)`, the factory of the runs."""
     params = {'k': 1.0, 'q': 0.2, 'gamma': 1.0, 'd': 0.3}
-    swing = Interaction('swing', roles={'target': 'bob'}, constants=params, laws=_magnet_laws)
+    swing = Interaction('swing', constants=params, laws=_magnet_laws)
     return System(components=[Element('bob', states={'x': x, 'y': y, "x'": 0.0, "y'": 0.0}), swing])
 
 

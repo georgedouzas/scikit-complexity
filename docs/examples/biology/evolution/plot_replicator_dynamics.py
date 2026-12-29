@@ -177,7 +177,7 @@ class ReplicatorDynamicsSystem(BaseSystem):
         replication = ReplicatorInteraction(
             'replication',
             target='population',
-            fitness=lambda s: reduction(s.target.x, weights=weights),
+            fitness=lambda s: reduction(s.get_value('population.x'), weights=weights),
         )
         return System(self.label, components=[population, replication])
 

@@ -207,31 +207,33 @@ class EscalationSystem(BaseSystem):
     @staticmethod
     def _build_a(s: SimpleNamespace) -> Expression:
         """Return the build-up of the first party toward its desired stock."""
-        race = s.target
-        desired = _get_desired_a(race, s)
-        return where(desired > race.a, desired - race.a, 0) / s.adjustment_time
+        a, desired = s.get_value('race.a'), _get_desired_a(s.get_value('race'), EscalationSystem._get_rates(s))
+        return where(desired > a, desired - a, 0) / s.get_value('adjustment_time')
 
     @staticmethod
     def _build_b(s: SimpleNamespace) -> Expression:
         """Return the build-up of the second party toward its desired stock."""
-        race = s.target
-        desired = _get_desired_b(race, s)
-        return where(desired > race.b, desired - race.b, 0) / s.adjustment_time
+        b, desired = s.get_value('race.b'), _get_desired_b(s.get_value('race'), EscalationSystem._get_rates(s))
+        return where(desired > b, desired - b, 0) / s.get_value('adjustment_time')
+
+    @staticmethod
+    def _get_rates(s: SimpleNamespace) -> SimpleNamespace:
+        """Return the margin and the perception delay of the build, which its laws read by path."""
+        return SimpleNamespace(margin=s.get_value('margin'), perception_delay=s.get_value('perception_delay'))
 
     def _build_system(self) -> System:
         """Return the components built from the model constants."""
         race = ArmsRaceElement('race', a=self.a, b=self.b)
         build = Interaction(
             'build',
-            roles={'target': 'race'},
             constants={
                 'adjustment_time': self.adjustment_time,
                 'margin': self.margin,
                 'perception_delay': self.perception_delay,
             },
             laws=lambda s: [
-                DynamicLaw(target={s.target.a: +1}, rate=self._build_a(s), label='build_a'),
-                DynamicLaw(target={s.target.b: +1}, rate=self._build_b(s), label='build_b'),
+                DynamicLaw(target={s.get_value('race.a'): +1}, rate=self._build_a(s), label='build_a'),
+                DynamicLaw(target={s.get_value('race.b'): +1}, rate=self._build_b(s), label='build_b'),
             ],
         )
         return System(self.label, components=[race, build])

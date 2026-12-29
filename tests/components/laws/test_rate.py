@@ -131,7 +131,6 @@ def _decay(label: str, state: str, rate: float) -> Interaction:
     """Return the decay of a state of an element at a rate."""
     return Interaction(
         f'{label}_decay',
-        roles={'target': label},
         laws=lambda s: [RateTerm(s.get_value(f'{label}.{state}'), rate * s.get_value(f'{label}.{state}'))],
     )
 

@@ -88,10 +88,12 @@ class RoadInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        y1, t = getattr(context.target, self.state), context.t
-        force = -context.k1 * (y1 - context.A * sin(context.omega * t))
+        path, t = f'{self.target}.{self.state}', context.get_value('time')
+        force = -context.get_value('k1') * (
+            context.get_value(path) - context.get_value('A') * sin(context.get_value('omega') * t)
+        )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=y1.diff(t, 2), rate=force / self._read_constant(context, self.mass)),
+            DynamicLaw(target=context.get_value(path, order=2), rate=force / self._read_constant(context, self.mass)),
         ]
 
 

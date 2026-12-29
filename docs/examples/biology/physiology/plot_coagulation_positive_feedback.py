@@ -249,7 +249,7 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 target='blood',
                 products={'T': 1},
                 constants={'ka': self.ka, 'k_half': self.k_half},
-                propensity=lambda s: s.ka * hill(s.target.T, s.k_half, 2),
+                propensity=lambda s: s.get_value('ka') * hill(s.get_value('blood.T'), s.get_value('k_half'), 2),
             ),
             ReactionInteraction(
                 'thrombin_decay',
@@ -263,7 +263,7 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 reactants={'T': 1},
                 modifiers={'C': 1},
                 constants={'k_c': self.k_c},
-                propensity=lambda s: s.k_c * s.target.C * s.target.T,
+                propensity=lambda s: s.get_value('k_c') * s.get_value('blood.C') * s.get_value('blood.T'),
             ),
             ReactionInteraction(
                 'inhibitor_production',
@@ -291,7 +291,7 @@ class CoagulationPositiveFeedbackSystem(BaseSystem):
                 reactants={'F': 1},
                 modifiers={'P': 1},
                 constants={'k_p': self.k_p},
-                propensity=lambda s: s.k_p * s.target.P * s.target.F,
+                propensity=lambda s: s.get_value('k_p') * s.get_value('blood.P') * s.get_value('blood.F'),
             ),
             ReactionInteraction(
                 'plasmin_production',

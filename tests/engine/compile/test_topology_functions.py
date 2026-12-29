@@ -32,7 +32,6 @@ def _aging(label='nodes'):
     """Return the aging of every node by one per step."""
     return Interaction(
         'aging',
-        roles={'target': label},
         laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.age'), update=s.get_value(f'{label}.age') + 1)],
     )
 
@@ -48,7 +47,6 @@ def _growth() -> Interaction:
     """Return the growth that adds a node with two edges toward high degrees at every step."""
     return Interaction(
         'growth',
-        roles={'nodes': 'nodes'},
         laws=lambda s: [
             UpdateTerm(None, 1, request='add-node', request_params={'edges': 2, 'toward': _degree, 'one': True}),
         ],
@@ -184,7 +182,7 @@ def test_edge_requests_from_laws_of_the_edges_run_for_every_edge():
     adding = Interaction(
         'adding',
         space=CellSpace(kind='edges'),
-        laws=lambda s: [UpdateTerm(None, s.edge.w / 2, request='add-edge')],
+        laws=lambda s: [UpdateTerm(None, s.get_value('links.w', at='edge') / 2, request='add-edge')],
     )
     elements = _network(NetworkSpace(nx.path_graph(4)))
     trajectory = System(components=[*elements, adding]).prepare().simulate(horizon=0)

@@ -162,9 +162,15 @@ class MemristorOscillatorSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the states of the circuit."""
         return {
-            'v': lambda s: s.target.i / s.C,
-            'i': lambda s: -(s.target.v + s.beta * (s.target.w**2 - 1) * s.target.i) / s.L,
-            'w': lambda s: -s.target.i - s.alpha * s.target.w + s.target.w * s.target.i,
+            'v': lambda s: s.get_value('circuit.i') / s.get_value('C'),
+            'i': lambda s: -(
+                s.get_value('circuit.v')
+                + s.get_value('beta') * (s.get_value('circuit.w') ** 2 - 1) * s.get_value('circuit.i')
+            )
+            / s.get_value('L'),
+            'w': lambda s: -s.get_value('circuit.i')
+            - s.get_value('alpha') * s.get_value('circuit.w')
+            + s.get_value('circuit.w') * s.get_value('circuit.i'),
         }
 
 

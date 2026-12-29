@@ -180,8 +180,8 @@ class HenonHeilesSystem(BaseSystem):
 
     @staticmethod
     def _get_henon_heiles_hamiltonian(s: SimpleNamespace) -> Expression:
-        """Return the Hénon-Heiles Hamiltonian of the target."""
-        return _get_henon_heiles_energy(s.target)
+        """Return the Hénon-Heiles Hamiltonian of the star."""
+        return _get_henon_heiles_energy(s.get_value('star'))
 
     def _build_system(self) -> System:
         """Return the system of a star in a galactic potential, integrated by the symplectic Yoshida method."""
@@ -288,14 +288,14 @@ class _SpringCouplingInteraction(HamiltonianInteraction):
 
     def _get_hamiltonian(self, s):
         """Return the energy of the spring."""
-        return 0.5 * (s.first.q - s.second.q) ** 2
+        return 0.5 * (s.get_value(f'{self.first}.q') - s.get_value(f'{self.second}.q')) ** 2
 
 
 q, p, m, k, t = var('q p m k t')
 oscillator = HamiltonianInteraction(
     'oscillator',
     target='mass',
-    hamiltonian=lambda s: s.target.p**2 / (2 * m) + k * s.target.q**2 / 2,
+    hamiltonian=lambda s: s.get_value('mass.p') ** 2 / (2 * m) + k * s.get_value('mass.q') ** 2 / 2,
 )
 laws = oscillator._prepare_in(SimpleNamespace(target=SimpleNamespace(q=q, p=p), t=t)).laws_
 params = [law.get_params() for law in laws]
@@ -308,13 +308,20 @@ q1, q2, p1, p2 = var('q1 q2 p1 p2')
 kepler = HamiltonianInteraction(
     'kepler',
     target='body',
-    hamiltonian=lambda s: s.target.p.dot_product(s.target.p) / 2 + s.target.q[0] * s.target.q[1],
+    hamiltonian=lambda s: (
+        s.get_value('body.p').dot_product(s.get_value('body.p')) / 2
+        + s.get_value('body.q')[0] * s.get_value('body.q')[1]
+    ),
 )
 laws = kepler._prepare_in(SimpleNamespace(target=SimpleNamespace(q=vector([q1, q2]), p=vector([p1, p2])), t=t)).laws_
 assert list(laws[0].get_params()['rate']) == [p1, p2]
 assert list(laws[1].get_params()['rate']) == [-q2, -q1]
 free = [
-    HamiltonianInteraction(f'free_{label}', target=label, hamiltonian=lambda s: s.target.p**2 / 2 + s.target.q**2 / 2)
+    HamiltonianInteraction(
+        f'free_{label}',
+        target=label,
+        hamiltonian=lambda s, label=label: s.get_value(f'{label}.p') ** 2 / 2 + s.get_value(f'{label}.q') ** 2 / 2,
+    )
     for label in ('left', 'right')
 ]
 coupled = (
@@ -332,7 +339,11 @@ coupled = (
 )
 np.testing.assert_allclose(coupled.get_values('left.q')[-1], np.cos(1.0), atol=1e-7)
 np.testing.assert_allclose(coupled.get_values('left.p')[-1], -np.sin(1.0), atol=1e-7)
-rotor = HamiltonianInteraction('rotor', target='wheel', hamiltonian=lambda s: s.target.p**2 / 2 - cos(s.target.q))
+rotor = HamiltonianInteraction(
+    'rotor',
+    target='wheel',
+    hamiltonian=lambda s: s.get_value('wheel.p') ** 2 / 2 - cos(s.get_value('wheel.q')),
+)
 wheel = System(components=[_RotorElement('wheel'), rotor]).prepare().simulate(horizon=_horizon(20, 0.01))
 angles = wheel.get_values('wheel.q')
 assert np.abs(angles).max() <= np.pi
@@ -345,7 +356,11 @@ with expect_error(ValidationError, 'differ in size'):
     HamiltonianInteraction('energy', target='mass', hamiltonian=lambda s: q)._prepare_in(
         SimpleNamespace(target=SimpleNamespace(q=q, p=vector([p1, p2])), t=t),
     )
-energy_law = HamiltonianInteraction('energy', target='mass', hamiltonian=lambda s: s.target.p**2 + s.target.q**2)
+energy_law = HamiltonianInteraction(
+    'energy',
+    target='mass',
+    hamiltonian=lambda s: s.get_value('mass.p') ** 2 + s.get_value('mass.q') ** 2,
+)
 push = Interaction(
     'push',
     laws=lambda s: [DynamicLaw(target=s.get_value('mass.q').diff(s.get_value('time'), 2), rate=0.0)],
@@ -367,8 +382,8 @@ def _kepler_system():
         target='planet',
         coordinates=('x', 'y'),
         momenta=('px', 'py'),
-        hamiltonian=lambda s: (s.target.px**2 + s.target.py**2) / 2
-        - s.G * s.mass / sqrt(s.target.x**2 + s.target.y**2),
+        hamiltonian=lambda s: (s.get_value('planet.px') ** 2 + s.get_value('planet.py') ** 2) / 2
+        - s.get_value('G') * s.get_value('mass') / sqrt(s.get_value('planet.x') ** 2 + s.get_value('planet.y') ** 2),
         constants={'G': 1.0, 'mass': 1000.0},
     )
     return System(components=[planet, gravity]).prepare()
@@ -376,10 +391,10 @@ def _kepler_system():
 
 def _rotating_lagrangian(s):
     """Return the Lagrangian of the restricted three-body problem in the rotating frame."""
-    body = s.target
-    vx, vy = body.x.diff(s.t), body.y.diff(s.t)
-    first, second = sqrt((body.x + MU) ** 2 + body.y**2), sqrt((body.x - 1 + MU) ** 2 + body.y**2)
-    kinetic = (vx**2 + vy**2) / 2 + body.x * vy - body.y * vx + (body.x**2 + body.y**2) / 2
+    x, y = s.get_value('body.x'), s.get_value('body.y')
+    vx, vy = s.get_value('body.x', order=1), s.get_value('body.y', order=1)
+    first, second = sqrt((x + MU) ** 2 + y**2), sqrt((x - 1 + MU) ** 2 + y**2)
+    kinetic = (vx**2 + vy**2) / 2 + x * vy - y * vx + (x**2 + y**2) / 2
     return kinetic + (1 - MU) / first + MU / second
 
 

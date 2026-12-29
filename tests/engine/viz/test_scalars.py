@@ -1,5 +1,6 @@
 """Test the `_scalars` module of `skcomplex.engine.viz`."""
 
+from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
@@ -38,11 +39,11 @@ def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
     ]
 
 
-def _visit_laws(s: SimpleNamespace) -> list[BaseTerm]:
-    """Return the infected fraction of a city visited by the infected of another, immune for `MAX_LAG` steps."""
-    home, away = s.target.x, s.other.x
-    immune = home + sum(s.target.x(t=s.t - step) for step in range(1, MAX_LAG + 1))
-    return [DynamicLaw(target=home, update=s.a * (home + s.e * away) * (1 - immune))]
+def _visit_laws(target: str, other: str, s: SimpleNamespace) -> list[BaseTerm]:
+    """Return the infected fraction of the city `target` visited by the infected of `other`, immune `MAX_LAG` steps."""
+    home, away = s.get_value(f'{target}.x'), s.get_value(f'{other}.x')
+    immune = home + sum(home(t=s.get_value('time') - step) for step in range(1, MAX_LAG + 1))
+    return [DynamicLaw(target=home, update=s.get_value('a') * (home + s.get_value('e') * away) * (1 - immune))]
 
 
 def _relaxation_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -78,15 +79,13 @@ def _delayed_sirs() -> System:
             Element('second', states={'x': 0.0, **past}),
             Interaction(
                 'visits_first',
-                roles={'target': 'first', 'other': 'second'},
                 constants=params,
-                laws=_visit_laws,
+                laws=partial(_visit_laws, 'first', 'second'),
             ),
             Interaction(
                 'visits_second',
-                roles={'target': 'second', 'other': 'first'},
                 constants=params,
-                laws=_visit_laws,
+                laws=partial(_visit_laws, 'second', 'first'),
             ),
         ],
     )

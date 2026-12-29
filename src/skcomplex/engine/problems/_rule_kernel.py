@@ -255,7 +255,7 @@ class RuleKernel(BaseKernel):
         >>> from skcomplex.systems import System
         >>> moore = Neighborhood('radius', {'radius': 1, 'metric': 'chebyshev'})
         >>> life = {(0, 3): 1, (1, 2): 1, (1, 3): 1}
-        >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.alive,
+        >>> rule = Interaction('rule', laws=lambda s: [DynamicLaw(target=s.get_value('cells.alive'),
         ...     update=life, update_params={'neighborhood': moore, 'rule': 'outer-totalistic'})])
         >>> cells = Element('cells', states={'alive': [0, 1, 0] * 3}, space=LatticeSpace((3, 3)))
         >>> system = System(components=[cells, rule])

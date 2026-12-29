@@ -449,7 +449,7 @@ class DelayedDCVaccineSystem(BaseSystem):
 
         The cytotoxic priming holds the half saturation `g3` of the dendritic cells as its `km`, the primed expansion
         the delay `tau2`, and the antigen expansion the delay `tau3`, which the other interactions read as
-        `s.<label>.<name>`.
+        `<label>.<name>`.
         """
         site = DelayedVaccinatedTumourElement('site')
         interactions = [
@@ -469,10 +469,10 @@ class DelayedDCVaccineSystem(BaseSystem):
                 reactants={'A': 1},
                 modifiers={'E': 1},
                 constants={'a1': self.a1, 'g1': self.g1},
-                propensity=lambda s: s.a1
-                * (log(s.target.E) / log(s.target.A)) ** 5
-                / ((log(s.target.E) / log(s.target.A)) ** 5 + s.g1)
-                * s.target.A,
+                propensity=lambda s: s.get_value('a1')
+                * (log(s.get_value('site.E')) / log(s.get_value('site.A'))) ** 5
+                / ((log(s.get_value('site.E')) / log(s.get_value('site.A'))) ** 5 + s.get_value('g1'))
+                * s.get_value('site.A'),
             ),
             ReactionInteraction(
                 'nk_kill',
@@ -480,7 +480,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 reactants={'A': 1},
                 modifiers={'ENK': 1},
                 constants={'a2': self.a2},
-                propensity=lambda s: s.a2 * s.target.ENK * s.target.A,
+                propensity=lambda s: s.get_value('a2') * s.get_value('site.ENK') * s.get_value('site.A'),
             ),
             DosingInteraction('nk_influx', target='site', state='ENK', dose=self.s1),
             ReactionInteraction(
@@ -496,9 +496,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.ENK'),
                         rate=s.get_value('rho1')
-                        * s.get_value('site.ENK')(t=s.get_value('time') - s.get_value('tau1'))
-                        * s.get_value('site.C')(t=s.get_value('time') - s.get_value('tau1'))
-                        / (s.get_value('g2') + s.get_value('site.C')(t=s.get_value('time') - s.get_value('tau1'))),
+                        * s.get_value('site.ENK', lag=s.get_value('tau1'))
+                        * s.get_value('site.C', lag=s.get_value('tau1'))
+                        / (s.get_value('g2') + s.get_value('site.C', lag=s.get_value('tau1'))),
                     ),
                 ],
             ),
@@ -508,7 +508,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 reactants={'ENK': 1},
                 modifiers={'ER': 1},
                 constants={'psi1': self.psi1},
-                propensity=lambda s: s.psi1 * s.target.ENK * s.target.ER,
+                propensity=lambda s: s.get_value('psi1') * s.get_value('site.ENK') * s.get_value('site.ER'),
             ),
             DosingInteraction('naive_cytotoxic_influx', target='site', state='ENC', dose=self.s2),
             ReactionInteraction(
@@ -539,12 +539,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.E'),
                         rate=s.get_value('rho3')
-                        * s.get_value('site.ENC')(t=s.get_value('time') - 7 * s.get_value('tau2'))
-                        * s.get_value('site.ED')(t=s.get_value('time') - 7 * s.get_value('tau2'))
-                        / (
-                            s.get_value('cytotoxic_priming').km
-                            + s.get_value('site.ED')(t=s.get_value('time') - 7 * s.get_value('tau2'))
-                        ),
+                        * s.get_value('site.ENC', lag=7 * s.get_value('tau2'))
+                        * s.get_value('site.ED', lag=7 * s.get_value('tau2'))
+                        / (s.get_value('cytotoxic_priming.km') + s.get_value('site.ED', lag=7 * s.get_value('tau2'))),
                     ),
                 ],
             ),
@@ -555,11 +552,11 @@ class DelayedDCVaccineSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.E'),
                         rate=s.get_value('m1')
-                        * s.get_value('site.ED')(t=s.get_value('time') - s.get_value('primed_expansion').tau2)
-                        * s.get_value('site.E')(t=s.get_value('time') - s.get_value('primed_expansion').tau2)
+                        * s.get_value('site.ED', lag=s.get_value('primed_expansion.tau2'))
+                        * s.get_value('site.E', lag=s.get_value('primed_expansion.tau2'))
                         / (
-                            s.get_value('cytotoxic_priming').km
-                            + s.get_value('site.ED')(t=s.get_value('time') - s.get_value('primed_expansion').tau2)
+                            s.get_value('cytotoxic_priming.km')
+                            + s.get_value('site.ED', lag=s.get_value('primed_expansion.tau2'))
                         ),
                     ),
                 ],
@@ -571,12 +568,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.E'),
                         rate=s.get_value('rho4')
-                        * s.get_value('site.E')(t=s.get_value('time') - s.get_value('primed_expansion').tau2)
-                        * s.get_value('site.C')(t=s.get_value('time') - s.get_value('primed_expansion').tau2) ** 2
-                        / (
-                            s.get_value('g4')
-                            + s.get_value('site.C')(t=s.get_value('time') - s.get_value('primed_expansion').tau2) ** 2
-                        ),
+                        * s.get_value('site.E', lag=s.get_value('primed_expansion.tau2'))
+                        * s.get_value('site.C', lag=s.get_value('primed_expansion.tau2')) ** 2
+                        / (s.get_value('g4') + s.get_value('site.C', lag=s.get_value('primed_expansion.tau2')) ** 2),
                     ),
                 ],
             ),
@@ -586,7 +580,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 reactants={'E': 1},
                 modifiers={'ER': 1},
                 constants={'psi2': self.psi2},
-                propensity=lambda s: s.psi2 * s.target.E * s.target.ER,
+                propensity=lambda s: s.get_value('psi2') * s.get_value('site.E') * s.get_value('site.ER'),
             ),
             ReactionInteraction(
                 'dendritic_death',
@@ -655,9 +649,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.ER'),
                         rate=s.get_value('rho7')
-                        * s.get_value('site.ER')(t=s.get_value('time') - s.get_value('tau3'))
-                        * s.get_value('site.A')(t=s.get_value('time') - s.get_value('tau3')) ** 2
-                        / (s.get_value('g8') + s.get_value('site.A')(t=s.get_value('time') - s.get_value('tau3')) ** 2),
+                        * s.get_value('site.ER', lag=s.get_value('tau3'))
+                        * s.get_value('site.A', lag=s.get_value('tau3')) ** 2
+                        / (s.get_value('g8') + s.get_value('site.A', lag=s.get_value('tau3')) ** 2),
                     ),
                 ],
             ),
@@ -668,12 +662,9 @@ class DelayedDCVaccineSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.ER'),
                         rate=s.get_value('rho8')
-                        * s.get_value('site.ER')(t=s.get_value('time') - s.get_value('antigen_expansion').tau3)
-                        * s.get_value('site.C')(t=s.get_value('time') - s.get_value('antigen_expansion').tau3)
-                        / (
-                            s.get_value('g9')
-                            + s.get_value('site.C')(t=s.get_value('time') - s.get_value('antigen_expansion').tau3)
-                        ),
+                        * s.get_value('site.ER', lag=s.get_value('antigen_expansion.tau3'))
+                        * s.get_value('site.C', lag=s.get_value('antigen_expansion.tau3'))
+                        / (s.get_value('g9') + s.get_value('site.C', lag=s.get_value('antigen_expansion.tau3'))),
                     ),
                 ],
             ),
@@ -691,7 +682,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 modifiers={'ENH': 1},
                 substrate='ED',
                 vmax=self.rho9,
-                km=lambda s: s.cytotoxic_priming.km,
+                km=lambda s: s.get_value('cytotoxic_priming.km'),
             ),
             ReactionInteraction(
                 'helper_death',
@@ -706,11 +697,11 @@ class DelayedDCVaccineSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.E1H'),
                         rate=s.get_value('m2')
-                        * s.get_value('site.ED')(t=s.get_value('time') - 2 * s.get_value('antigen_expansion').tau3)
-                        * s.get_value('site.ENH')(t=s.get_value('time') - 2 * s.get_value('antigen_expansion').tau3)
+                        * s.get_value('site.ED', lag=2 * s.get_value('antigen_expansion.tau3'))
+                        * s.get_value('site.ENH', lag=2 * s.get_value('antigen_expansion.tau3'))
                         / (
-                            s.get_value('cytotoxic_priming').km
-                            + s.get_value('site.ED')(t=s.get_value('time') - 2 * s.get_value('antigen_expansion').tau3)
+                            s.get_value('cytotoxic_priming.km')
+                            + s.get_value('site.ED', lag=2 * s.get_value('antigen_expansion.tau3'))
                         ),
                     ),
                 ],
@@ -721,7 +712,7 @@ class DelayedDCVaccineSystem(BaseSystem):
                 reactants={'E1H': 1},
                 modifiers={'ER': 1},
                 constants={'psi3': self.psi3},
-                propensity=lambda s: s.psi3 * s.target.ER * s.target.E1H,
+                propensity=lambda s: s.get_value('psi3') * s.get_value('site.ER') * s.get_value('site.E1H'),
             ),
             Interaction(
                 'helper_expansion',
@@ -730,11 +721,11 @@ class DelayedDCVaccineSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.E1H'),
                         rate=s.get_value('rho10')
-                        * s.get_value('site.ED')(t=s.get_value('time') - s.get_value('antigen_expansion').tau3)
-                        * s.get_value('site.E')(t=s.get_value('time') - s.get_value('antigen_expansion').tau3)
+                        * s.get_value('site.ED', lag=s.get_value('antigen_expansion.tau3'))
+                        * s.get_value('site.E', lag=s.get_value('antigen_expansion.tau3'))
                         / (
-                            s.get_value('cytotoxic_priming').km
-                            + s.get_value('site.ED')(t=s.get_value('time') - s.get_value('antigen_expansion').tau3)
+                            s.get_value('cytotoxic_priming.km')
+                            + s.get_value('site.ED', lag=s.get_value('antigen_expansion.tau3'))
                         ),
                     ),
                 ],

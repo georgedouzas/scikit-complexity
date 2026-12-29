@@ -131,7 +131,7 @@ class CournotAdjustmentInteraction(Interaction):
             system:
                 The system view of the market.
         """
-        firms = cast(list[DuopolistView], system.get_agents('target'))
+        firms = cast(list[DuopolistView], system.get_agents(self.target))
         responses = [self._get_response(firm, system) for firm in firms]
         for firm, response in zip(firms, responses, strict=True):
             firm.output = response
@@ -142,7 +142,7 @@ class CournotAdjustmentInteraction(Interaction):
         The belief is about the last output of its rival.
         """
         a, b, error = (system.get_constant(name) for name in ('a', 'b', 'error'))
-        rival = next(firm for firm in cast(list[DuopolistView], system.get_agents('target')) if firm.id != agent.id)
+        rival = next(firm for firm in cast(list[DuopolistView], system.get_agents(self.target)) if firm.id != agent.id)
         belief = rival.output * (1 + error * float(system.random_state.uniform(-1.0, 1.0)))
         return max((a - system.get_constant('cost', agent)) / (2 * b) - belief / 2, 0.0)
 

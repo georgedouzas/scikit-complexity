@@ -75,7 +75,7 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', seed=SEED
 
     def laws(s):
         """Return the update of every member to a relaxed draw of its probability."""
-        b, p = s.target.b, s.target.p
+        b, p = s.get_value('g.b'), s.get_value('g.p')
         if kind == 'bernoulli':
             return [DynamicLaw(target=b, update=draw('b', 'bernoulli', p=p, temperature=temperature, hard=hard))]
         return [
@@ -86,7 +86,7 @@ def _relaxed_run(size, temperature=None, hard=False, kind='bernoulli', seed=SEED
         ]
 
     drawn = Element('g', states={'b': np.zeros(size)}, constants={'p': np.full(size, 0.3), 'n_members': size})
-    system = System(components=[drawn, Interaction('draw', roles={'target': 'g'}, laws=laws)])
+    system = System(components=[drawn, Interaction('draw', laws=laws)])
     backend = JaxBackend()
     problem = PassCompiler(backend=backend).prepare(system).apply().problem_
     run = JaxBackend.unroll(backend.traced_, FormKind.DISCRETE, np.array([1.0]), draws=problem.draws)

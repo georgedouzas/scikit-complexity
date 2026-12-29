@@ -347,7 +347,9 @@ class PiecewiseLinearIASSystem(BaseSystem):
             u=float(self.h1 < AD + AIR + AII),
         )
         switches = get_therapy_switches(
-            lambda s: s.x1 * s.target.AD + s.x2 * s.target.AIR + s.x3 * s.target.AII,
+            lambda s: s.get_value('x1') * s.get_value('tumour.AD')
+            + s.get_value('x2') * s.get_value('tumour.AIR')
+            + s.get_value('x3') * s.get_value('tumour.AII'),
             self.h0,
             self.h1,
             {'x1': self.x1, 'x2': self.x2, 'x3': self.x3},

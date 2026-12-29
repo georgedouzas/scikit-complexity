@@ -14,14 +14,14 @@ from ..conftest import PRECISE, MassElement
 
 def _run(element, laws, until, *, dt=None, solver='auto'):
     """Return the run of one element under the laws of one interaction, a function of the namespace."""
-    rule = Interaction('laws', roles={'target': element.label}, laws=laws)
+    rule = Interaction('laws', laws=laws)
     horizon = until if dt is None else np.arange(round(until / dt) + 1) * dt
     return System(components=[element, rule], solver=solver).prepare().simulate(horizon)
 
 
 def _double_pendulum(s):
     """Return the coupled equations of the double pendulum."""
-    a, b, g, t = s.target.a, s.target.b, s.target.g, s.t
+    a, b, g, t = s.get_value('dp.a'), s.get_value('dp.b'), s.get_value('dp.g'), s.get_value('time')
     return [
         StaticLaw(
             constraint=2 * a.diff(t, 2) + cos(a - b) * b.diff(t, 2) == -(b.diff(t) ** 2) * sin(a - b) - 2 * g * sin(a),
@@ -32,8 +32,8 @@ def _double_pendulum(s):
 
 def _jerk(s):
     """Return Sprott's jerk equation."""
-    x, t = s.target.x, s.t
-    return [DynamicLaw(target=x.diff(t, 3), rate=-s.target.A * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
+    x, t = s.get_value('j.x'), s.get_value('time')
+    return [DynamicLaw(target=x.diff(t, 3), rate=-s.get_value('j.A') * x.diff(t, 2) - x.diff(t) + abs_symbolic(x) - 1)]
 
 
 @pytest.mark.slow
@@ -70,7 +70,7 @@ def test_derivative_at_order_is_rejected_in_rates():
     with pytest.raises(ValidationError, match='below its declared order'):
         _run(
             MassElement('mass'),
-            lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=s.target.x.diff(s.t, 2))],
+            lambda s: [DynamicLaw(target=s.get_value('mass.x', order=2), rate=s.get_value('mass.x', order=2))],
             1,
         )
 
@@ -81,8 +81,8 @@ def test_residence_counts_the_steps_a_state_holds_its_value():
 
     def switch(s):
         """Return the switch of the value after it has held it for `held` steps."""
-        x = s.target.x
-        return [DynamicLaw(target=x, update=where(residence(x) >= s.target.held, 1 - x, x))]
+        x = s.get_value('toggles.x')
+        return [DynamicLaw(target=x, update=where(residence(x) >= s.get_value('toggles.held'), 1 - x, x))]
 
     trajectory = _run(toggles, switch, 6)
     np.testing.assert_array_equal(
@@ -94,4 +94,8 @@ def test_residence_counts_the_steps_a_state_holds_its_value():
 def test_residence_outside_update_laws_is_rejected():
     """Test that a law other than an update law cannot read the residence of a state."""
     with pytest.raises(ValidationError, match='only update laws'):
-        _run(MassElement('mass'), lambda s: [DynamicLaw(target=s.target.x, rate=residence(s.target.x))], 1)
+        _run(
+            MassElement('mass'),
+            lambda s: [DynamicLaw(target=s.get_value('mass.x'), rate=residence(s.get_value('mass.x')))],
+            1,
+        )

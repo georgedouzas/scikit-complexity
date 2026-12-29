@@ -135,7 +135,7 @@ class RotatingSwingInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angles of the stand and the chains."""
-        return [context.target.phi, context.target.theta]
+        return [context.get_value(f'{self.target}.phi'), context.get_value(f'{self.target}.theta')]
 
     def _get_dissipation(
         self,
@@ -144,7 +144,7 @@ class RotatingSwingInteraction(LagrangianInteraction):
         velocities: list[Expression],
     ) -> Expression:
         """Return the Rayleigh dissipation `c φ'² / 2` of the stand's axis."""
-        return context.friction * velocities[0] ** 2 / 2
+        return context.get_value('friction') * velocities[0] ** 2 / 2
 
     def _get_forces(
         self,
@@ -153,7 +153,7 @@ class RotatingSwingInteraction(LagrangianInteraction):
         velocities: list[Expression],
     ) -> list[Expression]:
         """Return the generalized forces, the torque on the stand and none on the chains."""
-        return [context.torque, 0]
+        return [context.get_value('torque'), 0]
 
     def _get_lagrangian(
         self,
@@ -177,13 +177,13 @@ class RotatingSwingInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context
+        n_chairs, m, a, l, J, g = (context.get_value(name) for name in ('n_chairs', 'm', 'a', 'l', 'J', 'g'))
         theta = positions[1]
-        chairs = p.n_chairs * p.m
-        radius = p.a + p.l * sin(theta)
-        kinetic = (p.J + chairs * radius**2) * velocities[0] ** 2 / 2
-        kinetic += chairs * p.l**2 * velocities[1] ** 2 / 2
-        return kinetic + chairs * context.g * p.l * cos(theta)
+        chairs = n_chairs * m
+        radius = a + l * sin(theta)
+        kinetic = (J + chairs * radius**2) * velocities[0] ** 2 / 2
+        kinetic += chairs * l**2 * velocities[1] ** 2 / 2
+        return kinetic + chairs * g * l * cos(theta)
 
 
 class RotatingSwingSystem(BaseSystem):
@@ -448,16 +448,17 @@ class _DampedSpringInteraction(LagrangianInteraction):
         self.F = F
 
     def _get_coordinates(self, context):
-        return [context.target.x]
+        return [context.get_value(f'{self.target}.x')]
 
     def _get_lagrangian(self, context, positions, velocities):
-        return context.target.m * velocities[0] ** 2 / 2 - context.target.k * positions[0] ** 2 / 2
+        mass, stiffness = context.get_value(f'{self.target}.m'), context.get_value(f'{self.target}.k')
+        return mass * velocities[0] ** 2 / 2 - stiffness * positions[0] ** 2 / 2
 
     def _get_dissipation(self, context, positions, velocities):
-        return context.c * velocities[0] ** 2 / 2
+        return context.get_value('c') * velocities[0] ** 2 / 2
 
     def _get_forces(self, context, positions, velocities):
-        return [context.F]
+        return [context.get_value('F')]
 
 
 class _CartesianPairInteraction(LagrangianInteraction):
@@ -468,7 +469,7 @@ class _CartesianPairInteraction(LagrangianInteraction):
         self.target = target
 
     def _get_coordinates(self, context):
-        return [context.target.x, context.target.y]
+        return [context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')]
 
     def _get_lagrangian(self, context, positions, velocities):
         u, v = velocities

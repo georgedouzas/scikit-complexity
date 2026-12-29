@@ -201,22 +201,32 @@ class VibratingTableSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the current, the capacitor voltage, and the table motion."""
         return {
-            'i2': lambda s: (s.target.uC - s.k1 * s.target.v) / s.L,
-            'uC': lambda s: (self._supply(s) - s.target.uC) / (s.R * s.C) - s.target.i2 / s.C,
-            'x': lambda s: s.target.v,
-            'v': lambda s: (self._get_force(s) - s.K * s.target.x - s.B * s.target.v) / s.m,
+            'i2': lambda s: (s.get_value('shaker.uC') - s.get_value('k1') * s.get_value('shaker.v')) / s.get_value('L'),
+            'uC': lambda s: (self._supply(s) - s.get_value('shaker.uC')) / (s.get_value('R') * s.get_value('C'))
+            - s.get_value('shaker.i2') / s.get_value('C'),
+            'x': lambda s: s.get_value('shaker.v'),
+            'v': lambda s: (
+                self._get_force(s)
+                - s.get_value('K') * s.get_value('shaker.x')
+                - s.get_value('B') * s.get_value('shaker.v')
+            )
+            / s.get_value('m'),
         }
 
     def _supply(self, s: SimpleNamespace) -> Expression:
         """Return `supply` from the namespace of an equation."""
-        return s.U * sin(s.omega * s.t)
+        return s.get_value('U') * sin(s.get_value('omega') * s.get_value('time'))
 
     def _get_force(self, s: SimpleNamespace) -> Expression:
         """Return the force of the electromagnet.
 
         It is `k2 tan(alpha i2) / alpha`, or its linearization `k2 i2`.
         """
-        force: Expression = s.k2 * s.target.i2 if self.linear else s.k2 * tan(s.alpha * s.target.i2) / s.alpha
+        force: Expression = (
+            s.get_value('k2') * s.get_value('shaker.i2')
+            if self.linear
+            else s.get_value('k2') * tan(s.get_value('alpha') * s.get_value('shaker.i2')) / s.get_value('alpha')
+        )
         return force
 
 

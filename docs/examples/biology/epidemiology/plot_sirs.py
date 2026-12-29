@@ -89,7 +89,7 @@ class ImmunityLossInteraction(ReactionInteraction):
             rate:
                 The propensity of the reaction.
         """
-        return self._get_product_propensity(namespace, namespace.xi)
+        return self._get_product_propensity(namespace, namespace.get_value('xi'))
 
 
 class SIRSSystem(ReactionNetworkSystem):

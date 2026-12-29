@@ -8,7 +8,7 @@ from __future__ import annotations
 import copy
 import inspect
 import re
-from collections.abc import Callable, Collection, Mapping
+from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import is_dataclass
 from typing import Annotated, get_args, get_origin
 
@@ -42,7 +42,7 @@ from ..problems._declared_element import DeclaredElement
 from ..problems._field_element import FieldElement
 from ..problems._group_element import GroupElement
 from ..problems._topology_kernel import _TopologyRequest
-from ._compilation import Compilation
+from ._compilation import Compilation, _Node
 from ._laws import LocalRuleLaw, _LinearProgramLaw, _RuleLaw
 
 RESERVED = ('label', 'n_members', 'space', 'values', 'on')
@@ -803,7 +803,11 @@ class _StateInference:
 
     @staticmethod
     def _get_agent_groups(compilation: Compilation) -> set[str]:
-        """Return the paths of the groups whose members are agents."""
+        """Return the paths of the groups whose members are agents.
+
+        They are the groups a rule names, and every group of its system and of its nested systems for a rule of the
+        whole system, which reads its groups while it runs.
+        """
         census = Compilation._get_required(compilation.census, 'census')
         nodes = {node.path: node for node in Compilation._get_required(compilation.nodes, 'nodes')}
         groups: set[str] = set()
@@ -814,9 +818,26 @@ class _StateInference:
             node = nodes.get(record.path)
             if not isinstance(record.law, _RuleLaw) or node is None:
                 continue
-            for role in declarations_of(node.component, VariableKind.ROLE):
+            roles = declarations_of(node.component, VariableKind.ROLE)
+            for role in roles:
                 groups.update(f'{node.scope}{label}' for label in bound_labels(binding_of(node.component, role)))
+            if record.law.members is None:
+                groups.update(_StateInference._get_scope_groups(node, nodes.values()))
         return groups - flowing
+
+    @staticmethod
+    def _get_scope_groups(node: _Node, nodes: Iterable[_Node]) -> set[str]:
+        """Return the paths of the plain elements with members in the system of a node.
+
+        The system holds the systems nested in it.
+        """
+        return {
+            other.path
+            for other in nodes
+            if other.scope.startswith(node.scope)
+            and isinstance(other.component, GenericElement | GroupElement)
+            and _StateInference._get_count(other.component) is not None
+        }
 
     @staticmethod
     def _get_field(label: str, space: LatticeSpace | NetworkSpace, values: Mapping[str, object]) -> FieldElement:

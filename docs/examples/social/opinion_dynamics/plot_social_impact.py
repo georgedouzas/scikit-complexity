@@ -146,7 +146,7 @@ class SocialImpactInteraction(Interaction):
 
     def _update(self, system: SystemView) -> None:
         """Set the opinion of every agent from the opinions at the start of the step."""
-        agents = cast(list[InfluenceeView], system.get_agents('target'))
+        agents = cast(list[InfluenceeView], system.get_agents(self.target))
         strengths = np.array(
             [[system.get_constant(name, agent) for name in ('persuasiveness', 'supportiveness')] for agent in agents],
         )

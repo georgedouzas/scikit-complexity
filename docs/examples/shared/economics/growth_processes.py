@@ -143,12 +143,12 @@ class GibratGrowthInteraction(Interaction):
 
     def _remember(self, system: SystemView) -> None:
         """Keep the size of every firm as its previous size."""
-        for firm in cast(list[GibratFirmView], system.get_agents('target')):
+        for firm in cast(list[GibratFirmView], system.get_agents(self.target)):
             firm.previous = firm.x
 
     def _grow(self, system: SystemView) -> None:
         """Multiply the size of every firm by a growth factor of the normal or the discrete law."""
-        firms = cast(list[GibratFirmView], system.get_agents('target'))
+        firms = cast(list[GibratFirmView], system.get_agents(self.target))
         if self.factors is None:
             mu, sigma = system.get_constant('mu'), system.get_constant('sigma')
             factors = [float(system.random_state.normal(mu, sigma)) for _ in firms]

@@ -59,14 +59,15 @@ class BorrowerElement(Element):
         self.settles = settles
 
 
-def _default(agent, system):
-    """Remove a firm when its money runs out, after writing off its debt when it settles."""
-    if agent.money > 0:
-        return
-    if agent.settles:
-        lender = system.get_agents('lenders', AgentView)[0]
-        transfer(agent, lender, agent.loans, 'loans')
-    agent.remove()
+def _default(system):
+    """Remove every firm whose money runs out, after writing off its debt with the lender when it settles."""
+    lender = system.get_agents('lenders', AgentView)[0]
+    for agent in system.get_agents('firms', AgentView):
+        if agent.money > 0:
+            continue
+        if agent.settles:
+            transfer(agent, lender, agent.loans, 'loans')
+        agent.remove()
 
 
 def _credit_system(settles):
@@ -77,8 +78,7 @@ def _credit_system(settles):
             BorrowerElement('firms', loans=-5.0, money=0.0, settles=float(settles), n_members=2),
             Interaction(
                 'bankruptcy',
-                roles={'target': 'firms', 'lenders': 'lenders'},
-                laws=lambda s: [DynamicLaw(target=s.get_value('firms'), update=_default)],
+                laws=lambda s: [DynamicLaw(target=s, update=_default)],
             ),
         ],
     )
@@ -99,7 +99,7 @@ class PaymentsInteraction(Interaction):
 
     def move(self, system):
         """Move one unit from the first holder to the second, and create money when the payments create it."""
-        first, second = system.get_agents('holders', AgentView)[:2]
+        first, second = system.get_agents(self.holders, AgentView)[:2]
         transfer(first, second, 1.0, 'money')
         first.money += system.get_constant('creates')
 

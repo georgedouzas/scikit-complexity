@@ -1,5 +1,6 @@
 """Test the `_points` module of `skcomplex.engine.viz`."""
 
+from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
@@ -24,7 +25,6 @@ def _bodies(label, size, n_dim, values=None):
     values = {'x': np.zeros((size, n_dim)), "x'": np.zeros((size, n_dim)), **(values or {})}
     inertia = Interaction(
         'inertia',
-        roles={'target': label},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value(f'{label}.x').diff(s.get_value('time'), 2),
@@ -36,12 +36,13 @@ def _bodies(label, size, n_dim, values=None):
     return System(components=[element, inertia], space=ContinuousSpace(n_dim=n_dim))
 
 
-def _spring_laws(s: SimpleNamespace) -> list[BaseTerm]:
-    """Return the pull of a spring of zero rest length and stiffness `k` on the masses `m` at its two ends."""
-    stretch = s.second.x - s.first.x
+def _spring_laws(first: str, second: str, s: SimpleNamespace) -> list[BaseTerm]:
+    """Return the pull of a spring of zero rest length and stiffness `k` on the masses `m` of `first` and `second`."""
+    stretch = s.get_value(f'{second}.x') - s.get_value(f'{first}.x')
+    pull = s.get_value('k') * stretch / s.get_value('m')
     return [
-        DynamicLaw(target=s.first.x.diff(s.t, 2), rate=s.k * stretch / s.m),
-        DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-s.k * stretch / s.m),
+        DynamicLaw(target=s.get_value(f'{first}.x', order=2), rate=pull),
+        DynamicLaw(target=s.get_value(f'{second}.x', order=2), rate=-pull),
     ]
 
 
@@ -52,9 +53,8 @@ def _spring_chain() -> System:
     springs = [
         Interaction(
             f'spring_{index}',
-            roles={'first': f'mass_{index}', 'second': f'mass_{index + 1}'},
             constants={'k': 1.0, 'm': 0.01},
-            laws=_spring_laws,
+            laws=partial(_spring_laws, f'mass_{index}', f'mass_{index + 1}'),
         )
         for index in range(N_MASSES - 1)
     ]

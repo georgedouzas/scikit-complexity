@@ -162,7 +162,7 @@ class AdoptionInteraction(Interaction):
             system:
                 The system view of the adoptions.
         """
-        agents = [agent for agent in system.get_agents('target') if isinstance(agent, AdopterView)]
+        agents = [agent for agent in system.get_agents(self.target) if isinstance(agent, AdopterView)]
         adopting = [agent for agent in agents if float(agent.adopted) == 0.0 and self._adopts(agent, system)]
         for agent in adopting:
             agent.adopted = 1.0
@@ -178,7 +178,7 @@ class AdoptionInteraction(Interaction):
             return adopters > 0
         if circle:
             return 100 * adopters / len(circle) > system.get_constant('threshold', agent)
-        society = [item for item in system.get_agents('target') if isinstance(item, AdopterView)]
+        society = [item for item in system.get_agents(self.target) if isinstance(item, AdopterView)]
         return 100 * sum(item.adopted for item in society) / len(society) > system.get_constant('threshold', agent)
 
 

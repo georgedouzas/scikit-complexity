@@ -3,6 +3,7 @@
 import dataclasses
 import json
 from collections.abc import Callable
+from functools import partial
 from importlib.resources import files
 from types import SimpleNamespace
 from typing import Annotated
@@ -45,18 +46,14 @@ PROBED: list[object] = []
 RECORDED_BOIDS = 'recorded_boids_two_dimensions.json'
 
 
-def _rule(label, target, rule, phase='', **roles):
-    """Return a one-off interaction that gives a rule to the members of its target and binds other groups by role."""
-    return Interaction(
-        label,
-        roles={'target': target, **roles},
-        laws=lambda s: [DynamicLaw(target=s.target, update=rule, label=phase)],
-    )
+def _rule(label, target, rule, phase=''):
+    """Return a one-off interaction that gives a rule to the members of its target."""
+    return Interaction(label, laws=lambda s: [DynamicLaw(target=s.get_value(target), update=rule, label=phase)])
 
 
 def _growing_herd() -> System:
     """Return the herd `herd` that grows exponentially at the rate 1."""
-    growth = Interaction('growth', roles={'target': 'herd'}, constants={'r': 1.0}, laws=_exponential_growth_laws)
+    growth = Interaction('growth', constants={'r': 1.0}, laws=partial(_exponential_growth_laws, 'herd'))
     return System(components=[Element('herd', states={'x': 1.0}), growth])
 
 
@@ -252,7 +249,7 @@ def _taxed_system(source='give', params=None):
     """Return agents whose tax reads the transfer of the interaction labelled `give`, nested in a market."""
     agents = Element('agents', states={'wealth': 1.0}, constants={'n_members': 2})
     params = {'transfer': 0.25} if params is None else params
-    give = Interaction('give', roles={'target': 'agents'}, constants=params, laws=lambda s: [])
+    give = Interaction('give', constants=params, laws=lambda s: [])
     town = System('town', components=[agents, give, Tax('tax', target='agents', source=source)])
     return System('market', components=[town])
 
@@ -459,7 +456,7 @@ def test_elements_without_laws_are_passive_agents():
         components=[
             Element('stalls', states={'stock': 3.0}, constants={'n_members': 1}),
             Element('shoppers', constants={'n_members': 2}),
-            _rule('buy', 'shoppers', _buy, stalls='stalls'),
+            _rule('buy', 'shoppers', _buy),
         ],
         random_state=0,
     )
@@ -863,7 +860,7 @@ def _accounts(stall, stalls=None):
         return System(components=[accounts, _rule('read', 'accounts', _read_stall)])
     stalls = Element('stalls', states={'stock': np.asarray(stalls)}, constants={'n_members': len(stalls)})
     return System(
-        components=[stalls, accounts, _rule('read', 'accounts', _read_stall, stalls='stalls')],
+        components=[stalls, accounts, _rule('read', 'accounts', _read_stall)],
     )
 
 
@@ -1171,7 +1168,7 @@ def test_network_neighbours_of_one_group_read_the_member_sets_of_the_nodes_aroun
     )
     tokens = Element('tokens', states={'node': [0, 0, 1, 2, 3, 3]}, constants={'n_members': 6}, space=path)
     system = System(
-        components=[holders, tokens, _rule('hold', 'holders', _hold, tokens='tokens')],
+        components=[holders, tokens, _rule('hold', 'holders', _hold), _rule('rest', 'tokens', _stay)],
         random_state=0,
     )
     snapshot = system.prepare().simulate(horizon=1).get_agents('holders', 1)
@@ -1510,7 +1507,7 @@ def _market(label='system', solver=None, workers=0):
     elements, interactions = [employers], [post]
     if workers:
         elements.append(Element('workers', states={'accepted': -1.0, 'stale': 0.0}, constants={'n_members': workers}))
-        interactions.append(_rule('accept', 'workers', _accept, phase='acceptance', employers='employers'))
+        interactions.append(_rule('accept', 'workers', _accept, phase='acceptance'))
     return System(label, components=[*elements, *interactions], solver=solver or 'auto')
 
 

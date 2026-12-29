@@ -158,7 +158,7 @@ def _reducing(group, over=None, reduce='sum'):
 
 def _one_off(group, laws, **settings):
     """Return the system of a group with one interaction on it, written without a class."""
-    interaction = Interaction('rule', roles={'target': group.label}, laws=laws)
+    interaction = Interaction('rule', laws=laws)
     return System(components=[group, interaction], **settings)
 
 
@@ -246,7 +246,7 @@ def test_weighted_reduction_reads_the_member_and_its_neighbour(backend):
 
     def weighted(s):
         """Return the update of `out` to the mean of the neighbours weighted by the member and the neighbour."""
-        member = s.target
+        member = s.get_value('g')
         weight = member.w + member.other.w
         return [DynamicLaw(target=member.out, update=neighbors(member.other.w, kind='normalized-mean', weights=weight))]
 
@@ -350,7 +350,7 @@ def test_neighbour_positions_are_read_by_minimum_image(backend):
 
     def reading(s):
         """Return the update of `out` to the sum of the first coordinates of the neighbours relative to the member."""
-        member = s.target
+        member = s.get_value('g')
         return [
             DynamicLaw(
                 target=member.out,
@@ -373,7 +373,7 @@ def test_neighbourhood_reads_a_place_from_a_value_named_after_an_axis():
 
 
 def test_interaction_reduces_over_the_neighbours_of_its_group():
-    """Test that an interaction reads the neighbours of the group bound to its role through `s.target.other`."""
+    """Test that an interaction reads the neighbours of the group it names through the path `<group>.other`."""
 
     class BondExchangeInteraction(Interaction):
         """Diffusion interaction."""
@@ -402,7 +402,7 @@ def test_interaction_reduces_over_the_neighbours_of_its_group():
 def test_neighbour_symbols_outside_a_reduction_are_rejected():
     """Test that a law reading `s.other` outside a neighbourhood reduction raises an error that names `neighbors`."""
     group = Element('g', states={'y': 0.0}, space=NetworkSpace(nx.path_graph(3)))
-    system = _one_off(group, lambda s: [DynamicLaw(target=s.target.y, rate=s.target.other.y)])
+    system = _one_off(group, lambda s: [DynamicLaw(target=s.get_value('g.y'), rate=s.get_value('g.other').y)])
     with pytest.raises(ValidationError, match='neighbors'):
         PassCompiler().prepare(system).apply()
 
@@ -446,7 +446,9 @@ def test_validate_accepts_a_cone_along_the_velocity():
     over = Neighborhood('radius', {'radius': 1.0, 'angle': 1.0})
     system = _one_off(
         group,
-        lambda s: [DynamicLaw(target=s.target.out, rate=neighbors(s.target.other.w, neighborhood=over))],
+        lambda s: [
+            DynamicLaw(target=s.get_value('g.out'), rate=neighbors(s.get_value('g.other').w, neighborhood=over)),
+        ],
     )
     assert PassCompiler().prepare(system).report_.ok
 
@@ -456,7 +458,7 @@ def _oscillate(s):
 
     The rate is its frequency plus the mean pull of its neighbours.
     """
-    member = s.target
+    member = s.get_value('oscillators')
     pull = neighbors(sin(member.other.theta - member.theta), kind='mean')
     return [DynamicLaw(target=member.theta, rate=member.omega + member.K * pull)]
 
@@ -525,7 +527,7 @@ class MoverElement(Element):
 
 def _move(s):
     """Return the Vicsek updates, the heading to the mean heading within a radius plus noise and a step along it."""
-    member = s.target
+    member = s.get_value('movers')
     return [
         DynamicLaw(
             target=member.theta,
@@ -662,7 +664,7 @@ def test_reduction_of_the_other_member_weights_terms_that_factor(backend):
 
 def _imitate(s):
     """Return the update of `out` to the strategy of the neighbour with the largest payoff."""
-    member = s.target
+    member = s.get_value('g')
     return [
         DynamicLaw(
             target=member.out,
@@ -978,7 +980,7 @@ def test_neighbour_hyperedges_need_enough_neighbours(backend):
 
 def _drift_and_count(s):
     """Return the drift of the position and the count of the pairs of neighbours within a unit radius."""
-    member = s.target
+    member = s.get_value('g')
     return [
         DynamicLaw(target=member.x, update=member.x + vector([member.speed, 0])),
         DynamicLaw(

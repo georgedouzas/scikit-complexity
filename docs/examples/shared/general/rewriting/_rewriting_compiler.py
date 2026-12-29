@@ -173,7 +173,7 @@ class RewritingCompiler(BaseCompiler):
             error_msg = (
                 f'{path} sets {type(wrong[0]).__name__} in `laws_`, but a word or a patch changes by its rules only. '
                 'Set dynamic laws whose update is the rewrite of a rule, such as '
-                'DynamicLaw(target=s.target, update=Production(...).rewrite).'
+                "DynamicLaw(target=s.get_value('word'), update=Production(...).rewrite)."
             )
             raise RewritingError(error_msg)
         checked = [rule for rule in rules if isinstance(rule, RULES)]

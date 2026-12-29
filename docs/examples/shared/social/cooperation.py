@@ -146,7 +146,7 @@ class SelectionDriftInteraction(Interaction):
                 The namespace of the field.
         """
         super()._prepare(context)
-        state = getattr(context.target, self.state)
+        state = context.get_value(f'{self.target}.{self.state}')
         flux = self._get_flux(context)
         components = list(flux) if isinstance(flux, list) else [flux]
         self.laws_ = [DynamicLaw(target=state, rate=-divergence(components))]
@@ -158,13 +158,13 @@ class SelectionDriftInteraction(Interaction):
 
         Args:
             namespace:
-                The namespace of the symbols the flux can use, with the namespace of the field.
+                The view of the interaction, which reads the field by path.
 
         Returns:
             flux:
                 The flux, one expression or one per dimension.
         """
-        state = getattr(namespace.target, self.state)
+        state = namespace.get_value(f'{self.target}.{self.state}')
         drift = self.drift(namespace) if callable(self.drift) else None
         if isinstance(drift, FreeModuleElement | list | tuple):
             return [SR(component) * state for component in drift]
@@ -405,7 +405,7 @@ class NonlinearPairwiseGroupConflictSystem(BaseSystem):
             constants={'group_strength': self.group_strength},
             laws=lambda s: [
                 DynamicLaw(
-                    target=s.get_value('groups.x').diff(s.get_value('time')),
+                    target=s.get_value('groups.x', order=1),
                     rate=s.get_value('group_strength')
                     * s.get_value('groups.x')
                     * integral_transform(s.get_value('groups.x'), gain, ('z',)),

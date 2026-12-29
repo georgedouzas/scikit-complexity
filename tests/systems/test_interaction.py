@@ -62,8 +62,8 @@ def test_contacts_end_with_a_person_and_the_people_go_on():
     contacts = Element('contacts', space=space.get_cells('edges'))
     removal = Interaction(
         'removal',
-        roles={'target': 'people'},
-        laws=lambda system: [UpdateTerm(None, 0.2, request='remove-node')],
+        constants={'p': PerMember('people', 0.2)},
+        laws=lambda system: [UpdateTerm(None, system.get_value('p'), request='remove-node')],
     )
     system = System(components=[people, contacts, removal], random_state=0).prepare()
     trajectory = system.simulate(horizon=np.arange(6))
@@ -161,8 +161,8 @@ def _count_while_present(system):
 
 
 def _remove_people(system):
-    """Return the removal of a random person with probability 0.3 every step."""
-    return [UpdateTerm(None, 0.3, request='remove-node')]
+    """Return the removal of a random person with the probability `p` every step."""
+    return [UpdateTerm(None, system.get_value('p'), request='remove-node')]
 
 
 def _count_steps(system):
@@ -174,7 +174,7 @@ def _count_steps(system):
 def test_interaction_ends_with_the_member_it_reads():
     """Test that an interaction that reads one member stops when that member is removed, and an element goes on."""
     people = Element('people', states={'x': [1.0] * 6}, space=NetworkSpace(nx.complete_graph(6)))
-    removal = Interaction('removal', roles={'target': 'people'}, laws=_remove_people)
+    removal = Interaction('removal', constants={'p': PerMember('people', 0.3)}, laws=_remove_people)
     watcher = Element('watcher', states={'n': 0.0})
     keeper = Element('keeper', states={'n': 0.0}, laws=_count_steps)
     watch = Interaction('watch', laws=_count_while_present)

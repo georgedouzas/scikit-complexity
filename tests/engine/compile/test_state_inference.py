@@ -1782,8 +1782,13 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
     links = Element('links', constants={'w': np.array([2.0, 3.0])}, space=space.get_cells('immune'))
     flow = Interaction(
         'flow',
-        space=CellSpace(kind='edges', params={'layer': 'immune'}),
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.edge.w * s.source.x)],
+        space=space.get_cells('immune'),
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value('cells.x', at='target', order=1),
+                rate=s.get_value('links.w', at='edge') * s.get_value('cells.x', at='source'),
+            ),
+        ],
     )
     system = System(components=[cells, links, flow], solver=RungeKuttaSolver(dt=0.001)).prepare()
     assert 'links.w[i]' in system.constants_
@@ -1816,7 +1821,7 @@ def test_a_single_element_keeps_its_vector_value_over_the_default_of_its_class()
 
 def _mark(agent, system):
     """Deposit one unit into the field at the cell of an agent."""
-    system.deposit('ground.level', agent.location_key, 1.0)
+    system.deposit('field/ground.level', agent.location_key, 1.0)
 
 
 def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change():
@@ -1835,7 +1840,6 @@ def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change(
     )
     marking = Interaction(
         'marking',
-        roles={'target': 'colony/ants', 'ground': 'field/ground'},
         laws=lambda s: [DynamicLaw(target=s.get_value('colony/ants'), update=_mark)],
     )
     system = System(
@@ -1852,17 +1856,19 @@ def test_a_field_bound_to_rules_keeps_as_states_only_the_values_its_laws_change(
     assert float(np.sum(trajectory.get_values('field/ground.level')[-1])) > 0
 
 
-def _tend(system: object) -> None:
-    """Leave the system as it is."""
-    del system
+def _tend(agent: object, system: object) -> None:
+    """Leave the agent and the system as they are."""
+    del agent, system
 
 
 def test_get_declared_keeps_a_value_a_rate_changes_beside_a_rule_of_the_same_interaction():
     """Test that soil a rate grows stays a state of its nested system when the same interaction runs a system rule."""
     tending = Interaction(
         'tend',
-        roles={'soil': 'land/soil', 'farmers': 'village/farmers'},
-        laws=lambda s: [DynamicLaw(target=s.get_value('land/soil.x'), rate=1.0), DynamicLaw(target=s, update=_tend)],
+        laws=lambda s: [
+            DynamicLaw(target=s.get_value('land/soil.x'), rate=1.0),
+            DynamicLaw(target=s.get_value('village/farmers'), update=_tend),
+        ],
     )
     system = System(
         components=[
@@ -1962,7 +1968,7 @@ def _nodes_on_a_network(laws):
         components=[
             Element('nodes', constants={'age': 0.0}),
             Element('links', space=CellSpace(kind='edges')),
-            Interaction('network', laws=laws),
+            Interaction('network', laws=lambda s: laws),
         ],
         space=space,
     )

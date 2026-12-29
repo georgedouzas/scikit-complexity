@@ -225,7 +225,6 @@ class KinouchiCopelliSystem(BaseSystem):
         return [
             Interaction(
                 f'cycle_{phase}',
-                roles={'target': 'neurons'},
                 laws=partial(KinouchiCopelliSystem._get_move, source=phase, destination=(phase + 1) % n_states),
             )
             for phase in range(EXCITED, n_states)
@@ -234,7 +233,7 @@ class KinouchiCopelliSystem(BaseSystem):
     @staticmethod
     def _get_move(s: SimpleNamespace, *, source: int, destination: int) -> list[DynamicLaw]:
         """Return the move of an element from one state of its cycle to the next."""
-        phase = s.target.phase
+        phase = s.get_value('neurons.phase')
         return [
             DynamicLaw(
                 target=phase,

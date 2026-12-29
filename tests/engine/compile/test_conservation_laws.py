@@ -16,12 +16,12 @@ CELLS = 40
 
 def _burgers(s):
     """Return the divergence of the Burgers flux plus a source in one rate."""
-    return [DynamicLaw(target=s.target.u, rate=-divergence([s.target.u**2 / 2]) + 0.2)]
+    return [DynamicLaw(target=s.get_value('line.u'), rate=-divergence([s.get_value('line.u') ** 2 / 2]) + 0.2)]
 
 
 def _squared(s):
     """Return the square of the divergence of the Burgers flux, which is no conservation law."""
-    return [DynamicLaw(target=s.target.u, rate=divergence([s.target.u**2 / 2]) ** 2)]
+    return [DynamicLaw(target=s.get_value('line.u'), rate=divergence([s.get_value('line.u') ** 2 / 2]) ** 2)]
 
 
 def _field(laws, scheme=None):
@@ -35,7 +35,7 @@ def _field(laws, scheme=None):
         scheme=scheme,
     )
     line = Element('line', states={'u': 1.0 + 0.5 * np.sin(centers)}, space=space)
-    return System(components=[line, Interaction('transport', roles={'target': 'line'}, laws=laws)])
+    return System(components=[line, Interaction('transport', laws=laws)])
 
 
 def test_rate_with_a_divergence_compiles_to_a_finite_volume_kernel_and_a_source():

@@ -43,20 +43,20 @@ class AngleElement(Element):
 
 def _cells(space, laws, label='cells', constants=None, **values):
     """Return cells at the sites of a lattice whose laws are a function of the namespace of the role `target`."""
-    rule = Interaction('rule', roles={'target': label}, laws=laws)
+    rule = Interaction('rule', laws=laws)
     return System(components=[Element(label, states=values, constants=constants, space=space), rule])
 
 
-def _symbolic(s):
-    """Return the target of a namespace with its states as symbols, which the rules inside a relaxation read."""
-    return Interaction._get_symbolic(s.target, s.t)
+def _symbolic(s, label):
+    """Return the element `label` of a view with its states as symbols, which the rules inside a relaxation read."""
+    return Interaction._get_symbolic(s.get_value(label), s.get_value('time'))
 
 
-def _copy(s, schedule=None):
+def _copy(s, schedule=None, label='cells'):
     """Return the rule that copies the value of the left neighbour."""
     return [
         UpdateTerm(
-            s.target.value,
+            s.get_value(f'{label}.value'),
             lambda left, **kwargs: left,
             neighborhood=Neighborhood('lattice', {'offsets': ((-1,),)}),
             schedule=schedule,
@@ -66,7 +66,7 @@ def _copy(s, schedule=None):
 
 def _shift(schedule):
     """Return a ring of six cells whose rule copies the left neighbour on a schedule."""
-    return _cells(LatticeSpace(6), lambda s: _copy(s, schedule), label='ring', value=[1, 2, 3, 4, 5, 6])
+    return _cells(LatticeSpace(6), lambda s: _copy(s, schedule, 'ring'), label='ring', value=[1, 2, 3, 4, 5, 6])
 
 
 def _rule_30(n_steps, size):
@@ -94,7 +94,7 @@ def _elementary(rule, n_cells):
         LatticeSpace(n_cells),
         lambda s: [
             DynamicLaw(
-                target=s.target.alive,
+                target=s.get_value('cells.alive'),
                 update=table,
                 update_params={'neighborhood': ELEMENTARY, 'rule': 'table'},
                 label='rule',
@@ -111,7 +111,7 @@ def _life(shape, initial=None, random_state=None):
         LatticeSpace(shape),
         lambda s: [
             DynamicLaw(
-                target=s.target.alive,
+                target=s.get_value('cells.alive'),
                 update=LIFE,
                 update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'},
                 label='rule',
@@ -133,7 +133,7 @@ def _fire(shape, *, boundary='periodic', growth=0.05, lightning=1e-4, random_sta
 
     def laws(s):
         """Return the stochastic rule of the fires, active at burning sites."""
-        cover = s.target.cover
+        cover = s.get_value('forest.cover')
         activity = where(cover == 2, 1, 0)
         return [
             DynamicLaw(
@@ -250,7 +250,7 @@ def test_table_and_totalistic_rules():
         LatticeSpace(5),
         lambda s: [
             DynamicLaw(
-                target=s.target.bit,
+                target=s.get_value('ring.bit'),
                 update={1: 1, 3: 1},
                 update_params={'neighborhood': three, 'rule': 'totalistic'},
             ),
@@ -264,7 +264,7 @@ def test_table_and_totalistic_rules():
         LatticeSpace(3),
         lambda s: [
             DynamicLaw(
-                target=s.target.bit,
+                target=s.get_value('ring.bit'),
                 update=swap,
                 update_params={'neighborhood': Neighborhood('lattice', {'offsets': ((0,),)}), 'rule': 'table'},
             ),
@@ -282,7 +282,7 @@ def test_table_and_totalistic_rules():
         LatticeSpace(4),
         lambda s: [
             DynamicLaw(
-                target=s.target.bit,
+                target=s.get_value('ring.bit'),
                 update=odd,
                 update_params={
                     'neighborhood': Neighborhood('lattice', {'offsets': ((-1,), (1,))}),
@@ -319,7 +319,12 @@ def test_schedules_by_label_run_as_the_schedule_of_the_law(schedule):
         offsets = Neighborhood('lattice', {'offsets': ((-1,),)})
         update = {'neighborhood': offsets}
         return [
-            DynamicLaw(target=s.target.value, update=lambda left, **kwargs: left, update_params=update, label='copy'),
+            DynamicLaw(
+                target=s.get_value('ring.value'),
+                update=lambda left, **kwargs: left,
+                update_params=update,
+                label='copy',
+            ),
         ]
 
     ring = _cells(LatticeSpace(6), copy, label='ring', value=[1, 2, 3, 4, 5, 6])
@@ -341,7 +346,7 @@ def test_checkerboard_needs_bipartite_neighbourhood():
         """Return a rule that keeps the first neighbour, on a checkerboard."""
         return [
             UpdateTerm(
-                s.target.alive,
+                s.get_value('cells.alive'),
                 lambda *values, **kwargs: values[0],
                 neighborhood=moore,
                 schedule='checkerboard',
@@ -380,7 +385,7 @@ def test_rule_reads_constants_by_keyword():
         """Return the rule that adds the rate to the value."""
         return [
             DynamicLaw(
-                target=s.target.value,
+                target=s.get_value('cells.value'),
                 update=lambda value, *, rate, **kwargs: value + rate,
                 update_params={'neighborhood': Neighborhood('lattice', {'offsets': ((0,),)})},
             ),
@@ -403,7 +408,7 @@ def test_rule_reads_the_start_time_of_its_step():
         """Return the rule that sets every cell to the time it reads."""
         return [
             DynamicLaw(
-                target=s.target.value,
+                target=s.get_value('cells.value'),
                 update=lambda value, time, **kwargs: value * 0 + time,
                 update_params={'neighborhood': Neighborhood('lattice', {'offsets': ((0,),)})},
             ),
@@ -419,7 +424,7 @@ def test_relaxation_records_avalanches():
 
     def laws(s):
         """Return the relaxation of the pile after one grain falls on its middle site."""
-        height = _symbolic(s).height
+        height = _symbolic(s, 'pile').height
         topple = DynamicLaw(
             target=height,
             update=lambda left, height, right, **kwargs: height - 2 * (height >= 2) + (left >= 2) + (right >= 2),
@@ -482,7 +487,7 @@ def _forest(activity):
 
     def laws(s):
         """Return the rule of the fires."""
-        cover = s.target.cover
+        cover = s.get_value('forest.cover')
         value = where(cover == 2, 1, 0) if activity else None
         return [
             DynamicLaw(
@@ -514,7 +519,7 @@ def test_relaxation_without_end_raises():
 
     def laws(s):
         """Return a relaxation that grows every value and is never stable."""
-        value = _symbolic(s).value
+        value = _symbolic(s, 'cells').value
         grow = DynamicLaw(
             target=value,
             update=lambda value, **kwargs: value + 1,
@@ -529,7 +534,7 @@ def test_relaxation_without_end_raises():
 def test_local_rule_needs_lattice_group():
     """Test that a local rule on a state outside a lattice group is rejected."""
     cells = Element('cells', states={'value': [0.0, 0.0, 0.0]}, constants={'n_members': 3})
-    system = System(components=[cells, Interaction('rule', roles={'target': 'cells'}, laws=_copy)])
+    system = System(components=[cells, Interaction('rule', laws=_copy)])
     with pytest.raises(ValidationError, match='DynamicLaw update of rule needs a space among cell complex'):
         system.prepare()
 
@@ -540,14 +545,14 @@ def test_monte_carlo_energy_change_is_symbolic():
 
     def laws(s):
         """Return the Ising energy of a spin over the temperature."""
-        spin = s.target.spin
-        energy = -s.target.J * spin * sum(neighbors(spin, kind='each', neighborhood=nearest))
-        return [StaticLaw(objective=energy / s.target.T, over=spin)]
+        spin = s.get_value('spins.spin')
+        energy = -s.get_value('spins.J') * spin * sum(neighbors(spin, kind='each', neighborhood=nearest))
+        return [StaticLaw(objective=energy / s.get_value('spins.T'), over=spin)]
 
     spins = Element('spins', states={'spin': 1}, constants={'J': 1.0, 'T': 1.0}, space=LatticeSpace((4, 4)))
     solver = MetropolisSolver(moves={'spins.spin': 'flip'})
     system = System(
-        components=[spins, Interaction('ising', roles={'target': 'spins'}, laws=laws)],
+        components=[spins, Interaction('ising', laws=laws)],
         solver=solver,
     )
     problem = system.prepare()._problem
@@ -610,7 +615,7 @@ def _pile(activity, evaluated):
 
     def laws(s):
         """Return the relaxation of the pile after one grain falls on a random site."""
-        height = _symbolic(s).height
+        height = _symbolic(s, 'pile').height
         cross = Neighborhood('radius', {'radius': 1, 'metric': 'manhattan', 'center': True})
         rules = DynamicLaw(target=height, update=topple, update_params={'neighborhood': cross})
         drive = DynamicLaw(target=height, update=drop, update_params={'arrays': True, 'stochastic': True})

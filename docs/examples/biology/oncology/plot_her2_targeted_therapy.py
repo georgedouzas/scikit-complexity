@@ -181,27 +181,40 @@ class HER2TargetedTherapySystem(DynamicalSystem):
 
     def _get_growth(self, s: SimpleNamespace) -> Expression:
         """Return the logistic growth of the cells, slowed by the antibody and capped by the paclitaxel."""
-        tumour = s.target
-        inhibition = where(s.t > self.t_a, s.a1 * tumour.Ab, 0)
+        inhibition = where(s.get_value('time') > self.t_a, s.get_value('a1') * s.get_value('tumour.Ab'), 0)
         cytotoxicity = where(
-            s.t >= self.t_p,
-            s.sigma * s.a2 * exp(-s.gamma_p * (s.t - self.t_p)) * tumour.Pin,
+            s.get_value('time') >= self.t_p,
+            s.get_value('sigma')
+            * s.get_value('a2')
+            * exp(-s.get_value('gamma_p') * (s.get_value('time') - self.t_p))
+            * s.get_value('tumour.Pin'),
             0,
         )
-        return s.r * (1 - inhibition) * (1 - tumour.A / (s.kc - cytotoxicity)) * tumour.A
+        return (
+            s.get_value('r')
+            * (1 - inhibition)
+            * (1 - s.get_value('tumour.A') / (s.get_value('kc') - cytotoxicity))
+            * s.get_value('tumour.A')
+        )
 
     def _get_binding(self, s: SimpleNamespace) -> Expression:
         """Return the binding of the free antibody to the receptors while it is present."""
-        tumour = s.target
-        free_antibody = where(s.t >= self.t_antibody, s.antibody, 0)
-        binding = s.theta_ab * (free_antibody - tumour.Ab) * (s.theta_r * tumour.A - tumour.Ab)
+        free_antibody = where(s.get_value('time') >= self.t_antibody, s.get_value('antibody'), 0)
+        binding = (
+            s.get_value('theta_ab')
+            * (free_antibody - s.get_value('tumour.Ab'))
+            * (s.get_value('theta_r') * s.get_value('tumour.A') - s.get_value('tumour.Ab'))
+        )
         return where(free_antibody > 0, binding, 0)
 
     def _get_uptake(self, s: SimpleNamespace) -> Expression:
         """Return the uptake of the free paclitaxel into the cells while it is present."""
-        tumour = s.target
-        free_paclitaxel = where(s.t >= self.t_p, s.paclitaxel, 0)
-        return where(free_paclitaxel > 0, s.alpha_p * (free_paclitaxel - tumour.Pin) * tumour.A, 0)
+        free_paclitaxel = where(s.get_value('time') >= self.t_p, s.get_value('paclitaxel'), 0)
+        return where(
+            free_paclitaxel > 0,
+            s.get_value('alpha_p') * (free_paclitaxel - s.get_value('tumour.Pin')) * s.get_value('tumour.A'),
+            0,
+        )
 
 
 SYSTEM = 'her2_targeted_therapy'

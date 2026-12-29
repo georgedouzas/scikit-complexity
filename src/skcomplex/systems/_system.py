@@ -16,7 +16,7 @@ from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
 from ..components.interactions._interaction import GenericInteraction
 from ..components.laws.terms import BaseTerm
-from ..components.spaces import BaseNeighborhood, BaseSpace
+from ..components.spaces import BaseNeighborhood, BaseSpace, CellSpace
 from ..engine.backends import BaseBackend, NumpyBackend
 from ..engine.problems import BaseProblem, CompositeSystem, Entry, Layout, Problem
 from ..engine.problems._neighborhood_kernel import NeighborhoodKernel
@@ -76,8 +76,8 @@ class System(BaseSystem):
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+        ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
         >>> meadow = System('meadow', components=[Element('population', states={'x': 10.0}), growth])
         >>> system = System(components=[meadow]).set_params(meadow__growth__r=1.5)
         >>> system.get_params()['meadow__growth__r'], float(system.prepare().simulate(horizon=5.0).times[-1])
@@ -90,7 +90,7 @@ class System(BaseSystem):
         *,
         states: Mapping[str, object] | None = None,
         constants: Mapping[str, object] | None = None,
-        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
+        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | None = None,
         components: Sequence[BaseComponent] | None = None,
         space: BaseSpace | BaseNeighborhood | None = None,
         random_state: int | np.random.Generator | None = None,
@@ -226,6 +226,7 @@ class System(BaseSystem):
             if isinstance(component, BaseElement)
             and getattr(component, 'on', None) is None
             and (component.space if component.space is not None else self.space) is not None
+            and not isinstance(component.space, CellSpace)
         ]
         compiled = [
             component._get_grouped(groups) if isinstance(component, GenericInteraction) else component
@@ -441,8 +442,8 @@ class System(BaseSystem):
             >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-            ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+            ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
             >>> meadow = System('meadow', components=[Element('population', constants={'x': 10.0}), growth])
             >>> System(components=[meadow]).get_params()['meadow__population__x']
             10.0
@@ -479,8 +480,8 @@ class System(BaseSystem):
             >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-            ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+            ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
             >>> meadow = System('meadow', components=[Element('population', constants={'x': 10.0}), growth])
             >>> system = System(components=[meadow]).set_params(meadow__growth__K=50.0)
             >>> system.get_params()['meadow__growth__K']

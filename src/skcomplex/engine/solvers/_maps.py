@@ -49,8 +49,8 @@ class IterationSolver(Solver):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import IterationSolver
         >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'map'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     update=3.7 * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', laws=lambda s: [DynamicLaw(target=s.get_value('map.x'),
+        ...     update=3.7 * s.get_value('map.x') * (1 - s.get_value('map.x')))])
         >>> map_ = Element('map', states={'x': 0.2})
         >>> system = System(components=[map_, logistic], solver=IterationSolver()).prepare()
         >>> system.simulate(horizon=2).get_values('map.x').round(3).tolist()

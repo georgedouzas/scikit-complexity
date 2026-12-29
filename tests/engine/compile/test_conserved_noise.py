@@ -15,12 +15,17 @@ from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
 
 
-def _conserved(element, amplitude=lambda s: s.target.a):
-    """Return a system of one element with conserved noise of an amplitude."""
+def _conserved(element, amplitude='a'):
+    """Return a system of one element with conserved noise whose amplitude is a value of the element."""
     noise = Interaction(
         'noise',
-        roles={'target': element.label},
-        laws=lambda s: [DynamicLaw(target=s.target.rho, noise=amplitude(s), noise_params={'conserved': True})],
+        laws=lambda s: [
+            DynamicLaw(
+                target=s.get_value(f'{element.label}.rho'),
+                noise=s.get_value(f'{element.label}.{amplitude}'),
+                noise_params={'conserved': True},
+            ),
+        ],
     )
     return System(components=[element, noise])
 
@@ -68,7 +73,7 @@ def test_compiler_leaves_out_outer_links_of_zero_flux_edges():
 def test_compiler_rejects_conserved_amplitude_of_state():
     """Test that a conserved noise whose amplitude reads the field is rejected as out of scope."""
     field = Element('f', states={'rho': 1.0}, space=LatticeSpace((4,)))
-    system = _conserved(field, lambda s: s.target.rho)
+    system = _conserved(field, 'rho')
     with pytest.raises(ValidationError, match='reads the states'):
         system.prepare()
 

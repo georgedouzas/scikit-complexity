@@ -3,6 +3,7 @@
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import functools
 import keyword
 import math
 import re
@@ -518,6 +519,16 @@ def _symbols_of(s: SimpleNamespace, names: Sequence[str]) -> list[Expression]:
     return [getattr(s, name) for name in names]
 
 
+def _get_element_laws(
+    s: SimpleNamespace,
+    *,
+    label: str,
+    laws: Callable[[SimpleNamespace], list[DynamicLaw]],
+) -> list[DynamicLaw]:
+    """Return the laws of the namespace of one element, read by its label."""
+    return laws(s.get_value(label))
+
+
 def _build_system(
     label: str,
     initial: Mapping[str, float],
@@ -546,7 +557,7 @@ def _build_system(
     controls = {name: value for name, (value, _) in (inputs or {}).items()}
     bounds = {name: bounds for name, (_, bounds) in (inputs or {}).items()}
     element = _SurrogateElement(label, states=dict(initial), constants=controls or None, bounds=bounds)
-    interaction = Interaction(f'{label}_dynamics', roles={'target': label}, laws=laws)
+    interaction = Interaction(f'{label}_dynamics', laws=functools.partial(_get_element_laws, label=label, laws=laws))
     return System(components=[element, interaction])
 
 
@@ -604,9 +615,9 @@ def _get_sparse_laws(
     Every law is the sum of the monomials of nonzero coefficients.
     """
 
-    def laws(s: SimpleNamespace) -> list[DynamicLaw]:
+    def laws(element: SimpleNamespace) -> list[DynamicLaw]:
         """Return the sparse laws."""
-        symbols = _symbols_of(s.target, names)
+        symbols = _symbols_of(element, names)
         terms = [
             np.prod([item ** int(power) for item, power in zip(symbols, row, strict=True) if power], initial=1)
             for row in powers
@@ -773,10 +784,10 @@ def _get_linear_laws(
 ) -> Callable[[SimpleNamespace], list[DynamicLaw]]:
     """Return the function that gives the rate law `dg/dt = L g + M u`."""
 
-    def laws(s: SimpleNamespace) -> list[DynamicLaw]:
+    def laws(element: SimpleNamespace) -> list[DynamicLaw]:
         """Return the matrix rate law."""
-        symbols = _symbols_of(s.target, names)
-        read = [*symbols, *_symbols_of(s.target, inputs)]
+        symbols = _symbols_of(element, names)
+        read = [*symbols, *_symbols_of(element, inputs)]
         rows = [sum(float(value) * item for value, item in zip(row, read, strict=True) if value) for row in matrix]
         return [DynamicLaw(target=vector(symbols), rate=vector(rows))]
 
@@ -890,9 +901,9 @@ def _get_reservoir_laws(names: Sequence[str], step: _ReservoirStep) -> Callable[
     The law calls the reservoir map once.
     """
 
-    def laws(s: SimpleNamespace) -> list[DynamicLaw]:
+    def laws(element: SimpleNamespace) -> list[DynamicLaw]:
         """Return the update law."""
-        symbols = _symbols_of(s.target, names)
+        symbols = _symbols_of(element, names)
         return [DynamicLaw(target=vector(symbols), update=Call(step.evaluate, tuple(symbols)))]
 
     return laws

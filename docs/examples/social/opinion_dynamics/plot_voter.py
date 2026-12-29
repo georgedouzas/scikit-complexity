@@ -159,7 +159,7 @@ class VotingInteraction(Interaction):
 
         Every voter is updated one after the other in a new random order.
         """
-        agents = cast(list[VoterView], system.get_agents('target'))
+        agents = cast(list[VoterView], system.get_agents(self.target))
         if self.update == 'single':
             agent = agents[int(system.random_state.integers(len(agents)))]
             agent.opinion = float(self._get_opinion(agent, system))

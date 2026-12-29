@@ -42,8 +42,8 @@ class PotentialEnergyInteraction(GradientInteraction):
     Its force on every particle changes its velocity.
 
     The force `-dU/dx` on every particle, divided by its mass `m`, gives the second derivative of its position,
-    `x'' = -dU/dx / m`, with the mass `s.<inertia>.mass` of the interaction that holds it. A subclass binds one role
-    per particle and returns the energy from `_get_potential`, or a user passes the energy as `potential`.
+    `x'' = -dU/dx / m`, with the mass `s.get_value('<inertia>.mass')` of the interaction that holds it. A subclass binds
+    one role per particle and returns the energy from `_get_potential`, or a user passes the energy as `potential`.
 
     Args:
         label:
@@ -116,7 +116,7 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
 
     def _get_center(self, s: SimpleNamespace) -> object:
         """Return the center, the hook a subclass overrides to move it."""
-        return s.center
+        return s.get_value('center')
 
     def _get_potential(self, s: SimpleNamespace) -> Expression:
         """Return `k * |x - center|**2 / 2`.
@@ -129,11 +129,11 @@ class HarmonicPotentialInteraction(PotentialEnergyInteraction):
             energy:
                 The potential energy as a symbolic expression.
         """
-        position, center = getattr(s.target, self._get_names()[0]), self._get_center(s)
+        position, center = s.get_value(f'{self.target}.{self._get_names()[0]}'), self._get_center(s)
         if not isinstance(center, FreeModuleElement):
             center = vector(SR, [center] * len(position))
         displacement = position - center
-        return s.k * displacement.dot_product(displacement) / 2
+        return s.get_value('k') * displacement.dot_product(displacement) / 2
 
 
 class SpringInteraction(PotentialEnergyInteraction):
@@ -192,8 +192,9 @@ class SpringInteraction(PotentialEnergyInteraction):
             energy:
                 The potential energy as a symbolic expression.
         """
-        gap = getattr(s.first, self._get_names()[0]) - getattr(s.second, self._get_names()[0])
-        return s.k * (sqrt(gap.dot_product(gap)) - s.length) ** 2 / 2
+        name = self._get_names()[0]
+        gap = s.get_value(f'{self.first}.{name}') - s.get_value(f'{self.second}.{name}')
+        return s.get_value('k') * (sqrt(gap.dot_product(gap)) - s.get_value('length')) ** 2 / 2
 
 
 class DrivenAnchorInteraction(HarmonicPotentialInteraction):
@@ -243,7 +244,8 @@ class DrivenAnchorInteraction(HarmonicPotentialInteraction):
 
     def _get_center(self, s: SimpleNamespace) -> Expression:
         """Return the position `center + (0, amplitude sin(omega t))` of the anchor."""
-        return s.center + vector(SR, [0, s.amplitude * sin(s.omega * s.t)])
+        wave = s.get_value('amplitude') * sin(s.get_value('omega') * s.get_value('time'))
+        return s.get_value('center') + vector(SR, [0, wave])
 
 
 class SpringChainSystem(BaseSystem):
@@ -487,7 +489,11 @@ amplitude = heights @ mode / (mode @ mode)
 frequency = 2 * math.sqrt(1.0 / 0.01) * math.sin(math.pi / (2 * (n_masses + 1)))
 np.testing.assert_allclose(amplitude, amplitude[0] * np.cos(frequency * plucked.times), rtol=0, atol=2e-4)
 TIGHT = ScipyODESolver(rtol=1e-10, atol=1e-12)
-trap = PotentialEnergyInteraction('trap', target='ball', potential=lambda s: 2.0 * s.target.x.dot_product(s.target.x))
+trap = PotentialEnergyInteraction(
+    'trap',
+    target='ball',
+    potential=lambda s: 2.0 * s.get_value('ball.x').dot_product(s.get_value('ball.x')),
+)
 ball = System(
     components=[PointElement('ball', x=[1.0]), InertiaInteraction('inertia', target='ball', mass=4.0), trap],
     space=ContinuousSpace(n_dim=1),

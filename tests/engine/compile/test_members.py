@@ -39,21 +39,22 @@ class ZeroRangeHopInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the hops forward from the first site of the link and back from the second."""
         super()._prepare(context)
-        first, second = context.link
+        first, second = (context.get_value(f'{label}.n') for label in self.link)
+        b = context.get_value('b')
         self.laws_ = [
             DynamicLaw(
                 jumps={
                     'jump': {
-                        'frequency': context.p * _departure_rate(first.n, context.b),
-                        'change': {first.n: -1, second.n: 1},
+                        'frequency': context.get_value('p') * _departure_rate(first, b),
+                        'change': {first: -1, second: 1},
                     },
                 },
             ),
             DynamicLaw(
                 jumps={
                     'jump': {
-                        'frequency': context.q * _departure_rate(second.n, context.b),
-                        'change': {second.n: -1, first.n: 1},
+                        'frequency': context.get_value('q') * _departure_rate(second, b),
+                        'change': {second: -1, first: 1},
                     },
                 },
             ),

@@ -32,11 +32,11 @@ class EncounterInteraction(Interaction):
     - `'proliferative'`: the candidate creates a new candidate at class `i` with the probability `kernel[h, k, i]`, or
       at its own class without a kernel.
 
-    The rate and the kernel are functions of the namespace, which holds `namespace.candidate`, `namespace.field`, and
-    the constants. On a `PhaseSpace` encounters pair classes at the same position. Without a field the encounter is a
-    linear redistribution between classes. With a `cross_section` the rate is the binary collision integral of kinetic
-    theory, evaluated by a fast spectral method, which keeps the density exactly and the momentum and energy to spectral
-    accuracy.
+    The rate and the kernel are functions of the view of the interaction, which reads the candidate and the field by
+    path and the constants by name. On a `PhaseSpace` encounters pair classes at the same position. Without a field the
+    encounter is a linear redistribution between classes. With a `cross_section` the rate is the binary collision
+    integral of kinetic theory, evaluated by a fast spectral method, which keeps the density exactly and the momentum
+    and energy to spectral accuracy.
 
     Unlike the `bilinear` form of the core, which its rate laws hold, it names the outcomes of an encounter and builds
     the rates and kernels from them. Choose it when the change of a population comes from binary meetings of its
@@ -146,7 +146,7 @@ class EncounterInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the candidate and the field.
+                The view of the interaction.
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = self._get_encounter_laws(context)
@@ -194,13 +194,13 @@ class EncounterInteraction(Interaction):
 
     def _get_encounter_laws(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the rate law of the encounters or the collisions of the candidate."""
-        candidate = getattr(self._get_member(namespace, 'candidate'), self.state)
+        candidate = namespace.get_value(f'{getattr(self, self._get_role("candidate"))}.{self.state}')
         if self.cross_section is not None:
             factor = SR(1 if self.factor is None else self.factor(namespace))
             return [DynamicLaw(target=candidate, rate=factor * collision_integral(candidate, self.cross_section))]
         if self.field is None:
             return self._get_linear_laws(candidate, namespace)
-        field = getattr(self._get_member(namespace, 'field'), self.state)
+        field = namespace.get_value(f'{getattr(self, self._get_role("field"))}.{self.state}')
         assert self.rate is not None
         rate = self.rate(namespace)
         kernel = None if self.kernel is None else self.kernel(namespace)

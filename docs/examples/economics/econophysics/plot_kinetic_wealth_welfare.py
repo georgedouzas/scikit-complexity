@@ -151,14 +151,14 @@ class WealthExchangeInteraction(EncounterInteraction):
 
     def _get_rate(self, s: SimpleNamespace) -> Expression:
         """Return the encounter rate `eta`."""
-        return s.eta
+        return s.get_value('eta')
 
     def _get_kernel(self, s: SimpleNamespace) -> npt.NDArray[np.object_]:
         """Return the transition table of the encounters.
 
         It uses the cooperation and competition constants.
         """
-        return exchange_table(int(self.classes), s.cooperation, s.competition)
+        return exchange_table(int(self.classes), s.get_value('cooperation'), s.get_value('competition'))
 
 
 def policy_table(classes: int) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
@@ -228,7 +228,7 @@ class WelfarePolicyInteraction(EncounterInteraction):
     def _get_rate(self, s: SimpleNamespace) -> npt.NDArray[np.object_]:
         """Return the rate pattern of the policy times the tax."""
         pattern, _ = policy_table(int(self.classes))
-        return pattern * s.tax
+        return pattern * s.get_value('tax')
 
     def _get_kernel(self, s: SimpleNamespace) -> npt.NDArray[np.float64]:
         """Return the transition table of the policy."""

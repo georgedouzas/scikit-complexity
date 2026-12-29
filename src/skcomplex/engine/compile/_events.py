@@ -46,8 +46,9 @@ class DelaysPass(BasePass):
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> production = Interaction('production', roles={'target': 'cells'}, constants={'tau': 17.0}, laws=lambda s: [
-        ...     DynamicLaw(target=s.target.x, rate=s.target.x(t=s.t - s.tau) - s.target.x)])
+        >>> production = Interaction('production', constants={'tau': 17.0},
+        ...     laws=lambda s: [DynamicLaw(target=s.get_value('cells.x'),
+        ...     rate=s.get_value('cells.x')(t=s.get_value('time') - s.get_value('tau')) - s.get_value('cells.x'))])
         >>> system = System(components=[Element('cells', states={'x': 1.2}), production])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> compilation.layout.constants[-1].name

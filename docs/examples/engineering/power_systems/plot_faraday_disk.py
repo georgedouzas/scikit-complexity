@@ -205,22 +205,38 @@ class FaradayDiskSystem(DynamicalSystem):
         return {
             'I': lambda s: (
                 (
-                    -s.R1 * s.target.I
-                    - s.target.U
-                    + (s.B + s.mu * s.N * s.target.I / s.l) * (s.r2**2 - s.r1**2) * s.target.omega / 2
-                    - (s.a0 + s.a1 * s.target.I + s.a3 * s.target.I**3)
+                    -s.get_value('R1') * s.get_value('charger.I')
+                    - s.get_value('charger.U')
+                    + (
+                        s.get_value('B')
+                        + s.get_value('mu') * s.get_value('N') * s.get_value('charger.I') / s.get_value('l')
+                    )
+                    * (s.get_value('r2') ** 2 - s.get_value('r1') ** 2)
+                    * s.get_value('charger.omega')
+                    / 2
+                    - (
+                        s.get_value('a0')
+                        + s.get_value('a1') * s.get_value('charger.I')
+                        + s.get_value('a3') * s.get_value('charger.I') ** 3
+                    )
                 )
-                / s.L
+                / s.get_value('L')
             ),
-            'U': lambda s: (s.target.I - s.target.U / s.R2) / s.C,
+            'U': lambda s: (s.get_value('charger.I') - s.get_value('charger.U') / s.get_value('R2')) / s.get_value('C'),
             'omega': lambda s: (
                 (
-                    s.M
-                    - s.alpha * sign(s.target.omega)
-                    - s.beta * s.r2 * s.target.omega
-                    - s.target.I * (s.B + s.mu * s.N * s.target.I / s.l) * (s.r2**2 - s.r1**2) / 2
+                    s.get_value('M')
+                    - s.get_value('alpha') * sign(s.get_value('charger.omega'))
+                    - s.get_value('beta') * s.get_value('r2') * s.get_value('charger.omega')
+                    - s.get_value('charger.I')
+                    * (
+                        s.get_value('B')
+                        + s.get_value('mu') * s.get_value('N') * s.get_value('charger.I') / s.get_value('l')
+                    )
+                    * (s.get_value('r2') ** 2 - s.get_value('r1') ** 2)
+                    / 2
                 )
-                / s.J
+                / s.get_value('J')
             ),
         }
 

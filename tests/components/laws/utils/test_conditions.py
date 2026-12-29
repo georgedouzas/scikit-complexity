@@ -17,8 +17,7 @@ def _rate_system(label, state, rate, backend='auto', size=None, **values):
     """Return one element, or a group of a size, whose state changes at a rate, a function of the namespace."""
     laws = Interaction(
         'rate',
-        roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=getattr(s.target, state).diff(s.t), rate=rate(s))],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.{state}', order=1), rate=rate(s))],
     )
     return System(components=[Element(label, states=values, constants={'n_members': size}), laws], backend=backend)
 
@@ -91,7 +90,7 @@ def test_condition_on_a_nested_modulo_of_time_compiles():
 
     def rate(s):
         """Return 1 while the value is below the sine of a switch of time, and 0 otherwise."""
-        return where(s.target.y < sin(where(mod(s.t, 2) < 1, 1, 0)), 1, 0)
+        return where(s.get_value('n.y') < sin(where(mod(s.get_value('time'), 2) < 1, 1, 0)), 1, 0)
 
     problem = _rate_system('n', 'y', rate, y=0.0).prepare()._problem
     assert problem.drift(0.5, problem.initial_state, problem.initial_constants)[0] == 1.0

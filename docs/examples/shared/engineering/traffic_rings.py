@@ -88,24 +88,32 @@ class LangevinDrivingInteraction(SpeedAdaptationInteraction):
     def _get_goal(self, namespace: SimpleNamespace) -> object:
         """Return the desired speed of the local density of every car."""
         return LangevinDrivingInteraction._get_target_speed(
-            LangevinDrivingInteraction._get_local_density(namespace.target.x, namespace.road_length),
+            LangevinDrivingInteraction._get_local_density(
+                namespace.get_value(f'{self.target}.x'),
+                namespace.get_value('road_length'),
+            ),
             namespace,
         )
 
     def _get_time(self, namespace: SimpleNamespace) -> object:
         """Return the relaxation time `1 / gamma`."""
-        return 1 / namespace.gamma
+        return 1 / namespace.get_value('gamma')
 
     def _get_noise(self, namespace: SimpleNamespace) -> object:
         """Return the amplitude `sqrt(2 D1 rho)` of the noise of the local density."""
         return sqrt(
-            2 * namespace.D1 * LangevinDrivingInteraction._get_local_density(namespace.target.x, namespace.road_length),
+            2
+            * namespace.get_value('D1')
+            * LangevinDrivingInteraction._get_local_density(
+                namespace.get_value(f'{self.target}.x'),
+                namespace.get_value('road_length'),
+            ),
         )
 
     @staticmethod
     def _get_target_speed(density: Expression, s: SimpleNamespace) -> Expression:
         """Return the desired speed `u(rho) = u0 (1 - rho / rho_max)` at a density."""
-        return s.u0 * (1 - density / s.rho_max)
+        return s.get_value('u0') * (1 - density / s.get_value('rho_max'))
 
     @staticmethod
     def _get_local_density(x: Expression, road_length: Expression) -> Expression:

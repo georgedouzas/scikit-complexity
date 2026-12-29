@@ -173,13 +173,14 @@ class DroopCellQuotaSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the uptake and dilution of the quota and the growth and death of biomass."""
         return {
-            'Q': lambda s: s.vmax * s.R / (s.g + s.R) - self._get_growth(s) * s.target.Q,
-            'P': lambda s: (self._get_growth(s) - s.d) * s.target.P,
+            'Q': lambda s: s.get_value('vmax') * s.get_value('R') / (s.get_value('g') + s.get_value('R'))
+            - self._get_growth(s) * s.get_value('algae.Q'),
+            'P': lambda s: (self._get_growth(s) - s.get_value('d')) * s.get_value('algae.P'),
         }
 
     def _get_growth(self, s: SimpleNamespace) -> Expression:
         """Return `growth` from the namespace of an equation."""
-        return s.r_inf * (1 - s.q / s.target.Q)
+        return s.get_value('r_inf') * (1 - s.get_value('q') / s.get_value('algae.Q'))
 
 
 SYSTEM = 'droop_cell_quota'

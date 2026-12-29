@@ -389,35 +389,42 @@ class StemCellDifferentiationSystem(BaseSystem):
                 raise ValidationError(error_msg)
 
     @staticmethod
-    def _get_normal_renewal(renewal: SimpleNamespace, tissue: SimpleNamespace) -> Expression:
-        """Return the renewal rate of normal progenitors, with the rates that `renewal` holds.
+    def _get_normal_renewal(s: SimpleNamespace) -> Expression:
+        """Return the renewal rate of normal progenitors, with the rates that `normal_renewal` holds.
 
         The feedback of the differentiated cells raises it.
         """
-        feedback = renewal.beta0 * (1 - tissue.ND / (tissue.ND + renewal.kappa0))
-        rate: Expression = (renewal.r1 + feedback) * (1 - tissue.NPr / renewal.NPmax)
+        differentiated, progenitors = s.get_value('tissue.ND'), s.get_value('tissue.NPr')
+        feedback = s.get_value('normal_renewal.beta0') * (
+            1 - differentiated / (differentiated + s.get_value('normal_renewal.kappa0'))
+        )
+        rate: Expression = (s.get_value('normal_renewal.r1') + feedback) * (
+            1 - progenitors / s.get_value('normal_renewal.NPmax')
+        )
         return rate
 
-    def _get_therapy_deaths(self, s: SimpleNamespace, deaths: SimpleNamespace) -> tuple[Expression, Expression]:
+    def _get_therapy_deaths(self, s: SimpleNamespace) -> tuple[Expression, Expression]:
         """Return the death rate of normal progenitors under a therapy.
 
-        The factor of the other death rates comes with it. `deaths` holds the doses and the death rates, which the death
-        of normal progenitors holds, and the renewal is that of the interaction `normal_renewal`.
+        The factor of the other death rates comes with it. The death of normal progenitors holds the doses and the
+        death rates, and the renewal is that of the interaction `normal_renewal`.
         """
-        renewal = s.normal_renewal
+        d2, delta = s.get_value('normal_progenitor_death.d2'), s.get_value('normal_progenitor_death.delta')
         if self.therapy == 'continuous':
-            return deaths.d2 * deaths.uc * (1 + deaths.delta * self._get_normal_renewal(renewal, s.target)), deaths.uc
+            uc = s.get_value('normal_progenitor_death.uc')
+            return d2 * uc * (1 + delta * self._get_normal_renewal(s)), uc
         if self.therapy == 'pulsed':
-            on = pulse(s.t, self.start, self.duration)
-            death = deaths.d2 * deaths.up * (1 + on * deaths.delta * self._get_normal_renewal(renewal, s.target))
-            return death, deaths.up * (1 + 3 * on)
-        return deaths.d2, SR(1)
+            up = s.get_value('normal_progenitor_death.up')
+            on = pulse(s.get_value('time'), self.start, self.duration)
+            death = d2 * up * (1 + on * delta * self._get_normal_renewal(s))
+            return death, up * (1 + 3 * on)
+        return d2, SR(1)
 
     def _build_system(self) -> System:
         """Return the system of the eight-compartment system of stem-cell lineages.
 
         The lineages are normal and malignant. The renewal of normal progenitors holds its rates and the death of normal
-        progenitors the doses and the death rates of the therapy, which the other deaths read as `s.<label>.<name>`.
+        progenitors the doses and the death rates of the therapy, which the other deaths read as `<label>.<name>`.
         """
         m1 = self.m0 * (1 + check_random_state(self.random_state).uniform())
         tissue = StemCellDifferentiationElement('tissue')
@@ -441,22 +448,28 @@ class StemCellDifferentiationSystem(BaseSystem):
                 reactants={'NPr': 1},
                 products={'NSq': 1},
                 constants={'k21': self.k21, 'NPinf': self.NPinf},
-                propensity=lambda s: s.k21 * (1 - s.target.NPr / (s.target.NPr + s.NPinf)) * s.target.NPr,
+                propensity=lambda s: s.get_value('k21')
+                * (1 - s.get_value('tissue.NPr') / (s.get_value('tissue.NPr') + s.get_value('NPinf')))
+                * s.get_value('tissue.NPr'),
             ),
             Interaction(
                 'normal_renewal',
-                roles={'target': 'tissue'},
                 constants={'beta0': self.beta0, 'kappa0': self.kappa0, 'r1': self.r1, 'NPmax': self.NPmax},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.NPr, rate=self._get_normal_renewal(s, s.target) * s.target.NPr),
+                    DynamicLaw(
+                        target=s.get_value('tissue.NPr'),
+                        rate=self._get_normal_renewal(s) * s.get_value('tissue.NPr'),
+                    ),
                 ],
             ),
             Interaction(
                 'normal_progenitor_death',
-                roles={'target': 'tissue'},
                 constants={'uc': self.uc, 'up': self.up, 'd2': self.d2, 'delta': self.delta},
                 laws=lambda s: [
-                    DynamicLaw(target=s.target.NPr, rate=-self._get_therapy_deaths(s, s)[0] * s.target.NPr),
+                    DynamicLaw(
+                        target=s.get_value('tissue.NPr'),
+                        rate=-self._get_therapy_deaths(s)[0] * s.get_value('tissue.NPr'),
+                    ),
                 ],
             ),
             ReactionInteraction(
@@ -475,12 +488,11 @@ class StemCellDifferentiationSystem(BaseSystem):
             ),
             Interaction(
                 'normal_basal_death',
-                roles={'target': 'tissue'},
                 constants={'d3': self.d3},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.NBs,
-                        rate=-s.d3 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.NBs,
+                        target=s.get_value('tissue.NBs'),
+                        rate=-s.get_value('d3') * self._get_therapy_deaths(s)[1] * s.get_value('tissue.NBs'),
                     ),
                 ],
             ),
@@ -528,7 +540,9 @@ class StemCellDifferentiationSystem(BaseSystem):
                 reactants={'APr': 1},
                 products={'ASq': 1},
                 constants={'k65': self.k65, 'APinf': self.APinf},
-                propensity=lambda s: s.k65 * (1 - s.target.APr / (s.target.APr + s.APinf)) * s.target.APr,
+                propensity=lambda s: s.get_value('k65')
+                * (1 - s.get_value('tissue.APr') / (s.get_value('tissue.APr') + s.get_value('APinf')))
+                * s.get_value('tissue.APr'),
             ),
             Interaction(
                 'malignant_renewal',
@@ -544,12 +558,11 @@ class StemCellDifferentiationSystem(BaseSystem):
             ),
             Interaction(
                 'malignant_progenitor_death',
-                roles={'target': 'tissue'},
                 constants={'d6': self.d6},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.APr,
-                        rate=-s.d6 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.APr,
+                        target=s.get_value('tissue.APr'),
+                        rate=-s.get_value('d6') * self._get_therapy_deaths(s)[1] * s.get_value('tissue.APr'),
                     ),
                 ],
             ),
@@ -562,12 +575,11 @@ class StemCellDifferentiationSystem(BaseSystem):
             ),
             Interaction(
                 'malignant_basal_death',
-                roles={'target': 'tissue'},
                 constants={'d7': self.d7},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.ABs,
-                        rate=-s.d7 * self._get_therapy_deaths(s, s.normal_progenitor_death)[1] * s.target.ABs,
+                        target=s.get_value('tissue.ABs'),
+                        rate=-s.get_value('d7') * self._get_therapy_deaths(s)[1] * s.get_value('tissue.ABs'),
                     ),
                 ],
             ),

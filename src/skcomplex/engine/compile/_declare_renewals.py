@@ -36,8 +36,9 @@ class DeclareRenewalsPass(BasePass):
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
-        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=lambda s: [DynamicLaw(jumps={'jumps': {
-        ...     'waiting': draw('wait', 'pareto', b=0.5), 'reset': {s.target.x: s.target.x + draw('step', 'norm')}}})])
+        >>> jumps = Interaction('jumps', laws=lambda s: [DynamicLaw(
+        ...     jumps={'jumps': {'waiting': draw('wait', 'pareto', b=0.5),
+        ...     'reset': {s.get_value('walkers.x'): s.get_value('walkers.x') + draw('step', 'norm')}}})])
         >>> system = System(components=[Element('walkers', states={'x': 0.0}), jumps])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [entry.name for entry in compilation.layout.states]

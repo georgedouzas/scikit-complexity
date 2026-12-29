@@ -11,7 +11,7 @@ from skcomplex.systems import Element, Interaction, System
 
 def _system(label, laws, size=None, **values):
     """Return one element, or a group of a size, whose laws are a function of its namespace."""
-    renew = Interaction('renew', roles={'target': label}, laws=lambda s: laws(s.target))
+    renew = Interaction('renew', laws=lambda s: laws(s.get_value(label)))
     return System(label, components=[Element(label, states=values, constants={'n_members': size}), renew])
 
 

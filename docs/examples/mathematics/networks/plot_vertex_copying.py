@@ -192,7 +192,6 @@ class VertexCopyingSystem(BaseSystem):
         nodes = CopyingVertexElement('nodes', age=1.0, space=NetworkSpace(nx.complete_graph(self.seed_nodes)))
         growth = Interaction(
             'growth',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             constants={'randomness': self.randomness},
             laws=lambda s: [DynamicLaw(jumps={'arrive': self._get_arrival(s)})],

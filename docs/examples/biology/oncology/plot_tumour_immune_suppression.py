@@ -445,24 +445,29 @@ class TumourImmuneSuppressionSystem(BaseSystem):
 
         The tumour growth holds `p`, the kill holds `q` and `g3`, the licensing holds `EMH`, the cytotoxic priming holds
         `EMC`, `EMR`, and `g4`, and the cytotoxic maturation holds `EC1_50` and `EC3_50`, which the other interactions
-        read as `s.<label>.<name>`.
+        read as `<label>.<name>`.
         """
         site = SuppressedTumourElement('site')
 
-        def accessible(kill: SimpleNamespace, growth: SimpleNamespace, site: SimpleNamespace) -> Expression:
+        def accessible(s: SimpleNamespace) -> Expression:
             """Return the fraction of the tumour accessible to the cytotoxic T cells.
 
-            The kill holds `q` and `g3`, and the growth holds `p`.
+            The kill holds `q` and `g3`, and the tumour growth holds `p`.
             """
-            fraction: Expression = site.A / (1 + (site.A ** (1 - kill.q) / kill.g3) ** growth.p) ** (1 / growth.p)
+            cells, p = s.get_value('site.A'), s.get_value('tumour_growth.p')
+            fraction: Expression = cells / (
+                1 + (cells ** (1 - s.get_value('kill.q')) / s.get_value('kill.g3')) ** p
+            ) ** (1 / p)
             return fraction
 
-        def maturation(rates: SimpleNamespace, site: SimpleNamespace) -> Expression:
-            """Return the maturation by IL-2 of proliferating T cells, at the half saturations that `rates` holds.
+        def maturation(s: SimpleNamespace) -> Expression:
+            """Return the maturation by IL-2 of proliferating T cells, at the half saturations of their maturation.
 
             TGF-beta suppresses it.
             """
-            factor: Expression = hill(site.C1, rates.EC1_50) / (1 + site.C3 / rates.EC3_50)
+            factor: Expression = hill(s.get_value('site.C1'), s.get_value('cytotoxic_maturation.EC1_50')) / (
+                1 + s.get_value('site.C3') / s.get_value('cytotoxic_maturation.EC3_50')
+            )
             return factor
 
         interactions = [
@@ -494,11 +499,15 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                     'q': self.q,
                     'g3': self.g3,
                 },
-                propensity=lambda s: s.a1
-                * accessible(s, s.tumour_growth, s.target)
-                * s.target.E
-                / (s.target.E + accessible(s, s.tumour_growth, s.target) / s.g1 + s.target.ER / s.g2)
-                / (1 + s.target.C3 / s.C3_50),
+                propensity=lambda s: s.get_value('a1')
+                * accessible(s)
+                * s.get_value('site.E')
+                / (
+                    s.get_value('site.E')
+                    + accessible(s) / s.get_value('g1')
+                    + s.get_value('site.ER') / s.get_value('g2')
+                )
+                / (1 + s.get_value('site.C3') / s.get_value('C3_50')),
             ),
             Interaction(
                 'antigen_uptake',
@@ -511,7 +520,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.EUD'),
                         rate=s.get_value('alpha_a')
-                        * accessible(s.get_value('kill'), s.get_value('tumour_growth'), s.get_value('site'))
+                        * accessible(s)
                         / (
                             (1 + s.get_value('site.C2') / s.get_value('C2_50'))
                             * (1 + s.get_value('site.ER') / s.get_value('ER_50'))
@@ -525,7 +534,9 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 reactants={'EUD': 1},
                 products={'ED': 1},
                 constants={'lambda_a': self.lambda_a, 'EMH': self.EMH},
-                propensity=lambda s: s.lambda_a * s.target.EUD / (1 + s.target.EUD / s.EMH),
+                propensity=lambda s: s.get_value('lambda_a')
+                * s.get_value('site.EUD')
+                / (1 + s.get_value('site.EUD') / s.get_value('EMH')),
             ),
             ReactionInteraction(
                 'immature_death',
@@ -551,7 +562,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                         / (
                             s.get_value('site.ED')
                             + s.get_value('g4')
-                            * (s.get_value('EMC') + s.get_value('licensing').EMH + s.get_value('EMR'))
+                            * (s.get_value('EMC') + s.get_value('licensing.EMH') + s.get_value('EMR'))
                         ),
                     ),
                 ],
@@ -564,9 +575,13 @@ class TumourImmuneSuppressionSystem(BaseSystem):
             ),
             Interaction(
                 'cytotoxic_maturation',
-                roles={'target': 'site'},
                 constants={'a3': self.a3, 'EC1_50': self.EC1_50, 'EC3_50': self.EC3_50},
-                laws=lambda s: [DynamicLaw(target=s.target.E, rate=s.a3 * s.target.EPC * maturation(s, s.target))],
+                laws=lambda s: [
+                    DynamicLaw(
+                        target=s.get_value('site.E'),
+                        rate=s.get_value('a3') * s.get_value('site.EPC') * maturation(s),
+                    ),
+                ],
             ),
             ReactionInteraction(
                 'cytotoxic_death',
@@ -581,16 +596,16 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.EPH'),
                         rate=s.get_value('a4')
-                        * s.get_value('licensing').EMH
+                        * s.get_value('licensing.EMH')
                         * (s.get_value('site.ED') + s.get_value('site.EUD'))
                         / (
                             s.get_value('site.ED')
                             + s.get_value('site.EUD')
-                            + s.get_value('cytotoxic_priming').g4
+                            + s.get_value('cytotoxic_priming.g4')
                             * (
-                                s.get_value('cytotoxic_priming').EMC
-                                + s.get_value('licensing').EMH
-                                + s.get_value('cytotoxic_priming').EMR
+                                s.get_value('cytotoxic_priming.EMC')
+                                + s.get_value('licensing.EMH')
+                                + s.get_value('cytotoxic_priming.EMR')
                             )
                         ),
                     ),
@@ -608,9 +623,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('site.EH'),
-                        rate=s.get_value('a5')
-                        * s.get_value('site.EPH')
-                        * maturation(s.get_value('cytotoxic_maturation'), s.get_value('site')),
+                        rate=s.get_value('a5') * s.get_value('site.EPH') * maturation(s),
                     ),
                 ],
             ),
@@ -621,7 +634,10 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 products={'ER': 1},
                 modifiers={'C3': 1},
                 constants={'a6': self.a6, 'g5': self.g5},
-                propensity=lambda s: s.a6 * s.target.EH * s.target.C3 / (s.g5 + s.target.C3),
+                propensity=lambda s: s.get_value('a6')
+                * s.get_value('site.EH')
+                * s.get_value('site.C3')
+                / (s.get_value('g5') + s.get_value('site.C3')),
             ),
             ReactionInteraction(
                 'helper_death',
@@ -636,15 +652,15 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('site.EPR'),
                         rate=s.get_value('a7')
-                        * s.get_value('cytotoxic_priming').EMR
+                        * s.get_value('cytotoxic_priming.EMR')
                         * s.get_value('site.ED')
                         / (
                             s.get_value('site.ED')
-                            + s.get_value('cytotoxic_priming').g4
+                            + s.get_value('cytotoxic_priming.g4')
                             * (
-                                s.get_value('cytotoxic_priming').EMC
-                                + s.get_value('licensing').EMH
-                                + s.get_value('cytotoxic_priming').EMR
+                                s.get_value('cytotoxic_priming.EMC')
+                                + s.get_value('licensing.EMH')
+                                + s.get_value('cytotoxic_priming.EMR')
                             )
                         ),
                     ),
@@ -664,7 +680,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                         target=s.get_value('site.ER'),
                         rate=s.get_value('a8')
                         * s.get_value('site.EPR')
-                        * hill(s.get_value('site.C1'), s.get_value('cytotoxic_maturation').EC1_50),
+                        * hill(s.get_value('site.C1'), s.get_value('cytotoxic_maturation.EC1_50')),
                     ),
                 ],
             ),
@@ -694,7 +710,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 target='site',
                 reactants={'C1': 1},
                 constants={'tau1': self.tau1},
-                propensity=lambda s: s.target.C1 / s.tau1,
+                propensity=lambda s: s.get_value('site.C1') / s.get_value('tau1'),
             ),
             Interaction(
                 'regulatory_il10',
@@ -715,7 +731,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 target='site',
                 reactants={'C2': 1},
                 constants={'tau2': self.tau2},
-                propensity=lambda s: s.target.C2 / s.tau2,
+                propensity=lambda s: s.get_value('site.C2') / s.get_value('tau2'),
             ),
             Interaction(
                 'regulatory_tgf_beta',
@@ -736,7 +752,7 @@ class TumourImmuneSuppressionSystem(BaseSystem):
                 target='site',
                 reactants={'C3': 1},
                 constants={'tau3': self.tau3},
-                propensity=lambda s: s.target.C3 / s.tau3,
+                propensity=lambda s: s.get_value('site.C3') / s.get_value('tau3'),
             ),
         ]
         return System(self.label, components=[site, *interactions], solver=STIFF_SOLVER)

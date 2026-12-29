@@ -14,8 +14,8 @@ from skcomplex.types import Role
 
 
 def _system(label, laws, constants=None, **states):
-    """Return one element of states and constants whose interaction `laws` sets laws of the namespace."""
-    interaction = Interaction('laws', roles={'target': label}, laws=laws)
+    """Return one element of states and constants whose interaction `laws` sets its laws."""
+    interaction = Interaction('laws', laws=laws)
     return System(components=[Element(label, states=states, constants=constants), interaction])
 
 
@@ -50,7 +50,12 @@ def _pendulum():
     """Return a pendulum that a torque drives."""
     return _system(
         'p',
-        lambda s: [DynamicLaw(target=s.target.theta.diff(s.t, 2), rate=-sin(s.target.theta) + s.target.torque)],
+        lambda s: [
+            DynamicLaw(
+                target=s.get_value('p.theta', order=2),
+                rate=-sin(s.get_value('p.theta')) + s.get_value('p.torque'),
+            ),
+        ],
         theta=0.0,
         constants={'torque': 0.0},
     )
@@ -60,7 +65,7 @@ def _cart():
     """Return a cart, a double integrator of its force."""
     return _system(
         'cart',
-        lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=s.target.force)],
+        lambda s: [DynamicLaw(target=s.get_value('cart.x', order=2), rate=s.get_value('cart.force'))],
         x=0.0,
         constants={'force': 0.0},
     )
@@ -107,7 +112,9 @@ def test_linearize_rejects_unknown_controls():
 def test_linearize_rejects_discrete_time():
     """Test that a system that is not under continuous time is rejected as invalid."""
     with pytest.raises(ValidationError, match='continuous time'):
-        linearization(_system('c', lambda s: [DynamicLaw(target=s.target.k, update=s.target.k + 1)], k=0.0))
+        linearization(
+            _system('c', lambda s: [DynamicLaw(target=s.get_value('c.k'), update=s.get_value('c.k') + 1)], k=0.0),
+        )
 
 
 def test_lqr_stabilises_a_double_integrator():

@@ -203,22 +203,22 @@ class KirmanExchangeRateSystem(DynamicalSystem):
     @staticmethod
     def _get_deviation(s: SimpleNamespace) -> Expression:
         """Return the next deviation, which clears the market, with a shock of the supply."""
-        market = s.target
-        n = market.k / s.n_traders
-        chartists = 1 - n
-        deviation = ((1 - s.v * n + s.g * chartists) * market.x - s.g * chartists * market.x(t=s.t - 1)) / (1 + s.r)
-        return deviation + s.sigma * draw('supply', 'norm', loc=0, scale=1)
+        x, n = s.get_value('market.x'), s.get_value('market.k') / s.get_value('n_traders')
+        chartists, g = 1 - n, s.get_value('g')
+        previous = s.get_value('market.x', lag=1)
+        deviation = ((1 - s.get_value('v') * n + g * chartists) * x - g * chartists * previous) / (1 + s.get_value('r'))
+        return deviation + s.get_value('sigma') * draw('supply', 'norm', loc=0, scale=1)
 
     @staticmethod
     def _get_recruitment(s: SimpleNamespace) -> Expression:
         """Return the next number of fundamentalists after one trader meets another."""
-        market = s.target
-        n = market.k / s.n_traders
-        recruit = (1 - s.delta) / (s.n_traders - 1)
-        up = (1 - n) * (s.epsilon + recruit * market.k)
-        down = n * (s.epsilon + recruit * (s.n_traders - market.k))
+        k, n_traders, epsilon = s.get_value('market.k'), s.get_value('n_traders'), s.get_value('epsilon')
+        n = k / n_traders
+        recruit = (1 - s.get_value('delta')) / (n_traders - 1)
+        up = (1 - n) * (epsilon + recruit * k)
+        down = n * (epsilon + recruit * (n_traders - k))
         meeting = draw('meeting', 'uniform')
-        return market.k + where(meeting < up, 1, where(meeting < up + down, -1, 0))
+        return k + where(meeting < up, 1, where(meeting < up + down, -1, 0))
 
 
 SYSTEM = 'kirman_exchange_rate'

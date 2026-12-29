@@ -181,17 +181,17 @@ class SteerableFeedbackLoopSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the synthesis and consumption of the product and the effector response."""
         return {
-            'x': lambda s: s.v * s.target.e - s.d * s.target.x,
-            'e': lambda s: (self._get_receptor(s) - s.target.e) / s.T,
+            'x': lambda s: s.get_value('v') * s.get_value('loop.e') - s.get_value('d') * s.get_value('loop.x'),
+            'e': lambda s: (self._get_receptor(s) - s.get_value('loop.e')) / s.get_value('T'),
         }
 
     def _get_sensitivity(self, s: SimpleNamespace) -> Expression:
         """Return `sensitivity` from the namespace of an equation."""
-        return s.K * (1 + s.steering * pulse(s.t, self.start, self.duration))
+        return s.get_value('K') * (1 + s.get_value('steering') * pulse(s.get_value('time'), self.start, self.duration))
 
     def _get_receptor(self, s: SimpleNamespace) -> Expression:
         """Return `receptor` from the namespace of an equation."""
-        return 1 / (1 + (s.target.x(t=s.t - s.tau) / self._get_sensitivity(s)) ** s.n)
+        return 1 / (1 + (s.get_value('loop.x', lag=s.get_value('tau')) / self._get_sensitivity(s)) ** s.get_value('n'))
 
 
 SYSTEM = 'steerable_feedback_loop'

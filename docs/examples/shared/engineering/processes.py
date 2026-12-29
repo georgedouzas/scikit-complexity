@@ -21,6 +21,7 @@ from skcomplex.systems import Interaction
 from skcomplex.types import Role
 
 MONTHS_PER_YEAR = 12.0
+STOCKS = frozenset({'paddy', 'rice', 'husk', 'bran', 'capacity'})
 HUSK_SHARE = 0.2
 BRAN_SHARE = 0.08
 
@@ -28,7 +29,7 @@ BRAN_SHARE = 0.08
 class RiceMillInteraction(Interaction):
     """Procurement, milling, and sales of a rice mill, and the adjustment of its capacity.
 
-    The flows read the stocks of the element the role `target` binds and the constants of the interaction.
+    The flows read the stocks of the target element and the constants of the interaction.
 
     Args:
         label:
@@ -110,8 +111,11 @@ class RiceMillInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = SimpleNamespace(**vars(context), **vars(context.target))
-        self.laws_: list[DynamicLaw] = RiceMillInteraction._get_rice_mill_laws(s)
+
+        def get_value(name: str) -> Expression:
+            return context.get_value(f'{self.target}.{name}' if name in STOCKS else name)
+
+        self.laws_: list[DynamicLaw] = RiceMillInteraction._get_rice_mill_laws(SimpleNamespace(get_value=get_value))
 
     @staticmethod
     def _get_season(mean: Expression, amplitude: Expression, t: Expression, period: float) -> Expression:
@@ -127,18 +131,19 @@ class RiceMillInteraction(Interaction):
 
         It is the seasonal harvest after the procurement delay.
         """
-        season = RiceMillInteraction._get_season(s.harvest, s.seasonality, s.t, MONTHS_PER_YEAR)
-        return distributed_delay(season, s.procurement_delay, 3)
+        harvest, seasonality, t = s.get_value('harvest'), s.get_value('seasonality'), s.get_value('time')
+        season = RiceMillInteraction._get_season(harvest, seasonality, t, MONTHS_PER_YEAR)
+        return distributed_delay(season, s.get_value('procurement_delay'), 3)
 
     @staticmethod
     def _get_indicated_milling(s: SimpleNamespace) -> Expression:
         """Return the indicated milling, the paddy milled over the milling time."""
-        return s.paddy / s.milling_time
+        return s.get_value('paddy') / s.get_value('milling_time')
 
     @staticmethod
     def _get_milling(s: SimpleNamespace) -> Expression:
         """Return the milling, the indicated milling limited by the capacity."""
-        return minimum(RiceMillInteraction._get_indicated_milling(s), s.capacity)
+        return minimum(RiceMillInteraction._get_indicated_milling(s), s.get_value('capacity'))
 
     @staticmethod
     def _get_rice_mill_laws(s: SimpleNamespace) -> list[DynamicLaw]:
@@ -147,24 +152,40 @@ class RiceMillInteraction(Interaction):
         It also returns the adjustment of its milling capacity.
         """
         milling = RiceMillInteraction._get_milling(s)
-        losses = 1 - s.outturn - s.husk_share - s.bran_share
-        perceived = distributed_delay(RiceMillInteraction._get_indicated_milling(s), s.perception_time, conserved=False)
+        paddy, rice, husk, bran, capacity = (
+            s.get_value(name) for name in ('paddy', 'rice', 'husk', 'bran', 'capacity')
+        )
+        outturn, husk_share, bran_share = s.get_value('outturn'), s.get_value('husk_share'), s.get_value('bran_share')
+        dispatch_time, by_product_time = s.get_value('dispatch_time'), s.get_value('by_product_time')
+        losses = 1 - outturn - husk_share - bran_share
+        indicated = RiceMillInteraction._get_indicated_milling(s)
+        perceived = distributed_delay(indicated, s.get_value('perception_time'), conserved=False)
         return [
-            DynamicLaw(target={s.paddy: +1}, rate=RiceMillInteraction._get_procurement(s), label='paddy_purchases'),
-            DynamicLaw(target={s.paddy: -1, s.rice: +1}, rate=s.outturn * milling, label='milled_rice'),
-            DynamicLaw(target={s.paddy: -1, s.husk: +1}, rate=s.husk_share * milling, label='husk_output'),
-            DynamicLaw(target={s.paddy: -1, s.bran: +1}, rate=s.bran_share * milling, label='bran_output'),
-            DynamicLaw(target={s.paddy: -1}, rate=losses * milling, label='milling_losses'),
-            DynamicLaw(target={s.rice: -1}, rate=s.rice / s.dispatch_time, label='rice_sales'),
-            DynamicLaw(target={s.husk: -1}, rate=s.husk / s.by_product_time, label='husk_sales'),
-            DynamicLaw(target={s.bran: -1}, rate=s.bran / s.by_product_time, label='bran_sales'),
-            DynamicLaw(target=s.capacity, rate=(perceived - s.capacity) / s.expansion_time),
+            DynamicLaw(target={paddy: +1}, rate=RiceMillInteraction._get_procurement(s), label='paddy_purchases'),
+            DynamicLaw(target={paddy: -1, rice: +1}, rate=outturn * milling, label='milled_rice'),
+            DynamicLaw(target={paddy: -1, husk: +1}, rate=husk_share * milling, label='husk_output'),
+            DynamicLaw(target={paddy: -1, bran: +1}, rate=bran_share * milling, label='bran_output'),
+            DynamicLaw(target={paddy: -1}, rate=losses * milling, label='milling_losses'),
+            DynamicLaw(target={rice: -1}, rate=rice / dispatch_time, label='rice_sales'),
+            DynamicLaw(target={husk: -1}, rate=husk / by_product_time, label='husk_sales'),
+            DynamicLaw(target={bran: -1}, rate=bran / by_product_time, label='bran_sales'),
+            DynamicLaw(target=capacity, rate=(perceived - capacity) / s.get_value('expansion_time')),
         ]
 
 
 def observe(function: Callable[[SimpleNamespace], Expression], holder: str, s: SimpleNamespace) -> Expression:
     """Return a function of the stocks of a holder and the constants of its flows.
 
-    The holder is read from the namespace of the system.
+    The holder is read from the namespace of the system. The function reads a value by its name, or by its path
+    through the holder or the flows, such as `get_value('mill.paddy')`, and the time as `get_value('time')`.
     """
-    return function(SimpleNamespace(**vars(s.flows), **vars(vars(s)[holder]), t=s.t))
+    values = {**vars(s.flows), **vars(vars(s)[holder])}
+
+    def get_value(path: str, **options: object) -> object:
+        del options
+        if path == 'time':
+            return s.t
+        head, dot, name = path.partition('.')
+        return values[name if dot and head in {holder, 'flows'} else path]
+
+    return function(SimpleNamespace(**values, t=s.t, get_value=get_value))

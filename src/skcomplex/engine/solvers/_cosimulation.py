@@ -72,8 +72,8 @@ class CoSimulationSolver(Solver):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import CoSimulationSolver
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+        ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
         >>> population = Element('population', states={'x': 10.0})
         >>> a, b = (System(label, components=[population, growth]) for label in 'ab')
         >>> system = System(components=[a, b])

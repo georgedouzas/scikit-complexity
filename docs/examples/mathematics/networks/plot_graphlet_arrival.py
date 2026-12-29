@@ -161,7 +161,6 @@ class GraphletArrivalSystem(BaseSystem):
         )
         graphlet = Interaction(
             'graphlet',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             constants={'alpha': self.alpha},
             laws=lambda s: [DynamicLaw(jumps={'graphlet': self._get_graphlet(s)})],

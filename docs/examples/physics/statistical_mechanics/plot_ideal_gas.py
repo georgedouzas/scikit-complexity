@@ -49,7 +49,7 @@ class IdealGasSystem(BaseSystem):
     Positions are uniform in the box and velocity components are normal with variance `kT / mass`, with the mean
     velocity removed. The molecules need no law: given their starting velocities `x'`, they keep them between the
     walls, as Newton's first law says. The interaction `inertia` holds their mass, which the forces added to the
-    system read as `s.inertia.mass`. The molecules are drawn as points colored by speed.
+    system read as `s.get_value('inertia.mass')`. The molecules are drawn as points colored by speed.
 
     Args:
         n_molecules:

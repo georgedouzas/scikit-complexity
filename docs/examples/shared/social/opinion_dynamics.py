@@ -68,7 +68,7 @@ class MeetingsInteraction(Interaction):
 
     def _get_groups(self, system: SystemView) -> list[list[AgentViewProtocol]]:
         """Return the groups of one step, every agent alone unless a subclass says otherwise."""
-        return [[agent] for agent in system.get_agents('target') if agent.alive]
+        return [[agent] for agent in system.get_agents(self.target) if agent.alive]
 
     def _act_on(self, members: list[AgentViewProtocol], system: SystemView) -> None:
         """Act on the members of one group, which a subclass does.
@@ -110,7 +110,7 @@ class RandomPairsInteraction(MeetingsInteraction):
 
     def _get_groups(self, system: SystemView) -> list[list[AgentViewProtocol]]:
         """Return one random ordered pair of distinct agents per agent."""
-        agents = [agent for agent in system.get_agents('target') if agent.alive]
+        agents = [agent for agent in system.get_agents(self.target) if agent.alive]
         if len(agents) < PAIR:
             return []
         draws = [system.random_state.choice(len(agents), size=PAIR, replace=False) for _ in agents]
@@ -136,7 +136,7 @@ class NeighborhoodsInteraction(MeetingsInteraction):
 
     def _get_groups(self, system: SystemView) -> list[list[AgentViewProtocol]]:
         """Return every agent followed by the agents in the cells or nodes around it."""
-        agents = [agent for agent in system.get_agents('target') if agent.alive]
+        agents = [agent for agent in system.get_agents(self.target) if agent.alive]
         located: dict[object, list[AgentViewProtocol]] = {}
         for agent in agents:
             located.setdefault(agent.location_key, []).append(agent)

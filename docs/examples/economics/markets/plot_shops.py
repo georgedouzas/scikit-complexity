@@ -53,9 +53,9 @@ class PriceAdjustmentInteraction(Interaction):
     than by the size of the signal. The next value is then limited to `[lower, upper]`.
 
     Without a `schedule` it sets an update law, and the signal, the step, and the bounds are numbers or functions of the
-    namespace, where `namespace.target` holds the states and constants of the target. With a `schedule` it sets one
-    rule that walks the agents of the target in that order, and they are numbers or functions `f(agent, system)` that
-    return numbers. Under the schedule `'synchronous'` every agent steps from the values at the start of the rule,
+    namespace, which reads the target by path, such as `namespace.get_value('quote.goal')`. With a `schedule` it sets
+    one rule that walks the agents of the target in that order, and they are numbers or functions `f(agent, system)`
+    that return numbers. Under the schedule `'synchronous'` every agent steps from the values at the start of the rule,
     under `'sequential'` or `'random-sequential'` one after the other, in their order or in a new random order, and
     under `'member'` each in its own activation.
 
@@ -155,7 +155,7 @@ class PriceAdjustmentInteraction(Interaction):
             self.laws_ = [DynamicLaw(target=context, update=self._step_agents, label=self.phase)]
         else:
             self.laws_ = [
-                DynamicLaw(target=getattr(context.get_value(self.target), self.state), update=self._get_next(context)),
+                DynamicLaw(target=context.get_value(f'{self.target}.{self.state}'), update=self._get_next(context)),
             ]
 
     def _read(self, item: float | Callable[..., object] | None, *arguments: object) -> object:
@@ -202,7 +202,7 @@ class PriceAdjustmentInteraction(Interaction):
             system:
                 The system view of the adjustment.
         """
-        agents = list(system.get_agents('target'))
+        agents = list(system.get_agents(self.target))
         if self.schedule == 'synchronous':
             values = [self._get_agent_next(agent, system) for agent in agents]
             for agent, value in zip(agents, values, strict=True):
@@ -216,7 +216,7 @@ class PriceAdjustmentInteraction(Interaction):
 
     def _get_next(self, namespace: SimpleNamespace) -> object:
         """Return the next value of the state of the update law."""
-        value = SR(getattr(namespace.get_value(self.target), self.state))
+        value = SR(namespace.get_value(f'{self.target}.{self.state}'))
         direction = sign(self._read(self.signal, namespace))
         step = SR(self._read(self.step, namespace))
         stepped = value + step * direction if self.stepping == 'additive' else value * (1 + step * direction)
@@ -654,7 +654,6 @@ class ShopsSystem(BaseSystem):
         plan = [
             Interaction(
                 'opening',
-                roles={'shoppers': 'shoppers', 'shops': 'shops'},
                 constants={'online': self.online, 'distance_cost': self.distance_cost, 'capacity': self.capacity},
                 laws=lambda s: [DynamicLaw(target=s, update=ShopsSystem._open, label='market')],
             ),
@@ -662,7 +661,6 @@ class ShopsSystem(BaseSystem):
         settlement = [
             Interaction(
                 'settlement',
-                roles={'shops': 'shops'},
                 constants={'unit_cost': self.unit_cost, 'fixed_cost': self.fixed_cost},
                 laws=lambda s: [DynamicLaw(target=s, update=ShopsSystem._settle, label='accounts')],
             ),
@@ -844,7 +842,7 @@ def _adjusted(element, adjustment, until):
 
 def _crowded(agent, system):
     """Return a signal that is positive while the quotes of the group sum to less than 2.5."""
-    return 2.5 - sum(other.x for other in system.get_agents('target'))
+    return 2.5 - sum(other.x for other in system.get_agents('quotes'))
 
 
 banked = System(
@@ -868,7 +866,7 @@ search = PriceAdjustmentInteraction(
     'search',
     target='quote',
     state='x',
-    signal=lambda s: s.target.goal - s.target.x,
+    signal=lambda s: s.get_value('quote.goal') - s.get_value('quote.x'),
     step=0.5,
     upper=2.0,
 )
@@ -878,7 +876,7 @@ search = PriceAdjustmentInteraction(
     'search',
     target='quote',
     state='x',
-    signal=lambda s: s.target.goal - s.target.x,
+    signal=lambda s: s.get_value('quote.goal') - s.get_value('quote.x'),
     step=0.5,
     stepping='additive',
 )

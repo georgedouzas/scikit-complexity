@@ -234,7 +234,7 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
 
         The level of the drug is constant. The division holds the rates of the drug damage and of the feedback, the
         maturation its rate `k`, and the senescence the death rate `d1` and the `lifespan`, which the other interactions
-        read as `s.<label>.<name>`.
+        read as `<label>.<name>`.
         """
         Q = self.Q50 * (self.m0 / self.r1 - 1) ** (1 / self.n)
         patient = ErythropoiesisElement(
@@ -268,12 +268,16 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                     'n': self.n,
                 },
                 propensity=lambda s: exp(
-                    -s.a0 * s.U * (s.g1 * s.U + s.MCV0) * s.tau_h / s.MCV_h,
+                    -s.get_value('a0')
+                    * s.get_value('U')
+                    * (s.get_value('g1') * s.get_value('U') + s.get_value('MCV0'))
+                    * s.get_value('tau_h')
+                    / s.get_value('MCV_h'),
                 )
-                * s.m0
-                * s.Q50**s.n
-                / (s.Q50**s.n + s.target.Q**s.n)
-                * s.target.Q,
+                * s.get_value('m0')
+                * s.get_value('Q50') ** s.get_value('n')
+                / (s.get_value('Q50') ** s.get_value('n') + s.get_value('patient.Q') ** s.get_value('n'))
+                * s.get_value('patient.Q'),
             ),
             ReactionInteraction(
                 'damage',
@@ -283,23 +287,26 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 propensity=lambda s: (
                     1
                     - exp(
-                        -s.division.a0
-                        * s.division.U
-                        * (s.division.g1 * s.division.U + s.division.MCV0)
-                        * s.division.tau_h
-                        / s.division.MCV_h,
+                        -s.get_value('division.a0')
+                        * s.get_value('division.U')
+                        * (s.get_value('division.g1') * s.get_value('division.U') + s.get_value('division.MCV0'))
+                        * s.get_value('division.tau_h')
+                        / s.get_value('division.MCV_h'),
                     )
                 )
-                * s.division.m0
-                * s.division.Q50**s.division.n
-                / (s.division.Q50**s.division.n + s.target.Q**s.division.n)
-                * s.target.Q,
+                * s.get_value('division.m0')
+                * s.get_value('division.Q50') ** s.get_value('division.n')
+                / (
+                    s.get_value('division.Q50') ** s.get_value('division.n')
+                    + s.get_value('patient.Q') ** s.get_value('division.n')
+                )
+                * s.get_value('patient.Q'),
             ),
             ReactionInteraction(
                 'damaged_loss',
                 target='patient',
                 reactants={'P': 1},
-                propensity=lambda s: s.division.a0 * s.division.U * s.target.P,
+                propensity=lambda s: s.get_value('division.a0') * s.get_value('division.U') * s.get_value('patient.P'),
             ),
             Interaction(
                 'senescence',
@@ -307,8 +314,7 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('patient.L'),
-                        rate=-s.get_value('d1')
-                        * s.get_value('patient.L')(t=s.get_value('time') - s.get_value('lifespan')),
+                        rate=-s.get_value('d1') * s.get_value('patient.L', lag=s.get_value('lifespan')),
                     ),
                 ],
             ),
@@ -317,8 +323,8 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('patient.MCV'),
-                        rate=(s.get_value('division').g1 * s.get_value('division').U + s.get_value('division').MCV0)
-                        * s.get_value('maturation').k
+                        rate=(s.get_value('division.g1') * s.get_value('division.U') + s.get_value('division.MCV0'))
+                        * s.get_value('maturation.k')
                         * s.get_value('patient.Q')
                         / s.get_value('patient.L'),
                     ),
@@ -330,9 +336,9 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('patient.MCV'),
                         rate=-0.85
-                        * s.get_value('patient.MCV')(t=s.get_value('time') - s.get_value('senescence').lifespan)
-                        * s.get_value('senescence').d1
-                        * s.get_value('patient.L')(t=s.get_value('time') - s.get_value('senescence').lifespan)
+                        * s.get_value('patient.MCV', lag=s.get_value('senescence.lifespan'))
+                        * s.get_value('senescence.d1')
+                        * s.get_value('patient.L', lag=s.get_value('senescence.lifespan'))
                         / s.get_value('patient.L'),
                     ),
                 ],
@@ -344,7 +350,7 @@ class ErythropoiesisMercaptopurineSystem(BaseSystem):
                         target=s.get_value('patient.MCV'),
                         rate=-0.15
                         * s.get_value('patient.MCV')
-                        * s.get_value('senescence').d1
+                        * s.get_value('senescence.d1')
                         * s.get_value('patient.L')
                         / s.get_value('patient.L'),
                     ),

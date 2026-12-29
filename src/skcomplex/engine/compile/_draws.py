@@ -28,8 +28,8 @@ class DrawsPass(BasePass):
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> turns = Interaction('turns', roles={'target': 'birds'}, laws=lambda s: [DynamicLaw(target=s.target.theta,
-        ...     update=s.target.theta + draw('turn', 'uniform'))])
+        >>> turns = Interaction('turns', laws=lambda s: [DynamicLaw(target=s.get_value('birds.theta'),
+        ...     update=s.get_value('birds.theta') + draw('turn', 'uniform'))])
         >>> system = System(components=[Element('birds', states={'theta': 0.0}, constants={'n_members': 10}), turns])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.draws.size

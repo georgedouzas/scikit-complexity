@@ -212,9 +212,9 @@ def _toy_values(system):
     return {name: float(trajectory.get_values(f'net.{name}')[0]) for name in TOY_NAMES}, trajectory
 
 
-def _one_off(label, target, laws):
-    """Return a rule written without a class on one target."""
-    return Interaction(label, roles={'target': target}, laws=laws)
+def _one_off(label, laws):
+    """Return a rule written without a class."""
+    return Interaction(label, laws=laws)
 
 
 def test_lowered_toy_network_reaches_the_optimum_of_raman():
@@ -233,12 +233,12 @@ def test_lowered_flow_network_equals_the_maximum_flow_of_networkx():
     graph.add_edge('s', 'b', capacity=1.0)
 
     def routes(s):
-        n = s.target
+        n = s.get_value('n')
         constraints = _constraints(n.sa <= 4, n.ab <= 3, n.sb <= 1, n.sa >= 0, n.ab >= 0, n.sb >= 0, n.sa - n.ab == 0)
         return [*constraints, StaticLaw(objective=-(n.ab + n.sb), over=[n.sa, n.ab, n.sb])]
 
     system = System(
-        components=[Element('n', states={'sa': 0.0, 'ab': 0.0, 'sb': 0.0}), _one_off('routes', 'n', routes)],
+        components=[Element('n', states={'sa': 0.0, 'ab': 0.0, 'sb': 0.0}), _one_off('routes', routes)],
     )
     trajectory = system.prepare().simulate(horizon=1.0)
     expected, _ = nx.maximum_flow(graph, 's', 'b')
@@ -258,11 +258,11 @@ def test_issues_report_a_nonlinear_relation_with_both_variables():
     """Test that a constraint with the product of two variables gives the issue that names them."""
 
     def product(s):
-        p = s.target
+        p = s.get_value('p')
         return [StaticLaw(constraint=p.v * p.w <= 1), StaticLaw(objective=-p.v, over=[p.v, p.w])]
 
     system = System(
-        components=[Element('p', states={'v': 0.0, 'w': 0.0}), _one_off('product', 'p', product)],
+        components=[Element('p', states={'v': 0.0, 'w': 0.0}), _one_off('product', product)],
     )
     report = PassCompiler().prepare(system).report_
     issues = [issue for issue in report.issues if issue.code == 'linear-program-form']
@@ -276,7 +276,7 @@ def test_issues_report_a_coefficient_that_reads_a_state():
     """Test that a coefficient of a variable that reads a state gives the form issue."""
 
     def reading(s):
-        p = s.target
+        p = s.get_value('p')
         return [
             StaticLaw(constraint=p.x * p.v <= 1),
             StaticLaw(objective=-p.v, over=[p.v]),
@@ -284,7 +284,7 @@ def test_issues_report_a_coefficient_that_reads_a_state():
         ]
 
     system = System(
-        components=[Element('p', states={'v': 0.0, 'x': 1.0}), _one_off('reading', 'p', reading)],
+        components=[Element('p', states={'v': 0.0, 'x': 1.0}), _one_off('reading', reading)],
     )
     with pytest.raises(ValidationError, match='linear-program-form'):
         system.prepare()
@@ -294,8 +294,10 @@ def test_issues_report_two_laws_that_hold_objectives():
     """Test that two merged laws with objectives give the issue that names both paths."""
     second = _one_off(
         'second',
-        'flows',
-        lambda s: [StaticLaw(constraint=s.target.v <= 1), StaticLaw(objective=-s.target.v, over=[s.target.v])],
+        lambda s: [
+            StaticLaw(constraint=s.get_value('flows.v') <= 1),
+            StaticLaw(objective=-s.get_value('flows.v'), over=[s.get_value('flows.v')]),
+        ],
     )
     report = PassCompiler().prepare(_flows(None, second)).report_
     issues = [issue for issue in report.issues if issue.code == 'linear-program-objectives']
@@ -309,13 +311,13 @@ def test_issues_name_a_variable_that_no_constraint_bounds():
     flows = Element('flows', states={'detour': 0.0, 'direct': 0.0})
 
     def laws(s):
-        direct, detour = s.target.direct, s.target.detour
+        direct, detour = s.get_value('flows.direct'), s.get_value('flows.detour')
         return [
             StaticLaw(objective=-(direct + detour), over=[direct, detour]),
             StaticLaw(constraint=direct <= 3, over=direct),
         ]
 
-    routing = Interaction('routing', roles={'target': 'flows'}, laws=laws)
+    routing = Interaction('routing', laws=laws)
     with pytest.raises(ValidationError, match=r'flows\.detour, which no constraint bounds.*linear-program-variable'):
         System(components=[flows, routing]).prepare()
 
@@ -361,7 +363,7 @@ def test_switches_follow_a_repressing_node_through_an_update_law():
     """
 
     def program(s):
-        cell = s.target
+        cell = s.get_value('cell')
         return [*_constraints(cell.v >= 0, cell.v <= 5 * cell.switch), StaticLaw(objective=-cell.v, over=[cell.v])]
 
     def repression(s):
@@ -374,7 +376,7 @@ def test_switches_follow_a_repressing_node_through_an_update_law():
         components=[
             Element('cell', states={'v': 0.0, 'switch': 0.0}),
             Element('node', states={'expressed': 1.0}),
-            _one_off('program', 'cell', program),
+            _one_off('program', program),
             Interaction('r', laws=repression),
         ],
     )
@@ -388,7 +390,7 @@ def test_infeasible_program_raises_with_the_program_time_and_subset():
 
     def maintenance(infeasible):
         def laws(s):
-            cell = s.target
+            cell = s.get_value('cell')
             constraints = _constraints(
                 cell.maintenance >= 8,
                 cell.uptake >= 0,
@@ -407,7 +409,7 @@ def test_infeasible_program_raises_with_the_program_time_and_subset():
         return System(
             components=[
                 Element('cell', states={'maintenance': 0.0, 'uptake': 0.0}),
-                _one_off('maintenance', 'cell', laws),
+                _one_off('maintenance', laws),
             ],
         )
 
@@ -441,7 +443,7 @@ def test_recorded_duals_give_the_change_of_the_objective():
 
 def _clock():
     """Return a counter whose update makes its system step in discrete time."""
-    count = _one_off('tick', 'clock', lambda s: [DynamicLaw(target=s.target.n, update=s.target.n + 1)])
+    count = _one_off('tick', lambda s: [DynamicLaw(target=s.get_value('clock.n'), update=s.get_value('clock.n') + 1)])
     return Element('clock', states={'n': 0.0}), count
 
 
@@ -476,7 +478,7 @@ def test_drift_solves_the_program_once_per_evaluation(backend):
     """Test that the drift solves one program once, however many rates read it, on both backends."""
 
     def rates(s):
-        e = s.target
+        e = s.get_value('e')
         return [
             StaticLaw(constraint=e.v <= e.a),
             StaticLaw(objective=-e.v, over=[e.v]),
@@ -486,7 +488,7 @@ def test_drift_solves_the_program_once_per_evaluation(backend):
         ]
 
     system = System(
-        components=[Element('e', states={'v': 0.0, 'a': 1.0, 'b': 1.0, 'c': 1.0}), _one_off('rates', 'e', rates)],
+        components=[Element('e', states={'v': 0.0, 'a': 1.0, 'b': 1.0, 'c': 1.0}), _one_off('rates', rates)],
         backend=backend(),
     )
     problem = system.prepare()._problem

@@ -364,7 +364,7 @@ class MovementInteraction(Interaction):
         """Move one agent whose condition holds, in its own activation."""
         if agent.alive and (self.condition is None or self.condition(agent, system)):
             occupied = (
-                {other.location_key for other in system.get_agents(self._get_role('target'))}
+                {other.location_key for other in system.get_agents(getattr(self, self._get_role('target')))}
                 if self.exclusive
                 else set()
             )
@@ -375,7 +375,7 @@ class MovementInteraction(Interaction):
 
         They move in their order or in random order.
         """
-        agents = system.get_agents(self._get_role('target'))
+        agents = system.get_agents(getattr(self, self._get_role('target')))
         occupied = {agent.location_key for agent in agents} if self.exclusive else set()
         probability = self._get_constant_value('probability', system)
         order = (
@@ -399,6 +399,10 @@ class MovementInteraction(Interaction):
         """
         if self.schedule == 'member':
             return [
-                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._move_member, label=self.phase),
+                DynamicLaw(
+                    target=namespace.get_value(getattr(self, self._get_role('target'))),
+                    update=self._move_member,
+                    label=self.phase,
+                ),
             ]
         return [DynamicLaw(target=namespace, update=self._move_all, label=self.phase)]

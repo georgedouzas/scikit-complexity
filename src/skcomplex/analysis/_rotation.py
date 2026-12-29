@@ -185,8 +185,8 @@ def rotation_number(
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> rotation = Interaction('rotation', roles={'target': 'map'}, constants={'Omega': 0.3}, laws=lambda s: [
-        ...     DynamicLaw(target=s.target.theta, update=s.target.theta + s.Omega)])
+        >>> rotation = Interaction('rotation', constants={'Omega': 0.3}, laws=lambda s: [
+        ...     DynamicLaw(target=s.get_value('map.theta'), update=s.get_value('map.theta') + s.get_value('Omega'))])
         >>> system = System(components=[Element('map', states={'theta': 0.0}), rotation])
         >>> trajectory = system.prepare().simulate(horizon=1000)
         >>> result = rotation_number(trajectory, variables=['map.theta'], kind_params={'period': 1.0})

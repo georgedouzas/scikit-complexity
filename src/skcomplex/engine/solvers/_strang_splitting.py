@@ -60,10 +60,10 @@ class StrangSplittingSolver(Solver):
         >>> from skcomplex.systems import System
         >>> space = PhaseSpace(LatticeSpace(8, discretization='finite-volume'), [('v', 16, -6.0, 6.0, False)])
         >>> gas = Element('gas', states={'x': np.repeat([1.0, 0.125], 64)}, space=space)
-        >>> stream = Interaction('stream', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     rate=-divergence([coordinate('v') * s.target.x, 0]))])
-        >>> relax = Interaction('relax', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     rate=maximum_entropy(s.target.x, axes=('v',)) - s.target.x)])
+        >>> stream = Interaction('stream', laws=lambda s: [DynamicLaw(target=s.get_value('gas.x'),
+        ...     rate=-divergence([coordinate('v') * s.get_value('gas.x'), 0]))])
+        >>> relax = Interaction('relax', laws=lambda s: [DynamicLaw(target=s.get_value('gas.x'),
+        ...     rate=maximum_entropy(s.get_value('gas.x'), axes=('v',)) - s.get_value('gas.x'))])
         >>> system = System(components=[gas, stream, relax], solver=StrangSplittingSolver(dt=0.005))
         >>> run = system.prepare().simulate([0.0, 0.1])
         >>> round(float(run.get_values('gas.x')[-1].sum() / run.get_values('gas.x')[0].sum()), 4)

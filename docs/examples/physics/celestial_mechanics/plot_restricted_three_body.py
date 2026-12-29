@@ -82,12 +82,11 @@ class RotatingFrameBodyElement(Element):
         self.py = py
 
 
-def _get_rotating_frame_energy(body: SimpleNamespace, motion: SimpleNamespace) -> Expression:
+def _get_rotating_frame_energy(body: SimpleNamespace, mu: object) -> Expression:
     """Return the Hamiltonian of a light body in the frame rotating with two primaries.
 
-    The frame rotates at unit angular velocity, and `motion` holds the mass fraction `mu` of the lighter primary.
+    The frame rotates at unit angular velocity, and `mu` is the mass fraction of the lighter primary.
     """
-    mu = motion.mu
     first = sqrt((body.x + mu) ** 2 + body.y**2)
     second = sqrt((body.x - 1 + mu) ** 2 + body.y**2)
     kinetic = (body.px**2 + body.py**2) / 2 + body.y * body.px - body.x * body.py
@@ -96,7 +95,7 @@ def _get_rotating_frame_energy(body: SimpleNamespace, motion: SimpleNamespace) -
 
 def _get_body_energy(s: SimpleNamespace) -> Expression:
     """Return the energy of the light body of a system, from its state and the mass fraction of its motion."""
-    return _get_rotating_frame_energy(s.body, s.motion)
+    return _get_rotating_frame_energy(s.body, s.motion.mu)
 
 
 class RotatingFrameMotionInteraction(Interaction):
@@ -130,13 +129,12 @@ class RotatingFrameMotionInteraction(Interaction):
                 The namespace of the light body and the time `t`.
         """
         super()._prepare(context)
-        body = context.target
-        t = context.t
+        t = context.get_value('time')
         names = ('x', 'y', 'px', 'py')
-        values = [getattr(body, name) for name in names]
+        values = [context.get_value(f'{self.target}.{name}') for name in names]
         symbols = [SR.symbol(f'_{name}') for name in names]
         x, y, px, py = symbols
-        hamiltonian = _get_rotating_frame_energy(SimpleNamespace(x=x, y=y, px=px, py=py), context)
+        hamiltonian = _get_rotating_frame_energy(SimpleNamespace(x=x, y=y, px=px, py=py), context.get_value('mu'))
         back = dict(zip(symbols, values, strict=True))
         rates = [hamiltonian.diff(px), hamiltonian.diff(py), -hamiltonian.diff(x), -hamiltonian.diff(y)]
         self.laws_ = [

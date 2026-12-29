@@ -66,8 +66,8 @@ class SpeedAdaptationInteraction(RelaxationInteraction):
     time and an additive noise of amplitude `sigma`, the value follows the Ornstein-Uhlenbeck process
     `dx = (goal - x) / time dt + sigma dW`, whose stationary variance is `sigma**2 time / 2`. The value is a state of
     the target, such as the flow `Q` of a road, or the speed `"x'"` of a car, the derivative of its position. A goal, a
-    time, or a noise is a number or a function of the namespace of the interaction, whose target is `s.target` and
-    whose entries of `constants` are `s.<name>`.
+    time, or a noise is a number or a function of the view of the interaction, which reads a value of the target by
+    path, such as `s.get_value('cars.x')`, and an entry of `constants` by its name, such as `s.get_value('V0')`.
 
     Args:
         label:
@@ -141,12 +141,14 @@ class OptimalVelocityInteraction(SpeedAdaptationInteraction):
 
     def _get_goal(self, namespace: SimpleNamespace) -> object:
         """Return the optimal velocity of the headway of every car."""
-        headway = OptimalVelocityInteraction._get_headway(namespace.target.x, namespace.road_length)
-        return namespace.V0 * (tanh(headway - namespace.hc) + tanh(namespace.hc))
+        x, road_length = namespace.get_value(f'{self.target}.x'), namespace.get_value('road_length')
+        headway = OptimalVelocityInteraction._get_headway(x, road_length)
+        hc = namespace.get_value('hc')
+        return namespace.get_value('V0') * (tanh(headway - hc) + tanh(hc))
 
     def _get_time(self, namespace: SimpleNamespace) -> object:
         """Return the relaxation time `1 / a`."""
-        return 1 / namespace.a
+        return 1 / namespace.get_value('a')
 
     @staticmethod
     def _get_headway(x: Expression, road_length: Expression) -> Expression:

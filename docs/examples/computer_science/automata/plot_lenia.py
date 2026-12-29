@@ -165,9 +165,9 @@ class LeniaUpdateInteraction(Interaction):
         growth: Expression = 0
         for source, radius, weight, peaks, mu, sigma in self.kernels:
             kernel = self._get_shell(distance / radius, peaks) / self._get_norm(radius, peaks)
-            potential = convolve(getattr(context.get_value(self.target), source), kernel, math.ceil(radius))
+            potential = convolve(context.get_value(f'{self.target}.{source}'), kernel, math.ceil(radius))
             growth += weight / total * (2 * exp(-((potential - mu) ** 2) / (2 * sigma**2)) - 1)
-        value = getattr(context.get_value(self.target), self.channel)
+        value = context.get_value(f'{self.target}.{self.channel}')
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=value, update=clip(value + growth / self.T, 0, 1))]
 
     @staticmethod

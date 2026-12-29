@@ -475,7 +475,7 @@ class WilhiteTradeNetworksSystem(BaseSystem):
     @staticmethod
     def _appraise(system: SystemView) -> None:
         """Set the marginal rate of substitution `good2 / good1` of the bundle of every trader."""
-        for trader in cast(list[BarterTraderView], system.get_agents('target')):
+        for trader in cast(list[BarterTraderView], system.get_agents('traders')):
             trader.mrs = trader.good2 / trader.good1
 
     def _build_system(self) -> System:
@@ -500,8 +500,9 @@ class WilhiteTradeNetworksSystem(BaseSystem):
                 traders,
                 Interaction(
                     'appraisal',
-                    roles={'target': 'traders'},
-                    laws=lambda s: [DynamicLaw(target=s, update=WilhiteTradeNetworksSystem._appraise)],
+                    laws=lambda s: [
+                        DynamicLaw(target=s, update=WilhiteTradeNetworksSystem._appraise),
+                    ],
                 ),
                 BilateralBarterInteraction(
                     'barter',

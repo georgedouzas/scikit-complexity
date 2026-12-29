@@ -57,10 +57,10 @@ class Partition:
         >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
         >>> from skcomplex.engine.solvers import CoSimulationSolver
         >>> from skcomplex.systems import System
-        >>> best = Interaction('best', roles={'target': 'cell'}, laws=lambda s: [StaticLaw(constraint=s.target.v <= 1),
-        ...     StaticLaw(objective=-s.target.v, over=s.target.v)])
-        >>> decay = Interaction('decay', roles={'target': 'pool'}, laws=lambda s: [DynamicLaw(target=s.target.y,
-        ...     rate=-s.target.y)])
+        >>> best = Interaction('best', laws=lambda s: [StaticLaw(constraint=s.get_value('cell.v') <= 1),
+        ...     StaticLaw(objective=-s.get_value('cell.v'), over=s.get_value('cell.v'))])
+        >>> decay = Interaction('decay', laws=lambda s: [DynamicLaw(target=s.get_value('pool.y'),
+        ...     rate=-s.get_value('pool.y'))])
         >>> fba = System('fba', components=[Element('cell', states={'v': 0.0}), best])
         >>> culture = System('culture', components=[Element('pool', states={'y': 1.0}), decay])
         >>> system = System(components=[fba, culture], solver=CoSimulationSolver())

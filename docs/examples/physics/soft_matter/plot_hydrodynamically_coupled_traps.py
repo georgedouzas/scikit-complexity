@@ -165,8 +165,9 @@ class BlinkingTrapsInteraction(StokesianMobilityInteraction):
         The trap is switched off for `off_time` of every period.
         """
         s = namespace
-        on = 1 if self.off_time == 0 else pulse_train(s.t * s.dt, self.on_time + self.off_time, self.on_time)
-        return -s.k * on * (s.target.x - s.center)
+        step = s.get_value('time') * s.get_value('dt')
+        on = 1 if self.off_time == 0 else pulse_train(step, self.on_time + self.off_time, self.on_time)
+        return -s.get_value('k') * on * (s.get_value(f'{self.target}.x') - s.get_value('center'))
 
 
 class HydrodynamicallyCoupledTrapsSystem(BaseSystem):
@@ -491,7 +492,7 @@ def _velocities(interaction, positions, **kwargs):
 
 def _external(s):
     """Return the force of a sphere, its constant `f`."""
-    return s.target.f
+    return s.get_value('spheres.f')
 
 
 # Check that a lone sphere moves at `F / (6 pi eta a)`.
@@ -580,7 +581,7 @@ swim = StokesianMobilityInteraction(
     'swim',
     target='spheres',
     orientation='p',
-    velocity=lambda s: 2 * s.target.p,
+    velocity=lambda s: 2 * s.get_value('spheres.p'),
     torque=lambda s: 8 * math.pi,
 )
 system = _system(swim, [[0.0, 0.0]], orientations=[[1.0, 0.0]])
@@ -592,7 +593,7 @@ np.testing.assert_allclose(trajectory.get_values('spheres.x')[-1, 0], [2.0, 2.0]
 repulsion = StokesianMobilityInteraction(
     'repulsion',
     target='spheres',
-    potential=lambda s, r: s.radius * (3 - r) ** 2,
+    potential=lambda s, r: s.get_value('radius') * (3 - r) ** 2,
     cutoff=3.0,
     tensor='free-draining',
 )
@@ -604,7 +605,7 @@ np.testing.assert_allclose(velocity[2], np.zeros(3), rtol=1e-6, atol=1e-12)
 
 def _trap(s):
     """Return the harmonic force of stiffness 10 towards the centre of a sphere."""
-    return -10 * (s.target.x - s.target.c)
+    return -10 * (s.get_value('spheres.x') - s.get_value('spheres.c'))
 
 
 # Check that free Brownian steps correlate as `M_12 / M_11` and trapped spheres reach the variance `kT / k`.

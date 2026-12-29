@@ -36,7 +36,7 @@ def _topple(value: Array, *around: Array, **kwargs: object) -> Array:
 
 def _avalanche_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the drop of a grain followed by the topplings of the pile until every site is below the threshold."""
-    height = s.target.height
+    height = s.get_value('pile.height')
     relaxation = relax(
         height,
         [DynamicLaw(target=height, update=_topple, update_params={'neighborhood': NEAREST})],
@@ -51,7 +51,7 @@ def _sandpile(shape: tuple[int, int], random_state: int) -> System:
     """Return the Bak-Tang-Wiesenfeld sandpile `pile` on a lattice with open edges, from random stable heights."""
     heights = check_random_state(random_state).integers(0, TOPPLING_THRESHOLD, size=shape).astype(float)
     pile = Element('pile', states={'height': heights.ravel()}, space=LatticeSpace(shape, boundary='fixed'))
-    avalanche = DrawingInteraction('avalanche', roles={'target': 'pile'}, laws=_avalanche_laws)
+    avalanche = DrawingInteraction('avalanche', laws=_avalanche_laws)
     return System(components=[pile, avalanche], random_state=random_state)
 
 
@@ -236,11 +236,11 @@ def _two_avalanches() -> list[object]:
 
     def laws(s):
         """Return the count of steps, active by the series at every count."""
-        n = s.target.n
+        n = s.get_value('counter.n')
         level = sum(where(n == step, value, 0) for step, value in enumerate([0, 1, 2, 0, 3, 0]))
         return [DynamicLaw(target=n, update=n + 1, update_params={'activity': level}, label='avalanche')]
 
-    rule = Interaction('count', roles={'target': 'counter'}, laws=laws)
+    rule = Interaction('count', laws=laws)
     system = System(components=[Element('counter', states={'n': 0.0}), rule])
     return system.prepare().simulate(horizon=np.arange(6.0)).events
 

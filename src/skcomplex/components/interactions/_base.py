@@ -47,6 +47,7 @@ ACTIVE = '_active'
 WIENER_SIZE = 3
 CACHE_ATTRIBUTES = frozenset({'_declared_from', '_declared_fields'})
 MAX_PROBES = 32
+NEIGHBOR_NAMES = frozenset({'degree', 'other'})
 PACKAGE = 'skcomplex.'
 LITERAL_PATH = re.compile(r"""get_value\(\s*(['"])(?P<path>[^'"{}]+)\1(?P<rest>[^)]*)\)""")
 PROBE_ERRORS = (
@@ -84,13 +85,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             The laws the interaction states for the elements it was last prepared against.
 
     See Also:
-        Interaction: Runs its laws once for the elements its roles bind.
+        Interaction: Runs its laws on the values they read by path.
         BaseElement: The base of the components that hold values.
 
     Examples:
         >>> from skcomplex.components.interactions import BaseInteraction
         >>> from skcomplex.systems import Interaction
-        >>> growth = Interaction('growth', roles={'target': 'rabbits'})
+        >>> growth = Interaction('growth', constants={'r': 0.5})
         >>> isinstance(growth, BaseInteraction), growth.label
         (True, 'growth')
     """
@@ -267,15 +268,31 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         source of the laws names literally join them, since a function such as `reduction` may stop the probe first.
         """
         names = {name: SR.var(name) for name, fields in self.get_declarations().items() if fields['kind'] != 'role'}
+        paths, _ = self._get_probed_reads(names)
+        return tuple(dict.fromkeys([*paths, *self._get_source_paths(names)]))
+
+    def _get_read_values(self) -> tuple[tuple[str, str], ...]:
+        """Return the label and the name of each value the laws read, such as `ball, x`."""
+        names = {name: SR.var(name) for name, fields in self.get_declarations().items() if fields['kind'] != 'role'}
+        values = self._get_probed_reads(names)[1]
+        return tuple(dict.fromkeys(item for item in values if item[1] not in NEIGHBOR_NAMES))
+
+    def _get_probed_reads(
+        self,
+        names: Mapping[str, Expression],
+    ) -> tuple[list[tuple[str, int | None, str | None]], list[tuple[str, str]]]:
+        """Return the paths the laws read, by member and position, and by value."""
         held: dict[str, SimpleNamespace] = {}
         paths: list[tuple[str, int | None, str | None]] = []
+        values: list[tuple[str, str]] = []
         for _ in range(MAX_PROBES):
-            paths, missing = self._get_probed_paths(names, held)
+            values.clear()
+            paths, missing = self._get_probed_paths(names, held, values)
             if missing is None:
                 break
             space, name = missing
             setattr(space, name, SR.var(f'read_{name}'))
-        return tuple(dict.fromkeys([*paths, *self._get_source_paths(names)]))
+        return paths, values
 
     def _get_source_paths(self, names: Mapping[str, Expression]) -> list[tuple[str, int | None, str | None]]:
         """Return the paths of components the source of the laws names as literal strings."""
@@ -302,6 +319,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         self,
         names: Mapping[str, Expression],
         held: dict[str, SimpleNamespace],
+        values: list[tuple[str, str]] | None = None,
     ) -> tuple[list[tuple[str, int | None, str | None]], tuple[SimpleNamespace, str] | None]:
         """Return the paths one probe of the laws reads, and a value it misses, or `None`.
 
@@ -313,6 +331,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             head, rest = BaseInteraction._get_flat_path(path).partition('.')[::2]
             if rest or (head not in names and head != TIME_PATH):
                 paths.append((head, member, at))
+            if rest and values is not None:
+                values.append((head, rest))
             if not rest and head not in names and head != TIME_PATH:
                 return held.setdefault(head, SimpleNamespace())
             return SR.var(f'read_{len(paths)}')
@@ -349,13 +369,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
         A member reads as `'nodes[12]'`.
         """
-        return tuple(
-            dict.fromkeys(
-                head if member is None else f'{head}[{member}]'
-                for head, member, at in self._get_read_paths()
-                if at is None
-            ),
-        )
+        read = [
+            head if member is None else f'{head}[{member}]' for head, member, at in self._get_read_paths() if at is None
+        ]
+        return tuple(dict.fromkeys([*read, *self._get_marked_labels()]))
+
+    def _get_marked_labels(self) -> tuple[str, ...]:
+        """Return the labels of the groups a constant holds a value per member of."""
+        return ()
 
     def _get_cell_groups(self) -> tuple[str, ...]:
         """Return the labels of the groups the laws read at the ends of a cell.
@@ -366,12 +387,37 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         reads = [(head, at) for head, _, at in self._get_read_paths() if at is not None]
         return tuple(dict.fromkeys(head for head, at in reads if at not in (*CELL_POSITIONS, CREATED_POSITION)))
 
+    def _get_variadic_entry(self, namespace: SimpleNamespace, label: str) -> object | None:
+        """Return the namespace of a label a role of several elements binds, or `None`."""
+        for name, fields in self.get_declarations().items():
+            bound = self._get_binding(name)
+            if fields['kind'] != 'role' or not isinstance(bound, list | tuple):
+                continue
+            labels = [item[0] if isinstance(item, tuple) else item for item in bound]
+            held = getattr(namespace, name, None)
+            if label in labels and isinstance(held, tuple) and len(held) == len(labels):
+                return held[labels.index(label)]
+        return None
+
     def _get_role_bound_to(self, label: str) -> str | None:
         """Return the role that binds a label, its own or that of a participant."""
         for name, fields in self.get_declarations().items():
             if fields['kind'] == 'role' and self._get_binding(name) == label:
                 return name
         return None
+
+    def _get_whole_holder(
+        self,
+        namespace: SimpleNamespace,
+        head: str,
+        label: str,
+        entry: object,
+    ) -> tuple[object, tuple[str, ...]]:
+        """Return what holds a whole component read by path, and the name that leads to it."""
+        if entry is not None:
+            return entry, ()
+        role = None if hasattr(namespace, head) else self._get_role_bound_to(label)
+        return namespace, (head if role is None else role,)
 
     def _get_holder_of(
         self,
@@ -385,16 +431,15 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         names = tuple(rest.split('.')) if rest else ()
         if at is not None:
             return getattr(namespace, at), names
+        entry = self._get_variadic_entry(namespace, head) if member is None else None
+        label = head if member is None else f'{head}[{member}]'
         if not rest:
-            role = (
-                None
-                if hasattr(namespace, head)
-                else self._get_role_bound_to(head if member is None else f'{head}[{member}]')
-            )
-            return namespace, (head if role is None else role,)
+            return self._get_whole_holder(namespace, head, label, entry)
         if head == self.label:
             return namespace, names
-        role = self._get_role_bound_to(head if member is None else f'{head}[{member}]')
+        if entry is not None:
+            return entry, names
+        role = self._get_role_bound_to(label)
         if role is not None:
             return getattr(namespace, role), names
         if isinstance(getattr(namespace, head, None), SimpleNamespace):
@@ -1503,6 +1548,13 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             return any(cls._is_state_names(arg) for arg in args)
         return origin is tuple and args == (str, Ellipsis)
 
+    def _get_values_named(self, role: str) -> tuple[str, ...]:
+        """Return the names of the values the laws read of the components of a role."""
+        bound = self._get_law_params().get(role)
+        items = bound if isinstance(bound, list | tuple) else ()
+        labels = {bound} if isinstance(bound, str) else {item for item in items if isinstance(item, str)}
+        return tuple(dict.fromkeys(name for label, name in self._get_read_values() if label in labels))
+
     def _get_state_names(self, names: Sequence[str]) -> tuple[str, ...]:
         """Return the states that declared names mean.
 
@@ -1590,11 +1642,16 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
 
         Examples:
             >>> from skcomplex.systems import Interaction
-            >>> from skcomplex.components.laws import DynamicLaw, StaticLaw
-            >>> growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(
-            ...     target=s.target.n, rate=1.0)])
-            >>> list(growth.get_requirements().roles)
-            ['target']
+            >>> from skcomplex.components.laws import DynamicLaw
+            >>> from skcomplex.types import Role
+            >>> class GrowthInteraction(Interaction):
+            ...     def __init__(self, label: str, target: Role = 'rabbits') -> None:
+            ...         super().__init__(label)
+            ...         self.target = target
+            ...     def _prepare(self, s):
+            ...         self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.n', order=1), rate=1.0)]
+            >>> GrowthInteraction('growth').get_requirements().roles['target']['states']
+            ('n',)
         """
         laws = self._get_law_classes()
         return RequirementsResult(
@@ -1602,7 +1659,8 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 name: self._get_fields_of(
                     replace(
                         declaration,
-                        states=self._get_state_names(declaration.states or self._get_state_arguments(declaration)),
+                        states=self._get_state_names(declaration.states or self._get_state_arguments(declaration))
+                        or self._get_values_named(name),
                     ),
                 )
                 for name, declaration in self._get_own_declarations().items()

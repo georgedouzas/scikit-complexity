@@ -26,7 +26,6 @@ def _decay(label: str = 'decay', target: str = 'tank', k: float = 1.0) -> Intera
     """Return an interaction that makes the level of a tank decay at the rate `k`."""
     return Interaction(
         label,
-        roles={'target': target},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value(f'{target}.x').diff(s.get_value('time')),
@@ -220,7 +219,6 @@ def _kicked(deviation: float, label: str = 'walker') -> System:
     """Return a system of one element whose state takes a normal kick of a deviation at every step."""
     kick = Interaction(
         'kick',
-        roles={'target': label},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value(f'{label}.x'),

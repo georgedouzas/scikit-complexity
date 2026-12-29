@@ -187,7 +187,7 @@ class IrradiationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the tumour, with `context.target`.
+                The view of the interaction.
         """
         super()._prepare(context)
         s = context

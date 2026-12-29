@@ -17,7 +17,7 @@ from skcomplex.components.spaces import ContinuousSpace, Neighborhood
 from skcomplex.engine.solvers import SymplecticSolver
 from skcomplex.errors import AnalysisError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import PerMember, check_random_state
+from skcomplex.types import check_random_state
 
 from ..conftest import _boids, _ising, _schelling, _vicsek
 
@@ -26,14 +26,15 @@ EMPTY = -1.0
 
 def _lennard_jones_laws(cutoff: float, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the Lennard-Jones force of the particles within the cutoff on every particle, over its mass."""
-    x = s.target.x
-    separation = x - s.target.other.x
+    x = s.get_value('fluid.x')
+    separation = x - s.get_value('fluid.other').x
     r = sqrt(separation.dot_product(separation))
     distance = SR.var('r', domain='positive')
-    energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
+    epsilon, sigma = s.get_value('epsilon'), s.get_value('sigma')
+    energy = 4 * epsilon * ((sigma / distance) ** 12 - (sigma / distance) ** 6)
     slope = energy.diff(distance).subs({distance: r})
     force = neighbor_sum(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': cutoff}))
-    return [DynamicLaw(target=x.diff(s.t, 2), rate=force / s.inertia.mass)]
+    return [DynamicLaw(target=s.get_value('fluid.x', order=2), rate=force / s.get_value('inertia.mass'))]
 
 
 def _lennard_jones_fluid(
@@ -54,15 +55,9 @@ def _lennard_jones_fluid(
     velocities -= velocities.mean(axis=0)
     box = ContinuousSpace(extent=(size, size), boundary='periodic')
     fluid = Element('fluid', states={'x': positions, "x'": velocities}, constants={'n_members': n_particles}, space=box)
-    inertia = Interaction(
-        'inertia',
-        roles={'target': 'fluid'},
-        constants={'mass': PerMember('target', 1.0)},
-        laws=[],
-    )
+    inertia = Interaction('inertia', constants={'mass': 1.0}, laws=lambda s: [])
     lj = Interaction(
         'lj',
-        roles={'target': 'fluid'},
         constants={'epsilon': 1.0, 'sigma': 1.0},
         laws=partial(_lennard_jones_laws, cutoff),
     )

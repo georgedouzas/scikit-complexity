@@ -173,7 +173,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the constants.
+                The view of the interaction, which reads the target, the time, and the constants by path.
 
         Raises:
             ValidationError:
@@ -194,14 +194,15 @@ class EinsteinFieldEquationsInteraction(Interaction):
 
     def _get_unknown(self, context: SimpleNamespace, name: str) -> Expression:
         """Return the state of the target or the constant of the interaction that a function of the ansatz names."""
-        holder = context.target if hasattr(context.target, name) else context
-        if not hasattr(holder, name):
+        path = f'{self.target}.{name}' if hasattr(context.get_value(self.target), name) else name
+        try:
+            return SR(context.get_value(path))
+        except AttributeError as error:
             error_msg = (
                 f'The metric of {self.label!r} has the function {name!r}, which is no state of the target or '
                 'constant of the interaction. Name every function of the ansatz after a state or a constant.'
             )
-            raise ValidationError(error_msg)
-        return SR(getattr(holder, name))
+            raise ValidationError(error_msg) from error
 
     def _get_functions(self) -> set[str]:
         """Return the names of the unknown functions of the ansatz."""
@@ -225,7 +226,8 @@ class EinsteinFieldEquationsInteraction(Interaction):
                 The derivative of a function of the coordinates.
 
             context:
-                The namespace of the interaction, with the target.
+                The view of the interaction, which reads the target by path.
+
 
             accelerations:
                 The symbols of the first and the second time derivatives of every state, by the order and the name.
@@ -285,7 +287,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
                 The entry of the mixed Einstein tensor.
 
             context:
-                The namespace of the target, the time `t`, and the constants.
+                The view of the interaction, which reads the target, the time, and the constants by path.
 
             accelerations:
                 The symbols of the first and the second time derivatives of every state, by the order and the name.
@@ -311,7 +313,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
         }
         expression = expression.subs(derivatives).subs(functions)
         coordinates = self.space_.coordinates_
-        expression = expression.subs({coordinates[self.time]: SR(context.t)})
+        expression = expression.subs({coordinates[self.time]: SR(context.get_value('time'))})
         kept = [item for index, item in enumerate(coordinates) if index != self.time and expression.has(item)]
         if kept:
             error_msg = (
@@ -335,7 +337,7 @@ class EinsteinFieldEquationsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the constants.
+                The view of the interaction, which reads the target, the time, and the constants by path.
 
         Returns:
             laws:
@@ -346,14 +348,12 @@ class EinsteinFieldEquationsInteraction(Interaction):
                 An equation does not reduce, is not linear in the second derivatives, or the equations do not fix them.
         """
         names = self._get_names()
-        member = context.target
-        t = context.t
         accelerations = {
             order: {name: SR.var(f'_derivative_{order}_{index}') for index, name in enumerate(names)}
             for order in (1, MAX_ORDER)
         }
         unknowns = list(accelerations[MAX_ORDER].values())
-        velocities = {accelerations[1][name]: SR(getattr(member, name)).diff(t) for name in names}
+        velocities = {accelerations[1][name]: SR(context.get_value(f'{self.target}.{name}', order=1)) for name in names}
         source = self._get_source(context)
         rows, rest = [], []
         for mu, nu in (tuple(pair) for pair in self.index_pairs):
@@ -375,6 +375,9 @@ class EinsteinFieldEquationsInteraction(Interaction):
             raise ValidationError(error_msg)
         rates = system.solve_right(matrix(SR, len(rest), 1, rest), check=False).column(0)
         return [
-            DynamicLaw(target=SR(getattr(member, name)).diff(t, 2), rate=SR(rate).simplify_full().subs(velocities))
+            DynamicLaw(
+                target=SR(context.get_value(f'{self.target}.{name}', order=2)),
+                rate=SR(rate).simplify_full().subs(velocities),
+            )
             for name, rate in zip(names, rates, strict=True)
         ]

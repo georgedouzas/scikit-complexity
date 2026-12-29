@@ -42,8 +42,8 @@ class ResidencesPass(BasePass):
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> stay = Interaction('stay', roles={'target': 'state'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     update=residence(s.target.x))])
+        >>> stay = Interaction('stay', laws=lambda s: [DynamicLaw(target=s.get_value('state.x'),
+        ...     update=residence(s.get_value('state.x')))])
         >>> system = System(components=[Element('state', states={'x': 0.0}), stay])
         >>> system.prepare().states_
         ('state.x', '__residence_0.previous', '__residence_0.count')

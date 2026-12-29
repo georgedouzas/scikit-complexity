@@ -75,10 +75,11 @@ def _xy(
 
 def _memory_step_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the step `x' = x + v` of every walker and its velocity `v' = alpha v + xi`, with a normal kick."""
-    x, v = s.target.x, s.target.v
+    x, v = s.get_value('walkers.x'), s.get_value('walkers.v')
+    kick = draw('xi', 'norm', loc=0, scale=s.get_value('sigma'))
     return [
         DynamicLaw(target=x, update=x + v),
-        DynamicLaw(target=v, update=s.alpha * v + draw('xi', 'norm', loc=0, scale=s.sigma)),
+        DynamicLaw(target=v, update=s.get_value('alpha') * v + kick),
     ]
 
 
@@ -98,7 +99,6 @@ def _random_walk_with_memory(
     )
     step = DrawingInteraction(
         'step',
-        roles={'target': 'walkers'},
         constants={'alpha': alpha, 'sigma': sigma},
         laws=_memory_step_laws,
     )

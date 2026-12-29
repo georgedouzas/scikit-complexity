@@ -103,10 +103,11 @@ class AdvectionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the field, the time `t`, and the constants.
+                The view of the interaction, which reads the field, the time, and the constants by path.
+
         """
         super()._prepare(context)
-        u = getattr(context.target, self.state)
+        u = context.get_value(f'{self.target}.{self.state}')
         drift = cast('Callable[[SimpleNamespace], object]', self.drift)(context)
         components = drift if isinstance(drift, FreeModuleElement | list | tuple) else [drift]
         self.laws_ = [DynamicLaw(target=u, rate=-divergence([SR(component) * u for component in components]))]
@@ -173,11 +174,12 @@ class DiffusivityInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the field, the time `t`, and the constants.
+                The view of the interaction, which reads the field, the time, and the constants by path.
+
         """
         super()._prepare(context)
-        u = getattr(context.target, self.state)
-        coefficient = self.coefficient(context) if callable(self.coefficient) else context.coefficient
+        u = context.get_value(f'{self.target}.{self.state}')
+        coefficient = self.coefficient(context) if callable(self.coefficient) else context.get_value('coefficient')
         self.laws_ = [DynamicLaw(target=u, rate=coefficient * laplacian(u))]
 
 
@@ -304,7 +306,7 @@ class WilsonSamplingInteraction(Interaction):
 
     def _get_action(self, namespace: SimpleNamespace) -> Expression:
         """Return the terms of the Wilson action that hold the angle of a link."""
-        theta = getattr(namespace.get_value(self.target), self.state)
+        theta = namespace.get_value(f'{self.target}.{self.state}')
         return -namespace.get_value('beta') * neighbors(
             cos(exterior_derivative(theta)),
             neighborhood=Neighborhood('coface'),

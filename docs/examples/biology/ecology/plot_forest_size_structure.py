@@ -130,7 +130,7 @@ class SizeGrowthInteraction(Interaction):
                 The namespace of the target and the sources, the time `t`, and the constants.
         """
         super()._prepare(context)
-        state = getattr(context.target, self.state)
+        state = context.get_value(f'{self.target}.{self.state}')
         drift = cast('Callable[[SimpleNamespace], object]', self.drift)(context)
         components = drift if isinstance(drift, FreeModuleElement | list | tuple) else [drift]
         self.laws_ = [DynamicLaw(target=state, rate=-divergence([SR(component) * state for component in components]))]
@@ -297,14 +297,17 @@ class ForestSizeStructureSystem(BaseSystem):
 
         def light(s: SimpleNamespace) -> Expression:
             return exp(
-                -self.shading * cumulative_integral(s.target.x * h ** (2 * self.hurst), HEIGHT_AXIS, reverse=True),
+                -self.shading
+                * cumulative_integral(s.get_value('forest.x') * h ** (2 * self.hurst), HEIGHT_AXIS, reverse=True),
             )
 
         def demography(s: SimpleNamespace) -> Expression:
-            consumption = reduce_axes(s.target.x * h ** (1 + 2 * self.hurst), ('h',))
+            consumption = reduce_axes(s.get_value('forest.x') * h ** (1 + 2 * self.hurst), ('h',))
             recruits = where(h < self.sapling + step, light(s) * growth * convolve(consumption, kernel) / step, 0)
-            mortality = light(s) * (h ** (2 * self.hurst) * s.target.x + growth * consumption / (self.resources * h))
-            return recruits - mortality * s.target.x
+            mortality = light(s) * (
+                h ** (2 * self.hurst) * s.get_value('forest.x') + growth * consumption / (self.resources * h)
+            )
+            return recruits - mortality * s.get_value('forest.x')
 
         grow = SizeGrowthInteraction(
             'growth',
@@ -314,8 +317,7 @@ class ForestSizeStructureSystem(BaseSystem):
         )
         demographics = Interaction(
             'demography',
-            roles={'target': 'forest'},
-            laws=lambda s: [DynamicLaw(target=s.target.x, rate=demography(s))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('forest.x'), rate=demography(s))],
         )
         return System(
             self.label,

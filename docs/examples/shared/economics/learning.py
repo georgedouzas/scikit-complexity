@@ -30,20 +30,20 @@ class PayoffLearningInteraction(Interaction):
 
     Economics names it reinforcement learning of payoffs, as in fictitious play and the attractions of
     experience-weighted learning. Each score moves towards the payoff its option realized in the step. Every step, the
-    score `s_k` of option `k` of every member moves towards the realized payoff `P_k` at the rate `a`, `s_k <- s_k + a
-    (P_k - s_k)`, so a score is an exponentially weighted mean of past payoffs, and the last payoff at the rate 1, by
-    the rule `'average'`. By the rule `'cumulative'` the score adds the payoff, `s_k <- s_k + P_k`, so it is the sum of
-    past payoffs, such as a virtual score. Without a `schedule` it sets update laws, and `payoff(namespace, k)` returns
-    the payoff of option `k` as a symbolic expression, where `namespace.target` holds the states and constants of the
-    group. With a `schedule` it sets one rule that walks the agents of the group in that order, and `payoff(agent,
-    system, k)` returns the payoff as a number, so it can read the agent and the history and storage of the system view.
-    Its scores may then be the components of one vector state, one per option, and a group of one member holds scores
-    that several groups share. With `chosen`, the name of a state that holds the index of the option a member chose,
-    only the score of that option moves, and the payoff of the other options is not read. Every agent reinforces at
-    once under the schedule `'synchronous'`, one after the other in their order or in a new random order every step
-    under `'sequential'` or `'random-sequential'`, and each in its own activation under `'member'`, together with the
-    rules of its element and the other member interactions, in the order the system lists them, such as after a choice
-    and a transfer in one visit.
+    score `s_k` of option `k` of every member moves towards the realized payoff `P_k` at the rate `a`,
+    `s_k <- s_k + a (P_k - s_k)`, so a score is an exponentially weighted mean of past payoffs, and the last payoff at
+    the rate 1, by the rule `'average'`. By the rule `'cumulative'` the score adds the payoff, `s_k <- s_k + P_k`, so it
+    is the sum of past payoffs, such as a virtual score. Without a `schedule` it sets update laws, and
+    `payoff(namespace, k)` returns the payoff of option `k` as a symbolic expression, where
+    `namespace.get_value('<group>.<name>')` reads a state or a constant of the group. With a `schedule` it sets one rule
+    that walks the agents of the group in that order, and `payoff(agent, system, k)` returns the payoff as a number, so
+    it can read the agent and the history and storage of the system view. Its scores may then be the components of one
+    vector state, one per option, and a group of one member holds scores that several groups share. With `chosen`, the
+    name of a state that holds the index of the option a member chose, only the score of that option moves, and the
+    payoff of the other options is not read. Every agent reinforces at once under the schedule `'synchronous'`, one
+    after the other in their order or in a new random order every step under `'sequential'` or `'random-sequential'`,
+    and each in its own activation under `'member'`, together with the rules of its element and the other member
+    interactions, in the order the system lists them, such as after a choice and a transfer in one visit.
 
     Args:
         label:
@@ -111,7 +111,7 @@ class PayoffLearningInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the members it binds.
+                The view of the interaction.
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = self._get_learning_laws(context)
@@ -185,7 +185,7 @@ class PayoffLearningInteraction(Interaction):
             system:
                 The system view of the learning.
         """
-        agents = list(system.get_agents('target'))
+        agents = list(system.get_agents(self.target))
         if self.schedule == 'synchronous':
             values = [self._get_scores(agent, system) for agent in agents]
             for agent, value in zip(agents, values, strict=True):
@@ -200,16 +200,16 @@ class PayoffLearningInteraction(Interaction):
     def _get_learning_laws(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the update of every score towards its payoff, or the rule of the schedule."""
         if self.schedule == 'member':
-            return [DynamicLaw(target=namespace.target, update=self._update_member, label=self.phase)]
+            return [DynamicLaw(target=namespace.get_value(self.target), update=self._update_member, label=self.phase)]
         if self.schedule is not None:
             return [DynamicLaw(target=namespace, update=self._update, label=self.phase)]
         laws: list[DynamicLaw] = []
         for index, name in enumerate(self.scores):
-            score = getattr(namespace.target, name)
+            score = namespace.get_value(f'{self.target}.{name}')
             payoff = self.payoff(namespace, index)
-            change = payoff if self.rule == 'cumulative' else namespace.rate * (payoff - score)
+            change = payoff if self.rule == 'cumulative' else namespace.get_value('rate') * (payoff - score)
             if self.chosen is not None:
-                change = where(getattr(namespace.target, self.chosen) == index, change, 0)
+                change = where(namespace.get_value(f'{self.target}.{self.chosen}') == index, change, 0)
             laws.append(DynamicLaw(target=score, update=score + change))
         return laws
 

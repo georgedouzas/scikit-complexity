@@ -211,8 +211,8 @@ class PolyhomeostaticNeuronSystem(BaseSystem):
                 target='neuron',
                 state='x',
                 constants={'I0': self.I0, 'A': self.A, 'omega': self.omega, 'Gamma': self.Gamma},
-                goal=lambda s: s.I0 + s.A * sin(s.omega * s.t),
-                time=lambda s: 1 / s.Gamma,
+                goal=lambda s: s.get_value('I0') + s.get_value('A') * sin(s.get_value('omega') * s.get_value('time')),
+                time=lambda s: 1 / s.get_value('Gamma'),
             ),
             Interaction(
                 'gain_plasticity',

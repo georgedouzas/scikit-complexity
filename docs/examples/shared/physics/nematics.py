@@ -101,6 +101,7 @@ class LandauDeGennesEnergyInteraction(GradientInteraction):
             density:
                 The density that the tensor moves down.
         """
-        quadratic = namespace.a if self.quadratic is None else self.quadratic(namespace)
-        tensor = getattr(namespace.target, self.state)
-        return self._get_density(tensor, quadratic, namespace.c, namespace.K) / namespace.gamma
+        quadratic = namespace.get_value('a') if self.quadratic is None else self.quadratic(namespace)
+        tensor = namespace.get_value(f'{self.target}.{self.state}')
+        c, K = namespace.get_value('c'), namespace.get_value('K')
+        return self._get_density(tensor, quadratic, c, K) / namespace.get_value('gamma')

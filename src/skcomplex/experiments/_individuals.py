@@ -134,12 +134,10 @@ def calibrate_individuals(
     Examples:
         >>> from skcomplex.experiments import calibrate_individuals
         >>> from sklearn.base import clone
-        >>> from skcomplex.systems import Element
-        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.systems import Element, Interaction, System
         >>> from skcomplex.components.laws import DynamicLaw
-        >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+        ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
         >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> rates = {'a': 0.4, 'b': 0.7}
         >>> runs = {k: clone(system).set_params(growth__r=r).prepare().simulate(20) for k, r in rates.items()}

@@ -4,6 +4,7 @@ import dataclasses
 import inspect
 import math
 import warnings
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -108,9 +109,9 @@ def _hutchinson(*, r: float = 1.0, tau: float = 2.0) -> System:
 def _bouncing_ball_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the fall of the height `h` under gravity and the impact on the floor that scales its speed by `e`."""
     height = s.get_value('ball.h')
-    velocity = height.diff(s.get_value('time'))
+    velocity = s.get_value('ball.h', order=1)
     return [
-        DynamicLaw(target=height.diff(s.get_value('time'), 2), rate=-s.get_value('g')),
+        DynamicLaw(target=s.get_value('ball.h', order=2), rate=-s.get_value('g')),
         DynamicLaw(
             events={
                 'impact': {
@@ -145,11 +146,16 @@ def _bathtub(water: float) -> System:
     return System(components=[TubElement('tub', water=water), flows])
 
 
-def _clock_laws(s: SimpleNamespace) -> list[BaseTerm]:
+def _clock_laws(label: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return a pendulum clock whose escapement `2 lam sign(|theta| - theta_c)` damps or pumps its swing."""
-    theta = s.target.theta
-    escapement = 2 * s.lam * sign(abs(theta) - s.theta_c)
-    return [DynamicLaw(target=theta.diff(s.t, 2), rate=-s.g * sin(theta) - escapement * theta.diff(s.t))]
+    theta = s.get_value(f'{label}.theta')
+    escapement = 2 * s.get_value('lam') * sign(abs(theta) - s.get_value('theta_c'))
+    return [
+        DynamicLaw(
+            target=s.get_value(f'{label}.theta', order=2),
+            rate=-s.get_value('g') * sin(theta) - escapement * s.get_value(f'{label}.theta', order=1),
+        ),
+    ]
 
 
 def _clocks(n_clocks: int = 2) -> System:
@@ -158,9 +164,8 @@ def _clocks(n_clocks: int = 2) -> System:
     motions = [
         Interaction(
             f'motion_{index}',
-            roles={'target': f'clock_{index}'},
             constants={'g': 9.8, 'lam': 0.1, 'theta_c': 0.1},
-            laws=_clock_laws,
+            laws=partial(_clock_laws, f'clock_{index}'),
         )
         for index in range(n_clocks)
     ]
@@ -327,20 +332,25 @@ def test_solver_with_methods_fills_the_defaults_of_the_method():
 
 def _system(label, laws, solver='auto', constants=None, **values):
     """Return one element of values whose interaction `laws` sets the laws, a function of the namespace."""
-    interaction = Interaction('laws', roles={'target': label}, laws=laws)
+    interaction = Interaction('laws', laws=laws)
     return System(components=[Element(label, states=values, constants=constants), interaction], solver=solver)
 
 
 def _clock(s):
     """Return a clock that ends the run at 3.2."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=1), DynamicLaw(events={'stop': {'when': x - 3.2, 'stop': True}})]
+    x = s.get_value('clock.x')
+    return [
+        DynamicLaw(target=s.get_value('clock.x', order=1), rate=1),
+        DynamicLaw(events={'stop': {'when': x - 3.2, 'stop': True}}),
+    ]
 
 
 def _first_order(s):
     """Return a first-order response to a step at 5."""
-    y = s.target.y
-    return [DynamicLaw(target=y.diff(s.t), rate=-s.target.k * y + step(s.t, 5.0))]
+    y = s.get_value('f.y')
+    return [
+        DynamicLaw(target=s.get_value('f.y', order=1), rate=-s.get_value('f.k') * y + step(s.get_value('time'), 5.0)),
+    ]
 
 
 def _geometric(convention):
@@ -348,10 +358,10 @@ def _geometric(convention):
 
     def laws(s):
         """Return the drift and the noise of the motion."""
-        x = s.target.x
+        x = s.get_value('g.x')
         return [
-            DynamicLaw(target=x.diff(s.t), rate=s.target.mu * x),
-            DynamicLaw(target=x, noise=s.target.sigma * x, noise_params={'convention': convention}),
+            DynamicLaw(target=s.get_value('g.x', order=1), rate=s.get_value('g.mu') * x),
+            DynamicLaw(target=x, noise=s.get_value('g.sigma') * x, noise_params={'convention': convention}),
         ]
 
     return laws
@@ -364,8 +374,8 @@ def _geometric_system(convention, solver='auto'):
 
 def _delayed(s):
     """Return a decay driven by the state one unit of time ago."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x(t=s.t - 1.0))]
+    x = s.get_value('d.x')
+    return [DynamicLaw(target=s.get_value('d.x', order=1), rate=-x(t=s.get_value('time') - 1.0))]
 
 
 def _impact_times(n_impacts, h=1.0, g=9.81, e=0.8):
@@ -480,8 +490,11 @@ def test_event_without_reset_fires_once():
 
     def marker(s):
         """Return a decline that marks its crossing of zero."""
-        x = s.target.x
-        return [DynamicLaw(target=x.diff(s.t), rate=-1), DynamicLaw(events={'event': {'when': x, 'direction': -1}})]
+        x = s.get_value('m.x')
+        return [
+            DynamicLaw(target=s.get_value('m.x', order=1), rate=-1),
+            DynamicLaw(events={'event': {'when': x, 'direction': -1}}),
+        ]
 
     trajectory = _system('m', marker, x=1.0).prepare().simulate(horizon=_horizon(2, 0.5))
     assert [event.time for event in trajectory.events] == pytest.approx([1.0])
@@ -494,9 +507,9 @@ def test_chattering_event_raises(solver):
 
     def sticky(s):
         """Return a decline whose reset puts the state just above zero."""
-        x = s.target.x
+        x = s.get_value('c.x')
         return [
-            DynamicLaw(target=x.diff(s.t), rate=-1),
+            DynamicLaw(target=s.get_value('c.x', order=1), rate=-1),
             DynamicLaw(events={'event': {'when': x, 'reset': {x: 1e-12}, 'direction': -1}}),
         ]
 
@@ -507,16 +520,16 @@ def test_chattering_event_raises(solver):
 def test_events_of_one_name_in_two_components_fire_together():
     """Test that two components whose events share a name fire them at the same time without a chattering error."""
 
-    def fill(s):
+    def fill(name, s):
         """Return a growth whose event resets the level to 1 when it crosses 2."""
-        x = s.target.x
+        x = s.get_value(f'{name}.x')
         return [
-            DynamicLaw(target=x.diff(s.t), rate=x / 2),
+            DynamicLaw(target=s.get_value(f'{name}.x', order=1), rate=x / 2),
             DynamicLaw(events={'refill': {'when': x - 2, 'reset': {x: 1.0}, 'direction': 1}}),
         ]
 
     tanks = [Element(name, states={'x': 1.0}) for name in ('a', 'b')]
-    interactions = [Interaction(f'fill_{name}', roles={'target': name}, laws=fill) for name in ('a', 'b')]
+    interactions = [Interaction(f'fill_{name}', laws=partial(fill, name)) for name in ('a', 'b')]
     trajectory = System(components=[*tanks, *interactions], solver=ScipyODESolver()).prepare().simulate(2.0)
     assert [event.label for event in trajectory.events] == ['refill', 'refill']
     assert trajectory.events[0].time == pytest.approx(trajectory.events[1].time)
@@ -538,8 +551,13 @@ def test_pulse_train_and_series_breakpoints():
 
     def driven(s):
         """Return a rate of periodic pulses and an interpolated series."""
-        drive = pulse_train(s.t, 2.0, 0.5) + series(s.t, [1.0, 3.0], [0.0, 1.0], kind='previous')
-        return [DynamicLaw(target=s.target.y.diff(s.t), rate=drive)]
+        drive = pulse_train(s.get_value('time'), 2.0, 0.5) + series(
+            s.get_value('time'),
+            [1.0, 3.0],
+            [0.0, 1.0],
+            kind='previous',
+        )
+        return [DynamicLaw(target=s.get_value('d.y', order=1), rate=drive)]
 
     system = _system('d', driven, y=0.0).prepare()
     assert system._problem.breakpoints.get_between(0.0, 5.0) == [0.5, 1.0, 2.0, 2.5, 3.0, 4.0, 4.5]
@@ -593,8 +611,8 @@ def test_milstein_and_heun_converge_on_additive_noise():
 
     def ornstein(s):
         """Return the relaxation and the additive noise of the process."""
-        x = s.target.x
-        return [DynamicLaw(target=x.diff(s.t), rate=-x), DynamicLaw(target=x, noise=1.0)]
+        x = s.get_value('o.x')
+        return [DynamicLaw(target=s.get_value('o.x', order=1), rate=-x), DynamicLaw(target=x, noise=1.0)]
 
     for stepper in (SDESolver(method='milstein', dt=0.01), SDESolver(method='heun', dt=0.01)):
         system = _system('o', ornstein, stepper, x=0.0).prepare()
@@ -632,8 +650,8 @@ def test_events_are_attached_to_frames():
 
 def _short_delay(s):
     """Return a decay driven by the state a delay `tau` ago."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x(t=s.t - s.target.tau))]
+    x = s.get_value('d.x')
+    return [DynamicLaw(target=s.get_value('d.x', order=1), rate=-x(t=s.get_value('time') - s.get_value('d.tau')))]
 
 
 @pytest.mark.parametrize('tau', [1e-4, 1e-6])
@@ -646,8 +664,13 @@ def test_very_short_delay_with_scipy(tau):
 
 def _monthly_dose(s):
     """Return a decay with a short dose every 21 days."""
-    c = s.target.c
-    return [DynamicLaw(target=c.diff(s.t), rate=-s.target.k * c + pulse_train(s.t, 21, 1 / 24))]
+    c = s.get_value('a.c')
+    return [
+        DynamicLaw(
+            target=s.get_value('a.c', order=1),
+            rate=-s.get_value('a.k') * c + pulse_train(s.get_value('time'), 21, 1 / 24),
+        ),
+    ]
 
 
 def test_periodic_breakpoints_over_unbounded_runs():
@@ -661,8 +684,8 @@ def test_periodic_breakpoints_over_unbounded_runs():
 
 def _scaled_delay(s):
     """Return a decay driven by the state twice the constant `tau` ago."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x(t=s.t - 2 * s.target.tau))]
+    x = s.get_value('d.x')
+    return [DynamicLaw(target=s.get_value('d.x', order=1), rate=-x(t=s.get_value('time') - 2 * s.get_value('d.tau')))]
 
 
 def test_delay_of_constant_expression():
@@ -700,19 +723,20 @@ def _crossing(label: str, guard, reset) -> Interaction:
     """Return an interaction of the counter whose crossing of a guard resets the tally."""
     return Interaction(
         label,
-        roles={'target': 'counter'},
-        laws=lambda s: [DynamicLaw(events={label: {'when': guard(s), 'reset': {s.target.tally: reset(s)}}})],
+        laws=lambda s: [
+            DynamicLaw(events={label: {'when': guard(s), 'reset': {s.get_value('counter.tally'): reset(s)}}}),
+        ],
     )
 
 
 def _doubling() -> Interaction:
     """Return a crossing at time 0.5 that doubles the tally and adds 1."""
-    return _crossing('doubling', lambda n: n.t - 0.5, lambda n: n.target.tally * 2 + 1)
+    return _crossing('doubling', lambda n: n.get_value('time') - 0.5, lambda n: n.get_value('counter.tally') * 2 + 1)
 
 
 def _adding() -> Interaction:
     """Return a crossing at time 0.5 that adds 10 to the tally."""
-    return _crossing('adding', lambda n: n.t - 0.5, lambda n: n.target.tally + 10)
+    return _crossing('adding', lambda n: n.get_value('time') - 0.5, lambda n: n.get_value('counter.tally') + 10)
 
 
 @pytest.mark.parametrize('solver', ['auto', RungeKuttaSolver(dt=0.01)])
@@ -732,7 +756,11 @@ def test_apply_runs_tied_crossings_in_declaration_order(solver):
 def test_apply_fires_every_member_of_a_group_that_crosses_at_one_time():
     """Test that identical members whose guards cross at one time each fire their reset."""
     group = Element('counter', states={'tally': np.zeros(3)}, constants={'n_members': 3})
-    crossing = _crossing('tick', lambda n: n.t - 0.5 - n.target.tally, lambda n: n.target.tally + 1)
+    crossing = _crossing(
+        'tick',
+        lambda n: n.get_value('time') - 0.5 - n.get_value('counter.tally'),
+        lambda n: n.get_value('counter.tally') + 1,
+    )
     trajectory = System(components=[group, crossing]).prepare().simulate(horizon=1.0)
     assert np.allclose(trajectory.get_values('counter.tally')[-1], 1.0)
     assert sorted(event.member for event in trajectory.events) == [0, 1, 2]

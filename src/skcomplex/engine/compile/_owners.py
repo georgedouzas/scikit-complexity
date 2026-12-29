@@ -35,16 +35,14 @@ class OwnersPass(BasePass):
 
     Examples:
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems import Element
-        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.systems import Element, Interaction, System
         >>> from skcomplex.components.laws import DynamicLaw
-        >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', states={'x': 40.0}), Element('predators', states={'x': 9.0})
-        >>> growth = Interaction('growth', roles={'target': 'prey'}, constants={'r': 1.0}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x, rate=s.r * s.target.x)])
-        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
-        ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
-        ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
+        >>> growth = Interaction('growth', laws=lambda s: [DynamicLaw(target=(x := s.get_value('prey.x')), rate=x)])
+        >>> predation = Interaction('predation', constants={'a': 0.1, 'b': 0.02}, laws=lambda s: [
+        ...     DynamicLaw(target=(x := s.get_value('prey.x')),
+        ...                rate=-s.get_value('a') * x * s.get_value('predators.x')),
+        ...     DynamicLaw(target=(y := s.get_value('predators.x')), rate=s.get_value('b') * x * y)])
         >>> system = System(components=[prey, predators, growth, predation])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> {owner: [kind.__name__ for kind in kinds] for owner, kinds in compilation.kinds.items()}

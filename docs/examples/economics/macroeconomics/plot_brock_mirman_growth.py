@@ -75,6 +75,11 @@ def _get_consumption(economy: SimpleNamespace, rates: SimpleNamespace) -> Expres
     return (1 - rates.alpha * rates.beta) * _get_output(economy, rates)
 
 
+def _get_rates(s: SimpleNamespace) -> SimpleNamespace:
+    """Return the constants of the saving that its laws read by path, as the namespace the helpers take."""
+    return SimpleNamespace(**{name: s.get_value(name) for name in ('alpha', 'beta', 'z_low', 'z_high')})
+
+
 def _observe_productivity(s: SimpleNamespace) -> Expression:
     """Return the productivity of the economy of the namespace of the system, with the constants of its saving."""
     return _get_productivity(s.economy, s.saving)
@@ -256,9 +261,15 @@ class BrockMirmanGrowthSystem(BaseSystem):
                 StochasticGrowthElement('economy', K=self.K, regime=self.regime),
                 Interaction(
                     'saving',
-                    roles={'target': 'economy'},
                     constants={'alpha': self.alpha, 'beta': self.beta, 'z_low': self.z_low, 'z_high': self.z_high},
-                    laws=lambda s: [DynamicLaw(target=s.target.K, update=s.alpha * s.beta * _get_output(s.target, s))],
+                    laws=lambda s: [
+                        DynamicLaw(
+                            target=s.get_value('economy.K'),
+                            update=s.get_value('alpha')
+                            * s.get_value('beta')
+                            * _get_output(s.get_value('economy'), _get_rates(s)),
+                        ),
+                    ],
                 ),
                 Interaction(
                     'productivity',

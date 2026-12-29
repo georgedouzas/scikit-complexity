@@ -29,27 +29,36 @@ X = var('x')
 
 def _get_ball(s: SimpleNamespace) -> list[object]:
     """Return the laws of a ball that falls and bounces, with the seven classes."""
-    h = s.target.h
-    speed = h.diff(s.t)
-    return [RateTerm(h.diff(s.t, 2), -9.81), EventTerm(h, {speed: -0.8 * speed}, direction=-1)]
+    h = s.get_value('e.h')
+    speed = s.get_value('e.h', order=1)
+    return [RateTerm(s.get_value('e.h', order=2), -9.81), EventTerm(h, {speed: -0.8 * speed}, direction=-1)]
 
 
 def _get_ball_law(s: SimpleNamespace) -> list[object]:
     """Return the law of a ball that falls and bounces, with a dynamic law."""
-    h = s.target.h
-    speed = h.diff(s.t)
+    h = s.get_value('e.h')
+    speed = s.get_value('e.h', order=1)
     bounce = {'when': h, 'reset': {speed: -0.8 * speed}, 'direction': -1}
-    return [DynamicLaw(target=h.diff(s.t, 2), rate=-9.81, events={'bounce': bounce})]
+    return [DynamicLaw(target=s.get_value('e.h', order=2), rate=-9.81, events={'bounce': bounce})]
 
 
 def _get_infection(s: SimpleNamespace) -> list[object]:
     """Return the jump of an infection, with the seven classes."""
-    return [JumpTerm(0.001 * s.target.S * s.target.I, {s.target.S: -1, s.target.I: 1}, label='infection')]
+    return [
+        JumpTerm(
+            0.001 * s.get_value('e.S') * s.get_value('e.I'),
+            {s.get_value('e.S'): -1, s.get_value('e.I'): 1},
+            label='infection',
+        ),
+    ]
 
 
 def _get_infection_law(s: SimpleNamespace) -> list[object]:
     """Return the jump of an infection, with a dynamic law."""
-    infection = {'frequency': 0.001 * s.target.S * s.target.I, 'change': {s.target.S: -1, s.target.I: 1}}
+    infection = {
+        'frequency': 0.001 * s.get_value('e.S') * s.get_value('e.I'),
+        'change': {s.get_value('e.S'): -1, s.get_value('e.I'): 1},
+    }
     return [DynamicLaw(jumps={'infection': infection})]
 
 
@@ -79,25 +88,34 @@ FORMS: dict[str, tuple[Element, Laws, Laws, object]] = {
     ),
     'stochastic differential equations': (
         Element('e', states={'x': 1.0}),
-        lambda s: [RateTerm(s.target.x, -s.target.x), NoiseTerm(s.target.x, 0.3)],
-        lambda s: [DynamicLaw(target=s.target.x, rate=-s.target.x, noise=0.3)],
+        lambda s: [RateTerm(s.get_value('e.x'), -s.get_value('e.x')), NoiseTerm(s.get_value('e.x'), 0.3)],
+        lambda s: [DynamicLaw(target=s.get_value('e.x'), rate=-s.get_value('e.x'), noise=0.3)],
         np.linspace(0, 1, 11),
     ),
     'jumps': (Element('e', states={'S': 990.0, 'I': 10.0}), _get_infection, _get_infection_law, np.arange(6.0)),
     'jumps per step': (
         Element('e', states={'n': 0.0}),
-        lambda s: [UpdateTerm(s.target.n, 2 * draw('jump_birth', 'bernoulli', p=0.3), increment=True, label='birth')],
-        lambda s: [DynamicLaw(jumps={'birth': {'probability': 0.3, 'change': {s.target.n: 2}}})],
+        lambda s: [
+            UpdateTerm(s.get_value('e.n'), 2 * draw('jump_birth', 'bernoulli', p=0.3), increment=True, label='birth'),
+        ],
+        lambda s: [DynamicLaw(jumps={'birth': {'probability': 0.3, 'change': {s.get_value('e.n'): 2}}})],
         np.arange(31.0),
     ),
     'map with activity': (
         Element('e', states={'n': 0.0}),
-        lambda s: [UpdateTerm(s.target.n, s.target.n + 1, activity=_get_level(s.target.n), label='avalanche')],
+        lambda s: [
+            UpdateTerm(
+                s.get_value('e.n'),
+                s.get_value('e.n') + 1,
+                activity=_get_level(s.get_value('e.n')),
+                label='avalanche',
+            ),
+        ],
         lambda s: [
             DynamicLaw(
-                target=s.target.n,
-                update=s.target.n + 1,
-                update_params={'activity': _get_level(s.target.n)},
+                target=s.get_value('e.n'),
+                update=s.get_value('e.n') + 1,
+                update_params={'activity': _get_level(s.get_value('e.n'))},
                 label='avalanche',
             ),
         ],
@@ -105,34 +123,40 @@ FORMS: dict[str, tuple[Element, Laws, Laws, object]] = {
     ),
     'map': (
         Element('e', states={'x': 0.2}),
-        lambda s: [UpdateTerm(s.target.x, 3.2 * s.target.x * (1 - s.target.x))],
-        lambda s: [DynamicLaw(target=s.target.x, update=3.2 * s.target.x * (1 - s.target.x))],
+        lambda s: [UpdateTerm(s.get_value('e.x'), 3.2 * s.get_value('e.x') * (1 - s.get_value('e.x')))],
+        lambda s: [DynamicLaw(target=s.get_value('e.x'), update=3.2 * s.get_value('e.x') * (1 - s.get_value('e.x')))],
         np.arange(21.0),
     ),
     'agents': (
         Element('e', states={'savings': 0.0, 'rate': 1.0}, constants={'n_members': 3}),
-        lambda s: [UpdateTerm(s.target, _save)],
-        lambda s: [DynamicLaw(target=s.target, update=_save)],
+        lambda s: [UpdateTerm(s.get_value('e'), _save)],
+        lambda s: [DynamicLaw(target=s.get_value('e'), update=_save)],
         2,
     ),
     'lattice': (
         Element('e', states={'x': [0.0, 1.0, 2.0, 3.0, 4.0]}, space=LatticeSpace(5)),
-        lambda s: [UpdateTerm(s.target.x, _get_left, neighborhood=AROUND)],
-        lambda s: [DynamicLaw(target=s.target.x, update=_get_left, update_params={'neighborhood': AROUND})],
+        lambda s: [UpdateTerm(s.get_value('e.x'), _get_left, neighborhood=AROUND)],
+        lambda s: [DynamicLaw(target=s.get_value('e.x'), update=_get_left, update_params={'neighborhood': AROUND})],
         3,
     ),
     'renewal': (
         Element('e', states={'n': 0.0}),
-        lambda s: [JumpTerm(waiting=draw('wait', 'expon'), reset={s.target.n: s.target.n + 1}, label='ticks')],
         lambda s: [
-            DynamicLaw(jumps={'ticks': {'waiting': draw('wait', 'expon'), 'reset': {s.target.n: s.target.n + 1}}}),
+            JumpTerm(waiting=draw('wait', 'expon'), reset={s.get_value('e.n'): s.get_value('e.n') + 1}, label='ticks'),
+        ],
+        lambda s: [
+            DynamicLaw(
+                jumps={
+                    'ticks': {'waiting': draw('wait', 'expon'), 'reset': {s.get_value('e.n'): s.get_value('e.n') + 1}},
+                },
+            ),
         ],
         np.arange(0.0, 10.25, 0.25),
     ),
     'fractional differential equations': (
         Element('e', states={'x': 1.0}),
-        lambda s: [RateTerm(fractional(s.target.x, 0.6), -s.target.x)],
-        lambda s: [DynamicLaw(target=fractional(s.target.x, 0.6), rate=-s.target.x)],
+        lambda s: [RateTerm(fractional(s.get_value('e.x'), 0.6), -s.get_value('e.x'))],
+        lambda s: [DynamicLaw(target=fractional(s.get_value('e.x'), 0.6), rate=-s.get_value('e.x'))],
         np.arange(0, 5.5, 0.5),
     ),
 }

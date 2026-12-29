@@ -61,7 +61,7 @@ class EvaporationInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=getattr(context.get_value(self.target), self.state), rate=self._get_rate(context)),
+            DynamicLaw(target=context.get_value(f'{self.target}.{self.state}'), rate=self._get_rate(context)),
         ]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
@@ -75,7 +75,7 @@ class EvaporationInteraction(Interaction):
             rate:
                 The rate of the mark.
         """
-        loss: Expression = -namespace.get_value('evaporation') * getattr(namespace.get_value(self.target), self.state)
+        loss: Expression = -namespace.get_value('evaporation') * namespace.get_value(f'{self.target}.{self.state}')
         return loss
 
 

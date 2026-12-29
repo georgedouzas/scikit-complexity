@@ -43,8 +43,9 @@ class MetropolisSolver(Solver):
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.engine.solvers import MetropolisSolver
         >>> from skcomplex.systems import System
-        >>> ising = Interaction('ising', roles={'target': 'spins'}, laws=lambda s: [StaticLaw(
-        ...     objective=-s.target.spin * neighbors(s.target.other.spin), over=s.target.spin)])
+        >>> ising = Interaction('ising', laws=lambda s: [StaticLaw(
+        ...     objective=-s.get_value('spins.spin') * neighbors(s.get_value('spins.other').spin),
+        ...     over=s.get_value('spins.spin'))])
         >>> spin = np.random.default_rng(0).choice([-1.0, 1.0], 64)
         >>> spins = Element('spins', states={'spin': spin}, space=LatticeSpace((8, 8)))
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})

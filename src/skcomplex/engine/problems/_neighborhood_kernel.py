@@ -158,10 +158,11 @@ class NeighborhoodKernel(BaseKernel):
         >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node', request_params={'edges': 1})])
+        >>> growth = Interaction('growth', laws=lambda s: [UpdateTerm(None, 1, request='add-node',
+        ...     request_params={'edges': 1})])
         >>> nodes = Element('nodes', states={'k': 0.0}, space=NetworkSpace(nx.complete_graph(3)))
         >>> from skcomplex.components.laws.utils import neighbors
-        >>> degree = Interaction('degree', roles={'target': 'nodes'}, laws=lambda s: [DynamicLaw(target=s.target.k,
+        >>> degree = Interaction('degree', laws=lambda s: [DynamicLaw(target=s.get_value('nodes.k'),
         ...     update=neighbors(1))])
         >>> problem = System(components=[nodes, growth, degree]).prepare().simulate(horizon=0).problem
         >>> kernel = problem.topology.reductions.neighbourhoods[0]
@@ -600,8 +601,8 @@ class _ReductionSchedule:
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import reduction
         >>> from skcomplex.systems import System
-        >>> pull = Interaction('pull', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     rate=reduction(s.target.x) / reduction(1, kind='count') - s.target.x)])
+        >>> pull = Interaction('pull', laws=lambda s: [DynamicLaw(target=s.get_value('agents.x'),
+        ...     rate=reduction(s.get_value('agents.x')) / reduction(1, kind='count') - s.get_value('agents.x'))])
         >>> agents = Element('agents', states={'x': [0.0, 1.0, 2.0]}, constants={'n_members': 3})
         >>> system = System(components=[agents, pull])
         >>> schedule = system.prepare().simulate(horizon=0).problem.jacobian.reductions

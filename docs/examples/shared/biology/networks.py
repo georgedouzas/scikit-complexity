@@ -203,7 +203,7 @@ class EdgeDrawInteraction(Interaction):
 
         Args:
             context:
-                The namespace of an edge, with the member `context.edge` of the group on the edges.
+                The view of an edge, which reads the member of the group on the edge at `'edge'`.
         """
         super()._prepare(context)
         edge = context.get_value(self.group, at='edge')
@@ -352,7 +352,8 @@ class SpreadingInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the group, with `context.target`.
+                The view of the interaction, which reads the group of the target.
+
         """
         super()._prepare(context)
         member = context.get_value(self.target)

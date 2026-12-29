@@ -96,7 +96,7 @@ class GrowthInteraction(Interaction):
 
         It is delayed by `tau` when the delay is above 0.
         """
-        population = getattr(namespace.get_value(self.target), self.state)
+        population = namespace.get_value(f'{self.target}.{self.state}')
         return population(t=namespace.get_value('time') - namespace.get_value('tau')) if self.tau else population
 
     def _get_capacity(self, namespace: SimpleNamespace) -> Expression:
@@ -120,7 +120,7 @@ class GrowthInteraction(Interaction):
     def _get_growth(self, namespace: SimpleNamespace) -> Expression:
         """Return the growth of the population by the form."""
         s = namespace
-        n = getattr(s.get_value(self.target), self.state)
+        n = s.get_value(f'{self.target}.{self.state}')
         if self.form == 'logistic':
             return s.get_value('r') * n * (1 - self._get_crowding(s))
         if self.form == 'gompertz':
@@ -187,7 +187,7 @@ class GrowthInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_ = [
-            DynamicLaw(target=getattr(context.get_value(self.target), self.state), rate=self._get_rate(context)),
+            DynamicLaw(target=context.get_value(f'{self.target}.{self.state}'), rate=self._get_rate(context)),
         ]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
@@ -201,5 +201,5 @@ class GrowthInteraction(Interaction):
             rate:
                 The rate of the population.
         """
-        n = getattr(namespace.get_value(self.target), self.state)
+        n = namespace.get_value(f'{self.target}.{self.state}')
         return self._get_growth(namespace) - namespace.get_value('h') * n

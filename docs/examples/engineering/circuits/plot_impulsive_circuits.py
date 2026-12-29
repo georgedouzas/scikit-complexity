@@ -149,7 +149,10 @@ class ImpulsiveCircuitsSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the circuit, the impulses, and the voltage law of the free circuit."""
         values = {'x': self.x, "x'": self.current}
-        kick = {"x'": lambda s: s.target.x.diff(s.t) + self.A / (s.free.L * s.free.C)}
+        kick = {
+            "x'": lambda s: s.get_value('circuit.x', order=1)
+            + self.A / (s.get_value('free.L') * s.get_value('free.C')),
+        }
         return System(
             self.label,
             components=[
@@ -265,7 +268,7 @@ def _run_pulses(pulse, until):
 
 def _dose(**arguments):
     """Return pulses that add one unit to the amount."""
-    return PulseInteraction('dose', target='body', reset={'c': lambda s: s.target.c + 1.0}, **arguments)
+    return PulseInteraction('dose', target='body', reset={'c': lambda s: s.get_value('body.c') + 1.0}, **arguments)
 
 
 # Pulses at given times add their unit at exactly those times.
@@ -284,14 +287,19 @@ np.testing.assert_allclose([event.time for event in run.events], [1.5, 3.0, 4.5,
 
 # Pulses on a group set every member from its own state.
 bodies = Element('bodies', states={'c': [0.0, 1.0, 2.0]}, constants={'n_members': 3})
-dose = PulseInteraction('dose', target='bodies', reset={'c': lambda s: s.target.c + 1.0}, times=(1.0,))
+dose = PulseInteraction('dose', target='bodies', reset={'c': lambda s: s.get_value('bodies.c') + 1.0}, times=(1.0,))
 decay = _DecayInteraction('decay', target='bodies')
 run = System(components=[bodies, decay, dose]).prepare().simulate(horizon=_horizon(2, 0.25))
 expected = (np.array([0.0, 1.0, 2.0]) * np.exp(-1.0) + 1.0) * np.exp(-1.0)
 np.testing.assert_allclose(run.get_values('bodies.c')[-1], expected, rtol=1e-3)
 
 # A pulse on `x'` at time 1 sets a body at rest moving, so it travels 2 by time 3.
-kick = PulseInteraction('kick', target='body', reset={"x'": lambda s: s.target.x.diff(s.t) + 1.0}, times=(1.0,))
+kick = PulseInteraction(
+    'kick',
+    target='body',
+    reset={"x'": lambda s: s.get_value('body.x', order=1) + 1.0},
+    times=(1.0,),
+)
 coasting = System(
     components=[Element('body', states={'x': 0.0}), _CoastInteraction('coast', target='body'), kick],
 )

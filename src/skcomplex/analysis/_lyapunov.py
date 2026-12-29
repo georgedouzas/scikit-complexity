@@ -150,14 +150,13 @@ class LyapunovResult:
     Examples:
         >>> import numpy as np
         >>> from skcomplex.analysis import lyapunov
-        >>> from skcomplex.systems import Element
-        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.systems import Element, Interaction, System
         >>> from skcomplex.components.laws import DynamicLaw
-        >>> from skcomplex.systems import System
-        >>> flow = Interaction('flow', roles={'p': 'point'}, constants={'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3},
-        ...     laws=lambda s: [DynamicLaw(target=s.p.x, rate=s.sigma * (s.p.y - s.p.x)), DynamicLaw(target=s.p.y,
-        ...     rate=s.p.x * (s.rho - s.p.z) - s.p.y), DynamicLaw(target=s.p.z, rate=s.p.x * s.p.y - s.beta * s.p.z)])
-        >>> system = System(components=[Element('point', states={'x': 1.0, 'y': 1.0, 'z': 1.0}), flow])
+        >>> flow = Interaction('flow', constants={'sigma': 10.0, 'rho': 28.0, 'beta': 8 / 3}, laws=lambda s: [
+        ...     DynamicLaw(target=(x := s.get_value('p.x')), rate=s.get_value('sigma') * (s.get_value('p.y') - x)),
+        ...     DynamicLaw(target=(y := s.get_value('p.y')), rate=x * (s.get_value('rho') - s.get_value('p.z')) - y),
+        ...     DynamicLaw(target=(z := s.get_value('p.z')), rate=x * y - s.get_value('beta') * z)])
+        >>> system = System(components=[Element('p', states={'x': 1.0, 'y': 1.0, 'z': 1.0}), flow])
         >>> settings = {'coupling': np.eye(3), 'alphas': [0.0, 2.0]}
         >>> lyapunov(system, kind='master-stability', kind_params=settings).exponents.round(1).tolist()
         [0.9, -1.1]
@@ -258,12 +257,11 @@ def lyapunov(
 
     Examples:
         >>> from skcomplex.analysis import lyapunov
-        >>> from skcomplex.systems import Element
-        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.systems import Element, Interaction, System
         >>> from skcomplex.components.laws import DynamicLaw
-        >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'map'}, constants={'r': 4.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', constants={'r': 4.0},
+        ...     laws=lambda s: [DynamicLaw(target=s.get_value('map.x'),
+        ...     update=s.get_value('r') * s.get_value('map.x') * (1 - s.get_value('map.x')))])
         >>> system = System(components=[Element('map', states={'x': 0.2}), logistic])
         >>> float(lyapunov(system, kind_params={'until': 20000}).exponents[0].round(2))
         0.69

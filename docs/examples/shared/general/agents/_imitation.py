@@ -188,7 +188,7 @@ class ImitationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the interaction on an edge.
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = self._get_imitation_laws(context)
@@ -200,17 +200,26 @@ class ImitationInteraction(Interaction):
         """
         return None if self.layer is None else Neighborhood('adjacency', {'layer': self.layer})
 
-    def _get_fermi(self, member: SimpleNamespace, other: SimpleNamespace, intensity: Expression) -> Expression:
-        """Return the Fermi probability that a member copies another of a different payoff."""
-        return 1 / (1 + exp(-intensity * (getattr(other, self.payoff) - getattr(member, self.payoff))))
+    def _read(self, namespace: SimpleNamespace, name: str, at: str | None = None) -> Expression:
+        """Return a value of the target at its own end of the edge, or at the end `at`, such as `'source'`."""
+        value: Expression = namespace.get_value(f'{getattr(self, self._get_role("target"))}.{name}', at=at)
+        return value
+
+    def _get_fermi(
+        self,
+        namespace: SimpleNamespace,
+        member: str | None,
+        other: str | None,
+        intensity: Expression,
+    ) -> Expression:
+        """Return the Fermi probability that the member at one end copies the other end of a different payoff."""
+        gain = self._read(namespace, self.payoff, other) - self._read(namespace, self.payoff, member)
+        return 1 / (1 + exp(-intensity * gain))
 
     def _get_counts(self, namespace: SimpleNamespace) -> dict[float, Expression]:
         """Return the number of the neighbours of the target that hold every option."""
-        source, over = self._get_member(namespace, 'source'), self._get_neighborhood()
-        return {
-            option: neighbors(where(getattr(source, self.state) == option, 1, 0), neighborhood=over)
-            for option in self.options
-        }
+        source, over = self._read(namespace, self.state, 'source'), self._get_neighborhood()
+        return {option: neighbors(where(source == option, 1, 0), neighborhood=over) for option in self.options}
 
     def _get_majority(self, namespace: SimpleNamespace) -> dict[float, Expression]:
         """Return the indicator of every option most neighbours of the target hold.
@@ -232,11 +241,11 @@ class ImitationInteraction(Interaction):
 
         It returns whether that payoff is larger than the target's.
         """
-        source, over = self._get_member(namespace, 'source'), self._get_neighborhood()
-        payoff = getattr(source, self.payoff)
-        best = neighbors(getattr(source, self.state), kind='argmax', neighborhood=over, weights=payoff)
+        over = self._get_neighborhood()
+        payoff = self._read(namespace, self.payoff, 'source')
+        best = neighbors(self._read(namespace, self.state, 'source'), kind='argmax', neighborhood=over, weights=payoff)
         largest = neighbors(payoff, kind='max', neighborhood=over)
-        return best, where(largest > getattr(self._get_member(namespace, 'target'), self.payoff), 1, 0)
+        return best, where(largest > self._read(namespace, self.payoff), 1, 0)
 
     def _switches(self, value: Expression, rate: Expression, chosen: Expression) -> list[DynamicLaw]:
         """Return the jumps of a state from every option to the chosen option.
@@ -257,22 +266,24 @@ class ImitationInteraction(Interaction):
 
     def _get_copies(
         self,
-        member: SimpleNamespace,
-        other: SimpleNamespace,
+        member: str | None,
+        other: str | None,
         namespace: SimpleNamespace,
     ) -> list[DynamicLaw]:
-        """Return the copies by a member of the state of the other end of an edge.
+        """Return the copies by the member at one end of an edge of the state of the other end.
 
-        The other end is chosen among its neighbours.
+        An end is `None` for the own end of the target and `'source'` for the other one, which is chosen among its
+        neighbours.
         """
-        value, rate = getattr(member, self.state), self._get_constant_symbol('rate', namespace) / member.degree
+        value = self._read(namespace, self.state, member)
+        rate = self._get_constant_symbol('rate', namespace) / self._read(namespace, 'degree', member)
         if self.rule == 'fermi':
-            rate = rate * self._get_fermi(member, other, self._get_constant_symbol('intensity', namespace))
-        return self._switches(value, rate, getattr(other, self.state))
+            rate = rate * self._get_fermi(namespace, member, other, self._get_constant_symbol('intensity', namespace))
+        return self._switches(value, rate, self._read(namespace, self.state, other))
 
     def _get_jumps(self, namespace: SimpleNamespace) -> list[DynamicLaw]:
         """Return the jumps of the state at the rate of imitation, in continuous time."""
-        value = getattr(self._get_member(namespace, 'target'), self.state)
+        value = self._read(namespace, self.state)
         if self.rule == 'majority':
             leads = self._get_majority(namespace)
             return [
@@ -293,8 +304,7 @@ class ImitationInteraction(Interaction):
             return self._switches(value, self._get_constant_symbol('rate', namespace) * better, best)
         if self.rule not in ('random', 'fermi'):
             raise self._get_variant_error(self.rule, 'rule', '_get_jumps')
-        source, target = self._get_member(namespace, 'source'), self._get_member(namespace, 'target')
-        return [*self._get_copies(target, source, namespace), *self._get_copies(source, target, namespace)]
+        return [*self._get_copies(None, 'source', namespace), *self._get_copies('source', None, namespace)]
 
     @staticmethod
     def _get_draw_name(state: Expression, kind: str) -> str:
@@ -310,15 +320,15 @@ class ImitationInteraction(Interaction):
 
         It comes from the option it copies or its own.
         """
-        source, target = self._get_member(namespace, 'source'), self._get_member(namespace, 'target')
-        value = getattr(target, self.state)
+        value = self._read(namespace, self.state)
         probability, over = self._get_constant_symbol('probability', namespace), self._get_neighborhood()
         counts = self._get_counts(namespace)
         degree = sum(counts.values(), SR(0))
         if self.rule == 'fermi':
-            fermi = self._get_fermi(target, source, self._get_constant_symbol('intensity', namespace))
+            fermi = self._get_fermi(namespace, None, 'source', self._get_constant_symbol('intensity', namespace))
+            source = self._read(namespace, self.state, 'source')
             weights = [
-                probability * neighbors(where(getattr(source, self.state) == option, 1, 0) * fermi, neighborhood=over)
+                probability * neighbors(where(source == option, 1, 0) * fermi, neighborhood=over)
                 for option in self.options
             ]
         else:
@@ -335,7 +345,7 @@ class ImitationInteraction(Interaction):
 
         It is for discrete time.
         """
-        value = getattr(self._get_member(namespace, 'target'), self.state)
+        value = self._read(namespace, self.state)
         if self.rule in ('random', 'fermi'):
             return [DynamicLaw(target=value, update=self._draw_copy(namespace), label=self.phase)]
         if self.rule == 'majority':
@@ -364,7 +374,7 @@ class ImitationInteraction(Interaction):
 
         Args:
             namespace:
-                The namespace of an edge.
+                The view of the interaction on an edge.
 
         Returns:
             laws:
@@ -372,7 +382,11 @@ class ImitationInteraction(Interaction):
         """
         if self.schedule == 'member':
             return [
-                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._imitate_member, label=self.phase),
+                DynamicLaw(
+                    target=namespace.get_value(getattr(self, self._get_role('target'))),
+                    update=self._imitate_member,
+                    label=self.phase,
+                ),
             ]
         if self.schedule is not None:
             return [DynamicLaw(target=namespace, update=self._imitate, label=self.phase)]
@@ -416,7 +430,7 @@ class ImitationInteraction(Interaction):
 
         It returns `None` for the agent to keep its own.
         """
-        groups = set(system.get_groups(self._get_role('target')))
+        groups = set(system.get_groups(getattr(self, self._get_role('target'))))
         neighbours = [other for other in agent.get_neighbors(layer=self.layer) if other.group in groups]
         given = self._get_argument('probability') is not None
         probability = self._get_constant_value('probability', system) if given else 1.0

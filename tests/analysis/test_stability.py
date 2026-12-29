@@ -39,9 +39,8 @@ def _equations(
     """Return the element `state` moved by one rate law per state, written as the interaction `equations`."""
     equations = Interaction(
         'equations',
-        roles={'target': 'state'},
         constants=params,
-        laws=lambda s: [DynamicLaw(target=getattr(s.target, name), rate=rate(s)) for name in states],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'state.{name}'), rate=rate(s)) for name in states],
     )
     return System(components=[Element('state', states=states), equations])
 
@@ -92,11 +91,10 @@ def _coupled_logistic_maps(s: SimpleNamespace) -> list[BaseTerm]:
 
 
 def _rate(label, state, rate, target='cells'):
-    """Return an interaction that adds a rate, a function of the namespace, to a state of its target."""
+    """Return an interaction that adds a rate, a function of the view, to a state of its target."""
     return Interaction(
         label,
-        roles={'target': target},
-        laws=lambda s: [DynamicLaw(target=getattr(s.target, state).diff(s.t), rate=rate(s))],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{target}.{state}', order=1), rate=rate(s))],
     )
 
 
@@ -127,15 +125,15 @@ def _brusselator(b, *, discretization='spectral', boundary='periodic'):
     space = LatticeSpace((128,), spacing=0.5, boundary=boundary, discretization=discretization)
     cells = _BrusselatorFieldElement('cells', u=1.0, v=b, a=1.0, b=b, Du=1.0, Dv=8.0, space=space)
     reactions = [
-        _rate('feed', 'u', lambda s: s.target.a),
-        _rate('loss', 'u', lambda s: -s.target.b * s.target.u),
-        _rate('gain', 'v', lambda s: s.target.b * s.target.u),
+        _rate('feed', 'u', lambda s: s.get_value('cells.a')),
+        _rate('loss', 'u', lambda s: -s.get_value('cells.b') * s.get_value('cells.u')),
+        _rate('gain', 'v', lambda s: s.get_value('cells.b') * s.get_value('cells.u')),
         Interaction('autocatalysis', constants={'k': 1.0}, laws=_autocatalysis),
-        _rate('decay', 'u', lambda s: -s.target.u),
+        _rate('decay', 'u', lambda s: -s.get_value('cells.u')),
     ]
     diffusions = [
-        _rate('u_diffusion', 'u', lambda s: s.target.Du * laplacian(s.target.u)),
-        _rate('v_diffusion', 'v', lambda s: s.target.Dv * laplacian(s.target.v)),
+        _rate('u_diffusion', 'u', lambda s: s.get_value('cells.Du') * laplacian(s.get_value('cells.u'))),
+        _rate('v_diffusion', 'v', lambda s: s.get_value('cells.Dv') * laplacian(s.get_value('cells.v'))),
     ]
     return System(components=[cells, *reactions, *diffusions])
 
@@ -231,7 +229,10 @@ def test_group_above_limit():
     """Test that the Jacobian of a group of 1000 members that reads reductions states the limit of 64 members."""
     group = Element('group', states={'x': 0.0}, constants={'n_members': 1000})
     system = System(
-        components=[group, _rate('pull', 'x', lambda s: reduction(s.target.x) - s.target.x, 'group')],
+        components=[
+            group,
+            _rate('pull', 'x', lambda s: reduction(s.get_value('group.x')) - s.get_value('group.x'), 'group'),
+        ],
     )
     with pytest.raises(AnalysisError, match=r'limit of 64 members.*smaller group'):
         _stability(system)
@@ -272,7 +273,9 @@ def test_dispersion_relation_of_finite_differences_and_below_threshold():
 def test_dispersion_relation_rejects_an_interaction_on_another_component():
     """Test that an interaction binding a component other than the field has no place in the dispersion relation."""
     system = _brusselator(1.9)
-    system.components.append(_rate('elsewhere', 'u', lambda s: s.target.Du * laplacian(s.target.u), 'other'))
+    system.components.append(
+        _rate('elsewhere', 'u', lambda s: s.get_value('other.Du') * laplacian(s.get_value('other.u')), 'other'),
+    )
     with pytest.raises(AnalysisError, match='other than the field'):
         _stability(system, kind='dispersion')
 
@@ -297,7 +300,7 @@ def test_dispersion_relation_of_a_central_difference():
     """Test that the flux `u^2 / 2` around `u = 2` carries a mode at the frequency `-2 sin(k h) / h`."""
     space = LatticeSpace(32, spacing=0.5, discretization='finite-difference')
     line = Element('line', states={'u': np.full(32, 2.0)}, space=space)
-    transport = _rate('transport', 'u', lambda s: -divergence([s.target.u**2 / 2]), 'line')
+    transport = _rate('transport', 'u', lambda s: -divergence([s.get_value('line.u') ** 2 / 2]), 'line')
     relation = stability(
         System(components=[line, transport]),
         kind='dispersion',
@@ -400,7 +403,11 @@ def test_stability_gives_exact_multipliers_of_float_constants():
 @pytest.mark.slow
 def test_stability_of_a_normal_form_written_as_a_dynamical_system():
     """Test that the pitchfork normal form gives two stable branches around an unstable origin, in order."""
-    pitchfork = _equations({'m': 0.1}, lambda s: s.a * s.target.m - s.b * s.target.m**3, {'a': 1.0, 'b': 4.0})
+    pitchfork = _equations(
+        {'m': 0.1},
+        lambda s: s.get_value('a') * s.get_value('state.m') - s.get_value('b') * s.get_value('state.m') ** 3,
+        {'a': 1.0, 'b': 4.0},
+    )
     result = stability(pitchfork)
     assert [float(SR(point['state.m']).subs(a_equations=1.0, b_equations=4.0)) for point in result.fixed_points] == [
         -0.5,
@@ -574,7 +581,7 @@ def test_stability_keeps_real_roots_written_with_complex_numbers():
 @pytest.mark.slow
 def test_stability_returns_no_fixed_points_when_every_root_is_complex():
     """Test that `x' = a + x^2` with `a > 0`, whose roots are `±i sqrt(a)`, has no fixed points."""
-    system = _equations({'x': 0.0}, lambda s: s.a + s.target.x**2, {'a': 1.0})
+    system = _equations({'x': 0.0}, lambda s: s.get_value('a') + s.get_value('state.x') ** 2, {'a': 1.0})
     result = stability(system)
     assert result.fixed_points == []
     assert result.classifications == []
@@ -619,7 +626,7 @@ def test_stability_reads_periodic_states():
 @pytest.mark.slow
 def test_stability_finds_every_fixed_point_in_one_period():
     """Test that `x' = sin(2 x)` has four fixed points in one period, alternately stable and unstable."""
-    system = _equations({'x': 0.1}, lambda s: sin(2 * s.target.x))
+    system = _equations({'x': 0.1}, lambda s: sin(2 * s.get_value('state.x')))
     result = stability(system)
     values = [float(SR(point['state.x'])) for point in result.fixed_points]
     assert values == pytest.approx([-np.pi / 2, 0.0, np.pi / 2, np.pi], abs=1e-6)

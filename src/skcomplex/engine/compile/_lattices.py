@@ -121,9 +121,9 @@ class LatticeProblemPass(BasePass):
         >>> from skcomplex.engine.solvers import MetropolisSolver
         >>> from skcomplex.systems import System
         >>> spins = Element('spins', states={'spin': 1.0}, space=LatticeSpace((4, 4)))
-        >>> sampling = Interaction('sampling', roles={'target': 'spins'}, constants={'T': 2.0},
-        ...     laws=lambda s: [StaticLaw(
-        ...         objective=-s.target.spin * neighbors(s.target.other.spin) / s.T, over=s.target.spin)])
+        >>> sampling = Interaction('sampling', constants={'T': 2.0},
+        ...     laws=lambda s: [StaticLaw(objective=-s.get_value('spins.spin') * neighbors(
+        ...     s.get_value('spins.other').spin) / s.get_value('T'), over=s.get_value('spins.spin'))])
         >>> solver = MetropolisSolver(moves={'spins.spin': 'flip'})
         >>> system = System(components=[spins, sampling], solver=solver)
         >>> compilation = PassCompiler().prepare(system).apply().compilation_

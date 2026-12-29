@@ -31,6 +31,8 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Quantity, Role
 
+STOCKS = frozenset({'reservoir', 'soil', 'groundwater'})
+
 DAYS_PER_YEAR = 365.0
 
 
@@ -159,11 +161,16 @@ class IrrigationSchemeInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the constants.
+                The view of the interaction.
         """
         super()._prepare(context)
-        s = SimpleNamespace(**vars(context), **vars(context.target))
-        self.laws_: list[DynamicLaw] = IrrigationSchemeInteraction._get_irrigation_laws(s)
+
+        def get_value(name: str) -> Expression:
+            return context.get_value(f'{self.target}.{name}' if name in STOCKS else name)
+
+        self.laws_: list[DynamicLaw] = IrrigationSchemeInteraction._get_irrigation_laws(
+            SimpleNamespace(get_value=get_value),
+        )
 
     @staticmethod
     def _get_demand(s: SimpleNamespace) -> Expression:
@@ -171,7 +178,12 @@ class IrrigationSchemeInteraction(Interaction):
 
         It is their evapotranspiration and the refill of the root zone.
         """
-        return clip(s.potential_et + (s.moisture_target * s.field_capacity - s.soil) / s.refill_time, 0)
+        return clip(
+            s.get_value('potential_et')
+            + (s.get_value('moisture_target') * s.get_value('field_capacity') - s.get_value('soil'))
+            / s.get_value('refill_time'),
+            0,
+        )
 
     @staticmethod
     def _get_reservoir_release(s: SimpleNamespace) -> Expression:
@@ -179,7 +191,10 @@ class IrrigationSchemeInteraction(Interaction):
 
         It is the demand before the canal losses, limited by the reservoir.
         """
-        return minimum(IrrigationSchemeInteraction._get_demand(s) / (1 - s.canal_loss), s.reservoir / s.release_time)
+        return minimum(
+            IrrigationSchemeInteraction._get_demand(s) / (1 - s.get_value('canal_loss')),
+            s.get_value('reservoir') / s.get_value('release_time'),
+        )
 
     @staticmethod
     def _get_pumping(s: SimpleNamespace) -> Expression:
@@ -188,9 +203,12 @@ class IrrigationSchemeInteraction(Interaction):
         It is the demand the release leaves, limited by the pumps and the aquifer.
         """
         unmet = IrrigationSchemeInteraction._get_demand(s) - (
-            1 - s.canal_loss
+            1 - s.get_value('canal_loss')
         ) * IrrigationSchemeInteraction._get_reservoir_release(s)
-        return minimum(clip(unmet, 0), minimum(s.pump_capacity, s.groundwater / s.pump_time))
+        return minimum(
+            clip(unmet, 0),
+            minimum(s.get_value('pump_capacity'), s.get_value('groundwater') / s.get_value('pump_time')),
+        )
 
     @staticmethod
     def _get_irrigation_laws(s: SimpleNamespace) -> list[DynamicLaw]:
@@ -198,27 +216,58 @@ class IrrigationSchemeInteraction(Interaction):
 
         The root zone is that of the irrigated crops, and the aquifer is below them.
         """
+        reservoir, soil, groundwater, canal_loss = (
+            s.get_value(name) for name in ('reservoir', 'soil', 'groundwater', 'canal_loss')
+        )
         release = IrrigationSchemeInteraction._get_reservoir_release(s)
-        crop_water = s.potential_et * series(s.soil / s.field_capacity, *WATER_STRESS)
-        spill = clip(s.reservoir - s.reservoir_capacity, 0) / s.spill_time
+        crop_water = s.get_value('potential_et') * series(
+            soil / s.get_value('field_capacity'),
+            *WATER_STRESS,
+        )
+        spill = clip(reservoir - s.get_value('reservoir_capacity'), 0) / s.get_value('spill_time')
         return [
             DynamicLaw(
-                target={s.reservoir: +1},
-                rate=RiceMillInteraction._get_season(s.river_inflow, s.seasonality, s.t, DAYS_PER_YEAR),
+                target={reservoir: +1},
+                rate=RiceMillInteraction._get_season(
+                    s.get_value('river_inflow'),
+                    s.get_value('seasonality'),
+                    s.get_value('time'),
+                    DAYS_PER_YEAR,
+                ),
                 label='inflow',
             ),
-            DynamicLaw(target={s.reservoir: -1}, rate=s.evaporation * s.reservoir, label='reservoir_evaporation'),
-            DynamicLaw(target={s.reservoir: -1}, rate=spill, label='spill'),
-            DynamicLaw(target={s.reservoir: -1, s.soil: +1}, rate=(1 - s.canal_loss) * release, label='irrigation'),
-            DynamicLaw(target={s.reservoir: -1, s.groundwater: +1}, rate=s.canal_loss * release, label='seepage'),
             DynamicLaw(
-                target={s.groundwater: -1, s.soil: +1},
+                target={reservoir: -1},
+                rate=s.get_value('evaporation') * reservoir,
+                label='reservoir_evaporation',
+            ),
+            DynamicLaw(target={reservoir: -1}, rate=spill, label='spill'),
+            DynamicLaw(
+                target={reservoir: -1, soil: +1},
+                rate=(1 - canal_loss) * release,
+                label='irrigation',
+            ),
+            DynamicLaw(
+                target={reservoir: -1, groundwater: +1},
+                rate=canal_loss * release,
+                label='seepage',
+            ),
+            DynamicLaw(
+                target={groundwater: -1, soil: +1},
                 rate=IrrigationSchemeInteraction._get_pumping(s),
                 label='groundwater_pumping',
             ),
-            DynamicLaw(target={s.soil: -1}, rate=crop_water, label='crop_water'),
-            DynamicLaw(target={s.soil: -1, s.groundwater: +1}, rate=s.percolation * s.soil, label='deep_percolation'),
-            DynamicLaw(target={s.groundwater: -1}, rate=s.groundwater / s.baseflow_time, label='baseflow'),
+            DynamicLaw(target={soil: -1}, rate=crop_water, label='crop_water'),
+            DynamicLaw(
+                target={soil: -1, groundwater: +1},
+                rate=s.get_value('percolation') * soil,
+                label='deep_percolation',
+            ),
+            DynamicLaw(
+                target={groundwater: -1},
+                rate=groundwater / s.get_value('baseflow_time'),
+                label='baseflow',
+            ),
         ]
 
 

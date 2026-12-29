@@ -121,11 +121,11 @@ class CriminalContagionInteraction(EncounterInteraction):
 
     def _get_rate(self, s: SimpleNamespace) -> object:
         """Return the encounter rate."""
-        return s.eta
+        return s.get_value('eta')
 
     def _get_kernel(self, s: SimpleNamespace) -> object:
         """Return the table of the attraction of crime and the redemption of honesty."""
-        return contagion_table(int(self.classes), s.attraction, s.redemption)
+        return contagion_table(int(self.classes), s.get_value('attraction'), s.get_value('redemption'))
 
 
 def deterrence_table(classes: int, forces: int) -> tuple[npt.NDArray[np.float64], npt.NDArray[np.float64]]:
@@ -202,7 +202,7 @@ class DeterrenceInteraction(EncounterInteraction):
 
         A pair holds a criminality class and an efficacy class.
         """
-        return deterrence_table(int(self.classes), int(self.forces))[0] * s.deterrence
+        return deterrence_table(int(self.classes), int(self.forces))[0] * s.get_value('deterrence')
 
     def _get_kernel(self, s: SimpleNamespace) -> object:
         """Return the table that moves a deterred citizen one class down."""

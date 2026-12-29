@@ -84,11 +84,11 @@ class MarkovChainInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        state = getattr(context.get_value(self.target), self.state)
+        state = context.get_value(f'{self.target}.{self.state}')
         following = self._draw_row(f'{self.label}_{self.state}', self.transition, state)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=state, update=following)]
         if self.emission is not None:
-            observed = getattr(context.get_value(self.target), self.observed)
+            observed = context.get_value(f'{self.target}.{self.observed}')
             emitted = self._draw_row(f'{self.label}_{self.observed}', self.emission, following)
             self.laws_.append(DynamicLaw(target=observed, update=emitted))
 

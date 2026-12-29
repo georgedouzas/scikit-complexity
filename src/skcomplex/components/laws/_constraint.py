@@ -16,7 +16,7 @@ from ._base import BaseTerm
 class ConstraintTerm(BaseTerm):
     """A law that states an equation the compiler solves for derivatives of values.
 
-    It gives an equation in place of a rate, such as `ConstraintTerm(s.l * s.theta.diff(s.t, 2), -s.g * sin(s.theta))`
+    It gives an equation in place of a rate, such as `ConstraintTerm(l * theta.diff(t, 2), -g * sin(theta))`
     inside the interaction of a pendulum, which the compiler solves for the acceleration of the angle `theta`. The
     equation holds the highest derivatives of its values linearly, as Newton's second law holds an acceleration, and
     the compiler solves all the equations of a system together and adds the rate laws on the same values to the

@@ -70,6 +70,9 @@ class CommodityMarketElement(Element):
         self.capacity = capacity
 
 
+PRICING = ('demand', 'demand_step', 'step_time', 'desired_coverage', 'reference_price')
+
+
 def _get_coverage(s: SimpleNamespace) -> Expression:
     """Return the coverage of the demand by the inventory."""
     return s.inventory / _get_demand(s)
@@ -205,12 +208,16 @@ class CommodityCycleSystem(BaseSystem):
     _topics = ('commodity cycle', 'delay', 'oscillations', 'stocks and flows', 'system dynamics', 'ode')
 
     @staticmethod
-    def _get_market(s: SimpleNamespace, pricing: SimpleNamespace) -> SimpleNamespace:
+    def _get_market(s: SimpleNamespace, constants: Sequence[str] = (), pricing: str = '') -> SimpleNamespace:
         """Return the stocks of the market whose commodity or capacity a flow moves.
 
-        They come with the constants of the flow and those of the pricing, which the commodity flows hold.
+        They come with the constants of the flow and those of the pricing, which the commodity flows hold, read at the
+        prefix `pricing` of their paths, such as `'commodity.'`.
         """
-        return SimpleNamespace(**{**vars(s), **vars(pricing), **vars(s.target)})
+        values = {name: s.get_value(name) for name in constants}
+        values |= {name: s.get_value(f'{pricing}{name}') for name in PRICING}
+        stocks = {name: s.get_value(f'market.{name}') for name in ('inventory', 'capacity')}
+        return SimpleNamespace(**values, **stocks, t=s.get_value('time'))
 
     def __init__(
         self,
@@ -295,8 +302,8 @@ class CommodityCycleSystem(BaseSystem):
 
         It is the capacity times the relative price to the supply elasticity.
         """
-        market = CommodityCycleSystem._get_market(s, s)
-        return market.capacity * (_get_price(market) / market.reference_price) ** s.supply_elasticity
+        market = CommodityCycleSystem._get_market(s)
+        return market.capacity * (_get_price(market) / market.reference_price) ** s.get_value('supply_elasticity')
 
     @staticmethod
     def _get_consumption(s: SimpleNamespace) -> Expression:
@@ -304,19 +311,20 @@ class CommodityCycleSystem(BaseSystem):
 
         It is the demand times the relative price to minus the demand elasticity.
         """
-        market = CommodityCycleSystem._get_market(s, s)
-        return _get_demand(market) * (_get_price(market) / market.reference_price) ** (-s.demand_elasticity)
+        market = CommodityCycleSystem._get_market(s)
+        relative = _get_price(market) / market.reference_price
+        return _get_demand(market) * relative ** (-s.get_value('demand_elasticity'))
 
     @staticmethod
     def _get_completions(s: SimpleNamespace) -> Expression:
         """Return the completions of capacity, the orders through a third-order delay, at the commodity pricing."""
-        market = CommodityCycleSystem._get_market(s, s.commodity)
-        return distributed_delay(_get_capacity_orders(market), order=3, time=s.construction_delay)
+        market = CommodityCycleSystem._get_market(s, ('expectation_time', 'lifetime'), 'commodity.')
+        return distributed_delay(_get_capacity_orders(market), order=3, time=s.get_value('construction_delay'))
 
     @staticmethod
     def _get_commodity_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the production into the inventory and the consumption out of it."""
-        inventory = s.target.inventory
+        inventory = s.get_value('market.inventory')
         return [
             DynamicLaw(target={inventory: +1}, rate=CommodityCycleSystem._get_production(s), label='production'),
             DynamicLaw(target={inventory: -1}, rate=CommodityCycleSystem._get_consumption(s), label='consumption'),
@@ -325,18 +333,18 @@ class CommodityCycleSystem(BaseSystem):
     @staticmethod
     def _get_capacity_flows(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the completions of capacity and its retirements over its lifetime."""
-        capacity = s.target.capacity
+        capacity = s.get_value('market.capacity')
         return [
             DynamicLaw(target={capacity: +1}, rate=CommodityCycleSystem._get_completions(s), label='completions'),
-            DynamicLaw(target={capacity: -1}, rate=capacity / s.lifetime, label='retirements'),
+            DynamicLaw(target={capacity: -1}, rate=capacity / s.get_value('lifetime'), label='retirements'),
         ]
 
     def _build_system(self) -> System:
         """Return the system of the components built from the model constants.
 
         Both flows read the demand and the price, whose constants the commodity flows hold and the flows of the
-        capacity read as `s.commodity.<name>`. The flows of the capacity hold the expectation time and the lifetime that
-        the orders read.
+        capacity read as `s.get_value('commodity.<name>')`. The flows of the capacity hold the expectation time and
+        the lifetime that the orders read.
         """
         market = CommodityMarketElement('market', inventory=self.inventory, capacity=self.capacity)
         pricing = {
@@ -348,7 +356,6 @@ class CommodityCycleSystem(BaseSystem):
         }
         commodity = Interaction(
             'commodity',
-            roles={'target': 'market'},
             constants={
                 'supply_elasticity': self.supply_elasticity,
                 'demand_elasticity': self.demand_elasticity,
@@ -358,7 +365,6 @@ class CommodityCycleSystem(BaseSystem):
         )
         capacity_flows = Interaction(
             'capacity_flows',
-            roles={'target': 'market'},
             constants={
                 'construction_delay': self.construction_delay,
                 'expectation_time': self.expectation_time,

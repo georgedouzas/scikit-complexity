@@ -352,10 +352,10 @@ class DelayedMetastasisSystem(BaseSystem):
                     constants={'r': r, 'b': b},
                     laws=lambda s: [
                         DynamicLaw(
-                            target=vars(s.get_value('patient'))[cells],
+                            target=s.get_value(f'patient.{cells}'),
                             rate=s.get_value('r')
-                            * vars(s.get_value('patient'))[cells]
-                            * (1 - s.get_value('b') * vars(s.get_value('patient'))[cells]),
+                            * s.get_value(f'patient.{cells}')
+                            * (1 - s.get_value('b') * s.get_value(f'patient.{cells}')),
                         ),
                     ],
                 ),
@@ -372,7 +372,7 @@ class DelayedMetastasisSystem(BaseSystem):
                     reactants={cells: 1},
                     substrate=cells,
                     vmax=a,
-                    km=self.bc if cells == 'Np' else lambda s: s.drug_kill_Np.km,
+                    km=self.bc if cells == 'Np' else lambda s: s.get_value('drug_kill_Np.km'),
                     modifiers={drug: 1},
                 ),
                 MichaelisMentenInteraction(
@@ -381,7 +381,7 @@ class DelayedMetastasisSystem(BaseSystem):
                     reactants={drug: 1},
                     substrate=cells,
                     vmax=g,
-                    km=lambda s: s.drug_kill_Np.km,
+                    km=lambda s: s.get_value('drug_kill_Np.km'),
                     modifiers={drug: 1},
                 ),
             ]
@@ -398,8 +398,8 @@ class DelayedMetastasisSystem(BaseSystem):
                     f'clearance_{name}',
                     laws=lambda s: [
                         DynamicLaw(
-                            target=vars(s.get_value('patient'))[name],
-                            rate=-s.get_value('clearance_Up').k * vars(s.get_value('patient'))[name],
+                            target=s.get_value(f'patient.{name}'),
+                            rate=-s.get_value('clearance_Up.k') * s.get_value(f'patient.{name}'),
                         ),
                     ],
                 )
@@ -428,8 +428,8 @@ class DelayedMetastasisSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('patient.As'),
                         rate=s.get_value('epsilon')
-                        * s.get_value('emigration').k
-                        * s.get_value('patient.Ap')(t=s.get_value('time') - s.get_value('tau')),
+                        * s.get_value('emigration.k')
+                        * s.get_value('patient.Ap', lag=s.get_value('tau')),
                     ),
                 ],
             ),

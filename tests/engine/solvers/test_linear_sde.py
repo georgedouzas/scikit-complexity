@@ -17,7 +17,7 @@ ROTATION = np.array([[-1.0, -2.0], [2.0, -1.0]])
 
 def _system(laws, solver=None, n_members=None, **values):
     """Return one element `o` of values whose interaction `laws` sets the laws, with the exact solver."""
-    interaction = Interaction('laws', roles={'target': 'o'}, laws=laws)
+    interaction = Interaction('laws', laws=laws)
     return System(
         components=[Element('o', states=values, constants={'n_members': n_members}), interaction],
         solver=ExactLinearSDESolver() if solver is None else solver,
@@ -26,31 +26,31 @@ def _system(laws, solver=None, n_members=None, **values):
 
 def _ornstein_uhlenbeck(s):
     """Return the Ornstein-Uhlenbeck process `dx = -x dt + sqrt(0.5) dW`."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x), DynamicLaw(target=x, noise=float(np.sqrt(0.5)))]
+    x = s.get_value('o.x')
+    return [DynamicLaw(target=s.get_value('o.x', order=1), rate=-x), DynamicLaw(target=x, noise=float(np.sqrt(0.5)))]
 
 
 def _weakening(s):
     """Return the process `dx = -x / (1 + x^2) dt + dW`, whose restoring force weakens far from the origin."""
-    x = s.target.x
+    x = s.get_value('o.x')
     return [DynamicLaw(target=x, rate=-x / (1 + x**2)), DynamicLaw(target=x, noise=1.0)]
 
 
 def _rotation(s):
     """Return the rotating linear flow `dx/dt = A x` without noise."""
-    x, y = s.target.x, s.target.y
+    x, y = s.get_value('o.x'), s.get_value('o.y')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=ROTATION[0, 0] * x + ROTATION[0, 1] * y),
-        DynamicLaw(target=y.diff(s.t), rate=ROTATION[1, 0] * x + ROTATION[1, 1] * y),
+        DynamicLaw(target=s.get_value('o.x', order=1), rate=ROTATION[0, 0] * x + ROTATION[0, 1] * y),
+        DynamicLaw(target=s.get_value('o.y', order=1), rate=ROTATION[1, 0] * x + ROTATION[1, 1] * y),
     ]
 
 
 def _shared(s):
     """Return two states that relax at rate 1 and share one unit noise."""
-    x, y = s.target.x, s.target.y
+    x, y = s.get_value('o.x'), s.get_value('o.y')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=-x),
-        DynamicLaw(target=y.diff(s.t), rate=-y),
+        DynamicLaw(target=s.get_value('o.x', order=1), rate=-x),
+        DynamicLaw(target=s.get_value('o.y', order=1), rate=-y),
         DynamicLaw(target=x, noise=1.0, noise_params={'process': 'common'}),
         DynamicLaw(target=y, noise=1.0, noise_params={'process': 'common'}),
     ]
@@ -58,21 +58,24 @@ def _shared(s):
 
 def _forced(s):
     """Return a rate that depends on time, `-x + sin(t)`, with noise."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x + sin(s.t)), DynamicLaw(target=x, noise=0.5)]
+    x = s.get_value('o.x')
+    return [
+        DynamicLaw(target=s.get_value('o.x', order=1), rate=-x + sin(s.get_value('time'))),
+        DynamicLaw(target=x, noise=0.5),
+    ]
 
 
 def _multiplicative(s):
     """Return the rate `-x` with the noise amplitude `0.3 x`."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=-x), DynamicLaw(target=x, noise=0.3 * x)]
+    x = s.get_value('o.x')
+    return [DynamicLaw(target=s.get_value('o.x', order=1), rate=-x), DynamicLaw(target=x, noise=0.3 * x)]
 
 
 def _clock(s):
     """Return a rate with an event."""
-    x = s.target.x
+    x = s.get_value('o.x')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=-x),
+        DynamicLaw(target=s.get_value('o.x', order=1), rate=-x),
         DynamicLaw(target=x, noise=0.5),
         DynamicLaw(events={'event': {'when': x - 3.0}}),
     ]

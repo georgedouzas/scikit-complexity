@@ -12,12 +12,11 @@ density of every degree class settles at an endemic level that rises with the de
 
 import math
 from collections.abc import Mapping, Sequence
-from types import SimpleNamespace
 from typing import Annotated
 
 import matplotlib.pyplot as plt
 import numpy as np
-from sage.all__sagemath_symbolics import Expression, oo
+from sage.all__sagemath_symbolics import oo
 from sage.sets.real_set import RealSet
 
 from shared.biology.networks import DegreeClassInfectionInteraction
@@ -167,11 +166,6 @@ class HeterogeneousMeanFieldSISSystem(BaseSystem):
         self.k_max = k_max
         self.lam = lam
         self.rho = rho
-
-    @staticmethod
-    def _get_recovery(namespace: SimpleNamespace) -> Expression:
-        """Return the recovery `-rho_k` of a degree class at rate 1."""
-        return -namespace.target.rho
 
     def _build_system(self) -> System:
         """Return the system of the SIS epidemic on a network with power-law degrees."""

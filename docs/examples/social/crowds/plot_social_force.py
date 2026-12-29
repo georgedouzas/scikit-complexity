@@ -152,7 +152,7 @@ class SocialRepulsionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the pair, `s.first` and `s.second`, the time `t`, and the constants.
+                The view of the interaction.
         """
         super()._prepare(context)
         s = context
@@ -213,8 +213,9 @@ class WallsInteraction(GradientInteraction):
 
     def _get_potential(self, s: SimpleNamespace) -> Expression:
         """Return the potential of both walls at the position of a walker."""
-        y = s.target.x[1]
-        return s.strength * s.falloff * (exp((s.radius - y) / s.falloff) + exp((s.radius - s.width + y) / s.falloff))
+        y = s.get_value(f'{self.target}.x')[1]
+        strength, falloff, radius = s.get_value('strength'), s.get_value('falloff'), s.get_value('radius')
+        return strength * falloff * (exp((radius - y) / falloff) + exp((radius - s.get_value('width') + y) / falloff))
 
 
 class SocialForceSystem(BaseSystem):

@@ -20,19 +20,19 @@ X, U = var('x u')
 
 def _get_dae(s: SimpleNamespace) -> list[object]:
     """Return a rate and an algebraic equation, with the seven classes."""
-    x, y = s.target.x, s.target.y
-    return [RateTerm(x.diff(s.t), -x + y), ConstraintTerm(y - 2 * x, 0, target=y)]
+    x, y = s.get_value('e.x'), s.get_value('e.y')
+    return [RateTerm(s.get_value('e.x', order=1), -x + y), ConstraintTerm(y - 2 * x, 0, target=y)]
 
 
 def _get_dae_laws(s: SimpleNamespace) -> list[object]:
     """Return a rate and an algebraic equation, with the two laws."""
-    x, y = s.target.x, s.target.y
-    return [DynamicLaw(target=x.diff(s.t), rate=-x + y), StaticLaw(constraint=y - 2 * x == 0, over=y)]
+    x, y = s.get_value('e.x'), s.get_value('e.y')
+    return [DynamicLaw(target=s.get_value('e.x', order=1), rate=-x + y), StaticLaw(constraint=y - 2 * x == 0, over=y)]
 
 
 def _get_routes(s: SimpleNamespace) -> list[object]:
     """Return a linear program of two routes, with the seven classes."""
-    direct, detour = s.target.direct, s.target.detour
+    direct, detour = s.get_value('e.direct'), s.get_value('e.detour')
     return [
         ObjectiveTerm(-(direct + detour), [direct, detour]),
         ConstraintTerm(direct <= 3, target=direct),
@@ -44,7 +44,7 @@ def _get_routes(s: SimpleNamespace) -> list[object]:
 
 def _get_routes_laws(s: SimpleNamespace) -> list[object]:
     """Return a linear program of two routes, with static laws."""
-    direct, detour = s.target.direct, s.target.detour
+    direct, detour = s.get_value('e.direct'), s.get_value('e.detour')
     return [
         StaticLaw(objective=-(direct + detour), over=[direct, detour]),
         StaticLaw(constraint=direct <= 3, over=direct),
@@ -71,15 +71,15 @@ FORMS: dict[str, tuple[Element, Laws, Laws, object, object]] = {
     ),
     'static solution': (
         Element('e', states={'x': 0.0}),
-        lambda s: [ObjectiveTerm((s.target.x - 2) ** 2, s.target.x)],
-        lambda s: [StaticLaw(objective=(s.target.x - 2) ** 2, over=s.target.x)],
+        lambda s: [ObjectiveTerm((s.get_value('e.x') - 2) ** 2, s.get_value('e.x'))],
+        lambda s: [StaticLaw(objective=(s.get_value('e.x') - 2) ** 2, over=s.get_value('e.x'))],
         None,
         'auto',
     ),
     'Monte Carlo sampling': (
         Element('e', states={'x': 2.0}),
-        lambda s: [ObjectiveTerm((s.target.x - 2) ** 2, s.target.x)],
-        lambda s: [StaticLaw(objective=(s.target.x - 2) ** 2, over=s.target.x)],
+        lambda s: [ObjectiveTerm((s.get_value('e.x') - 2) ** 2, s.get_value('e.x'))],
+        lambda s: [StaticLaw(objective=(s.get_value('e.x') - 2) ** 2, over=s.get_value('e.x'))],
         np.arange(201.0),
         MetropolisSolver(temperature=0.5, step=0.5),
     ),

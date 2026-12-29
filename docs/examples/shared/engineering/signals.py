@@ -27,11 +27,12 @@ class PulseInteraction(Interaction):
 
     Engineering names them pulses or impulses, as the kicks of a sampled controller or of a pulsed circuit. The pulses
     fall at every time of `times` and, with a `period`, at `start + j * period` for `j` from 0, `count` times or without
-    end. A pulse at the initial time of a run does not fire. The new values are functions of the namespace, which holds
-    `namespace.target`, the states and constants of the target, and the time `namespace.t`. A name with primes sets a
-    derivative, so `{"x'": lambda s: s.target.x.diff(s.t) + 1.0}` kicks the rate of `x`. A pulse sets the states of
-    every member of a group at once, and the trajectory records every pulse among its events, under the label of the
-    interaction.
+    end. A pulse at the initial time of a run does not fire. The new values are functions of the view of the
+    interaction, which reads the states of the target and the time by path. A name with primes sets a derivative, so
+    `{"x'": lambda s: s.get_value('cart.x', order=1) + 1.0}` kicks the rate of `x` of the target `'cart'`. A pulse
+    sets the states of every member of a group at once, and the trajectory records every pulse among its events, under
+    the label of the interaction.
+
 
     Args:
         label:
@@ -104,13 +105,10 @@ class PulseInteraction(Interaction):
             error_msg = f'The count of the pulses {self.label!r} is {self.count!r}. Give a positive integer, or None.'
             raise ValidationError(error_msg)
 
-    @staticmethod
-    def _get_reset_state(context: SimpleNamespace, name: str) -> object:
+    def _get_reset_state(self, context: SimpleNamespace, name: str) -> object:
         """Return the state a name of `reset` sets, or its derivative for a name with primes, such as `"x'"`."""
         base = name.rstrip("'")
-        state = getattr(context.target, base)
-        order = len(name) - len(base)
-        return state.diff(context.t, order) if order else state
+        return context.get_value(f'{self.target}.{base}', order=len(name) - len(base))
 
     def _check(self) -> None:
         """Raise an error for an argument the interaction cannot take.
@@ -132,11 +130,12 @@ class PulseInteraction(Interaction):
         """
         super()._prepare(context)
         reset = {self._get_reset_state(context, name): SR(f(context)) for name, f in self.reset.items()}
+        time_symbol = context.get_value('time')
         laws: list[DynamicLaw] = [
-            DynamicLaw(events={self.label: {'when': context.t - time, 'reset': reset, 'direction': 1}})
+            DynamicLaw(events={self.label: {'when': time_symbol - time, 'reset': reset, 'direction': 1}})
             for time in self.times
         ]
         if self.period is not None:
-            guard = periodic_guard(context.t, self.period, self.start, self.count)
+            guard = periodic_guard(time_symbol, self.period, self.start, self.count)
             laws.append(DynamicLaw(events={self.label: {'when': guard, 'reset': reset, 'direction': 0, 'stop': False}}))
         self.laws_ = laws

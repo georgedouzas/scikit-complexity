@@ -47,7 +47,7 @@ class NetworkSnapshotResult:
         >>> from skcomplex.components.laws.terms import UpdateTerm
         >>> from skcomplex.components.spaces import NetworkSpace
         >>> from skcomplex.systems import System
-        >>> linking = Interaction('linking', laws=[UpdateTerm(None, 1, request='add-edge')])
+        >>> linking = Interaction('linking', laws=lambda s: [UpdateTerm(None, 1, request='add-edge')])
         >>> nodes = Element('nodes', constants={'k': 0.0}, space=NetworkSpace(nx.empty_graph(100)))
         >>> system = System(components=[nodes, linking], random_state=0)
         >>> trajectory = system.prepare().simulate(horizon=50)

@@ -276,7 +276,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
         """Return the system of activated T cells.
 
         The activation holds the receptor density `rho_r` and its fall `du1` with the drug, which the binding reads as
-        `s.activation.<name>`.
+        `activation.<name>`.
         """
         site = CheckpointTumourElement(
             'site',
@@ -284,19 +284,18 @@ class AntiPD1CheckpointSystem(BaseSystem):
             A=self.A,
         )
 
-        def free_receptor(activation: SimpleNamespace, site: SimpleNamespace) -> Expression:
+        def free_receptor(s: SimpleNamespace) -> Expression:
             """Return the free PD-1 on the T cells, with the receptor constants that the activation holds.
 
             The drug lowers it.
             """
-            expression = activation.rho_r - activation.du1 * site.UAP
-            receptor: Expression = where(expression > 0, expression, 0) * site.E
+            expression = s.get_value('activation.rho_r') - s.get_value('activation.du1') * s.get_value('site.UAP')
+            receptor: Expression = where(expression > 0, expression, 0) * s.get_value('site.E')
             return receptor
 
         interactions = [
             Interaction(
                 'activation',
-                roles={'target': 'site'},
                 constants={
                     'r1': self.r1,
                     'ENC': self.ENC,
@@ -314,15 +313,20 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 },
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.E,
-                        rate=(s.r1 * s.ENC * hill(s.C1_ss, s.C1_50) + s.r2 * s.target.E * hill(s.C2_ss, s.C2_50))
+                        target=s.get_value('site.E'),
+                        rate=(
+                            s.get_value('r1') * s.get_value('ENC') * hill(s.get_value('C1_ss'), s.get_value('C1_50'))
+                            + s.get_value('r2')
+                            * s.get_value('site.E')
+                            * hill(s.get_value('C2_ss'), s.get_value('C2_50'))
+                        )
                         / (
                             1
-                            + s.sigma
-                            * free_receptor(s, s.target)
-                            * s.sigma_l
-                            * (s.target.E + s.c_l * s.target.A)
-                            / s.psi_pp
+                            + s.get_value('sigma')
+                            * free_receptor(s)
+                            * s.get_value('sigma_l')
+                            * (s.get_value('site.E') + s.get_value('c_l') * s.get_value('site.A'))
+                            / s.get_value('psi_pp')
                         ),
                     ),
                 ],
@@ -349,7 +353,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 reactants={'A': 1},
                 modifiers={'E': 1},
                 constants={'a_rho': self.a_rho},
-                propensity=lambda s: s.a_rho * s.target.A * s.target.E,
+                propensity=lambda s: s.get_value('a_rho') * s.get_value('site.A') * s.get_value('site.E'),
             ),
             DosingInteraction('infusion', target='site', state='UAP', dose=self.u_ap),
             ReactionInteraction(
@@ -358,7 +362,7 @@ class AntiPD1CheckpointSystem(BaseSystem):
                 reactants={'UAP': 1},
                 modifiers={'E': 1},
                 constants={'a_rl': self.a_rl},
-                propensity=lambda s: s.a_rl * free_receptor(s.activation, s.target) * s.target.UAP,
+                propensity=lambda s: s.get_value('a_rl') * free_receptor(s) * s.get_value('site.UAP'),
             ),
             ReactionInteraction(
                 'clearance',

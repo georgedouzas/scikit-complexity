@@ -128,7 +128,7 @@ class ClockPendulumInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum and the position of its support."""
-        return [context.target.theta, context.target.x]
+        return [context.get_value(f'{self.target}.theta'), context.get_value(f'{self.target}.x')]
 
     def _get_dissipation(
         self,
@@ -137,10 +137,10 @@ class ClockPendulumInteraction(LagrangianInteraction):
         velocities: list[Expression],
     ) -> Expression:
         """Return the Rayleigh dissipation of the escapement and of the support damping."""
-        p = context
+        lam, l, theta_c, rho = (context.get_value(name) for name in ('lam', 'l', 'theta_c', 'rho'))
         w, v = velocities
-        escapement = p.lam * p.l * sign(abs(positions[0]) - p.theta_c) * w**2
-        return escapement + p.rho * v**2
+        escapement = lam * l * sign(abs(positions[0]) - theta_c) * w**2
+        return escapement + rho * v**2
 
     def _get_lagrangian(
         self,
@@ -164,11 +164,11 @@ class ClockPendulumInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context
+        M, m, l, g = (context.get_value(name) for name in ('M', 'm', 'l', 'g'))
         theta = positions[0]
         w, v = velocities
-        kinetic = (p.M + p.m) * v**2 / 2 + p.m * p.l * v * w * cos(theta) + p.m * p.l**2 * w**2 / 2
-        return kinetic + p.m * context.g * p.l * cos(theta)
+        kinetic = (M + m) * v**2 / 2 + m * l * v * w * cos(theta) + m * l**2 * w**2 / 2
+        return kinetic + m * g * l * cos(theta)
 
 
 class SupportSpringInteraction(Interaction):

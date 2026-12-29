@@ -12,7 +12,7 @@ and sales stop changing.
 # repayment. The blueprint shows the deposits of the three sectors together with the loans of the firms.
 
 import math
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -193,39 +193,39 @@ class CircuitInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the interaction.
         """
         super()._prepare(context)
-        s, households, firms, bank = context, context.households, context.firms, context.bank
+        s = context
+        households, firms, bank = (
+            s.get_value(f'{label}.deposits') for label in (self.households, self.firms, self.bank)
+        )
+        sales, loans = s.get_value(f'{self.firms}.sales'), s.get_value(f'{self.firms}.loans')
         flows = [
-            (
-                {households.deposits: -1, firms.deposits: +1},
-                self._get_consumption(s, households, firms),
-                'consumption',
-            ),
-            ({firms.deposits: -1, households.deposits: +1}, s.wage_share * firms.sales, 'wages'),
-            ({firms.deposits: -1, bank.deposits: +1}, s.interest * firms.loans, 'interest'),
-            ({bank.deposits: -1, households.deposits: +1}, s.payout * bank.deposits, 'dividends'),
-            ({firms.deposits: -1, households.deposits: +1}, s.distribution * firms.deposits, 'profits'),
-            ({firms.deposits: +1}, self._get_lending(s, firms), 'lending'),
-            ({firms.deposits: -1}, s.repayment * firms.loans, 'repayments'),
+            ({households: -1, firms: +1}, self._get_consumption(s.get_value, households, sales), 'consumption'),
+            ({firms: -1, households: +1}, s.get_value('wage_share') * sales, 'wages'),
+            ({firms: -1, bank: +1}, s.get_value('interest') * loans, 'interest'),
+            ({bank: -1, households: +1}, s.get_value('payout') * bank, 'dividends'),
+            ({firms: -1, households: +1}, s.get_value('distribution') * firms, 'profits'),
+            ({firms: +1}, self._get_lending(s.get_value, sales), 'lending'),
+            ({firms: -1}, s.get_value('repayment') * loans, 'repayments'),
         ]
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=target, rate=amount, label=flow) for target, amount, flow in flows
         ]
 
     @staticmethod
-    def _get_consumption(s: SimpleNamespace, households: SimpleNamespace, firms: SimpleNamespace) -> Expression:
+    def _get_consumption(read: Callable[[str], Expression], deposits: Expression, sales: Expression) -> Expression:
         """Return the consumption of a period.
 
-        It is a share of the wages and a share of the deposits of the households, at the propensities of `s`.
+        It is a share of the wages and a share of the deposits of the households, at the propensities `read` gives.
         """
-        return s.alpha_income * s.wage_share * firms.sales + s.alpha_wealth * households.deposits
+        return read('alpha_income') * read('wage_share') * sales + read('alpha_wealth') * deposits
 
     @staticmethod
-    def _get_lending(s: SimpleNamespace, firms: SimpleNamespace) -> Expression:
-        """Return the new loans of a period, in proportion to the sales of the firms at the credit of `s`."""
-        return s.credit * firms.sales
+    def _get_lending(read: Callable[[str], Expression], sales: Expression) -> Expression:
+        """Return the new loans of a period, in proportion to the sales of the firms at the credit `read` gives."""
+        return read('credit') * sales
 
 
 class StockFlowConsistentEconomySystem(BaseSystem):
@@ -390,9 +390,9 @@ class StockFlowConsistentEconomySystem(BaseSystem):
 
         The new loans are added and the repayments taken, at the credit and the repayment of the circuit.
         """
-        firms, circuit = s.get_value('firms'), s.get_value('circuit')
-        lending = CircuitInteraction._get_lending(circuit, firms)
-        return [DynamicLaw(target=firms.loans, update=firms.loans + lending - circuit.repayment * firms.loans)]
+        loans, circuit = s.get_value('firms.loans'), lambda name: s.get_value(f'circuit.{name}')
+        lending = CircuitInteraction._get_lending(circuit, s.get_value('firms.sales'))
+        return [DynamicLaw(target=loans, update=loans + lending - s.get_value('circuit.repayment') * loans)]
 
     @staticmethod
     def _get_next_sales(s: SimpleNamespace) -> list[DynamicLaw]:
@@ -404,9 +404,9 @@ class StockFlowConsistentEconomySystem(BaseSystem):
             DynamicLaw(
                 target=s.get_value('firms.sales'),
                 update=CircuitInteraction._get_consumption(
-                    s.get_value('circuit'),
-                    s.get_value('households'),
-                    s.get_value('firms'),
+                    lambda name: s.get_value(f'circuit.{name}'),
+                    s.get_value('households.deposits'),
+                    s.get_value('firms.sales'),
                 ),
             ),
         ]

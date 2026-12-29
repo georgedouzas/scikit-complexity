@@ -106,11 +106,12 @@ def _magnetizations(side: int, temperature: float, rng: np.random.Generator) -> 
 
 def _kuramoto_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rotation of every phase or its coupling `K mean_j sin(theta_j - theta_i)` to the group."""
-    theta = s.target.theta
+    theta = s.get_value('oscillators.theta')
     if kind == 'rotation':
-        return [DynamicLaw(target=theta.diff(s.t), rate=s.omega)]
+        return [DynamicLaw(target=s.get_value('oscillators.theta', order=1), rate=s.get_value('omega'))]
     summed = reduction(sin(theta)) * cos(theta) - reduction(cos(theta)) * sin(theta)
-    return [DynamicLaw(target=theta.diff(s.t), rate=s.K * summed / reduction(1, kind='count'))]
+    rate = s.get_value('K') * summed / reduction(1, kind='count')
+    return [DynamicLaw(target=s.get_value('oscillators.theta', order=1), rate=rate)]
 
 
 def _phase_vector(member: SimpleNamespace) -> Expression:
@@ -137,13 +138,11 @@ def _kuramoto(
     omegas = states.normal(omega, sigma, n_oscillators)
     rotation = Interaction(
         'rotation',
-        roles={'target': 'oscillators'},
-        constants={'omega': PerMember('target', omegas)},
+        constants={'omega': PerMember('oscillators', omegas)},
         laws=partial(_kuramoto_laws, 'rotation'),
     )
     coupling = Interaction(
         'coupling',
-        roles={'target': 'oscillators'},
         constants={'K': K},
         laws=partial(_kuramoto_laws, 'coupling'),
     )
@@ -218,9 +217,8 @@ def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass
     """Return the particle `mass` on a spring, with its mass held by the interaction `inertia`."""
     inertia = Interaction(
         'inertia',
-        roles={'target': 'mass'},
-        constants={'mass': PerMember('target', mass)},
-        laws=[],
+        constants={'mass': mass},
+        laws=lambda s: [],
     )
     spring = Interaction('spring', constants={'k': k, 'center': 0.0}, laws=_spring_laws)
     return System('system', components=[Element('mass', states={'x': x, "x'": v}), inertia, spring])
@@ -228,10 +226,10 @@ def _harmonic_oscillator(*, x: float = 1.0, v: float = 0.0, k: float = 1.0, mass
 
 def _glv_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth `b_i x_i` or the coupling `x_i sum_j a_ij x_j` of the species of a community."""
-    x = s.target.x
+    x = s.get_value('species.x')
     if kind == 'growth':
-        return [DynamicLaw(target=x, rate=s.b * x)]
-    return [DynamicLaw(target=x, rate=x * reduction(x, weights=s.a))]
+        return [DynamicLaw(target=x, rate=s.get_value('b') * x)]
+    return [DynamicLaw(target=x, rate=x * reduction(x, weights=s.get_value('a')))]
 
 
 def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.ArrayLike) -> System:
@@ -240,13 +238,11 @@ def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.Ar
     species = Element('species', states={'x': [float(value) for value in np.asarray(x)]}, constants={'n_members': size})
     growth = Interaction(
         'growth',
-        roles={'target': 'species'},
-        constants={'b': PerMember('target', [float(value) for value in np.asarray(b)])},
+        constants={'b': PerMember('species', [float(value) for value in np.asarray(b)])},
         laws=partial(_glv_laws, 'growth'),
     )
     coupling = Interaction(
         'glv',
-        roles={'target': 'species'},
         constants={'a': np.asarray(a, dtype=float)},
         laws=partial(_glv_laws, 'glv'),
     )
@@ -255,10 +251,10 @@ def _generalized_lotka_volterra(*, x: npt.ArrayLike, b: npt.ArrayLike, a: npt.Ar
 
 def _kuramoto_sivashinsky_laws(kind: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the transport `-(u^2 / 2)_x` or the linear part `-u_xx - u_xxxx` of the Kuramoto Sivashinsky field."""
-    u = s.target.u
+    u = s.get_value('line.u')
     if kind == 'transport':
         return [DynamicLaw(target=u, rate=-divergence([u**2 / 2]))]
-    return [DynamicLaw(target=u.diff(s.t), rate=-laplacian(u) - laplacian(laplacian(u)))]
+    return [DynamicLaw(target=s.get_value('line.u', order=1), rate=-laplacian(u) - laplacian(laplacian(u)))]
 
 
 def _kuramoto_sivashinsky(n_modes: int = 128, length: float = 32 * math.pi) -> System:
@@ -267,15 +263,14 @@ def _kuramoto_sivashinsky(n_modes: int = 128, length: float = 32 * math.pi) -> S
     positions = np.arange(1, n_modes + 1) * spacing
     space = LatticeSpace(n_modes, spacing=spacing, discretization='spectral')
     line = Element('line', states={'u': np.cos(positions / 16) * (1 + np.sin(positions / 16))}, space=space)
-    target = {'target': 'line'}
-    transport = Interaction('transport', roles=target, laws=partial(_kuramoto_sivashinsky_laws, 'transport'))
-    linear = Interaction('linear', roles=target, laws=partial(_kuramoto_sivashinsky_laws, 'linear'))
+    transport = Interaction('transport', laws=partial(_kuramoto_sivashinsky_laws, 'transport'))
+    linear = Interaction('linear', laws=partial(_kuramoto_sivashinsky_laws, 'linear'))
     return System(components=[line, transport, linear], solver=KURAMOTO_SIVASHINSKY_SOLVER)
 
 
 def _replicator_laws(weights: npt.NDArray[np.float64], s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of every strategy with its payoff above the mean payoff."""
-    x = s.target.x
+    x = s.get_value('population.x')
     fitness = reduction(x, weights=weights)
     return [DynamicLaw(target=x, rate=x * (fitness - reduction(x * reduction(x, weights=weights))))]
 
@@ -283,7 +278,7 @@ def _replicator_laws(weights: npt.NDArray[np.float64], s: SimpleNamespace) -> li
 def _replicator(*, V: float = 2.0, C: float = 3.0) -> System:
     """Return the replicator dynamics of the hawks and doves of the group `population`, hawks first."""
     weights = np.array([[(V - C) / 2, V], [0.0, V / 2]])
-    replication = Interaction('replication', roles={'target': 'population'}, laws=partial(_replicator_laws, weights))
+    replication = Interaction('replication', laws=partial(_replicator_laws, weights))
     return System(components=[Element('population', states={'x': [0.5, 0.5]}, constants={'n_members': 2}), replication])
 
 
@@ -311,14 +306,18 @@ def _network_diffusion() -> System:
 
 def _swarmalator_laws(n_units: int, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the attraction and repulsion of every unit by the others, weighted by their phases, and its turning."""
-    unit, other = s.target, s.target.other
-    separation = other.x - unit.x
+    x, theta, other = s.get_value('units.x'), s.get_value('units.theta'), s.get_value('units.other')
+    separation = other.x - x
     r = sqrt(separation.dot_product(separation))
-    difference = other.theta - unit.theta
+    difference = other.theta - theta
     over = Neighborhood('radius', {'radius': SWARM_CUTOFF})
-    move = neighbors(((s.A + s.J * cos(difference)) / r - s.B / r**2) * separation / n_units, neighborhood=over)
-    turn = neighbors(s.K * sin(difference) / (n_units * r), neighborhood=over)
-    return [DynamicLaw(target=unit.x.diff(s.t), rate=move), DynamicLaw(target=unit.theta.diff(s.t), rate=turn)]
+    attraction = (s.get_value('A') + s.get_value('J') * cos(difference)) / r - s.get_value('B') / r**2
+    move = neighbors(attraction * separation / n_units, neighborhood=over)
+    turn = neighbors(s.get_value('K') * sin(difference) / (n_units * r), neighborhood=over)
+    return [
+        DynamicLaw(target=s.get_value('units.x', order=1), rate=move),
+        DynamicLaw(target=s.get_value('units.theta', order=1), rate=turn),
+    ]
 
 
 def _swarmalators(
@@ -341,7 +340,6 @@ def _swarmalators(
     )
     coupling = Interaction(
         'coupling',
-        roles={'target': 'units'},
         constants={'A': A, 'B': B, 'J': J, 'K': K},
         laws=partial(_swarmalator_laws, n_units),
     )
@@ -364,7 +362,7 @@ def _wander(ant: AgentViewProtocol, system: SystemViewProtocol) -> None:
 
 def _wandering_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the random step of every ant."""
-    return [DynamicLaw(target=s.target, update=_wander)]
+    return [DynamicLaw(target=s.get_value('colony/ants'), update=_wander)]
 
 
 def _pheromone_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -386,7 +384,7 @@ def _foraging(*, shape: tuple[int, int] = (20, 10), n_ants: int = 10, random_sta
     diffusion = Interaction('diffusion', constants={'D': 0.05}, laws=_pheromone_laws)
     return System(
         components=[
-            DrawingInteraction('search', roles={'target': 'colony/ants'}, laws=_wandering_laws),
+            DrawingInteraction('search', laws=_wandering_laws),
             System('colony', components=[Element('ants', constants={'n_members': n_ants}, space=grid)], space=grid),
             System('ground', components=[pheromone, diffusion]),
         ],

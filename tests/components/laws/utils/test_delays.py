@@ -26,8 +26,7 @@ def _system(rate, backend='auto', **values):
     """Return the output stock `d.out` that integrates a rate, a function of the namespace of the stock."""
     integrate = Interaction(
         'integrate',
-        roles={'target': 'd'},
-        laws=lambda s: [DynamicLaw(target=s.target.out.diff(s.t), rate=rate(s))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('d.out', order=1), rate=rate(s))],
     )
     return System(components=[Element('d', states={'out': 0.0, **values}), integrate], backend=backend)
 
@@ -35,7 +34,11 @@ def _system(rate, backend='auto', **values):
 def _delayed(kind):
     """Return the output stock of a delay of a unit step at time 1 with delay time 6."""
     conserved, order = kind.startswith('material'), int(kind[-1])
-    return _system(lambda s: distributed_delay(step(s.t, 1.0), s.target.T, order=order, conserved=conserved), T=6.0)
+
+    def rate(s):
+        return distributed_delay(step(s.get_value('time'), 1.0), s.get_value('d.T'), order=order, conserved=conserved)
+
+    return _system(rate, T=6.0)
 
 
 def test_third_order_delay_follows_the_erlang_step_response():
@@ -63,7 +66,7 @@ def test_delays_and_smoothings_add_hidden_stocks(kind, stages):
 def test_stock_and_flow_delays_follow_their_step_responses(name, backend):
     """Test that the delays of a step rise as their step responses in NumPy and SciPy."""
     delay, response = STEP_RESPONSES[name]
-    system = _system(lambda s: delay(step(s.t, 1.0), 2.0), backend)
+    system = _system(lambda s: delay(step(s.get_value('time'), 1.0), 2.0), backend)
     trajectory = system.prepare().simulate(horizon=_horizon(9, 0.001))
     times = np.asarray(trajectory.times)
     rates = np.gradient(trajectory.get_values('d.out'), times)

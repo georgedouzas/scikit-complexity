@@ -213,8 +213,8 @@ class SpikeTimingPlasticityInteraction(Interaction):
 
         Args:
             context:
-                The namespace of a synapse, with its ends `context.source` and `context.target` and its member
-                `context.edge` of the group on the edges.
+                The view of a synapse, which reads its ends at `source` and `target` and its member of the group on
+                the edges at `edge`.
         """
         super()._prepare(context)
         s = context

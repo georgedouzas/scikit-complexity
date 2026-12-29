@@ -168,8 +168,8 @@ class BathtubSystem(StockFlowSystem):
     def _get_flows(self) -> FlowTable:
         """Return the faucet and drain flows of the tub."""
         return {
-            'faucet': (None, 'water', lambda s: s.inflow * step(s.t, INFLOW_START)),
-            'drain': ('water', None, lambda s: where(s.target.water > 0, s.outflow, 0)),
+            'faucet': (None, 'water', lambda s: s.get_value('inflow') * step(s.get_value('time'), INFLOW_START)),
+            'drain': ('water', None, lambda s: where(s.get_value('tub.water') > 0, s.get_value('outflow'), 0)),
         }
 
 

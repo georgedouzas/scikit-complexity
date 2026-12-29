@@ -224,8 +224,8 @@ class HodgkinHuxleySystem(BaseSystem):
         """
 
         def kinetics(s: SimpleNamespace) -> list[DynamicLaw]:
-            opening, closing = self._get_gate_rates(s.target.v)[gate]
-            x = getattr(s.target, gate)
+            opening, closing = self._get_gate_rates(s.get_value('neuron.v'))[gate]
+            x = s.get_value(f'neuron.{gate}')
             return [DynamicLaw(target=x, rate=opening * (1 - x) - closing * x)]
 
         return kinetics
@@ -295,10 +295,7 @@ class HodgkinHuxleySystem(BaseSystem):
                         ),
                     ],
                 ),
-                *[
-                    Interaction(f'{gate}_gating', roles={'target': 'neuron'}, laws=self._get_gate_kinetics(gate))
-                    for gate in ('n', 'm', 'h')
-                ],
+                *[Interaction(f'{gate}_gating', laws=self._get_gate_kinetics(gate)) for gate in ('n', 'm', 'h')],
                 Interaction(
                     'spike',
                     laws=lambda s: [

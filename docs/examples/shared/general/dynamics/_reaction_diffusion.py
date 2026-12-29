@@ -24,10 +24,10 @@ class ReactionDiffusionSystem(DynamicalSystem):
     """A dynamical system of fields on a lattice, with local kinetics and diffusion.
 
     The states are the values of an element with one member on every site of a `LatticeSpace`, and the constants belong
-    to the one `EquationInteraction` of the equations, labelled `equations`, read as `s.<name>`. The equations are the
-    local kinetics of every site, and every field `u` with a diffusivity `D` gains the rate `D laplacian(u)`, which a
-    split solver finds as the linear part of the rate and treats apart. A diffusivity is a number or a function of the
-    namespace. An initial value is one number for every site or an array of the shape of the
+    to the one `EquationInteraction` of the equations, labelled `equations`, read as `s.get_value('<name>')`. The
+    equations are the local kinetics of every site, and every field `u` with a diffusivity `D` gains the rate
+    `D laplacian(u)`, which a split solver finds as the linear part of the rate and treats apart. A diffusivity is a
+    number or a function of the namespace. An initial value is one number for every site or an array of the shape of the
     lattice. The system runs in continuous time.
 
     A subclass returns the diffusivities from `_get_diffusivities`, the lattice from `_get_space`, and the boundary of
@@ -99,7 +99,7 @@ class ReactionDiffusionSystem(DynamicalSystem):
 
             constants:
                 The value of every model constant by name, or `None`. The interaction of the equations holds them, as
-                `equations__<name>`, and its functions and diffusivities read them as `s.<name>`.
+                `equations__<name>`, and its functions and diffusivities read them as `s.get_value('<name>')`.
 
             noises:
                 The noise amplitude of every field that has one, by name, or `None` for none.
@@ -229,20 +229,20 @@ class ReactionDiffusionSystem(DynamicalSystem):
         """Return the kinetics of every field, with `D laplacian(u)` where it diffuses."""
         rates = dict(super()._get_rates())
         for state, diffusivity in self._get_diffusivities().items():
-            rates[state] = self._get_diffused(rates.get(state), state, diffusivity)
+            rates[state] = self._get_diffused(rates.get(state), f'{self._get_element_label()}.{state}', diffusivity)
         return rates
 
     @staticmethod
     def _get_diffused(
         rate: Callable[[SimpleNamespace], object] | None,
-        state: str,
+        path: str,
         diffusivity: Callable[[SimpleNamespace], object] | float,
     ) -> Callable[[SimpleNamespace], object]:
-        """Return the rate of a field with its diffusion `D laplacian(u)` added."""
+        """Return the rate of a field, read at a path, with its diffusion `D laplacian(u)` added."""
 
         def diffused(s: SimpleNamespace) -> object:
             coefficient = diffusivity(s) if callable(diffusivity) else diffusivity
-            diffusion = coefficient * laplacian(getattr(s.target, state))
+            diffusion = coefficient * laplacian(s.get_value(path))
             return diffusion if rate is None else rate(s) + diffusion
 
         return diffused

@@ -182,8 +182,10 @@ def test_grid_sweep_runs_without_the_extras():
         'from skcomplex.components.interactions import Interaction\n'
         'from skcomplex.components.laws import RateTerm\n'
         'from skcomplex.systems import System\n'
-        "growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},\n"
-        "    laws=lambda s: [RateTerm(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))])\n"
+        "def laws(s):\n"
+        "    x = s.get_value('population.x')\n"
+        "    return [RateTerm(x, s.get_value('r') * x * (1 - x / s.get_value('K')))]\n"
+        "growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=laws)\n"
         "system = System(components=[Element('population', values={'x': 10.0}), growth])\n"
         "result = sweep(system, {'growth__r': [0.5, 1.0]}, horizon=5)\n"
         'assert len(result["params"]) == 2\n'

@@ -25,10 +25,11 @@ class NetworkDynamicalSystem(DynamicalSystem):
     """A dynamical system with states on every node of a graph and coupled neighbours.
 
     The states are the values of an element with one member on every node of the `NetworkSpace` of the graph, and the
-    constants belong to the one `EquationInteraction` of the equations, labelled `equations`, read as `s.<name>`. The
-    equations are the local rates of every node. For every state with a coupling `g`, the rate of node `i` gains `sum_j
-    g(x_i, x_j)` over its neighbours `j`, where `g` reads node `i` as `s.member`, its neighbour as `s.other`, and a
-    constant as `s.<name>`. An initial value is one number for every node or an array with one value per node. The
+    constants belong to the one `EquationInteraction` of the equations, labelled `equations`, read as
+    `s.get_value('<name>')`. The equations are the local rates of every node. For every state with a coupling `g`, the
+    rate of node `i` gains `sum_j g(x_i, x_j)` over its neighbours `j`, where `g` reads node `i` by path, such as
+    `s.get_value('nodes.u')`, its neighbour as `s.get_value('nodes.other').u`, and a constant as
+    `s.get_value('<name>')`. An initial value is one number for every node or an array with one value per node. The
     system runs in continuous time.
 
     A subclass returns the graph from `_get_graph` and the couplings from `_get_coupling`, besides the hooks of
@@ -81,12 +82,13 @@ class NetworkDynamicalSystem(DynamicalSystem):
                 The local rate of every state by name, as a function of the namespace, or `None`.
 
             coupling:
-                The term `g(x_i, x_j)` of one neighbour for every coupled state by name, as a function of a namespace
-                whose `member` holds the node and `other` its neighbour, or `None`.
+                The term `g(x_i, x_j)` of one neighbour for every coupled state by name, as a function of the view that
+                reads the node as `s.get_value('nodes.u')` and its neighbour as `s.get_value('nodes.other').u`, or
+                `None`.
 
             constants:
                 The value of every model constant by name, or `None`. The interaction of the equations holds them, as
-                `equations__<name>`, and its functions and couplings read them as `s.<name>`.
+                `equations__<name>`, and its functions and couplings read them as `s.get_value('<name>')`.
 
             noises:
                 The noise amplitude of every state that has one, by name, or `None` for none.
@@ -224,12 +226,12 @@ class NetworkDynamicalSystem(DynamicalSystem):
     ) -> Callable[[SimpleNamespace], object]:
         """Return the rate of a state with its coupling summed over the neighbours.
 
-        The coupling reads the namespace of the rate with the node as `member` and a neighbour as `other`, so it reads
-        the time and the model constants by name.
+        The coupling reads the view of the rate, the node by path and a neighbour as `other` of the element, so it
+        reads the time and the model constants by name.
         """
 
         def coupled(s: SimpleNamespace) -> object:
-            term = neighbors(coupling(SimpleNamespace(**vars(s), member=s.target, other=s.target.other)))
+            term = neighbors(coupling(s))
             return term if rate is None else rate(s) + term
 
         return coupled

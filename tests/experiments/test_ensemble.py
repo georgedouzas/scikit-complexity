@@ -68,7 +68,7 @@ def _glauber(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _events(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the events that raise every counter by one at the rate one."""
-    return [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.target.count: 1}}})]
+    return [DynamicLaw(jumps={'jump': {'frequency': 1.0, 'change': {s.get_value('counters.count'): 1}}})]
 
 
 def _ornstein_uhlenbeck(s):
@@ -153,7 +153,7 @@ def test_ensemble_prepares_a_seeded_system_once_per_run(monkeypatch):
         prepare(self, context)
 
     monkeypatch.setattr(System, '_prepare', counted)
-    events = EventsInteraction('events', roles={'target': 'counters'}, laws=_events)
+    events = EventsInteraction('events', laws=_events)
     counters = System(components=[Element('counters', states={'count': 0}, constants={'n_members': 3}), events])
     scoring = {'count': lambda trajectory: trajectory.get_values('counters.count')}
     result = ensemble(counters, replicates=5, scoring=scoring, random_state=0, horizon=10)

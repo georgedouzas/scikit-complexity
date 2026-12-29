@@ -167,14 +167,14 @@ class SensoryDelayInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context, update=self._move)]
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.get_value(self.target), update=self._move)]
 
     def _move(self, system: SystemView) -> None:
         """Measure the light of the others, set the speeds, and move the robots.
 
         The speeds follow the delayed or predicted light.
         """
-        robots = cast(list[LightEmittingRobotView], system.get_agents('target'))
+        robots = cast(list[LightEmittingRobotView], system.get_agents(self.target))
         positions = np.array([np.asarray(robot.location, dtype=float) for robot in robots])
         light = self._get_light(positions)
         history = cast('list[Array]', system.storage.setdefault('light', []))

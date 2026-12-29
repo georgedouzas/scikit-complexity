@@ -129,7 +129,7 @@ class DebtExchangeInteraction(Interaction):
             system:
                 The system view of the trades.
         """
-        traders = system.get_agents('target')
+        traders = system.get_agents(self.target)
         found = cast(Pairs, list(pairs(traders, traders, system.random_state, 'partners')))
         for index in system.random_state.permutation(len(found)):
             payer, payee = found[int(index)]
@@ -191,7 +191,7 @@ class SavingExchangeInteraction(Interaction):
             system:
                 The system view of the trades.
         """
-        traders = system.get_agents('target')
+        traders = system.get_agents(self.target)
         found = cast(Pairs, list(pairs(traders, traders, system.random_state, 'partners')))
         for index in system.random_state.permutation(len(found)):
             first, second = found[int(index)]

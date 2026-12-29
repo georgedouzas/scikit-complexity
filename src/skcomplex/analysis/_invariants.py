@@ -36,8 +36,8 @@ class InvariantsResult:
 
     Args:
         namespace:
-            The namespace of the symbols of the states and constants of the system, where `s.<element>.<state>` is
-            the symbol of a state and `s.t` the time.
+            The namespace of the symbols of the states and constants of the system, where
+            `s.get_value('<element>.<state>')` is the symbol of a state and `s.get_value('time')` the time.
 
         derivatives:
             A mapping from the symbol of every state component to its first-order derivative, the right side of the
@@ -65,8 +65,8 @@ class InvariantsResult:
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
+        >>> spring = Interaction('spring', constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        ...     target=s.get_value('mass.x', order=2), rate=-s.get_value('k') * s.get_value('mass.x'))])
         >>> system = System(components=[Element('mass', states={'x': 1.0, "x'": 0.0}), spring])
         >>> position = Observable('position', lambda s: s.mass.x)
         >>> invariants(system, expressions=[position]).rates['position']
@@ -134,8 +134,8 @@ def invariants(
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> spring = Interaction('spring', roles={'target': 'mass'}, constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x.diff(s.t, 2), rate=-s.k * s.target.x)])
+        >>> spring = Interaction('spring', constants={'k': 1.0}, laws=lambda s: [DynamicLaw(
+        ...     target=s.get_value('mass.x', order=2), rate=-s.get_value('k') * s.get_value('mass.x'))])
         >>> system = System(components=[Element('mass', states={'x': 1.0, "x'": 0.0}), spring])
         >>> energy = Observable('energy', lambda s: s.mass.x**2 + s.mass.x_d1**2)
         >>> invariants(system, expressions=[energy]).conserved

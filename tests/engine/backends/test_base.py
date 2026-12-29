@@ -58,7 +58,6 @@ def _still(label):
     """Return a zero rate of the value `x` of an element, which keeps it a state."""
     return Interaction(
         f'{label}_still',
-        roles={'target': label},
         laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.x'), rate=0)],
     )
 
@@ -67,7 +66,6 @@ def _inertia(label):
     """Return a zero acceleration of the positions `x` of a group, which move at their velocities `x'`."""
     return Interaction(
         f'{label}_inertia',
-        roles={'target': label},
         laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.x').diff(s.get_value('time'), 2), rate=0)],
     )
 
@@ -76,7 +74,6 @@ def _trap(label):
     """Return the unit harmonic force `-x` on the positions `x` of a group of unit mass."""
     return Interaction(
         f'{label}_trap',
-        roles={'target': label},
         laws=lambda s: [
             DynamicLaw(target=s.get_value(f'{label}.x').diff(s.get_value('time'), 2), rate=-s.get_value(f'{label}.x')),
         ],
@@ -137,14 +134,15 @@ class LennardJonesInteraction(Interaction):
         """Set the forces `-U'(r)` of `4 * epsilon * ((sigma / r) ** 12 - (sigma / r) ** 6)` on both members."""
         super()._prepare(context)
         s = context
-        separation = s.first.x - s.second.x
+        separation = s.get_value(f'{self.first}.x', at='first') - s.get_value(f'{self.second}.x', at='second')
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
-        energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
+        epsilon, sigma = s.get_value('epsilon'), s.get_value('sigma')
+        energy = 4 * epsilon * ((sigma / distance) ** 12 - (sigma / distance) ** 6)
         force = -energy.diff(distance).subs({distance: r}) * separation / r
         self.laws_ = [
-            DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
-            DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+            DynamicLaw(target=s.get_value(f'{self.first}.x', at='first', order=2), rate=force),
+            DynamicLaw(target=s.get_value(f'{self.second}.x', at='second', order=2), rate=-force),
         ]
 
 

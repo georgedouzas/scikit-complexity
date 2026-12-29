@@ -129,8 +129,8 @@ class ReductionKernel(BaseKernel):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.laws.utils import reduction
         >>> from skcomplex.systems import System
-        >>> pull = Interaction('pull', roles={'target': 'agents'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     rate=reduction(s.target.x) / reduction(1, kind='count') - s.target.x)])
+        >>> pull = Interaction('pull', laws=lambda s: [DynamicLaw(target=s.get_value('agents.x'),
+        ...     rate=reduction(s.get_value('agents.x')) / reduction(1, kind='count') - s.get_value('agents.x'))])
         >>> agents = Element('agents', states={'x': [0.0, 1.0, 2.0]}, constants={'n_members': 3})
         >>> system = System(components=[agents, pull])
         >>> kernel = system.prepare().simulate(horizon=0).problem.reductions[0]

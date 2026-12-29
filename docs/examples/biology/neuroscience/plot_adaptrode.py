@@ -161,8 +161,8 @@ class AdaptrodeSystem(DynamicalSystem):
         The train is `amplitude` for `width` steps every `period` until `stop`.
         """
         pulse: Expression = where(
-            mod(s.t, s.period) < s.width,
-            where(s.t < s.stop, s.amplitude, 0),
+            mod(s.get_value('time'), s.get_value('period')) < s.get_value('width'),
+            where(s.get_value('time') < s.get_value('stop'), s.get_value('amplitude'), 0),
             0,
         )
         return pulse
@@ -195,14 +195,18 @@ class AdaptrodeSystem(DynamicalSystem):
         """Return the next fast, medium, and slow weights, the fast one driven by the input pulses."""
         return {
             'w0': lambda s: (
-                s.target.w0
-                + s.alpha0 * self._get_input(s) * (s.w_max - s.target.w0)
-                - s.delta0 * (s.target.w0 - s.target.w1)
+                s.get_value('synapse.w0')
+                + s.get_value('alpha0') * self._get_input(s) * (s.get_value('w_max') - s.get_value('synapse.w0'))
+                - s.get_value('delta0') * (s.get_value('synapse.w0') - s.get_value('synapse.w1'))
             ),
             'w1': lambda s: (
-                s.target.w1 + s.alpha1 * (s.target.w0 - s.target.w1) - s.delta1 * (s.target.w1 - s.target.w2)
+                s.get_value('synapse.w1')
+                + s.get_value('alpha1') * (s.get_value('synapse.w0') - s.get_value('synapse.w1'))
+                - s.get_value('delta1') * (s.get_value('synapse.w1') - s.get_value('synapse.w2'))
             ),
-            'w2': lambda s: s.target.w2 + s.alpha2 * (s.target.w1 - s.target.w2) - s.delta2 * s.target.w2,
+            'w2': lambda s: s.get_value('synapse.w2')
+            + s.get_value('alpha2') * (s.get_value('synapse.w1') - s.get_value('synapse.w2'))
+            - s.get_value('delta2') * s.get_value('synapse.w2'),
         }
 
 

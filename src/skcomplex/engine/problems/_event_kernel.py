@@ -54,17 +54,15 @@ class EventKernel(BaseKernel):
         RenewalKernel: Events that happen at random waiting times.
 
     Examples:
-        >>> from skcomplex.systems import Element
-        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.systems import Element, Interaction, System
         >>> from skcomplex.components.laws import DynamicLaw
-        >>> from skcomplex.systems import System
-        >>> gravity = Interaction('gravity', roles={'target': 'ball'}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.h.diff(s.t, 2), rate=-9.81)])
+        >>> fall = Interaction('fall', laws=lambda s: [DynamicLaw(target=s.get_value('ball.h', order=2), rate=-9.81)])
         >>> def bounce(s):
-        ...     v = s.target.h.diff(s.t)
-        ...     return [DynamicLaw(events={'event': {'when': s.target.h, 'reset': {v: -0.8 * v}, 'direction': -1}})]
-        >>> impact = Interaction('impact', roles={'target': 'ball'}, laws=bounce)
-        >>> system = System(components=[Element('ball', states={'h': 1.0, "h'": 0.0}), gravity, impact])
+        ...     v = s.get_value('ball.h', order=1)
+        ...     event = {'when': s.get_value('ball.h'), 'reset': {v: -0.8 * v}, 'direction': -1}
+        ...     return [DynamicLaw(events={'event': event})]
+        >>> impact = Interaction('impact', laws=bounce)
+        >>> system = System(components=[Element('ball', states={'h': 1.0, "h'": 0.0}), fall, impact])
         >>> kernel = system.prepare().simulate(horizon=0).problem.events[0]
         >>> kernel.label, kernel.direction
         ('event', -1)

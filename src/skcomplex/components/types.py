@@ -62,11 +62,9 @@ class RequirementsResult:
 
     Examples:
         >>> from skcomplex.systems import Interaction
-        >>> from skcomplex.components.laws import DynamicLaw
-        >>> growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=s.target.n,
-        ...     rate=1.0)])
-        >>> list(growth.get_requirements().roles), growth.get_requirements().laws
-        (['target'], ())
+        >>> requirements = Interaction('growth', constants={'r': 0.5}).get_requirements()
+        >>> dict(requirements.roles), requirements.laws
+        ({}, ())
     """
 
     roles: Mapping[str, Declaration] = field(default_factory=dict)

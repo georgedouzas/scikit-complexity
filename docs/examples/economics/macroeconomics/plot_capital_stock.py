@@ -131,8 +131,9 @@ class CapitalStockSystem(DynamicalSystem):
     @staticmethod
     def _get_net_investment(s: SimpleNamespace) -> Expression:
         """Return the reinvested output minus the depreciation of the capital stock."""
-        stock = s.target
-        rate: Expression = s.investment_fraction * s.output_per_capital * stock.K - stock.K / s.lifetime
+        capital = s.get_value('economy.K')
+        investment = s.get_value('investment_fraction') * s.get_value('output_per_capital') * capital
+        rate: Expression = investment - capital / s.get_value('lifetime')
         return rate
 
     def _get_states(self) -> dict[str, object]:

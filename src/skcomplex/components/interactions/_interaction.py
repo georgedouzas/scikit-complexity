@@ -1,4 +1,4 @@
-"""Define the interaction whose laws run once for the elements its roles bind."""
+"""Define the interaction whose laws read and change values by path."""
 
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
@@ -12,10 +12,10 @@ from types import SimpleNamespace
 from typing import Any, Self
 
 import numpy as np
-from sklearn.base import clone
+from sklearn.base import BaseEstimator, clone
 
 from ...errors import ValidationError
-from ...types import Declaration, PerMember
+from ...types import VALUE_READER, Declaration, PerMember
 from ..base import BaseComponent, _RoleBinding
 from ..laws import DynamicLaw
 from ..laws.terms import BaseTerm
@@ -68,16 +68,14 @@ class GenericInteraction(BaseInteraction):
     constants: Mapping[str, object] | None = None
     """The constants of the interaction by name, or `None` for none."""
 
-    laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None
+    laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | None = None
     """The function of the system view that returns the laws, or `None` for none."""
 
     space: BaseSpace | BaseNeighborhood | None = None
     """The cells the laws run over, or `None` for the members of the groups their paths name."""
 
     roles: Mapping[str, object] | None = None
-    """The element each role binds, by the name of the role, or `None`."""
-
-    """The role whose members an entry of `constants` holds one value for, by the name of the entry, or `None`."""
+    """The private bindings of the roles the compiler finds, by the name of the role, or `None`."""
 
     among: str | None = None
     """The group whose members sit at the ends of the cells, or `None`."""
@@ -87,6 +85,10 @@ class GenericInteraction(BaseInteraction):
 
     along_params: Mapping[str, object] | None = None
     """The settings of `along`, or `None` for the defaults."""
+
+    _on_sites: bool = False
+
+    _on_edge_reads: bool = False
 
     within: Neighborhood | None = None
     """The neighbourhood of the pairs the laws run for, or `None` for no pairs."""
@@ -107,7 +109,7 @@ class GenericInteraction(BaseInteraction):
 
         Examples:
             >>> from skcomplex.systems import Interaction
-            >>> Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5}).get_params()['r']
+            >>> Interaction('growth', constants={'r': 0.5}).get_params()['r']
             0.5
         """
         params = super().get_params(deep=deep)
@@ -162,6 +164,16 @@ class GenericInteraction(BaseInteraction):
                 per_member[name] = marker.role if marker.role in roles else self._get_participant_role(marker.role)
         return per_member
 
+    def _get_marked_labels(self) -> tuple[str, ...]:
+        """Return the labels of the groups that `PerMember` entries name, and no role."""
+        given = self.constants if isinstance(self.constants, Mapping) else {}
+        roles = {*(self.roles or {}), *self._get_roles()}
+        return tuple(
+            dict.fromkeys(
+                marker.role for marker in given.values() if isinstance(marker, PerMember) and marker.role not in roles
+            ),
+        )
+
     def _get_constant_entries(self) -> dict[str, object]:
         """Return the entries of `constants`, a constant per member by its values."""
         given = self.constants if isinstance(self.constants, Mapping) else {}
@@ -194,7 +206,7 @@ class GenericInteraction(BaseInteraction):
         if self.along == 'pairs' and self.among is not None:
             declared[PAIR_START] = (self.among, {'kind': 'role'})
         elif self.among is not None and self.within is not None:
-            for name in PAIR_ROLES:
+            for name in set(PAIR_ROLES) - set(self._get_roles()):
                 declared.setdefault(name, (self.among, {'kind': 'role'}))
         elif self.among is not None and 'among' not in declared and 'among' not in self._get_annotated_declarations():
             declared['among'] = (self.among, {'kind': 'role'})
@@ -231,7 +243,8 @@ class GenericInteraction(BaseInteraction):
             return self.roles[role]
         if self.along == 'pairs' and role == PAIR_START:
             return self.among
-        if self.among is not None and (role == 'among' or (self.within is not None and role in PAIR_ROLES)):
+        pair = self.within is not None and role in PAIR_ROLES and role not in self._get_roles()
+        if self.among is not None and (role == 'among' or pair):
             return self.among
         return super()._get_binding(role)
 
@@ -305,11 +318,16 @@ class GenericInteraction(BaseInteraction):
         if not isinstance(space, CellSpace | BaseNeighborhood):
             return self if created is None else compiled
         compiled.space = None
-        groups = self._get_cell_groups() or self._get_cell_heads()
+        cell_groups = self._get_cell_groups()
+        groups = cell_groups or self._get_cell_heads()
+        compiled._on_edge_reads = not cell_groups and bool(groups)
         if isinstance(space, CellSpace) and space._get_kind() == 'pairs' and compiled._get_binding(CREATED) is not None:
             starts = [head for head, _, at in self._get_read_paths() if at == PAIR_START]
             groups = tuple(dict.fromkeys(starts))
-        if compiled.among is None and groups:
+        pairs = self._get_pair_groups() if isinstance(space, BaseNeighborhood) else {}
+        if len(set(pairs.values())) > 1:
+            compiled.roles = {**(compiled.roles or {}), **pairs}
+        elif compiled.among is None and groups:
             compiled.among = groups[0]
         if isinstance(space, BaseNeighborhood):
             compiled.within = space
@@ -321,6 +339,7 @@ class GenericInteraction(BaseInteraction):
             space._check()
         along, settings = space._get_along()
         compiled.along, compiled.along_params = along, settings or None
+        compiled._on_sites = along is None and not groups
         return compiled
 
     def _get_grouped(self, groups: Sequence[str]) -> GenericInteraction:
@@ -335,31 +354,37 @@ class GenericInteraction(BaseInteraction):
         """
         runs_on_cells = self.along is not None or self.within is not None
         creates = self.along == 'pairs' and self._get_binding(CREATED) is not None
-        if self.among is not None or not runs_on_cells or len(groups) != 1 or creates:
+        if self._on_sites and len(groups) == 1 and not self.roles and not self._get_participants():
+            grouped = copy.copy(self)
+            grouped.roles = {'target': groups[0]}
+            return grouped
+        moves = self._on_edge_reads and self.among not in groups
+        if (self.among is not None and not moves) or not runs_on_cells or len(groups) != 1 or creates:
             return self
         grouped = copy.copy(self)
         grouped.among = groups[0]
         return grouped
 
+    def _get_pair_groups(self) -> dict[str, str]:
+        """Return the groups of the two members of a pair, by the position the laws read."""
+        if self.roles or set(PAIR_ROLES) & set(self._get_roles()):
+            return {}
+        pairs = {at: head for head, _, at in self._get_read_paths() if at in PAIR_ROLES}
+        return pairs if set(pairs) == set(PAIR_ROLES) else {}
+
     def _check(self) -> None:
-        """Raise an error for roles, laws, or groups the interaction cannot take.
+        """Raise an error for laws or groups the interaction cannot take.
 
         Raises:
             ValidationError:
-                A role of `roles` takes the name of an argument, `laws` is neither a function nor a list of laws,
-                `along` or a key of `along_params` is unknown, a size is no whole number of at least two, or groups
-                come without `among`.
+                `laws` is no function, `along` or a key of `along_params` is unknown, a size is no whole number of at
+                least two, or groups come without `among`.
         """
-        arguments = {'label', 'roles', 'laws', 'constants', 'among', 'along', 'along_params', 'space'}
-        clashes = sorted(set(self.roles or {}) & arguments)
-        if clashes:
-            error_msg = f'The role {clashes[0]!r} of {self.label!r} takes the name of an argument. Rename the role.'
-            raise ValidationError(error_msg)
-        if self.laws is not None and not callable(self.laws) and not isinstance(self.laws, list | tuple):
+        if self.laws is not None and not callable(self.laws):
             error_msg = (
-                f'The laws of {self.label!r} are {self.laws!r}. Give a function that takes the bound elements as '
-                '`s` and returns the laws, such as '
-                '`laws=lambda s: [DynamicLaw(target=s.target.n.diff(s.t), rate=s.target.n)]`.'
+                f'The laws of {self.label!r} are {self.laws!r}. Give a function of the system view that returns the '
+                "laws, such as `laws=lambda system: [DynamicLaw(target=system.get_value('fish.n', order=1), "
+                "rate=system.get_value('fish.n'))]`."
             )
             raise ValidationError(error_msg)
         self._check_cells()
@@ -478,8 +503,18 @@ class GenericInteraction(BaseInteraction):
         """
         super()._prepare(context)
         if self.laws is not None:
-            self.laws_ = list(self.laws(context) if callable(self.laws) else self.laws)
+            view = SimpleNamespace(**{VALUE_READER: getattr(context, VALUE_READER)})
+            self.laws_ = [self._get_on_context(law, view, context) for law in self.laws(view)]
             self._check_pair_laws()
+
+    @staticmethod
+    def _get_on_context(law: BaseTerm, view: SimpleNamespace, context: SimpleNamespace) -> BaseTerm:
+        """Return a law that targets the view as one that targets the namespace it reads."""
+        if getattr(law, 'target', None) is not view:
+            return law
+        if isinstance(law, BaseEstimator):
+            return copy.copy(law).set_params(target=context)
+        return BaseInteraction._get_replaced(law, target=context)
 
     def _get_placeholder_roles(self) -> dict[str, str]:
         """Return the roles whose groups `s.j` and `s.created` hold members of."""

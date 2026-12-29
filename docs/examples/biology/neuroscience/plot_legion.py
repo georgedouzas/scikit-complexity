@@ -456,40 +456,29 @@ class LegionSystem(BaseSystem):
         self.I_unstimulated = I_unstimulated
 
     @staticmethod
-    def _get_excitation(s: SimpleNamespace) -> Expression:
-        """Return the excitation of an oscillator by a stimulated neighbour.
+    def _get_excitation(s: SimpleNamespace, *, member: str, other: str) -> Expression:
+        """Return the excitation of the oscillator at the end `member` of a bond by a stimulated neighbour at `other`.
 
         The neighbour excites it in its active phase.
         """
-        active = s.other.m * logistic(s.other.x - s.theta_x, 0, s.kappa)
-        excitation: Expression = s.W * s.member.share * s.member.m * active
+        potential = s.get_value('oscillators.x', at=other) - s.get_value('theta_x')
+        active = s.get_value('oscillators.m', at=other) * logistic(potential, 0, s.get_value('kappa'))
+        share = s.get_value('oscillators.share', at=member) * s.get_value('oscillators.m', at=member)
+        excitation: Expression = s.get_value('W') * share * active
         return excitation
 
     @staticmethod
     def _get_exchange(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the excitation of the two oscillators at the ends of a bond, each by the other."""
         get_excitation = LegionSystem._get_excitation
-        settings = {'theta_x': s.get_value('theta_x'), 'kappa': s.get_value('kappa'), 'W': s.get_value('W')}
         return [
             DynamicLaw(
-                target=s.get_value('oscillators', at='target').x,
-                rate=get_excitation(
-                    SimpleNamespace(
-                        member=s.get_value('oscillators', at='target'),
-                        other=s.get_value('oscillators', at='source'),
-                        **settings,
-                    ),
-                ),
+                target=s.get_value('oscillators.x', at='target'),
+                rate=get_excitation(s, member='target', other='source'),
             ),
             DynamicLaw(
-                target=s.get_value('oscillators', at='source').x,
-                rate=get_excitation(
-                    SimpleNamespace(
-                        member=s.get_value('oscillators', at='source'),
-                        other=s.get_value('oscillators', at='target'),
-                        **settings,
-                    ),
-                ),
+                target=s.get_value('oscillators.x', at='source'),
+                rate=get_excitation(s, member='source', other='target'),
             ),
         ]
 

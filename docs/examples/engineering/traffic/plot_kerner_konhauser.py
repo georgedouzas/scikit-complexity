@@ -192,7 +192,8 @@ class KernerKonhauserSystem(BaseSystem):
 
         It is `V0 (1 / (1 + exp((rho / rho_max - 0.25) / 0.06)) - 3.72e-6)`.
         """
-        return s.V0 * (1 / (1 + exp((s.target.rho / s.rho_max - 0.25) / 0.06)) - KERNER_KONHAUSER_OFFSET)
+        ratio = s.get_value('road.rho') / s.get_value('rho_max')
+        return s.get_value('V0') * (1 / (1 + exp((ratio - 0.25) / 0.06)) - KERNER_KONHAUSER_OFFSET)
 
     @staticmethod
     def _compute_kerner_konhauser_speed(rho: np.ndarray, V0: float, rho_max: float) -> np.ndarray:
@@ -232,7 +233,7 @@ class KernerKonhauserSystem(BaseSystem):
             'relaxation',
             target='road',
             state='q',
-            goal=lambda s: s.target.rho * self._get_kerner_konhauser_speed(s),
+            goal=lambda s: s.get_value('road.rho') * self._get_kerner_konhauser_speed(s),
             time=self.tau,
             constants={'V0': self.V0, 'rho_max': self.rho_max},
         )

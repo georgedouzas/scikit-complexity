@@ -130,7 +130,7 @@ def test_law_param_reads_one_constant_as_law_params_gives_it():
     """Test that one constant the laws read is the entry of all of them, and an unknown name raises a `KeyError`."""
     component = ExtendedComponent('c', other='b')
     component.x = 2.0
-    interaction = Interaction('growth', roles={'target': 'fish'}, constants={'r': 0.5, 'label': 'entry'})
+    interaction = Interaction('growth', constants={'r': 0.5, 'label': 'entry'})
     for item in (component, interaction):
         assert {name: item._get_law_param(name) for name in item._get_law_params()} == item._get_law_params()
     with pytest.raises(KeyError):

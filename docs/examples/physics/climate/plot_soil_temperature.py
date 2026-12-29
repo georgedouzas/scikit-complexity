@@ -146,9 +146,11 @@ class SoilTemperatureSystem(DynamicalSystem):
 
     def _get_equations(self) -> Equations:
         """Return the coupled maps of the surface and deeper temperatures of the soil."""
+        label = self._get_element_label()
         return {
-            'x': lambda s: s.r * s.target.x * (1 - s.target.x) + s.epsilon * s.target.y,
-            'y': lambda s: s.epsilon * (s.target.x + s.target.y),
+            'x': lambda s: s.get_value('r') * s.get_value(f'{label}.x') * (1 - s.get_value(f'{label}.x'))
+            + s.get_value('epsilon') * s.get_value(f'{label}.y'),
+            'y': lambda s: s.get_value('epsilon') * (s.get_value(f'{label}.x') + s.get_value(f'{label}.y')),
         }
 
 
@@ -215,7 +217,7 @@ def diffusion(states: dict[str, object]) -> NetworkDynamicalSystem:
     return NetworkDynamicalSystem(
         graph=nx.path_graph(3),
         states=states,
-        coupling={'u': lambda s: s.D * (s.other.u - s.member.u)},
+        coupling={'u': lambda s: s.get_value('D') * (s.get_value('nodes.other').u - s.get_value('nodes.u'))},
         constants={'D': 1.0},
     )
 
@@ -230,7 +232,10 @@ def test_network_dynamical_system_diffuses_on_a_path() -> None:
 
 def test_network_dynamical_system_asks_for_a_graph() -> None:
     """Test that preparing without a graph asks for one."""
-    system = NetworkDynamicalSystem(states={'u': 0.0}, coupling={'u': lambda s: s.other.u - s.member.u})
+    system = NetworkDynamicalSystem(
+        states={'u': 0.0},
+        coupling={'u': lambda s: s.get_value('nodes.other').u - s.get_value('nodes.u')},
+    )
     with expect_error(ValidationError, 'graph'):
         system.prepare()
 

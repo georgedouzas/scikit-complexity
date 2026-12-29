@@ -48,7 +48,7 @@ class Wolfram:
 def life(born: Iterable[int] = (3,), survive: Iterable[int] = (2, 3)) -> dict[tuple[int, int], int]:
     """Return a life-like rule in the notation `B3/S23` of Conway's Game of Life.
 
-    It is the mapping of an outer totalistic rule, such as `DynamicLaw(target=s.target.alive, update=life(),
+    It is the mapping of an outer totalistic rule, such as `DynamicLaw(target=s.get_value('cells.alive'), update=life(),
     update_params={'neighborhood': MOORE, 'rule': 'outer-totalistic'})`.
 
     Args:

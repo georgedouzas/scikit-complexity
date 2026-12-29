@@ -19,45 +19,51 @@ SPRING = {'x': 1.0, 'm': 2.0, 'k': 3.0}
 
 def _run(label, values, laws, until, dt, *, interactions=()):
     """Return the run of one element whose laws are a function of the namespace of its target."""
-    rule = Interaction('laws', roles={'target': label}, laws=laws)
+    rule = Interaction('laws', laws=laws)
     system = System(components=[Element(label, states=values), rule, *interactions], solver=PRECISE)
     return system.prepare().simulate(horizon=np.arange(0.0, until + dt / 2, dt))
 
 
 def _written(s):
     """Return the pendulum written as Newton's equation."""
-    b = s.target
-    return [ConstraintTerm(b.m * b.l * b.theta.diff(s.t, 2) == -b.m * b.g * sin(b.theta))]
+    m, g, l, theta = (s.get_value(f'bob.{name}') for name in ('m', 'g', 'l', 'theta'))
+    return [ConstraintTerm(m * l * s.get_value('bob.theta', order=2) == -m * g * sin(theta))]
 
 
 def _solved(s):
     """Return the pendulum written as the rate of its angular velocity."""
-    b = s.target
-    return [RateTerm(b.theta.diff(s.t, 2), -(b.g / b.l) * sin(b.theta))]
+    g, l, theta = (s.get_value(f'bob.{name}') for name in ('g', 'l', 'theta'))
+    return [RateTerm(s.get_value('bob.theta', order=2), -(g / l) * sin(theta))]
+
+
+def _get_spring(s):
+    """Return the mass, the stiffness, the position, and the acceleration of the mass on a spring."""
+    m, k, x = (s.get_value(f'mass.{name}') for name in ('m', 'k', 'x'))
+    return m, k, x, s.get_value('mass.x', order=2)
 
 
 def _driven_equation(s):
     """Return a mass on a spring pushed by a step at time 1, as an equation."""
-    m = s.target
-    return [ConstraintTerm(m.m * m.x.diff(s.t, 2) == -m.k * m.x + step(s.t, 1))]
+    m, k, x, acceleration = _get_spring(s)
+    return [ConstraintTerm(m * acceleration == -k * x + step(s.get_value('time'), 1))]
 
 
 def _driven_rate(s):
     """Return a mass on a spring pushed by a step at time 1, as a rate law."""
-    m = s.target
-    return [RateTerm(m.x.diff(s.t, 2), (-m.k * m.x + step(s.t, 1)) / m.m)]
+    m, k, x, acceleration = _get_spring(s)
+    return [RateTerm(acceleration, (-k * x + step(s.get_value('time'), 1)) / m)]
 
 
 def _switched_equation(s):
     """Return a spring that stiffens on the positive side, as an equation."""
-    m = s.target
-    return [ConstraintTerm(m.m * m.x.diff(s.t, 2) == where(m.x < 0, -m.k * m.x, -2 * m.k * m.x))]
+    m, k, x, acceleration = _get_spring(s)
+    return [ConstraintTerm(m * acceleration == where(x < 0, -k * x, -2 * k * x))]
 
 
 def _switched_rate(s):
     """Return a spring that stiffens on the positive side, as a rate law."""
-    m = s.target
-    return [RateTerm(m.x.diff(s.t, 2), where(m.x < 0, -m.k * m.x, -2 * m.k * m.x) / m.m)]
+    m, k, x, acceleration = _get_spring(s)
+    return [RateTerm(acceleration, where(x < 0, -k * x, -2 * k * x) / m)]
 
 
 def test_equation_takes_two_sides_or_a_relation():
@@ -82,7 +88,7 @@ def test_rates_add_to_equation():
     """Test that a rate law on a state with an equation adds to the solved highest derivative."""
     push = Interaction(
         'push',
-        laws=lambda s: [RateTerm(s.get_value('bob.theta').diff(s.get_value('time'), 2), 1.0)],
+        laws=lambda s: [RateTerm(s.get_value('bob.theta', order=2), 1.0)],
     )
     trajectory = _run('bob', PENDULUM | {'theta': 0.0}, _written, 0.1, 0.01, interactions=[push])
     assert trajectory.get_values('bob.theta')[-1] == pytest.approx(0.5 * 0.1**2, rel=1e-2)
@@ -91,7 +97,7 @@ def test_rates_add_to_equation():
 def test_nonlinear_highest_derivative_is_rejected():
     """Test that an equation with the square of a highest derivative names the equation and the derivative."""
     with pytest.raises(ValidationError, match=r'equation .* of laws is not linear in the highest derivative x_d1'):
-        _run('s', {'x': 1.0}, lambda s: [ConstraintTerm(s.target.x.diff(s.t, 2) ** 2, s.target.x)], 1, None)
+        _run('s', {'x': 1.0}, lambda s: [ConstraintTerm(s.get_value('s.x', order=2) ** 2, s.get_value('s.x'))], 1, None)
 
 
 @pytest.mark.slow
@@ -100,7 +106,7 @@ def test_many_equations_are_solved_numerically():
     values = {f'x{index}': 1.0 for index in range(7)}
 
     def laws(s):
-        return [ConstraintTerm(2 * getattr(s.target, name).diff(s.t, 2), -getattr(s.target, name)) for name in values]
+        return [ConstraintTerm(2 * s.get_value(f'o.{name}', order=2), -s.get_value(f'o.{name}')) for name in values]
 
     trajectory = _run('o', values, laws, 3, 0.1)
     expected = np.cos(trajectory.times / np.sqrt(2))

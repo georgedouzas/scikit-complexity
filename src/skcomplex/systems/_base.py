@@ -158,8 +158,8 @@ class BaseSystem(BaseComponent[None]):
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import BaseSystem, System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+        ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
         >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> system = system.prepare({'population.x': 20.0})
         >>> isinstance(system, BaseSystem), float(system.simulate(horizon=5.0).times[-1]), system.bindings_
@@ -197,7 +197,7 @@ class BaseSystem(BaseComponent[None]):
         *,
         states: Mapping[str, object] | None = None,
         constants: Mapping[str, object] | None = None,
-        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
+        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | None = None,
         components: Sequence[BaseComponent] | None = None,
         space: BaseSpace | BaseNeighborhood | None = None,
         random_state: int | np.random.Generator | None = None,
@@ -309,10 +309,11 @@ class BaseSystem(BaseComponent[None]):
             ValidationError:
                 The bindings are no dict of pairs of a system variable and a role, the learning option or its settings
                 are unknown, the solver is not `'auto'`, a name, or a solver, the backend is not `'auto'`, a name, or a
-                backend, the arguments of either are given without a name or do not fit it, or an option of either is
-                invalid, named in the message.
+                backend, the arguments of either are given without a name or do not fit it, an option of either is
+                invalid, named in the message, or the laws are no function.
         """
         super()._check()
+        self._check_law_function()
         self._check_extras()
         self._check_bindings()
         self._check_learning()
@@ -404,6 +405,17 @@ class BaseSystem(BaseComponent[None]):
                     f'{held} only. A System holds components of every kind, such as System(components=[ball, gravity]).'
                 )
                 raise ValidationError(error_msg)
+
+    def _check_law_function(self) -> None:
+        """Raise an error for laws that are no function of the system view."""
+        laws = getattr(self, 'laws', None)
+        if laws is None or callable(laws):
+            return
+        error_msg = (
+            f'The laws of {self.label!r} are {laws!r}. Give a function of the system view that returns the laws, such '
+            "as `laws=lambda system: [DynamicLaw(target=system.get_value('ball.x', order=2), rate=-9.81)]`."
+        )
+        raise ValidationError(error_msg)
 
     def _check_extras(self) -> None:
         """Raise an error for an extra of `_extras` that is not installed."""
@@ -1068,8 +1080,8 @@ class BaseSystem(BaseComponent[None]):
             >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-            ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+            ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
             >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
             >>> system = system.prepare({'population.x': 50.0})
             >>> system.initial_state_, round(float(system.simulate(horizon=1.0).get_values('population.x')[0]), 1)
@@ -1171,8 +1183,8 @@ class BaseSystem(BaseComponent[None]):
             >>> from skcomplex.systems import Interaction
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.systems import System
-            >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-            ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+            >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+            ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
             >>> meadow = System('meadow', components=[Element('population', states={'x': 10.0}), growth])
             >>> system = System(components=[meadow]).prepare()
             >>> short, frames = system.simulate(horizon=5.0), system.simulate(horizon=[1.0, 2.5, 10.0])

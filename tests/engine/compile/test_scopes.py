@@ -22,13 +22,13 @@ def _tank(washout):
         constants={'F': 0.5},
         laws=lambda s: [DynamicLaw(target=s.get_value('tank.u'), rate=s.get_value('F'))],
     )
-    drain = Interaction('washout', roles={'target': 'tank'}, laws=washout)
+    drain = Interaction('washout', laws=washout)
     return System(components=[Element('tank', states={'u': 0.0}), feed, drain])
 
 
 def _washout(s):
     """Return the washout at the rate `F` of the interaction `feed`."""
-    return [DynamicLaw(target=s.target.u, rate=-s.feed.F * s.target.u)]
+    return [DynamicLaw(target=s.get_value('tank.u'), rate=-s.get_value('feed.F') * s.get_value('tank.u'))]
 
 
 def test_laws_read_a_constant_of_another_interaction_of_their_system():
@@ -46,17 +46,17 @@ def test_laws_read_a_constant_of_another_interaction_of_their_system():
 
 def _unknown_label(s):
     """Return a washout that reads an interaction the system does not have."""
-    return [DynamicLaw(target=s.target.u, rate=-s.inflow.F * s.target.u)]
+    return [DynamicLaw(target=s.get_value('tank.u'), rate=-s.get_value('inflow.F') * s.get_value('tank.u'))]
 
 
 def _unknown_constant(s):
     """Return a washout that reads a constant the feed does not have."""
-    return [DynamicLaw(target=s.target.u, rate=-s.feed.D * s.target.u)]
+    return [DynamicLaw(target=s.get_value('tank.u'), rate=-s.get_value('feed.D') * s.get_value('tank.u'))]
 
 
 def test_laws_that_read_an_unknown_interaction_or_constant_raise_a_label_error():
     """Test that reading `s.<label>` of no interaction, or a constant the interaction lacks, names the problem."""
-    with pytest.raises(LabelError, match=r'read s\.inflow, which is neither'):
+    with pytest.raises(LabelError, match="no component in reach is 'inflow'"):
         _tank(_unknown_label).prepare()
     with pytest.raises(LabelError, match=r"the interaction 'feed' has no constant 'D'. Its constants are: F"):
         _tank(_unknown_constant).prepare()

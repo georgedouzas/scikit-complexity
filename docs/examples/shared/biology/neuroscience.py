@@ -14,9 +14,10 @@ class LeakyIntegrationInteraction(RelaxationInteraction):
     models. The rate is `(goal(ns) - x) / time(ns)` of a state `x` of a target, with optional noise. With a constant
     goal and time and an additive noise of amplitude `sigma`, the state follows the Ornstein-Uhlenbeck process `dx =
     (goal - x) / time dt + sigma dW`, whose stationary variance is `sigma**2 time / 2`. A goal or a time function takes
-    the namespace of the interaction, which reads the target as `ns.target`, the time as `ns.t`, and the entries of
-    `constants` by name, and a number stands for a constant. A goal that is a number applies to every component of a
-    vector state.
+    the view of the interaction, which reads a state of the target by path, such as `ns.get_value('neurons.v')`, the
+    time as `ns.get_value('time')`, and an entry of `constants` by its name, and a number stands for a constant. A goal
+    that is a number applies to every component of a vector state.
+
 
     Args:
         label:

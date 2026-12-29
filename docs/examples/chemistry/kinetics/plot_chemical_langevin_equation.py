@@ -191,19 +191,19 @@ class ChemicalLangevinEquationSystem(BaseSystem):
     @staticmethod
     def _get_autocatalysis(s: SimpleNamespace) -> Expression:
         """Return the propensity `c1 A x (x - 1) / 2` of `A + 2X -> 3X`."""
-        reactor = s.reactants[0]
-        return s.k / 2 * s.A * reactor.x * (reactor.x - 1)
+        x = s.get_value('reactor.x')
+        return s.get_value('k') / 2 * s.get_value('A') * x * (x - 1)
 
     @staticmethod
     def _get_reversal(s: SimpleNamespace) -> Expression:
         """Return the propensity `c2 x (x - 1) (x - 2) / 6` of `3X -> A + 2X`."""
-        reactor = s.reactants[0]
-        return s.k / 6 * reactor.x * (reactor.x - 1) * (reactor.x - 2)
+        x = s.get_value('reactor.x')
+        return s.get_value('k') / 6 * x * (x - 1) * (x - 2)
 
     @staticmethod
     def _get_production(s: SimpleNamespace) -> Expression:
         """Return the propensity `c3 B` of `B -> X`."""
-        return s.k * s.B
+        return s.get_value('k') * s.get_value('B')
 
     def _build_system(self) -> System:
         """Return the reactor and the four channels of Schlögl's reaction.
@@ -516,7 +516,7 @@ def test_reaction_takes_a_propensity_function() -> None:
                 reactants={('A', 'x'): 1},
                 products={('B', 'x'): 1},
                 k=1.0,
-                propensity=lambda s: s.k * s.reactants[0].x / (1 + s.reactants[0].x),
+                propensity=lambda s: s.get_value('k') * s.get_value('A.x') / (1 + s.get_value('A.x')),
             ),
         ],
     )
@@ -572,7 +572,7 @@ class ConversionInteraction(ReactionInteraction):
 
     def _get_rate(self, namespace):
         """Return the product propensity at the rate constant `c`."""
-        return self._get_product_propensity(namespace, namespace.c)
+        return self._get_product_propensity(namespace, namespace.get_value('c'))
 
 
 class SiteReactionInteraction(ReactionInteraction):
@@ -661,9 +661,9 @@ def test_reaction_scales_changes_by_parametric_coefficients() -> None:
         conversion = ReactionInteraction(
             'conversion',
             target='box',
-            reactants={'x': lambda s: 1 / s.target.epsilon},
-            products={'y': lambda s: 1 / s.target.delta},
-            propensity=lambda s: s.target.x,
+            reactants={'x': lambda s: 1 / s.get_value('box.epsilon')},
+            products={'y': lambda s: 1 / s.get_value('box.delta')},
+            propensity=lambda s: s.get_value('box.x'),
         )
         system = System(components=[ScaledElement('box', epsilon=epsilon, delta=delta), conversion])
         trajectory = system.prepare().simulate(horizon=_horizon(1, 0.01))
@@ -677,9 +677,9 @@ def test_reaction_reads_its_params_in_coefficients_and_propensity() -> None:
     conversion = ReactionInteraction(
         'conversion',
         target='box',
-        reactants={'x': lambda s: 1 / s.epsilon},
+        reactants={'x': lambda s: 1 / s.get_value('epsilon')},
         products={'y': 1},
-        propensity=lambda s: s.c * s.target.x,
+        propensity=lambda s: s.get_value('c') * s.get_value('box.x'),
         constants={'epsilon': 0.5, 'c': 1.0},
     )
     system = System(components=[ConcentrationElement('box', x=1.0, y=0.0), conversion])

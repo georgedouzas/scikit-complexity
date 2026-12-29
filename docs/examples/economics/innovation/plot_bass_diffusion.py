@@ -143,8 +143,8 @@ class BassDiffusionSystem(StockFlowSystem):
 
         A flow moves people within the market.
         """
-        market = s.target
-        return (s.p + s.q * market.A / (market.P + market.A)) * market.P
+        potential, adopters = s.get_value('market.P'), s.get_value('market.A')
+        return (s.get_value('p') + s.get_value('q') * adopters / (potential + adopters)) * potential
 
     def _check(self) -> None:
         """Raise an error for a negative coefficient of innovation or imitation.

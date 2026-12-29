@@ -157,7 +157,7 @@ class LatticeGasCollisionInteraction(Interaction):
         """
         super()._prepare(context)
         if self.geometry == 'square':
-            channels = tuple(getattr(context.get_value(self.target), name) for name in SQUARE_CHANNELS)
+            channels = tuple(context.get_value(f'{self.target}.{name}') for name in SQUARE_CHANNELS)
             self.laws_ = [
                 DynamicLaw(
                     target=channels,
@@ -167,7 +167,7 @@ class LatticeGasCollisionInteraction(Interaction):
                 ),
             ]
         else:
-            channels = tuple(getattr(context.get_value(self.target), name) for name in CHANNELS)
+            channels = tuple(context.get_value(f'{self.target}.{name}') for name in CHANNELS)
             law = DynamicLaw(
                 target=channels,
                 update=self._collide_triangular,
@@ -234,7 +234,7 @@ class LatticeGasPropagationInteraction(Interaction):
         """
         super()._prepare(context)
         if self.geometry == 'square':
-            channels = tuple(getattr(context.get_value(self.target), name) for name in SQUARE_CHANNELS)
+            channels = tuple(context.get_value(f'{self.target}.{name}') for name in SQUARE_CHANNELS)
             self.laws_ = [
                 DynamicLaw(
                     target=channels,
@@ -244,7 +244,7 @@ class LatticeGasPropagationInteraction(Interaction):
                 ),
             ]
         else:
-            channels = tuple(getattr(context.get_value(self.target), name) for name in CHANNELS)
+            channels = tuple(context.get_value(f'{self.target}.{name}') for name in CHANNELS)
             self.laws_ = [
                 DynamicLaw(
                     target=channels,
@@ -287,7 +287,7 @@ class ParticleCountInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        reads = tuple(getattr(context.get_value(self.target), name) for name in self.channels)
+        reads = tuple(context.get_value(f'{self.target}.{name}') for name in self.channels)
         law = DynamicLaw(
             target=context.get_value(f'{self.target}.density'),
             update=self._count,

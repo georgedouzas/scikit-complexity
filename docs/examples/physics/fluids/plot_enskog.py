@@ -158,7 +158,7 @@ class EnskogSystem(BaseSystem):
         area = math.pi * self.diameter**2 / 4
 
         def contact(s: SimpleNamespace) -> Expression:
-            fraction = area * moment(s.candidate.x, 0, axes=VELOCITY_AXES)
+            fraction = area * moment(s.get_value('gas.x'), 0, axes=VELOCITY_AXES)
             return frequency * (1 - 7 * fraction / 16) / (1 - fraction) ** 2
 
         stream = AdvectionInteraction(

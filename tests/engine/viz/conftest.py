@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Sequence
 from dataclasses import replace
+from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
@@ -42,9 +43,9 @@ def _stay(agent: SimpleNamespace, system: SimpleNamespace) -> None:
     """Leave an agent as it is."""
 
 
-def _stay_laws(s: SimpleNamespace) -> list[BaseTerm]:
+def _stay_laws(label: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rule that leaves every agent of the target as it is."""
-    return [DynamicLaw(target=s.target, update=_stay)]
+    return [DynamicLaw(target=s.get_value(label), update=_stay)]
 
 
 def _population() -> System:
@@ -55,7 +56,7 @@ def _population() -> System:
         constants={'n_members': N_INDIVIDUALS},
     )
     return System(
-        components=[population, Interaction('rule', roles={'target': 'population'}, laws=_stay_laws)],
+        components=[population, Interaction('rule', laws=partial(_stay_laws, 'population'))],
     )
 
 

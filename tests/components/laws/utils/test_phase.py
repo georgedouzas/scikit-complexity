@@ -63,19 +63,19 @@ def potential_force(namespace: SimpleNamespace) -> list[object]:
     """Return the drift of a Vlasov-Poisson field, the velocity along position and the force along velocity."""
     return [
         coordinate('v'),
-        -gradient(inverse_helmholtz(1 - moment(namespace.target.x, 0, axes=("v",))), 1)[0],
+        -gradient(inverse_helmholtz(1 - moment(namespace.get_value('gas.x'), 0, axes=("v",))), 1)[0],
     ]
 
 
 def _rate(label: str, target: str, rate: Callable[[SimpleNamespace], object]) -> Interaction:
     """Return a one-off interaction that adds the rate of a function of the namespace to the amount of its target."""
-    return Interaction(label, roles={'target': target}, laws=lambda s: [DynamicLaw(target=s.target.x, rate=rate(s))])
+    return Interaction(label, laws=lambda s: [DynamicLaw(target=s.get_value(f'{target}.x'), rate=rate(s))])
 
 
 def _vlasov(namespace: SimpleNamespace) -> list[RateTerm]:
     """Return the rate of a Vlasov-Poisson field, the divergence of its density carried by the drift."""
-    flux = [component * namespace.target.x for component in potential_force(namespace)]
-    return [DynamicLaw(target=namespace.target.x, rate=-divergence(flux))]
+    flux = [component * namespace.get_value('gas.x') for component in potential_force(namespace)]
+    return [DynamicLaw(target=namespace.get_value('gas.x'), rate=-divergence(flux))]
 
 
 def test_coordinate_rejects_a_name_that_is_no_identifier() -> None:
@@ -110,7 +110,7 @@ def test_coordinate_lowers_on_numpy_and_numba(backend: object) -> None:
             DynamicLaw(target=s.get_value('gas.x'), rate=-divergence([coordinate('v') * s.get_value('gas.x'), 0])),
         ],
     )
-    grow = _rate('g', 'gas', lambda s: coordinate('v') * s.target.x)
+    grow = _rate('g', 'gas', lambda s: coordinate('v') * s.get_value('gas.x'))
     system = System(components=[gas, stream, grow], solver=RungeKuttaSolver(dt=0.01), backend=backend)
     trajectory = system.prepare().simulate(horizon=0.1)
     final = trajectory.get_values('gas.x')[-1].reshape(8, 4)
@@ -140,7 +140,7 @@ def test_coordinate_of_missing_axis_names_axes_held() -> None:
 def test_moment_outside_phase_space_is_a_law_space_issue() -> None:
     """Report a moment over axes in a law whose group lives on a lattice without class axes."""
     field = AmountElement('gas', space=LatticeSpace((4,)))
-    rate = _rate('rate', 'gas', lambda s: moment(s.target.x, 0, axes=('v',)))
+    rate = _rate('rate', 'gas', lambda s: moment(s.get_value('gas.x'), 0, axes=('v',)))
     report = PassCompiler().prepare(System(components=[field, rate])).report_
     assert any(issue.code == 'law-space' for issue in report.issues)
 
@@ -195,7 +195,7 @@ def test_rate_over_position_reads_moment_of_phase_field_through_operators() -> N
     x = np.arange(16) * 4 * np.pi / 16
     start = np.outer(1.0 + 0.01 * np.cos(0.5 * x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
     field = AmountElement('gas', x=start, space=space)
-    drift = Interaction('vlasov', roles={'target': 'gas'}, laws=_vlasov)
+    drift = Interaction('vlasov', laws=_vlasov)
     system = System(components=[field, drift], solver=RungeKuttaSolver(dt=0.05))
     final = system.prepare().simulate(horizon=0.5).get_values('gas.x')[-1]
     assert abs(final.sum() / start.sum() - 1.0) < 1e-12
@@ -254,7 +254,7 @@ def test_relaxation_to_maximum_entropy_conserves_moments_and_raises_entropy() ->
     width = space.spacings_[1]
     start = np.exp(-((v - 2.0) ** 2) / 2) + 0.5 * np.exp(-((v + 2.0) ** 2) / 2)
     gas = AmountElement('gas', x=start, space=space)
-    relax = _rate('bgk', 'gas', lambda s: maximum_entropy(s.target.x, axes=('v',)) - s.target.x)
+    relax = _rate('bgk', 'gas', lambda s: maximum_entropy(s.get_value('gas.x'), axes=('v',)) - s.get_value('gas.x'))
     system = System(components=[gas, relax], solver=RungeKuttaSolver(dt=0.1))
     trajectory = system.prepare().simulate(horizon=np.arange(51.0))
     values = np.asarray(trajectory.get_values('gas.x'))
@@ -277,7 +277,7 @@ def test_maximum_entropy_of_two_axes_keeps_every_moment_at_every_position() -> N
     first = np.exp(-((a - 1.0) ** 2) - b**2) + np.exp(-((a + 1.0) ** 2) - (b - 1.0) ** 2)
     start = np.stack([first, 2.0 * first[::-1]])
     gas = AmountElement('gas', x=start, space=space)
-    relax = _rate('bgk', 'gas', lambda s: maximum_entropy(s.target.x, axes=('a', 'b')) - s.target.x)
+    relax = _rate('bgk', 'gas', lambda s: maximum_entropy(s.get_value('gas.x'), axes=('a', 'b')) - s.get_value('gas.x'))
     system = System(components=[gas, relax], solver=RungeKuttaSolver(dt=0.2))
     trajectory = system.prepare().simulate(horizon=1.0)
     final = trajectory.get_values('gas.x')[-1].reshape(start.shape)
@@ -296,7 +296,7 @@ def test_landau_damping_decays_at_the_linear_rate() -> None:
     x = np.arange(positions) * length / positions
     start = np.outer(1.0 + 0.01 * np.cos(0.5 * x), np.exp(-(v**2) / 2) / np.sqrt(2 * np.pi))
     field = AmountElement('gas', x=start, space=space)
-    drift = Interaction('vlasov', roles={'target': 'gas'}, laws=_vlasov)
+    drift = Interaction('vlasov', laws=_vlasov)
     observables = [Observable('energy', electric_energy, group='gas')]
     system = System(components=[field, drift], solver=RungeKuttaSolver(dt=0.05))
     trajectory = system.set_params(observables=observables).prepare().simulate(horizon=_horizon(30, 0.1))

@@ -111,7 +111,6 @@ def quadratic_system(element: Element, **settings: object) -> System:
     """Return the complex quadratic map `z -> z^2 + c` of an element with the values `z` and `c`."""
     square = Interaction(
         'square',
-        roles={'target': element.label},
         laws=lambda s: [
             DynamicLaw(
                 target=s.get_value(f'{element.label}.z'),

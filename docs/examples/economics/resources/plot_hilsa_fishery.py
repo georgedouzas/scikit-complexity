@@ -46,6 +46,7 @@ STAGES = (
     ('adults', 'adult_ocean_time', 12.0, 'second_year_loss', 0.5),
     ('migrants', 'migration_time', 2.0, 'migration_loss', 0.25),
 )
+STAGE_NAMES = (*(stage for stage, *_ in STAGES), 'spawners')
 
 
 class HilsaElement(Element):
@@ -318,14 +319,13 @@ class HilsaFisherySystem(BaseSystem):
         """Return the life cycle flows of the stages of the hilsa.
 
         They are the spawning, hatching, growth, migration, losses, and catch. The spawning holds the adult harvest and
-        the spawning time, which the egg deposition reads as `s.spawning.<name>`.
+        the spawning time, which the egg deposition reads as `s.get_value('spawning.<name>')`.
         """
         mortality = 'mortality'
         shares = {name: share for _, _, _, name, share in STAGES}
         return [
             Interaction(
                 'egg_deposition',
-                roles={'target': 'hilsa'},
                 constants={
                     'eggs_per_nest': self.eggs_per_nest,
                     'female_fraction': FEMALE_FRACTION,
@@ -333,8 +333,9 @@ class HilsaFisherySystem(BaseSystem):
                 },
                 laws=lambda s: [
                     DynamicLaw(
-                        target={s.target.eggs: +1},
-                        rate=s.eggs_per_nest * _nests(HilsaFisherySystem._get_hilsa(s, s.spawning)),
+                        target={s.get_value('hilsa.eggs'): +1},
+                        rate=s.get_value('eggs_per_nest')
+                        * _nests(HilsaFisherySystem._get_hilsa(s, ('female_fraction', 'max_nests'), 'spawning.')),
                         label='egg_deposition',
                     ),
                 ],
@@ -386,32 +387,37 @@ class HilsaFisherySystem(BaseSystem):
             ),
             Interaction(
                 'spawning',
-                roles={'target': 'hilsa'},
                 constants={'adult_harvest': self.adult_harvest, 'spawning_time': SPAWNING_TIME},
                 laws=lambda s: [
                     DynamicLaw(
-                        target={s.target.spawners: -1},
-                        rate=_get_spawning(HilsaFisherySystem._get_hilsa(s, s)),
+                        target={s.get_value('hilsa.spawners'): -1},
+                        rate=_get_spawning(HilsaFisherySystem._get_hilsa(s)),
                         label='spawning',
                     ),
                     DynamicLaw(
-                        target={s.target.spawners: -1},
-                        rate=s.adult_harvest * s.target.spawners / s.spawning_time,
+                        target={s.get_value('hilsa.spawners'): -1},
+                        rate=s.get_value('adult_harvest')
+                        * s.get_value('hilsa.spawners')
+                        / s.get_value('spawning_time'),
                         label='adult_catch',
                     ),
                 ],
             ),
             Interaction(
                 'weighing',
-                roles={'target': 'hilsa'},
                 constants={'weight_per_adult': WEIGHT_PER_ADULT, 'weight_per_juvenile': WEIGHT_PER_JUVENILE},
             ),
         ]
 
     @staticmethod
-    def _get_hilsa(s: SimpleNamespace, spawning: SimpleNamespace) -> SimpleNamespace:
-        """Return the stages of the hilsa an interaction binds, with its constants and those of the spawning."""
-        return SimpleNamespace(**{**vars(s), **vars(spawning), **vars(s.target)})
+    def _get_hilsa(s: SimpleNamespace, constants: Sequence[str] = (), spawning: str = '') -> SimpleNamespace:
+        """Return the stages of the hilsa, with the constants of an interaction and those of the spawning.
+
+        The constants of the spawning are read at the prefix `spawning` of their paths, such as `'spawning.'`.
+        """
+        values = {name: s.get_value(name) for name in constants}
+        values |= {name: s.get_value(f'{spawning}{name}') for name in ('adult_harvest', 'spawning_time')}
+        return SimpleNamespace(**values, **{name: s.get_value(f'hilsa.{name}') for name in STAGE_NAMES})
 
     @staticmethod
     def _get_filled_stages(

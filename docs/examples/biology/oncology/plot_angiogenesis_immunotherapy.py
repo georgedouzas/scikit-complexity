@@ -388,13 +388,14 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
         self.tox_im = tox_im
 
     @staticmethod
-    def _get_drug_effect(shape: SimpleNamespace, u50: Expression, c: Expression, R: Expression) -> Expression:
+    def _get_drug_effect(s: SimpleNamespace, u50: Expression, c: Expression, R: Expression) -> Expression:
         """Return the Emax effect of a drug of concentration `c` and resistance `R`.
 
-        The resistance shifts its half-effect concentration `u50`, and `shape` holds the Hill exponent `g` and the shift
-        `delta_r`, which the pruning holds.
+        The resistance shifts its half-effect concentration `u50`, and the pruning holds the Hill exponent `g` and the
+        shift `delta_r`.
         """
-        effect: Expression = c**shape.g / (((1 + shape.delta_r * R) * u50) ** shape.g + c**shape.g)
+        g = s.get_value('pruning.g')
+        effect: Expression = c**g / (((1 + s.get_value('pruning.delta_r') * R) * u50) ** g + c**g)
         return effect
 
     def _build_system(self) -> System:
@@ -402,7 +403,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
 
         The pruning holds the Hill exponent `g` and the shift `delta_r` of both drug effects, the redistributions hold
         the rates `k21_an` and `k21_im` that the eliminations divide by, and the resistance of the antiangiogenic drug
-        holds the threshold `u_theta`, which the other interactions read as `s.<label>.<name>`.
+        holds the threshold `u_theta`, which the other interactions read as `<label>.<name>`.
         """
         tumour = AngiogenesisImmunotherapyTumourElement(
             'tumour',
@@ -429,7 +430,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 reactants={'A': 1},
                 modifiers={'E': 1},
                 constants={'a1': self.a1},
-                propensity=lambda s: s.a1 * s.target.A * s.target.E,
+                propensity=lambda s: s.get_value('a1') * s.get_value('tumour.A') * s.get_value('tumour.E'),
             ),
             ReactionInteraction(
                 'vessel_loss',
@@ -449,14 +450,18 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'Vb': 1},
                 constants={'xi_i': self.xi_i},
-                propensity=lambda s: s.xi_i * s.target.Vb * s.target.A ** (2 / 3),
+                propensity=lambda s: s.get_value('xi_i')
+                * s.get_value('tumour.Vb')
+                * s.get_value('tumour.A') ** (2 / 3),
             ),
             ReactionInteraction(
                 'pruning',
                 target='tumour',
                 reactants={'Vb': 1},
                 constants={'g': self.g, 'delta_r': self.delta_r, 'a2': self.a2, 'u50': self.u50_an},
-                propensity=lambda s: s.a2 * s.target.Vb * self._get_drug_effect(s, s.u50, s.target.c_an, s.target.R_an),
+                propensity=lambda s: s.get_value('a2')
+                * s.get_value('tumour.Vb')
+                * self._get_drug_effect(s, s.get_value('u50'), s.get_value('tumour.c_an'), s.get_value('tumour.R_an')),
             ),
             Interaction(
                 'immune_growth',
@@ -490,7 +495,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                         rate=s.get_value('a3')
                         * s.get_value('tumour.E')
                         * self._get_drug_effect(
-                            s.get_value('pruning'),
+                            s,
                             s.get_value('u50'),
                             s.get_value('tumour.c_im'),
                             s.get_value('tumour.R_im'),
@@ -515,7 +520,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                         target=s.get_value('tumour.c_an'),
                         rate=-s.get_value('alpha_an')
                         * s.get_value('beta_an')
-                        / s.get_value('redistribution_an').k
+                        / s.get_value('redistribution_an.k')
                         * s.get_value('tumour.c_an'),
                     ),
                 ],
@@ -565,7 +570,7 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                         target=s.get_value('tumour.c_im'),
                         rate=-s.get_value('alpha_im')
                         * s.get_value('beta_im')
-                        / s.get_value('redistribution_im').k
+                        / s.get_value('redistribution_im.k')
                         * s.get_value('tumour.c_im'),
                     ),
                 ],
@@ -590,8 +595,8 @@ class AngiogenesisImmunotherapySystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('tumour.R_im'),
                         rate=where(
-                            s.get_value('tumour.c_im') < s.get_value('resistance_an').u_theta,
-                            s.get_value('resistance_an').u_theta - s.get_value('tumour.c_im'),
+                            s.get_value('tumour.c_im') < s.get_value('resistance_an.u_theta'),
+                            s.get_value('resistance_an.u_theta') - s.get_value('tumour.c_im'),
                             0,
                         ),
                     ),

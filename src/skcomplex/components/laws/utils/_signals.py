@@ -42,7 +42,7 @@ def step(t: Expression, at: float, height: float = 1.0) -> Expression:
 
     Args:
         t:
-            The time symbol, `s.t` in laws.
+            The time symbol, `system.get_value('time')` in laws.
 
         at:
             The time of the step.
@@ -79,7 +79,7 @@ def ramp(t: Expression, start: float, end: float, height: float = 1.0) -> Expres
 
     Args:
         t:
-            The time symbol, `s.t` in laws.
+            The time symbol, `system.get_value('time')` in laws.
 
         start:
             The time the ramp starts.
@@ -119,7 +119,7 @@ def pulse(t: Expression, start: float, width: float, height: float = 1.0) -> Exp
 
     Args:
         t:
-            The time symbol, `s.t` in laws.
+            The time symbol, `system.get_value('time')` in laws.
 
         start:
             The time the pulse starts.
@@ -167,7 +167,7 @@ def pulse_train(
 
     Args:
         t:
-            The time symbol, `s.t` in laws.
+            The time symbol, `system.get_value('time')` in laws.
 
         period:
             The time between the starts of pulses.
@@ -225,7 +225,7 @@ def periodic_guard(t: Expression, period: float, start: float = 0.0, n_crossings
 
     Args:
         t:
-            The time symbol, `s.t` in laws.
+            The time symbol, `system.get_value('time')` in laws.
 
         period:
             The time between two crossings.
@@ -276,16 +276,16 @@ def series(x: object, points: Sequence[float], values: Sequence[float], kind: st
     """Return a curve through given points, joined by lines or held as steps.
 
     Between two points it draws a straight line, or holds the earlier value with `kind='previous'`, and it keeps the
-    first value before the first point and the last value after the last point, such as 2.5 at time 5 for
-    `series(t, [0, 10, 20], [0.0, 5.0, 1.0])`. With the time `s.t` as the value it is an input that follows data, and
-    with any other expression it is a lookup table, such as the table functions of system dynamics. It replays measured
-    rainfall, maps food to fertility, and gives a tax rate by income.
+    first value before the first point and the last value after the last point, such as 2.5 at time 5 for `series(t, [0,
+    10, 20], [0.0, 5.0, 1.0])`. With the time `system.get_value('time')` as the value it is an input that follows data,
+    and with any other expression it is a lookup table, such as the table functions of system dynamics. It replays
+    measured rainfall, maps food to fertility, and gives a tax rate by income.
 
     Read more in the user guide, under Laws.
 
     Args:
         x:
-            The symbolic value the series reads, such as the time symbol `s.t` or a state.
+            The symbolic value the series reads, such as the time symbol `system.get_value('time')` or a state.
 
         points:
             The increasing points of the data.

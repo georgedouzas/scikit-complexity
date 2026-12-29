@@ -7,6 +7,7 @@ or the rotor of a motor.
 # Author: Georgios Douzas <gdouzas@icloud.com>
 # License: MIT
 
+import functools
 from collections.abc import Callable, Mapping, Sequence
 from types import SimpleNamespace
 
@@ -17,6 +18,8 @@ from skcomplex.components.laws import StaticLaw
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Interaction
 from skcomplex.types import Role
+
+TIME = 'time'
 
 
 class EulerLagrangeInteraction(Interaction):
@@ -29,8 +32,9 @@ class EulerLagrangeInteraction(Interaction):
     hand. Equations of one coordinate from several interactions add, so a spring between two
     pendulums is an interaction of its own whose Lagrangian holds only the coupling energy.
 
-    A Lagrangian, dissipation, or forcing function takes a namespace with the roles, the time `t`, and the constants a
-    subclass declares, and writes the velocity of a coordinate `q` as `q.diff(t)`. The coordinates are the states of
+    A Lagrangian, dissipation, or forcing function takes the view of the interaction, which reads a value by path, the
+    time as `'time'`, and the constants a subclass declares by name, and reads the velocity of a coordinate `q` as
+    `s.get_value('pendulum.q', order=1)`. The coordinates are the states of
     every role that binds one element or group, `target` by default, and every component of a vector state is a
     coordinate. Every other value of the roles, such as a mass or an inertia, is held fixed when the momenta change in
     time, so it stays a constant.
@@ -61,8 +65,8 @@ class EulerLagrangeInteraction(Interaction):
             A function of the namespace that returns the generalized forces, or `None` for none.
 
         constants:
-            The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
-            lists them as `<label>__<name>`.
+            The model constants its functions read as `s.get_value('<name>')`, by name, such as `{'k': 0.5}`, or
+            `None`. A system lists them as `<label>__<name>`.
 
     Raises:
         ValidationError:
@@ -120,7 +124,7 @@ class EulerLagrangeInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements it binds, whose Euler-Lagrange equations it sets in `laws_`.
+                The view of the interaction, whose Euler-Lagrange equations it sets in `laws_`.
         """
         super()._prepare(context)
         self.laws_: list[StaticLaw] = self._get_equations(context)
@@ -143,7 +147,7 @@ class EulerLagrangeInteraction(Interaction):
         coordinates = []
         for name in self._get_roles(single=True):
             for state in self._get_names():
-                value = getattr(getattr(namespace, name), state)
+                value = namespace.get_value(f'{getattr(self, name)}.{state}')
                 coordinates += list(value) if isinstance(value, FreeModuleElement) else [value]
         return coordinates
 
@@ -164,7 +168,7 @@ class EulerLagrangeInteraction(Interaction):
         The namespace holds the states as symbols, and the velocity `q.diff(t)` of a coordinate `q` becomes the symbol
         `velocities[q]`, as the invariants analysis reads it.
         """
-        time = getattr(namespace, 't', SR.var('t'))
+        time = SR(self._get_value_of(namespace, TIME))
         functions: dict[str, Expression] = {}
         functional = SimpleNamespace(
             **{
@@ -172,6 +176,7 @@ class EulerLagrangeInteraction(Interaction):
                 for name, item in vars(namespace).items()
             },
         )
+        functional.get_value = functools.partial(self._get_value_of, functional)
         rates = {self._get_function_of(q)(time).diff(time): velocity for q, velocity in velocities.items()}
         states = {self._get_function_of(symbol)(time): symbol for symbol in functions.values()}
         return SR(self._get_lagrangian(functional)).subs(rates).subs(states)
@@ -191,11 +196,11 @@ class EulerLagrangeInteraction(Interaction):
         The coordinates are left out. Such a value, such as the inertia `J(t)` of a rotor, is held fixed while a
         momentum changes in time.
         """
-        time = SR(namespace.t)
+        time = SR(namespace.get_value(TIME))
         values = [
             item
             for name in self._get_roles(single=True)
-            for item in self._get_values(getattr(namespace, name))
+            for item in self._get_values(namespace.get_value(getattr(self, name)))
             if item.operator() is not None and item.operands() == [time] and item not in coordinates
         ]
         return {item: SR.var(f'_held_{index}') for index, item in enumerate(dict.fromkeys(values))}
@@ -207,7 +212,7 @@ class EulerLagrangeInteraction(Interaction):
         Lagrangian is differentiated, and the equations are written back in them. The other values of the roles are held
         fixed while a momentum changes in time.
         """
-        time = SR(namespace.t)
+        time = SR(namespace.get_value(TIME))
         coordinates = self._get_coordinates(namespace)
         positions = [SR.var(f'_position_{index}') for index in range(len(coordinates))]
         slots = [SR.var(f'_velocity_{index}') for index in range(len(coordinates))]

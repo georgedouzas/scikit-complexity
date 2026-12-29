@@ -157,11 +157,11 @@ class FisherKPPSystem(ReactionDiffusionSystem):
 
     def _get_equations(self) -> Equations:
         """Return the logistic growth of the density."""
-        return {'u': lambda s: s.r * s.target.u * (1 - s.target.u)}
+        return {'u': lambda s: s.get_value('r') * s.get_value('line.u') * (1 - s.get_value('line.u'))}
 
     def _get_diffusivities(self) -> dict[str, Callable[[SimpleNamespace], object]]:
         """Return the diffusion coefficient of the density."""
-        return {'u': lambda s: s.D}
+        return {'u': lambda s: s.get_value('D')}
 
 
 SYSTEM = 'fisher_kpp'

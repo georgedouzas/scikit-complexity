@@ -37,8 +37,7 @@ def _transport(gas, flux, until, dt):
     """Return the run of a field whose amount `x` changes by minus the divergence of a flux of its namespace."""
     drift = Interaction(
         'drift',
-        roles={'target': 'gas'},
-        laws=lambda s: [DynamicLaw(target=s.target.x, rate=-divergence(flux(s)))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('gas.x'), rate=-divergence(flux(s)))],
     )
     system = System(components=[gas, drift], solver=RungeKuttaSolver(dt=dt))
     return system.prepare().simulate(horizon=until)
@@ -138,7 +137,7 @@ def test_periodic_class_axis_returns_after_one_turn(discretization: str, options
     space = PhaseSpace(LatticeSpace((1,), discretization=discretization, **options), [axis]).prepare()
     start = 1.0 + 0.5 * np.cos(space.coordinates_['theta'])
     gas = AmountElement('gas', x=start, space=space)
-    trajectory = _transport(gas, lambda s: [0, 1.0 * s.target.x], 2 * np.pi, 0.02)
+    trajectory = _transport(gas, lambda s: [0, 1.0 * s.get_value('gas.x')], 2 * np.pi, 0.02)
     final = trajectory.get_values('gas.x')[-1]
     assert np.abs(final - start).max() < 0.05
 
@@ -160,7 +159,7 @@ def test_free_streaming_shifts_every_class_slice(discretization: str, options: d
     x = np.arange(size) * length / size
     start = np.outer(2.0 + np.sin(x), np.exp(-(v**2)))
     gas = AmountElement('gas', x=start, space=space)
-    trajectory = _transport(gas, lambda s: [coordinate('v') * s.target.x, 0], 1.0, 0.01)
+    trajectory = _transport(gas, lambda s: [coordinate('v') * s.get_value('gas.x'), 0], 1.0, 0.01)
     final = trajectory.get_values('gas.x')[-1].reshape(size, 16)
     exact = np.stack([(2.0 + np.sin(x - speed)) * np.exp(-(speed**2)) for speed in v], axis=1)
     assert np.abs(final - exact).max() < 0.02
@@ -181,7 +180,8 @@ def test_transport_conserves_total_through_interval_edges() -> None:
     """Keep the total when a drift along an interval class axis pushes the density into its edge."""
     position = LatticeSpace((1,), discretization='finite-volume')
     space = PhaseSpace(position, [('v', 32, 0.0, 1.0, False)]).prepare()
-    trajectory = _transport(AmountElement('gas', x=1.0, space=space), lambda s: [0, 1.0 * s.target.x], 0.5, 0.005)
+    gas = AmountElement('gas', x=1.0, space=space)
+    trajectory = _transport(gas, lambda s: [0, 1.0 * s.get_value('gas.x')], 0.5, 0.005)
     final = trajectory.get_values('gas.x')[-1]
     assert abs(final.sum() / 32 - 1.0) < 1e-12
     assert final[-1] > 1.5

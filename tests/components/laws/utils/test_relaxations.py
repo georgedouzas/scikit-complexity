@@ -19,7 +19,7 @@ VALUES = {'neurons': 'potential', 'pile': 'height'}
 
 def _avalanche(s):
     """Return the potentials driven at the first neuron and relaxed until no neuron fires."""
-    potential = Interaction._get_symbolic(s.target, s.t).potential
+    potential = s.get_value('neurons.potential')
     fire = DynamicLaw(
         target=potential,
         update=lambda left, value, right, **kwargs: value * (value < 1) + 0.5 * (left >= 1) + 0.5 * (right >= 1),
@@ -36,7 +36,7 @@ def _avalanche(s):
 
 def _run(label, space, laws, until):
     """Return the run of one value at every site of a space under the laws of one interaction."""
-    rule = Interaction('laws', roles={'target': label}, laws=laws)
+    rule = Interaction('laws', laws=laws)
     system = System(components=[Element(label, states={VALUES[label]: 0.0}, space=space), rule])
     return system.prepare().simulate(horizon=np.arange(0.0, until + 1 / 2, 1))
 
@@ -77,7 +77,7 @@ def test_relax_checks_every_law_it_holds():
 
     def laws(s):
         """Return the relaxation with the unknown schedule."""
-        height = Interaction._get_symbolic(s.target, s.t).height
+        height = s.get_value('pile.height')
         settle = UpdateTerm(height, lambda z, *n, **kwargs: z, neighborhood=CROSS, schedule='parallel')
         return [DynamicLaw(target=height, update=relax(height, settle, bool))]
 
@@ -89,7 +89,7 @@ def _sandpile(symbolic):
     """Return the laws of a sandpile that gains a grain at every site, by an update law or by an array update."""
 
     def laws(s):
-        height = s.target.height
+        height = s.get_value('pile.height')
         topple = DynamicLaw(
             target=height,
             update=lambda z, *n, **kwargs: z - 4 * (z >= 4) + sum(m >= 4 for m in n[1:]),
@@ -115,7 +115,7 @@ def test_relax_records_the_profile_of_a_single_toppling():
 
     def laws(s):
         """Return the Bak-Tang-Wiesenfeld rule relaxed until no site holds four grains."""
-        height = Interaction._get_symbolic(s.target, s.t).height
+        height = s.get_value('pile.height')
         topple = DynamicLaw(
             target=height,
             update=lambda z, *n, **kwargs: z - 4 * (z >= 4) + sum(m >= 4 for m in n[1:]),
@@ -131,7 +131,7 @@ def test_relax_records_the_profile_of_a_single_toppling():
 
     heights = np.zeros(9)
     heights[4] = 4
-    rule = Interaction('laws', roles={'target': 'pile'}, laws=laws)
+    rule = Interaction('laws', laws=laws)
     space = LatticeSpace((3, 3), boundary='fixed')
     system = System(components=[Element('pile', states={'height': heights}, space=space), rule])
     (record,) = system.prepare().simulate(horizon=np.arange(2.0)).events
@@ -139,7 +139,7 @@ def test_relax_records_the_profile_of_a_single_toppling():
 
 
 def test_relax_reads_the_values_of_the_namespace_and_an_update_law_drive():
-    """Test that a relaxation of `s.target.height` driven by `UpdateTerm(height, height + 1)` runs as an array drive."""
+    """Test that a relaxation of `pile.height` driven by `UpdateTerm(height, height + 1)` runs as an array drive."""
     space = LatticeSpace((4, 4), boundary='fixed')
     symbolic = _run('pile', space, _sandpile(symbolic=True), 6).get_values('pile.height')
     arrays = _run('pile', space, _sandpile(symbolic=False), 6).get_values('pile.height')

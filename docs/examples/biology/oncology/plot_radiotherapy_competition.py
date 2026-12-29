@@ -239,7 +239,7 @@ class RadiotherapyCompetitionSystem(BaseSystem):
                 reactants={'N': 1},
                 modifiers={'A': 1},
                 constants={'c1': self.c1},
-                propensity=lambda s: s.c1 * s.target.N * s.target.A,
+                propensity=lambda s: s.get_value('c1') * s.get_value('tissue.N') * s.get_value('tissue.A'),
             ),
             ReactionInteraction(
                 'spillover',
@@ -265,14 +265,16 @@ class RadiotherapyCompetitionSystem(BaseSystem):
                 reactants={'A': 1},
                 modifiers={'N': 1},
                 constants={'c2': self.c2},
-                propensity=lambda s: s.c2 * s.target.N * s.target.A,
+                propensity=lambda s: s.get_value('c2') * s.get_value('tissue.N') * s.get_value('tissue.A'),
             ),
             ReactionInteraction(
                 'irradiation',
                 target='tissue',
                 reactants={'A': 1},
                 constants={'a2': self.a2},
-                propensity=lambda s: s.a2 * pulse_train(s.t, self.period, self.width) * s.target.A,
+                propensity=lambda s: s.get_value('a2')
+                * pulse_train(s.get_value('time'), self.period, self.width)
+                * s.get_value('tissue.A'),
             ),
         ]
         return System(self.label, components=[tissue, *interactions])

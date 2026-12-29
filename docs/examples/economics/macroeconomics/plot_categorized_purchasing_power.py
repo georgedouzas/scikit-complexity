@@ -154,10 +154,14 @@ class PurchasingPowerInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the interaction.
         """
         super()._prepare(context)
-        s = SimpleNamespace(**{**vars(context), **vars(context.target)})
+        s = SimpleNamespace(
+            t=context.get_value('time'),
+            **{name: context.get_value(name) for name in self.constants or {}},
+            **{name: context.get_value(f'{self.target}.{name}') for name in self._get_values()},
+        )
         A, B = np.asarray(self.A), np.asarray(self.B)
         z, u = [getattr(s, f'z{i}') for i in range(1, SECTORS + 1)], self._get_inputs(s)
         laws: list[DynamicLaw] = [

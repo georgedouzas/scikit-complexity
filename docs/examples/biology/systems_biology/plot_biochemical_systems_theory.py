@@ -155,9 +155,8 @@ class GeneralizedMassActionInteraction(Interaction):
                 The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context
-        values = [item.x for item in s.species]
-        fluxes = self._get_fluxes(s, values)
+        values = [context.get_value(f'{species}.x') for species in self.species]
+        fluxes = self._get_fluxes(context, values)
         self.laws_ = [
             DynamicLaw(
                 target=value,
@@ -225,7 +224,7 @@ class SSystemInteraction(GeneralizedMassActionInteraction):
         """Return the production and the degradation flux of every species, in turn."""
         return [
             flux
-            for alpha, beta, g, h in zip(s.alpha, s.beta, self.g, self.h, strict=True)
+            for alpha, beta, g, h in zip(s.get_value('alpha'), s.get_value('beta'), self.g, self.h, strict=True)
             for flux in (alpha * self._get_power_product(values, g), beta * self._get_power_product(values, h))
         ]
 

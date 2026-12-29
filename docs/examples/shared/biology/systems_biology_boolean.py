@@ -98,9 +98,10 @@ class BooleanFunctionInteraction(Interaction):
                 The namespace of the target and the inputs.
         """
         super()._prepare(context)
-        inputs = [item.x for item in context.inputs]
+        inputs = [context.get_value(f'{label}.x') for label in self.inputs]
         terms = [self._get_pattern(inputs, index) for index, entry in enumerate(self.table) if entry]
-        self.laws_: list[DynamicLaw] = [DynamicLaw(target=context.target.x, update=sum(terms, start=SR(0)))]
+        target = context.get_value(f'{self.target}.x')
+        self.laws_: list[DynamicLaw] = [DynamicLaw(target=target, update=sum(terms, start=SR(0)))]
 
 
 class ThreeGeneBooleanNetworkSystem(BaseSystem):

@@ -20,9 +20,9 @@ class EquationInteraction(Interaction):
     In continuous time the equation of a state is its rate, or the rate of its derivative of order `k` when the state is
     named with `k` primes, such as `"x''"` for an acceleration, and a noise amplitude adds a noise in the Itô or
     Stratonovich convention. In discrete time the equation is the next value of the state, read from the values at the
-    start of the step. An equation and a noise are functions of the namespace whose `target` holds the values of the
-    element, whose `t` holds the time, and which holds every entry of `constants` by name, such as
-    `lambda s: -s.k * s.target.x`.
+    start of the step. An equation and a noise are functions of the view of the interaction, which reads a value of the
+    element by path, the time as `'time'`, and every entry of `constants` by name, such as
+    `lambda s: -s.get_value('k') * s.get_value('tank.x')`.
 
     Unlike `Interaction`, which a subclass gives laws of its own, it takes the equations as functions, and it holds the
     model constants they read, as one scikit-learn estimator holds its params. Choose it when states
@@ -53,8 +53,8 @@ class EquationInteraction(Interaction):
             The time of the equations, `'continuous'` for rates or `'discrete'` for next values.
 
         constants:
-            The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
-            lists them as `<label>__<name>`.
+            The model constants its functions read as `s.get_value('<name>')`, by name, such as `{'k': 0.5}`, or
+            `None`. A system lists them as `<label>__<name>`.
 
     """
 
@@ -81,20 +81,21 @@ class EquationInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the element.
+                The view of the interaction.
         """
         super()._prepare(context)
         equations = self.equations or {}
         noises = (self.noises or {}) if self.time != 'discrete' else {}
         laws: list[DynamicLaw] = []
         for name in [*equations, *(name for name in noises if name not in equations)]:
-            state = getattr(context.target, name.rstrip(PRIME))
+            path = f'{self.target}.{name.rstrip(PRIME)}'
+            state = context.get_value(path)
             order = len(name) - len(name.rstrip(PRIME))
             equation, noise = equations.get(name), noises.get(name)
             if self.time == 'discrete' and equation is not None:
                 laws.append(DynamicLaw(target=state, update=equation(context)))
                 continue
-            rate = state.diff(context.t, max(order, 1))
+            rate = context.get_value(path, order=max(order, 1))
             if equation is not None:
                 laws.append(DynamicLaw(target=rate, rate=equation(context)))
             if noise is not None:

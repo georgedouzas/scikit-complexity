@@ -170,7 +170,8 @@ class PendulumSwingUpSystem(DynamicalSystem):
         """Return the controlled rate of the angle and the rate of the control integral."""
         return {
             "theta''": lambda s: (
-                -(s.omega**2) * sin(s.target.theta) - PendulumSwingUpSystem._swing_up_control(s) * cos(s.target.theta)
+                -(s.get_value('omega') ** 2) * sin(s.get_value('pendulum.theta'))
+                - PendulumSwingUpSystem._swing_up_control(s) * cos(s.get_value('pendulum.theta'))
             ),
             "f''": PendulumSwingUpSystem._swing_up_control,
         }
@@ -178,7 +179,9 @@ class PendulumSwingUpSystem(DynamicalSystem):
     @staticmethod
     def _get_pendulum_energy(s: SimpleNamespace) -> Expression:
         """Return the energy per unit inertia of the pendulum, `θ'^2 / 2 - ω^2 cos θ`."""
-        return s.target.theta.diff(s.t) ** 2 / 2 - s.omega**2 * cos(s.target.theta)
+        return s.get_value('pendulum.theta', order=1) ** 2 / 2 - s.get_value('omega') ** 2 * cos(
+            s.get_value('pendulum.theta'),
+        )
 
     @staticmethod
     def _swing_up_control(s: SimpleNamespace) -> Expression:
@@ -186,8 +189,12 @@ class PendulumSwingUpSystem(DynamicalSystem):
 
         It is `u = -μ sign(θ' cos θ) sign(E_s - E)`.
         """
-        gap = s.omega**2 - PendulumSwingUpSystem._get_pendulum_energy(s)
-        return -s.mu * sign(s.target.theta.diff(s.t) * cos(s.target.theta)) * sign(gap)
+        gap = s.get_value('omega') ** 2 - PendulumSwingUpSystem._get_pendulum_energy(s)
+        return (
+            -s.get_value('mu')
+            * sign(s.get_value('pendulum.theta', order=1) * cos(s.get_value('pendulum.theta')))
+            * sign(gap)
+        )
 
 
 SYSTEM = 'pendulum_swing_up'

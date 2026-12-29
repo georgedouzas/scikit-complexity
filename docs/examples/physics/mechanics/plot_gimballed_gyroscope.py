@@ -132,7 +132,7 @@ class GyroscopeInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angles of the outer ring, the inner ring, and the rotor."""
-        return [context.target.alpha, context.target.beta, context.target.gamma]
+        return [context.get_value(f'{self.target}.{name}') for name in ('alpha', 'beta', 'gamma')]
 
     def _get_forces(
         self,
@@ -144,7 +144,7 @@ class GyroscopeInteraction(LagrangianInteraction):
 
         The torque acts on the inner ring and none on the outer ring and the rotor.
         """
-        return [0, context.torque, 0]
+        return [0, context.get_value('torque'), 0]
 
     def _get_lagrangian(
         self,
@@ -168,11 +168,11 @@ class GyroscopeInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context
+        A, C, A1, B1, C1, A2 = (context.get_value(name) for name in ('A', 'C', 'A1', 'B1', 'C1', 'A2'))
         beta = positions[1]
         da, db, dc = velocities
-        outer = p.A2 + (p.A + p.A1) * cos(beta) ** 2 + (p.C + p.C1) * sin(beta) ** 2
-        return outer * da**2 / 2 + (p.A + p.B1) * db**2 / 2 + p.C * da * dc * sin(beta) + p.C * dc**2 / 2
+        outer = A2 + (A + A1) * cos(beta) ** 2 + (C + C1) * sin(beta) ** 2
+        return outer * da**2 / 2 + (A + B1) * db**2 / 2 + C * da * dc * sin(beta) + C * dc**2 / 2
 
 
 class GimballedGyroscopeSystem(BaseSystem):

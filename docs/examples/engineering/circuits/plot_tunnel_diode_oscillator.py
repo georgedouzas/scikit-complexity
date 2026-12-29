@@ -154,8 +154,13 @@ class TunnelDiodeOscillatorSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the states of the circuit."""
         return {
-            'V': lambda s: -(s.gamma * s.target.V**3 - s.alpha * s.target.V + s.target.i) / s.C,
-            'i': lambda s: s.target.V / s.L,
+            'V': lambda s: -(
+                s.get_value('gamma') * s.get_value('circuit.V') ** 3
+                - s.get_value('alpha') * s.get_value('circuit.V')
+                + s.get_value('circuit.i')
+            )
+            / s.get_value('C'),
+            'i': lambda s: s.get_value('circuit.V') / s.get_value('L'),
         }
 
 

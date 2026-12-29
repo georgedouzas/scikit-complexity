@@ -293,7 +293,13 @@ class MinimumTimeControlSystem(BaseSystem):
             error_msg = f'The interval of the samples is {self.interval!r}. Give a positive number.'
             raise ParamError(error_msg)
         start = float(BangBangPlantInteraction._get_control(self.plant, self.x, self.v))
-        sample = {'u': lambda s: BangBangPlantInteraction._get_control(self.plant, s.target.x, s.target.x.diff(s.t))}
+        sample = {
+            'u': lambda s: BangBangPlantInteraction._get_control(
+                self.plant,
+                s.get_value('plant.x'),
+                s.get_value('plant.x', order=1),
+            ),
+        }
         return System(
             self.label,
             components=[

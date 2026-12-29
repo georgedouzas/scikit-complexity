@@ -2,6 +2,7 @@
 
 import dataclasses
 import itertools
+from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
@@ -52,7 +53,7 @@ def _growth_problem():
     system = System(
         components=[
             Element('a', states={'x': 1.0}),
-            Interaction('g', roles={'target': 'a'}, constants={'r': 1.0}, laws=_exponential_growth_laws),
+            Interaction('g', constants={'r': 1.0}, laws=partial(_exponential_growth_laws, 'a')),
         ],
     )
     return system.prepare()._problem
@@ -77,15 +78,15 @@ def _bead_laws(s):
     """Return the laws of the beads, `x' = v` and `v' = -x^3`."""
     x, v = s.get_value('beads.x'), s.get_value('beads.v')
     return [
-        DynamicLaw(target=x.diff(s.get_value('time')), rate=v),
-        DynamicLaw(target=v.diff(s.get_value('time')), rate=-(x**3)),
+        DynamicLaw(target=s.get_value('beads.x', order=1), rate=v),
+        DynamicLaw(target=s.get_value('beads.v', order=1), rate=-(x**3)),
     ]
 
 
 def _walker_laws(s):
     """Return the laws of the walkers, a cubic drift and a multiplicative noise."""
     x = s.get_value('walkers.x')
-    return [DynamicLaw(target=x.diff(s.get_value('time')), rate=-(x**3)), DynamicLaw(target=x, noise=0.5 * x)]
+    return [DynamicLaw(target=s.get_value('walkers.x', order=1), rate=-(x**3)), DynamicLaw(target=x, noise=0.5 * x)]
 
 
 def _system(kind, backend):
@@ -161,29 +162,29 @@ def test_objective_solvers_read_the_objective_and_its_gradient(solver):
     assert (value, gradient.tolist()) == (pytest.approx(4.0), [pytest.approx(-4.0)])
 
 
-def _counter_laws(s):
+def _counter_laws(label, s):
     """Return the renewals that count up."""
-    n = s.target.n
+    n = s.get_value(f'{label}.n')
     return [DynamicLaw(jumps={'ticks': {'waiting': draw('wait', 'expon'), 'reset': {n: n + 1}}})]
 
 
-def _resetting_laws(s):
+def _resetting_laws(label, s):
     """Return the renewals that reset the value to a normal draw."""
     return [
         DynamicLaw(
             jumps={
                 'jump': {
                     'waiting': draw('wait', 'expon'),
-                    'reset': {s.target.x: draw('value', 'norm', loc=2, scale=3)},
+                    'reset': {s.get_value(f'{label}.x'): draw('value', 'norm', loc=2, scale=3)},
                 },
             },
         ),
     ]
 
 
-def _kicked_laws(s):
+def _kicked_laws(label, s):
     """Return the renewals that kick two values by one draw in opposite directions."""
-    a, b = s.target.a, s.target.b
+    a, b = s.get_value(f'{label}.a'), s.get_value(f'{label}.b')
     return [
         DynamicLaw(
             jumps={
@@ -196,17 +197,21 @@ def _kicked_laws(s):
     ]
 
 
-def _waiting_laws(s):
+def _waiting_laws(label, s):
     """Return the renewals that count up after Pareto waits."""
-    n = s.target.n
-    return [DynamicLaw(jumps={'jump': {'waiting': draw('wait', 'pareto', b=s.target.alpha), 'reset': {n: n + 1}}})]
-
-
-def _flier_laws(s):
-    """Return the flight at the velocity and the renewals that draw a new sign of the velocity."""
-    x, v = s.target.x, s.target.v
+    n = s.get_value(f'{label}.n')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=v),
+        DynamicLaw(
+            jumps={'jump': {'waiting': draw('wait', 'pareto', b=s.get_value(f'{label}.alpha')), 'reset': {n: n + 1}}},
+        ),
+    ]
+
+
+def _flier_laws(label, s):
+    """Return the flight at the velocity and the renewals that draw a new sign of the velocity."""
+    v = s.get_value(f'{label}.v')
+    return [
+        DynamicLaw(target=s.get_value(f'{label}.x', order=1), rate=v),
         DynamicLaw(
             jumps={
                 'jump': {
@@ -218,11 +223,11 @@ def _flier_laws(s):
     ]
 
 
-def _following_laws(s):
+def _following_laws(label, s):
     """Return the pull towards the mean and the renewals that jump by a normal draw."""
-    x = s.target.x
+    x = s.get_value(f'{label}.x')
     return [
-        DynamicLaw(target=x.diff(s.t), rate=reduction(x, kind='mean') - x + 1),
+        DynamicLaw(target=s.get_value(f'{label}.x', order=1), rate=reduction(x, kind='mean') - x + 1),
         DynamicLaw(jumps={'jump': {'waiting': draw('wait', 'expon'), 'reset': {x: x + draw('jump', 'norm')}}}),
     ]
 
@@ -241,7 +246,7 @@ def _renewal_system(kind, size=None, label=None, solver='auto'):
     """Return an element, or a group of a size, with the laws of a kind, labelled `f` or the kind."""
     laws, values = LAWS[kind]
     label = label or kind
-    renewal = Interaction('renewal', roles={'target': label}, laws=laws)
+    renewal = Interaction('renewal', laws=partial(laws, label))
     return System(components=[Element(label, states=values, constants={'n_members': size}), renewal], solver=solver)
 
 

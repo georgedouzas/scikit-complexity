@@ -62,7 +62,7 @@ class SIRVaccinationSystem(DynamicalSystem):
     """An SIR epidemic with the optimal vaccination rate.
 
     The rate minimises the burden of infections and vaccines, the objective law
-    `StaticLaw(objective=integral(a I + b u^2 / 2), over=[s.target.u])`, with `u` between 0 and 0.9.
+    `StaticLaw(objective=integral(a I + b u^2 / 2), over=[s.get_value('population.u')])`, with `u` between 0 and 0.9.
 
     Run with an optimal control solver, vaccination is strongest early, while many are susceptible, and the epidemic
     peaks lower than without vaccination. With no weight `a` on the infections the optimal rate is 0, the epidemic
@@ -195,7 +195,14 @@ class SIRVaccinationSystem(DynamicalSystem):
             'burden',
             laws=lambda s: [
                 StaticLaw(
-                    objective=integral(_get_cost(SimpleNamespace(population=s.get_value(label), burden=s))),
+                    objective=integral(
+                        _get_cost(
+                            SimpleNamespace(
+                                population=s.get_value(label),
+                                burden=SimpleNamespace(a=s.get_value('a'), b=s.get_value('b')),
+                            ),
+                        ),
+                    ),
                     over=[s.get_value(f'{label}.u')],
                 ),
             ],
@@ -229,15 +236,16 @@ class SIRVaccinationSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the flows between the fractions."""
         return {
-            'S': lambda s: -self._get_infection(s) - s.target.u * s.target.S,
-            'I': lambda s: self._get_infection(s) - s.gamma * s.target.I,
-            'R': lambda s: s.gamma * s.target.I + s.target.u * s.target.S,
+            'S': lambda s: -self._get_infection(s) - s.get_value('population.u') * s.get_value('population.S'),
+            'I': lambda s: self._get_infection(s) - s.get_value('gamma') * s.get_value('population.I'),
+            'R': lambda s: s.get_value('gamma') * s.get_value('population.I')
+            + s.get_value('population.u') * s.get_value('population.S'),
         }
 
     @staticmethod
     def _get_infection(s: SimpleNamespace) -> Expression:
         """Return the new infections per unit time, `beta S I`."""
-        return s.beta * s.target.S * s.target.I
+        return s.get_value('beta') * s.get_value('population.S') * s.get_value('population.I')
 
 
 SYSTEM = 'sir_vaccination'

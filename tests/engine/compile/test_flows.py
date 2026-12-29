@@ -57,8 +57,8 @@ class TermsInteraction(Interaction):
     def _prepare(self, context=None):
         """Set the flows."""
         super()._prepare(context)
-        if hasattr(context, 'target'):
-            self.laws_ = self.terms(context.target)
+        if context is not None:
+            self.laws_ = self.terms(context.get_value(self.target))
 
 
 def _births_and_deaths(s):
@@ -129,11 +129,12 @@ def test_a_flow_between_elements_is_reported_under_its_interaction():
         def _prepare(self, context=None):
             """Set the flow."""
             super()._prepare(context)
-            if hasattr(context, 'upper'):
+            if context is not None:
+                upper, lower = context.get_value(f'{self.upper}.n'), context.get_value(f'{self.lower}.n')
                 self.laws_ = [
                     DynamicLaw(
-                        target={context.upper.n: -1, context.lower.n: +1},
-                        rate=context.upper.n / 2,
+                        target={upper: -1, lower: +1},
+                        rate=upper / 2,
                         label='drain',
                     ),
                 ]

@@ -284,10 +284,10 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 products={'AV': 1},
                 modifiers={'V': 1},
                 constants={'alpha': self.alpha},
-                propensity=lambda s: s.alpha
-                * s.target.AU
-                * s.target.V
-                / (s.target.AU + s.target.AV + s.target.E + s.target.EN),
+                propensity=lambda s: s.get_value('alpha')
+                * s.get_value('site.AU')
+                * s.get_value('site.V')
+                / (s.get_value('site.AU') + s.get_value('site.AV') + s.get_value('site.E') + s.get_value('site.EN')),
             ),
             ReactionInteraction(
                 'uninfected_kill',
@@ -295,20 +295,22 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 reactants={'AU': 1},
                 modifiers={'E': 1},
                 constants={'a0': self.a0, 'a1': self.a1},
-                propensity=lambda s: (s.a0 + s.a1 * s.target.AV)
-                * s.target.E
-                / (s.target.AU + s.target.AV + s.target.E + s.target.EN)
-                * s.target.AU,
+                propensity=lambda s: (s.get_value('a0') + s.get_value('a1') * s.get_value('site.AV'))
+                * s.get_value('site.E')
+                / (s.get_value('site.AU') + s.get_value('site.AV') + s.get_value('site.E') + s.get_value('site.EN'))
+                * s.get_value('site.AU'),
             ),
             ReactionInteraction(
                 'infected_kill',
                 target='site',
                 reactants={'AV': 1},
                 modifiers={'E': 1},
-                propensity=lambda s: (s.uninfected_kill.a0 + s.uninfected_kill.a1 * s.target.AV)
-                * s.target.E
-                / (s.target.AU + s.target.AV + s.target.E + s.target.EN)
-                * s.target.AV,
+                propensity=lambda s: (
+                    s.get_value('uninfected_kill.a0') + s.get_value('uninfected_kill.a1') * s.get_value('site.AV')
+                )
+                * s.get_value('site.E')
+                / (s.get_value('site.AU') + s.get_value('site.AV') + s.get_value('site.E') + s.get_value('site.EN'))
+                * s.get_value('site.AV'),
             ),
             ReactionInteraction(
                 'lysis',
@@ -322,7 +324,7 @@ class OncolyticVirusDendriticSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('site.V'),
-                        rate=s.get_value('r2') * s.get_value('lysis').k * s.get_value('site.AV'),
+                        rate=s.get_value('r2') * s.get_value('lysis.k') * s.get_value('site.AV'),
                     ),
                 ],
             ),

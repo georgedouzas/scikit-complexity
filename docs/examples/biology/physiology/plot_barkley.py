@@ -168,8 +168,11 @@ class BarkleySystem(ReactionDiffusionSystem):
     def _get_equations(self) -> Equations:
         """Return the cubic excitation and its slow recovery."""
         return {
-            'u': lambda s: s.target.u * (1 - s.target.u) * (s.target.u - (s.target.w + s.b) / s.a),
-            'w': lambda s: s.epsilon * (s.target.u**s.gamma - s.target.w),
+            'u': lambda s: s.get_value('medium.u')
+            * (1 - s.get_value('medium.u'))
+            * (s.get_value('medium.u') - (s.get_value('medium.w') + s.get_value('b')) / s.get_value('a')),
+            'w': lambda s: s.get_value('epsilon')
+            * (s.get_value('medium.u') ** s.get_value('gamma') - s.get_value('medium.w')),
         }
 
     def _get_diffusivities(self) -> dict[str, float]:

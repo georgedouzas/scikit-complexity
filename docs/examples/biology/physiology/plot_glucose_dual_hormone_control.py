@@ -243,7 +243,7 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 target='organism',
                 products={'G': 1},
                 constants={'R': (0.5 + 0.5 * insulin) - k_n * glucagon_level},
-                propensity=lambda s: s.R,
+                propensity=lambda s: s.get_value('R'),
             ),
             ReactionInteraction(
                 'basal_uptake',
@@ -257,7 +257,7 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 reactants={'G': 1},
                 modifiers={'I': 1},
                 constants={'k_i': self.k_i},
-                propensity=lambda s: s.k_i * s.target.I * s.target.G,
+                propensity=lambda s: s.get_value('k_i') * s.get_value('organism.I') * s.get_value('organism.G'),
             ),
             ReactionInteraction(
                 'glucagon_release',
@@ -293,7 +293,8 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 target='organism',
                 products={'I': 1},
                 constants={'s_i': self.s_i, 'K': self.K, 'n': self.n},
-                propensity=lambda s: s.s_i * hill(s.target.G, s.K, s.n),
+                propensity=lambda s: s.get_value('s_i')
+                * hill(s.get_value('organism.G'), s.get_value('K'), s.get_value('n')),
             ),
             ReactionInteraction(
                 'insulin_clearance',
@@ -306,7 +307,15 @@ class GlucoseDualHormoneControlSystem(BaseSystem):
                 target='organism',
                 products={'N': 1},
                 constants={'s_n': self.s_n},
-                propensity=lambda s: s.s_n * (1 - hill(s.target.G, s.insulin_secretion.K, s.insulin_secretion.n)),
+                propensity=lambda s: s.get_value('s_n')
+                * (
+                    1
+                    - hill(
+                        s.get_value('organism.G'),
+                        s.get_value('insulin_secretion.K'),
+                        s.get_value('insulin_secretion.n'),
+                    )
+                ),
             ),
             ReactionInteraction(
                 'glucagon_clearance',

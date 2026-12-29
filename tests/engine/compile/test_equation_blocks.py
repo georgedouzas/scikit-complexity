@@ -37,13 +37,17 @@ class BranchInteraction(Interaction):
         del s
         return []
 
+    def _get_voltage(self, s: SimpleNamespace) -> object:
+        """Return the potential of `a` minus the potential of `b`."""
+        return s.get_value(f'{self.a}.v') - s.get_value(f'{self.b}.v')
+
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the current into the balances of both nodes and the equations of the branch."""
         super()._prepare(context)
-        i = context.branch.i
+        i = context.get_value(f'{self.branch}.i')
         self.laws_ = [
-            StaticLaw(constraint=i == 0, over=context.a.v),
-            StaticLaw(constraint=-i == 0, over=context.b.v),
+            StaticLaw(constraint=i == 0, over=context.get_value(f'{self.a}.v')),
+            StaticLaw(constraint=-i == 0, over=context.get_value(f'{self.b}.v')),
             *self._get_branch_laws(context),
         ]
 
@@ -57,7 +61,8 @@ class ResistorInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s):
         """Return Ohm's law."""
-        return [StaticLaw(constraint=s.branch.i == (s.a.v - s.b.v) / s.R, over=s.branch.i)]
+        i = s.get_value(f'{self.branch}.i')
+        return [StaticLaw(constraint=i == self._get_voltage(s) / s.get_value('R'), over=i)]
 
 
 class CapacitorInteraction(BranchInteraction):
@@ -69,8 +74,9 @@ class CapacitorInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s):
         """Return the charge balance and the voltage of the capacitor."""
-        u, i = s.branch.u, s.branch.i
-        return [StaticLaw(constraint=s.C * u.diff(s.t) == i, over=u), StaticLaw(constraint=u == s.a.v - s.b.v, over=i)]
+        u, i = s.get_value(f'{self.branch}.u'), s.get_value(f'{self.branch}.i')
+        current = s.get_value('C') * s.get_value(f'{self.branch}.u', order=1)
+        return [StaticLaw(constraint=current == i, over=u), StaticLaw(constraint=u == self._get_voltage(s), over=i)]
 
 
 class VoltageSourceInteraction(BranchInteraction):
@@ -82,7 +88,7 @@ class VoltageSourceInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s):
         """Return the voltage of the source."""
-        return [StaticLaw(constraint=s.a.v - s.b.v == s.V, over=s.branch.i)]
+        return [StaticLaw(constraint=self._get_voltage(s) == s.get_value('V'), over=s.get_value(f'{self.branch}.i'))]
 
 
 class CurrentSourceInteraction(BranchInteraction):
@@ -94,7 +100,8 @@ class CurrentSourceInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s):
         """Return the current of the source."""
-        return [StaticLaw(constraint=s.branch.i == -s.current, over=s.branch.i)]
+        i = s.get_value(f'{self.branch}.i')
+        return [StaticLaw(constraint=i == -s.get_value('current'), over=i)]
 
 
 class DiodeInteraction(BranchInteraction):
@@ -107,7 +114,9 @@ class DiodeInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s):
         """Return the characteristic of the diode."""
-        return [StaticLaw(constraint=s.branch.i == s.Is * (exp((s.a.v - s.b.v) / s.Vt) - 1), over=s.branch.i)]
+        i = s.get_value(f'{self.branch}.i')
+        characteristic = s.get_value('Is') * (exp(self._get_voltage(s) / s.get_value('Vt')) - 1)
+        return [StaticLaw(constraint=i == characteristic, over=i)]
 
 
 class GroundInteraction(Interaction):
@@ -179,18 +188,18 @@ def _watcher(nonlinear=False, *interactions, x=0.0):
     """Return an element that follows an algebraic value, with its equation and a rate law that reads it."""
 
     def laws(s):
-        w = s.target
+        w = s.get_value('watch')
         equation = (
-            StaticLaw(constraint=w.y + exp(w.y) == 1 + s.t, over=w.y)
+            StaticLaw(constraint=w.y + exp(w.y) == 1 + s.get_value('time'), over=w.y)
             if nonlinear
-            else StaticLaw(constraint=w.y == 2 + s.t, over=w.y)
+            else StaticLaw(constraint=w.y == 2 + s.get_value('time'), over=w.y)
         )
         return [equation, DynamicLaw(target=w.x, rate=w.y)]
 
     return System(
         components=[
             Element('watch', states={'x': x, 'y': 0.0}),
-            Interaction('watching', roles={'target': 'watch'}, laws=laws),
+            Interaction('watching', laws=laws),
             *interactions,
         ],
     )
@@ -232,10 +241,10 @@ def test_node_of_one_component_has_a_zero_flow():
     """Test that the current of a component alone at a node is zero, which fixes the potential it gives the node."""
 
     def laws(s):
-        i = s.branch.i
-        return [StaticLaw(constraint=i == 2.0 * (s.a.v - 1.0), over=i), StaticLaw(constraint=i == 0, over=s.a.v)]
+        i, v = s.get_value('channel.i'), s.get_value('a.v')
+        return [StaticLaw(constraint=i == 2.0 * (v - 1.0), over=i), StaticLaw(constraint=i == 0, over=v)]
 
-    channel = Interaction('conductance', roles={'a': 'a', 'branch': 'channel'}, laws=laws)
+    channel = Interaction('conductance', laws=laws)
     system = System(components=[*_nodes('a'), *_branches('channel'), channel])
     trajectory = _run(system)
     assert np.allclose(trajectory.get_values('channel.i').ravel(), 0.0)
@@ -340,7 +349,7 @@ def test_structurally_regular_singular_block_raises_an_error():
     """Test that a block whose matrix is singular for all values raises an error that names its unknowns."""
 
     def laws(s):
-        twin = s.target
+        twin = s.get_value('twin')
         return [
             StaticLaw(constraint=twin.x + twin.y == 1.0, over=twin.x),
             StaticLaw(constraint=2 * twin.x + 2 * twin.y == 3.0, over=twin.y),
@@ -351,7 +360,7 @@ def test_structurally_regular_singular_block_raises_an_error():
         components=[
             Element('twin', states={'x': 0.0, 'y': 0.0}),
             clock,
-            Interaction('equations', roles={'target': 'twin'}, laws=laws),
+            Interaction('equations', laws=laws),
             tick,
         ],
     )

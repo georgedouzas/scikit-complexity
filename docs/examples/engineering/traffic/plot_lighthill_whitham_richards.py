@@ -161,8 +161,8 @@ class LighthillWhithamRichardsSystem(BaseSystem):
     @staticmethod
     def _get_lighthill_whitham_richards_flux(s: SimpleNamespace) -> Expression:
         """Return the Greenshields flux `vmax rho (1 - rho / rho_max)` of the density."""
-        road = s.target
-        return s.vmax * road.rho * (1 - road.rho / s.rho_max)
+        rho = s.get_value('road.rho')
+        return s.get_value('vmax') * rho * (1 - rho / s.get_value('rho_max'))
 
     def _build_system(self) -> System:
         """Return the components of the system built from its model constants."""
@@ -178,9 +178,8 @@ class LighthillWhithamRichardsSystem(BaseSystem):
         flux = self._get_lighthill_whitham_richards_flux
         density = Interaction(
             'density',
-            roles={'target': 'road'},
             constants={'vmax': self.vmax, 'rho_max': self.rho_max},
-            laws=lambda s: [DynamicLaw(target=s.target.rho, rate=-divergence([flux(s)]))],
+            laws=lambda s: [DynamicLaw(target=s.get_value('road.rho'), rate=-divergence([flux(s)]))],
         )
         return System(
             self.label,

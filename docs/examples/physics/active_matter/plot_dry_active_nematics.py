@@ -313,7 +313,7 @@ class DryActiveNematicsSystem(BaseSystem):
                 c=self.c,
                 K=self.K,
                 gamma=self.gamma,
-                quadratic=lambda s: s.a * (1 - s.target.rho / critical),
+                quadratic=lambda s: s.get_value('a') * (1 - s.get_value('nematic.rho') / critical),
             ),
             ActiveCurrentInteraction('transport', target='nematic', D=self.D, current=self.current),
         ]

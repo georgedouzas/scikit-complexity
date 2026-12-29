@@ -212,7 +212,7 @@ class SupplyChainDiffusionSystem(BaseSystem):
     @staticmethod
     def _spread(system: SystemViewProtocol) -> None:
         """Set every firm that has adopted or can be forced to adopt, from the adoptions at the start of the step."""
-        firms = [firm for firm in system.get_agents('target') if isinstance(firm, SupplierView)]
+        firms = [firm for firm in system.get_agents('firms') if isinstance(firm, SupplierView)]
         adopted = [SupplyChainDiffusionSystem._adopt(firm, system) for firm in firms]
         for firm, value in zip(firms, adopted, strict=True):
             firm.adopted = value
@@ -249,7 +249,6 @@ class SupplyChainDiffusionSystem(BaseSystem):
         )
         adoption = Interaction(
             'adoption',
-            roles={'target': 'firms'},
             laws=lambda s: [DynamicLaw(target=s, update=self._spread)],
         )
         return System(self.label, components=[firms, adoption], space=NetworkSpace(network))

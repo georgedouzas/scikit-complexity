@@ -35,8 +35,8 @@ class GillespieSolver(Solver):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import GillespieSolver
         >>> from skcomplex.systems import System
-        >>> events = Interaction('events', roles={'target': 'counters'}, laws=lambda s: [DynamicLaw(jumps={'jump': {
-        ...     'frequency': 1.0, 'change': {s.target.count: 1}}})])
+        >>> events = Interaction('events', laws=lambda s: [DynamicLaw(jumps={'jump': {
+        ...     'frequency': 1.0, 'change': {s.get_value('counters.count'): 1}}})])
         >>> counters = Element('counters', states={'count': 0.0}, constants={'n_members': 3})
         >>> solver = GillespieSolver()
         >>> system = System(components=[counters, events], solver=solver, random_state=0).prepare()

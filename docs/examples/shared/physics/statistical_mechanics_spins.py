@@ -95,8 +95,9 @@ class IsingSamplingInteraction(ThermalSamplingInteraction):
 
     def _get_energy(self, namespace: SimpleNamespace) -> Expression:
         """Return the local energy `-J s sum_j s_j - h s` of a spin."""
-        spin, other = getattr(namespace.target, self.state), getattr(namespace.target.other, self.state)
-        return -namespace.J * spin * neighbors(other) - namespace.h * spin
+        spin = namespace.get_value(f'{self.target}.{self.state}')
+        other = getattr(namespace.get_value(f'{self.target}.other'), self.state)
+        return -namespace.get_value('J') * spin * neighbors(other) - namespace.get_value('h') * spin
 
 
 class IsingSystem(systems.BaseSystem):

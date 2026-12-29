@@ -32,10 +32,10 @@ def _draw_row(name: str, matrix: tuple[tuple[float, ...], ...], value: Expressio
 
 def _even_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next hidden state of the even process and the symbol it emits."""
-    hidden = _draw_row('chain_hidden', EVEN_TRANSITION, s.target.hidden)
+    hidden = _draw_row('chain_hidden', EVEN_TRANSITION, s.get_value('source.hidden'))
     return [
-        DynamicLaw(target=s.target.hidden, update=hidden),
-        DynamicLaw(target=s.target.symbol, update=_draw_row('chain_symbol', EVEN_EMISSION, hidden)),
+        DynamicLaw(target=s.get_value('source.hidden'), update=hidden),
+        DynamicLaw(target=s.get_value('source.symbol'), update=_draw_row('chain_symbol', EVEN_EMISSION, hidden)),
     ]
 
 
@@ -67,7 +67,7 @@ def _markov_source(steps: int, seed: int) -> np.ndarray:
 @cache
 def _even_process() -> np.ndarray:
     """Return 50,000 symbols of the even process, whose runs of 0 between two 1s have even lengths."""
-    chain = DrawingInteraction('chain', roles={'target': 'source'}, laws=_even_laws)
+    chain = DrawingInteraction('chain', laws=_even_laws)
     source = System(
         components=[Element('source', states={'hidden': 0, 'symbol': 0}), chain],
         random_state=1894,

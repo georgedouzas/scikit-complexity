@@ -104,8 +104,9 @@ class ExactLinearSDESolver(Solver):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import ExactLinearSDESolver
         >>> from skcomplex.systems import System
-        >>> relaxation = Interaction('relaxation', roles={'target': 'particles'}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x, rate=-s.target.x), DynamicLaw(target=s.target.x, noise=0.5**0.5)])
+        >>> relaxation = Interaction('relaxation', laws=lambda s: [
+        ...     DynamicLaw(target=s.get_value('particles.x'), rate=-s.get_value('particles.x')),
+        ...     DynamicLaw(target=s.get_value('particles.x'), noise=0.5**0.5)])
         >>> particles = Element('particles', states={'x': 0.0}, constants={'n_members': 4000})
         >>> system = System(components=[particles, relaxation], solver=ExactLinearSDESolver())
         >>> values = system.set_params(random_state=0).prepare().simulate(horizon=[0.0, 1.0]).get_values('particles.x')

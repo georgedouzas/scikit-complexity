@@ -34,7 +34,7 @@ def fractional(x: object, alpha: float) -> Expression:
 
     Args:
         x:
-            The state, as the interaction reads it, such as `s.target.x`.
+            The state, as the interaction reads it, such as `s.get_value('particle.x')`.
 
         alpha:
             The order of the derivative, a number in `(0, 1]`.
@@ -70,7 +70,8 @@ def fractional(x: object, alpha: float) -> Expression:
     applied = isinstance(state.operator(), SymbolicFunction) and len(state.operands()) == 1
     if not state.is_symbol() and not applied:
         error_msg = (
-            f'A fractional derivative is taken of a state, such as `fractional(s.target.x, 0.5)`, but got {x}. '
+            "A fractional derivative is taken of a state, such as `fractional(s.get_value('particle.x'), 0.5)`, "
+            f'but got {x}. '
             'Move the other terms to the rate.'
         )
         raise ValidationError(error_msg)

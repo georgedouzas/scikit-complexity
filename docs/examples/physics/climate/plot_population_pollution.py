@@ -258,24 +258,30 @@ class PopulationPollutionSystem(DynamicalSystem):
 
     def _get_equations(self) -> Equations:
         """Return the flows of the population and the pollution."""
-        return {'population': self._get_population_rate, 'pollution': self._get_pollution_rate}
+        label, names = self._get_element_label(), tuple(self._get_constants())
+
+        def get_params(s: SimpleNamespace) -> SimpleNamespace:
+            return SimpleNamespace(**{name: s.get_value(name) for name in names})
+
+        return {
+            'population': lambda s: self._get_population_rate(s.get_value(label), get_params(s), s.get_value('time')),
+            'pollution': lambda s: self._get_pollution_rate(s.get_value(label), get_params(s)),
+        }
 
     @staticmethod
-    def _get_population_rate(s: SimpleNamespace) -> Expression:
+    def _get_population_rate(region: SimpleNamespace, params: SimpleNamespace, t: Expression) -> Expression:
         """Return the births minus the deaths of the population."""
-        region = s.target
-        ratio = _get_pollution_ratio(region, s)
-        food_ratio = _get_food(region, s, s.t) / s.subsistence_food
-        births = s.birth_normal * series(food_ratio, *BIRTHS_FROM_FOOD) * series(ratio, *BIRTHS_FROM_POLLUTION)
-        deaths = s.death_normal * series(food_ratio, *DEATHS_FROM_FOOD) * series(ratio, *DEATHS_FROM_POLLUTION)
+        ratio = _get_pollution_ratio(region, params)
+        food_ratio = _get_food(region, params, t) / params.subsistence_food
+        births = params.birth_normal * series(food_ratio, *BIRTHS_FROM_FOOD) * series(ratio, *BIRTHS_FROM_POLLUTION)
+        deaths = params.death_normal * series(food_ratio, *DEATHS_FROM_FOOD) * series(ratio, *DEATHS_FROM_POLLUTION)
         return region.population * (births - deaths)
 
     @staticmethod
-    def _get_pollution_rate(s: SimpleNamespace) -> Expression:
+    def _get_pollution_rate(region: SimpleNamespace, params: SimpleNamespace) -> Expression:
         """Return the generation minus the absorption of the pollution."""
-        region = s.target
-        absorption = region.pollution / series(_get_pollution_ratio(region, s), *ABSORPTION_TIME)
-        return s.pollution_normal * region.population - absorption
+        absorption = region.pollution / series(_get_pollution_ratio(region, params), *ABSORPTION_TIME)
+        return params.pollution_normal * region.population - absorption
 
 
 SYSTEM = 'population_pollution'
@@ -337,7 +343,7 @@ class ReactionDiffusionDecaySystem(ReactionDiffusionSystem):
         return {'u': 'zero-flux'}
 
     def _get_equation_interactions(self) -> list[EquationInteraction]:
-        return [EquationInteraction('decay', target='medium', equations={'u': lambda s: -s.target.u})]
+        return [EquationInteraction('decay', target='medium', equations={'u': lambda s: -s.get_value('medium.u')})]
 
 
 def front_position(values: np.ndarray, spacing: float) -> float:
@@ -352,7 +358,7 @@ def test_reaction_diffusion_front_moves_at_the_fisher_speed() -> None:
     initial[:20] = 1.0
     system = ReactionDiffusionSystem(
         states={'u': initial},
-        equations={'u': lambda s: s.r * s.target.u * (1 - s.target.u)},
+        equations={'u': lambda s: s.get_value('r') * s.get_value('medium.u') * (1 - s.get_value('medium.u'))},
         diffusivities={'u': D},
         shape=800,
         spacing=spacing,
@@ -369,7 +375,7 @@ def test_reaction_diffusion_field_without_diffusivity_changes_site_by_site() -> 
     """Test that a field with kinetics and no diffusivity decays on every site on its own."""
     system = ReactionDiffusionSystem(
         states={'u': np.array([1.0, 0.0, 2.0, 0.0]), 'w': 0.0},
-        equations={'u': lambda s: -s.target.u},
+        equations={'u': lambda s: -s.get_value('medium.u')},
         diffusivities={'w': 1.0},
         shape=4,
     )
@@ -406,7 +412,7 @@ def test_reaction_diffusion_noise_is_stochastic() -> None:
     """Test that a noise amplitude makes the system stochastic."""
     system = ReactionDiffusionSystem(
         states={'u': 0.0},
-        equations={'u': lambda s: -s.target.u},
+        equations={'u': lambda s: -s.get_value('medium.u')},
         diffusivities={'u': 1.0},
         noises={'u': 0.1},
         shape=8,

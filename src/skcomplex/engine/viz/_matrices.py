@@ -58,8 +58,8 @@ class MatrixVisual(BaseVisual):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.viz import MatrixVisual
         >>> from skcomplex.systems import System
-        >>> coupling = Interaction('coupling', roles={'target': 'cells'}, constants={'A': [[0.0, 1.0], [1.0, 0.0]]},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=-s.target.x)])
+        >>> coupling = Interaction('coupling', constants={'A': [[0.0, 1.0], [1.0, 0.0]]},
+        ...     laws=lambda s: [DynamicLaw(target=s.get_value('cells.x'), rate=-s.get_value('cells.x'))])
         >>> cells = Element('cells', states={'x': [1.0, 2.0]}, constants={'n_members': 2})
         >>> problem = System(components=[cells, coupling]).prepare().simulate(horizon=0).problem
         >>> MatrixVisual('A', path='coupling').prepare(problem).name_

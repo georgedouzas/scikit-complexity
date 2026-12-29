@@ -162,8 +162,8 @@ class ProbabilisticFunctionInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=context.target.x, update=self._get_drawn_value(context)),
-            DynamicLaw(target=context.target.function, update=self._get_draw()),
+            DynamicLaw(target=context.get_value(f'{self.target}.x'), update=self._get_drawn_value(context)),
+            DynamicLaw(target=context.get_value(f'{self.target}.function'), update=self._get_draw()),
         ]
 
     def _get_draw(self) -> Expression:
@@ -175,7 +175,7 @@ class ProbabilisticFunctionInteraction(Interaction):
 
     def _get_drawn_value(self, namespace: SimpleNamespace) -> Expression:
         """Return the value of the drawn truth table of the inputs."""
-        inputs = [item.x for item in namespace.inputs]
+        inputs = [namespace.get_value(f'{item}.x') for item in self.inputs]
         chosen = self._get_draw()
         values = [self._get_table_value(inputs, table) for table in self.tables]
         value = values[-1]

@@ -180,14 +180,14 @@ class TournamentInteraction(Interaction):
 
     def _play(self, system: SystemView) -> None:
         """Play the games of one step, the groups in random order."""
-        groups = self._get_groups(system)
+        groups = self._get_groups(system, self.target)
         for index in system.random_state.permutation(len(groups)):
             self._score(groups[int(index)])
 
     @staticmethod
-    def _get_groups(system: SystemView) -> list[list[StrategistView]]:
-        """Return every agent of a random ring followed by its two neighbours in the ring."""
-        agents = [agent for agent in cast(list[StrategistView], system.get_agents('target')) if agent.alive]
+    def _get_groups(system: SystemView, group: str) -> list[list[StrategistView]]:
+        """Return every agent of the group of a random ring followed by its two neighbours in the ring."""
+        agents = [agent for agent in cast(list[StrategistView], system.get_agents(group)) if agent.alive]
         if len(agents) < PAIR:
             return []
         ring = [agents[int(index)] for index in system.random_state.permutation(len(agents))]

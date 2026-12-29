@@ -55,8 +55,8 @@ class FieldFunctionsPass(BasePass):
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> plate = Element('plate', states={'u': 0.0}, space=LatticeSpace((8, 8)))
-        >>> conduction = Interaction('conduction', roles={'target': 'plate'}, constants={'D': 1.0}, laws=lambda s: [
-        ...     DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))])
+        >>> conduction = Interaction('conduction', constants={'D': 1.0}, laws=lambda s: [
+        ...     DynamicLaw(target=s.get_value('plate.u'), rate=s.get_value('D') * laplacian(s.get_value('plate.u')))])
         >>> system = System(components=[plate, conduction])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.functions.equations

@@ -126,8 +126,8 @@ class Production:
     def rewrite(self, element: object, system: object) -> None:
         """Raise an error, since a rule rewrites the whole word at once, as `RewritingCompiler` runs it.
 
-        A `DynamicLaw` holds this method as its `update`, such as `DynamicLaw(target=s.target, update=rule.rewrite)`,
-        and `RewritingCompiler` reads the rule from it.
+        A `DynamicLaw` holds this method as its `update`, such as
+        `DynamicLaw(target=s.get_value('word'), update=rule.rewrite)`, and `RewritingCompiler` reads the rule from it.
 
         Args:
             element:

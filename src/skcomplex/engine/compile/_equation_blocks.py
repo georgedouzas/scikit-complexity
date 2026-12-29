@@ -114,9 +114,11 @@ class EquationBlocksLowering(BaseLowering[Laws, Sequence[tuple[KernelScope, list
         >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
-        >>> circuit = Interaction('circuit', roles={'target': 'capacitor'}, constants={'V': 1.0, 'R': 2.0},
-        ...     laws=lambda s: [StaticLaw(constraint=s.target.q.diff(s.t) == s.target.i, over=s.target.q), StaticLaw(
-        ...     constraint=s.R * s.target.i == s.V - s.target.q, over=s.target.i)])
+        >>> circuit = Interaction('circuit', constants={'V': 1.0, 'R': 2.0},
+        ...     laws=lambda s: [StaticLaw(constraint=s.get_value('capacitor.q', order=1) == s.get_value('capacitor.i'),
+        ...     over=s.get_value('capacitor.q')), StaticLaw(constraint=s.get_value('R')
+        ...     * s.get_value('capacitor.i') == s.get_value('V') - s.get_value('capacitor.q'),
+        ...     over=s.get_value('capacitor.i'))])
         >>> system = System(components=[Element('capacitor', states={'q': 0.0, 'i': 0.0}), circuit])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [type(law).__name__ for _, laws in compilation.ordered for law in laws].count('_AlgebraicLaw')

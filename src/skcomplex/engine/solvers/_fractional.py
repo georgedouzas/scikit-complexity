@@ -64,8 +64,8 @@ class FractionalSolver(Solver):
         >>> from skcomplex.components.laws.utils import fractional
         >>> from skcomplex.engine.solvers import FractionalSolver
         >>> from skcomplex.systems import System
-        >>> decay = Interaction('decay', roles={'target': 'relaxation'}, laws=lambda s: [DynamicLaw(target=fractional(
-        ...     s.target.x, 0.5), rate=-s.target.x)])
+        >>> decay = Interaction('decay', laws=lambda s: [DynamicLaw(target=fractional(
+        ...     s.get_value('relaxation.x'), 0.5), rate=-s.get_value('relaxation.x'))])
         >>> solver = FractionalSolver('l1', dt=0.001)
         >>> system = System(components=[Element('relaxation', states={'x': 1.0}), decay], solver=solver)
         >>> system = system.prepare()

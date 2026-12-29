@@ -18,7 +18,7 @@ from ._base import BaseTerm
 class RateTerm(BaseTerm):
     """A law that adds a rate to a time derivative of a value.
 
-    It says how fast a value changes in continuous time, such as `RateTerm(s.ball.x.diff(s.t, 2), -s.g)` inside the
+    It says how fast a value changes in continuous time, such as `RateTerm(x.diff(t, 2), -g)` inside the
     interaction of a falling ball, which gives the height `x` the acceleration `-g`. A rate on `x` is its first
     derivative, and a rate on `x.diff(t, k)` is its derivative of order `k`. Rates on the same value add up, so each
     cause of a change writes its own law, and a system of rate laws alone is a system of ordinary differential

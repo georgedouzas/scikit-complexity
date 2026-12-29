@@ -273,7 +273,7 @@ class ExchangeInteraction(Interaction):
             system:
                 The system view of the exchange.
         """
-        traders = system.get_agents('target')
+        traders = system.get_agents(self.target)
         found = list(
             pairs(traders, traders, system.random_state, 'partners', candidates=PAIRINGS[self.pairing], capacity=1),
         )

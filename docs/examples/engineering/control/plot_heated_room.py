@@ -194,12 +194,13 @@ class HeatingResistorInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s: SimpleNamespace) -> list[DynamicLaw | StaticLaw]:
         """Return the switched current into both electrical balances and the power into the thermal balance."""
-        voltage = s.a.v - s.b.v
-        current = s.switch.closed * voltage / s.R
+        a, b = s.get_value(f'{self.a}.v'), s.get_value(f'{self.b}.v')
+        voltage = a - b
+        current = s.get_value(f'{self.switch}.closed') * voltage / s.get_value('R')
         return [
-            StaticLaw(constraint=-current == 0, over=s.a.v),
-            StaticLaw(constraint=current == 0, over=s.b.v),
-            StaticLaw(constraint=voltage * current == 0, over=s.heated.T),
+            StaticLaw(constraint=-current == 0, over=a),
+            StaticLaw(constraint=current == 0, over=b),
+            StaticLaw(constraint=voltage * current == 0, over=s.get_value(f'{self.heated}.T')),
         ]
 
 

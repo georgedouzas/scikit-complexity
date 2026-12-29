@@ -113,7 +113,7 @@ class LinearGrowthInteraction(Interaction):
 
         Args:
             context:
-                The namespace with `context.species` and `context.influences`.
+                The view of the species and the influences.
         """
         super()._prepare(context)
         species = context.get_value(self.species)

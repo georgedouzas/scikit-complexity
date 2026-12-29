@@ -9,16 +9,16 @@ from skcomplex.systems import Element, Interaction, System
 
 def _get_program(s, scale):
     """Return the largest `v` of every cell below its capacity times a scale."""
-    v = s.cell.v
-    return [StaticLaw(objective=-v, over=[v]), StaticLaw(constraint=v <= s.cell.cap * scale(s))]
+    v = s.get_value('cells.v')
+    return [StaticLaw(objective=-v, over=[v]), StaticLaw(constraint=v <= s.get_value('cells.cap') * scale(s))]
 
 
 @pytest.mark.parametrize(
     ('scale', 'expected'),
     [
         (lambda s: 1, [1.0, 2.0, 3.0]),
-        (lambda s: s.mass.x, [2.0, 1.0, 6.0]),
-        (lambda s: s.mass.x * s.weight.w, [6.0, 3.0, 18.0]),
+        (lambda s: s.get_value('mass.x'), [2.0, 1.0, 6.0]),
+        (lambda s: s.get_value('mass.x') * s.get_value('weight.w'), [6.0, 3.0, 18.0]),
     ],
 )
 def test_linear_program_of_an_interaction_bound_to_two_groups_runs_per_member(scale, expected):
@@ -28,7 +28,6 @@ def test_linear_program_of_an_interaction_bound_to_two_groups_runs_per_member(sc
     weight = Element('weight', constants={'w': 3.0})
     program = Interaction(
         'program',
-        roles={'cell': 'cells', 'mass': 'mass', 'weight': 'weight'},
         laws=lambda s: _get_program(s, scale),
     )
     system = System(components=[cells, mass, weight, program])

@@ -38,9 +38,9 @@ class AgentsPass(BasePass):
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> def give(view):
-        ...     traders = list(view.get_agents('target'))
+        ...     traders = list(view.get_agents('traders'))
         ...     transfer(traders[0], traders[view.random_state.integers(1, len(traders))], 1.0, 'wealth')
-        >>> gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
+        >>> gifts = Interaction('gifts', laws=lambda s: [DynamicLaw(target=s,
         ...     update=give)])
         >>> traders = Element('traders', constants={'wealth': 1.0, 'n_members': 10})
         >>> system = System(components=[traders, gifts])

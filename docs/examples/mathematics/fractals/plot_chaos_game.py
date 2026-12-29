@@ -155,13 +155,13 @@ class RandomAffineMapInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        position = getattr(context.get_value(self.target), self.state)
+        position = context.get_value(f'{self.target}.{self.state}')
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=position, update=self._get_image(context))]
 
     def _get_image(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the image of the position by the map drawn among the maps."""
         chosen = draw('map', 'categorical', weights=list(self.weights))
-        position = getattr(namespace.get_value(self.target), self.state)
+        position = namespace.get_value(f'{self.target}.{self.state}')
         x, y = position[0], position[1]
         images: list[tuple[Expression, Expression]] = [
             (a * x + b * y + e, c * x + d * y + f) for a, b, c, d, e, f in self.maps

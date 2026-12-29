@@ -39,8 +39,7 @@ def _transport(label: str, target: str, flux: Callable[[SimpleNamespace], list[o
     """Return the transport of the amount of a field by the divergence of a flux, a function of the namespace."""
     return Interaction(
         label,
-        roles={'target': target},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=-divergence(flux(s)))],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{target}.x', order=1), rate=-divergence(flux(s)))],
     )
 
 
@@ -64,7 +63,7 @@ def _relaxation() -> Interaction:
 
 def _streaming() -> Interaction:
     """Return the streaming of the gas at its velocity."""
-    return _transport('s', 'gas', lambda s: [coordinate('v') * s.target.x, 0])
+    return _transport('s', 'gas', lambda s: [coordinate('v') * s.get_value('gas.x'), 0])
 
 
 def bgk_final(step: float) -> npt.NDArray[np.float64]:

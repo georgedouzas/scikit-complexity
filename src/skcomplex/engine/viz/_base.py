@@ -123,9 +123,10 @@ class BaseVisual(BaseConfig[BaseProblem, Frame]):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.viz import ScalarsVisual
         >>> from skcomplex.systems import System
-        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predator': 'predators'}, laws=lambda s: [
-        ...     DynamicLaw(target=s.prey.x, rate=1.1 * s.prey.x - 0.4 * s.prey.x * s.predator.x), DynamicLaw(
-        ...     target=s.predator.x, rate=0.1 * s.prey.x * s.predator.x - 0.4 * s.predator.x)])
+        >>> predation = Interaction('predation', laws=lambda s: [DynamicLaw(target=s.get_value('prey.x'),
+        ...     rate=1.1 * s.get_value('prey.x') - 0.4 * s.get_value('prey.x') * s.get_value('predators.x')),
+        ...     DynamicLaw(target=s.get_value('predators.x'), rate=0.1 * s.get_value('prey.x')
+        ...     * s.get_value('predators.x') - 0.4 * s.get_value('predators.x'))])
         >>> populations = [Element('prey', states={'x': 40.0}), Element('predators', states={'x': 9.0})]
         >>> problem = System(components=[*populations, predation]).prepare().simulate(horizon=0).problem
         >>> visual = ScalarsVisual(path='prey').prepare(problem)

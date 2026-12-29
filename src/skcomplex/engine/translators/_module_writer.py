@@ -57,12 +57,11 @@ FLOW_LAWS = """def _laws__{label}(namespace: SimpleNamespace) -> list[DynamicLaw
     laws = []
     for name, (leaves, enters, amount) in FLOWS.items():
         signs = {{stock: sign for stock, sign in ((leaves, -1), (enters, 1)) if stock is not None}}
-        stocks = {{getattr(namespace.target, stock): sign for stock, sign in signs.items()}}
+        stocks = {{namespace.get_value(f'{element}.{{stock}}'): sign for stock, sign in signs.items()}}
         laws.append(DynamicLaw(target=stocks, rate=amount(namespace), label=name))
     return laws"""
 RATE = """                Interaction(
                     {name!r},
-                    roles={{'target': {label!r}}},
                     laws=_laws__{stock},
                 ),"""
 GROUP = """                {name}(
@@ -148,11 +147,10 @@ class _ModuleWriter:
         """Return the source of a function with one line of documentation."""
         return '\n'.join([f'def {signature}:', f'{INDENT}"""{summary}"""', *body])
 
-    @staticmethod
-    def _write_bindings(source: str) -> list[str]:
-        """Return the lines that bind the namespace of the target and the time."""
-        lines = [f'{INDENT}s = namespace.target'] if re.search(r'\bs\b', source) else []
-        return [*lines, f'{INDENT}t = namespace.t'] if re.search(r'\bt\b', source) else lines
+    def _write_bindings(self, source: str) -> list[str]:
+        """Return the lines that read the element of the stocks and the time by path."""
+        lines = [f'{INDENT}s = namespace.get_value({self.label!r})'] if re.search(r'\bs\b', source) else []
+        return [*lines, f"{INDENT}t = namespace.get_value('time')"] if re.search(r'\bt\b', source) else lines
 
     def _get_original(self, name: str) -> str:
         """Return a name of the file without what a docstring of the module cannot hold."""
@@ -248,7 +246,8 @@ class _ModuleWriter:
         return self._write_function(
             f'_laws__{stock}(namespace: SimpleNamespace) -> list[DynamicLaw]',
             f'Return the rate law of the stock `{self._get_original(stock)}`.',
-            f'{INDENT}return [DynamicLaw(target=namespace.target.{stock}, rate=_rate__{stock}(namespace))]',
+            f"{INDENT}stock = namespace.get_value('{self.label}.{stock}')",
+            f'{INDENT}return [DynamicLaw(target=stock, rate=_rate__{stock}(namespace))]',
         )
 
     def _write_flows(self, flows: dict[str, tuple[str | None, str | None]]) -> tuple[list[str], list[str]]:
@@ -263,7 +262,7 @@ class _ModuleWriter:
                 self._write_function(
                     f'_amount__{name}(s: SimpleNamespace) -> Expression',
                     f'Return the amount of the flow `{self._get_original(name)}`.',
-                    f'{INDENT}return _{name}(SimpleNamespace(**vars(s), **vars(s.target)), s.t)',
+                    f"{INDENT}return _{name}(s.get_value({self.label!r}), s.get_value('time'))",
                 ),
             )
             rows.append(FLOW.format(indent=INDENT, name=name, leaves=leaving, enters=entering))
@@ -271,7 +270,7 @@ class _ModuleWriter:
             return functions, []
         self.expressions.imports.update({(SYSTEMS_MODULE, 'Interaction'), (LAWS_MODULE, 'DynamicLaw')})
         label = self._get_label('flows')
-        functions += [FLOW_TABLE.format(rows='\n'.join(rows)), FLOW_LAWS.format(label=label)]
+        functions += [FLOW_TABLE.format(rows='\n'.join(rows)), FLOW_LAWS.format(label=label, element=self.label)]
         return functions, [RATE.format(name=label, label=self.label, stock=label)]
 
     def _write_relaxation(self, stock: str, form: tuple[object, object, bool]) -> tuple[list[str], str, str]:
@@ -300,7 +299,8 @@ class _ModuleWriter:
                 f'_rate__{stock}(namespace: SimpleNamespace) -> Expression',
                 f'Return the rate that brings the stock `{self._get_original(stock)}` to its goal.',
                 self._write_return(
-                    f'(_goal__{stock}(namespace) - namespace.target.{stock}) / _time__{stock}(namespace)',
+                    f"(_goal__{stock}(namespace) - namespace.get_value('{self.label}.{stock}'))"
+                    f' / _time__{stock}(namespace)',
                 ),
             ),
             self._write_function(

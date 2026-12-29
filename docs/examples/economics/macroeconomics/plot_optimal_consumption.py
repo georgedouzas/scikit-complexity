@@ -166,7 +166,7 @@ class OptimalConsumptionSystem(DynamicalSystem):
 
         It is `exp(-rho t) log(c)`.
         """
-        utility: Expression = exp(-s.rho * s.t) * log(s.target.c)
+        utility: Expression = exp(-s.get_value('rho') * s.get_value('time')) * log(s.get_value('economy.c'))
         return utility
 
     @staticmethod
@@ -175,7 +175,8 @@ class OptimalConsumptionSystem(DynamicalSystem):
 
         It is `exp(-rho T) v k(T)`.
         """
-        value: Expression = exp(-s.rho * s.t) * s.v * s.target.k
+        discount = exp(-s.get_value('rho') * s.get_value('time'))
+        value: Expression = discount * s.get_value('v') * s.get_value('economy.k')
         return value
 
     def _check(self) -> None:
@@ -200,11 +201,10 @@ class OptimalConsumptionSystem(DynamicalSystem):
         """Return the net saving, and the utility and capital value that the consumption maximises."""
         welfare = Interaction(
             'welfare',
-            roles={'target': self._get_element_label()},
             laws=lambda s: [
                 StaticLaw(
                     objective=integral(-self._get_utility(s)) + final(-self._get_capital_value(s)),
-                    over=[s.target.c],
+                    over=[s.get_value(f'{self._get_element_label()}.c')],
                 ),
             ],
             constants=self._get_constants(),
@@ -214,8 +214,9 @@ class OptimalConsumptionSystem(DynamicalSystem):
     @staticmethod
     def _get_net_saving(s: SimpleNamespace) -> Expression:
         """Return the output not consumed minus depreciation, `A k^alpha - delta k - c`."""
-        economy = s.target
-        rate: Expression = s.A * economy.k**s.alpha - s.delta * economy.k - economy.c
+        capital = s.get_value('economy.k')
+        output = s.get_value('A') * capital ** s.get_value('alpha')
+        rate: Expression = output - s.get_value('delta') * capital - s.get_value('economy.c')
         return rate
 
     def _get_states(self) -> dict[str, object]:

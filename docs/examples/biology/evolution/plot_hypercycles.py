@@ -116,9 +116,8 @@ class CatalysisInteraction(ReplicatorInteraction):
             fitness:
                 The fitness of the molecule.
         """
-        molecule = namespace.target
-        fitness: Expression = namespace.growth + namespace.omega * reduction(
-            molecule.x,
+        fitness: Expression = namespace.get_value('growth') + namespace.get_value('omega') * reduction(
+            namespace.get_value(f'{self.target}.x'),
             weights=np.asarray(self.topology, dtype=float),
         )
         return fitness

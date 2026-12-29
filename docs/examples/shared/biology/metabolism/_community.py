@@ -150,20 +150,20 @@ def _member_laws(s: SimpleNamespace, position: int, member: Member) -> list[Stat
     network = member[0]
     terms: dict[str, list[Expression]] = {}
     relations = []
-    abundance = getattr(s, f'x_{position}')
+    abundance = s.get_value(f'{ELEMENT_LABEL}.x_{position}')
     for column, (name, (coefficients, *_)) in enumerate(network.reactions.items()):
         identifier = network._get_identifier(name)
-        flux = getattr(s, f'v_{position}_{column}')
+        flux = s.get_value(f'{ELEMENT_LABEL}.v_{position}_{column}')
         relations.append(flux >= _get_value(member, f'lower_{identifier}') * abundance)
         relations.append(flux <= _get_value(member, f'upper_{identifier}') * abundance)
         for metabolite, coefficient in coefficients.items():
             terms.setdefault(metabolite, []).append(float(coefficient) * flux)
     relations += [sum(items[1:], items[0]) == 0 for items in terms.values()]
     growth = [
-        float(weight) * getattr(s, f'v_{position}_{list(network.reactions).index(name)}')
+        float(weight) * s.get_value(f'{ELEMENT_LABEL}.v_{position}_{list(network.reactions).index(name)}')
         for name, weight in network.objective.items()
     ]
-    relations.append(sum(growth[1:], growth[0]) - s.rate * abundance == 0)
+    relations.append(sum(growth[1:], growth[0]) - s.get_value(f'{ELEMENT_LABEL}.rate') * abundance == 0)
     return [StaticLaw(constraint=relation) for relation in relations]
 
 
@@ -176,17 +176,16 @@ def _community_laws(
 
     The program holds at the common rate of a namespace.
     """
-    s = s.target
     laws: list[StaticLaw] = [
         law for position, member in enumerate(members) for law in _member_laws(s, position, member)
     ]
-    abundances = [getattr(s, f'x_{position}') for position in range(len(members))]
+    abundances = [s.get_value(f'{ELEMENT_LABEL}.x_{position}') for position in range(len(members))]
     total = sum(abundances[1:], abundances[0])
     laws += [StaticLaw(constraint=item >= 0) for item in abundances]
     laws.append(StaticLaw(constraint=total <= 1))
     for name, lower in (medium or {}).items():
         shared = [
-            getattr(s, f'v_{position}_{list(member[0].reactions).index(name)}')
+            s.get_value(f'{ELEMENT_LABEL}.v_{position}_{list(member[0].reactions).index(name)}')
             for position, member in enumerate(members)
             if name in member[0].reactions
         ]
@@ -194,7 +193,7 @@ def _community_laws(
     variables = [
         *abundances,
         *(
-            getattr(s, f'v_{position}_{column}')
+            s.get_value(f'{ELEMENT_LABEL}.v_{position}_{column}')
             for position, member in enumerate(members)
             for column in range(len(member[0].reactions))
         ),
@@ -216,7 +215,6 @@ def _community_problem(members: list[Member], medium: Mapping[str, float] | None
     community = Element(ELEMENT_LABEL, states={**dict.fromkeys(names, 0.0), 'rate': 0.0})
     program = Interaction(
         'steadycom',
-        roles={'target': ELEMENT_LABEL},
         laws=partial(_community_laws, members, medium),
     )
     problem = System(components=[community, program]).prepare().simulate(horizon=0.0).problem

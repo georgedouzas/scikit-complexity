@@ -276,10 +276,10 @@ class GliomaChemovirotherapySystem(BaseSystem):
 
         It reads the rates of the growth, the competition, and the drug kill of the glia.
         """
-        G = s.target.G
-        growth = s.glia_growth.r1 * G * (1 - s.glia_growth.b * G)
-        competition = s.glia_competition.c1 * G * s.target.AU
-        kill = s.glia_drug_kill.vmax * G * s.target.U / (s.glia_drug_kill.km + G)
+        G = s.get_value('brain.G')
+        growth = s.get_value('glia_growth.r1') * G * (1 - s.get_value('glia_growth.b') * G)
+        competition = s.get_value('glia_competition.c1') * G * s.get_value('brain.AU')
+        kill = s.get_value('glia_drug_kill.vmax') * G * s.get_value('brain.U') / (s.get_value('glia_drug_kill.km') + G)
         rate: Expression = growth - competition - kill
         return rate
 
@@ -287,7 +287,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
         """Return glia, neurons, and a glioma under temozolomide and an oncolytic virus.
 
         The loss of neurons reads the rates of the glia from the interactions of the glia, the glioma growth reads the
-        crowding `b` of the glia growth, and the burst reads the lysis rate, as `s.<label>.<name>`.
+        crowding `b` of the glia growth, and the burst reads the lysis rate, as `<label>.<name>`.
         """
         brain = GliomaBrainElement('brain', AU=self.AU, V=self.V)
         interactions = [
@@ -309,7 +309,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 reactants={'G': 1},
                 modifiers={'AU': 1},
                 constants={'c1': self.c1},
-                propensity=lambda s: s.c1 * s.target.G * s.target.AU,
+                propensity=lambda s: s.get_value('c1') * s.get_value('brain.G') * s.get_value('brain.AU'),
             ),
             MichaelisMentenInteraction(
                 'glia_drug_kill',
@@ -326,7 +326,9 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 reactants={'N': 1},
                 constants={'psi': self.psi},
                 propensity=lambda s: (
-                    -s.psi * where(self._get_glia_rate(s) < 0, self._get_glia_rate(s), 0) * s.target.N
+                    -s.get_value('psi')
+                    * where(self._get_glia_rate(s) < 0, self._get_glia_rate(s), 0)
+                    * s.get_value('brain.N')
                 ),
             ),
             MichaelisMentenInteraction(
@@ -346,7 +348,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                         target=s.get_value('brain.AU'),
                         rate=s.get_value('r2')
                         * s.get_value('brain.AU')
-                        * (1 - s.get_value('glia_growth').b * (s.get_value('brain.AU') + s.get_value('brain.AV'))),
+                        * (1 - s.get_value('glia_growth.b') * (s.get_value('brain.AU') + s.get_value('brain.AV'))),
                     ),
                 ],
             ),
@@ -356,7 +358,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 reactants={'AU': 1},
                 modifiers={'G': 1},
                 constants={'c2': self.c2},
-                propensity=lambda s: s.c2 * s.target.G * s.target.AU,
+                propensity=lambda s: s.get_value('c2') * s.get_value('brain.G') * s.get_value('brain.AU'),
             ),
             MichaelisMentenInteraction(
                 'glioma_drug_kill',
@@ -373,7 +375,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 reactants={'AU': 1, 'V': 1},
                 products={'AV': 1},
                 constants={'alpha': self.alpha},
-                propensity=lambda s: s.alpha * s.target.AU * s.target.V,
+                propensity=lambda s: s.get_value('alpha') * s.get_value('brain.AU') * s.get_value('brain.V'),
             ),
             ReactionInteraction(
                 'lysis',
@@ -387,7 +389,7 @@ class GliomaChemovirotherapySystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('brain.V'),
-                        rate=s.get_value('beta_v') * s.get_value('lysis').k * s.get_value('brain.AV'),
+                        rate=s.get_value('beta_v') * s.get_value('lysis.k') * s.get_value('brain.AV'),
                     ),
                 ],
             ),

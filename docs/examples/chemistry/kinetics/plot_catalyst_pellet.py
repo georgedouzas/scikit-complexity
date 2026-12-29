@@ -169,8 +169,8 @@ class CatalystPelletSystem(BaseSystem):
 
         It is the propensity of the reaction at the surface of a pellet.
         """
-        pellet = s.reactants[0]
-        return s.k * pellet.c / (1 + s.K * pellet.c) ** 2
+        c = s.get_value('pellet.c')
+        return s.get_value('k') * c / (1 + s.get_value('K') * c) ** 2
 
     @staticmethod
     def _get_transfer_time(s: SimpleNamespace) -> Expression:
@@ -178,7 +178,7 @@ class CatalystPelletSystem(BaseSystem):
 
         The transfer is from the bulk.
         """
-        return 1 / s.h
+        return 1 / s.get_value('h')
 
     def _build_system(self) -> System:
         """Return the pellet, the mass transfer, and the reaction at the surface.
@@ -299,7 +299,7 @@ assert np.isclose(unreacted.get_values('pellet.c')[-1], 1.0, atol=1e-3)
 following = System(
     components=[
         Element('cell', states={'x': 0.0}),
-        MassExchangeInteraction('relaxation', target='cell', goal=lambda s: s.t, time=2.0),
+        MassExchangeInteraction('relaxation', target='cell', goal=lambda s: s.get_value('time'), time=2.0),
     ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
 )

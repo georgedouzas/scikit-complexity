@@ -174,9 +174,21 @@ class RegenerativeBrakingSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the rates of the speed, the current, and the charge of the car."""
         return {
-            'v': lambda s: (-(s.A * s.target.I + s.alpha * sign(s.target.v) + s.beta * s.target.v) / s.m),
-            'I': lambda s: (s.A * s.target.v - s.R * s.target.I - s.target.Vs) / s.L,
-            'Vs': lambda s: s.target.I / s.C,
+            'v': lambda s: (
+                -(
+                    s.get_value('A') * s.get_value('car.I')
+                    + s.get_value('alpha') * sign(s.get_value('car.v'))
+                    + s.get_value('beta') * s.get_value('car.v')
+                )
+                / s.get_value('m')
+            ),
+            'I': lambda s: (
+                s.get_value('A') * s.get_value('car.v')
+                - s.get_value('R') * s.get_value('car.I')
+                - s.get_value('car.Vs')
+            )
+            / s.get_value('L'),
+            'Vs': lambda s: s.get_value('car.I') / s.get_value('C'),
         }
 
 

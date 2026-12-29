@@ -38,8 +38,8 @@ class ThermalSamplingInteraction(Interaction):
             The name of the state the moves change.
 
         energy:
-            The function `energy(namespace)` of the local energy of a member, which reads the member as
-            `namespace.target` and a neighbour as `namespace.target.other`.
+            The function `energy(namespace)` of the local energy of a member, which reads a state of the member by
+            path, such as `namespace.get_value('spins.s')`, and a neighbour as `namespace.get_value('spins.other')`.
 
         temperature:
             The temperature.
@@ -62,7 +62,7 @@ class ThermalSamplingInteraction(Interaction):
 
     def _get_temperature(self, namespace: SimpleNamespace) -> object:
         """Return the temperature the energy is divided by, the constant `temperature`."""
-        return namespace.temperature
+        return namespace.get_value('temperature')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the objective of every member, its local energy over the temperature.

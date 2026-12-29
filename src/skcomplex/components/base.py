@@ -114,7 +114,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     `Element('ball', states={'x': 10.0})`. Every component has a label and stores its arguments under their
     own names, so `get_params`, `set_params`, and `clone` work on it. Its method `prepare(context)` checks the arguments
     and sets the attributes that end in `_`, such as `laws_` of an interaction. An element is prepared against the space
-    of its system and an interaction against the elements its roles bind. Which values are states and which are
+    of its system and an interaction against the elements its laws name. Which values are states and which are
     constants follows from the laws. `get_tags` returns what a component can do, read from its arguments alone, so the
     tags are known before `prepare`. A component whose rules draw random numbers that its laws do not show sets the
     private class attribute `_draws`. It is the base of the populations and contacts of an epidemic and of the accounts

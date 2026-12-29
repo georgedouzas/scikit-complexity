@@ -270,9 +270,10 @@ class LabelError(ValidationError):
 class RoleError(ValidationError):
     """An error for a role of an interaction that names a missing element.
 
-    A role binds an interaction to the path of an element, so `roles={'source': 'lynx'}` in a system with no lynx
-    raises it. Bind the role to the path of an element of the system, such as `'forest/foxes'` for an element of a
-    nested system. It catches a predator with no prey, a reaction with a missing species, and a trade with no buyer.
+    A role argument of an interaction holds the path of an element, so `Predation('predation', prey='lynx')` in a system
+    with no lynx raises it. Give the role the path of an element of the system, such as `'forest/foxes'` for an element
+    of a nested system. It catches a predator with no prey, a reaction with a missing species, and a trade with no
+    buyer.
 
     Read more in the user guide, under Troubleshooting.
 

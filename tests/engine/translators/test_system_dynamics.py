@@ -271,9 +271,9 @@ def test_run_goal_seeking_becomes_relaxation(fixtures_folder, translate):
     system = _composite_of(module)
     assert [type(item) for item in system._get_interactions()] == [Interaction]
     relaxation = system._get_interactions()[0]
-    assert (relaxation.roles, relaxation.laws.__name__) == ({'target': 'goal_seeking'}, '_laws__stock')
+    assert (relaxation.participants_, relaxation.laws.__name__) == (('goal_seeking',), '_laws__stock')
     source = SystemDynamicsTranslator(fixtures_folder / 'goal_seeking.mdl').prepare().apply().source_
-    assert '(_goal__stock(namespace) - namespace.target.stock) / _time__stock(namespace)' in source
+    assert "(_goal__stock(namespace) - namespace.get_value('goal_seeking.stock'))" in source
     reference = _load_reference(fixtures_folder, 'goal_seeking.mdl')
     trajectory = _simulate(module)
     values = _at_saved_times(trajectory, trajectory.get_values('goal_seeking.stock'), module, reference)
@@ -298,7 +298,8 @@ def test_run_other_remaining_rates_become_rates(tmp_path, equation):
     """Test that a remaining rate of any other form becomes an interaction that returns its rate law."""
     text = f'Level = INTEG({equation}, 1) ~ ~ |\nGoal = 2 ~ ~ |\nSpeed = 0.5 ~ ~ |\n'
     source = _translate_text(tmp_path, text).apply().source_
-    assert 'return [DynamicLaw(target=namespace.target.level, rate=_rate__level(namespace))]' in source
+    assert "stock = namespace.get_value('system.level')" in source
+    assert 'return [DynamicLaw(target=stock, rate=_rate__level(namespace))]' in source
     assert 'def _goal__level(' not in source
     assert 'class SystemElement(Element)' in source
     assert 'StockFlowSystem' not in source

@@ -118,8 +118,8 @@ class VorticityForcingInteraction(Interaction):
                 The namespace of the flow, the forcing, and the time `t`.
         """
         super()._prepare(context)
-        omega = context.get_value(f'{self.target}.omega')
-        self.laws_ = [DynamicLaw(target=omega.diff(context.get_value('time')), rate=context.get_value('f'))]
+        omega = context.get_value(f'{self.target}.omega', order=1)
+        self.laws_ = [DynamicLaw(target=omega, rate=context.get_value('f'))]
 
 
 def _velocity(omega: Expression) -> tuple[Expression, Expression]:
@@ -145,7 +145,7 @@ def _get_flow_interactions(
         'advection',
         target='flow',
         state='omega',
-        drift=lambda s: _velocity(s.target.omega),
+        drift=lambda s: _velocity(s.get_value('flow.omega')),
     )
     if buoyancy is None:
         viscosity = DiffusivityInteraction('viscosity', target='flow', state='omega', coefficient=nu)
@@ -159,7 +159,7 @@ def _get_flow_interactions(
             constants={'Ra': Ra, 'Pr': Pr},
             laws=lambda s: [
                 DynamicLaw(
-                    target=s.get_value('flow.omega').diff(s.get_value('time')),
+                    target=s.get_value('flow.omega', order=1),
                     rate=s.get_value('Ra') * s.get_value('Pr') * gradient(s.get_value('flow.theta'), 2)[0],
                 ),
             ],
@@ -168,8 +168,8 @@ def _get_flow_interactions(
             'convection',
             target='flow',
             state='theta',
-            drift=lambda s: _velocity(s.target.omega),
-            source=lambda s: _velocity(s.target.omega)[1],
+            drift=lambda s: _velocity(s.get_value('flow.omega')),
+            source=lambda s: _velocity(s.get_value('flow.omega'))[1],
         ),
         DiffusivityInteraction('conduction', target='flow', state='theta', coefficient=1.0),
     ]

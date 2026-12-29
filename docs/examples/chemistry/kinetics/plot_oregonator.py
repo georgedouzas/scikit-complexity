@@ -195,12 +195,12 @@ class OregonatorSystem(BaseSystem):
     @staticmethod
     def _get_x_scale(s: SimpleNamespace) -> Expression:
         """Return the stoichiometric coefficient `1 / epsilon` of the scaled bromous acid."""
-        return 1 / s.scales.epsilon
+        return 1 / s.get_value('scales.epsilon')
 
     @staticmethod
     def _get_y_scale(s: SimpleNamespace) -> Expression:
         """Return the stoichiometric coefficient `1 / delta` of the scaled bromide."""
-        return 1 / s.scales.delta
+        return 1 / s.get_value('scales.delta')
 
     @staticmethod
     def _get_y_yield(s: SimpleNamespace) -> Expression:
@@ -208,22 +208,22 @@ class OregonatorSystem(BaseSystem):
 
         It is the bromide made from the oxidized catalyst.
         """
-        return s.f / s.scales.delta
+        return s.get_value('f') / s.get_value('scales.delta')
 
     @staticmethod
     def _get_bromate_bromide(s: SimpleNamespace) -> Expression:
         """Return the propensity `q y` of the reaction of bromate with bromide."""
-        return s.q * s.target.y
+        return s.get_value('q') * s.get_value('reactor.y')
 
     @staticmethod
     def _get_bromous_bromide(s: SimpleNamespace) -> Expression:
         """Return the propensity `x y` of the reaction of bromous acid with bromide."""
-        return s.target.x * s.target.y
+        return s.get_value('reactor.x') * s.get_value('reactor.y')
 
     @staticmethod
     def _get_disproportionation(s: SimpleNamespace) -> Expression:
         """Return the propensity `x^2` of the disproportionation of bromous acid."""
-        return s.target.x**2
+        return s.get_value('reactor.x') ** 2
 
     def _build_system(self) -> System:
         """Return the reactor and the five reactions of the Oregonator."""
@@ -234,7 +234,6 @@ class OregonatorSystem(BaseSystem):
                 reactor,
                 Interaction(
                     'scales',
-                    roles={'target': 'reactor'},
                     constants={'epsilon': self.epsilon, 'delta': self.delta},
                 ),
                 ReactionInteraction(

@@ -198,11 +198,11 @@ class SatelliteTransferSystem(DynamicalSystem):
         """Return the radial rate under thrust and the rate of the angle."""
         return {
             "s''": lambda s: (
-                s.Lz**2 / s.target.s**3
-                - 1 / s.target.s**2
-                - s.epsilon * SatelliteTransferSystem._get_thrust_direction(s)
+                s.get_value('Lz') ** 2 / s.get_value('satellite.s') ** 3
+                - 1 / s.get_value('satellite.s') ** 2
+                - s.get_value('epsilon') * SatelliteTransferSystem._get_thrust_direction(s)
             ),
-            'theta': lambda s: s.Lz / s.target.s**2,
+            'theta': lambda s: s.get_value('Lz') / s.get_value('satellite.s') ** 2,
         }
 
     @staticmethod
@@ -211,7 +211,11 @@ class SatelliteTransferSystem(DynamicalSystem):
 
         It is `s'^2 / 2 + L_z^2 / (2 s^2) - 1 / s`.
         """
-        return s.target.s.diff(s.t) ** 2 / 2 + s.Lz**2 / (2 * s.target.s**2) - 1 / s.target.s
+        return (
+            s.get_value('satellite.s', order=1) ** 2 / 2
+            + s.get_value('Lz') ** 2 / (2 * s.get_value('satellite.s') ** 2)
+            - 1 / s.get_value('satellite.s')
+        )
 
     @staticmethod
     def _get_thrust_direction(s: SimpleNamespace) -> Expression:
@@ -220,8 +224,8 @@ class SatelliteTransferSystem(DynamicalSystem):
         It points inwards while the satellite falls, outwards while it rises, to the end energy.
         """
         return where(
-            SatelliteTransferSystem._get_satellite_energy(s) < s.H_final,
-            where(s.target.s.diff(s.t) < 0, 1, -1),
+            SatelliteTransferSystem._get_satellite_energy(s) < s.get_value('H_final'),
+            where(s.get_value('satellite.s', order=1) < 0, 1, -1),
             0,
         )
 

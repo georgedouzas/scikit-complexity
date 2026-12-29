@@ -155,7 +155,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
         namespace: SimpleNamespace,
     ) -> object:
         """Return the value of a function, or the constant symbol `name` of a number."""
-        return value(namespace) if callable(value) else getattr(namespace, name)
+        return value(namespace) if callable(value) else namespace.get_value(name)
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
         """Return the saturating propensity of the substrate.
@@ -164,7 +164,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
 
         Args:
             namespace:
-                The namespace of the reaction, with the namespace of the target.
+                The view of the reaction, which reads the values of the target by path.
 
         Returns:
             propensity:
@@ -173,7 +173,7 @@ class MichaelisMentenInteraction(ReactionInteraction):
         if callable(self.substrate):
             substrate = SR(self.substrate(namespace))
         else:
-            substrate = SR(getattr(namespace.target, self.substrate))
+            substrate = SR(namespace.get_value(f'{self.target}.{self.substrate}'))
         vmax = SR(self._evaluate('vmax', self.vmax, namespace))
         km = SR(self._evaluate('km', self.km, namespace))
         propensity = vmax * substrate / (km + substrate)
@@ -257,9 +257,9 @@ class RepressionInteraction(ReactionInteraction):
             rate:
                 The propensity of the synthesis.
         """
-        s = namespace
-        ((repressor, _),) = self._get_terms(self._get_modifiers(), s, 'modifiers')
-        return s.alpha0 + s.alpha * (1 - hill(repressor, s.K, s.n))
+        ((repressor, _),) = self._get_terms(self._get_modifiers(), namespace, 'modifiers')
+        alpha0, alpha, K, n = (namespace.get_value(name) for name in ('alpha0', 'alpha', 'K', 'n'))
+        return alpha0 + alpha * (1 - hill(repressor, K, n))
 
 
 class SpeciesElement(NonnegativeElement):

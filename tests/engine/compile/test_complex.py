@@ -43,7 +43,7 @@ IMAGINARY_TERMS = [
 
 def _system(element, laws, **settings):
     """Return a system of one element whose laws are a function of its namespace and the time."""
-    rule = Interaction('rule', roles={'target': element.label}, laws=lambda s: laws(s.target, s.t))
+    rule = Interaction('rule', laws=lambda s: laws(s.get_value(element.label), s.get_value('time')))
     return System(components=[element, rule], **settings)
 
 

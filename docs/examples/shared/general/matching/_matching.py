@@ -292,7 +292,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
                 quantity=self._read(agent, quantities[0], 1.0, system),
                 cap=self._read(agent, self.cap, math.inf, system),
             )
-            for agent in system.get_agents(self._get_role('requesters'))
+            for agent in system.get_agents(getattr(self, self._get_role('requesters')))
         ]
         providers = [
             SimpleNamespace(
@@ -301,7 +301,7 @@ class MatchingInteraction[SystemT: SystemViewProtocol](Interaction):
                 quantity=self._read(agent, quantities[1], 1.0, system),
                 cap=math.inf,
             )
-            for agent in system.get_agents(self._get_role('providers'))
+            for agent in system.get_agents(getattr(self, self._get_role('providers')))
         ]
         return [offer for offer in requesters if offer.quantity > 0], [
             offer for offer in providers if offer.quantity > 0

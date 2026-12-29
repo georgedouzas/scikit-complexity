@@ -140,7 +140,8 @@ class NetworkDiffusionSystem(NetworkDynamicalSystem):
 
     def _get_equations(self) -> Equations:
         """Return the diffusion `D L u` of the content by the graph Laplacian."""
-        return {'u': lambda s: s.D * laplacian(s.target.u)}
+        label = self._get_element_label()
+        return {'u': lambda s: s.get_value('D') * laplacian(s.get_value(f'{label}.u'))}
 
 
 SYSTEM = 'network_diffusion'

@@ -112,12 +112,10 @@ class HoppingInteraction(Interaction):
                 The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context
-        patches = s.patches
+        counts = [context.get_value(f'{patch}.x') for patch in self.patches]
+        beta = context.get_value('beta')
         self.laws_ = [
-            DynamicLaw(
-                jumps={'jump': {'frequency': s.beta * patches[i].x, 'change': {patches[i].x: -1, patches[j].x: 1}}},
-            )
+            DynamicLaw(jumps={'jump': {'frequency': beta * counts[i], 'change': {counts[i]: -1, counts[j]: 1}}})
             for i, j in self.links
         ]
 

@@ -32,6 +32,8 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Quantity, Role
 
+STOCKS = frozenset({'population', 'uncollected', 'recycled', 'composted', 'landfill', 'dumped', 'collection_capacity'})
+
 LANDFILL_ACCEPTANCE = ((0.0, 0.9, 1.0), (1.0, 1.0, 0.0))
 
 
@@ -138,26 +140,29 @@ class WasteSystemInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the time `t`, and the constants.
+                The view of the interaction.
         """
         super()._prepare(context)
-        s = SimpleNamespace(**vars(context), **vars(context.target))
-        self.laws_: list[DynamicLaw] = WasteSystemInteraction._get_waste_laws(s)
+
+        def get_value(name: str) -> Expression:
+            return context.get_value(f'{self.target}.{name}' if name in STOCKS else name)
+
+        self.laws_: list[DynamicLaw] = WasteSystemInteraction._get_waste_laws(SimpleNamespace(get_value=get_value))
 
     @staticmethod
     def _get_generation(s: SimpleNamespace) -> Expression:
         """Return the generation of waste by the population."""
-        return s.per_capita * s.population
+        return s.get_value('per_capita') * s.get_value('population')
 
     @staticmethod
     def _get_collection(s: SimpleNamespace) -> Expression:
         """Return the collection of waste, limited by the collection capacity."""
-        return minimum(s.uncollected / s.collection_time, s.collection_capacity)
+        return minimum(s.get_value('uncollected') / s.get_value('collection_time'), s.get_value('collection_capacity'))
 
     @staticmethod
     def _get_acceptance(s: SimpleNamespace) -> Expression:
         """Return the share of the residual waste that the landfill accepts as it fills."""
-        return series(s.landfill / s.landfill_capacity, *LANDFILL_ACCEPTANCE)
+        return series(s.get_value('landfill') / s.get_value('landfill_capacity'), *LANDFILL_ACCEPTANCE)
 
     @staticmethod
     def _get_waste_laws(s: SimpleNamespace) -> list[DynamicLaw]:
@@ -165,30 +170,41 @@ class WasteSystemInteraction(Interaction):
 
         The waste is that of a growing city.
         """
+        population, uncollected, recycled = (s.get_value(name) for name in ('population', 'uncollected', 'recycled'))
+        composted, landfill, dumped = (s.get_value(name) for name in ('composted', 'landfill', 'dumped'))
+        collection_capacity = s.get_value('collection_capacity')
+        recycling_share, composting_share = s.get_value('recycling_share'), s.get_value('composting_share')
         generation, collection, acceptance = (
             WasteSystemInteraction._get_generation(s),
             WasteSystemInteraction._get_collection(s),
             WasteSystemInteraction._get_acceptance(s),
         )
-        residual = (1 - s.recycling_share - s.composting_share) * collection
+        residual = (1 - recycling_share - composting_share) * collection
         return [
-            DynamicLaw(target={s.population: +1}, rate=s.growth_rate * s.population, label='population_growth'),
-            DynamicLaw(target={s.uncollected: +1}, rate=generation, label='waste_generation'),
             DynamicLaw(
-                target={s.uncollected: -1, s.recycled: +1},
-                rate=s.recycling_share * collection,
+                target={population: +1},
+                rate=s.get_value('growth_rate') * population,
+                label='population_growth',
+            ),
+            DynamicLaw(target={uncollected: +1}, rate=generation, label='waste_generation'),
+            DynamicLaw(
+                target={uncollected: -1, recycled: +1},
+                rate=recycling_share * collection,
                 label='recycling',
             ),
             DynamicLaw(
-                target={s.uncollected: -1, s.composted: +1},
-                rate=s.composting_share * collection,
+                target={uncollected: -1, composted: +1},
+                rate=composting_share * collection,
                 label='composting',
             ),
-            DynamicLaw(target={s.uncollected: -1, s.landfill: +1}, rate=acceptance * residual, label='landfilling'),
-            DynamicLaw(target={s.uncollected: -1, s.dumped: +1}, rate=(1 - acceptance) * residual, label='dumping'),
-            DynamicLaw(target={s.recycled: -1}, rate=s.recycled / s.recycling_time, label='recycled_sales'),
-            DynamicLaw(target={s.composted: -1}, rate=s.composted / s.composting_time, label='compost_sales'),
-            DynamicLaw(target=s.collection_capacity, rate=(generation - s.collection_capacity) / s.capacity_time),
+            DynamicLaw(target={uncollected: -1, landfill: +1}, rate=acceptance * residual, label='landfilling'),
+            DynamicLaw(target={uncollected: -1, dumped: +1}, rate=(1 - acceptance) * residual, label='dumping'),
+            DynamicLaw(target={recycled: -1}, rate=recycled / s.get_value('recycling_time'), label='recycled_sales'),
+            DynamicLaw(target={composted: -1}, rate=composted / s.get_value('composting_time'), label='compost_sales'),
+            DynamicLaw(
+                target=collection_capacity,
+                rate=(generation - collection_capacity) / s.get_value('capacity_time'),
+            ),
         ]
 
 

@@ -318,12 +318,15 @@ class ProstateCellQuotaSystem(BaseSystem):
         self.du = du
 
     @staticmethod
-    def _get_quota_uptake(rates: SimpleNamespace, U: Expression, Q: Expression, q: Expression) -> Expression:
+    def _get_quota_uptake(s: SimpleNamespace, Q: Expression, q: Expression) -> Expression:
         """Return the uptake of androgen into a quota.
 
-        The uptake slows as the quota fills, at the rates `vm`, `qm`, and `v50` that `rates` holds.
+        The uptake slows as the quota fills, at the rates `vm`, `qm`, and `v50` that the dependent uptake holds.
         """
-        uptake: Expression = rates.vm * (rates.qm - Q) / (rates.qm - q) * U / (U + rates.v50)
+        U, qm = s.get_value('tumour.U'), s.get_value('dependent_uptake.qm')
+        uptake: Expression = (
+            s.get_value('dependent_uptake.vm') * (qm - Q) / (qm - q) * U / (U + s.get_value('dependent_uptake.v50'))
+        )
         return uptake
 
     def _build_system(self) -> System:
@@ -331,7 +334,7 @@ class ProstateCellQuotaSystem(BaseSystem):
 
         The dependent growth holds `rm` and `q1`, the independent growth `q2`, the change to independent cells the
         exponent `n`, and the dependent uptake the uptake rates, which the other interactions read as
-        `s.<label>.<name>`.
+        `<label>.<name>`.
         """
         tumour = CellQuotaProstateElement(
             'tumour',
@@ -364,7 +367,9 @@ class ProstateCellQuotaSystem(BaseSystem):
                 reactants={'AD': 1},
                 products={'AI': 1},
                 constants={'mx1': self.mx1, 'm501': self.m501, 'n': self.n},
-                propensity=lambda s: s.mx1 * (1 - hill(s.target.Q1, s.m501, s.n)) * s.target.AD,
+                propensity=lambda s: s.get_value('mx1')
+                * (1 - hill(s.get_value('tumour.Q1'), s.get_value('m501'), s.get_value('n')))
+                * s.get_value('tumour.AD'),
             ),
             ReactionInteraction(
                 'to_dependent',
@@ -372,7 +377,9 @@ class ProstateCellQuotaSystem(BaseSystem):
                 reactants={'AI': 1},
                 products={'AD': 1},
                 constants={'mx2': self.mx2, 'm502': self.m502},
-                propensity=lambda s: s.mx2 * hill(s.target.Q2, s.m502, s.to_independent.n) * s.target.AI,
+                propensity=lambda s: s.get_value('mx2')
+                * hill(s.get_value('tumour.Q2'), s.get_value('m502'), s.get_value('to_independent.n'))
+                * s.get_value('tumour.AI'),
             ),
             Interaction(
                 'independent_growth',
@@ -380,7 +387,7 @@ class ProstateCellQuotaSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.AI'),
-                        rate=s.get_value('dependent_growth').rm
+                        rate=s.get_value('dependent_growth.rm')
                         * (1 - s.get_value('q2') / s.get_value('tumour.Q2'))
                         * s.get_value('tumour.AI'),
                     ),
@@ -394,12 +401,11 @@ class ProstateCellQuotaSystem(BaseSystem):
             ),
             Interaction(
                 'dependent_uptake',
-                roles={'target': 'tumour'},
                 constants={'vm': self.vm, 'qm': self.qm, 'v50': self.v50},
                 laws=lambda s: [
                     DynamicLaw(
-                        target=s.target.Q1,
-                        rate=self._get_quota_uptake(s, s.target.U, s.target.Q1, s.dependent_growth.q1),
+                        target=s.get_value('tumour.Q1'),
+                        rate=self._get_quota_uptake(s, s.get_value('tumour.Q1'), s.get_value('dependent_growth.q1')),
                     ),
                 ],
             ),
@@ -408,8 +414,8 @@ class ProstateCellQuotaSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.Q1'),
-                        rate=-s.get_value('dependent_growth').rm
-                        * (s.get_value('tumour.Q1') - s.get_value('dependent_growth').q1),
+                        rate=-s.get_value('dependent_growth.rm')
+                        * (s.get_value('tumour.Q1') - s.get_value('dependent_growth.q1')),
                     ),
                 ],
             ),
@@ -427,10 +433,9 @@ class ProstateCellQuotaSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('tumour.Q2'),
                         rate=self._get_quota_uptake(
-                            s.get_value('dependent_uptake'),
-                            s.get_value('tumour.U'),
+                            s,
                             s.get_value('tumour.Q2'),
-                            s.get_value('independent_growth').q2,
+                            s.get_value('independent_growth.q2'),
                         ),
                     ),
                 ],
@@ -440,8 +445,8 @@ class ProstateCellQuotaSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.Q2'),
-                        rate=-s.get_value('dependent_growth').rm
-                        * (s.get_value('tumour.Q2') - s.get_value('independent_growth').q2),
+                        rate=-s.get_value('dependent_growth.rm')
+                        * (s.get_value('tumour.Q2') - s.get_value('independent_growth.q2')),
                     ),
                 ],
             ),

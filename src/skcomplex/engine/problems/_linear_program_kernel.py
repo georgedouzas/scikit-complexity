@@ -199,10 +199,10 @@ class _LinearProgram:
         >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.systems import System
         >>> def laws(s):
-        ...     v, w = s.target.v, s.target.w
+        ...     v, w = s.get_value('cell.v'), s.get_value('cell.w')
         ...     bounds = [StaticLaw(constraint=v + w <= 1), StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0)]
         ...     return [*bounds, StaticLaw(objective=-v - 2 * w, over=[v, w])]
-        >>> fluxes = Interaction('fluxes', roles={'target': 'cell'}, laws=laws)
+        >>> fluxes = Interaction('fluxes', laws=laws)
         >>> system = System(components=[Element('cell', states={'v': 0.0, 'w': 0.0}), fluxes])
         >>> program = system.prepare().simulate(horizon=0).problem.programs[0].program
         >>> program.path, program.members
@@ -289,10 +289,10 @@ class LinearProgramKernel(BaseKernel):
         >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.systems import System
         >>> def laws(s):
-        ...     v, w = s.target.v, s.target.w
+        ...     v, w = s.get_value('cell.v'), s.get_value('cell.w')
         ...     bounds = [StaticLaw(constraint=v + w <= 1), StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0)]
         ...     return [*bounds, StaticLaw(objective=-v - 2 * w, over=[v, w])]
-        >>> fluxes = Interaction('fluxes', roles={'target': 'cell'}, laws=laws)
+        >>> fluxes = Interaction('fluxes', laws=laws)
         >>> system = System(components=[Element('cell', states={'v': 0.0, 'w': 0.0}), fluxes])
         >>> kernel = system.prepare().simulate(horizon=0).problem.programs[0]
         >>> kernel.program.path, kernel.solves_

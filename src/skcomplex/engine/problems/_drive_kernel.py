@@ -56,13 +56,13 @@ class DriveKernel(BaseKernel):
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> def laws(s):
-        ...     h, arrays, noisy = s.target.h, {'arrays': True}, {'arrays': True, 'stochastic': True}
+        ...     h, arrays, noisy = s.get_value('pile.h'), {'arrays': True}, {'arrays': True, 'stochastic': True}
         ...     grain = DynamicLaw(target=h, update=lambda h, random, **_: h + random.random(3), update_params=noisy)
         ...     topple = DynamicLaw(target=h, update=lambda h, **_: np.where(h >= 2, h - 2, h), update_params=arrays)
         ...     return [DynamicLaw(target=h, update=relax(h, topple, lambda h: bool((h < 2).all()), drive=grain),
         ...         label='avalanche')]
         >>> pile = Element('pile', states={'h': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
-        >>> system = System(components=[pile, Interaction('fall', roles={'target': 'pile'}, laws=laws)])
+        >>> system = System(components=[pile, Interaction('fall', laws=laws)])
         >>> type(kernel := system.prepare().simulate(horizon=0).problem.lattice[0].drive[0]).__name__, kernel.stochastic
         ('DriveKernel', True)
     """

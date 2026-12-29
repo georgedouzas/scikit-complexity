@@ -13,10 +13,12 @@ almost surely infected and the poorly connected nodes rarely are.
 
 import math
 from collections.abc import Mapping, Sequence
+from types import SimpleNamespace
 
 import matplotlib.pyplot as plt
 import networkx as nx
 import numpy as np
+from sage.all__sagemath_symbolics import Expression
 
 from shared.checks import check_system
 from shared.general.dynamics import NetworkDynamicalSystem
@@ -160,7 +162,12 @@ class QuenchedMeanFieldSISSystem(NetworkDynamicalSystem):
 
     def _get_equations(self) -> Equations:
         """Return the recovery of every node and its infection by its neighbours."""
-        return {'p': lambda s: -s.target.p + s.lam * (1 - s.target.p) * neighbors(s.target.other.p)}
+
+        def infection(s: SimpleNamespace) -> Expression:
+            p = s.get_value('nodes.p')
+            return -p + s.get_value('lam') * (1 - p) * neighbors(s.get_value('nodes.other').p)
+
+        return {'p': infection}
 
 
 SYSTEM = 'quenched_mean_field_sis'

@@ -525,7 +525,7 @@ def _agent_field(agent: ChooserView, system: SystemView, option: float) -> float
     """Return the option times the mean option of the group in the last step, read once per step."""
     cached = system.storage.get('mean')
     if not isinstance(cached, tuple) or cached[0] != system.time:
-        cached = (system.time, float(np.mean([member.option for member in system.get_agents('target', ChooserView)])))
+        cached = (system.time, float(np.mean([member.option for member in system.get_agents('members', ChooserView)])))
         system.storage['mean'] = cached
     return option * cached[1]
 
@@ -548,7 +548,7 @@ def test_choice_interaction_logit_reaches_mean_field() -> None:
         target='members',
         state='option',
         options=(-1, 1),
-        utility=lambda s, option: option * reduction(s.target.option, kind='mean'),
+        utility=lambda s, option: option * reduction(s.get_value('members.option'), kind='mean'),
         rule='logit',
         intensity=2.0,
     )
@@ -725,7 +725,7 @@ def test_choice_interaction_random_sequential_sees_earlier_choices() -> None:
 
     def attend(agent: ChooserView, system: SystemView, option: float) -> float:
         """Return a utility of option 1 that is larger than that of option 0 while fewer than two agents hold it."""
-        ones = sum(member.option for member in system.get_agents('target', ChooserView))
+        ones = sum(member.option for member in system.get_agents('members', ChooserView))
         return float(ones < 2) if option == 1 else 0.5
 
     sequential = ChoiceInteraction(
@@ -846,7 +846,7 @@ def test_choice_sequential_schedule_reads_the_choices_of_the_members_before() ->
 
     def scarce(agent: ChooserView, system: SystemView, option: float) -> float:
         """Return a utility of option 1 that is positive while no agent holds it."""
-        ones = sum(member.option for member in system.get_agents('target', ChooserView))
+        ones = sum(member.option for member in system.get_agents('members', ChooserView))
         return option * (0.5 - ones)
 
     choice = ChoiceInteraction(

@@ -264,7 +264,7 @@ class CellCycleChemotherapySystem(BaseSystem):
         """Return the system of tumour cells in cell-cycle compartments under killing.
 
         The division holds the kill fraction `u1` and the rate `l3`, which the kill reads, and with dormant cells the
-        mitosis holds the rate of the daughters and the dormant daughters the kill fraction, as `s.<label>.<name>`.
+        mitosis holds the rate of the daughters and the dormant daughters the kill fraction, as `<label>.<name>`.
         """
         if self.dormant:
             dormant_interactions = [
@@ -274,7 +274,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                     reactants={'A0': 1},
                     products={'A1': 1},
                     constants={'l0': self.l0, 'v': self.v},
-                    propensity=lambda s: s.l0 * (1 + s.v) * s.target.A0,
+                    propensity=lambda s: s.get_value('l0') * (1 + s.get_value('v')) * s.get_value('tumour.A0'),
                 ),
                 ReactionInteraction(
                     'transit',
@@ -298,7 +298,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                             rate=s.get_value('b0')
                             * 2
                             * (1 - s.get_value('u'))
-                            * s.get_value('mitosis').k
+                            * s.get_value('mitosis.k')
                             * s.get_value('tumour.A2'),
                         ),
                     ],
@@ -311,8 +311,8 @@ class CellCycleChemotherapySystem(BaseSystem):
                             target=s.get_value('tumour.A1'),
                             rate=s.get_value('b1')
                             * 2
-                            * (1 - s.get_value('dormant_daughters').u)
-                            * s.get_value('mitosis').k
+                            * (1 - s.get_value('dormant_daughters.u'))
+                            * s.get_value('mitosis.k')
                             * s.get_value('tumour.A2'),
                         ),
                     ],
@@ -336,7 +336,7 @@ class CellCycleChemotherapySystem(BaseSystem):
                 reactants={'A2': 1},
                 products={'A3': 1},
                 constants={'u2': self.u2, 'l2': self.l2},
-                propensity=lambda s: (1 - s.u2) * s.l2 * s.target.A2,
+                propensity=lambda s: (1 - s.get_value('u2')) * s.get_value('l2') * s.get_value('tumour.A2'),
             ),
             ReactionInteraction(
                 'division',
@@ -344,13 +344,13 @@ class CellCycleChemotherapySystem(BaseSystem):
                 reactants={'A3': 1},
                 products={'A1': 2},
                 constants={'u1': self.u1, 'l3': self.l3},
-                propensity=lambda s: (1 - s.u1) * s.l3 * s.target.A3,
+                propensity=lambda s: (1 - s.get_value('u1')) * s.get_value('l3') * s.get_value('tumour.A3'),
             ),
             ReactionInteraction(
                 'kill',
                 target='tumour',
                 reactants={'A3': 1},
-                propensity=lambda s: s.division.u1 * s.division.l3 * s.target.A3,
+                propensity=lambda s: s.get_value('division.u1') * s.get_value('division.l3') * s.get_value('tumour.A3'),
             ),
         ]
         return System(

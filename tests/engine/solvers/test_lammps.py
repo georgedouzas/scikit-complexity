@@ -35,9 +35,8 @@ def _inertia(mass: float | list[float] = 1.0) -> Interaction:
     """Return the masses `mass` of the members of the gas, which every force on it divides by."""
     return Interaction(
         'inertia',
-        roles={'target': 'gas'},
-        constants={'mass': PerMember('target', mass)},
-        laws=[],
+        constants={'mass': PerMember('gas', mass)},
+        laws=lambda s: [],
     )
 
 
@@ -124,9 +123,9 @@ def _langevin(
     return f'fix {name} {group} langevin {temperature} {temperature} {mass() / gamma} {seed()}'
 
 
-def _distance(s):
-    """Return the distance between the two members of a pair."""
-    separation = s.first.x - s.second.x
+def _distance(s, first='gas', second='gas'):
+    """Return the distance between the two members of a pair, of the groups `first` and `second`."""
+    separation = s.get_value(f'{first}.x', at='first') - s.get_value(f'{second}.x', at='second')
     return sqrt(separation.dot_product(separation))
 
 
@@ -154,8 +153,9 @@ class LennardJonesInteraction(Interaction):
         """Set the energy `4 * epsilon * ((sigma / r) ** 12 - (sigma / r) ** 6)` of a pair."""
         super()._prepare(context)
         s = context
-        r = _distance(s)
-        self.laws_ = [StaticLaw(objective=4 * s.epsilon * ((s.sigma / r) ** 12 - (s.sigma / r) ** 6))]
+        r = _distance(s, self.first, self.second)
+        epsilon, sigma = s.get_value('epsilon'), s.get_value('sigma')
+        self.laws_ = [StaticLaw(objective=4 * epsilon * ((sigma / r) ** 12 - (sigma / r) ** 6))]
 
 
 def _exponential(eps=1.0, sigma=0.5):
@@ -457,14 +457,15 @@ class CrowdsLennardJonesInteraction(Interaction):
         """Set the forces `-U'(r)` of `4 * epsilon * ((sigma / r) ** 12 - (sigma / r) ** 6)` on both members."""
         super()._prepare(context)
         s = context
-        separation = s.first.x - s.second.x
+        separation = s.get_value(f'{self.first}.x', at='first') - s.get_value(f'{self.second}.x', at='second')
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
-        energy = 4 * s.epsilon * ((s.sigma / distance) ** 12 - (s.sigma / distance) ** 6)
+        epsilon, sigma = s.get_value('epsilon'), s.get_value('sigma')
+        energy = 4 * epsilon * ((sigma / distance) ** 12 - (sigma / distance) ** 6)
         force = -energy.diff(distance).subs({distance: r}) * separation / r
         self.laws_ = [
-            DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
-            DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+            DynamicLaw(target=s.get_value(f'{self.first}.x', at='first', order=2), rate=force),
+            DynamicLaw(target=s.get_value(f'{self.second}.x', at='second', order=2), rate=-force),
         ]
 
 

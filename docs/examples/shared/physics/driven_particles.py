@@ -126,24 +126,25 @@ class ZeroRangeHopInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the two sites, the time `t`, and the constants.
+                The view of the interaction, which reads the two sites, the time, and the constants by path.
         """
         super()._prepare(context)
-        first, second = context.link
+        first, second = (context.get_value(f'{label}.n') for label in self.link)
+        p, q, b = context.get_value('p'), context.get_value('q'), context.get_value('b')
         self.laws_ = [
             DynamicLaw(
                 jumps={
                     'jump': {
-                        'frequency': context.p * self._get_departure_rate(first.n, context.b),
-                        'change': {first.n: -1, second.n: 1},
+                        'frequency': p * self._get_departure_rate(first, b),
+                        'change': {first: -1, second: 1},
                     },
                 },
             ),
             DynamicLaw(
                 jumps={
                     'jump': {
-                        'frequency': context.q * self._get_departure_rate(second.n, context.b),
-                        'change': {second.n: -1, first.n: 1},
+                        'frequency': q * self._get_departure_rate(second, b),
+                        'change': {second: -1, first: 1},
                     },
                 },
             ),

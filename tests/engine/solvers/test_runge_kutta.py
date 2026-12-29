@@ -32,10 +32,10 @@ HANG_TIMEOUT = 300
 def _swing_up_control(s: SimpleNamespace) -> Expression:
     """Return the bang-bang control `-mu sign(theta' cos theta) sign(omega^2 - E)` of the energy of a pendulum."""
     theta = s.get_value('pendulum.theta')
-    energy = theta.diff(s.get_value('time')) ** 2 / 2 - s.get_value('omega') ** 2 * cos(theta)
+    energy = s.get_value('pendulum.theta', order=1) ** 2 / 2 - s.get_value('omega') ** 2 * cos(theta)
     return (
         -s.get_value('mu')
-        * sign(theta.diff(s.get_value('time')) * cos(theta))
+        * sign(s.get_value('pendulum.theta', order=1) * cos(theta))
         * sign(s.get_value('omega') ** 2 - energy)
     )
 
@@ -75,8 +75,7 @@ def _rate_system(rate, x: float = 0.0, dt: float = 0.5) -> System:
     """Return a tank whose amount changes at a rate, a function of the namespace, run by Euler steps of `dt`."""
     interaction = Interaction(
         'rate',
-        roles={'target': 'tank'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=rate(s))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('tank.x', order=1), rate=rate(s))],
     )
     return System(
         components=[AmountElement('tank', x=x), interaction],
@@ -86,7 +85,7 @@ def _rate_system(rate, x: float = 0.0, dt: float = 0.5) -> System:
 
 def _relaxing_system() -> System:
     """Return a state that relaxes towards a goal."""
-    return _rate_system(lambda s: (10.0 - s.target.x) / 2.0)
+    return _rate_system(lambda s: (10.0 - s.get_value('tank.x')) / 2.0)
 
 
 def test_run_takes_explicit_steps():
@@ -115,12 +114,12 @@ def test_run_rejects_a_step_that_is_not_positive():
 
 def _delayed_rate(s):
     """Return the value of the state one time unit ago."""
-    return s.target.x(t=s.t - 1.0)
+    return s.get_value('tank.x')(t=s.get_value('time') - 1.0)
 
 
 def _stepped_rate(s):
     """Return a rate that rises at a time."""
-    return step(s.t, 1.0, 2.0)
+    return step(s.get_value('time'), 1.0, 2.0)
 
 
 def test_run_reads_delays_from_the_steps_of_the_run():
@@ -155,13 +154,16 @@ def test_ode_solvers_derive_from_the_solver_base():
 def _shock_laws(s):
     """Return the Burgers flux of the line."""
     u = s.get_value('line.u')
-    return [DynamicLaw(target=u.diff(s.get_value('time')), rate=-divergence([u**2 / 2]))]
+    return [DynamicLaw(target=s.get_value('line.u', order=1), rate=-divergence([u**2 / 2]))]
 
 
 def _viscous_burgers_laws(s):
     """Return the Burgers flux and its viscous Laplacian."""
     u = s.get_value('line.u')
-    return [*_shock_laws(s), DynamicLaw(target=u.diff(s.get_value('time')), rate=s.get_value('line.nu') * laplacian(u))]
+    return [
+        *_shock_laws(s),
+        DynamicLaw(target=s.get_value('line.u', order=1), rate=s.get_value('line.nu') * laplacian(u)),
+    ]
 
 
 @pytest.mark.parametrize('riemann', ['rusanov', pytest.param('godunov', marks=pytest.mark.slow)])

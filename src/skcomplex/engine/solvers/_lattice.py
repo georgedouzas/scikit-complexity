@@ -46,7 +46,7 @@ class LatticeSolver(Solver):
         >>> from skcomplex.systems import System
         >>> rule_30 = {(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}
         >>> row = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
-        >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.alive,
+        >>> rule = Interaction('rule', laws=lambda s: [DynamicLaw(target=s.get_value('cells.alive'),
         ...     update=rule_30, update_params={'neighborhood': row, 'rule': 'table'})])
         >>> cells = Element('cells', states={'alive': np.eye(11)[5]}, space=LatticeSpace(11))
         >>> system = System(components=[cells, rule], solver=LatticeSolver()).prepare()

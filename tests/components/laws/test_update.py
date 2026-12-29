@@ -21,27 +21,27 @@ AROUND = Neighborhood('radius', {'radius': 1, 'center': True})
 
 def _run(label, values, laws, until, *, size=None):
     """Return the run of one element, or group, under the laws of one interaction, a function of the namespace."""
-    rule = Interaction('laws', roles={'target': label}, laws=laws)
+    rule = Interaction('laws', laws=laws)
     system = System(components=[Element(label, states=values, constants={'n_members': size}), rule])
     return system.prepare().simulate(horizon=until)
 
 
 def _policy(s):
     """Return the growth of prices and the rise of the policy rate whenever prices exceed a target."""
-    e = s.target
-    return [UpdateTerm(e.price, e.price * 1.03), UpdateTerm(e.rate, where(e.price > 1.05, e.rate + 0.01, e.rate))]
+    price, rate = s.get_value('economy.price'), s.get_value('economy.rate')
+    return [UpdateTerm(price, price * 1.03), UpdateTerm(rate, where(price > 1.05, rate + 0.01, rate))]
 
 
 def _fibonacci(s):
     """Return the recurrence `x_{t+1} = x_t + x_{t-1}`."""
-    x = s.target.x
-    return [UpdateTerm(x, x + x(t=s.t - 1))]
+    x = s.get_value('f.x')
+    return [UpdateTerm(x, x + s.get_value('f.x', lag=1))]
 
 
 def _income(s):
     """Return Samuelson's recurrence of income with `c = 0.8`, `v = 1.5`, and `G = 20`."""
-    e = s.target
-    return [UpdateTerm(e.Y, e.c * (1 + e.v) * e.Y - e.c * e.v * e.Y(t=s.t - 1) + e.G)]
+    Y, c, v, G = (s.get_value(f'economy.{name}') for name in ('Y', 'c', 'v', 'G'))
+    return [UpdateTerm(Y, c * (1 + v) * Y - c * v * s.get_value('economy.Y', lag=1) + G)]
 
 
 def test_update_gives_its_value_and_targets_a_topology_request():
@@ -92,11 +92,11 @@ def test_adaptive_constants_compile_with_their_bounds():
     def laws(s):
         """Return the filling of the tank and a cost of the control."""
         return [
-            RateTerm(s.target.x, -s.target.x + s.target.u),
-            ObjectiveTerm(2.0 * s.target.u**2, controls=[s.target.u]),
+            RateTerm(s.get_value('pump.x'), -s.get_value('pump.x') + s.get_value('pump.u')),
+            ObjectiveTerm(2.0 * s.get_value('pump.u') ** 2, controls=[s.get_value('pump.u')]),
         ]
 
-    rule = Interaction('fill', roles={'target': 'pump'}, laws=laws)
+    rule = Interaction('fill', laws=laws)
     problem = System(components=[PumpElement('pump'), rule]).prepare()._problem
     assert problem.form.name == 'ODE'
     assert set(problem.adaptive_constants) == {'pump.u'}
@@ -110,18 +110,14 @@ def _counters(laws, initial, until=1):
 
 def _increments(s):
     """Return two increments of the value."""
-    return [
-        UpdateTerm(s.target.x, s.target.x + 1, increment=True),
-        UpdateTerm(s.target.x, s.target.x + 2, increment=True),
-    ]
+    x = s.get_value('counters.x')
+    return [UpdateTerm(x, x + 1, increment=True), UpdateTerm(x, x + 2, increment=True)]
 
 
 def _moves(s):
     """Return the moves of the value from 0 to 1 and from 1 to 2."""
-    return [
-        UpdateTerm(s.target.x, where(s.target.x == 0, 1, s.target.x), source=0),
-        UpdateTerm(s.target.x, where(s.target.x == 1, 2, s.target.x), source=1),
-    ]
+    x = s.get_value('counters.x')
+    return [UpdateTerm(x, where(x == 0, 1, x), source=0), UpdateTerm(x, where(x == 1, 2, x), source=1)]
 
 
 def test_update_increments_of_one_state_add():
@@ -140,7 +136,8 @@ def test_update_laws_that_may_conflict_raise_error(sources):
 
     def laws(s):
         """Return one move per source."""
-        return [UpdateTerm(s.target.x, s.target.x + 1, source=source) for source in sources]
+        x = s.get_value('counters.x')
+        return [UpdateTerm(x, x + 1, source=source) for source in sources]
 
     with pytest.raises(ValidationError, match='second time'):
         _counters(laws, [0.0])
@@ -159,10 +156,11 @@ def test_update_order_reads_the_values_set_before(order, initial, expected):
 
     def laws(s):
         """Return the update of every member to the total of the group."""
+        x = s.get_value('counters.x')
         if order is None:
-            return [UpdateTerm(s.target.x, reduction(s.target.x))]
-        key = -s.target.x if order == 'descending' else order
-        return [UpdateTerm(s.target.x, reduction(s.target.x), schedule='sequential', schedule_params={'order': key})]
+            return [UpdateTerm(x, reduction(x))]
+        key = -x if order == 'descending' else order
+        return [UpdateTerm(x, reduction(x), schedule='sequential', schedule_params={'order': key})]
 
     assert _counters(laws, initial)[-1].tolist() == expected
 
@@ -192,7 +190,7 @@ def test_update_without_arrays_calls_a_function_of_two_arguments_with_time_and_v
         received.append((t, dict(values)))
         return _shift(values)
 
-    trajectory = _run('counter', {'x': 1.0}, lambda s: [UpdateTerm(s.target.x, step)], 1)
+    trajectory = _run('counter', {'x': 1.0}, lambda s: [UpdateTerm(s.get_value('counter.x'), step)], 1)
     assert trajectory.get_values('counter.x').tolist() == [1.0, 2.0]
     assert received[0] == (0.0, {'counter.x': 1.0})
 

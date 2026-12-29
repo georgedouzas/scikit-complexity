@@ -119,7 +119,7 @@ class CartPendulumInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the position of the cart and the angle of the pendulum."""
-        return [context.target.y, context.target.theta]
+        return [context.get_value(f'{self.target}.y'), context.get_value(f'{self.target}.theta')]
 
     def _get_forces(
         self,
@@ -128,7 +128,7 @@ class CartPendulumInteraction(LagrangianInteraction):
         velocities: list[Expression],
     ) -> list[Expression]:
         """Return the generalized forces, the force `F` on the cart and none on the angle."""
-        return [context.F, 0]
+        return [context.get_value('F'), 0]
 
     def _get_lagrangian(
         self,
@@ -152,11 +152,11 @@ class CartPendulumInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context
+        m1, m2, l, g = (context.get_value(name) for name in ('m1', 'm2', 'l', 'g'))
         theta = positions[1]
         v, w = velocities
-        kinetic = (p.m1 + p.m2) * v**2 / 2 + p.m2 * p.l * v * w * cos(theta) + p.m2 * p.l**2 * w**2 / 2
-        return kinetic + p.m2 * context.g * p.l * cos(theta)
+        kinetic = (m1 + m2) * v**2 / 2 + m2 * l * v * w * cos(theta) + m2 * l**2 * w**2 / 2
+        return kinetic + m2 * g * l * cos(theta)
 
 
 class CartPendulumSystem(systems.BaseSystem):

@@ -67,7 +67,7 @@ BUILDERS = [
 
 def _rule(label, laws):
     """Return a one-off interaction of an element whose laws are a function of its namespace."""
-    return Interaction(f'{label}_rule', roles={'target': label}, laws=lambda s: laws(s.target))
+    return Interaction(f'{label}_rule', laws=lambda s: laws(s.get_value(label)))
 
 
 def _save(agent, system):
@@ -209,7 +209,7 @@ class InflowInteraction(Interaction):
         """Set the inflow."""
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.n, rate=s.source.value)]
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.n'), rate=s.get_value(f'{self.source}.value'))]
 
 
 def _phase_vector(member):
@@ -790,7 +790,6 @@ def test_reductions_over_a_grown_group_read_only_its_members():
     request = {'independent': True, 'one': True}
     growth = Interaction(
         'growth',
-        roles={'goods': 'goods'},
         laws=lambda s: [UpdateTerm(None, 1.0, request='add-node', request_params=request)],
     )
     observables = [

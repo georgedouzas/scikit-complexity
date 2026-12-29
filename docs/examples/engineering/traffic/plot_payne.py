@@ -174,12 +174,13 @@ class PayneSystem(BaseSystem):
     @staticmethod
     def _get_equilibrium_flow(s: SimpleNamespace) -> Expression:
         """Return the equilibrium flow `rho vmax (1 - rho / rho_max)`, with the constants of the flow."""
-        return s.target.rho * s.flow.vmax * (1 - s.target.rho / s.flow.rho_max)
+        rho = s.get_value('road.rho')
+        return rho * s.get_value('flow.vmax') * (1 - rho / s.get_value('flow.rho_max'))
 
     @staticmethod
     def _get_relaxation_time(s: SimpleNamespace) -> Expression:
         """Return the relaxation time `tau` of the flow."""
-        return s.flow.tau
+        return s.get_value('flow.tau')
 
     @staticmethod
     def _get_payne_flux(s: SimpleNamespace) -> Expression:
@@ -337,7 +338,7 @@ assert (payne['flow__tau'], payne['flow__rho_max']) == (0.25, 1.0)
 system = System(
     components=[
         Element('car', states={'x': 0.0}),
-        SpeedAdaptationInteraction('adaptation', target='car', goal=lambda s: s.t, time=2.0),
+        SpeedAdaptationInteraction('adaptation', target='car', goal=lambda s: s.get_value('time'), time=2.0),
     ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
 )

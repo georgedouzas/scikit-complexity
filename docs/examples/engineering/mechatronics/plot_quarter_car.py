@@ -89,10 +89,12 @@ class TireInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        wheel, t = getattr(context.target, self.state), context.t
-        force = context.kt * (step(t, context.at, context.height) - wheel)
+        path, t = f'{self.target}.{self.state}', context.get_value('time')
+        force = context.get_value('kt') * (
+            step(t, context.get_value('at'), context.get_value('height')) - context.get_value(path)
+        )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=wheel.diff(t, 2), rate=force / self._read_constant(context, self.mass)),
+            DynamicLaw(target=context.get_value(path, order=2), rate=force / self._read_constant(context, self.mass)),
         ]
 
 

@@ -215,12 +215,15 @@ class FisheryCapitalSystem(BaseSystem):
         )
         investment = Interaction(
             'investment',
-            roles={'target': 'fishery'},
             constants={'cost': self.cost, 'growth_goal': self.growth_goal},
             laws=lambda s: [
                 DynamicLaw(
-                    target={s.target.capital: +1},
-                    rate=get_investment(s.target, self._get_fish_revenue(s.target, yields, prices), s),
+                    target={s.get_value('fishery.capital'): +1},
+                    rate=get_investment(
+                        s.get_value('fishery'),
+                        self._get_fish_revenue(s.get_value('fishery'), yields, prices),
+                        SimpleNamespace(cost=s.get_value('cost'), growth_goal=s.get_value('growth_goal')),
+                    ),
                     label='investment',
                 ),
             ],

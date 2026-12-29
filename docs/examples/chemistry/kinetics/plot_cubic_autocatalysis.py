@@ -168,12 +168,12 @@ class CubicAutocatalysisSystem(BaseSystem):
     @staticmethod
     def _get_residence(s: SimpleNamespace) -> Expression:
         """Return the residence time `1 / F` of the continuously fed reactor."""
-        return 1 / s.F
+        return 1 / s.get_value('F')
 
     @staticmethod
     def _get_outflow_residence(s: SimpleNamespace) -> Expression:
         """Return the residence time `1 / F` of the reactor, at the feed rate of the feed."""
-        return 1 / s.feed.F
+        return 1 / s.get_value('feed.F')
 
     def _build_system(self) -> System:
         """Return the reactor, the autocatalysis, the decay, and the flows.

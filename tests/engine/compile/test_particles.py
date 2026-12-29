@@ -22,15 +22,15 @@ def _get_walkers(boundary, order):
     def laws(s):
         if order == 1:
             return [
-                DynamicLaw(target=s.target.x.diff(s.t), rate=1.0),
-                DynamicLaw(target=s.target.y.diff(s.t), rate=-2.0),
+                DynamicLaw(target=s.get_value('walkers.x', order=1), rate=1.0),
+                DynamicLaw(target=s.get_value('walkers.y', order=1), rate=-2.0),
             ]
         return [
-            DynamicLaw(target=s.target.x.diff(s.t, 2), rate=0.0),
-            DynamicLaw(target=s.target.y.diff(s.t, 2), rate=0.0),
+            DynamicLaw(target=s.get_value('walkers.x', order=2), rate=0.0),
+            DynamicLaw(target=s.get_value('walkers.y', order=2), rate=0.0),
         ]
 
-    drift = Interaction('drift', roles={'target': 'walkers'}, laws=laws)
+    drift = Interaction('drift', laws=laws)
     return System(components=[walkers, drift], space=box).prepare()
 
 

@@ -58,8 +58,8 @@ class MemberLowering(BaseLowering[list[BaseTerm], list[BaseTerm]]):
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._members import MemberLowering
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+        ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
         >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> MemberLowering(compilation.scopes[0][0]).prepare(compilation).time_
@@ -234,8 +234,8 @@ class MemberShiftPass(BasePass):
         >>> from skcomplex.components.laws.utils import shift_member
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> follow = Interaction('follow', roles={'target': 'cars'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     rate=shift_member(s.target.x, 1) - s.target.x)])
+        >>> follow = Interaction('follow', laws=lambda s: [DynamicLaw(target=s.get_value('cars.x'),
+        ...     rate=shift_member(s.get_value('cars.x'), 1) - s.get_value('cars.x'))])
         >>> cars = Element('cars', states={'x': [0.0, 1.0, 3.0]}, constants={'n_members': 3})
         >>> system = System(components=[cars, follow])
         >>> compilation = PassCompiler().prepare(system).compilation_

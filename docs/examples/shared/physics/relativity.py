@@ -388,7 +388,7 @@ class GeodesicInteraction(Interaction):
                 The position has not one component per coordinate of the space.
         """
         t = context.get_value('time')
-        position = getattr(context.get_value(self.target), self.state)
+        position = context.get_value(f'{self.target}.{self.state}')
         components = list(position) if isinstance(position, FreeModuleElement) else [position]
         coordinates = self.space_.coordinates_
         if len(components) != len(coordinates):

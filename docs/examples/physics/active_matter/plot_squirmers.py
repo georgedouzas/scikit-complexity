@@ -142,22 +142,25 @@ class SquirmerSlipInteraction(StokesianMobilityInteraction):
 
     def _get_swimming(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the swimming velocity `2 B1 p / 3`."""
-        return 2 * namespace.B1 * namespace.target.p / 3
+        return 2 * namespace.get_value('B1') * namespace.get_value(f'{self.target}.p') / 3
 
     def _get_stresslet_of(self, namespace: SimpleNamespace) -> Matrix:
         """Return the stresslet `4 pi eta a^2 B2 (p p - I / 3)`."""
         s = namespace
-        heading = matrix(s.target.p).transpose()
-        strength = 4 * math.pi * s.viscosity * s.radius**2 * s.B2
-        return strength * (heading * heading.transpose() - identity_matrix(len(s.target.p)) / 3)
+        orientation = s.get_value(f'{self.target}.p')
+        heading = matrix(orientation).transpose()
+        strength = 4 * math.pi * s.get_value('viscosity') * s.get_value('radius') ** 2 * s.get_value('B2')
+        return strength * (heading * heading.transpose() - identity_matrix(len(orientation)) / 3)
 
     def _get_dipole_of(self, namespace: SimpleNamespace) -> FreeModuleElement:
         """Return the potential dipole `B1 a^3 p / 3`."""
-        return namespace.B1 * namespace.radius**3 * namespace.target.p / 3
+        return (
+            namespace.get_value('B1') * namespace.get_value('radius') ** 3 * namespace.get_value(f'{self.target}.p') / 3
+        )
 
     def _get_cutoff(self, namespace: SimpleNamespace) -> Expression:
         """Return the range `2^(1/6) 2 a` of the repulsion, from the current radius."""
-        return 2 ** (7 / 6) * namespace.radius
+        return 2 ** (7 / 6) * namespace.get_value('radius')
 
     def _get_repulsion(self, namespace: SimpleNamespace, r: Expression) -> Expression:
         """Return the Weeks-Chandler-Andersen repulsion of spheres of diameter `2 a`.
@@ -165,8 +168,8 @@ class SquirmerSlipInteraction(StokesianMobilityInteraction):
         The repulsion is valid within the cutoff.
         """
         s = namespace
-        ratio = 2 * s.radius / r
-        return 4 * s.epsilon * (ratio**12 - ratio**6) + s.epsilon
+        ratio = 2 * s.get_value('radius') / r
+        return 4 * s.get_value('epsilon') * (ratio**12 - ratio**6) + s.get_value('epsilon')
 
 
 class SquirmersSystem(BaseSystem):

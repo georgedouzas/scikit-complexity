@@ -52,7 +52,7 @@ class StaticLaw(BaseLaw):
 
     See Also:
         DynamicLaw: States how values change over time.
-        Interaction: Returns the laws of the elements its roles bind.
+        Interaction: Returns the laws that read and change values by path.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var

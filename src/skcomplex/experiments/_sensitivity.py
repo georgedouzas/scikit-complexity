@@ -83,8 +83,8 @@ class SensitivityResult:
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+        ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
         >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}
         >>> sensitivity(system, bounds, scoring='population.x', method='oat', horizon=20).ranking[0]
@@ -189,8 +189,8 @@ def sensitivity(
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, rate=s.r * s.target.x * (1 - s.target.x / s.K))])
+        >>> growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=lambda s: [DynamicLaw(
+        ...     target=(x := s.get_value('population.x')), rate=s.get_value('r') * x * (1 - x / s.get_value('K')))])
         >>> system = System(components=[Element('population', states={'x': 10.0}), growth])
         >>> bounds = {'growth.r': (0.1, 1.0), 'growth.K': (50, 150)}
         >>> result = sensitivity(system, bounds, scoring='population.x', method='oat', horizon=20)

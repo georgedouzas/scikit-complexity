@@ -69,9 +69,6 @@ class Interaction(GenericInteraction, BaseSystem):
             a `Neighborhood('radius', {'radius': r})` for the pairs of members closer than `r`, or `None` for the
             members of the groups the paths name.
 
-        roles:
-            The element each role binds, by the name of the role, or `None`.
-
         random_state:
             The seed or the generator of the random numbers of a run of the interaction alone, or `None`.
 
@@ -119,10 +116,9 @@ class Interaction(GenericInteraction, BaseSystem):
         *,
         states: Mapping[str, object] | None = None,
         constants: Mapping[str, object] | None = None,
-        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
+        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | None = None,
         components: Sequence[BaseComponent] | None = None,
         space: BaseSpace | BaseNeighborhood | None = None,
-        roles: Mapping[str, object] | None = None,
         random_state: int | np.random.Generator | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
@@ -152,7 +148,6 @@ class Interaction(GenericInteraction, BaseSystem):
             backend=backend,
             backend_params=backend_params,
         )
-        self.roles = roles
 
     def _prepare(self, context: SimpleNamespace | None = None) -> None:
         """Set the laws on the namespace of an engine, and nothing when it runs alone."""

@@ -597,10 +597,10 @@ def langevin(noise):
     """Return a damped particle whose velocity `x'` is driven by the given noise law."""
 
     def laws(s):
-        x, t = s.target.x, s.t
+        x, t = s.get_value('p.x'), s.get_value('time')
         return [DynamicLaw(target=x.diff(t, 2), rate=-x.diff(t)), noise(x, t)]
 
-    interaction = Interaction('kick', roles={'target': 'p'}, laws=laws)
+    interaction = Interaction('kick', laws=laws)
     return System(components=[Element('p', states={'x': 0.0}), interaction]).prepare()
 
 
@@ -614,14 +614,14 @@ def test_noise_on_a_derivative_is_written_in_sage():
     )
 
     def laws(s):
-        x, v, t = s.target.x, s.target.v, s.t
+        x, v, t = s.get_value('p.x'), s.get_value('p.v'), s.get_value('time')
         return [
             DynamicLaw(target=x.diff(t), rate=v),
             DynamicLaw(target=v.diff(t), rate=-v),
             DynamicLaw(target=v.diff(t), noise=0.5),
         ]
 
-    kick = Interaction('kick', roles={'target': 'p'}, laws=laws)
+    kick = Interaction('kick', laws=laws)
     first = System(components=[Element('p', states={'x': 0.0, 'v': 0.0}), kick], random_state=0).prepare()
     explicit = first.simulate(horizon=_horizon(1, 0.1))
     assert np.ptp(sage.get_values("p.x'")) > 0
@@ -699,8 +699,7 @@ def _get_rotated(target: Callable[[SimpleNamespace], object]) -> object:
     """Return the last value of a complex point whose derivative of an order is `i z`."""
     rotate = Interaction(
         'rotate',
-        roles={'point': 'point'},
-        laws=lambda s: [DynamicLaw(target=target(s), rate=I * s.point.z)],
+        laws=lambda s: [DynamicLaw(target=target(s), rate=I * s.get_value('point.z'))],
     )
     system = System(components=[Element('point', states={'z': 1.0 + 0.0j}), rotate]).prepare()
     return system.simulate(horizon=1.0).get_values('point.z')[-1]
@@ -708,14 +707,14 @@ def _get_rotated(target: Callable[[SimpleNamespace], object]) -> object:
 
 def test_rate_of_the_derivative_of_a_complex_state_is_its_rate():
     """Test that `RateTerm(z.diff(t), f)` of a complex state turns it as `RateTerm(z, f)` does, by `exp(i t)`."""
-    by_derivative = _get_rotated(lambda s: s.point.z.diff(s.t))
-    assert by_derivative == pytest.approx(_get_rotated(lambda s: s.point.z))
+    by_derivative = _get_rotated(lambda s: s.get_value('point.z', order=1))
+    assert by_derivative == pytest.approx(_get_rotated(lambda s: s.get_value('point.z')))
     assert by_derivative == pytest.approx(np.exp(1j), rel=1e-5)
 
 
 def test_second_derivative_of_a_complex_state_gives_it_a_second_order():
     """Test that `z'' = i z` from rest at one gives `cosh(sqrt(i) t)` at the end."""
-    assert _get_rotated(lambda s: s.point.z.diff(s.t, 2)) == pytest.approx(np.cosh(np.sqrt(1j)), rel=1e-5)
+    assert _get_rotated(lambda s: s.get_value('point.z', order=2)) == pytest.approx(np.cosh(np.sqrt(1j)), rel=1e-5)
 
 
 class HarvestLaw(RateTerm):
@@ -728,7 +727,7 @@ def test_subclass_of_a_rate_law_on_a_derivative_moves_the_state():
     def run(law):
         harvest = Interaction(
             'harvest',
-            laws=lambda s: [law(s.get_value('hares.x').diff(s.get_value('time')), -s.get_value('hares.x'))],
+            laws=lambda s: [law(s.get_value('hares.x', order=1), -s.get_value('hares.x'))],
         )
         system = System(components=[Element('hares', states={'x': 1.0}), harvest]).prepare()
         return system.simulate(horizon=_horizon(1, 0.5)).get_values('hares.x')
@@ -769,7 +768,7 @@ def test_array_argument_no_group_shapes_is_an_issue_of_the_shape_of_a_constant()
 
 def _distance(s):
     """Return the separation and the distance of the two members of a pair."""
-    separation = s.first.x - s.second.x
+    separation = s.get_value('gas.x', at='first') - s.get_value('gas.x', at='second')
     return separation, sqrt(separation.dot_product(separation))
 
 
@@ -784,8 +783,8 @@ def _lennard_jones_forces(s, mass=1.0):
     separation, r = _distance(s)
     force = 24 * (2 * r**-12 - r**-6) / r**2 * separation / mass
     return [
-        DynamicLaw(target=s.first.x.diff(s.t, 2), rate=force),
-        DynamicLaw(target=s.second.x.diff(s.t, 2), rate=-force),
+        DynamicLaw(target=s.get_value('gas.x', at='first', order=2), rate=force),
+        DynamicLaw(target=s.get_value('gas.x', at='second', order=2), rate=-force),
     ]
 
 
@@ -798,7 +797,6 @@ def _lennard_jones_gas(laws, backend, masses=None):
     gas = Element('gas', states=values, constants={'n_members': 16, **(masses or {})}, space=space)
     pairs = Interaction(
         'lj',
-        roles={'first': 'gas', 'second': 'gas'},
         space=Neighborhood('radius', {'radius': 2.5}),
         laws=laws,
     )
@@ -829,9 +827,8 @@ def test_pair_energy_with_targets_is_rejected():
     gas = Element('gas', constants={'x': np.array([[0.0], [1.0]]), 'n_members': 2}, space=space)
     pairs = Interaction(
         'soft',
-        roles={'first': 'gas', 'second': 'gas'},
         space=Neighborhood('radius', {'radius': 2.0}),
-        laws=lambda s: [StaticLaw(objective=_distance(s)[1] ** 2, over=s.first.x[0])],
+        laws=lambda s: [StaticLaw(objective=_distance(s)[1] ** 2, over=s.get_value('gas.x', at='first')[0])],
     )
     with pytest.raises(ValidationError, match='names values in `over`'):
         System(components=[gas, pairs], space=space).prepare()
@@ -848,8 +845,8 @@ class FallInteraction(BaseInteraction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the acceleration of the ball to minus the gravity the path names."""
         super()._prepare(context)
-        x = context.target.x
-        self.laws_ = [DynamicLaw(target=x.diff(context.t, 2), rate=-self._read_constant(context, self.gravity))]
+        acceleration = context.get_value(f'{self.target}.x', order=2)
+        self.laws_ = [DynamicLaw(target=acceleration, rate=-self._read_constant(context, self.gravity))]
 
 
 def _falling(gravity: str = 'field.g') -> System:

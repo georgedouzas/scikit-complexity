@@ -1,5 +1,7 @@
 """Test the `_law_kernel` module of `skcomplex.engine.problems`."""
 
+from functools import partial
+
 import numpy as np
 import pytest
 from sage.all__sagemath_symbolics import SR
@@ -25,7 +27,6 @@ def _counts(label, laws, *, n=1.0, r=0.5, size=None):
     """Return an element with one count `n` and one rate `r`, and the interaction whose `laws` change them."""
     return Element(label, states={'n': n}, constants={'r': r, 'n_members': size}), Interaction(
         f'{label}_laws',
-        roles={'target': label},
         laws=laws,
     )
 
@@ -36,27 +37,27 @@ def _system(label, laws, *, n=1.0, r=0.5, size=None, **settings):
     return System(components=[element, interaction], **settings)
 
 
-def _relative(s):
-    """Return the growth, whose rate reads the values of its role by name, under any label."""
+def _relative(label, s):
+    """Return the growth of the element `label`, whose rate reads its values by path relative to the interaction."""
     return [
         DynamicLaw(
-            target=s.target.n,
-            rate=Call(lambda t, values: values['target.r'] * values['target.n'], relative=True),
+            target=s.get_value(f'{label}.n'),
+            rate=Call(lambda t, values: values[f'{label}.r'] * values[f'{label}.n'], relative=True),
         ),
     ]
 
 
 def _symbolic(s):
     """Return the symbolic form of the growth."""
-    return [DynamicLaw(target=s.target.n, rate=s.target.r * s.target.n)]
+    return [DynamicLaw(target=s.get_value('a.n'), rate=s.get_value('a.r') * s.get_value('a.n'))]
 
 
 def _policy(s):
     """Return the random walk, whose update draws from the stream of the simulation."""
     return [
         DynamicLaw(
-            target=s.target.n,
-            update=Call(lambda t, n, random_state: n + random_state.normal(), (s.target.n,), random=True),
+            target=s.get_value('a.n'),
+            update=Call(lambda t, n, random_state: n + random_state.normal(), (s.get_value('a.n'),), random=True),
         ),
     ]
 
@@ -68,7 +69,12 @@ def _batch(s):
         BATCH_SHAPES.append(np.shape(n))
         return r * n
 
-    return [DynamicLaw(target=s.target.n, rate=Call(rate, (s.target.n, s.target.r), vectorized=True))]
+    return [
+        DynamicLaw(
+            target=s.get_value('herd.n'),
+            rate=Call(rate, (s.get_value('herd.n'), s.get_value('herd.r')), vectorized=True),
+        ),
+    ]
 
 
 def test_call_rejects_relative_names_next_to_arguments():
@@ -81,9 +87,9 @@ def test_relative_call_reads_its_own_values_under_every_label():
     """Test that one function reads its own states under two labels and in a nested system."""
     reference = _system('a', _symbolic).prepare().simulate(horizon=_horizon(1, 0.01))
     expected = reference.get_values('a.n')[-1]
-    c, c_laws = _counts('c', _relative)
+    c, c_laws = _counts('c', partial(_relative, 'c'))
     inner = System('inner', components=[c, c_laws])
-    (a, a_laws), (b, b_laws) = _counts('a', _relative), _counts('b', _relative, n=1.0)
+    (a, a_laws), (b, b_laws) = _counts('a', partial(_relative, 'a')), _counts('b', partial(_relative, 'b'), n=1.0)
     system = System(components=[a, b, a_laws, b_laws, inner])
     trajectory = system.prepare().simulate(horizon=_horizon(1, 0.01))
     for name in ('a.n', 'b.n', 'inner/c.n'):
@@ -112,7 +118,7 @@ def test_vectorized_call_runs_once_over_the_group():
 
 def _mean_field(s):
     """Return the relaxation towards the mean, a rate that runs once over a whole group for every member."""
-    n = s.target.n
+    n = s.get_value('herd.n')
     return [DynamicLaw(target=n, rate=Call(lambda t, n: np.full(n.size, n.mean()) - n, (n,), vectorized=True))]
 
 
@@ -124,13 +130,13 @@ def test_vectorized_call_reads_every_member_in_the_jacobian_pattern():
 
 @pytest.mark.parametrize(
     'value',
-    [Call(lambda t, values: values['target.r'] * values['target.n'], relative=True)],
+    [Call(lambda t, values: values['a.r'] * values['a.n'], relative=True)],
 )
 def test_call_options_on_numba_run_in_python(value):
     """Test that a call with an option runs on the Numba backend with the warning of the fallback."""
     with pytest.warns(BackendWarning, match='every DynamicLaw rate in Python'):
         problem = (
-            _system('a', lambda s: [DynamicLaw(target=s.target.n, rate=value)], backend=NumbaBackend())
+            _system('a', lambda s: [DynamicLaw(target=s.get_value('a.n'), rate=value)], backend=NumbaBackend())
             .prepare()
             ._problem
         )
@@ -141,7 +147,9 @@ def _jumps(change, backend):
     """Return the system of a count that jumps at the rate `r` by a number or a function."""
     return _system(
         'a',
-        lambda s: [DynamicLaw(jumps={'jump': {'frequency': s.target.r, 'change': {s.target.n: change}}})],
+        lambda s: [
+            DynamicLaw(jumps={'jump': {'frequency': s.get_value('a.r'), 'change': {s.get_value('a.n'): change}}}),
+        ],
         backend=backend,
     )
 
@@ -155,7 +163,7 @@ def test_jump_change_function_equals_the_number_on_numpy():
 
 def test_jump_change_function_reads_the_state_at_each_firing():
     """Test that each firing applies the change the function returns at the state of that firing."""
-    change = Call(lambda t, values: values['target.n'], relative=True)
+    change = Call(lambda t, values: values['a.n'], relative=True)
     trajectory = _jumps(change, NumpyBackend()).set_params(random_state=0).prepare().simulate(horizon=20.0)
     counts = np.unique(trajectory.get_values('a.n'))
     assert set(np.log2(counts)) <= set(range(64))
@@ -173,7 +181,7 @@ def test_jump_change_function_on_numba_runs_in_python():
 
 def _step(s):
     """Return the step of a two-state chain that draws its next state from the row of `MATRIX` of its state."""
-    x = s.target.x
+    x = s.get_value('a.x')
     weights = [where(x == 0, MATRIX[0][column], MATRIX[1][column]) for column in range(2)]
     return [DynamicLaw(target=x, update=draw('step', 'categorical', weights=weights))]
 
@@ -191,8 +199,8 @@ def _stepper(seed):
 
 def _chain(step, backend=None):
     """Return the states of a long run of a chain whose step is a law function or a function of the values."""
-    laws = step if step is _step else lambda s: [DynamicLaw(target=s.target.x, update=step)]
-    chain = Interaction('chain', roles={'target': 'a'}, laws=laws)
+    laws = step if step is _step else lambda s: [DynamicLaw(target=s.get_value('a.x'), update=step)]
+    chain = Interaction('chain', laws=laws)
     system = System(
         components=[Element('a', states={'x': 0}), chain],
         backend=backend or NumpyBackend(),
@@ -220,7 +228,7 @@ def _renewals(waiting):
 
     def laws(s):
         """Return the rate and the renewal."""
-        n = s.target.n
+        n = s.get_value('a.n')
         return [
             DynamicLaw(target=n, rate=0.0),
             DynamicLaw(jumps={'renewal': {'waiting': waiting, 'reset': {n: n + 1}}}),
@@ -252,12 +260,12 @@ def test_jump_rejects_a_function_in_the_reset_of_a_renewal():
 
 def _sum(s):
     """Return the rate of a member, the sum of its group."""
-    return [DynamicLaw(target=s.target.n, rate=reduction(s.target.n))]
+    return [DynamicLaw(target=s.get_value('herd.n'), rate=reduction(s.get_value('herd.n')))]
 
 
 def _function_sum(s):
     """Return the rate of a member, the sum of its group through a function."""
-    return [DynamicLaw(target=s.target.n, rate=reduction(s.target.n, kind=np.sum))]
+    return [DynamicLaw(target=s.get_value('herd.n'), rate=reduction(s.get_value('herd.n'), kind=np.sum))]
 
 
 def _reduced(laws, backend):

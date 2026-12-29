@@ -241,17 +241,19 @@ class StuartLandauInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s, t, mu, beta = (
-            context.get_value(self.target),
-            context.get_value('time'),
-            context.get_value('mu'),
-            context.get_value('beta'),
-        )
+        x, y = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.y')
+        mu, beta = context.get_value('mu'), context.get_value('beta')
         omega, tau = context.get_value('omega'), context.get_value('tau')
-        saturation = context.get_value('kappa') * (s.x**2 + s.y**2)
+        saturation = context.get_value('kappa') * (x**2 + y**2)
         self.laws_ = [
-            DynamicLaw(target=s.x.diff(t), rate=tau * (mu * s.x - omega * s.y - saturation * (s.x - beta * s.y))),
-            DynamicLaw(target=s.y.diff(t), rate=tau * (mu * s.y + omega * s.x - saturation * (s.y + beta * s.x))),
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.x', order=1),
+                rate=tau * (mu * x - omega * y - saturation * (x - beta * y)),
+            ),
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.y', order=1),
+                rate=tau * (mu * y + omega * x - saturation * (y + beta * x)),
+            ),
         ]
 
 

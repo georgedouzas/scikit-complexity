@@ -49,12 +49,12 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 
 ## 5. Removed arguments
 
-- [ ] 5.1 Remove `roles`, laws given as a list, and the namespace `s`, give the view that agent rules receive a
+- [x] 5.1 Remove `roles`, laws given as a list, and the namespace `s`, give the view that agent rules receive a
   `get_value` that reads numbers by path, keep `Role` as the annotation of constructor arguments that hold labels with
   `get_requirements()` reading the values each one names, and verify the scenario "Rebinding a class"
 - [x] 5.2 Replace `on` of an element by a view in `space`, and `among`, `along`, `along_params`, and `within` of an
   interaction by a view or a `Neighborhood` in `space`, and verify the scenario "State on edges"
-- [ ] 5.3 Replace `per_member` by `PerMember(group, value)` entries of `constants`, so the named uses add no argument, and
+- [x] 5.3 Replace `per_member` by `PerMember(group, value)` entries of `constants`, so the named uses add no argument, and
   verify the scenarios "Constant per member" and "One signature"
 
 ## 6. Vocabulary of the docstrings

@@ -77,13 +77,13 @@ def _birth_death(label):
 
     def laws(s):
         """Return the births and the deaths."""
-        cells = s.target
+        n = s.get_value(f'{label}.n')
         return [
-            DynamicLaw(jumps={'jump': {'frequency': cells.birth, 'change': {cells.n: 1}}}),
-            DynamicLaw(jumps={'jump': {'frequency': cells.death * cells.n, 'change': {cells.n: -1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': s.get_value(f'{label}.birth'), 'change': {n: 1}}}),
+            DynamicLaw(jumps={'jump': {'frequency': s.get_value(f'{label}.death') * n, 'change': {n: -1}}}),
         ]
 
-    jumps = Interaction('jumps', roles={'target': label}, laws=laws)
+    jumps = Interaction('jumps', laws=laws)
     return System(components=[BirthDeathElement(label), jumps])
 
 
@@ -154,26 +154,25 @@ def _autocatalysis_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _charging_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the charging of every oscillator toward `S / gamma`."""
-    x = s.target.x
-    return [DynamicLaw(target=x.diff(s.t), rate=s.S - s.gamma * x)]
+    x = s.get_value('oscillators.x')
+    return [DynamicLaw(target=s.get_value('oscillators.x', order=1), rate=s.get_value('S') - s.get_value('gamma') * x)]
 
 
 def _firing_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the firing at the crossing of 1 by the largest charge, which resets it and kicks the others."""
-    x = s.target.x
-    reset = where(x >= reduction(x, kind='max'), 0, where(x + s.epsilon >= 1, 0, x + s.epsilon))
+    x, epsilon = s.get_value('oscillators.x'), s.get_value('epsilon')
+    reset = where(x >= reduction(x, kind='max'), 0, where(x + epsilon >= 1, 0, x + epsilon))
     return [DynamicLaw(events={'event': {'when': reduction(x, kind='max') - 1, 'reset': {x: reset}, 'direction': 1}})]
 
 
 def _integrate_and_fire(*, n_oscillators: int = 5) -> System:
     """Return the group `oscillators` of integrate-and-fire oscillators coupled by pulses."""
     charges = check_random_state(0).uniform(0.0, 1.0, n_oscillators)
-    target = {'target': 'oscillators'}
     return System(
         components=[
             Element('oscillators', states={'x': charges}, constants={'n_members': n_oscillators}),
-            Interaction('charging', roles=target, constants={'S': 2.0, 'gamma': 1.0}, laws=_charging_laws),
-            Interaction('fire', roles=target, constants={'epsilon': 0.1}, laws=_firing_laws),
+            Interaction('charging', constants={'S': 2.0, 'gamma': 1.0}, laws=_charging_laws),
+            Interaction('fire', constants={'epsilon': 0.1}, laws=_firing_laws),
         ],
     )
 
@@ -187,7 +186,7 @@ def _species_network(request: str) -> System:
         values = {'values': (('x', _draw_abundance),)}
         change = Interaction('change', laws=lambda s: [UpdateTerm(None, 1, request=request, request_params=values)])
     else:
-        change = Interaction('change', roles={'target': 'species'}, laws=_removal_laws)
+        change = Interaction('change', space=CellSpace(kind='sites'), laws=_removal_laws)
     return System(components=[species, links, change])
 
 
@@ -251,9 +250,9 @@ def _cars(*, n_cars: int = 10, length: float = 50.0) -> System:
 
 def _ring_coupling_laws(neighborhood: Neighborhood, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the turn of every phase toward the phases of its neighbours on the ring."""
-    theta = s.target.theta
-    pull = neighbors(sin(s.target.other.theta - theta), neighborhood=neighborhood)
-    return [DynamicLaw(target=theta.diff(s.t), rate=s.omega + s.K * pull)]
+    theta = s.get_value('ring.theta')
+    pull = neighbors(sin(s.get_value('ring.other').theta - theta), neighborhood=neighborhood)
+    return [DynamicLaw(target=s.get_value('ring.theta', order=1), rate=s.get_value('omega') + s.get_value('K') * pull)]
 
 
 def _ring(*, n_oscillators: int = 20, R: int = 3, random_state: int | None = None) -> System:
@@ -267,7 +266,6 @@ def _ring(*, n_oscillators: int = 20, R: int = 3, random_state: int | None = Non
     )
     coupling = Interaction(
         'coupling',
-        roles={'target': 'ring'},
         constants={'omega': 0.0, 'K': 1 / (2 * R)},
         laws=partial(_ring_coupling_laws, Neighborhood('radius', {'radius': R + 0.5})),
     )
@@ -295,9 +293,9 @@ def _coevolving_voters(*, random_state: int | None = None) -> System:
 
 def _write(system: SystemViewProtocol) -> None:
     """Repeat the first word and write a new one."""
-    words = system.get_agents('target')
+    words = system.get_agents('words')
     words[0].set_value('count', words[0].get_value('count') + 1.0)
-    system.create('target', count=1.0)
+    system.create('words', count=1.0)
 
 
 def _writing_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -307,7 +305,7 @@ def _writing_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _vocabulary(*, random_state: int | None = None) -> System:
     """Return the words `words` of a text, which gains a new word and repeats its first word at every step."""
-    writing = Interaction('writing', roles={'target': 'words'}, laws=_writing_laws)
+    writing = Interaction('writing', laws=_writing_laws)
     words = Element('words', states={'count': 1.0, 'n_members': 1})
     return System(components=[words, writing], random_state=random_state)
 

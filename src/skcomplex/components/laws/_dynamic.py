@@ -49,12 +49,13 @@ DISCRETE = ('update', 'increment')
 class DynamicLaw(BaseLaw):
     """A law that states how values change over time.
 
-    It holds every term of a change of its `target`: a rate of change in continuous time, a random kick added to it,
-    the next value or the change of a step in discrete time, jumps at random times or after a waiting time, and events
-    that reset values when a condition crosses zero. A ball falls by `DynamicLaw(target=s.x.diff(s.t, 2), rate=-s.g)`,
-    a population follows the logistic map by `DynamicLaw(target=s.n, update=s.r * s.n * (1 - s.n))`, and an infection
-    moves one person at a time by `DynamicLaw(jumps={'infection': {'frequency': s.b * s.S * s.I, 'change': {s.S: -1,
-    s.I: +1}}})`. Laws on the same value add up, so each cause of a change writes its own law.
+    It holds every term of a change of its `target`: a rate of change in continuous time, a random kick added to it, the
+    next value or the change of a step in discrete time, jumps at random times or after a waiting time, and events that
+    reset values when a condition crosses zero. A ball falls by `DynamicLaw(target=x.diff(t, 2), rate=-g)`, a population
+    follows the logistic map by `DynamicLaw(target=n, update=r * n * (1 - n))`, and an infection moves one person at a
+    time by `DynamicLaw(jumps={'infection': {'frequency': b * S * I, 'change': {S: -1, I: +1}}})`, where each name is a
+    value the law reads by path, such as `x = system.get_value('ball.x')`. Laws on the same value add up, so each cause
+    of a change writes its own law.
 
     Read more in the user guide, under Laws.
 
@@ -97,7 +98,7 @@ class DynamicLaw(BaseLaw):
 
     See Also:
         StaticLaw: States which values are allowed or chosen.
-        Interaction: Returns the laws of the elements its roles bind.
+        Interaction: Returns the laws that read and change values by path.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import function, var

@@ -45,32 +45,38 @@ def _swift_hohenberg(random_state: int) -> System:
 
 def _feed_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the feed `A -> U` at the supply `k`."""
-    return [DynamicLaw(target=s.target.u, rate=1 * SR(s.k))]
+    return [DynamicLaw(target=s.get_value('cells.u'), rate=1 * SR(s.get_value('k')))]
 
 
 def _conversion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the conversion `B + U -> V + D` at the supply `k`."""
-    propensity = SR(s.k) * s.target.u
-    return [DynamicLaw(target=s.target.u, rate=-1 * propensity), DynamicLaw(target=s.target.v, rate=1 * propensity)]
+    propensity = SR(s.get_value('k')) * s.get_value('cells.u')
+    return [
+        DynamicLaw(target=s.get_value('cells.u'), rate=-1 * propensity),
+        DynamicLaw(target=s.get_value('cells.v'), rate=1 * propensity),
+    ]
 
 
 def _brusselator_autocatalysis_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the cubic autocatalysis `2U + V -> 3U`."""
-    propensity = SR(s.k) * s.target.v * s.target.u**2
-    return [DynamicLaw(target=s.target.v, rate=-1 * propensity), DynamicLaw(target=s.target.u, rate=1 * propensity)]
+    propensity = SR(s.get_value('k')) * s.get_value('cells.v') * s.get_value('cells.u') ** 2
+    return [
+        DynamicLaw(target=s.get_value('cells.v'), rate=-1 * propensity),
+        DynamicLaw(target=s.get_value('cells.u'), rate=1 * propensity),
+    ]
 
 
 def _brusselator_decay_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the decay `U -> E`."""
-    return [DynamicLaw(target=s.target.u, rate=-1 * (SR(s.k) * s.target.u))]
+    return [DynamicLaw(target=s.get_value('cells.u'), rate=-1 * (SR(s.get_value('k')) * s.get_value('cells.u')))]
 
 
 def _brusselator_diffusion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of `u` and `v` at the diffusivities `Du` and `Dv`."""
-    u, v = s.target.u, s.target.v
+    u, v = s.get_value('cells.u'), s.get_value('cells.v')
     return [
-        DynamicLaw(target=u.diff(s.t), rate=s.Du * laplacian(u)),
-        DynamicLaw(target=v.diff(s.t), rate=s.Dv * laplacian(v)),
+        DynamicLaw(target=s.get_value('cells.u', order=1), rate=s.get_value('Du') * laplacian(u)),
+        DynamicLaw(target=s.get_value('cells.v', order=1), rate=s.get_value('Dv') * laplacian(v)),
     ]
 
 
@@ -79,15 +85,14 @@ def _brusselator(b: float, random_state: int) -> System:
     shape = (64, 64)
     u = 1.0 + 0.01 * check_random_state(random_state).uniform(-1.0, 1.0, size=shape)
     cells = Element('cells', states={'u': u, 'v': b + np.zeros(shape)}, space=LatticeSpace(shape))
-    target = {'target': 'cells'}
     return System(
         components=[
             cells,
-            Interaction('feed', roles=target, constants={'k': 1.0}, laws=_feed_laws),
-            Interaction('conversion', roles=target, constants={'k': b}, laws=_conversion_laws),
-            Interaction('autocatalysis', roles=target, constants={'k': 1.0}, laws=_brusselator_autocatalysis_laws),
-            Interaction('decay', roles=target, constants={'k': 1.0}, laws=_brusselator_decay_laws),
-            Interaction('diffusion', roles=target, constants={'Du': 1.0, 'Dv': 8.0}, laws=_brusselator_diffusion_laws),
+            Interaction('feed', constants={'k': 1.0}, laws=_feed_laws),
+            Interaction('conversion', constants={'k': b}, laws=_conversion_laws),
+            Interaction('autocatalysis', constants={'k': 1.0}, laws=_brusselator_autocatalysis_laws),
+            Interaction('decay', constants={'k': 1.0}, laws=_brusselator_decay_laws),
+            Interaction('diffusion', constants={'Du': 1.0, 'Dv': 8.0}, laws=_brusselator_diffusion_laws),
         ],
         random_state=random_state,
         solver=BRUSSELATOR_SOLVER,

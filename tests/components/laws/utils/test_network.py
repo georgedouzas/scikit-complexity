@@ -38,7 +38,7 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [UpdateTerm(None, 1, request='close-triangle', request_params={'one': True})],
         ),
         RANDOM,
@@ -60,7 +60,7 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [UpdateTerm(None, 0.2, request='close-triangle', request_params={'edges': 0})],
         ),
         RANDOM,
@@ -85,7 +85,7 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [
                 UpdateTerm(
                     None,
@@ -150,7 +150,7 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [
                 UpdateTerm(
                     None,
@@ -273,7 +273,7 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [
                 UpdateTerm(
                     None,
@@ -295,14 +295,16 @@ MORE_FORMS = {
         Interaction(
             'a',
             space=CellSpace(kind='edges'),
-            roles={'created': 'links'},
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
-                            'probability': 0.3 * (1 - s.edge.added),
-                            'change': {edge(s.target, s.get_value('nodes', at='j')): 1},
-                            'reset': {s.created.added: 1, s.edge.added: 1},
+                            'probability': 0.3 * (1 - s.get_value('links.added', at='edge')),
+                            'change': {edge(s.get_value('nodes', at='target'), s.get_value('nodes', at='j')): 1},
+                            'reset': {
+                                s.get_value('links.added', at='created'): 1,
+                                s.get_value('links.added', at='edge'): 1,
+                            },
                         },
                     },
                 ),
@@ -314,7 +316,7 @@ MORE_FORMS = {
             laws=lambda s: [
                 UpdateTerm(
                     None,
-                    0.3 * (1 - s.edge.added),
+                    0.3 * (1 - s.get_value('links.added', at='edge')),
                     request='add-edge',
                     request_params={'keep': 'target', 'values': (('added', 1.0),), 'mark': 'added'},
                 ),
@@ -354,30 +356,35 @@ FORMS = {
     'node in a hyperedge': (
         lambda s: {
             'probability': 1,
-            'change': {hyperedge(s.created, s.get_value('nodes', at='j'), size=3): 1},
-            'reset': {s.created.age: 2},
+            'change': {hyperedge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j'), size=3): 1},
+            'reset': {s.get_value('nodes.age', at='created'): 2},
         },
         ('add-node', {'hyperedge': 3, 'values': (('age', 2.0),)}),
-        {'roles': {'created': 'nodes'}, 'space': CellSpace(kind='pairs')},
+        {'space': CellSpace(kind='pairs')},
         nx.cycle_graph(10),
     ),
     'parent': (
         lambda s: {
             'probability': 0.1,
-            'change': copy_links(s.get_value('nodes', at='i'), s.created, keep=0.5, parent=0.4),
+            'change': copy_links(
+                s.get_value('nodes', at='i'),
+                s.get_value('nodes', at='created'),
+                keep=0.5,
+                parent=0.4,
+            ),
         },
         ('duplicate-node', {'inherit': 0.5, 'parent': 0.4, 'edges': 0}),
-        {'roles': {'created': 'nodes'}, 'space': CellSpace(kind='pairs')},
+        {'space': CellSpace(kind='pairs')},
         nx.cycle_graph(10),
     ),
     'mark': (
         lambda s: {
-            'probability': 0.3 * (1 - s.edge.added),
-            'change': {edge(s.target, s.get_value('nodes', at='j')): 1},
-            'reset': {s.created.added: 1, s.edge.added: 1},
+            'probability': 0.3 * (1 - s.get_value('links.added', at='edge')),
+            'change': {edge(s.get_value('nodes', at='target'), s.get_value('nodes', at='j')): 1},
+            'reset': {s.get_value('links.added', at='created'): 1, s.get_value('links.added', at='edge'): 1},
         },
         ('add-edge', {'keep': 'target', 'values': (('added', 1.0),), 'mark': 'added'}),
-        {'roles': {'created': 'links'}, 'space': CellSpace(kind='edges')},
+        {'space': CellSpace(kind='edges')},
         nx.cycle_graph(10),
     ),
 }
@@ -415,10 +422,15 @@ FORMS = {
     'node without edges': (
         Interaction(
             'g',
-            roles={'created': 'nodes'},
             laws=lambda s: [
                 DynamicLaw(
-                    jumps={'arrive': {'probability': 0.5, 'change': {node(s.created): 1}, 'reset': {s.created.age: 3}}},
+                    jumps={
+                        'arrive': {
+                            'probability': 0.5,
+                            'change': {node(s.get_value('nodes', at='created')): 1},
+                            'reset': {s.get_value('nodes.age', at='created'): 3},
+                        },
+                    },
                 ),
             ],
         ),
@@ -448,7 +460,7 @@ FORMS = {
         ),
         Interaction(
             'e',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [
                 UpdateTerm(None, 0.1, request='add-edge', request_params={'toward': lambda node: neighbors(1)}),
             ],
@@ -479,7 +491,7 @@ FORMS = {
         ),
         Interaction(
             'd',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [UpdateTerm(None, 0.1, request='duplicate-node', request_params={'inherit': 0.5})],
         ),
         SPARSE,
@@ -538,7 +550,7 @@ FORMS = {
         ),
         Interaction(
             'c',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [UpdateTerm(None, 0.05, request='contract-edge')],
         ),
         SPARSE,
@@ -562,7 +574,7 @@ FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [
                 UpdateTerm(
                     None,
@@ -583,7 +595,7 @@ FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [UpdateTerm(None, 1, request='remove-node', request_params={'one': True})],
         ),
         nx.cycle_graph(40),
@@ -606,7 +618,7 @@ FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [
                 UpdateTerm(
                     None,
@@ -640,7 +652,7 @@ FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [
                 UpdateTerm(
                     None,
@@ -671,7 +683,7 @@ FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [
                 UpdateTerm(None, 0.3, request='add-edge', request_params={'candidates': 3, 'score': lambda n: n.age}),
             ],
@@ -700,7 +712,7 @@ FORMS = {
         ),
         Interaction(
             'a',
-            roles={'target': 'nodes'},
+            space=CellSpace(kind='sites'),
             laws=lambda s: [
                 UpdateTerm(
                     None,
@@ -848,19 +860,19 @@ def _get_traits(backend: str, scale: float, reset: object = None) -> list[float]
             if reset is None
             else reset(s)
         )
-        change = {edge(s.created, s.get_value('nodes', at='j')): 1}
+        change = {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1}
         return {
             'birth': {
                 'probability': s.get_value('nodes', at='i').trait / 9,
                 'change': change,
-                'reset': {s.created.trait: start},
+                'reset': {s.get_value('nodes.trait', at='created'): start},
             },
         }
 
     space = NetworkSpace(nx.empty_graph(3))
     nodes = Element('nodes', states={'trait': [1.0, 5.0, 9.0]}, space=space)
     links = Element('links', space=space.get_cells('edges'))
-    birth = Interaction('birth', space=CellSpace(kind='pairs'), roles={'created': 'nodes'}, laws=_get_pair_laws(jumps))
+    birth = Interaction('birth', space=CellSpace(kind='pairs'), laws=_get_pair_laws(jumps))
     system = System(components=[nodes, links, birth], space=space, random_state=1, backend=backend)
     traits = system.prepare().simulate(horizon=1).get_values('nodes.trait')[-1]
     return traits[~np.isnan(traits)].tolist()
@@ -985,11 +997,14 @@ def test_network_jumps_are_checked(jump, message):
 
 def test_weight_needs_a_new_edge():
     """Test that a jump with a `weight` must add an edge, whose end the weight draws."""
-    laws = [DynamicLaw(target=None, jumps={'grow': {'probability': 1, 'change': {}, 'weight': 1}})]
+
+    def laws(s):
+        return [DynamicLaw(target=None, jumps={'grow': {'probability': 1, 'change': {}, 'weight': 1}})]
+
     system = System(
         components=[
             Element('nodes', constants={'age': 0.0}, space=NetworkSpace(SPARSE)),
-            Interaction('growth', roles={'target': 'nodes'}, laws=laws),
+            Interaction('growth', space=CellSpace(kind='sites'), laws=laws),
         ],
     )
     with pytest.raises(ValidationError, match='has a `weight`'):
@@ -1007,13 +1022,27 @@ def test_start_values_are_checked(reset, message):
     """Test that the `reset` of a created node sets its values to numbers or functions of the random generator."""
 
     def laws(s):
-        values = {s.created.age: s.created.age + 1} if reset == 'expression' else reset
-        return [DynamicLaw(jumps={'arrive': {'probability': 1, 'change': {node(s.created): 1}, 'reset': values}})]
+        values = (
+            {s.get_value('nodes.age', at='created'): s.get_value('nodes.age', at='created') + 1}
+            if reset == 'expression'
+            else reset
+        )
+        return [
+            DynamicLaw(
+                jumps={
+                    'arrive': {
+                        'probability': 1,
+                        'change': {node(s.get_value('nodes', at='created')): 1},
+                        'reset': values,
+                    },
+                },
+            ),
+        ]
 
     system = System(
         components=[
             Element('nodes', constants={'age': 0.0}, space=NetworkSpace(SPARSE)),
-            Interaction('arrival', roles={'created': 'nodes'}, laws=laws),
+            Interaction('arrival', laws=laws),
         ],
     )
     with pytest.raises(ValidationError, match=message):
@@ -1023,7 +1052,7 @@ def test_start_values_are_checked(reset, message):
 @pytest.mark.parametrize(
     ('interaction', 'message'),
     [
-        (lambda: Interaction('p', space=CellSpace(kind='pairs'), laws=[]), 'its laws name no group'),
+        (lambda: Interaction('p', space=CellSpace(kind='pairs'), laws=lambda s: []), 'its laws name no group'),
         (
             lambda: Interaction(
                 'p',
@@ -1059,7 +1088,7 @@ def test_weight_reads_the_start_values_of_a_created_node(backend):
         }
         return [DynamicLaw(jumps={'arrive': jump})]
 
-    arrival = Interaction('arrival', roles={'created': 'nodes'}, space=space.get_cells('pairs'), laws=laws)
+    arrival = Interaction('arrival', space=space.get_cells('pairs'), laws=laws)
     system = System(components=[nodes, links, arrival], space=space, random_state=0, backend=backend)
     network = system.prepare().simulate(horizon=1).get_network(-1)
     assert list(zip(network.sources.tolist(), network.targets.tolist(), strict=True)) == [(3, 4)]
@@ -1170,19 +1199,22 @@ def test_weights_and_rewirings_are_checked(jumps, message):
             lambda s: {
                 'close': {
                     'probability': 0.5,
-                    'change': {edge(s.created, s.get_value('nodes', at='j')): 2},
-                    'weight': paths(s.created, s.get_value('nodes', at='j')),
+                    'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 2},
+                    'weight': paths(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')),
                 },
             },
             'needs one more jump that creates the node',
         ),
         (
             lambda s: {
-                'arrive': {'probability': 1, 'change': {edge(s.created, s.get_value('nodes', at='j')): 1}},
+                'arrive': {
+                    'probability': 1,
+                    'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1},
+                },
                 'close': {
                     'probability': 2,
-                    'change': {edge(s.created, s.get_value('nodes', at='j')): 2},
-                    'weight': paths(s.created, s.get_value('nodes', at='j')),
+                    'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 2},
+                    'weight': paths(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')),
                 },
             },
             'a number between 0 and 1, not 2',
@@ -1198,7 +1230,7 @@ def test_further_edges_are_checked(jumps, message):
     system = System(
         components=[
             Element('nodes', constants={'age': 0.0}, space=NetworkSpace(SPARSE)),
-            Interaction('growth', roles={'created': 'nodes'}, space=CellSpace(kind='pairs'), laws=laws),
+            Interaction('growth', space=CellSpace(kind='pairs'), laws=laws),
         ],
     )
     with pytest.raises(ValidationError, match=message):
@@ -1211,13 +1243,12 @@ def test_preferential_attachment_gives_a_tail_exponent_near_three():
     """Test that growth to 10,000 nodes joining two nodes by degree gives a degree tail exponent near 3."""
     growth = Interaction(
         'growth',
-        roles={'created': 'nodes'},
         space=CellSpace(kind='pairs'),
         laws=_get_pair_laws(
             lambda s: {
                 'arrive': {
                     'probability': 1,
-                    'change': {edge(s.created, s.get_value('nodes', at='j')): 2},
+                    'change': {edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 2},
                     'weight': s.get_value('nodes', at='j').degree,
                 },
             },
@@ -1319,7 +1350,7 @@ def test_duplication_copies_the_neighbours():
         return {
             'copy': {
                 'probability': s.get_value('nodes', at='i').a,
-                'change': copy_links(s.get_value('nodes', at='i'), s.created, keep=1.0),
+                'change': copy_links(s.get_value('nodes', at='i'), s.get_value('nodes', at='created'), keep=1.0),
             },
         }
 
@@ -1327,7 +1358,6 @@ def test_duplication_copies_the_neighbours():
     duplication = Interaction(
         'duplication',
         space=CellSpace(kind='pairs'),
-        roles={'created': 'nodes'},
         laws=_get_pair_laws(jumps),
     )
     trajectory = _get_trajectory([duplication], nx.cycle_graph(6), 1, values)
@@ -1340,13 +1370,15 @@ def test_turnover_keeps_the_size():
     """Test that replacing every node of a network with probability 0.3 a step keeps 50 nodes."""
 
     def jumps(s):
-        change = {node(s.get_value('nodes', at='i')): -1, edge(s.created, s.get_value('nodes', at='j')): 2}
+        change = {
+            node(s.get_value('nodes', at='i')): -1,
+            edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 2,
+        }
         return {'replace': {'probability': 0.3, 'change': change, 'weight': s.get_value('nodes', at='j').degree}}
 
     turnover = Interaction(
         'turnover',
         space=CellSpace(kind='pairs'),
-        roles={'created': 'nodes'},
         laws=_get_pair_laws(jumps),
     )
     trajectory = _get_trajectory([turnover], nx.barabasi_albert_graph(50, 2, seed=1), np.arange(21.0))
@@ -1411,12 +1443,14 @@ def test_independent_ends_join_both_ways():
     """Test that a node joining every earlier node with probability 0.5 each way joins half of the ordered pairs."""
 
     def jumps(s):
-        change = {edge(s.created, s.get_value('nodes', at='j')): 1, edge(s.get_value('nodes', at='j'), s.created): 1}
+        change = {
+            edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): 1,
+            edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='created')): 1,
+        }
         return {'arrive': {'probability': 1, 'change': change, 'weight': 0.5, 'draw': 'each'}}
 
     growth = Interaction(
         'growth',
-        roles={'created': 'nodes'},
         space=CellSpace(kind='pairs'),
         laws=_get_pair_laws(jumps),
     )
@@ -1430,26 +1464,38 @@ def test_independent_ends_join_both_ways():
     ('jump', 'message'),
     [
         (
-            lambda s: {'die': {'frequency': 1, 'change': {node(s.target): -1}, 'fire': 'one'}},
+            lambda s: {'die': {'frequency': 1, 'change': {node(s.get_value('nodes')): -1}, 'fire': 'one'}},
             'needs a `probability`, not a `frequency`',
         ),
-        (lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'draw': 'all'}}, "is 'each', not"),
-        (lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'draw': 'one'}}, "`fire: 'one'`"),
-        (lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'fire': 'all'}}, "is 'one', not"),
         (
-            lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'draw': 'each'}},
+            lambda s: {'die': {'probability': 1, 'change': {node(s.get_value('nodes')): -1}, 'draw': 'all'}},
+            "is 'each', not",
+        ),
+        (
+            lambda s: {'die': {'probability': 1, 'change': {node(s.get_value('nodes')): -1}, 'draw': 'one'}},
+            "`fire: 'one'`",
+        ),
+        (
+            lambda s: {'die': {'probability': 1, 'change': {node(s.get_value('nodes')): -1}, 'fire': 'all'}},
+            "is 'one', not",
+        ),
+        (
+            lambda s: {'die': {'probability': 1, 'change': {node(s.get_value('nodes')): -1}, 'draw': 'each'}},
             'needs a `weight`, the probability of each new edge',
         ),
         (
-            lambda s: {'die': {'probability': 1, 'change': {node(s.target): -1}, 'candidates': 2}},
+            lambda s: {'die': {'probability': 1, 'change': {node(s.get_value('nodes')): -1}, 'candidates': 2}},
             'chooses among `candidates`',
         ),
-        (lambda s: {'grow': {'probability': 1, 'change': {s.target.age: 1}, 'fire': 'one'}}, 'but changes none'),
+        (
+            lambda s: {'grow': {'probability': 1, 'change': {s.get_value('nodes.age'): 1}, 'fire': 'one'}},
+            'but changes none',
+        ),
     ],
 )
 def test_draws_are_checked(jump, message):
     """Test that `draw` and `candidates` take their values and need the changes that use them."""
-    removal = Interaction('removal', roles={'target': 'nodes'}, laws=_get_pair_laws(jump))
+    removal = Interaction('removal', space=CellSpace(kind='sites'), laws=_get_pair_laws(jump))
     system = System(
         components=[Element('nodes', constants={'age': 0.0}, space=NetworkSpace(SPARSE)), removal],
     )
@@ -1464,14 +1510,16 @@ def test_replacement_is_checked():
         return {
             'replace': {
                 'probability': 0.3,
-                'change': {node(s.get_value('nodes', at='i')): -1, edge(s.created, s.get_value('nodes', at='j')): -1},
+                'change': {
+                    node(s.get_value('nodes', at='i')): -1,
+                    edge(s.get_value('nodes', at='created'), s.get_value('nodes', at='j')): -1,
+                },
             },
         }
 
     turnover = Interaction(
         'turnover',
         space=CellSpace(kind='pairs'),
-        roles={'created': 'nodes'},
         laws=_get_pair_laws(jumps),
     )
     system = System(

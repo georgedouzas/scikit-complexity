@@ -258,7 +258,6 @@ class PopularitySimilarityNetworkSystem(BaseSystem):
         )
         growth = Interaction(
             'growth',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             constants={'exponent': self.exponent, 'temperature': self.temperature},
             laws=lambda s: [DynamicLaw(jumps={'arrive': self._get_arrival(s, seed_nodes + 1)})],

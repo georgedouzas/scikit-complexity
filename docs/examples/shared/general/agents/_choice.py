@@ -180,7 +180,7 @@ class ChoiceInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the interaction.
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = self._get_choice_laws(context)
@@ -240,7 +240,7 @@ class ChoiceInteraction(Interaction):
 
     def _draw_symbolic(self, namespace: SimpleNamespace) -> Expression:
         """Return the option a member draws, as a symbolic expression of the namespace."""
-        state = getattr(self._get_member(namespace, 'target'), self.state)
+        state = namespace.get_value(f'{getattr(self, self._get_role("target"))}.{self.state}')
         utilities = [SR(self.utility(namespace, option)) for option in self.options]
         if self.rule == 'logit':
             return self._draw_softmax(state, utilities, self._get_constant_symbol('intensity', namespace))
@@ -327,8 +327,8 @@ class ChoiceInteraction(Interaction):
 
         Args:
             namespace:
-                The namespace of the symbols the laws can use, with `namespace.target`, `namespace.intensity`, and
-                `namespace.activity`.
+                The view of the interaction, which reads the target by path and the constants `intensity` and
+                `activity` by name.
 
         Returns:
             laws:
@@ -336,11 +336,15 @@ class ChoiceInteraction(Interaction):
         """
         if self.schedule == 'member':
             return [
-                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._choose_member, label=self.phase),
+                DynamicLaw(
+                    target=namespace.get_value(getattr(self, self._get_role('target'))),
+                    update=self._choose_member,
+                    label=self.phase,
+                ),
             ]
         if self.schedule is not None:
             return [DynamicLaw(target=namespace, update=self._choose, label=self.phase)]
-        state = getattr(self._get_member(namespace, 'target'), self.state)
+        state = namespace.get_value(f'{getattr(self, self._get_role("target"))}.{self.state}')
         revised = where(
             draw(self._get_draw_name(state, 'activity'), 'uniform') < self._get_constant_symbol('activity', namespace),
             self._draw_symbolic(namespace),

@@ -1,6 +1,7 @@
 """Test the feedback loops of the signed dependency graph of a system, their dominance, and the flow matrix."""
 
 from collections.abc import Sequence
+from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
@@ -33,18 +34,24 @@ def _bass_diffusion(*, market: float = 1000.0, adopters: float = 0.0, p: float =
     return System('system', components=[stocks, flows])
 
 
-def _repression_laws(s: SimpleNamespace) -> list[BaseTerm]:
+def _repression_laws(target: str, repressor: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the transcription `alpha0 + alpha (1 - hill(p, K, n))` of a gene repressed by the protein of another."""
-    return [DynamicLaw(target=s.target.m, rate=s.alpha0 + s.alpha * (1 - hill(s.repressor.p, s.K, s.n)))]
-
-
-def _expression_laws(s: SimpleNamespace) -> list[BaseTerm]:
-    """Return the decay of the mRNA, its translation into the protein, and the decay of the protein of a gene."""
-    m, p = s.target.m, s.target.p
+    hill_term = hill(s.get_value(f'{repressor}.p'), s.get_value('K'), s.get_value('n'))
     return [
-        DynamicLaw(target=m, rate=-s.delta * m),
-        DynamicLaw(target=p, rate=s.b * m),
-        DynamicLaw(target=p, rate=-s.beta * p),
+        DynamicLaw(
+            target=s.get_value(f'{target}.m'),
+            rate=s.get_value('alpha0') + s.get_value('alpha') * (1 - hill_term),
+        ),
+    ]
+
+
+def _expression_laws(gene: str, s: SimpleNamespace) -> list[BaseTerm]:
+    """Return the decay of the mRNA, its translation into the protein, and the decay of the protein of a gene."""
+    m, p = s.get_value(f'{gene}.m'), s.get_value(f'{gene}.p')
+    return [
+        DynamicLaw(target=m, rate=-s.get_value('delta') * m),
+        DynamicLaw(target=p, rate=s.get_value('b') * m),
+        DynamicLaw(target=p, rate=-s.get_value('beta') * p),
     ]
 
 
@@ -65,18 +72,16 @@ def _repressilator(
     repressions = [
         Interaction(
             f'repression_{source}_{target}',
-            roles={'target': f'gene_{target}', 'repressor': f'gene_{source}'},
             constants=repression,
-            laws=_repression_laws,
+            laws=partial(_repression_laws, f'gene_{target}', f'gene_{source}'),
         )
         for source, target in REPRESSIONS
     ]
     expressions = [
         Interaction(
             f'expression_{gene.label}',
-            roles={'target': gene.label},
             constants={'b': b, 'beta': beta, 'delta': delta},
-            laws=_expression_laws,
+            laws=partial(_expression_laws, gene.label),
         )
         for gene in genes
     ]

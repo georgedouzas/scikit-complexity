@@ -467,7 +467,6 @@ class TraffickingSystem(BaseSystem):
         bills = [
             Interaction(
                 'bills',
-                roles={'premises': 'premises', 'women': 'women'},
                 constants={'efficiency': PerMember('premises', efficiency)},
                 laws=lambda s: [
                     DynamicLaw(target=s, update=self._add_bills, label=BILLING),

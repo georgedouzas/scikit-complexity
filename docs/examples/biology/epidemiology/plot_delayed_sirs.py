@@ -12,6 +12,7 @@ comes. A few visitors between two cities lock their outbreaks, here out of phase
 
 import math
 from collections.abc import Mapping, Sequence
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -172,26 +173,28 @@ class DelayedSIRSSystem(BaseSystem):
         self.e = e
 
     @staticmethod
-    def _get_infected_or_immune(s: SimpleNamespace) -> Expression:
-        """Return the fraction of the target center that cannot be infected.
+    def _get_infected_or_immune(s: SimpleNamespace, home: str) -> Expression:
+        """Return the fraction of the center `home` that cannot be infected.
 
         The fraction is the one infected now or in the last `recovery` steps.
         """
-        center = s.target
-        past = sum(where(step <= s.recovery, center.x(t=s.t - step), 0) for step in range(1, MAX_RECOVERY + 1))
-        return center.x + past
+        recovery = s.get_value('recovery')
+        past = sum(
+            where(step <= recovery, s.get_value(f'{home}.x', lag=step), 0) for step in range(1, MAX_RECOVERY + 1)
+        )
+        return s.get_value(f'{home}.x') + past
 
-    def _get_next_infected(self, s: SimpleNamespace) -> list[DynamicLaw]:
+    def _get_next_infected(self, s: SimpleNamespace, home: str, away: str) -> list[DynamicLaw]:
         """Return the update `a (x + e y) s` of the infected fraction of a center.
 
         The center is visited by the infected of another one.
 
-        The center is the target, `y` and `e` are the infected fraction of the other center and the fraction of them who
+        The center is `home`, `y` and `e` are the infected fraction of the center `away` and the fraction of them who
         visit, and `s = 1 - x - x(t - 1) - ... - x(t - recovery)` is the susceptible fraction of the center.
         """
-        home, away = s.target, s.other
-        infected = s.a * (home.x + s.e * away.x) * (1 - self._get_infected_or_immune(s))
-        return [DynamicLaw(target=home.x, update=infected)]
+        x, y = s.get_value(f'{home}.x'), s.get_value(f'{away}.x')
+        infected = s.get_value('a') * (x + s.get_value('e') * y) * (1 - self._get_infected_or_immune(s, home))
+        return [DynamicLaw(target=x, update=infected)]
 
     def _build_system(self) -> System:
         """Return the system of two cities."""
@@ -204,14 +207,12 @@ class DelayedSIRSSystem(BaseSystem):
                 EpidemicCenterElement('second', x=self.second, constants=past),
                 Interaction(
                     'visits_first',
-                    roles={'target': 'first', 'other': 'second'},
-                    laws=self._get_next_infected,
+                    laws=partial(self._get_next_infected, home='first', away='second'),
                     constants=params,
                 ),
                 Interaction(
                     'visits_second',
-                    roles={'target': 'second', 'other': 'first'},
-                    laws=self._get_next_infected,
+                    laws=partial(self._get_next_infected, home='second', away='first'),
                     constants=params,
                 ),
             ],

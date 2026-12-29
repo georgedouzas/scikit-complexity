@@ -27,64 +27,64 @@ COURNOT = {'q_i': 0.0, 'q_j': 0.0, 'alpha': 10.0, 'c_i': 1.0, 'c_j': 2.0, 'lambd
 
 def _survival(s):
     """Return the survival at a dose."""
-    a = s.target
+    a = s.get_value('a')
     return [StaticLaw(constraint=exp(-a.alpha * a.D - a.beta * a.D**2) == a.S, over=a.S)]
 
 
 def _fixed_point(s):
     """Return the fixed point of the cosine."""
-    x = s.target.x
+    x = s.get_value('a.x')
     return [StaticLaw(constraint=x == cos(x), over=x)]
 
 
 def _no_solution(s):
     """Return an equation without a real solution."""
-    x = s.target.x
+    x = s.get_value('a.x')
     return [StaticLaw(constraint=x**2 == -1, over=x)]
 
 
 def _mean_field(s):
     """Return the equation of one member, which reads the total of its group."""
-    x = s.target.x
-    return [StaticLaw(constraint=x == s.target.b + reduction(x) / 10, over=x)]
+    x = s.get_value('g.x')
+    return [StaticLaw(constraint=x == s.get_value('g.b') + reduction(x) / 10, over=x)]
 
 
 def _softmax_field(s):
     """Return the equation of one member, which reads the log-sum-exp of its group."""
-    x = s.target.x
-    return [StaticLaw(constraint=x == s.target.b - reduction(x, kind='logsumexp'), over=x)]
+    x = s.get_value('g.x')
+    return [StaticLaw(constraint=x == s.get_value('g.b') - reduction(x, kind='logsumexp'), over=x)]
 
 
 def _scaled_fixed_point(s):
     """Return the fixed point of a scaled cosine, one independent equation per member."""
-    x = s.target.x
-    return [StaticLaw(constraint=x == s.target.b * cos(x), over=x)]
+    x = s.get_value('g.x')
+    return [StaticLaw(constraint=x == s.get_value('g.b') * cos(x), over=x)]
 
 
 def _term(s):
     """Return the first term of the equation, which an interaction adds to."""
-    return [StaticLaw(constraint=s.target.x == 3.0, over=s.target.x)]
+    return [StaticLaw(constraint=s.get_value('a.x') == 3.0, over=s.get_value('a.x'))]
 
 
 def _stray_target(s):
     """Return an equation whose target is not a state."""
-    return [StaticLaw(constraint=s.target.x == 1, over=var('z'))]
+    return [StaticLaw(constraint=s.get_value('a.x') == 1, over=var('z'))]
 
 
 def _no_target(s):
     """Return an equation without a target."""
-    return [StaticLaw(constraint=s.target.x == 1)]
+    return [StaticLaw(constraint=s.get_value('a.x') == 1)]
 
 
 def _cyclic(s):
     """Return two equations that give each other."""
-    x, y = s.target.x, s.target.y
+    x, y = s.get_value('a.x'), s.get_value('a.y')
     return [StaticLaw(constraint=x == y / 2 + 1, over=x), StaticLaw(constraint=y == x / 2 + 1, over=y)]
 
 
 def _cournot(s):
     """Return the best responses of a duopoly with cross holdings, the conditions of Forrest (2018, equation 21.5)."""
-    a = s.target
+    a = s.get_value('a')
     return [
         StaticLaw(constraint=a.alpha - 2 * a.q_i - a.q_j == a.c_i / (1 + a.lambda_i), over=a.q_i),
         StaticLaw(constraint=a.alpha - 2 * a.q_j - a.q_i == a.c_j / (1 + a.lambda_j), over=a.q_j),
@@ -95,7 +95,7 @@ def _static(laws, values=None, size=None, interactions=()):
     """Return the element `a`, or a group `g` of a size, whose interaction `laws` sets laws of the namespace."""
     label = 'a' if size is None else 'g'
     element = Element(label, states=values or VALUES, constants={'n_members': size})
-    own = Interaction('laws', roles={'target': label}, laws=laws)
+    own = Interaction('laws', laws=laws)
     return System(components=[element, own, *interactions])
 
 

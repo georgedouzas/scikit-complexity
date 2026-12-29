@@ -42,7 +42,7 @@ class ConservedNoisePass(BasePass):
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
         >>> mixture = Element('mixture', states={'phi': 0.0}, space=LatticeSpace((4, 4)))
-        >>> noise = Interaction('noise', roles={'target': 'mixture'}, laws=lambda s: [DynamicLaw(target=s.target.phi,
+        >>> noise = Interaction('noise', laws=lambda s: [DynamicLaw(target=s.get_value('mixture.phi'),
         ...     noise=0.1, noise_params={'conserved': True})])
         >>> system = System(components=[mixture, noise])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_

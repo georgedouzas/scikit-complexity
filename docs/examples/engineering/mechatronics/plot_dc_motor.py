@@ -106,12 +106,13 @@ class MotorCouplingInteraction(BranchInteraction):
 
     def _get_branch_laws(self, s: SimpleNamespace) -> list[DynamicLaw | StaticLaw]:
         """Return the back electromotive force, the current into both balances, and the torque on the angle."""
-        i, phi = s.winding.i, s.rotor.phi
+        i, phi = s.get_value(f'{self.winding}.i'), s.get_value(f'{self.rotor}.phi')
+        a, b, k = s.get_value(f'{self.a}.v'), s.get_value(f'{self.b}.v'), s.get_value('k')
         return [
-            StaticLaw(constraint=s.a.v - s.b.v == s.k * phi.diff(s.t), over=i),
-            StaticLaw(constraint=-i == 0, over=s.a.v),
-            StaticLaw(constraint=i == 0, over=s.b.v),
-            StaticLaw(constraint=-s.k * i == 0, over=phi),
+            StaticLaw(constraint=a - b == k * s.get_value(f'{self.rotor}.phi', order=1), over=i),
+            StaticLaw(constraint=-i == 0, over=a),
+            StaticLaw(constraint=i == 0, over=b),
+            StaticLaw(constraint=-k * i == 0, over=phi),
         ]
 
 
@@ -258,13 +259,13 @@ class DcMotorSystem(BaseSystem):
     @staticmethod
     def _get_rotor_lagrangian(s: SimpleNamespace) -> Expression:
         """Return the kinetic energy of the rotor."""
-        energy: Expression = s.J * s.target.phi.diff(s.t) ** 2 / 2
+        energy: Expression = s.get_value('J') * s.get_value('rotor.phi', order=1) ** 2 / 2
         return energy
 
     @staticmethod
     def _get_rotor_dissipation(s: SimpleNamespace) -> Expression:
         """Return the Rayleigh dissipation of the viscous friction of the rotor."""
-        dissipation: Expression = s.b * s.target.phi.diff(s.t) ** 2 / 2
+        dissipation: Expression = s.get_value('b') * s.get_value('rotor.phi', order=1) ** 2 / 2
         return dissipation
 
     def _build_system(self) -> System:
@@ -377,7 +378,7 @@ class SpringInteraction(EulerLagrangeInteraction):
 
     def _get_lagrangian(self, s: SimpleNamespace) -> Expression:
         """Return minus the energy of the spring."""
-        return -((s.second.q - s.first.q) ** 2) / 2
+        return -((s.get_value(f'{self.second}.q') - s.get_value(f'{self.first}.q')) ** 2) / 2
 
 
 def _run_euler_lagrange(elements, interactions, until, dt=0.1):
@@ -393,9 +394,9 @@ def _check_simulate_matches_the_equation_of_a_damped_driven_pendulum() -> None:
         'pendulum',
         target='bob',
         coordinates='q',
-        lagrangian=lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q),
-        dissipation=lambda s: DAMPING * s.target.q.diff(s.t) ** 2 / 2,
-        forcing=lambda s: FORCE * cos(OMEGA * s.t),
+        lagrangian=lambda s: s.get_value('bob.q', order=1) ** 2 / 2 + cos(s.get_value('bob.q')),
+        dissipation=lambda s: DAMPING * s.get_value('bob.q', order=1) ** 2 / 2,
+        forcing=lambda s: FORCE * cos(OMEGA * s.get_value('time')),
     )
     by_lagrangian = _run_euler_lagrange([Element('bob', states={'q': 1.0})], [pendulum], 10.0)
     by_hand = _run_euler_lagrange(
@@ -415,8 +416,8 @@ def _check_simulate_holds_an_inertia_of_the_element_fixed_beside_a_constraint() 
         'rotor',
         target='wheel',
         coordinates='q',
-        lagrangian=lambda s: s.target.J * s.target.q.diff(s.t) ** 2 / 2,
-        dissipation=lambda s: s.target.b * s.target.q.diff(s.t) ** 2 / 2,
+        lagrangian=lambda s: s.get_value('wheel.J') * s.get_value('wheel.q', order=1) ** 2 / 2,
+        dissipation=lambda s: s.get_value('wheel.b') * s.get_value('wheel.q', order=1) ** 2 / 2,
     )
     hold = Interaction(
         'hold',
@@ -439,10 +440,10 @@ def _check_simulate_solves_a_mass_matrix_of_several_coordinates() -> None:
         target='pair',
         coordinates=('a', 'b'),
         lagrangian=lambda s: (
-            s.target.a.diff(s.t) ** 2 / 2
-            + s.target.b.diff(s.t) ** 2 / 2
-            + s.target.a.diff(s.t) * s.target.b.diff(s.t) / 2
-            - (s.target.a**2 + s.target.b**2) / 2
+            s.get_value('pair.a', order=1) ** 2 / 2
+            + s.get_value('pair.b', order=1) ** 2 / 2
+            + s.get_value('pair.a', order=1) * s.get_value('pair.b', order=1) / 2
+            - (s.get_value('pair.a') ** 2 + s.get_value('pair.b') ** 2) / 2
         ),
     )
     trajectory = _run_euler_lagrange([Element('pair', states={'a': 1.0, 'b': 0.0})], [coupled], 5.0)
@@ -461,7 +462,7 @@ def _check_prepare_rejects_a_forcing_of_another_size() -> None:
         'swing',
         target='bob',
         coordinates='q',
-        lagrangian=lambda s: s.target.q**2,
+        lagrangian=lambda s: s.get_value('bob.q') ** 2,
         forcing=lambda s: [1, 2],
     )
     with expect_error(ValidationError, '2 forces for 1 coordinates'):
@@ -481,7 +482,8 @@ def _check_simulate_adds_the_equations_of_one_coordinate_from_several_interactio
             f'free_{label}',
             target=label,
             coordinates='q',
-            lagrangian=lambda s: s.target.q.diff(s.t) ** 2 / 2 - s.target.q**2 / 2,
+            lagrangian=lambda s, label=label: s.get_value(f'{label}.q', order=1) ** 2 / 2
+            - s.get_value(f'{label}.q') ** 2 / 2,
         )
         for label in ('left', 'right')
     ]

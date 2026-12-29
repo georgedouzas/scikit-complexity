@@ -37,7 +37,7 @@ def _system(label, laws, states, size=None, space=None, *, constants=None, **set
     """Return one element of states and constants, of a size or on a space, whose interaction `laws` sets its laws."""
     element = Element(label, states=states, constants={**(constants or {}), 'n_members': size}, space=space)
     return System(
-        components=[element, Interaction('laws', roles={'target': label}, laws=laws)],
+        components=[element, Interaction('laws', laws=laws)],
         **settings,
     )
 
@@ -81,7 +81,9 @@ def _finite_differences(problem, x, p, step=1e-6):
 def test_jacobian_against_finite_differences(laws):
     """Test that the exact Jacobian equals central finite differences and that its pattern covers every entry."""
     values = {'x': RNG.normal(size=20), 'y': RNG.normal(size=20)}
-    problem = _problem(_system('group', lambda s: laws(s.target.x, s.target.y), values, size=20))
+    problem = _problem(
+        _system('group', lambda s: laws(s.get_value('group.x'), s.get_value('group.y')), values, size=20),
+    )
     x, p = problem.initial_state, problem.initial_constants
     exact = problem.jacobian.prepare(problem).apply(RunState(0.0, x, p)).values_.toarray()
     estimate = _finite_differences(problem, x, p)
@@ -121,21 +123,26 @@ def test_jacobian_of_pair_sums_is_not_derived():
 def test_pattern_is_omitted_above_the_limit():
     """Test that the pattern of a dense block above the size limit is omitted."""
     problem = _problem(
-        _system('group', lambda s: [DynamicLaw(target=s.target.x, rate=reduction(s.target.x))], {'x': 0.0}, size=3000),
+        _system(
+            'group',
+            lambda s: [DynamicLaw(target=s.get_value('group.x'), rate=reduction(s.get_value('group.x')))],
+            {'x': 0.0},
+            size=3000,
+        ),
     )
     assert problem.jacobian.get_pattern() is None
 
 
 def _reactive_heat(s):
     """Return heat with a cubic reaction, `du/dt = D laplacian(u) + r u (1 - u^2)`."""
-    u = s.target.u
-    return [DynamicLaw(target=u, rate=s.target.D * laplacian(u) + s.target.r * u * (1 - u**2))]
+    u = s.get_value('plate.u')
+    return [DynamicLaw(target=u, rate=s.get_value('plate.D') * laplacian(u) + s.get_value('plate.r') * u * (1 - u**2))]
 
 
 def _fisher_kpp(s):
     """Return the diffusion and the logistic growth of a density, `du/dt = D laplacian(u) + r u (1 - u)`."""
-    u = s.target.u
-    return [DynamicLaw(target=u, rate=s.target.D * laplacian(u) + s.target.r * u * (1 - u))]
+    u = s.get_value('line.u')
+    return [DynamicLaw(target=u, rate=s.get_value('line.D') * laplacian(u) + s.get_value('line.r') * u * (1 - u))]
 
 
 def _reactive_mesh(refine=2):
@@ -147,7 +154,7 @@ def _reactive_mesh(refine=2):
 
 def _heat(s):
     """Return the diffusion of heat, `du/dt = D laplacian(u)`."""
-    return [DynamicLaw(target=s.target.u, rate=s.target.D * laplacian(s.target.u))]
+    return [DynamicLaw(target=s.get_value('plate.u'), rate=s.get_value('plate.D') * laplacian(s.get_value('plate.u')))]
 
 
 def _heat_square(shape):
@@ -298,7 +305,7 @@ def test_exact_jacobian_of_callable_law_raises():
     """Test that the exact Jacobian of a callable law raises an error naming the law and the automatic option."""
     system = _system(
         'line',
-        lambda s: [DynamicLaw(target=s.target.u, rate=_callable_rate)],
+        lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=_callable_rate)],
         {'u': 0.0},
         space=LatticeSpace(10),
     )
@@ -313,7 +320,7 @@ def _nonlocal_line(law, size=40, u=0.0, **settings):
     space = LatticeSpace(size, spacing=1 / (size + 1), boundary='fixed')
     return _system(
         'line',
-        lambda s: [DynamicLaw(target=s.target.u, rate=law(s.target.u))],
+        lambda s: [DynamicLaw(target=s.get_value('line.u'), rate=law(s.get_value('line.u')))],
         {'u': u},
         space=space,
         **settings,

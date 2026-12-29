@@ -138,7 +138,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum."""
-        return [context.target.theta]
+        return [context.get_value(f'{self.target}.theta')]
 
     def _get_dissipation(
         self,
@@ -147,7 +147,7 @@ class ParametricPendulumInteraction(LagrangianInteraction):
         velocities: list[Expression],
     ) -> Expression:
         """Return the Rayleigh dissipation `c θ'² / 2` of the friction."""
-        return context.c * velocities[0] ** 2 / 2
+        return context.get_value('c') * velocities[0] ** 2 / 2
 
     def _get_lagrangian(
         self,
@@ -171,12 +171,12 @@ class ParametricPendulumInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context
         theta = positions[0]
-        drive = context.epsilon * cos(context.Omega * context.t)
+        drive = context.get_value('epsilon') * cos(context.get_value('Omega') * context.get_value('time'))
+        frequency = context.get_value('g') / context.get_value('l')
         if self.direction == 'horizontal':
-            return velocities[0] ** 2 / 2 + context.g / p.l * (cos(theta) - drive * sin(theta))
-        return velocities[0] ** 2 / 2 + context.g / p.l * (1 + drive) * cos(theta)
+            return velocities[0] ** 2 / 2 + frequency * (cos(theta) - drive * sin(theta))
+        return velocities[0] ** 2 / 2 + frequency * (1 + drive) * cos(theta)
 
 
 class ParametricPendulumSystem(systems.BaseSystem):

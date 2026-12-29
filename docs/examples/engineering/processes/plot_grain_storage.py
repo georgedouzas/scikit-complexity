@@ -193,10 +193,14 @@ class GrainStorageSystem(StockFlowSystem):
             'procurement': (
                 None,
                 'on_order',
-                lambda s: (s.desired_stock - s.target.stock) / s.adjustment_delay,
+                lambda s: (s.get_value('desired_stock') - s.get_value('store.stock')) / s.get_value('adjustment_delay'),
             ),
-            'receiving': ('on_order', 'stock', lambda s: s.target.on_order / s.receiving_delay),
-            'release': ('stock', None, lambda s: s.target.stock * s.release_fraction),
+            'receiving': (
+                'on_order',
+                'stock',
+                lambda s: s.get_value('store.on_order') / s.get_value('receiving_delay'),
+            ),
+            'release': ('stock', None, lambda s: s.get_value('store.stock') * s.get_value('release_fraction')),
         }
 
 

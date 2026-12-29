@@ -113,7 +113,7 @@ class Element(GenericElement, BaseSystem):
         *,
         states: Mapping[str, object] | None = None,
         constants: Mapping[str, object] | None = None,
-        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | Sequence[BaseTerm] | None = None,
+        laws: Callable[[SimpleNamespace], Sequence[BaseTerm]] | None = None,
         components: Sequence[BaseComponent] | None = None,
         space: BaseSpace | BaseNeighborhood | None = None,
         random_state: int | np.random.Generator | None = None,
@@ -175,7 +175,7 @@ class Element(GenericElement, BaseSystem):
         names = {*self._get_given_values(), *self.get_declarations(), MEMBERS}
         owned = GenericInteraction(f'{self.label}{OWN_LAWS}')
         owned._ends_with_members = False
-        owned.laws = self._get_owned_laws(laws, self.label, names) if callable(laws) else laws
+        owned.laws = self._get_owned_laws(laws, self.label, names)
         return [*compiled, owned]
 
     def _build_system(self) -> BaseSystem:

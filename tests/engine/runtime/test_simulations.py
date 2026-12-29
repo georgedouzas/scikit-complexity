@@ -2,6 +2,7 @@
 
 import inspect
 import time
+from functools import partial
 from types import SimpleNamespace
 from typing import Annotated
 
@@ -117,9 +118,10 @@ class CellElement(Element):
         self.alive = alive
 
 
-def _get_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
-    """Return the exponential growth of the population of the target."""
-    return [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)]
+def _get_growth_laws(target: str, s: SimpleNamespace) -> list[BaseTerm]:
+    """Return the exponential growth of the population `target`."""
+    x = s.get_value(f'{target}.x')
+    return [DynamicLaw(target=x, rate=s.get_value('r') * x)]
 
 
 def _get_logistic_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -141,32 +143,36 @@ def _get_brownian_laws(s: SimpleNamespace) -> list[BaseTerm]:
     ]
 
 
-def _get_consumption(s: SimpleNamespace) -> Expression:
-    """Return the consumption of a period, out of the wages of the sales and the deposits of the households."""
-    return s.alpha_income * s.wage_share * s.firms.sales + s.alpha_wealth * s.households.deposits
+def _get_consumption(s: SimpleNamespace, owner: str = '') -> Expression:
+    """Return the consumption of a period, out of the wages of the sales and the deposits of the households.
+
+    The shares are the constants of the interaction at the path `owner`, the own ones when it is empty.
+    """
+    income, wage, wealth = (s.get_value(f'{owner}{name}') for name in ('alpha_income', 'wage_share', 'alpha_wealth'))
+    return income * wage * s.get_value('firms.sales') + wealth * s.get_value('households.deposits')
 
 
 def _get_circuit_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the labelled flows of money of a period between households, firms, and a bank."""
-    households, firms, bank = s.households, s.firms, s.bank
+    households, firms, bank = (s.get_value(f'{sector}.deposits') for sector in ('households', 'firms', 'bank'))
+    sales, loans = s.get_value('firms.sales'), s.get_value('firms.loans')
     flows = [
-        ({households.deposits: -1, firms.deposits: +1}, _get_consumption(s), 'consumption'),
-        ({firms.deposits: -1, households.deposits: +1}, s.wage_share * firms.sales, 'wages'),
-        ({firms.deposits: -1, bank.deposits: +1}, s.interest * firms.loans, 'interest'),
-        ({bank.deposits: -1, households.deposits: +1}, s.payout * bank.deposits, 'dividends'),
-        ({firms.deposits: -1, households.deposits: +1}, s.distribution * firms.deposits, 'profits'),
-        ({firms.deposits: +1}, s.credit * firms.sales, 'lending'),
-        ({firms.deposits: -1}, s.repayment * firms.loans, 'repayments'),
+        ({households: -1, firms: +1}, _get_consumption(s), 'consumption'),
+        ({firms: -1, households: +1}, s.get_value('wage_share') * sales, 'wages'),
+        ({firms: -1, bank: +1}, s.get_value('interest') * loans, 'interest'),
+        ({bank: -1, households: +1}, s.get_value('payout') * bank, 'dividends'),
+        ({firms: -1, households: +1}, s.get_value('distribution') * firms, 'profits'),
+        ({firms: +1}, s.get_value('credit') * sales, 'lending'),
+        ({firms: -1}, s.get_value('repayment') * loans, 'repayments'),
     ]
     return [DynamicLaw(target=target, rate=amount, label=flow) for target, amount, flow in flows]
 
 
 def _get_ledger_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the loans of the firms after a period and their sales, the consumption of the period."""
-    firms, circuit = s.get_value('firms'), s.get_value('circuit')
-    loans = firms.loans + circuit.credit * firms.sales - circuit.repayment * firms.loans
-    consumption = _get_consumption(SimpleNamespace(**vars(circuit), firms=firms, households=s.get_value('households')))
-    return [DynamicLaw(target=firms.loans, update=loans), DynamicLaw(target=firms.sales, update=consumption)]
+    loans, sales = s.get_value('firms.loans'), s.get_value('firms.sales')
+    updated = loans + s.get_value('circuit.credit') * sales - s.get_value('circuit.repayment') * loans
+    return [DynamicLaw(target=loans, update=updated), DynamicLaw(target=sales, update=_get_consumption(s, 'circuit.'))]
 
 
 def _economy() -> System:
@@ -181,13 +187,12 @@ def _economy() -> System:
         'credit': 0.1,
         'repayment': 0.08,
     }
-    sectors = {'households': 'households', 'firms': 'firms', 'bank': 'bank'}
     return System(
         components=[
             SectorElement('households', deposits=60.0),
             SectorElement('firms', deposits=20.0, states={'loans': 50.0, 'sales': 40.0}),
             SectorElement('bank', deposits=10.0),
-            Interaction('circuit', roles=sectors, constants=shares, laws=_get_circuit_laws),
+            Interaction('circuit', constants=shares, laws=_get_circuit_laws),
             Interaction('ledger', laws=_get_ledger_laws),
         ],
         solver=EULER,
@@ -241,8 +246,7 @@ def _pushed_gas(n=500):
             gas,
             Interaction(
                 'inertia',
-                roles={'target': 'gas'},
-                constants={'mass': PerMember('target', np.ones(n))},
+                constants={'mass': PerMember('gas', np.ones(n))},
             ),
             push,
         ],
@@ -278,7 +282,7 @@ def _growth(r=1.0):
     return System(
         components=[
             Element('a', states={'x': 1.0}),
-            Interaction('g', roles={'target': 'a'}, constants={'r': r}, laws=_get_growth_laws),
+            Interaction('g', constants={'r': r}, laws=partial(_get_growth_laws, 'a')),
         ],
     )
 
@@ -584,7 +588,7 @@ def test_trajectory_gives_agent_locations_over_frames():
 
 def test_start_data_replace_the_values_of_components():
     """Test that a run starts from start data by state name, and a simulation rejects unknown initial names."""
-    growth = Interaction('growth', roles={'target': 'rabbits'}, constants={'r': 0.0}, laws=_get_growth_laws)
+    growth = Interaction('growth', constants={'r': 0.0}, laws=partial(_get_growth_laws, 'rabbits'))
     system = System(components=[Element('rabbits', states={'x': 10.0}), growth])
     trajectory = system.prepare({'rabbits.x': 20.0}).simulate(np.arange(2.0))
     assert trajectory.get_values('rabbits.x')[0] == pytest.approx(20.0)

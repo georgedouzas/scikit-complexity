@@ -185,7 +185,7 @@ class DuplicationDeletionSystem(BaseSystem):
         """Return the copy of one node a step, keeping each link with `inherit` and joining each node with `new`."""
         change = {
             **copy_links(
-                s.get_value('nodes', at='target'),
+                s.get_value('nodes'),
                 s.get_value('nodes', at='created'),
                 keep=self.inherit,
                 parent=self.parent,
@@ -214,7 +214,6 @@ class DuplicationDeletionSystem(BaseSystem):
         )
         birth = Interaction(
             'birth',
-            roles={'target': 'nodes', 'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             constants={'new': self.new},
             laws=lambda s: [DynamicLaw(jumps={'duplicate': self._get_duplicate(s)})],

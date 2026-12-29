@@ -156,7 +156,9 @@ class OilEconomySystem(StockFlowSystem):
     @staticmethod
     def _get_oil_price(s: SimpleNamespace, yields: Sequence[float], prices: Sequence[float] | None) -> Expression:
         """Return the price of the oil, the constant `price` of the namespace or a table of the yield."""
-        return s.price if prices is None else series(get_efficiency(s.target, yields), YIELD_LEVELS, prices)
+        if prices is None:
+            return s.get_value('price')
+        return series(get_efficiency(s.get_value('oil'), yields), YIELD_LEVELS, prices)
 
     def _check(self) -> None:
         """Raise an error for a constant outside its allowed values.
@@ -210,17 +212,17 @@ class OilEconomySystem(StockFlowSystem):
         """Return the extraction of the resource, the investment in capital, and its depreciation."""
         prices = None if self.price_table is None else tuple(float(value) for value in self.price_table)
         return {
-            'extraction': ('resource', None, lambda s: harvest(s.target, OIL_YIELD)),
+            'extraction': ('resource', None, lambda s: harvest(s.get_value('oil'), OIL_YIELD)),
             'investment': (
                 None,
                 'capital',
                 lambda s: get_investment(
-                    s.target,
-                    self._get_oil_price(s, OIL_YIELD, prices) * harvest(s.target, OIL_YIELD),
-                    s,
+                    s.get_value('oil'),
+                    self._get_oil_price(s, OIL_YIELD, prices) * harvest(s.get_value('oil'), OIL_YIELD),
+                    SimpleNamespace(cost=s.get_value('cost'), growth_goal=s.get_value('growth_goal')),
                 ),
             ),
-            'depreciation': ('capital', None, lambda s: s.target.capital / s.lifetime),
+            'depreciation': ('capital', None, lambda s: s.get_value('oil.capital') / s.get_value('lifetime')),
         }
 
 
@@ -341,7 +343,7 @@ def _population(flows, constants=None):
 
 def test_flow_takes_from_one_stock_what_it_gives_to_the_other() -> None:
     """Test that a flow between two stocks keeps their total and is recorded under its name."""
-    system = _population({'deaths': ('n', 'm', lambda s: s.d * s.target.n)}, {'d': 0.05})
+    system = _population({'deaths': ('n', 'm', lambda s: s.get_value('d') * s.get_value('population.n'))}, {'d': 0.05})
     trajectory = system.prepare().simulate(horizon=np.arange(3.0))
     n, m = trajectory.get_values('population.n'), trajectory.get_values('population.m')
     np.testing.assert_allclose(n + m, 10.0)
@@ -350,7 +352,10 @@ def test_flow_takes_from_one_stock_what_it_gives_to_the_other() -> None:
 
 def test_flows_hold_a_constant_they_share_once() -> None:
     """Test that two flows that read one constant compile it once, and `set_params` moves it."""
-    flows = {'births': (None, 'n', lambda s: s.r * s.target.n), 'deaths': ('n', None, lambda s: s.r * s.target.n)}
+    flows = {
+        'births': (None, 'n', lambda s: s.get_value('r') * s.get_value('population.n')),
+        'deaths': ('n', None, lambda s: s.get_value('r') * s.get_value('population.n')),
+    }
     system = _population(flows, {'r': 0.1})
     assert [name for name in system.prepare().constants_ if name.endswith('.r')] == ['flows.r']
     trajectory = system.set_params(flows__r=0.2).prepare().simulate(horizon=np.arange(2.0))
@@ -359,7 +364,10 @@ def test_flows_hold_a_constant_they_share_once() -> None:
 
 def test_flows_with_the_environment_close_a_loop_through_their_stock() -> None:
     """Test that births reinforce and deaths balance a population, as loops through each flow."""
-    flows = {'births': (None, 'n', lambda s: s.b * s.target.n), 'deaths': ('n', None, lambda s: s.d * s.target.n)}
+    flows = {
+        'births': (None, 'n', lambda s: s.get_value('b') * s.get_value('population.n')),
+        'deaths': ('n', None, lambda s: s.get_value('d') * s.get_value('population.n')),
+    }
     analysis = loops(_population(flows, {'b': 0.1, 'd': 0.05}).prepare())
     assert dict(zip(analysis.loops, analysis.polarities, strict=True)) == {
         ('population.n', 'population.births'): 'reinforcing',
@@ -400,7 +408,7 @@ class TankSystem(StockFlowSystem):
         return {'k': self.k}
 
     def _get_flows(self) -> FlowTable:
-        return {'drain': ('level', None, lambda s: s.k * s.target.level)}
+        return {'drain': ('level', None, lambda s: s.get_value('k') * s.get_value('tank.level'))}
 
 
 def tub(inflow: float, outflow: float) -> StockFlowSystem:
@@ -408,8 +416,8 @@ def tub(inflow: float, outflow: float) -> StockFlowSystem:
     return StockFlowSystem(
         stocks={'water': 50.0},
         flows={
-            'faucet': (None, 'water', lambda s: s.inflow),
-            'drain': ('water', None, lambda s: s.outflow),
+            'faucet': (None, 'water', lambda s: s.get_value('inflow')),
+            'drain': ('water', None, lambda s: s.get_value('outflow')),
         },
         constants={'inflow': inflow, 'outflow': outflow},
         element='tub',
@@ -435,7 +443,10 @@ def test_stock_flow_between_stocks_keeps_the_total() -> None:
     """Test that flows between stocks keep their total."""
     system = StockFlowSystem(
         stocks={'a': 10.0, 'b': 0.0},
-        flows={'forth': ('a', 'b', lambda s: 0.3 * s.target.a), 'back': ('b', 'a', lambda s: 0.1 * s.target.b)},
+        flows={
+            'forth': ('a', 'b', lambda s: 0.3 * s.get_value('stocks.a')),
+            'back': ('b', 'a', lambda s: 0.1 * s.get_value('stocks.b')),
+        },
     )
     trajectory = system.prepare().simulate(horizon=np.arange(41.0))
     np.testing.assert_allclose(trajectory.get_values('stocks.a') + trajectory.get_values('stocks.b'), 10.0, rtol=1e-9)
@@ -476,7 +487,7 @@ def test_stock_flow_rejects_a_negative_stock_it_allows_only_nonnegative() -> Non
     """Test that a stock allowed only nonnegative values rejects a negative one."""
     system = StockFlowSystem(
         stocks={'level': -1.0},
-        flows={'drain': ('level', None, lambda s: s.target.level)},
+        flows={'drain': ('level', None, lambda s: s.get_value('tank.level'))},
         allowed={'level': RealSet.closed_open(0, oo)},
         element='tank',
     )
@@ -488,7 +499,7 @@ def test_stock_flow_keeps_the_quantity_of_a_stock() -> None:
     """Test that the conservation monitor follows the quantity a stock holds."""
     system = StockFlowSystem(
         stocks={'water': 1.0},
-        flows={'drain': ('water', None, lambda s: s.target.water)},
+        flows={'drain': ('water', None, lambda s: s.get_value('tub.water'))},
         quantities={'water': 'water'},
         element='tub',
     )

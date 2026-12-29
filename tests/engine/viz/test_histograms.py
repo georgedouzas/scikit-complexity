@@ -113,7 +113,6 @@ def _staying(label: str) -> Interaction:
     """Return the rule of the agents of a group that leaves them as they are."""
     return Interaction(
         f'{label}_rule',
-        roles={'target': label},
         laws=lambda s: [DynamicLaw(target=s.get_value(label), update=_stay)],
     )
 

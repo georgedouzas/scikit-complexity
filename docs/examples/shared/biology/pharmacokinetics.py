@@ -109,7 +109,7 @@ class DosingInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=getattr(context.target, self.state), rate=self._get_rate(context)),
+            DynamicLaw(target=context.get_value(f'{self.target}.{self.state}'), rate=self._get_rate(context)),
         ]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
@@ -117,7 +117,7 @@ class DosingInteraction(Interaction):
 
         Args:
             namespace:
-                The namespace of the interaction, with the namespace of the target and the time `t`.
+                The view of the interaction, which reads the values of the target and the time by path.
 
         Returns:
             rate:
@@ -128,7 +128,7 @@ class DosingInteraction(Interaction):
             constant: Expression = dose
             return constant
         schedule: Expression = dose * pulse_train(
-            namespace.t,
+            namespace.get_value('time'),
             self.period,
             self.width,
             start=self.start,

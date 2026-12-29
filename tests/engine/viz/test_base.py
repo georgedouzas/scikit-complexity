@@ -1,6 +1,7 @@
 """Test the `base` module."""
 
 import inspect
+from functools import partial
 
 import networkx as nx
 import numpy as np
@@ -26,7 +27,7 @@ def _voters() -> System:
     return System(
         components=[
             Element('voters', states={'opinion': opinions}, constants={'n_members': N_VOTERS}),
-            Interaction('rule', roles={'target': 'voters'}, laws=_stay_laws),
+            Interaction('rule', laws=partial(_stay_laws, 'voters')),
         ],
         space=NetworkSpace(nx.cycle_graph(N_VOTERS)),
         random_state=0,

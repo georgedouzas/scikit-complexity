@@ -136,8 +136,10 @@ class MultiplierAcceleratorSystem(DynamicalSystem):
     @staticmethod
     def _get_next_income(s: SimpleNamespace) -> Expression:
         """Return the income of the next period, `c (1 + v) Y_t - c v Y_{t-1} + G`."""
-        economy = s.target
-        income: Expression = s.c * (1 + s.v) * economy.Y - s.c * s.v * economy.Y(t=s.t - 1) + s.G
+        c, v = s.get_value('c'), s.get_value('v')
+        income: Expression = (
+            c * (1 + v) * s.get_value('economy.Y') - c * v * s.get_value('economy.Y', lag=1) + s.get_value('G')
+        )
         return income
 
     def _get_states(self) -> dict[str, object]:

@@ -101,8 +101,9 @@ class XYSamplingInteraction(ThermalSamplingInteraction):
 
     def _get_energy(self, namespace: SimpleNamespace) -> Expression:
         """Return the local energy `-J sum_j cos(theta - theta_j)` of a spin."""
-        angle, other = getattr(namespace.target, self.state), getattr(namespace.target.other, self.state)
-        return -namespace.J * neighbors(cos(angle - other))
+        angle = namespace.get_value(f'{self.target}.{self.state}')
+        other = getattr(namespace.get_value(f'{self.target}.other'), self.state)
+        return -namespace.get_value('J') * neighbors(cos(angle - other))
 
 
 class XYSystem(systems.BaseSystem):

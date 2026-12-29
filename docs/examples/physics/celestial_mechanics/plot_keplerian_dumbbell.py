@@ -180,7 +180,7 @@ class DumbbellMotionInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the coordinates `(u, theta, v, phi, psi)` of the dumbbell."""
-        return [getattr(context.target, name) for name in COORDINATES]
+        return [context.get_value(f'{self.target}.{name}') for name in COORDINATES]
 
     def _get_lagrangian(
         self,
@@ -206,9 +206,9 @@ class DumbbellMotionInteraction(LagrangianInteraction):
         """
         d = SimpleNamespace(
             **dict(zip(COORDINATES, positions, strict=True)),
-            delta=context.delta,
-            epsilon=context.epsilon,
-            mu=context.mu,
+            delta=context.get_value('delta'),
+            epsilon=context.get_value('epsilon'),
+            mu=context.get_value('mu'),
         )
         rates = SimpleNamespace(**dict(zip(COORDINATES, velocities, strict=True)))
         kinetic, potential = _get_dumbbell_parts(d, rates)

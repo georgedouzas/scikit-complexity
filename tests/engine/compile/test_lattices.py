@@ -35,7 +35,6 @@ def _local(label, state, function, neighborhood, space, *, rule=None, schedule=N
     """Return a group on a space whose value `state` follows a local rule of its neighbourhood."""
     local = Interaction(
         'rule',
-        roles={'target': label},
         laws=lambda s: [
             UpdateTerm(
                 s.get_value(f'{label}.{state}'),
@@ -207,15 +206,16 @@ def test_neighbor_sum_ignores_padding():
 
     def laws(s):
         """Return the XY energy of a node, sampled by rotations."""
-        theta = s.target.theta
-        return [StaticLaw(objective=-s.target.J * neighbors(cos(theta - s.target.other.theta), kind='sum'), over=theta)]
+        theta = s.get_value('xy.theta')
+        objective = -s.get_value('xy.J') * neighbors(cos(theta - s.get_value('xy.other').theta), kind='sum')
+        return [StaticLaw(objective=objective, over=theta)]
 
     graph = nx.star_graph(4)
     angles = np.random.default_rng(0).uniform(0, 2 * np.pi, 5)
     xy = Element('xy', states={'theta': angles}, constants={'J': 1.3}, space=NetworkSpace(graph))
     solver = MetropolisSolver(moves={'xy.theta': 'rotate'}, schedule='colored', neighborhood=Neighborhood('adjacency'))
     system = System(
-        components=[xy, Interaction('energy', roles={'target': 'xy'}, laws=laws)],
+        components=[xy, Interaction('energy', laws=laws)],
         solver=solver,
     )
     (sampling,) = system.prepare()._problem.lattice
@@ -258,10 +258,12 @@ def _hexagonal_spins(space):
 
     def laws(s):
         """Return the energy of a spin over the temperature."""
-        spin = s.target.spin
+        spin = s.get_value('spins.spin')
         return [
             StaticLaw(
-                objective=-spin * sum(neighbors(spin, kind='each', neighborhood=hexagonal)) / s.target.temperature,
+                objective=-spin
+                * sum(neighbors(spin, kind='each', neighborhood=hexagonal))
+                / s.get_value('spins.temperature'),
                 over=spin,
             ),
         ]
@@ -269,7 +271,7 @@ def _hexagonal_spins(space):
     spins = Element('spins', states={'spin': 1.0}, constants={'temperature': 2.0}, space=space)
     solver = MetropolisSolver(moves={'spins.spin': 'flip'}, schedule='colored', neighborhood=hexagonal)
     return System(
-        components=[spins, Interaction('ising', roles={'target': 'spins'}, laws=laws)],
+        components=[spins, Interaction('ising', laws=laws)],
         solver=solver,
     )
 

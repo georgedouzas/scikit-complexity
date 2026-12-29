@@ -104,8 +104,9 @@ class PottsSamplingInteraction(ThermalSamplingInteraction):
 
     def _get_energy(self, namespace: SimpleNamespace) -> Expression:
         """Return the local energy `-J` times the number of neighbours in the spin's state."""
-        color, other = getattr(namespace.target, self.state), getattr(namespace.target.other, self.state)
-        return -namespace.J * neighbors(where(other == color, 1, 0))
+        color = namespace.get_value(f'{self.target}.{self.state}')
+        other = getattr(namespace.get_value(f'{self.target}.other'), self.state)
+        return -namespace.get_value('J') * neighbors(where(other == color, 1, 0))
 
 
 class PottsSystem(systems.BaseSystem):

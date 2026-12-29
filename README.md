@@ -72,14 +72,15 @@ ball = Element('ball', states={'x': 10.0}, constants={'m': 1.0})
 ```
 
 An `Interaction` acts on elements and changes their values, as gravity pulls the ball down and changes its height.
-Its roles name the elements it acts on, here the ball as its target. It can hold values of its own, such as the
+Its laws name the values they read by path, such as `'ball.x'`. It can hold values of its own, such as the
 acceleration `g` of gravity.
 
 An interaction changes values through its laws. A law is a rule that values follow. A `DynamicLaw` says how values
 change over time. A `StaticLaw` gives a condition the values meet at every moment, either an equation, such as the
 currents at a node of a circuit adding up to zero, or a quantity to minimise, such as the cost of a diet. The function
-`laws` receives the symbols of the interaction in `s`. `s.target.x` is the height of the ball, `s.t` is the time, and
-`s.g` is the acceleration, so the law says that $x'' = -g$.
+`laws` receives a view `s` and reads every value by path with `s.get_value`. `'ball.x'` is the height of the ball, its
+`order=2` the second derivative in time, and the short path `'g'` the acceleration of the interaction itself, so the law
+says that $x'' = -g$.
 
 ```python continuation
 from skcomplex.systems import Interaction
@@ -87,7 +88,7 @@ from skcomplex.components.laws import DynamicLaw
 
 
 def laws(s):
-    return [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-s.get_value('g'))]
+    return [DynamicLaw(target=s.get_value('ball.x', order=2), rate=-s.get_value('g'))]
 
 
 gravity = Interaction('gravity', constants={'g': 9.81}, laws=laws)
@@ -221,8 +222,8 @@ In short:
 | --- | --- | --- | --- | --- |
 | `System` | `Pipeline` | Holds elements, interactions, and other systems | A ball falling under the gravity of the Earth | `earth = System(components=[ball, gravity])` |
 | `Element` | A named step | An entity the system is made of, with its values | A ball at a height of 10 metres, with a mass of 1 kilogram | `ball = Element('ball', states={'x': 10.0}, constants={'m': 1.0})` |
-| `Interaction` | A named step | Acts on elements and changes their values through laws | Gravity pulling the ball | `gravity = Interaction('gravity', roles={'target': 'ball'}, constants={'g': 9.81}, laws=laws)` |
-| `DynamicLaw`, `StaticLaw` | The objective function of the final step | A rule that values follow | The height of the ball falls with an acceleration of `g` | `def laws(s): return [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=-s.g)]` |
+| `Interaction` | A named step | Acts on elements and changes their values through laws | Gravity pulling the ball | `gravity = Interaction('gravity', constants={'g': 9.81}, laws=laws)` |
+| `DynamicLaw`, `StaticLaw` | The objective function of the final step | A rule that values follow | The height of the ball falls with an acceleration of `g` | `def laws(s): return [DynamicLaw(target=s.get_value('ball.x', order=2), rate=-s.get_value('g'))]` |
 | `system.prepare(data)` | `pipeline.fit(X, y)` | Gets the system ready to run, from the values of its elements or from data | The ball thrown up at 3 metres per second | `earth.prepare({"ball.x'": 3.0})` |
 | `system.simulate(horizon, data)` | `pipeline.predict(X)` | Runs the system and returns its values over time | The height of the ball every quarter of a second for 1 second | `trajectory = earth.simulate(horizon=np.arange(5) * 0.25)` |
 | `solver`, `solver_params` | The `solver` param of a step | The method that solves the equations, and its params | The exact solution in place of a numerical one | `earth.set_params(solver='exact_linear_sde')` |
@@ -323,9 +324,10 @@ shows how to copy a script together with the code it shares with other scripts.
 
 ### Build a custom system
 
-A rule you use more than once is best written as a class of its own. It takes its roles and its constants as keyword
-arguments, as a scikit-learn estimator takes its params, and sets its laws in `laws_` from its method `_prepare`. There
-`s` holds the values of the bound elements, the constants of the interaction, and the time `s.t`.
+A rule you use more than once is best written as a class of its own. It takes the labels of the elements it acts on
+and its constants as keyword arguments, as a scikit-learn estimator takes its params, and sets its laws in `laws_` from
+its method `_prepare`. There `s.get_value` reads the values of the elements, the constants of the interaction, and the
+time `'time'` by path.
 
 You never say which values are states. A value that some law changes is a state, and every other value is a constant.
 The fields of the laws decide what kind of problem the system is and which solver runs it by default.

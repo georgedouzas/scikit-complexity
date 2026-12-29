@@ -113,8 +113,9 @@ class GlycolysisInteraction(Interaction):
                 The namespace of the interaction, with its rate constants and the cell extract.
         """
         super()._prepare(context)
-        constants = {name: vars(context)[name] for name in self.constants or {}}
-        s = SimpleNamespace(**vars(context.target), **constants)
+        values = {name: context.get_value(f'{self.target}.{name}') for name in CONCENTRATIONS}
+        constants = {name: context.get_value(name) for name in self.constants or {}}
+        s = SimpleNamespace(**values, **constants)
         v1 = s.V1 * s.ATP * s.GLC / ((s.K1GLC + s.GLC) * (s.K1ATP + s.ATP))
         inhibition = s.K2 * (1 + s.k2 * (s.ATP / s.AMP) ** 2)
         v2 = s.V2 * s.ATP * s.F6P**2 / ((inhibition + s.F6P**2) * (s.K2ATP + s.ATP))

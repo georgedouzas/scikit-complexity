@@ -150,8 +150,7 @@ class HouseholdDemandInteraction(Interaction):
 
         Args:
             s:
-                The namespace of the interaction, with the household as `target` and its own budget, share, and
-                elasticity.
+                The view of the interaction, which reads its own budget, share, and elasticity.
 
             price:
                 The price.
@@ -189,16 +188,18 @@ class HouseholdDemandInteraction(Interaction):
                 The namespace of the households.
         """
         super()._prepare(context)
-        s = context.get_value(self.target)
-        price = s.price * (1 + context.get_value('change'))
+        state = {
+            name: context.get_value(f'{self.target}.{name}') for name in ('price', 'demand', 'expenditure', 'utility')
+        }
+        price = state['price'] * (1 + context.get_value('change'))
         demand = self._get_demand(context, price)
         rest = context.get_value('budget') - price * demand
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=s.price, update=price),
-            DynamicLaw(target=s.demand, update=demand),
-            DynamicLaw(target=s.expenditure, update=price * demand),
+            DynamicLaw(target=state['price'], update=price),
+            DynamicLaw(target=state['demand'], update=demand),
+            DynamicLaw(target=state['expenditure'], update=price * demand),
             DynamicLaw(
-                target=s.utility,
+                target=state['utility'],
                 update=demand ** context.get_value('alpha') * rest ** (1 - context.get_value('alpha')),
             ),
         ]

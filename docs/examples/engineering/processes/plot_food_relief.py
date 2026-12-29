@@ -32,6 +32,8 @@ from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
 from skcomplex.types import Observable, Quantity, Role
 
+STOCKS = frozenset({'in_transit', 'warehouse'})
+
 
 class ReliefPipelineElement(Element):
     """Relief supply line that ships food to a warehouse and distributes it.
@@ -121,8 +123,11 @@ class ReliefPipelineInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = SimpleNamespace(**vars(context), **vars(context.target))
-        self.laws_: list[DynamicLaw] = ReliefPipelineInteraction._get_relief_laws(s)
+
+        def get_value(name: str) -> Expression:
+            return context.get_value(f'{self.target}.{name}' if name in STOCKS else name)
+
+        self.laws_: list[DynamicLaw] = ReliefPipelineInteraction._get_relief_laws(SimpleNamespace(get_value=get_value))
 
     @staticmethod
     def _need(s: SimpleNamespace) -> Expression:
@@ -130,7 +135,7 @@ class ReliefPipelineInteraction(Interaction):
 
         It starts at the onset of the disaster.
         """
-        return s.ration * s.affected * step(s.t, s.onset)
+        return s.get_value('ration') * s.get_value('affected') * step(s.get_value('time'), s.get_value('onset'))
 
     @staticmethod
     def _get_shipments(s: SimpleNamespace) -> Expression:
@@ -139,8 +144,8 @@ class ReliefPipelineInteraction(Interaction):
         The gaps are those of the stock and of the pipeline.
         """
         need = ReliefPipelineInteraction._need(s)
-        stock_gap = (s.cover * need - s.warehouse) / s.stock_time
-        pipeline_gap = (s.shipping_delay * need - s.in_transit) / s.pipeline_time
+        stock_gap = (s.get_value('cover') * need - s.get_value('warehouse')) / s.get_value('stock_time')
+        pipeline_gap = (s.get_value('shipping_delay') * need - s.get_value('in_transit')) / s.get_value('pipeline_time')
         return clip(need + stock_gap + pipeline_gap, 0)
 
     @staticmethod
@@ -150,16 +155,17 @@ class ReliefPipelineInteraction(Interaction):
         They follow a disaster.
         """
         shipments = ReliefPipelineInteraction._get_shipments(s)
+        in_transit, warehouse = s.get_value('in_transit'), s.get_value('warehouse')
         return [
-            DynamicLaw(target={s.in_transit: +1}, rate=shipments, label='shipping'),
+            DynamicLaw(target={in_transit: +1}, rate=shipments, label='shipping'),
             DynamicLaw(
-                target={s.in_transit: -1, s.warehouse: +1},
-                rate=distributed_delay(shipments, s.shipping_delay, 3),
+                target={in_transit: -1, warehouse: +1},
+                rate=distributed_delay(shipments, s.get_value('shipping_delay'), 3),
                 label='arrivals',
             ),
             DynamicLaw(
-                target={s.warehouse: -1},
-                rate=minimum(ReliefPipelineInteraction._need(s), s.warehouse / s.distribution_time),
+                target={warehouse: -1},
+                rate=minimum(ReliefPipelineInteraction._need(s), warehouse / s.get_value('distribution_time')),
                 label='distribution',
             ),
         ]

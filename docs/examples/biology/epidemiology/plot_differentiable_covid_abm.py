@@ -190,14 +190,17 @@ class CovidTransmissionInteraction(Interaction):
         """
         super()._prepare(context)
         namespace = context
-        s = namespace.get_value(self.target)
+        susceptible, infectious, removed, new = (
+            namespace.get_value(f'{self.target}.{name}') for name in ('s', 'i', 'r', 'new')
+        )
         betas = (
             namespace.get_value('beta_household'),
             namespace.get_value('beta_school'),
             namespace.get_value('beta_company'),
         )
         pressure = sum(
-            beta * reduction(s.other.i, weights=weights) for beta, weights in zip(betas, self.contacts, strict=True)
+            beta * reduction(namespace.get_value(f'{self.target}.other').i, weights=weights)
+            for beta, weights in zip(betas, self.contacts, strict=True)
         )
         infected = draw(
             'infect',
@@ -214,10 +217,10 @@ class CovidTransmissionInteraction(Interaction):
             hard=self.hard,
         )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=s.s, update=s.s - s.s * infected),
-            DynamicLaw(target=s.i, update=s.i + s.s * infected - s.i * recovered),
-            DynamicLaw(target=s.r, update=s.r + s.i * recovered),
-            DynamicLaw(target=s.new, update=s.s * infected),
+            DynamicLaw(target=susceptible, update=susceptible - susceptible * infected),
+            DynamicLaw(target=infectious, update=infectious + susceptible * infected - infectious * recovered),
+            DynamicLaw(target=removed, update=removed + infectious * recovered),
+            DynamicLaw(target=new, update=susceptible * infected),
         ]
 
 
@@ -260,11 +263,17 @@ class CaseCountInteraction(Interaction):
         """
         super()._prepare(context)
         namespace = context
-        cases, people = namespace.get_value(self.target), namespace.get_value(self.source)
+        people, new = namespace.get_value(self.source), namespace.get_value(f'{self.source}.new')
         children = np.asarray(self.children, dtype=float)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=cases.children, update=reduction(people.new, over=people, weights=children)),
-            DynamicLaw(target=cases.adults, update=reduction(people.new, over=people, weights=1.0 - children)),
+            DynamicLaw(
+                target=namespace.get_value(f'{self.target}.children'),
+                update=reduction(new, over=people, weights=children),
+            ),
+            DynamicLaw(
+                target=namespace.get_value(f'{self.target}.adults'),
+                update=reduction(new, over=people, weights=1.0 - children),
+            ),
         ]
 
 

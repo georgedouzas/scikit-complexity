@@ -1486,8 +1486,9 @@ class MetaphoriaSystem(BaseSystem):
         )
         dividends = Interaction(
             'dividends',
-            roles={'bank': 'bank', 'people': 'people', 'businesses': 'businesses'},
-            laws=lambda s: [DynamicLaw(target=s, update=MetaphoriaSystem._pay_dividends, label='banking')],
+            laws=lambda s: [
+                DynamicLaw(target=s, update=MetaphoriaSystem._pay_dividends, label='banking'),
+            ],
         )
         exchange: list[BaseInteraction] = (
             [CommonsInteraction('commons', people='people', labour=self.labour, resistance=resistance)]

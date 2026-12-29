@@ -271,7 +271,10 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 reactants={'A1': 1},
                 modifiers={'A2': 1},
                 constants={'c1': self.c1},
-                propensity=lambda s: s.c1 * s.target.A2 * s.first_growth.b1 * s.target.A1,
+                propensity=lambda s: s.get_value('c1')
+                * s.get_value('tumour.A2')
+                * s.get_value('first_growth.b1')
+                * s.get_value('tumour.A1'),
             ),
             ReactionInteraction(
                 'first_immune_kill',
@@ -279,7 +282,10 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 reactants={'A1': 1},
                 modifiers={'E': 1},
                 constants={'c2': self.c2},
-                propensity=lambda s: s.c2 * s.target.E * s.first_growth.b1 * s.target.A1,
+                propensity=lambda s: s.get_value('c2')
+                * s.get_value('tumour.E')
+                * s.get_value('first_growth.b1')
+                * s.get_value('tumour.A1'),
             ),
             ReactionInteraction(
                 'first_chemotherapy',
@@ -293,7 +299,10 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 reactants={'A1': 1},
                 modifiers={'E': 1},
                 constants={'u_vaccine': self.u_vaccine},
-                propensity=lambda s: s.first_growth.b1 * s.u_vaccine * s.target.A1 * s.target.E,
+                propensity=lambda s: s.get_value('first_growth.b1')
+                * s.get_value('u_vaccine')
+                * s.get_value('tumour.A1')
+                * s.get_value('tumour.E'),
             ),
             Interaction(
                 'second_growth',
@@ -313,7 +322,10 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 reactants={'A2': 1},
                 modifiers={'A1': 1},
                 constants={'c3': self.c3},
-                propensity=lambda s: s.c3 * s.target.A1 * s.second_growth.b2 * s.target.A2,
+                propensity=lambda s: s.get_value('c3')
+                * s.get_value('tumour.A1')
+                * s.get_value('second_growth.b2')
+                * s.get_value('tumour.A2'),
             ),
             ReactionInteraction(
                 'second_immune_kill',
@@ -321,7 +333,10 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 reactants={'A2': 1},
                 modifiers={'E': 1},
                 constants={'c4': self.c4},
-                propensity=lambda s: s.c4 * s.target.E * s.second_growth.b2 * s.target.A2,
+                propensity=lambda s: s.get_value('c4')
+                * s.get_value('tumour.E')
+                * s.get_value('second_growth.b2')
+                * s.get_value('tumour.A2'),
             ),
             ReactionInteraction(
                 'second_chemotherapy',
@@ -334,7 +349,10 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'A2': 1},
                 modifiers={'E': 1},
-                propensity=lambda s: s.second_growth.b2 * s.first_vaccine_kill.u_vaccine * s.target.A2 * s.target.E,
+                propensity=lambda s: s.get_value('second_growth.b2')
+                * s.get_value('first_vaccine_kill.u_vaccine')
+                * s.get_value('tumour.A2')
+                * s.get_value('tumour.E'),
             ),
             Interaction(
                 'immune_growth',
@@ -358,7 +376,7 @@ class ClonalChemoimmunotherapySystem(BaseSystem):
                             s.get_value('s1') * s.get_value('tumour.A1') + s.get_value('s2') * s.get_value('tumour.A2')
                         )
                         * s.get_value('tumour.E')
-                        / s.get_value('immune_growth').theta,
+                        / s.get_value('immune_growth.theta'),
                     ),
                 ],
             ),

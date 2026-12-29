@@ -217,7 +217,7 @@ class RestaurantsInteraction(Interaction):
                 The system view of the restaurants.
         """
         shared: dict[float, list[AgentViewProtocol]] = {}
-        for agent in system.get_agents('target'):
+        for agent in system.get_agents(self.target):
             if agent.alive:
                 shared.setdefault(float(getattr(agent, self.by)), []).append(agent)
         groups = []
@@ -249,7 +249,7 @@ class RestaurantsInteraction(Interaction):
             system:
                 The system view of the restaurants.
         """
-        visited = {float(getattr(agent, self.by)) for agent in system.get_agents('target')}
+        visited = {float(getattr(agent, self.by)) for agent in system.get_agents(self.target)}
         system.report('utilization', len(visited) / self.n_restaurants)
 
 

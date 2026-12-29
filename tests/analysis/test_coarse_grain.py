@@ -61,7 +61,7 @@ def _run_and_tumble_step(agent: AgentViewProtocol, system: SystemViewProtocol) -
 
 def _run_and_tumble_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the run and tumble of every agent."""
-    return [DynamicLaw(target=s.target, update=_run_and_tumble_step)]
+    return [DynamicLaw(target=s.get_value('bacteria'), update=_run_and_tumble_step)]
 
 
 def _run_and_tumble(
@@ -83,7 +83,6 @@ def _run_and_tumble(
     )
     run = DrawingInteraction(
         'run',
-        roles={'target': 'bacteria'},
         constants={'speed': speed, 'tumble_rate': tumble_rate, 'width': size},
         laws=_run_and_tumble_laws,
     )

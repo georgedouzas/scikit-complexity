@@ -35,7 +35,8 @@ class ReplicatorInteraction(Interaction):
 
         fitness:
             The function of the namespace that returns the fitness of a member, such as
-            `lambda s: reduction(s.target.x, weights=payoff)` for the payoff of a strategy against the others.
+            `lambda s: reduction(s.get_value('types.x'), weights=payoff)` for the payoff of a strategy against the
+            others in the group `'types'`.
 
         state:
             The name of the state of the members that holds the share.
@@ -86,7 +87,7 @@ class ReplicatorInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=getattr(context.target, self.state), rate=self._get_rate(context)),
+            DynamicLaw(target=context.get_value(f'{self.target}.{self.state}'), rate=self._get_rate(context)),
         ]
 
     def _get_fitness(self, namespace: SimpleNamespace) -> Expression:
@@ -106,13 +107,14 @@ class ReplicatorInteraction(Interaction):
 
         Args:
             namespace:
-                The namespace of the symbols the rate can use, with the namespace of the target.
+                The view of the interaction, which reads the values of the target by path.
 
         Returns:
             rate:
                 The rate of the share.
         """
-        share = getattr(namespace.target, self.state)
+        share = namespace.get_value(f'{self.target}.{self.state}')
+
         fitness = self._get_fitness(namespace)
         rate: Expression = share * (fitness - reduction(share * fitness))
         return rate

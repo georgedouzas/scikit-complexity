@@ -73,35 +73,41 @@ class SubstrateElement(Element):
         self.c = c
 
 
-def _network_laws(s: SimpleNamespace, infeasible: str = 'raise', threshold: float | None = None) -> list[BaseTerm]:
+def _network_laws(
+    s: SimpleNamespace,
+    infeasible: str = 'raise',
+    threshold: float | None = None,
+    cell: str = 'cell',
+) -> list[BaseTerm]:
     """Return the balances, the bounds, and the greatest growth of the toy network of Raman's Table 8.2."""
-    cell = s.cell
     terms: dict[str, list[object]] = {}
     laws: list[BaseTerm] = []
     for name, (coefficients, *_) in TOY_REACTIONS.items():
-        flux = getattr(cell, f'v_{name}')
+        flux = s.get_value(f'{cell}.v_{name}')
         for metabolite, coefficient in coefficients.items():
             terms.setdefault(metabolite, []).append(coefficient * flux)
         laws += [
-            StaticLaw(constraint=flux >= getattr(cell, f'lower_{name}')),
-            StaticLaw(constraint=flux <= getattr(cell, f'upper_{name}')),
+            StaticLaw(constraint=flux >= s.get_value(f'{cell}.lower_{name}')),
+            StaticLaw(constraint=flux <= s.get_value(f'{cell}.upper_{name}')),
         ]
     balances: list[BaseTerm] = [StaticLaw(constraint=sum(items[1:], items[0]) == 0) for items in terms.values()]
-    fluxes = [getattr(cell, f'v_{name}') for name in TOY_REACTIONS]
-    active = None if threshold is None else s.biomass.x > threshold
+    fluxes = [s.get_value(f'{cell}.v_{name}') for name in TOY_REACTIONS]
+    active = None if threshold is None else s.get_value('biomass.x') > threshold
+    objective = [-s.get_value(f'{cell}.v_vbio')]
     return [
         *balances,
         *laws,
-        StaticLaw(objective=[-cell.v_vbio], over=fluxes, active=active, objective_params={'infeasible': infeasible}),
+        StaticLaw(objective=objective, over=fluxes, active=active, objective_params={'infeasible': infeasible}),
     ]
 
 
-def _culture_laws(s: SimpleNamespace, interval: float) -> list[BaseTerm]:
+def _culture_laws(s: SimpleNamespace, interval: float, cell: str, biomass: str, substrate: str) -> list[BaseTerm]:
     """Return the uptake of `A`, bounded by Michaelis-Menten and by the medium, and the growth of the biomass."""
-    uptake, growth, amount, biomass = s.cell.v_b1, s.cell.v_vbio, s.substrate.c, s.biomass.x
+    uptake, growth = s.get_value(f'{cell}.v_b1'), s.get_value(f'{cell}.v_vbio')
+    amount, biomass = s.get_value(f'{substrate}.c'), s.get_value(f'{biomass}.x')
     held = where(amount > 0, amount, 0)
     return [
-        StaticLaw(constraint=uptake <= s.vmax * held / (s.km + held), over=uptake),
+        StaticLaw(constraint=uptake <= s.get_value('vmax') * held / (s.get_value('km') + held), over=uptake),
         StaticLaw(constraint=uptake <= held / (biomass * interval), over=uptake),
         DynamicLaw(target=amount, rate=-uptake * biomass * where(amount > 0, 1, 0)),
         DynamicLaw(target=biomass, rate=growth * biomass),
@@ -110,18 +116,17 @@ def _culture_laws(s: SimpleNamespace, interval: float) -> list[BaseTerm]:
 
 def _toy_network() -> System:
     """Return the flux balance of the toy network of Raman, which grows on `A` alone."""
-    network = Interaction('fba', roles={'cell': 'cell'}, laws=_network_laws)
+    network = Interaction('fba', laws=_network_laws)
     return System(components=[MetabolicCellElement('cell', states=TOY_FLUXES, constants=TOY_BOUNDS), network])
 
 
 def _toy_culture() -> System:
     """Return a batch culture of the toy network on `A`, its program and its medium moved by solvers of their own."""
-    network = Interaction('network', roles={'cell': 'cell'}, laws=lambda s: _network_laws(s, 'zero'))
+    network = Interaction('network', laws=lambda s: _network_laws(s, 'zero'))
     culture = Interaction(
         'exchange',
-        roles={'cell': 'fba/cell', 'biomass': 'culture/biomass', 'substrate': 'culture/glucose'},
         constants=UPTAKE,
-        laws=lambda s: _culture_laws(s, 0.05),
+        laws=lambda s: _culture_laws(s, 0.05, 'fba/cell', 'culture/biomass', 'culture/glucose'),
     )
     return System(
         components=[
@@ -140,14 +145,12 @@ def _toy_colony(shape: tuple[int, int]) -> System:
     initial[shape[0] // 2, shape[1] // 2] = 0.01
     network = Interaction(
         'fba',
-        roles={'cell': 'cells', 'biomass': 'biomass'},
-        laws=lambda s: _network_laws(s, 'zero', 0.0),
+        laws=lambda s: _network_laws(s, 'zero', 0.0, 'cells'),
     )
     culture = Interaction(
         'exchange',
-        roles={'cell': 'cells', 'biomass': 'biomass', 'substrate': 'glucose'},
         constants=UPTAKE,
-        laws=lambda s: _culture_laws(s, 0.1),
+        laws=lambda s: _culture_laws(s, 0.1, 'cells', 'biomass', 'glucose'),
     )
     spread = Interaction(
         'spread',

@@ -22,8 +22,10 @@ the report, with the reason. Run it from the root of the repository:
 from __future__ import annotations
 
 import ast
+import io
 import re
 import sys
+import tokenize
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -60,6 +62,13 @@ CELL_NAMES = frozenset({'edge', 'hyperedge'})
 EXPRESSION = '\x00'
 GETATTR_ARGUMENTS = 2
 KEPT_CALLS = frozenset({'_prepare', '_get_constant_symbol', '_get_member'})
+LINE_WIDTH = 120
+PROMPT_WIDTH = 4
+SHORT_CALL = 30
+DERIVATIVE = re.compile(r"(\w+)\.get_value\('([^']+)'\)\.diff\(\1\.get_value\('time'\)(?:, (\d+))?\)")
+OPENING = frozenset({'(', '[', '{'})
+CLOSING = frozenset({')', ']', '}'})
+OPERATORS = frozenset({'+', '-', '*', '/', '@', 'and', 'or', 'if', 'else', 'for'})
 
 
 @dataclass
@@ -1031,7 +1040,153 @@ def rewrite_file(
         for block, code in reversed(list(zip(blocks, rewritten, strict=True))):
             text = text[: block.start('code')] + code + text[block.end('code') :]
         return text
-    return rewrite_code(path, text, classes, report, shared, mode=mode)
+    text = rewrite_code(path, text, classes, report, shared, mode=mode)
+    return _rewrite_doctests(path, text, classes, report, shared, mode=mode)
+
+
+def _get_docstring_spans(text: str) -> list[tuple[int, int]]:
+    """Return the first and last line, counted from 0, of every docstring of a module."""
+    try:
+        tree = ast.parse(text)
+    except SyntaxError:
+        return []
+    spans = []
+    for node in ast.walk(tree):
+        body = getattr(node, 'body', None)
+        if not isinstance(body, list) or not body:
+            continue
+        first = body[0]
+        if isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant) and isinstance(first.value.value, str):
+            spans.append((first.lineno - 1, (first.end_lineno or first.lineno) - 1))
+    return spans
+
+
+def _rewrite_doctests(
+    path: Path,
+    text: str,
+    classes: dict[str, _Class],
+    report: _Report,
+    shared: frozenset[str],
+    *,
+    mode: str,
+) -> str:
+    """Return the text of a module with the examples of each docstring rewritten as one module."""
+    lines = text.split('\n')
+    for first, last in reversed(_get_docstring_spans(text)):
+        rewritten = _rewrite_examples(path, lines[first : last + 1], classes, report, shared, mode=mode)
+        if rewritten is not None:
+            lines[first : last + 1] = rewritten
+    return '\n'.join(lines)
+
+
+def _rewrite_examples(
+    path: Path,
+    lines: list[str],
+    classes: dict[str, _Class],
+    report: _Report,
+    shared: frozenset[str],
+    *,
+    mode: str,
+) -> list[str] | None:
+    """Return the lines of a docstring with its examples rewritten, or `None` when they stay."""
+    prompt = re.compile(r'^(?P<indent>\s*)(?P<mark>>>>|\.\.\.)(?: |$)')
+    code: list[str] = []
+    places: list[int] = []
+    indents: list[str] = []
+    for index, line in enumerate(lines):
+        match = prompt.match(line)
+        if match:
+            code.append(line[match.end() :])
+            places.append(index)
+            indents.append(match.group('indent'))
+    source = '\n'.join(code) + '\n'
+    if not code or ('laws=' not in source and HOOK not in source):
+        return None
+    new = rewrite_code(path, source, classes, report, shared, mode=mode)
+    new = DERIVATIVE.sub(lambda match: f"{match[1]}.get_value('{match[2]}', order={match[3] or 1})", new)
+    if new == source:
+        return None
+    try:
+        old_tree, new_tree = ast.parse(source), ast.parse(new)
+    except SyntaxError:
+        return None
+    if len(old_tree.body) != len(new_tree.body):
+        return None
+    new_lines = new.split('\n')
+    result = list(lines)
+    for old, fresh in reversed(list(zip(old_tree.body, new_tree.body, strict=True))):
+        start, end = places[old.lineno - 1], places[(old.end_lineno or old.lineno) - 1]
+        indent = indents[old.lineno - 1]
+        body = new_lines[fresh.lineno - 1 : fresh.end_lineno or fresh.lineno]
+        width = LINE_WIDTH - len(indent) - PROMPT_WIDTH
+        compound = isinstance(fresh, ast.FunctionDef | ast.ClassDef | ast.For | ast.While | ast.If | ast.With | ast.Try)
+        if not compound and any(len(item) > width for item in body):
+            body = _wrap('\n'.join(body), width)
+        written = [
+            f'{indent}{">>>" if number == 0 else "..."}{" " + item if item else ""}' for number, item in enumerate(body)
+        ]
+        result[start : end + 1] = written
+    return result
+
+
+def _wrap(statement: str, width: int) -> list[str]:
+    """Return the lines of a statement filled up to a width, broken after commas and brackets and before operators."""
+    try:
+        tokens = [
+            token
+            for token in tokenize.generate_tokens(io.StringIO(statement + '\n').readline)
+            if token.type not in {tokenize.NL, tokenize.NEWLINE, tokenize.ENDMARKER, tokenize.INDENT, tokenize.DEDENT}
+        ]
+    except (tokenize.TokenError, IndentationError):
+        return statement.split('\n')
+    flat = ''
+    breaks: list[tuple[int, int, int]] = []
+    depth = 0
+    opened: list[int] = []
+    previous = None
+    for token in tokens:
+        if previous is not None:
+            same = previous.end[0] == token.start[0]
+            gap = (
+                token.start[1] - previous.end[1]
+                if same
+                else int(
+                    previous.string not in OPENING and token.string not in CLOSING and token.string not in {',', '.'},
+                )
+            )
+            if depth and token.string in OPERATORS and gap:
+                breaks.append((len(flat), len(flat) + gap, depth + 1))
+            flat += ' ' * gap
+        flat += token.string
+        if token.string in OPENING:
+            depth += 1
+            breaks.append((len(flat), len(flat), depth))
+            opened.append(len(flat))
+        elif token.string in CLOSING:
+            depth -= 1
+            where = opened.pop() if opened else None
+            if where is not None and len(flat) - where < SHORT_CALL:
+                breaks = [item for item in breaks if item[0] != where or item[1] != where]
+        elif token.string == ',' and depth:
+            breaks.append((len(flat), len(flat) + 1, depth))
+        previous = token
+    lines: list[str] = []
+    start = 0
+    prefix = ''
+    while len(prefix) + len(flat) - start > width:
+        fitting = [item for item in breaks if start < item[0] and len(prefix) + item[0] - start <= width]
+        if not fitting:
+            break
+        filled = [item for item in fitting if len(prefix) + item[0] - start >= width // 2] or fitting
+        lowest = min(item[2] for item in filled)
+        cut, resume, _ = next(item for item in reversed(filled) if item[2] == lowest)
+        lines.append(prefix + flat[start:cut].rstrip())
+        start = resume
+        while start < len(flat) and flat[start] == ' ':
+            start += 1
+        prefix = '    '
+    lines.append(prefix + flat[start:])
+    return lines
 
 
 def rewrite_code(

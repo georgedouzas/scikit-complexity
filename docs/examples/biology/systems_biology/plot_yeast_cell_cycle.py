@@ -101,11 +101,13 @@ class ThresholdFunctionInteraction(Interaction):
                 The namespace of the node and its inputs.
         """
         super()._prepare(context)
-        weights = context.weights if self.inputs else ()
-        total = sum((weight * item.x for weight, item in zip(weights, context.inputs, strict=True)), start=SR(0))
-        unchanged = 0 if self.decays else context.target.x
+        weights = context.get_value('weights') if self.inputs else ()
+        values = [context.get_value(f'{item}.x') for item in self.inputs]
+        total = sum((weight * value for weight, value in zip(weights, values, strict=True)), start=SR(0))
+        value = context.get_value(f'{self.target}.x')
+        unchanged = 0 if self.decays else value
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=context.target.x, update=where(total > 0, 1, where(total < 0, 0, unchanged))),
+            DynamicLaw(target=value, update=where(total > 0, 1, where(total < 0, 0, unchanged))),
         ]
 
 

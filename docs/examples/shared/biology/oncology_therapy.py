@@ -179,8 +179,8 @@ class TumourImmuneChemotherapyInteraction(Interaction):
                 The namespace of the target.
         """
         super()._prepare(context)
-        s = context.get_value(self.target)
-        E, A, N, U = s.E, s.A, s.N, s.U
+        E, A, N, U = (context.get_value(f'{self.target}.{name}') for name in 'EANU')
+
         kill = 1 - exp(-U)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
@@ -204,7 +204,7 @@ class TumourImmuneChemotherapyInteraction(Interaction):
                 - context.get_value('c4') * N * A
                 - context.get_value('a3') * kill * N,
             ),
-            DynamicLaw(target=U, rate=s.u - context.get_value('k') * U),
+            DynamicLaw(target=U, rate=context.get_value(f'{self.target}.u') - context.get_value('k') * U),
         ]
 
 
@@ -290,8 +290,9 @@ class TherapySwitchInteraction(Interaction):
                 The namespace of the tumour.
         """
         super()._prepare(context)
-        guard = SR(self.signal(context) - context.threshold)
-        reset = {getattr(context.target, self.state): SR(self.value)}
+        guard = SR(self.signal(context) - context.get_value('threshold'))
+        reset = {context.get_value(f'{self.target}.{self.state}'): SR(self.value)}
+
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 events={self.label: {'when': guard, 'reset': reset, 'direction': self.direction, 'stop': False}},

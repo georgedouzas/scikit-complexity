@@ -199,7 +199,6 @@ class DavidsenEbelBornholdtSystem(BaseSystem):
         replacement = Interaction(
             'turnover',
             space=CellSpace(kind='pairs'),
-            roles={'created': 'nodes'},
             constants={'turnover': self.turnover},
             laws=lambda s: [DynamicLaw(jumps={'replace': replace(s)})],
         )

@@ -196,7 +196,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         source is 1 for the first class, whose source is the master sequence, and the last class keeps its own mutants.
         """
         master, share = s.get_value('master'), s.get_value(f'{target}.x')
-        u, sigma = s.u, s.sigma
+        u, sigma = s.get_value('u'), s.get_value('sigma')
         source_fitness = 1 if source == 'master' else 1 - sigma
         kept = 1 if last else 1 - u
         gained = u * source_fitness * s.get_value(f'{source}.x') + kept * (1 - sigma) * share

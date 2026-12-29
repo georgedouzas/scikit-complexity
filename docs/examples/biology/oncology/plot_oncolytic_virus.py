@@ -207,7 +207,7 @@ class OncolyticVirusSystem(BaseSystem):
                 products={'AV': 1},
                 modifiers={'AV': 1},
                 constants={'alpha': self.alpha},
-                propensity=lambda s: s.alpha * s.target.AU * s.target.AV,
+                propensity=lambda s: s.get_value('alpha') * s.get_value('tumour.AU') * s.get_value('tumour.AV'),
             ),
             ReactionInteraction(
                 'lysis',

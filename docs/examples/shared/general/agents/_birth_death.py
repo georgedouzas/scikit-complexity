@@ -330,11 +330,11 @@ class BirthDeathInteraction(Interaction):
         if self.mutate is not None:
             values = self.mutate(values, system)
         if self.group is not None:
-            system.create(self._get_role('group'), place, **values)
+            system.create(getattr(self, self._get_role('group')), place, **values)
         elif agent is not None:
             agent.create(None, place, **values)
         else:
-            system.create(self._get_role('target'), place, **values)
+            system.create(getattr(self, self._get_role('target')), place, **values)
 
     def _bear(self, agent: AgentViewProtocol, places: list[object], system: SystemViewProtocol) -> None:
         """Create the new agents of a parent at their places.
@@ -365,7 +365,7 @@ class BirthDeathInteraction(Interaction):
         It removes a member of the group that is kin of the agent, if there is one.
         """
         kin = self.kin
-        group = self._get_role('target' if self.group is None else 'group')
+        group = getattr(self, self._get_role('target' if self.group is None else 'group'))
         members = (item for item in system.get_agents(group) if item.alive and (kin is None or kin(agent, item)))
         if self.pick == 'random':
             candidates = list(members)
@@ -441,8 +441,8 @@ class BirthDeathInteraction(Interaction):
         """Run the process of one agent in its own activation."""
         if not agent.alive:
             return
-        neighbor = self.placement == 'neighbor'
-        occupied = {other.location_key for other in system.get_agents(self._get_role('target'))} if neighbor else set()
+        agents = system.get_agents(getattr(self, self._get_role('target'))) if self.placement == 'neighbor' else []
+        occupied = {other.location_key for other in agents}
         self._act(agent, occupied, system)
 
     def _live(self, system: SystemViewProtocol) -> None:
@@ -450,7 +450,7 @@ class BirthDeathInteraction(Interaction):
 
         It follows the schedule, and creates the offspring of those that give birth.
         """
-        agents = system.get_agents(self._get_role('target'))
+        agents = system.get_agents(getattr(self, self._get_role('target')))
         occupied = {agent.location_key for agent in agents} if self.placement == 'neighbor' else set()
         births = deaths = 0
         order = (
@@ -479,6 +479,10 @@ class BirthDeathInteraction(Interaction):
         """
         if self.schedule == 'member':
             return [
-                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._live_member, label=self.phase),
+                DynamicLaw(
+                    target=namespace.get_value(getattr(self, self._get_role('target'))),
+                    update=self._live_member,
+                    label=self.phase,
+                ),
             ]
         return [DynamicLaw(target=namespace, update=self._live, label=self.phase)]

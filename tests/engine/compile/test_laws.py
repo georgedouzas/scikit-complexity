@@ -844,10 +844,10 @@ def test_increment_flow_to_the_next_member_moves_every_amount_along_the_group(bo
     """Test that `{s.n: -1, shift_member(s.n, 1): +1}` moves each site's amount to the next, none past a fixed end."""
 
     def laws(s):
-        n = s.target.n
+        n = s.get_value('sites.n')
         return [UpdateTerm({n: -1, shift_member(n, 1, boundary=boundary): +1}, n, increment=True, label='hops')]
 
-    hops = Interaction('hops', roles={'target': 'sites'}, laws=laws)
+    hops = Interaction('hops', laws=laws)
     sites = Element('sites', states={'n': np.array([2.0, 1.0, 3.0])}, space=LatticeSpace(3, boundary=boundary))
     trajectory = System(components=[sites, hops]).prepare().simulate(horizon=1)
     np.testing.assert_allclose(trajectory.get_values('sites.n')[-1], expected)

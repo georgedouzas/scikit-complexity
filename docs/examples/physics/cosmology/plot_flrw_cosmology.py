@@ -225,12 +225,12 @@ class FLRWCosmologySystem(BaseSystem):
         The tensor is that of matter, radiation, and vacuum at rest, with the densities measured by the constants of
         the interaction today relative to the critical density `3 H0² / κ`.
         """
-        a = s.target.a
-        critical = 3 * s.H0**2 / COUPLING
-        matter = s.omega_matter / a**3
-        radiation = s.omega_radiation / a**4
-        density = critical * (matter + radiation + s.omega_lambda)
-        pressure = critical * (radiation / 3 - s.omega_lambda)
+        a, vacuum = s.get_value('universe.a'), s.get_value('omega_lambda')
+        critical = 3 * s.get_value('H0') ** 2 / COUPLING
+        matter = s.get_value('omega_matter') / a**3
+        radiation = s.get_value('omega_radiation') / a**4
+        density = critical * (matter + radiation + vacuum)
+        pressure = critical * (radiation / 3 - vacuum)
         return diagonal_matrix(SR, [-density, pressure, pressure, pressure])
 
     def _get_curvature(self) -> float:
@@ -394,7 +394,7 @@ dust = EinsteinFieldEquationsInteraction(
     unknowns='a',
     space=_flat_universe(),
     index_pairs=[(1, 1)],
-    source=lambda s: diagonal_matrix(SR, [-s.target.rho / s.target.a**3, 0, 0, 0]),
+    source=lambda s: diagonal_matrix(SR, [-s.get_value('universe.rho') / s.get_value('universe.a') ** 3, 0, 0, 0]),
 )
 universe = Element('universe', states={'a': 1.0, "a'": 1.0}, constants={'rho': rho})
 run = System(components=[universe, dust], solver=ACCURATE).prepare().simulate(horizon=np.arange(21) * 0.1)

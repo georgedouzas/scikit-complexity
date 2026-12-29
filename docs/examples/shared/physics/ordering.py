@@ -99,8 +99,8 @@ class LandauEnergyInteraction(GradientInteraction):
             density:
                 The density of the free energy.
         """
-        phi = getattr(namespace.target, self.state)
-        return -(phi**2) / 2 + phi**4 / 4 - namespace.kappa * phi * laplacian(phi) / 2
+        phi = namespace.get_value(f'{self.target}.{self.state}')
+        return -(phi**2) / 2 + phi**4 / 4 - namespace.get_value('kappa') * phi * laplacian(phi) / 2
 
 
 class AllenCahnSystem(BaseSystem):

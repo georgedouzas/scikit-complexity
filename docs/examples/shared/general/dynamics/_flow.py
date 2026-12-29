@@ -21,8 +21,8 @@ class FlowInteraction(Interaction):
     Every flow `f` takes `f` from the stock it leaves and gives `f` to the stock it enters, as the rate law
     `DynamicLaw(target={leaves: -1, enters: +1}, rate=f, label=name)`, so the total of the stocks is kept and the
     trajectory records `f` as `<element>.<name>`. A flow from outside the system enters a stock and leaves none, and a
-    flow out of the system leaves a stock and enters none. An amount is a function of the namespace whose `target`
-    holds the values of the element, whose `t` holds the time, and which holds every entry of `constants` by name.
+    flow out of the system leaves a stock and enters none. An amount is a function of the view of the interaction,
+    which reads a value of the element by path, the time as `'time'`, and every entry of `constants` by name.
 
     Unlike `EquationInteraction`, which gives every state its rate, it changes two stocks by one amount, so what leaves
     one enters the other. Choose it when amounts move between stocks, as in system dynamics.
@@ -39,12 +39,13 @@ class FlowInteraction(Interaction):
 
         flows:
             The stock every flow leaves, or `None` for a flow from outside the system, the stock it enters, or `None`
-            for a flow out of the system, and its amount per unit of time as a function of the namespace or a number,
-            by the name of the flow, such as `{'births': (None, 'n', lambda s: s.b * s.target.n)}`, or `None`.
+            for a flow out of the system, and its amount per unit of time as a function of the view or a number, by
+            the name of the flow, such as `{'births': (None, 'n', lambda s: s.get_value('b') * s.get_value('town.n'))}`,
+            or `None`.
 
         constants:
-            The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
-            lists them as `<label>__<name>`.
+            The model constants its functions read as `s.get_value('<name>')`, by name, such as `{'k': 0.5}`, or
+            `None`. A system lists them as `<label>__<name>`.
 
     """
 
@@ -78,13 +79,15 @@ class FlowInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the element.
+                The view of the interaction.
         """
         super()._prepare(context)
         laws: list[DynamicLaw] = []
         for name, (leaves, enters, amount) in (self.flows or {}).items():
             value = SR(amount(context) if callable(amount) else amount)
             signs = {leaves: -1, enters: 1}
-            stocks = {getattr(context.target, stock): sign for stock, sign in signs.items() if stock is not None}
+            stocks = {
+                context.get_value(f'{self.target}.{stock}'): sign for stock, sign in signs.items() if stock is not None
+            }
             laws.append(DynamicLaw(target=stocks, rate=value, label=name))
         self.laws_ = laws

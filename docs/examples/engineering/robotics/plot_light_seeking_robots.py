@@ -141,30 +141,31 @@ class LightSensitivityInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the robots, the time `t`, and the constants.
+                The view of the interaction.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        x, y, phi = s.target.x, s.target.y, s.target.phi
+        s, t = context, context.get_value('time')
+        x, y, phi = (s.get_value(f'{self.target}.{name}') for name in ('x', 'y', 'phi'))
         sensed = (
             LightSensitivityInteraction._get_light(s, x(t=t - self.delay), y(t=t - self.delay))
             if self.delay
             else LightSensitivityInteraction._get_light(s, x, y)
         )
-        speed = s.V_inf + (s.V0 - s.V_inf) * exp(-sensed)
-        reach = where(sqrt(x**2 + y**2) > s.R, sqrt(x**2 + y**2), s.R)
+        v_inf, radius = s.get_value('V_inf'), s.get_value('R')
+        speed = v_inf + (s.get_value('V0') - v_inf) * exp(-sensed)
+        reach = where(sqrt(x**2 + y**2) > radius, sqrt(x**2 + y**2), radius)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=x.diff(t), rate=speed * cos(phi)),
-            DynamicLaw(target=y.diff(t), rate=speed * sin(phi)),
-            DynamicLaw(target=phi, noise=sqrt(2 / s.tau)),
-            DynamicLaw(target=x, update=x * s.R / reach),
-            DynamicLaw(target=y, update=y * s.R / reach),
+            DynamicLaw(target=s.get_value(f'{self.target}.x', order=1), rate=speed * cos(phi)),
+            DynamicLaw(target=s.get_value(f'{self.target}.y', order=1), rate=speed * sin(phi)),
+            DynamicLaw(target=phi, noise=sqrt(2 / s.get_value('tau'))),
+            DynamicLaw(target=x, update=x * radius / reach),
+            DynamicLaw(target=y, update=y * radius / reach),
         ]
 
     @staticmethod
     def _get_light(s: SimpleNamespace, x: Expression, y: Expression) -> Expression:
         """Return the Gaussian light intensity `I0 exp(-(x^2 + y^2) / r0^2)` at a point."""
-        return s.I0 * exp(-(x**2 + y**2) / s.r0**2)
+        return s.get_value('I0') * exp(-(x**2 + y**2) / s.get_value('r0') ** 2)
 
 
 class LightSeekingRobotsSystem(BaseSystem):

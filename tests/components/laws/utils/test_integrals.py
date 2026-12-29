@@ -101,14 +101,13 @@ def test_integral_transform_with_an_antisymmetric_kernel_conserves_the_total() -
         return (1 + tanh(2 * ((first - second) + (first**2 - second**2)))) / 2
 
     def rate(s: SimpleNamespace) -> object:
-        return s.target.x * integral_transform(s.target.x, victory(z, u) - victory(u, z), ('z',))
+        return s.get_value('g.x') * integral_transform(s.get_value('g.x'), victory(z, u) - victory(u, z), ('z',))
 
     space = PhaseSpace(LatticeSpace((1,)), [('z', 50, 0.0, 1.0, False)]).prepare()
     start = 1.0 + np.sin(3 * space.coordinates_['z'])[None, :]
     transform = Interaction(
         'r',
-        roles={'target': 'g'},
-        laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=rate(s))],
+        laws=lambda s: [DynamicLaw(target=s.get_value('g.x', order=1), rate=rate(s))],
     )
     system = System(
         components=[AmountElement('g', x=start, space=space), transform],

@@ -124,8 +124,10 @@ class AlarmInteraction(ReactionInteraction):
                 The propensity of the alarm.
         """
         s = namespace
-        calm, nervous = s.calm.x, s.nervous.x
-        propensity: Expression = (s.spontaneous + s.contagion * nervous / (calm + nervous)) * calm
+        calm, nervous = s.get_value(f'{self.calm}.x'), s.get_value(f'{self.nervous}.x')
+        propensity: Expression = (
+            s.get_value('spontaneous') + s.get_value('contagion') * nervous / (calm + nervous)
+        ) * calm
         return propensity
 
 

@@ -139,24 +139,24 @@ class AutocatalyticGrowthInteraction(Interaction):
                 The namespace of the group of species.
         """
         super()._prepare(context)
-        s = context.get_value(self.target)
-        grown = s.x + context.get_value('h') * neighbors(s.other.x) + 1e-6
+        x, tie = context.get_value(f'{self.target}.x'), context.get_value(f'{self.target}.tie')
+        grown = x + context.get_value('h') * neighbors(context.get_value(f'{self.target}.other').x) + 1e-6
         if not self.updates:
-            self.laws_: list[DynamicLaw] = [DynamicLaw(target=s.x, update=grown / reduction(grown))]
+            self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, update=grown / reduction(grown))]
             return
-        key = s.x + 1e-9 * s.tie
+        key = x + 1e-9 * tie
         update = mod(context.get_value('time'), context.get_value('period')) > context.get_value('period') - 3 / 2
         least = where(both(key <= reduction(key, kind='min'), update), 1, 0)
         self.laws_ = [
-            DynamicLaw(target=s.x, update=grown / reduction(grown)),
-            DynamicLaw(target=s.tie, update=draw('tie', 'uniform')),
-            DynamicLaw(target=s.fresh, update=0),
-            DynamicLaw(jumps={'remove': {'probability': least, 'change': {node(s): -1}}}),
+            DynamicLaw(target=x, update=grown / reduction(grown)),
+            DynamicLaw(target=tie, update=draw('tie', 'uniform')),
+            DynamicLaw(target=context.get_value(f'{self.target}.fresh'), update=0),
+            DynamicLaw(jumps={'remove': {'probability': least, 'change': {node(context.get_value(self.target)): -1}}}),
         ]
 
     def _get_arrival(self, s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the arrival of a new species with `k` random catalysts at every graph update."""
-        update = where(mod(s.t, self.period) > self.period - 3 / 2, 1, 0)
+        update = where(mod(s.get_value('time'), self.period) > self.period - 3 / 2, 1, 0)
         new, drawn = s.get_value(self.target, at='created'), s.get_value(self.target, at='j')
         return [DynamicLaw(jumps={'arrive': {'probability': update, 'change': {edge(new, drawn): self.k}}})]
 

@@ -555,7 +555,6 @@ class TumourAngiogenesisSystem(BaseSystem):
         """Return the interaction that runs a rule on every member of a group, in its activation."""
         return Interaction(
             label,
-            roles={'target': group},
             laws=lambda s: [DynamicLaw(target=s.get_value(group), update=rule)],
             constants=params,
         )

@@ -196,12 +196,11 @@ class TumourGrowthInteraction(Interaction):
             self._invade(cell, neighbours, system)
         self._relax(cell, neighbours, system)
 
-    @staticmethod
-    def _get_edge_distance(cell: SpringCellView, system: SystemViewProtocol) -> float:
+    def _get_edge_distance(self, cell: SpringCellView, system: SystemViewProtocol) -> float:
         """Return the distance of a cell to the nearest healthy cell, from a tree kept for the step."""
         storage = system.storage
         if storage.get('time') != system.time:
-            cells = cast('list[SpringCellView]', system.get_agents('target'))
+            cells = cast('list[SpringCellView]', system.get_agents(self.target))
             healthy = [item.location for item in cells if not item.cancer]
             storage['time'] = system.time
             storage['tree'] = cKDTree(np.asarray(healthy, dtype=float)) if healthy else None

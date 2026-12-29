@@ -177,11 +177,12 @@ class OpinionEncountersInteraction(EncounterInteraction):
 
     def _get_rate(self, s: SimpleNamespace) -> object:
         """Return the encounter rate."""
-        return s.eta
+        return s.get_value('eta')
 
     def _get_kernel(self, s: SimpleNamespace) -> object:
         """Return the table of the persuasion and repulsion of the opinion levels."""
-        return persuasion_table(int(self.levels), int(self.confidence), s.persuasion, s.repulsion)
+        persuasion, repulsion = s.get_value('persuasion'), s.get_value('repulsion')
+        return persuasion_table(int(self.levels), int(self.confidence), persuasion, repulsion)
 
 
 def opinion_observables(levels: int) -> list[Observable]:

@@ -255,9 +255,11 @@ class WeightedSumInteraction(Interaction):
         """Set the update of the target."""
         super()._prepare(context)
         s = context
-        weights = s.weights if isinstance(self.weights, Sequence) else [s.weights] * len(s.inputs)
-        summed = sum((w * item.x for w, item in zip(weights, s.inputs, strict=True)), 0)
-        self.laws_ = [DynamicLaw(target=s.target.x, update=summed)]
+        weights = s.get_value('weights')
+        weights = weights if isinstance(self.weights, Sequence) else [weights] * len(self.inputs)
+        read = [s.get_value(f'{label}.x') for label in self.inputs]
+        summed = sum((w * x for w, x in zip(weights, read, strict=True)), 0)
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.x'), update=summed)]
 
 
 class WeightedInputInteraction(Interaction):
@@ -414,26 +416,32 @@ class HeadingElement(Element):
         self.theta = theta
 
 
-def _logistic_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
-    """Return the logistic growth of a population towards its carrying capacity."""
-    x = s.target.x
-    return [DynamicLaw(target=x, rate=s.r * x * (1 - x / s.K))]
+def _logistic_growth_laws(target: str, s: SimpleNamespace) -> list[BaseTerm]:
+    """Return the logistic growth of the population `target` towards its carrying capacity."""
+    x = s.get_value(f'{target}.x')
+    return [DynamicLaw(target=x, rate=s.get_value('r') * x * (1 - x / s.get_value('K')))]
 
 
-def _exponential_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
-    """Return the growth of a population at a constant per-capita rate."""
-    return [DynamicLaw(target=s.target.x, rate=s.r * s.target.x)]
+def _exponential_growth_laws(target: str, s: SimpleNamespace) -> list[BaseTerm]:
+    """Return the growth of the population `target` at a constant per-capita rate."""
+    x = s.get_value(f'{target}.x')
+    return [DynamicLaw(target=x, rate=s.get_value('r') * x)]
 
 
-def _predation_laws(s: SimpleNamespace) -> list[BaseTerm]:
-    """Return the loss of prey and the gain of predators from their encounters."""
-    encounters = s.predator.x * s.prey.x
-    return [DynamicLaw(target=s.prey.x, rate=-s.a * encounters), DynamicLaw(target=s.predator.x, rate=s.b * encounters)]
+def _predation_laws(predator: str, prey: str, s: SimpleNamespace) -> list[BaseTerm]:
+    """Return the loss of the prey `prey` and the gain of the predators `predator` from their encounters."""
+    predators, preys = s.get_value(f'{predator}.x'), s.get_value(f'{prey}.x')
+    encounters = predators * preys
+    return [
+        DynamicLaw(target=preys, rate=-s.get_value('a') * encounters),
+        DynamicLaw(target=predators, rate=s.get_value('b') * encounters),
+    ]
 
 
-def _mortality_laws(s: SimpleNamespace) -> list[BaseTerm]:
-    """Return the death of a population at a constant per-capita rate."""
-    return [DynamicLaw(target=s.target.x, rate=-s.d * s.target.x)]
+def _mortality_laws(target: str, s: SimpleNamespace) -> list[BaseTerm]:
+    """Return the death of the population `target` at a constant per-capita rate."""
+    x = s.get_value(f'{target}.x')
+    return [DynamicLaw(target=x, rate=-s.get_value('d') * x)]
 
 
 def _logistic_map_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -461,14 +469,16 @@ def _reaction_laws(propensity: Expression, changes: dict[Expression, int], mode:
 
 def _infection_laws(mode: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the infection of susceptible people by infected ones, `S + I -> 2 I`."""
-    propensity = SR(s.beta) * s.susceptible.x * s.infected.x
-    return _reaction_laws(propensity, {s.susceptible.x: -1, s.infected.x: 1}, mode)
+    susceptible, infected = s.get_value('S.x'), s.get_value('I.x')
+    propensity = SR(s.get_value('beta')) * susceptible * infected
+    return _reaction_laws(propensity, {susceptible: -1, infected: 1}, mode)
 
 
 def _recovery_laws(mode: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the recovery of infected people, `I -> R`."""
-    propensity = SR(s.gamma) * s.infected.x
-    return _reaction_laws(propensity, {s.infected.x: -1, s.recovered.x: 1}, mode)
+    infected = s.get_value('I.x')
+    propensity = SR(s.get_value('gamma')) * infected
+    return _reaction_laws(propensity, {infected: -1, s.get_value('R.x'): 1}, mode)
 
 
 def _poisson_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -535,7 +545,7 @@ def _flock(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
     """Steer a boid by the cohesion, separation, and alignment of the boids around it, within its speed limits."""
     if not agent.alive:
         return
-    groups = set(system.get_groups('target'))
+    groups = set(system.get_groups('flock'))
     found: dict[float, list[AgentViewProtocol]] = {}
     terms = []
     zones = (('radius', _get_cohesion, 'mean'), ('separation_radius', _get_separation, 'sum'))
@@ -566,12 +576,12 @@ def _fly(agent: AgentViewProtocol, system: SystemViewProtocol) -> None:
 
 def _flocking_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the steering of every boid."""
-    return [DynamicLaw(target=s.target, update=_flock)]
+    return [DynamicLaw(target=s.get_value('flock'), update=_flock)]
 
 
 def _flight_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the flight of every boid."""
-    return [DynamicLaw(target=s.target, update=_fly)]
+    return [DynamicLaw(target=s.get_value('flock'), update=_fly)]
 
 
 def _relocation_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -581,7 +591,7 @@ def _relocation_laws(s: SimpleNamespace) -> list[BaseTerm]:
 
 def _relocate(system: SystemViewProtocol) -> None:
     """Move every unhappy resident, in a random order, to a random empty cell."""
-    agents = system.get_agents('target')
+    agents = system.get_agents('residents')
     for index in system.random_state.permutation(len(agents)):
         agent = agents[int(index)]
         if not agent.alive or not isinstance(system, SystemView):
@@ -629,9 +639,10 @@ def _largest_cluster(residents: npt.ArrayLike, *, kinds: npt.NDArray[np.float64]
 
 def _alignment_laws(neighborhood: BaseNeighborhood, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the heading of every particle, the mean heading around it plus a uniform noise."""
-    mean = neighbors(s.target.other.theta, kind='circular-mean', neighborhood=neighborhood, weights=None)
-    noise = draw('noise', 'uniform', loc=-s.eta * math.pi, scale=s.eta * math.pi - -s.eta * math.pi)
-    return [DynamicLaw(target=s.target.theta, update=mean + noise)]
+    mean = neighbors(s.get_value('flock.other').theta, kind='circular-mean', neighborhood=neighborhood, weights=None)
+    eta = s.get_value('eta')
+    noise = draw('noise', 'uniform', loc=-eta * math.pi, scale=eta * math.pi - -eta * math.pi)
+    return [DynamicLaw(target=s.get_value('flock.theta'), update=mean + noise)]
 
 
 def _propulsion_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -667,30 +678,29 @@ def _nematic_order(s: SimpleNamespace) -> Expression:
 
 def _autocatalysis_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the cubic autocatalysis `u + 2 v -> 3 v`."""
-    u, v = s.target.u, s.target.v
-    propensity = SR(s.k) * u * v**2
+    u, v = s.get_value('cells.u'), s.get_value('cells.v')
+    propensity = SR(s.get_value('k')) * u * v**2
     return [DynamicLaw(target=u, rate=-1 * propensity), DynamicLaw(target=v, rate=1 * propensity)]
 
 
 def _flow_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the feed of `u` and the removal of `v` at the rate `F`."""
-    return [
-        DynamicLaw(target=s.target.u, rate=s.F * (1 - s.target.u)),
-        DynamicLaw(target=s.target.v, rate=-s.F * s.target.v),
-    ]
+    u, v, F = s.get_value('cells.u'), s.get_value('cells.v'), s.get_value('F')
+    return [DynamicLaw(target=u, rate=F * (1 - u)), DynamicLaw(target=v, rate=-F * v)]
 
 
 def _decay_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the decay `v -> 0` at the rate `k`."""
-    return [DynamicLaw(target=s.target.v, rate=-1 * (SR(s.k) * s.target.v))]
+    v = s.get_value('cells.v')
+    return [DynamicLaw(target=v, rate=-1 * (SR(s.get_value('k')) * v))]
 
 
 def _diffusion_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the diffusion of `u` and `v` at the diffusivities `Du` and `Dv`."""
-    u, v = s.target.u, s.target.v
+    u, v = s.get_value('cells.u'), s.get_value('cells.v')
     return [
-        DynamicLaw(target=u.diff(s.t), rate=s.Du * laplacian(u)),
-        DynamicLaw(target=v.diff(s.t), rate=s.Dv * laplacian(v)),
+        DynamicLaw(target=s.get_value('cells.u', order=1), rate=s.get_value('Du') * laplacian(u)),
+        DynamicLaw(target=s.get_value('cells.v', order=1), rate=s.get_value('Dv') * laplacian(v)),
     ]
 
 
@@ -709,9 +719,8 @@ def _logistic_growth(
             Element('population', states={'x': n}),
             Interaction(
                 'growth',
-                roles={'target': 'population'},
                 constants={'r': r, 'K': K, 'tau': 0.0},
-                laws=_logistic_growth_laws,
+                laws=partial(_logistic_growth_laws, 'population'),
             ),
         ],
         **system_params,
@@ -732,14 +741,9 @@ def _lotka_volterra(
 ) -> System:
     """Return the populations `prey` and `predators`, which oscillate through predation."""
     growth = (
-        Interaction('growth', roles={'target': 'prey'}, constants={'r': r}, laws=_exponential_growth_laws)
+        Interaction('growth', constants={'r': r}, laws=partial(_exponential_growth_laws, 'prey'))
         if K is None
-        else Interaction(
-            'growth',
-            roles={'target': 'prey'},
-            constants={'r': r, 'K': K, 'tau': 0.0},
-            laws=_logistic_growth_laws,
-        )
+        else Interaction('growth', constants={'r': r, 'K': K, 'tau': 0.0}, laws=partial(_logistic_growth_laws, 'prey'))
     )
     return System(
         label,
@@ -749,11 +753,10 @@ def _lotka_volterra(
             growth,
             Interaction(
                 'predation',
-                roles={'predator': 'predators', 'prey': 'prey'},
                 constants={'a': a, 'b': b},
-                laws=_predation_laws,
+                laws=partial(_predation_laws, 'predators', 'prey'),
             ),
-            Interaction('death', roles={'target': 'predators'}, constants={'d': d}, laws=_mortality_laws),
+            Interaction('death', constants={'d': d}, laws=partial(_mortality_laws, 'predators')),
         ],
         **system_params,
     )
@@ -795,13 +798,11 @@ def _sir(
     species = {'S': susceptible, 'I': infected, 'R': recovered}
     infection = Interaction(
         'infection',
-        roles={'susceptible': 'S', 'infected': 'I'},
         constants={'beta': beta},
         laws=partial(_infection_laws, mode),
     )
     recovery = Interaction(
         'recovery',
-        roles={'infected': 'I', 'recovered': 'R'},
         constants={'gamma': gamma},
         laws=partial(_recovery_laws, mode),
     )
@@ -932,9 +933,8 @@ def _ideal_gas(
     )
     inertia = Interaction(
         'inertia',
-        roles={'target': 'gas'},
-        constants={'mass': PerMember('target', mass)},
-        laws=[],
+        constants={'mass': PerMember('gas', mass)},
+        laws=lambda s: [],
     )
     return System(label, components=[molecules, inertia], space=box, **system_params)
 
@@ -974,13 +974,11 @@ def _boids(
     }
     flocking = DrawingInteraction(
         'flocking',
-        roles={'target': 'flock'},
         constants=steering,
         laws=_flocking_laws,
     )
     flight = DrawingInteraction(
         'flight',
-        roles={'target': 'flock'},
         constants={'width': float(size), 'height': float(size), 'probability': 1.0},
         laws=_flight_laws,
     )
@@ -1003,8 +1001,7 @@ def _schelling(
     kinds = (rng.random(size) < minority).astype(float)
     relocation = DrawingInteraction(
         'relocation',
-        roles={'target': 'residents'},
-        constants={'probability': 1.0, 'threshold': threshold, 'kind': PerMember('target', kinds)},
+        constants={'probability': 1.0, 'threshold': threshold, 'kind': PerMember('residents', kinds)},
         laws=_relocation_laws,
     )
     settings = {'kinds': kinds, 'shape': (width, height)}
@@ -1059,8 +1056,7 @@ def _vicsek(
     propulsion = Interaction('propulsion', constants={'speed': v0}, laws=_propulsion_laws)
     alignment = DrawingInteraction(
         'alignment',
-        roles={'target': 'flock'},
-        constants={'latency': 0, 'memory': 5, 'eta': PerMember('target', eta)},
+        constants={'latency': 0, 'memory': 5, 'eta': PerMember('flock', eta)},
         laws=partial(_alignment_laws, neighborhood),
     )
     return System(label, components=[flock, propulsion, alignment], **system_params)
@@ -1084,15 +1080,14 @@ def _gray_scott(
     noise = 0.01 * check_random_state(system_params.get('random_state')).uniform(-1.0, 1.0, size=sides)
     system_params.setdefault('solver', GRAY_SCOTT_SOLVER)
     cells = Element('cells', states={'u': u + noise, 'v': v + np.abs(noise)}, space=LatticeSpace(sides))
-    target = {'target': 'cells'}
     return System(
         label,
         components=[
             cells,
-            Interaction('autocatalysis', roles=target, constants={'k': 1.0}, laws=_autocatalysis_laws),
-            Interaction('flow', roles=target, constants={'F': F}, laws=_flow_laws),
-            Interaction('decay', roles=target, constants={'k': k}, laws=_decay_laws),
-            Interaction('equations', roles=target, constants={'Du': Du, 'Dv': Dv}, laws=_diffusion_laws),
+            Interaction('autocatalysis', constants={'k': 1.0}, laws=_autocatalysis_laws),
+            Interaction('flow', constants={'F': F}, laws=_flow_laws),
+            Interaction('decay', constants={'k': k}, laws=_decay_laws),
+            Interaction('equations', constants={'Du': Du, 'Dv': Dv}, laws=_diffusion_laws),
         ],
         **system_params,
     )

@@ -192,8 +192,8 @@ class MagneticLevitationSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the ball, its damping, and the impulses that push and pull it."""
         start = self.m / (2 * math.cosh(self.b)) if self.v is None else self.v
-        push = {'v': lambda s: s.target.v + self.m}
-        pull = {'v': lambda s: s.target.v - self.m}
+        push = {'v': lambda s: s.get_value('ball.v') + self.m}
+        pull = {'v': lambda s: s.get_value('ball.v') - self.m}
         return System(
             self.label,
             components=[

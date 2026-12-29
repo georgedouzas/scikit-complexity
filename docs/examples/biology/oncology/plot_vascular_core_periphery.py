@@ -203,48 +203,48 @@ class VascularCorePeripherySystem(DynamicalSystem):
         """Return the growth of the radius, the balances, and the inhibitor kinetics."""
         return {
             'Ar': self._get_growth,
-            'Ac': lambda s: self._transfer(s) * s.target.Ap - self._get_necrosis(s),
-            'Ap': lambda s: -self._transfer(s) * s.target.Ap + self._get_proliferation(s),
+            'Ac': lambda s: self._transfer(s) * s.get_value('tumour.Ap') - self._get_necrosis(s),
+            'Ap': lambda s: -self._transfer(s) * s.get_value('tumour.Ap') + self._get_proliferation(s),
             'An': self._get_necrosis,
             'Vbc': lambda s: self._get_internalization(s) + self._get_angiogenesis(s),
-            'Vbp': lambda s: s.Vx * self._get_volume_increment(s)
+            'Vbp': lambda s: s.get_value('Vx') * self._get_volume_increment(s)
             - self._get_internalization(s)
             + self._get_angiogenesis(s),
-            'U': lambda s: self._get_infusion(s) - s.du * s.target.U,
+            'U': lambda s: self._get_infusion(s) - s.get_value('du') * s.get_value('tumour.U'),
         }
 
     def _get_ratio(self, s: SimpleNamespace) -> Expression:
         """Return `ratio` from the namespace of an equation."""
-        return VascularCorePeripherySystem._get_core_ratio(s.target.Ar)
+        return VascularCorePeripherySystem._get_core_ratio(s.get_value('tumour.Ar'))
 
     def _get_core(self, s: SimpleNamespace) -> Expression:
         """Return `core` from the namespace of an equation."""
-        return VascularCorePeripherySystem._get_ball(self._get_ratio(s) * s.target.Ar)
+        return VascularCorePeripherySystem._get_ball(self._get_ratio(s) * s.get_value('tumour.Ar'))
 
     def _get_periphery(self, s: SimpleNamespace) -> Expression:
         """Return `periphery` from the namespace of an equation."""
-        return VascularCorePeripherySystem._get_ball(s.target.Ar) - self._get_core(s)
+        return VascularCorePeripherySystem._get_ball(s.get_value('tumour.Ar')) - self._get_core(s)
 
     def _get_density(self, s: SimpleNamespace) -> Expression:
         """Return `density` from the namespace of an equation."""
-        return s.target.Ap / self._get_periphery(s)
+        return s.get_value('tumour.Ap') / self._get_periphery(s)
 
     def _get_growth(self, s: SimpleNamespace) -> Expression:
         """Return `growth` from the namespace of an equation."""
-        return s.r1 * logistic(self._get_density(s), s.p_g, s.kappa_g)
+        return s.get_value('r1') * logistic(self._get_density(s), s.get_value('p_g'), s.get_value('kappa_g'))
 
     def _get_core_increment(self, s: SimpleNamespace) -> Expression:
         """Return `core_increment` from the namespace of an equation."""
         return VascularCorePeripherySystem._get_ball(
-            self._get_ratio(s) * (s.target.Ar + self._get_growth(s)),
+            self._get_ratio(s) * (s.get_value('tumour.Ar') + self._get_growth(s)),
         ) - self._get_core(s)
 
     def _get_volume_increment(self, s: SimpleNamespace) -> Expression:
         """Return `volume_increment` from the namespace of an equation."""
         return VascularCorePeripherySystem._get_ball(
-            s.target.Ar + self._get_growth(s),
+            s.get_value('tumour.Ar') + self._get_growth(s),
         ) - VascularCorePeripherySystem._get_ball(
-            s.target.Ar,
+            s.get_value('tumour.Ar'),
         )
 
     def _transfer(self, s: SimpleNamespace) -> Expression:
@@ -253,40 +253,54 @@ class VascularCorePeripherySystem(DynamicalSystem):
 
     def _get_core_nutrient(self, s: SimpleNamespace) -> Expression:
         """Return `core_nutrient` from the namespace of an equation."""
-        return s.target.Vbc / (self._get_core(s) * s.rv_ref)
+        return s.get_value('tumour.Vbc') / (self._get_core(s) * s.get_value('rv_ref'))
 
     def _get_periphery_nutrient(self, s: SimpleNamespace) -> Expression:
         """Return `periphery_nutrient` from the namespace of an equation."""
-        return s.target.Vbp / (self._get_periphery(s) * s.rv_ref)
+        return s.get_value('tumour.Vbp') / (self._get_periphery(s) * s.get_value('rv_ref'))
 
     def _get_necrosis(self, s: SimpleNamespace) -> Expression:
         """Return `necrosis` from the namespace of an equation."""
-        return s.m * logistic(self._get_core_nutrient(s), s.p3, s.kappa3) ** s.theta1 * s.target.Ac
+        return (
+            s.get_value('m')
+            * logistic(self._get_core_nutrient(s), s.get_value('p3'), s.get_value('kappa3')) ** s.get_value('theta1')
+            * s.get_value('tumour.Ac')
+        )
 
     def _get_proliferation(self, s: SimpleNamespace) -> Expression:
         """Return `proliferation` from the namespace of an equation."""
         return (
-            s.r2
-            * logistic(self._get_periphery_nutrient(s), s.p1, s.kappa1)
-            * logistic(self._get_density(s), s.p2, s.kappa2)
-            * s.target.Ap
+            s.get_value('r2')
+            * logistic(self._get_periphery_nutrient(s), s.get_value('p1'), s.get_value('kappa1'))
+            * logistic(self._get_density(s), s.get_value('p2'), s.get_value('kappa2'))
+            * s.get_value('tumour.Ap')
         )
 
     def _get_signal(self, s: SimpleNamespace) -> Expression:
         """Return `signal` from the namespace of an equation."""
-        return logistic(self._get_core_nutrient(s), s.p4, s.kappa4) ** s.theta2
+        return logistic(self._get_core_nutrient(s), s.get_value('p4'), s.get_value('kappa4')) ** s.get_value('theta2')
 
     def _get_angiogenesis(self, s: SimpleNamespace) -> Expression:
         """Return `angiogenesis` from the namespace of an equation."""
-        return s.a1 * exp(-s.xi_e * s.target.U) * self._get_signal(s) * s.target.Vbp
+        return (
+            s.get_value('a1')
+            * exp(-s.get_value('xi_e') * s.get_value('tumour.U'))
+            * self._get_signal(s)
+            * s.get_value('tumour.Vbp')
+        )
 
     def _get_internalization(self, s: SimpleNamespace) -> Expression:
         """Return `internalization` from the namespace of an equation."""
-        return s.r3 * s.target.Ar**s.beta * self._transfer(s) * s.target.Vbp
+        return (
+            s.get_value('r3')
+            * s.get_value('tumour.Ar') ** s.get_value('beta')
+            * self._transfer(s)
+            * s.get_value('tumour.Vbp')
+        )
 
     def _get_infusion(self, s: SimpleNamespace) -> Expression:
         """Return `infusion` from the namespace of an equation."""
-        return s.dose * pulse_train(s.t, self.period, self.width, start=self.start)
+        return s.get_value('dose') * pulse_train(s.get_value('time'), self.period, self.width, start=self.start)
 
     @staticmethod
     def _get_ball(radius: Expression) -> Expression:

@@ -117,7 +117,7 @@ class SystemView:
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import MesaSolver, SystemView
         >>> from skcomplex.systems import System
-        >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
+        >>> idle = Interaction('idle', laws=lambda s: [DynamicLaw(target=s,
         ...     update=lambda system: None)])
         >>> traders = Element('traders', states={'wealth': 1.0}, constants={'n_members': 5})
         >>> problem = System(components=[traders, idle]).prepare().simulate(horizon=0).problem
@@ -179,7 +179,7 @@ class SystemView:
             >>> from skcomplex.components.laws import DynamicLaw
             >>> from skcomplex.engine.solvers import MesaSolver, SystemView
             >>> from skcomplex.systems import System
-            >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
+            >>> idle = Interaction('idle', laws=lambda s: [DynamicLaw(target=s,
             ...     update=lambda system: None)])
             >>> traders = Element('traders', states={'wealth': 1.0}, constants={'n_members': 5})
             >>> problem = System(components=[traders, idle]).prepare().simulate(horizon=0).problem
@@ -975,7 +975,7 @@ class AgentView:
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import AgentView, MesaSolver, SystemView
         >>> from skcomplex.systems import System
-        >>> idle = Interaction('idle', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s,
+        >>> idle = Interaction('idle', laws=lambda s: [DynamicLaw(target=s,
         ...     update=lambda system: None)])
         >>> traders = Element('traders', states={'wealth': 1.0}, constants={'n_members': 5})
         >>> problem = System(components=[traders, idle]).prepare().simulate(horizon=0).problem
@@ -1457,11 +1457,11 @@ class MesaSolver(ExternalSolver):
         >>> from skcomplex.engine.solvers import MesaSolver
         >>> from skcomplex.systems import System
         >>> def give(system):
-        ...     traders = system.get_agents('target')
+        ...     traders = system.get_agents('traders')
         ...     for giver in traders:
         ...         if giver.wealth > 0:
         ...             transfer(giver, traders[system.random_state.integers(len(traders))], 1.0, 'wealth')
-        >>> gift = Interaction('gift', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s, update=give)])
+        >>> gift = Interaction('gift', laws=lambda s: [DynamicLaw(target=s, update=give)])
         >>> traders = Element('traders', states={'wealth': 1.0}, constants={'n_members': 10})
         >>> system = System(components=[traders, gift], solver=MesaSolver(), random_state=0).prepare()
         >>> int(system.simulate(horizon=5).get_agents('traders', 5).values['wealth'].sum())

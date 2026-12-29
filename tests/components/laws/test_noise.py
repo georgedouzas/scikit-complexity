@@ -63,21 +63,21 @@ def test_noise_rejects_invalid_hurst_indices(arguments, message):
 
 def _shake(s):
     """Return the conserved noise of amplitude `a` of a density."""
-    return [NoiseTerm(s.target.rho, s.target.a, conserved=True)]
+    return [NoiseTerm(s.get_value('f.rho'), s.get_value('f.a'), conserved=True)]
 
 
 def _diffuse(s):
     """Return the diffusion of a density at the rate `D` with conserved noise of temperature `T`."""
-    rho = s.target.rho
+    rho = s.get_value('f.rho')
     return [
-        RateTerm(rho.diff(s.t), s.target.D * laplacian(rho)),
-        NoiseTerm(rho, (2 * s.target.T) ** 0.5, conserved=True),
+        RateTerm(s.get_value('f.rho', order=1), s.get_value('f.D') * laplacian(rho)),
+        NoiseTerm(rho, (2 * s.get_value('f.T')) ** 0.5, conserved=True),
     ]
 
 
 def _density(space, laws, states, constants, **settings):
     """Return a prepared system of a density on a lattice under the laws of one interaction."""
-    noise = Interaction('noise', roles={'target': 'f'}, laws=laws)
+    noise = Interaction('noise', laws=laws)
     density = Element('f', states=states, constants=constants, space=space)
     return System(components=[density, noise], **settings).prepare()
 

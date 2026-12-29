@@ -140,11 +140,11 @@ class MutualInhibitionInteraction(Interaction):
         """
         super()._prepare(context)
         laws: list[DynamicLaw] = []
-        for unit in context.units:
-            parts = [
-                SR(1) * (-context.beta * unit.x * other.x / context.tau) for other in context.units if other is not unit
-            ]
-            laws.append(DynamicLaw(target=unit.x, rate=sum(parts[1:], parts[0])))
+        beta, tau = context.get_value('beta'), context.get_value('tau')
+        values = [context.get_value(f'{unit}.x') for unit in self.units]
+        for index, value in enumerate(values):
+            parts = [SR(1) * (-beta * value * other / tau) for place, other in enumerate(values) if place != index]
+            laws.append(DynamicLaw(target=value, rate=sum(parts[1:], parts[0])))
         self.laws_ = laws
 
 

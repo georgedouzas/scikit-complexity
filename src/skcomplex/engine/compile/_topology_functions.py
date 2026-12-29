@@ -60,7 +60,7 @@ class TopologyFunctionsPass(BasePass):
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
         >>> space = NetworkSpace(nx.complete_graph(3))
-        >>> growth = Interaction('growth', laws=[UpdateTerm(None, 1, request='add-node',
+        >>> growth = Interaction('growth', laws=lambda s: [UpdateTerm(None, 1, request='add-node',
         ...     request_params={'edges': 2, 'toward': lambda node: neighbors(1)})])
         >>> nodes = Element('nodes', constants={'x': 0.0}, space=space)
         >>> system = System(components=[nodes, growth], space=space)

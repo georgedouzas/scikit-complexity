@@ -293,7 +293,6 @@ class UrbanScalingInteractionsSystem(BaseSystem):
 
         growth = Interaction(
             'growth',
-            roles={'created': 'residents'},
             space=space.get_cells('pairs'),
             constants={'population': self.population},
             laws=lambda s: [DynamicLaw(jumps={'arrive': arrive(s)})],

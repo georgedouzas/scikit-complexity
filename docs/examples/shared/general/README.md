@@ -119,8 +119,8 @@ from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
 
 ball = PointElement('ball', x=np.array([0.0, 0.0]), states={"x'": np.array([1.0, 2.0])})
-fall = lambda s: [DynamicLaw(target=s.target.x.diff(s.t, 2), rate=vector([0, -1]))]
-gravity = Interaction('gravity', roles={'target': 'ball'}, laws=fall)
+fall = lambda s: [DynamicLaw(target=s.get_value('ball.x', order=2), rate=vector([0, -1]))]
+gravity = Interaction('gravity', laws=fall)
 flight = System(components=[ball, gravity], space=ContinuousSpace(n_dim=2)).prepare()
 flight.simulate(horizon=np.arange(3.0)).get_values('ball.x').round(3).tolist()
 ```
@@ -137,7 +137,7 @@ from `x'`, and the boundary of the space acts on `x`.
 points, such as those of a gas or of a flock.
 
 **A field realization.** Physics gives the mass of points to an `InertiaInteraction`, and its forces divide by the
-mass they read from it as `s.inertia.mass`, so the point holds only its position and velocity.
+mass they read from it as `s.get_value('inertia.mass')`, so the point holds only its position and velocity.
 
 Its source is [`shared.general.elements`](elements.py).
 
@@ -459,7 +459,7 @@ from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.gradients import GradientInteraction
 
-well = GradientInteraction('well', target='particle', potential=lambda s: (s.target.x**2 - 1) ** 2 / 4)
+well = GradientInteraction('well', target='particle', potential=lambda s: (s.get_value('particle.x') ** 2 - 1) ** 2 / 4)
 landscape = System(components=[Element('particle', states={'x': 0.5}), well]).prepare()
 landscape.simulate(horizon=np.arange(3) * 5.0).get_values('particle.x').round(3).tolist()
 ```
@@ -469,7 +469,7 @@ The particle reaches 1.0 by the fifth unit of time and stays there.
 The same class fits the two weights of a model by descending its loss, the squared distance to the values 1 and -2.
 
 ```python continuation
-loss = lambda s: (s.target.a - 1) ** 2 + (s.target.b + 2) ** 2
+loss = lambda s: (s.get_value('model.a') - 1) ** 2 + (s.get_value('model.b') + 2) ** 2
 descent = GradientInteraction('descent', target='model', coordinates=('a', 'b'), potential=loss)
 model = Element('model', states={'a': 0.0, 'b': 0.0})
 trajectory = System(components=[model, descent]).prepare().simulate(horizon=np.arange(2) * 5.0)
@@ -502,14 +502,15 @@ message
 ```
 
 The message reads "The potential of 'well' is 1.0. Give a function of the namespace." The fix is a function, such as
-`lambda s: s.target.x**2 / 2`.
+`lambda s: s.get_value('particle.x') ** 2 / 2`.
 
 **A field realization.** A field fixes the potential and names its constants, such as a spring of stiffness `k`.
 
 ```python continuation
 class SpringInteraction(GradientInteraction):
     def __init__(self, label, *, target, k=1.0):
-        super().__init__(label, target=target, potential=lambda s: s.k * s.target.x**2 / 2)
+        potential = lambda s: s.get_value('k') * s.get_value(f'{target}.x') ** 2 / 2
+        super().__init__(label, target=target, potential=potential)
         self.k = k
 
 
@@ -537,20 +538,20 @@ from skcomplex.systems import Element
 from skcomplex.systems import System
 from shared.general.mechanics import EulerLagrangeInteraction
 
-lagrangian = lambda s: s.target.q.diff(s.t) ** 2 / 2 + cos(s.target.q)
+lagrangian = lambda s: s.get_value('bob.q', order=1) ** 2 / 2 + cos(s.get_value('bob.q'))
 swing = EulerLagrangeInteraction('swing', target='bob', coordinates='q', lagrangian=lagrangian)
 pendulum = System(components=[Element('bob', states={'q': 0.1}), swing]).prepare()
 pendulum.simulate(horizon=np.arange(3) * 1.6).get_values('bob.q').round(3).tolist()
 ```
 
 The angle passes through -0.003 at 1.6 seconds and reaches -0.1 at 3.2, half of the period `2 pi` of small swings.
-`q.diff(t)` is the velocity of the coordinate, and the trajectory reports it as `"bob.q'"`.
+`s.get_value('bob.q', order=1)` is the velocity of the coordinate, and the trajectory reports it as `"bob.q'"`.
 
 The same class gives an electric circuit of a coil and a capacitor, written by its energy. The charge `q` is the
 coordinate, the coil of inductance 2 stores `L q'^2 / 2`, and the capacitor of capacitance 0.5 stores `q^2 / (2 C)`.
 
 ```python continuation
-energy = lambda s: 2.0 * s.target.q.diff(s.t) ** 2 / 2 - s.target.q**2 / (2 * 0.5)
+energy = lambda s: 2.0 * s.get_value('circuit.q', order=1) ** 2 / 2 - s.get_value('circuit.q') ** 2 / (2 * 0.5)
 oscillation = EulerLagrangeInteraction('oscillation', target='circuit', coordinates='q', lagrangian=energy)
 circuit = System(
     components=[Element('circuit', states={'q': 1.0}), oscillation]).prepare()
@@ -592,7 +593,10 @@ gravity `g`.
 ```python continuation
 class PendulumInteraction(EulerLagrangeInteraction):
     def __init__(self, label, *, target, g=9.81, l=1.0):
-        lagrangian = lambda s: s.l**2 * s.target.q.diff(s.t) ** 2 / 2 + s.g * s.l * cos(s.target.q)
+        def lagrangian(s):
+            length, q = s.get_value('l'), s.get_value(f'{target}.q')
+            return length**2 * s.get_value(f'{target}.q', order=1) ** 2 / 2 + s.get_value('g') * length * cos(q)
+
         super().__init__(label, target=target, coordinates='q', lagrangian=lagrangian)
         self.g = g
         self.l = l
@@ -610,8 +614,9 @@ Its source is [`shared.general.mechanics`](mechanics.py).
 An `EquationInteraction` gives the states of an element their equations, written as functions, and holds the model
 constants they read in `constants`, as one scikit-learn estimator holds its params. In continuous time
 the equation of a state is its rate, and in discrete time it is the next value. A state named with a prime takes the
-rate of its derivative, so `"x''"` gives an acceleration. A function reads the values of the element from `s.target`,
-the time from `s.t`, and a constant as `s.<name>`. Here a tank drains at half its level.
+rate of its derivative, so `"x''"` gives an acceleration. A function reads a value of the element by path, such as
+`s.get_value('tank.x')`, the time as `s.get_value('time')`, and a constant as `s.get_value('<name>')`. Here a tank
+drains at half its level.
 
 ```python
 import numpy as np
@@ -621,7 +626,9 @@ from skcomplex.systems import System
 from shared.general.dynamics import EquationInteraction
 
 tank = Element('tank', states={'x': 1.0})
-decay = EquationInteraction('decay', target='tank', equations={'x': lambda s: -s.k * s.target.x}, constants={'k': 0.5})
+decay = EquationInteraction(
+    'decay', target='tank', equations={'x': lambda s: -s.get_value('k') * s.get_value('tank.x')}, constants={'k': 0.5}
+)
 system = System(components=[tank, decay]).prepare()
 system.simulate(horizon=np.arange(3.0)).get_values('tank.x').round(3).tolist()
 ```
@@ -635,7 +642,7 @@ population = Element('population', states={'n': 0.2})
 growth = EquationInteraction(
     'growth',
     target='population',
-    equations={'n': lambda s: s.r * s.target.n * (1 - s.target.n)},
+    equations={'n': lambda s: s.get_value('r') * s.get_value('population.n') * (1 - s.get_value('population.n'))},
     time='discrete',
     constants={'r': 3.2},
 )
@@ -652,12 +659,12 @@ Its source is [`shared.general.dynamics`](dynamics).
 
 ## FlowInteraction
 
-A `FlowInteraction` moves amounts per unit of time between the stocks of an element, one named flow at a time, and
-holds the model constants they read in `constants`. Every flow sets one rate law whose target maps the stock it leaves to
-`-1` and the stock it enters to `+1`, `DynamicLaw(target={leaves: -1, enters: +1}, rate=f, label=name)`, so what leaves
-one stock enters the other and the trajectory records the flow `f` under its name. An amount reads the values of the
-element from `s.target`, the time from `s.t`, and a constant as `s.<name>`. Here people die at a rate of 0.05 and are
-counted among the dead.
+A `FlowInteraction` moves amounts per unit of time between the stocks of an element, one named flow at a time, and holds
+the model constants they read in `constants`. Every flow sets one rate law whose target maps the stock it leaves to `-1`
+and the stock it enters to `+1`, `DynamicLaw(target={leaves: -1, enters: +1}, rate=f, label=name)`, so what leaves one
+stock enters the other and the trajectory records the flow `f` under its name. An amount reads a value of the element by
+path, the time as `s.get_value('time')`, and a constant as `s.get_value('<name>')`. Here people die at a rate of 0.05
+and are counted among the dead.
 
 ```python
 import numpy as np
@@ -670,7 +677,7 @@ population = Element('population', states={'alive': 100.0, 'dead': 0.0})
 flows = FlowInteraction(
     'flows',
     target='population',
-    flows={'deaths': ('alive', 'dead', lambda s: s.d * s.target.alive)},
+    flows={'deaths': ('alive', 'dead', lambda s: s.get_value('d') * s.get_value('population.alive'))},
     constants={'d': 0.05},
 )
 trajectory = System(components=[population, flows]).prepare().simulate(horizon=np.arange(2) * 10.0)
@@ -691,10 +698,10 @@ Its source is [`shared.general.dynamics`](dynamics).
 
 A `RelaxationInteraction` brings a state of a target towards a goal over a relaxation time, at the rate
 `(goal - x) / time`, with an optional noise. A goal, a time, or a noise is a number, which the laws read as a constant
-of the interaction, or a function of the namespace that reads the target from `s.target`, the time from `s.t`, and the
-entries of `constants` by name. A state named with a prime, such as `"x'"`, relaxes the derivative, such as the speed of a
-car. Several fields give it their own name: `LeakyIntegrationInteraction` in neuroscience,
-`SpeedAdaptationInteraction` in traffic, `PartialAdjustmentInteraction` in the economics of resources,
+of the interaction, or a function of the view that reads a value of the target by path, the time as
+`s.get_value('time')`, and the entries of `constants` by name. A state named with a prime, such as `"x'"`, relaxes the
+derivative, such as the speed of a car. Several fields give it their own name: `LeakyIntegrationInteraction` in
+neuroscience, `SpeedAdaptationInteraction` in traffic, `PartialAdjustmentInteraction` in the economics of resources,
 `MassExchangeInteraction` in chemical kinetics, and `RelaxationTimeInteraction` in the kinetic equations of a gas. Here
 a tank at 0 relaxes towards 2 over a time of 0.5.
 
@@ -761,8 +768,10 @@ from shared.general.dynamics import DynamicalSystem
 populations = DynamicalSystem(
     states={'e': 0.1, 'i': 0.05},
     equations={
-        'e': lambda s: -s.target.e + 1 / (1 + exp(-(2 * s.target.e - 3 * s.target.i))),
-        'i': lambda s: -s.target.i + 1 / (1 + exp(-(2 * s.target.e - s.target.i))),
+        'e': lambda s: -s.get_value('populations.e')
+        + 1 / (1 + exp(-(2 * s.get_value('populations.e') - 3 * s.get_value('populations.i')))),
+        'i': lambda s: -s.get_value('populations.i')
+        + 1 / (1 + exp(-(2 * s.get_value('populations.e') - s.get_value('populations.i')))),
     },
     element='populations',
 )
@@ -779,9 +788,11 @@ economy = DynamicalSystem(
     states={'y': 1.0, 'previous': 1.0},
     equations={
         'y': lambda s: (
-            s.g + s.c * (1 + s.v) * s.target.y - s.c * s.v * s.target.previous
+            s.get_value('g')
+            + s.get_value('c') * (1 + s.get_value('v')) * s.get_value('economy.y')
+            - s.get_value('c') * s.get_value('v') * s.get_value('economy.previous')
         ),
-        'previous': lambda s: s.target.y,
+        'previous': lambda s: s.get_value('economy.y'),
     },
     constants={'g': 1.0, 'c': 0.5, 'v': 0.5},
     time='discrete',
@@ -794,8 +805,9 @@ The income runs through 1.0, 1.5, 1.875, and 2.031, a damped oscillation around 
 
 **How the engine runs it.** In continuous time the rates form an ordinary differential equation, or a stochastic one
 with `noises`, whose amplitudes are read in the Itô or Stratonovich convention. In discrete time the maps set the
-next values once per step. An equation is a function of a namespace whose `target` holds the states, whose `t` holds
-the time, and which holds every constant by name, as `s.r`. The one interaction of the equations, labelled
+next values once per step. An equation is a function of the view of the equations, which reads a state by the path of
+the element, such as `s.get_value('economy.y')`, the time as `s.get_value('time')`, and every constant by name, as
+`s.get_value('r')`. The one interaction of the equations, labelled
 `equations`, holds the constants, so the built system lists each once, such as `equations__r`, and compiles it once,
 as `equations.r`.
 
@@ -813,7 +825,7 @@ needs continuous time, and `prepare` raises a `ValidationError` otherwise.
 from skcomplex.errors import ValidationError
 
 noisy = DynamicalSystem(
-    states={'y': 1.0}, equations={'y': lambda s: s.target.y}, noises={'y': lambda s: 0.1}, time='discrete'
+    states={'y': 1.0}, equations={'y': lambda s: s.get_value('state.y')}, noises={'y': lambda s: 0.1}, time='discrete'
 )
 try:
     noisy.prepare()
@@ -866,7 +878,9 @@ class LogisticSystem(DynamicalSystem):
         return {'n': 10.0}
 
     def _get_equations(self):
-        return {'n': lambda s: s.r * s.target.n * (1 - s.target.n / s.K)}
+        return {
+            'n': lambda s: s.get_value('r') * s.get_value('state.n') * (1 - s.get_value('state.n') / s.get_value('K')),
+        }
 
     def _get_constants(self):
         return {'r': self.r, 'K': self.K}
@@ -893,8 +907,8 @@ from shared.general.dynamics import NetworkDynamicalSystem
 cells = NetworkDynamicalSystem(
     graph=nx.cycle_graph(4),
     states={'v': [1.0, 0.0, 0.0, 0.0]},
-    equations={'v': lambda s: -s.target.v / s.tau},
-    coupling={'v': lambda s: s.g * (s.other.v - s.member.v)},
+    equations={'v': lambda s: -s.get_value('cells.v') / s.get_value('tau')},
+    coupling={'v': lambda s: s.get_value('g') * (s.get_value('cells.other').v - s.get_value('cells.v'))},
     constants={'tau': 10.0, 'g': 0.5},
     element='cells',
 )
@@ -910,8 +924,8 @@ Heat that flows between three rooms in a row is diffusion on a path graph, with 
 rooms = NetworkDynamicalSystem(
     graph=nx.path_graph(3),
     states={'u': [3.0, 0.0, 0.0]},
-    equations={'u': lambda s: 0 * s.target.u},
-    coupling={'u': lambda s: s.other.u - s.member.u},
+    equations={'u': lambda s: 0 * s.get_value('rooms.u')},
+    coupling={'u': lambda s: s.get_value('rooms.other').u - s.get_value('rooms.u')},
     element='rooms',
 )
 rooms.prepare().simulate(horizon=np.arange(2) * 10.0).get_values('rooms.u')[-1].round(3).tolist()
@@ -924,7 +938,8 @@ The rooms reach the same temperature, 1.0 each, and the total stays 3.
 [`NetworkSpace`](../../../overview/user_guide/core_components/spaces.md#networkspace) of the graph. The equations are
 one
 [`EquationInteraction`](#equationinteraction), which holds the model constants, and every coupling adds to the rate of
-its state the reduction `neighbors` of its term, which reads node `i` as `s.member` and its neighbour as `s.other`. The
+its state the reduction `neighbors` of its term, which reads node `i` by path, such as `s.get_value('rooms.u')`, and
+its neighbour as `s.get_value('rooms.other').u`. The
 rate laws make the time continuous.
 
 **How it combines.** A subclass returns the graph from `_get_graph` and the couplings from `_get_coupling`, besides
@@ -937,7 +952,7 @@ the hooks of `DynamicalSystem`. A local equation may also read the graph Laplaci
 from skcomplex.errors import ValidationError
 
 try:
-    NetworkDynamicalSystem(states={'v': 1.0}, equations={'v': lambda s: -s.target.v}).prepare()
+    NetworkDynamicalSystem(states={'v': 1.0}, equations={'v': lambda s: -s.get_value('nodes.v')}).prepare()
 except ValidationError as error:
     message = str(error)
 message
@@ -962,7 +977,7 @@ initial = np.zeros(50)
 initial[:5] = 1.0
 front = ReactionDiffusionSystem(
     states={'u': initial},
-    equations={'u': lambda s: s.r * s.target.u * (1 - s.target.u)},
+    equations={'u': lambda s: s.get_value('r') * s.get_value('medium.u') * (1 - s.get_value('medium.u'))},
     diffusivities={'u': 1.0},
     shape=50,
     boundary='reflecting',
@@ -981,7 +996,7 @@ spill = np.zeros(20)
 spill[10] = 1.0
 channel = ReactionDiffusionSystem(
     states={'u': spill},
-    equations={'u': lambda s: -s.k * s.target.u},
+    equations={'u': lambda s: -s.get_value('k') * s.get_value('medium.u')},
     diffusivities={'u': 0.5},
     shape=20,
     boundary='reflecting',
@@ -1009,7 +1024,7 @@ otherwise.
 from skcomplex.errors import ValidationError
 
 broken = ReactionDiffusionSystem(
-    states={'u': 0.0}, equations={'u': lambda s: 0 * s.target.u}, diffusivities={'w': 1.0}, shape=5
+    states={'u': 0.0}, equations={'u': lambda s: 0 * s.get_value('medium.u')}, diffusivities={'w': 1.0}, shape=5
 )
 try:
     broken.prepare()
@@ -1037,8 +1052,8 @@ from shared.general.dynamics import StockFlowSystem
 race = StockFlowSystem(
     stocks={'a': 1.0, 'b': 1.0},
     flows={
-        'arming_a': (None, 'a', lambda s: s.k * s.target.b),
-        'arming_b': (None, 'b', lambda s: s.k * s.target.a),
+        'arming_a': (None, 'a', lambda s: s.get_value('k') * s.get_value('nations.b')),
+        'arming_b': (None, 'b', lambda s: s.get_value('k') * s.get_value('nations.a')),
     },
     constants={'k': 0.1},
     element='nations',
@@ -1058,7 +1073,7 @@ from shared.general.dynamics import StockFlowSystem
 
 tub = StockFlowSystem(
     stocks={'water': 0.0},
-    flows={'tap': (None, 'water', 1.0), 'drain': ('water', None, lambda s: 0.5 * s.target.water)},
+    flows={'tap': (None, 'water', 1.0), 'drain': ('water', None, lambda s: 0.5 * s.get_value('tub.water'))},
     element='tub',
 )
 tub.prepare().simulate(horizon=np.arange(3) * 5.0).get_values('tub.water').round(3).tolist()
@@ -1066,14 +1081,15 @@ tub.prepare().simulate(horizon=np.arange(3) * 5.0).get_values('tub.water').round
 
 The water rises to 1.836 at time 5 and to 1.987 at time 10, towards the level 2 where the drain matches the tap.
 
-**How the engine runs it.** The stocks are the values of one [`AnnotatedElement`](#annotatedelement),
-which holds the allowed values and quantities given by `allowed=` and `quantities=`. The flows are one
+**How the engine runs it.** The stocks are the values of one [`AnnotatedElement`](#annotatedelement), which holds the
+allowed values and quantities given by `allowed=` and `quantities=`. The flows are one
 [`FlowInteraction`](#flowinteraction), labelled `flows`, and every flow is the rate terms `-f` on the stock it leaves
 and `f` on the stock it enters, so a flow between two stocks keeps their total, and the trajectory reports it as
 `<element>.<flow>`. `None` stands for the outside of the system, which the flow matrix of the [loops
 analysis](../../../overview/user_guide/build_a_custom_system/stocks_and_flows.md#feedback-loops) books as
-`'environment'`. The amounts read the stocks from `s.target`, the time from `s.t`, and every constant by name, such as
-`s.k`, since the interaction of the flows holds the constants, once, as `flows__k`.
+`'environment'`. The amounts read the stocks by path, such as `s.get_value('tub.water')`, the time as
+`s.get_value('time')`, and every constant by name, such as `s.get_value('k')`, since the interaction of the flows holds
+the constants, once, as `flows__k`.
 
 **How it combines.** A subclass returns its data from the hooks `_get_stocks`, `_get_flows`, `_get_constants`,
 `_get_allowed`, `_get_quantities`, and `_get_element_label`. The translator of system dynamics files reads models into
@@ -1101,7 +1117,7 @@ from sage.all__sagemath_symbolics import RealSet
 
 drained = StockFlowSystem(
     stocks={'water': -1.0},
-    flows={'drain': ('water', None, lambda s: 0.5 * s.target.water)},
+    flows={'drain': ('water', None, lambda s: 0.5 * s.get_value('tub.water'))},
     allowed={'water': RealSet.closed_open(0, oo)},
     element='tub',
 )
@@ -1318,7 +1334,7 @@ from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
 from shared.general.agents import ChoiceInteraction
 
-utility = lambda s, option: 2.0 * option * reduction(s.target.option, kind='mean')
+utility = lambda s, option: 2.0 * option * reduction(s.get_value('members.option'), kind='mean')
 choice = ChoiceInteraction('choice', target='members', state='option', options=(-1, 1), utility=utility)
 initial = np.where(np.random.default_rng(0).random(500) < 0.6, 1.0, -1.0)
 members = Element('members', states={'option': initial}, constants={'n_members': 500})
@@ -1353,7 +1369,7 @@ largest utility.
 **How it combines.** It writes a discrete state of the members of a group, in discrete time since its laws are
 updates, and the utility may read any state of the group, such as its mean, or of
 neighbours. Each member revises with the probability `activity`. `constants` holds the model constants of the choice,
-which a symbolic utility reads as `s.<name>` and the utility of agents with `system.get_constant(name)`.
+which a symbolic utility reads as `s.get_value('<name>')` and the utility of agents with `system.get_constant(name)`.
 
 **Limits and errors.** A choice needs at least two options, and `prepare` raises a `ValidationError` otherwise.
 
@@ -1381,7 +1397,7 @@ class ConformityInteraction(ChoiceInteraction):
             target=target,
             state='option',
             options=(-1, 1),
-            utility=lambda s, option: strength * option * reduction(s.target.option, kind='mean'),
+            utility=lambda s, option: strength * option * reduction(s.get_value(f'{target}.option'), kind='mean'),
         )
         self.strength = strength
 
@@ -1444,7 +1460,8 @@ the `layer` of a network with several layers. The rules `'best'` and `'fermi'` r
 interaction, such as a game, writes. `constants` holds model constants, as for the other agent interactions.
 
 **Limits and errors.** It copies one discrete value, while a rate law along the edges, such as
-`DynamicLaw(target=s.target.x.diff(s.t), rate=s.source.x - s.target.x)`, averages numeric states. The rule `'better'`
+`DynamicLaw(target=s.get_value('farms.x', order=1), rate=s.get_value('farms.x', at='source') - s.get_value('farms.x'))`,
+averages numeric states. The rule `'better'`
 runs with a schedule only, and `prepare` raises a `ValidationError` without one.
 
 ```python continuation
@@ -1904,7 +1921,7 @@ class ClerkInteraction(Interaction):
         self.laws_ = [DynamicLaw(target=s, update=self._act, label='trade')]
 
     def _act(self, system):
-        traded = sum(agent.goods for agent in system.get_agents('buyers'))
+        traded = sum(agent.goods for agent in system.get_agents(self.buyers))
         system.report('traded', traded)
         system.set_constant('fee', 0.01 * traded)
 
@@ -2020,9 +2037,9 @@ word.simulate(horizon=3).get_values('word.size').tolist()
 
 The word holds 1, 2, 4, and 8 symbols.
 
-**How the engine runs it.** The interaction sets one `DynamicLaw(target=s.target, update=rule.rewrite)` for each rule
-in `laws_` when it is prepared on the namespace of its word, and the rewriting compiler, which the word names, reads the
-rules back and compiles them into one kernel per word or patch.
+**How the engine runs it.** The interaction sets one `DynamicLaw(target=s.get_value(self.target), update=rule.rewrite)`
+for each rule in `laws_` when it is prepared on the namespace of its word, and the rewriting compiler, which the word
+names, reads the rules back and compiles them into one kernel per word or patch.
 
 **How it combines.** Rules that read constants of their own, such as the ratio of a Cantor set, are written as a
 subclass of `Interaction` whose `_prepare` sets them, and its numeric arguments are constants of the system that a

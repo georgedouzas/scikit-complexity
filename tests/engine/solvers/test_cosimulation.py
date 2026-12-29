@@ -1,5 +1,6 @@
 """Test co-simulation: partitioning, held inputs, held reductions, agent inputs, scheduling, and convergence."""
 
+from functools import partial
 from types import SimpleNamespace
 
 import numpy as np
@@ -51,7 +52,7 @@ def tend(system):
 
 def _rule(label, target, rule):
     """Return a one-off interaction that runs a rule on every member of a group."""
-    return Interaction(label, roles={'target': target}, laws=lambda s: [DynamicLaw(target=s.target, update=rule)])
+    return Interaction(label, laws=lambda s: [DynamicLaw(target=s.get_value(target), update=rule)])
 
 
 def _population(label: str, x: float = 1.0) -> Element:
@@ -61,18 +62,20 @@ def _population(label: str, x: float = 1.0) -> Element:
 
 def _growth(target: str, r: float = 1.0) -> Interaction:
     """Return the exponential growth `growth` of a population at the rate `r`."""
-    return Interaction('growth', roles={'target': target}, constants={'r': r}, laws=_exponential_growth_laws)
+    return Interaction('growth', constants={'r': r}, laws=partial(_exponential_growth_laws, target))
 
 
-def _cobweb_laws(s: SimpleNamespace) -> list[BaseTerm]:
+def _cobweb_laws(target: str, s: SimpleNamespace) -> list[BaseTerm]:
     """Return the next price `(a - c - d * price) / b`, at which demand buys the supply of the last price."""
-    return [DynamicLaw(target=s.target.price, update=(s.a - s.c - s.d * s.target.price) / s.b)]
+    price = s.get_value(f'{target}.price')
+    a, b, c, d = (s.get_value(name) for name in 'abcd')
+    return [DynamicLaw(target=price, update=(a - c - d * price) / b)]
 
 
 def _cobweb(target: str) -> Interaction:
     """Return the cobweb map `cobweb` of the price of a market."""
     params = {'a': 10.0, 'b': 2.0, 'c': 1.0, 'd': 1.0}
-    return Interaction('cobweb', roles={'target': target}, constants=params, laws=_cobweb_laws)
+    return Interaction('cobweb', constants=params, laws=partial(_cobweb_laws, target))
 
 
 def _stock_growth_laws(s: SimpleNamespace) -> list[BaseTerm]:
@@ -131,7 +134,6 @@ def _counting(label, target, source):
     """Return a one-off interaction whose rate is the number of members of a group, `dn/dt = count(source)`."""
     return Interaction(
         label,
-        roles={'target': target, 'source': source},
         laws=lambda s: [
             DynamicLaw(target=s.get_value(f'{target}.x'), rate=reduction(1, kind='count', over=s.get_value(source))),
         ],
@@ -142,7 +144,6 @@ def _wealth(label, target, source, kind='sum'):
     """Return a one-off interaction whose rate reduces the wealth of a group, such as `dn/dt = sum(source.wealth)`."""
     return Interaction(
         label,
-        roles={'target': target, 'source': source},
         laws=lambda s: [
             DynamicLaw(target=s.get_value(f'{target}.x'), rate=reduction(s.get_value(f'{source}.wealth'), kind)),
         ],
@@ -166,9 +167,8 @@ def _lotka_volterra(solver='auto'):
         components=[
             Interaction(
                 'hunt',
-                roles={'predator': 'predators/foxes', 'prey': 'prey/rabbits'},
                 constants={'a': 0.4, 'b': 0.1},
-                laws=_predation_laws,
+                laws=partial(_predation_laws, 'predators/foxes', 'prey/rabbits'),
             ),
             System(
                 'prey',
@@ -176,9 +176,8 @@ def _lotka_volterra(solver='auto'):
                     _population('rabbits', 40.0),
                     Interaction(
                         'growth',
-                        roles={'target': 'rabbits'},
                         constants={'r': 1.1, 'K': 1000.0, 'tau': 0.0},
-                        laws=_logistic_growth_laws,
+                        laws=partial(_logistic_growth_laws, 'rabbits'),
                     ),
                 ],
             ),
@@ -186,7 +185,7 @@ def _lotka_volterra(solver='auto'):
                 'predators',
                 components=[
                     _population('foxes', 9.0),
-                    Interaction('death', roles={'target': 'foxes'}, constants={'d': 0.4}, laws=_mortality_laws),
+                    Interaction('death', constants={'d': 0.4}, laws=partial(_mortality_laws, 'foxes')),
                 ],
             ),
         ],
@@ -238,10 +237,9 @@ def test_agents_and_ode_split_into_two_partitions():
 
 
 def test_laws_join_the_partition_of_their_target():
-    """Test that one interaction's rate and system rule join the partitions of their targets, the rate per farmer."""
+    """Test that one interaction's rate joins the partition of its target, and its system rule that of the agents."""
     tending = Interaction(
         'tend',
-        roles={'soil': 'land/soil', 'farmers': 'village/farmers'},
         laws=lambda s: [DynamicLaw(target=s.get_value('land/soil.x'), rate=1.0), DynamicLaw(target=s, update=tend)],
     )
     system = System(
@@ -254,7 +252,7 @@ def test_laws_join_the_partition_of_their_target():
     land, village = system._problem.partitions
     assert (land.problem.form, village.problem.form) == (FormKind.ODE, FormKind.AGENT)
     assert [path for path, _ in village.problem.system_rules] == ['tend']
-    assert system.simulate(horizon=np.arange(3.0)).get_values('land/soil.x')[-1] == pytest.approx(2 * 2)
+    assert system.simulate(horizon=np.arange(3.0)).get_values('land/soil.x')[-1] == pytest.approx(2.0)
 
 
 def test_mixed_leaf_subsystem_names_itself():
@@ -469,7 +467,8 @@ def test_live_constant_reaches_partitions():
 
 def _ising(s):
     """Return the objective of an Ising spin, minus its aligned neighbours over the temperature."""
-    return [StaticLaw(objective=-s.target.s * neighbors(s.target.other.s) / s.target.T, over=s.target.s)]
+    spin = s.get_value('ring.s')
+    return [StaticLaw(objective=-spin * neighbors(s.get_value('ring.other').s) / s.get_value('ring.T'), over=spin)]
 
 
 def _tick(s):
@@ -481,7 +480,7 @@ def _tick(s):
 def test_cosimulation_nested_system_keeps_its_metropolis_solver(temperature, ordered):
     """Test that a magnet nested beside a clock is sampled by its own Metropolis solver, ordered only when cold."""
     ring = Element('ring', states={'s': np.ones(16)}, constants={'T': temperature}, space=LatticeSpace(16))
-    ising = Interaction('ising', roles={'target': 'ring'}, laws=_ising)
+    ising = Interaction('ising', laws=_ising)
     tick = Interaction('tick', laws=_tick)
     solver = MetropolisSolver(moves={'ring.s': 'flip'})
     system = System(

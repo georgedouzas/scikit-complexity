@@ -195,7 +195,8 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
                 target='cell',
                 reactants={'cdt': 1},
                 products={'md': 1},
-                propensity=lambda s: (s.k_d + s.k_dd * s.target.md) * s.target.cdt,
+                propensity=lambda s: (s.get_value('k_d') + s.get_value('k_dd') * s.get_value('cell.md'))
+                * s.get_value('cell.cdt'),
                 constants={'k_d': RATES['k_d'], 'k_dd': RATES['k_dd']},
             ),
             ReactionInteraction(
@@ -203,7 +204,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
                 target='cell',
                 reactants={'md': 1, 'ce': 1},
                 products={'mde': 1},
-                propensity=lambda s: s.k_de * s.target.md * s.target.ce,
+                propensity=lambda s: s.get_value('k_de') * s.get_value('cell.md') * s.get_value('cell.ce'),
                 constants={'k_de': RATES['k_de']},
             ),
             ReactionInteraction(
@@ -211,7 +212,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
                 target='cell',
                 reactants={'mde': 1},
                 products={'cdd': 1, 'ce': 1},
-                propensity=lambda s: s.k_off * s.target.mde,
+                propensity=lambda s: s.get_value('k_off') * s.get_value('cell.mde'),
                 constants={'k_off': RATES['k_off']},
             ),
             ReactionInteraction(
@@ -219,7 +220,7 @@ class MinProteinSkeletonSystem(ReactionDiffusionSystem):
                 target='cell',
                 reactants={'cdd': 1},
                 products={'cdt': 1},
-                propensity=lambda s: s.lam * s.target.cdd,
+                propensity=lambda s: s.get_value('lam') * s.get_value('cell.cdd'),
                 constants={'lam': RATES['lam']},
             ),
         ]

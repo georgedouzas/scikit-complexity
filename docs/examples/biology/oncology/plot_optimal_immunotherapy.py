@@ -293,7 +293,7 @@ class OptimalImmunotherapySystem(BaseSystem):
                 target='site',
                 state='x',
                 constants={'a1': self.a1},
-                dose=lambda s: s.a1 * s.target.u1,
+                dose=lambda s: s.get_value('a1') * s.get_value('site.u1'),
             ),
             MichaelisMentenInteraction(
                 'effector_proliferation',
@@ -328,7 +328,7 @@ class OptimalImmunotherapySystem(BaseSystem):
                 target='site',
                 state='z',
                 constants={'a2': self.a2},
-                dose=lambda s: s.a2 * s.target.u2,
+                dose=lambda s: s.get_value('a2') * s.get_value('site.u2'),
             ),
             MichaelisMentenInteraction(
                 'il2_production',

@@ -175,13 +175,17 @@ class DaisyworldSystem(DynamicalSystem):
 
     def _get_equations(self) -> Equations:
         """Return the growth and death of white and black daisies on the bare ground."""
+        label, names = self._get_element_label(), tuple(self._get_constants())
+
+        def get_rate(s: SimpleNamespace, daisy: str) -> Expression:
+            planet = s.get_value(label)
+            params = SimpleNamespace(**{name: s.get_value(name) for name in names})
+            growth = self._get_growth(planet, params, getattr(params, f'albedo_{daisy}'))
+            return s.get_value(f'{label}.{daisy}') * (self._get_bare(planet, params) * growth - params.gamma)
+
         return {
-            'white': lambda s: (
-                s.target.white * (self._get_bare(s.target, s) * self._get_growth(s.target, s, s.albedo_white) - s.gamma)
-            ),
-            'black': lambda s: (
-                s.target.black * (self._get_bare(s.target, s) * self._get_growth(s.target, s, s.albedo_black) - s.gamma)
-            ),
+            'white': lambda s: get_rate(s, 'white'),
+            'black': lambda s: get_rate(s, 'black'),
         }
 
     @staticmethod

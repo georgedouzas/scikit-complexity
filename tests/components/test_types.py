@@ -5,7 +5,7 @@ import typing
 from types import SimpleNamespace
 
 import pytest
-from sage.all__sagemath_symbolics import Expression, var
+from sage.all__sagemath_symbolics import Expression
 from sage.modules.free_module_element import FreeModuleElement
 
 from skcomplex.components.laws import DynamicLaw
@@ -13,6 +13,7 @@ from skcomplex.components.laws.terms import UpdateTerm
 from skcomplex.components.spaces import LatticeSpace
 from skcomplex.components.types import AgentViewProtocol, Process, RequirementsResult, SystemViewProtocol, Target
 from skcomplex.systems import Element, Interaction, System
+from skcomplex.types import Role
 
 
 def test_targets_are_symbolic_expressions_or_vectors():
@@ -78,7 +79,7 @@ def test_views_of_the_agent_stepper_offer_every_member_of_the_protocols() -> Non
         )
 
     walkers = Element('walkers', states={'x': [0, 1], 'y': [0, 1]}, constants={'n_members': 2})
-    census = Interaction('census', roles={'walkers': 'walkers'}, laws=lambda s: [DynamicLaw(target=s, update=read)])
+    census = Interaction('census', laws=lambda s: [DynamicLaw(target=s, update=read)])
     system = System(components=[walkers, census], space=LatticeSpace((3, 3)), random_state=0)
     system.prepare().simulate(horizon=1)
     assert readings == [(True, True, 0, 2, 'walkers', [0.0, 0.0], {}, {}, True)]
@@ -97,8 +98,17 @@ def test_requirements_are_frozen():
 
 def test_law_and_interaction_return_requirements():
     """Test that an interaction returns a result, and a law gives its times in its tags instead."""
-    growth = Interaction('growth', roles={'target': 'rabbits'}, laws=lambda s: [DynamicLaw(target=var('n'), rate=1.0)])
-    interaction = growth.get_requirements()
+
+    class GrowthInteraction(Interaction):
+        def __init__(self, label, *, target: Role = 'rabbits'):
+            super().__init__(label)
+            self.target = target
+
+        def _prepare(self, s):
+            super()._prepare(s)
+            self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.n'), rate=1.0)]
+
+    interaction = GrowthInteraction('growth').get_requirements()
     assert isinstance(interaction, RequirementsResult)
     assert UpdateTerm.get_tags().law_tags.time == {'discrete'}
     assert list(interaction.roles) == ['target']

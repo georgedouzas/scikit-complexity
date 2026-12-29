@@ -29,15 +29,14 @@ def _rate_system(label, state, rate, backend='auto', size=None, **values):
     """Return one element, or a group of a size, whose state changes at a rate, a function of the namespace."""
     laws = Interaction(
         'rate',
-        roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=getattr(s.target, state).diff(s.t), rate=rate(s))],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.{state}', order=1), rate=rate(s))],
     )
     return System(components=[Element(label, states=values, constants={'n_members': size}), laws], backend=backend)
 
 
 def _rates(function, backend):
     """Return the rate of every member of a group whose rate is a function of its state."""
-    system = _rate_system('g', 'x', lambda s: function(s.target.x), backend, VALUES.size, x=VALUES)
+    system = _rate_system('g', 'x', lambda s: function(s.get_value('g.x')), backend, VALUES.size, x=VALUES)
     problem = system.prepare()._problem
     return problem.states.read(problem.drift(0.0, problem.initial_state, problem.initial_constants), 'g.x')
 

@@ -50,11 +50,12 @@ OBSERVABLES = (Observable('catch', _catch),)
 class OptimalHarvestingSystem(DynamicalSystem):
     """A logistic resource harvested with the effort that maximises its profit.
 
-    The profit is discounted, and the law `StaticLaw(objective=integral(-profit), over=[s.effort])` maximises it
-    over the effort, which lies between 0 and 1. Run with an optimal control solver, the effort starts at a bound,
-    drives the stock to the level `x*` where `r (1 - 2 x* / K) + c r (1 - x* / K) / (p q x* - c) = delta`, holds it
-    there with the effort `r (1 - x* / K) / q`, and rises to its largest value at the end of the horizon, when the stock
-    left has no value. The system has the stock `resource.x`, the effort `resource.effort`, and the observable `catch`.
+    The profit is discounted, and the law
+    `StaticLaw(objective=integral(-profit), over=[s.get_value('resource.effort')])` maximises it over the effort, which
+    lies between 0 and 1. Run with an optimal control solver, the effort starts at a bound, drives the stock to the
+    level `x*` where `r (1 - 2 x* / K) + c r (1 - x* / K) / (p q x* - c) = delta`, holds it there with the effort
+    `r (1 - x* / K) / q`, and rises to its largest value at the end of the horizon, when the stock left has no value.
+    The system has the stock `resource.x`, the effort `resource.effort`, and the observable `catch`.
 
     Args:
         x:
@@ -222,7 +223,10 @@ class OptimalHarvestingSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the regrowth less the catch."""
         return {
-            'x': lambda s: s.r * s.target.x * (1 - s.target.x / s.K) - s.q * s.target.effort * s.target.x,
+            'x': lambda s: (
+                s.get_value('r') * s.get_value('resource.x') * (1 - s.get_value('resource.x') / s.get_value('K'))
+                - s.get_value('q') * s.get_value('resource.effort') * s.get_value('resource.x')
+            ),
         }
 
 

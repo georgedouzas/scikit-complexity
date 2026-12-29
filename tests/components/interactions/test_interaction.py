@@ -1,5 +1,6 @@
 """Test the `_interaction` module of `skcomplex.components.interactions`."""
 
+from functools import partial
 from multiprocessing.reduction import ForkingPickler
 from types import SimpleNamespace
 from typing import Annotated
@@ -548,7 +549,6 @@ def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
     request = {'hyperedge': 3, 'independent': True, 'one': True}
     growth = Interaction(
         'growth',
-        roles={'nodes': 'nodes'},
         laws=lambda s: [UpdateTerm(None, 1.0, request='add-node', request_params=request)],
     )
     system = System(
@@ -624,10 +624,10 @@ class GravityInteraction(Interaction):
 
 
 def test_an_interaction_without_a_class_runs_like_a_subclass():
-    """Test that a rule given by `roles` and `laws` gives the trajectory of the same rule written as a class."""
+    """Test that a rule given by `laws` gives the trajectory of the same rule written as a class."""
     one_off = Interaction(
         'gravity',
-        laws=lambda s: [DynamicLaw(target=s.get_value('ball.x').diff(s.get_value('time'), 2), rate=-9.81)],
+        laws=lambda s: [DynamicLaw(target=s.get_value('ball.x', order=2), rate=-9.81)],
     )
     trajectories = [
         System(components=[Element('ball', states={'x': 10.0}), interaction])
@@ -656,14 +656,11 @@ def test_an_interaction_without_a_class_reads_several_components_and_clones():
     assert clone(interaction).laws is predation
 
 
-@pytest.mark.parametrize(
-    ('arguments', 'match'),
-    [({'roles': {'laws': 'ball'}, 'laws': lambda s: []}, 'name of an argument'), ({'laws': 'gravity'}, 'function')],
-)
-def test_an_interaction_without_a_class_rejects_wrong_arguments(arguments, match):
-    """Test that a role named after an argument, or laws that are no function, raise an error."""
-    with pytest.raises(ValidationError, match=match):
-        System(components=[Element('ball', constants={'x': 1.0}), Interaction('rule', **arguments)]).prepare()
+@pytest.mark.parametrize('laws', ['gravity', []])
+def test_an_interaction_without_a_class_rejects_laws_that_are_no_function(laws):
+    """Test that laws given as no function, such as a list, raise an error."""
+    with pytest.raises(ValidationError, match='function'):
+        System(components=[Element('ball', constants={'x': 1.0}), Interaction('rule', laws=laws)]).prepare()
 
 
 def _grow(s):
@@ -704,18 +701,17 @@ def test_an_interaction_without_a_class_sets_its_params_in_a_new_mapping():
 
 def test_an_interaction_without_a_class_reads_its_declarations_again_once_an_attribute_changes():
     """Test that the declarations, read once per set of attributes, follow `set_params` and a new attribute value."""
-    pull = Interaction('pull', roles={'target': 'ball'}, constants={'k': 1.0})
+    pull = Interaction('pull', constants={'k': 1.0})
     assert pull.get_declarations() is not pull.get_declarations()
-    assert (list(pull.get_declarations()), pull._get_declared() is pull._get_declared()) == (['k', 'target'], True)
+    assert (list(pull.get_declarations()), pull._get_declared() is pull._get_declared()) == (['k'], True)
     pull.set_params(constants={'k': 2, 'c': 0.5})
     assert [(name, fields['kind']) for name, fields in pull.get_declarations().items()] == [
         ('k', 'constant'),
         ('c', 'constant'),
-        ('target', 'role'),
     ]
     assert pull._get_declared()['k'][0] == 2
-    pull.roles = {'target': 'ball', 'source': 'wall'}
-    assert list(pull.get_declarations()) == ['k', 'c', 'target', 'source']
+    pull.constants = {'d': 0.1}
+    assert list(pull.get_declarations()) == ['d']
 
 
 def test_an_interaction_without_a_class_passes_its_params_to_array_functions():
@@ -759,7 +755,6 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
         ([0.5], "Interaction 'growth' has constants"),
         ({'2r': 0.5}, "constant '2r' in constants. Name it"),
         ({'laws': 0.5}, "constant 'laws' in constants, which is the name of an argument"),
-        ({'target': 0.5}, "constant 'target' in constants, which is the name of an argument, a role"),
         ({'t': 0.5}, "constant 't' in constants, which is the name of an argument, a role, or the time"),
         ({'r': 'fast'}, "constant 'r' = 'fast' in constants. Give a number"),
         ({'r': True}, "constant 'r' = True in constants. Give a number"),
@@ -767,35 +762,35 @@ def test_an_interaction_without_a_class_reads_a_vector_in_params():
 )
 def test_an_interaction_without_a_class_rejects_wrong_constants(constants, match):
     """Test that `constants` that are no mapping, or have a bad name or a value that is no number, raise an error."""
-    growth = Interaction('growth', roles={'target': 'fish'}, constants=constants, laws=_grow)
+    growth = Interaction('growth', constants=constants, laws=_grow)
     with pytest.raises(ValidationError, match=match):
         System(components=[Element('fish', constants={'n': 1.0}), growth]).prepare()
 
 
 def _schools(**arguments):
     """Return three schools of fish that grow by a rule written without a class."""
-    growth = Interaction('growth', roles={'target': 'fish'}, laws=_grow, **arguments)
+    growth = Interaction('growth', laws=_grow, **arguments)
     fish = Element('fish', states={'n': np.ones(3)}, constants={'n_members': 3})
     return System(components=[fish, growth])
 
 
 def test_an_interaction_without_a_class_reads_an_entry_of_params_per_member():
     """Test that an entry of `params` marked per member gives every school its own rate, also after `set_params`."""
-    system = _schools(constants={'r': PerMember('target', [0.5, 1.0, 1.5])})
+    system = _schools(constants={'r': PerMember('fish', [0.5, 1.0, 1.5])})
     trajectory = system.prepare().simulate(_horizon(1, 0.5))
     np.testing.assert_allclose(trajectory.get_values('fish.n')[-1], np.exp([0.5, 1.0, 1.5]), rtol=1e-3)
     assert 'growth.r[i]' in system.constants_
-    assert system.get_params()['growth__constants'] == {'r': PerMember('target', [0.5, 1.0, 1.5])}
+    assert system.get_params()['growth__constants'] == {'r': PerMember('fish', [0.5, 1.0, 1.5])}
     trajectory = system.set_params(growth__r=[1.0, 1.0, 0.0]).prepare().simulate(_horizon(1, 0.5))
     np.testing.assert_allclose(trajectory.get_values('fish.n')[-1], np.exp([1.0, 1.0, 0.0]), rtol=1e-3)
 
 
-def _push_apart(s):
+def _push_apart(first, second, s):
     """Return equal and opposite velocities of the two members of a pair, along the line between them."""
-    separation = s.first.x - s.second.x
+    separation = s.get_value(f'{first}.x', at='first') - s.get_value(f'{second}.x', at='second')
     return [
-        DynamicLaw(target=s.first.x.diff(s.t), rate=separation),
-        DynamicLaw(target=s.second.x.diff(s.t), rate=-separation),
+        DynamicLaw(target=s.get_value(f'{first}.x', at='first', order=1), rate=separation),
+        DynamicLaw(target=s.get_value(f'{second}.x', at='second', order=1), rate=-separation),
     ]
 
 
@@ -807,9 +802,8 @@ def test_interaction_within_a_radius_runs_once_per_pair_of_two_groups(backend):
     right = Element('right', states={'x': np.array([[1.0]])}, constants={'n_members': 1}, space=space)
     push = Interaction(
         'push',
-        roles={'first': 'left', 'second': 'right'},
         space=Neighborhood('radius', {'radius': 2.0}),
-        laws=_push_apart,
+        laws=partial(_push_apart, 'left', 'right'),
     )
     system = System(components=[left, right, push], space=space, backend=backend()).prepare()
     trajectory = system.simulate(horizon=_horizon(0.001, 0.001))
@@ -818,21 +812,16 @@ def test_interaction_within_a_radius_runs_once_per_pair_of_two_groups(backend):
 
 
 def test_interaction_within_a_radius_of_one_group_pairs_its_members():
-    """Test that a neighbourhood on the one group of a system pairs its members, as both roles bound to it do."""
+    """Test that a neighbourhood on the one group of a system pairs its members, and leaves the far one alone."""
     space = ContinuousSpace(n_dim=1)
-
-    def run(**binding):
-        walkers = Element(
-            'walkers',
-            states={'x': np.array([[0.0], [1.0], [10.0]])},
-            constants={'n_members': 3},
-            space=space,
-        )
-        push = Interaction('push', space=Neighborhood('radius', {'radius': 2.0}), laws=_push_apart, **binding)
-        system = System(components=[walkers, push], space=space).prepare()
-        return system.simulate(horizon=_horizon(0.001, 0.001)).get_values('walkers.x')[-1].ravel()
-
-    grouped = run()
-    assert grouped == pytest.approx(run(roles={'first': 'walkers', 'second': 'walkers'}))
+    x = np.array([[0.0], [1.0], [10.0]])
+    walkers = Element('walkers', states={'x': x}, constants={'n_members': 3}, space=space)
+    push = Interaction(
+        'push',
+        space=Neighborhood('radius', {'radius': 2.0}),
+        laws=partial(_push_apart, 'walkers', 'walkers'),
+    )
+    system = System(components=[walkers, push], space=space).prepare()
+    grouped = system.simulate(horizon=_horizon(0.001, 0.001)).get_values('walkers.x')[-1].ravel()
     assert grouped[2] == pytest.approx(10.0)
     assert grouped[1] - grouped[0] > 1.0

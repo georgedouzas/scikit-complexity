@@ -43,7 +43,7 @@ sys.meta_path.insert(0, Blocker())
 
 def _meet(system: SystemViewProtocol) -> None:
     """Pair every agent with another at random, and let each pair compromise with a chance that falls with their gap."""
-    agents = system.get_agents('target')
+    agents = system.get_agents('people')
     pairs = [system.random_state.choice(len(agents), size=2, replace=False) for _ in agents]
     for index in system.random_state.permutation(len(pairs)):
         first, second = (agents[int(item)] for item in pairs[int(index)])
@@ -70,7 +70,6 @@ def _deffuant(*, confidence: float = 0.2, random_state: int | None = None) -> Sy
     opinions = check_random_state(random_state).random(100)
     meetings = DrawingInteraction(
         'meetings',
-        roles={'target': 'people'},
         constants={'confidence': confidence, 'steepness': 50.0},
         laws=_meetings_laws,
     )
@@ -515,8 +514,9 @@ def test_calibration_without_inference_names_the_extra():
         'from skcomplex.components.laws import RateTerm\n'
         'from skcomplex.systems import System\n'
         'def laws(s):\n'
-        '    return [RateTerm(s.target.x, s.r * s.target.x * (1 - s.target.x / s.K))]\n'
-        "growth = Interaction('growth', roles={'target': 'population'}, constants={'r': 1.0, 'K': 100.0}, laws=laws)\n"
+        "    x = s.get_value('population.x')\n"
+        "    return [RateTerm(x, s.get_value('r') * x * (1 - x / s.get_value('K')))]\n"
+        "growth = Interaction('growth', constants={'r': 1.0, 'K': 100.0}, laws=laws)\n"
         "system = System(components=[Element('population', values={'x': 10.0}), growth])\n"
         "data = {'population.x': ([0.0, 1.0, 2.0], [10.0, 15.0, 22.0])}\n"
         "local = calibrate(system, data, {'growth__r': (0.1, 2.0)})\n"

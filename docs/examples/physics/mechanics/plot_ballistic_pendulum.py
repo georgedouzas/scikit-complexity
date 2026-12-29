@@ -101,7 +101,7 @@ class BlockSwingInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angle of the pendulum."""
-        return [context.target.theta]
+        return [context.get_value(f'{self.target}.theta')]
 
     def _get_lagrangian(
         self,
@@ -125,7 +125,7 @@ class BlockSwingInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        return context.l * velocities[0] ** 2 / 2 + context.g * cos(positions[0])
+        return context.get_value('l') * velocities[0] ** 2 / 2 + context.get_value('g') * cos(positions[0])
 
 
 class BulletImpactInteraction(Interaction):

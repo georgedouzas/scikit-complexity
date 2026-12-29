@@ -228,7 +228,9 @@ class HormoneCascadeAmplifierSystem(BaseSystem):
                 target='g_protein',
                 products={'g': 1},
                 constants={'start': self.start, 'width': self.width, 'hormone': self.hormone, 'k_on': self.k_on},
-                propensity=lambda s: s.k_on * pulse(s.t, s.start, s.width, s.hormone) * (1 - s.target.g),
+                propensity=lambda s: s.get_value('k_on')
+                * pulse(s.get_value('time'), s.get_value('start'), s.get_value('width'), s.get_value('hormone'))
+                * (1 - s.get_value('g_protein.g')),
             ),
             ReactionInteraction(
                 'gtp_hydrolysis',

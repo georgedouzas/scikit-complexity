@@ -49,8 +49,8 @@ class SemiLagrangianSolver(Solver):
         >>> from skcomplex.engine.solvers import SemiLagrangianSolver
         >>> from skcomplex.systems import System
         >>> space = PhaseSpace(LatticeSpace(16, discretization='finite-volume'), [('v', 8, -6.0, 6.0, False)])
-        >>> stream = Interaction('stream', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     rate=-divergence([coordinate('v') * s.target.x, 0]))])
+        >>> stream = Interaction('stream', laws=lambda s: [DynamicLaw(target=s.get_value('gas.x'),
+        ...     rate=-divergence([coordinate('v') * s.get_value('gas.x'), 0]))])
         >>> gas = Element('gas', states={'x': np.repeat([1.0, 0.5], 64)}, space=space)
         >>> solver = SemiLagrangianSolver(dt=0.5)
         >>> run = System(components=[gas, stream], solver=solver).prepare().simulate([0.0, 1.0])

@@ -21,7 +21,7 @@ EMISSION = [[0.7, 0.3], [0.2, 0.8]]
 
 def _system(label, values, laws, *, size=None, backend='auto'):
     """Return one element, or a group of a size, whose rule returns laws of its namespace."""
-    rule = Interaction('rule', roles={'target': label}, laws=lambda s: laws(s.target))
+    rule = Interaction('rule', laws=lambda s: laws(s.get_value(label)))
     return System(components=[Element(label, states=values, constants={'n_members': size}), rule], backend=backend)
 
 

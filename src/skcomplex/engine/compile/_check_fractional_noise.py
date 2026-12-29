@@ -38,8 +38,8 @@ class CheckFractionalNoisePass(BasePass):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
-        >>> noise = Interaction('noise', roles={'target': 'walkers'}, constants={'H': 0.3}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x, noise=1.0, noise_params={'hurst': s.H})])
+        >>> noise = Interaction('noise', constants={'H': 0.3}, laws=lambda s: [DynamicLaw(
+        ...     target=s.get_value('walkers.x'), noise=1.0, noise_params={'hurst': s.get_value('H')})])
         >>> system = System(components=[Element('walkers', states={'x': 0.0}), noise])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [law.hurst for _, laws, _ in compilation.lowered for law in laws]

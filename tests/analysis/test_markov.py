@@ -49,10 +49,10 @@ from skcomplex.errors import MissingExtraError
 from skcomplex.systems import System
 
 def events(s):
-    return [JumpTerm(s.rate, {s.target.count: 1})]
+    return [JumpTerm(s.get_value('rate'), {s.get_value('counters.count'): 1})]
 
 counters = Element('counters', states={'count': 0}, constants={'n_members': 1})
-poisson = Interaction('events', roles={'target': 'counters'}, constants={'rate': 1.0}, laws=events)
+poisson = Interaction('events', constants={'rate': 1.0}, laws=events)
 system = System(components=[counters, poisson], random_state=0)
 trajectory = system.prepare().simulate(30.0)
 listed = []

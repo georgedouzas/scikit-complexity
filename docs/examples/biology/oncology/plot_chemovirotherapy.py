@@ -282,7 +282,7 @@ class ChemovirotherapySystem(BaseSystem):
                 reactants={'AU': 1, 'V': 1},
                 products={'AV': 1},
                 constants={'alpha': self.alpha},
-                propensity=lambda s: s.alpha * s.target.AU * s.target.V,
+                propensity=lambda s: s.get_value('alpha') * s.get_value('tumour.AU') * s.get_value('tumour.V'),
             ),
             ReactionInteraction(
                 'drug_kill',
@@ -290,7 +290,7 @@ class ChemovirotherapySystem(BaseSystem):
                 reactants={'AU': 1},
                 modifiers={'U': 1},
                 constants={'a1': self.a1},
-                propensity=lambda s: s.a1 * s.target.AU * s.target.U,
+                propensity=lambda s: s.get_value('a1') * s.get_value('tumour.AU') * s.get_value('tumour.U'),
             ),
             ReactionInteraction(
                 'lysis',
@@ -304,7 +304,7 @@ class ChemovirotherapySystem(BaseSystem):
                 reactants={'AV': 1},
                 modifiers={'U': 1},
                 constants={'a3': self.a3},
-                propensity=lambda s: s.a3 * s.target.AV * s.target.U,
+                propensity=lambda s: s.get_value('a3') * s.get_value('tumour.AV') * s.get_value('tumour.U'),
             ),
             Interaction(
                 'burst',
@@ -312,7 +312,7 @@ class ChemovirotherapySystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.V'),
-                        rate=s.get_value('beta_v') * s.get_value('lysis').k * s.get_value('tumour.AV'),
+                        rate=s.get_value('beta_v') * s.get_value('lysis.k') * s.get_value('tumour.AV'),
                     ),
                 ],
             ),
@@ -335,7 +335,7 @@ class ChemovirotherapySystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('tumour.U'),
                         rate=s.get_value('u1')
-                        * self._get_infusion_shape(s.get_value('drug_clearance').k, s.get_value('time'), self.infusion),
+                        * self._get_infusion_shape(s.get_value('drug_clearance.k'), s.get_value('time'), self.infusion),
                     ),
                 ],
             ),

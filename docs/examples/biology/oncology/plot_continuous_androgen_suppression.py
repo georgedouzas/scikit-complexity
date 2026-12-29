@@ -250,7 +250,9 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 target='tumour',
                 reactants={'AD': 1},
                 constants={'d1': self.d1},
-                propensity=lambda s: s.d1 * (1 - s.target.U / s.androgen_production.U0) * s.target.AD,
+                propensity=lambda s: s.get_value('d1')
+                * (1 - s.get_value('tumour.U') / s.get_value('androgen_production.U0'))
+                * s.get_value('tumour.AD'),
             ),
             ReactionInteraction(
                 'mutation',
@@ -258,7 +260,9 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 reactants={'AD': 1},
                 products={'AI': 1},
                 constants={'m1': self.m1},
-                propensity=lambda s: s.m1 * (1 - s.target.U / s.androgen_production.U0) * s.target.AD,
+                propensity=lambda s: s.get_value('m1')
+                * (1 - s.get_value('tumour.U') / s.get_value('androgen_production.U0'))
+                * s.get_value('tumour.AD'),
             ),
             Interaction(
                 'independent_growth',
@@ -269,7 +273,7 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                         rate=s.get_value('r2')
                         * (
                             1
-                            - s.get_value('dependent_growth').b
+                            - s.get_value('dependent_growth.b')
                             * (s.get_value('tumour.AI') + s.get_value('c2') * s.get_value('tumour.AD'))
                         )
                         * s.get_value('tumour.AI'),
@@ -292,8 +296,8 @@ class ContinuousAndrogenSuppressionSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.U'),
-                        rate=-s.get_value('androgen_production').U0
-                        * s.get_value('androgen_production').du
+                        rate=-s.get_value('androgen_production.U0')
+                        * s.get_value('androgen_production.du')
                         * s.get_value('a'),
                     ),
                 ],

@@ -331,7 +331,7 @@ class PheromoneForagingSystem(BaseSystem):
         cell = ant.location_key
         if not ant.alive or not self._carries(ant, cell, system):
             return
-        system.deposit('pheromone.level', cell, self._get_deposit(ant, cell, system))
+        system.deposit(PHEROMONE, cell, self._get_deposit(ant, cell, system))
 
     @staticmethod
     def _get_carrying(ant: AgentViewProtocol, system: SystemViewProtocol) -> float:
@@ -388,7 +388,6 @@ class PheromoneForagingSystem(BaseSystem):
                 ),
                 Interaction(
                     'marking',
-                    roles={'target': 'colony/ants', 'pheromone': 'ground/pheromone'},
                     laws=lambda s: [DynamicLaw(target=s.get_value('colony/ants'), update=self._mark)],
                     constants={'deposit': self.deposit},
                 ),

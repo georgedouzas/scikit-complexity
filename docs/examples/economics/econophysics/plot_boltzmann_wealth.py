@@ -182,7 +182,7 @@ class BoltzmannWealthSystem(BaseSystem):
     def _build_system(self) -> System:
         """Return the system of the components built from the model constants."""
         give = self._give if self.update == ScheduleKind.RANDOM_SEQUENTIAL else self._give_pairs
-        gifts = Interaction('gifts', roles={'target': 'traders'}, laws=lambda s: [DynamicLaw(target=s, update=give)])
+        gifts = Interaction('gifts', laws=lambda s: [DynamicLaw(target=s, update=give)])
         return System(
             self.label,
             components=[TraderElement('traders', n_members=self.n_agents), gifts],
@@ -191,7 +191,7 @@ class BoltzmannWealthSystem(BaseSystem):
     @staticmethod
     def _give(system: SystemViewProtocol) -> None:
         """Let every trader with wealth give one unit to a random trader, in random order."""
-        traders = system.get_agents('target')
+        traders = system.get_agents('traders')
         found = cast(
             list[tuple[TraderView, TraderView]],
             list(pairs(traders, traders, system.random_state, 'partners')),
@@ -204,7 +204,7 @@ class BoltzmannWealthSystem(BaseSystem):
     @staticmethod
     def _give_pairs(system: SystemViewProtocol) -> None:
         """Let as many random ordered pairs of distinct traders as there are traders exchange one unit in turn."""
-        traders = cast(list[TraderView], list(system.get_agents('target')))
+        traders = cast(list[TraderView], list(system.get_agents('traders')))
         size = len(traders)
         if size < PAIR:
             return

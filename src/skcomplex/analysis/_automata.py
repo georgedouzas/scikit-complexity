@@ -197,7 +197,7 @@ class AutomatonResult:
         >>> from skcomplex.components.spaces import LatticeSpace, Neighborhood
         >>> from skcomplex.systems import System
         >>> line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
-        >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x, update=(
+        >>> rule = Interaction('rule', laws=lambda s: [DynamicLaw(target=s.get_value('cells.x'), update=(
         ...     0, 0, 1), update_params={'neighborhood': line, 'rule': 'linear'})])
         >>> cells = Element('cells', states={'x': np.zeros(8)}, space=LatticeSpace(8))
         >>> automaton(System(components=[cells, rule])).injective
@@ -388,7 +388,7 @@ def automaton(
         >>> from skcomplex.systems import System
         >>> line = Neighborhood('lattice', {'offsets': ((-1,), (0,), (1,))})
         >>> table = {(1, 0, 0): 1, (0, 1, 1): 1, (0, 1, 0): 1, (0, 0, 1): 1}
-        >>> rule = Interaction('rule', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        >>> rule = Interaction('rule', laws=lambda s: [DynamicLaw(target=s.get_value('cells.x'),
         ...     update=table, update_params={'neighborhood': line, 'rule': 'table'})])
         >>> cells = Element('cells', states={'x': np.zeros(8)}, space=LatticeSpace(8))
         >>> automaton(System(components=[cells, rule]), kind='injective').injective
@@ -1034,22 +1034,20 @@ def _get_rule_system(
     source = automaton.rule
     laws = functools.partial(
         _get_local_rule_laws,
+        label=source.target,
         state=automaton.state,
         rule=rule,
         neighborhood=neighborhood,
         states=states,
     )
-    interaction = Interaction(
-        f'{source.label}_{name}',
-        roles={'target': source.target},
-        laws=laws,
-    )
+    interaction = Interaction(f'{source.label}_{name}', laws=laws)
     return System(system.label, components=[*system._get_elements(), interaction], space=system.space)
 
 
 def _get_local_rule_laws(
     s: SimpleNamespace,
     *,
+    label: str,
     state: str,
     rule: object,
     neighborhood: BaseNeighborhood,
@@ -1059,7 +1057,7 @@ def _get_local_rule_laws(
 
     A rule with a number of states is a table of that many values.
     """
-    target = getattr(s.target, state)
+    target = s.get_value(f'{label}.{state}')
     params: dict[str, object] = {'neighborhood': neighborhood}
     if states is not None:
         params |= {'rule': 'table', 'rule_params': {'states': states}}

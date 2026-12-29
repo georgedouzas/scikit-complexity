@@ -567,7 +567,7 @@ def _agent_payoff(agent, system, index):
 
 def _scarce_payoff(agent, system, index):
     """Return a payoff of option 1 while no learner has scored it yet, and zero otherwise."""
-    scored = sum(learner.second for learner in system.get_agents('target', LearnerView))
+    scored = sum(learner.second for learner in system.get_agents('learners', LearnerView))
     return float(index == 1 and scored == 0)
 
 
@@ -577,7 +577,7 @@ reinforcement = PayoffLearningInteraction(
     'reinforcement',
     target='learners',
     scores=SCORES,
-    payoff=lambda s, index: s.target.value * index,
+    payoff=lambda s, index: s.get_value('learners.value') * index,
     rate=0.25,
 )
 learned = _learn([reinforcement], {'value': np.array([2.0, 4.0])}, 2, 5)
@@ -609,7 +609,7 @@ reinforcement = PayoffLearningInteraction(
     'reinforcement',
     target='learners',
     scores=SCORES,
-    payoff=lambda s, index: s.target.value * (index + 1),
+    payoff=lambda s, index: s.get_value('learners.value') * (index + 1),
     rule='cumulative',
 )
 learned = _learn([reinforcement], {'value': np.array([2.0, 4.0])}, 2, 3)
@@ -643,7 +643,7 @@ reinforcement = PayoffLearningInteraction(
     'reinforcement',
     target='learners',
     scores=SCORES,
-    payoff=lambda s, index: s.target.value,
+    payoff=lambda s, index: s.get_value('learners.value'),
     rate=0.5,
     chosen='choice',
 )

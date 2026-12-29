@@ -108,7 +108,7 @@ class DependencyFieldInteraction(Interaction):
 
         Args:
             context:
-                The namespace with `context.species` and `context.couplings`.
+                The view of the species and the couplings.
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = [

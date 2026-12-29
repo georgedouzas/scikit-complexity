@@ -159,7 +159,7 @@ class VlasovEquationSystem(BaseSystem):
 
         The potential is that of the density.
         """
-        density = moment(s.target.x, 0, axes=('v',))
+        density = moment(s.get_value('gas.x'), 0, axes=('v',))
         return [coordinate('v'), -gradient(inverse_helmholtz(1 - density), 1)[0]]
 
     def _check(self) -> None:

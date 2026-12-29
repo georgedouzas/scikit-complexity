@@ -245,22 +245,22 @@ class WilsonCowanSystem(BaseSystem):
 
     def _get_excitation(self, s: SimpleNamespace) -> Expression:
         """Return the response of the Wilson-Cowan excitatory population to its input."""
-        c = s.target
-        excitation: Expression = (self._get_saturation(s.a_e, s.theta_e) - s.r_e * c.E) * self._get_response(
-            s.c1 * c.E - s.c2 * c.I + s.P,
-            s.a_e,
-            s.theta_e,
-        )
+        excitatory, inhibitory = s.get_value('cortex.E'), s.get_value('cortex.I')
+        gain, threshold = s.get_value('a_e'), s.get_value('theta_e')
+        drive = s.get_value('c1') * excitatory - s.get_value('c2') * inhibitory + s.get_value('P')
+        excitation: Expression = (
+            self._get_saturation(gain, threshold) - s.get_value('r_e') * excitatory
+        ) * self._get_response(drive, gain, threshold)
         return excitation
 
     def _get_inhibition(self, s: SimpleNamespace) -> Expression:
         """Return the response of the Wilson-Cowan inhibitory population to its input."""
-        c = s.target
-        inhibition: Expression = (self._get_saturation(s.a_i, s.theta_i) - s.r_i * c.I) * self._get_response(
-            s.c3 * c.E - s.c4 * c.I + s.Q,
-            s.a_i,
-            s.theta_i,
-        )
+        excitatory, inhibitory = s.get_value('cortex.E'), s.get_value('cortex.I')
+        gain, threshold = s.get_value('a_i'), s.get_value('theta_i')
+        drive = s.get_value('c3') * excitatory - s.get_value('c4') * inhibitory + s.get_value('Q')
+        inhibition: Expression = (
+            self._get_saturation(gain, threshold) - s.get_value('r_i') * inhibitory
+        ) * self._get_response(drive, gain, threshold)
         return inhibition
 
     def _build_system(self) -> System:
@@ -371,7 +371,7 @@ assert issubclass(LeakyIntegrationInteraction, RelaxationInteraction)
 system = System(
     components=[
         _NodeElement('cell', x=0.0),
-        LeakyIntegrationInteraction('relaxation', target='cell', goal=lambda s: s.t, time=2.0),
+        LeakyIntegrationInteraction('relaxation', target='cell', goal=lambda s: s.get_value('time'), time=2.0),
     ],
     solver=ScipyODESolver(rtol=1e-10, atol=1e-12),
 )

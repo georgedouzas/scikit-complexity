@@ -27,18 +27,18 @@ def _rate(field, function=None, *, reduce='sum', backend=NumpyBackend, D=0.0, si
     """
 
     def laws(s):
-        u = s.target.u
-        rate = s.target.D * laplacian(u) if D else 0 * u
+        u = s.get_value('m.u')
+        rate = s.get_value('m.D') * laplacian(u) if D else 0 * u
         if function is not None:
             rate = rate + neighbors(
-                function(SimpleNamespace(member=s.target, other=s.target.other)),
+                function(SimpleNamespace(member=s.get_value('m'), other=s.get_value('m.other'))),
                 kind=reduce,
                 neighborhood=NEAREST if isinstance(space, LatticeSpace) else None,
             )
         return [DynamicLaw(target=u, rate=rate)]
 
     element = Element('m', states={'u': field}, constants={'D': D, 'n_members': size}, space=space)
-    rule = Interaction('c', roles={'target': 'm'}, laws=laws)
+    rule = Interaction('c', laws=laws)
     problem = System(components=[element, rule], backend=backend()).prepare()._problem
     drift = problem.drift(0.0, problem.initial_state, problem.initial_constants)
     return np.ravel(problem.states.read(drift, 'm.u'))
@@ -123,14 +123,18 @@ def test_declared_laws_divide_the_mean_by_the_lattice_neighbours():
 def _get_plant(laws, **values):
     """Return the prepared system of a plant whose program a rule sets."""
     plant = Element('plant', constants={**values}, states={'v': 0.0, 'w': 0.0})
-    return System(components=[plant, Interaction('lp', roles={'target': 'plant'}, laws=laws)]).prepare()
+    return System(components=[plant, Interaction('lp', laws=laws)]).prepare()
 
 
 def _get_dispatch(s):
     """Return the dispatch of two plants of a capacity at the least cost, the greatest output."""
-    v, w = s.target.v, s.target.w
+    v, w = s.get_value('plant.v'), s.get_value('plant.w')
     bounds = [StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0), StaticLaw(constraint=v <= 3)]
-    return [StaticLaw(objective=-(2 * v + w), over=[v, w]), StaticLaw(constraint=v + w <= s.target.cap), *bounds]
+    return [
+        StaticLaw(objective=-(2 * v + w), over=[v, w]),
+        StaticLaw(constraint=v + w <= s.get_value('plant.cap')),
+        *bounds,
+    ]
 
 
 def test_linear_objective_with_its_constraints_is_solved_as_a_linear_program():
@@ -146,11 +150,11 @@ def test_linear_program_records_the_duals_of_its_constraints():
     """Test that `duals=True` records the change of the optimum with the right side of each constraint."""
 
     def laws(s):
-        v, w = s.target.v, s.target.w
+        v, w = s.get_value('plant.v'), s.get_value('plant.w')
         bounds = [StaticLaw(constraint=v >= 0), StaticLaw(constraint=w >= 0), StaticLaw(constraint=v <= 3)]
         return [
             StaticLaw(objective=-(2 * v + w), over=[v, w], objective_params={'duals': True}),
-            StaticLaw(constraint=v + w <= s.target.cap),
+            StaticLaw(constraint=v + w <= s.get_value('plant.cap')),
             *bounds,
         ]
 
@@ -166,7 +170,7 @@ def test_linear_program_is_solved_at_every_time_of_a_run():
         'grow',
         laws=lambda s: [DynamicLaw(target=s.get_value('plant.cap').diff(s.get_value('time')), rate=1.0)],
     )
-    program = Interaction('lp', roles={'target': 'plant'}, laws=_get_dispatch)
+    program = Interaction('lp', laws=_get_dispatch)
     trajectory = System(components=[plant, program, grow]).prepare().simulate(horizon=np.arange(3.0))
     assert trajectory.get_values('plant.v').tolist() == pytest.approx([1.0, 2.0, 3.0])
     assert trajectory.get_values('plant.w').tolist() == pytest.approx([0.0, 0.0, 0.0])
@@ -176,7 +180,7 @@ def test_sequence_of_objectives_is_minimised_in_order():
     """Test that the second objective is minimised while the first one keeps its optimum."""
 
     def laws(s):
-        v, w = s.target.v, s.target.w
+        v, w = s.get_value('plant.v'), s.get_value('plant.w')
         bounds = [
             StaticLaw(constraint=v >= 0),
             StaticLaw(constraint=w >= 0),
@@ -194,8 +198,8 @@ def test_objective_is_sought_only_where_it_is_active():
     """Test that an inactive program sets its targets to zero, and an infeasible one to zero with the policy."""
 
     def laws(s):
-        v = s.target.v
-        active = s.target.switch > 0
+        v = s.get_value('plant.v')
+        active = s.get_value('plant.switch') > 0
         return [
             StaticLaw(objective=-v, over=[v], active=active, objective_params={'infeasible': 'zero'}),
             StaticLaw(constraint=v <= 2),
@@ -206,7 +210,7 @@ def test_objective_is_sought_only_where_it_is_active():
     assert float(_get_plant(laws, switch=0.0).simulate(horizon=0.0).get_values('plant.v')[0]) == 0.0
 
     def infeasible(s):
-        v = s.target.v
+        v = s.get_value('plant.v')
         return [
             StaticLaw(objective=-v, over=[v], objective_params={'infeasible': 'zero'}),
             StaticLaw(constraint=v <= 1),
@@ -219,7 +223,7 @@ def test_objective_is_sought_only_where_it_is_active():
 def test_inequality_of_another_interaction_joins_the_program_of_its_target():
     """Test that a bound set by another interaction on a target of a program constrains the program."""
     plant = Element('plant', states={'v': 0.0, 'w': 0.0}, constants={'cap': 5.0})
-    program = Interaction('lp', roles={'target': 'plant'}, laws=_get_dispatch)
+    program = Interaction('lp', laws=_get_dispatch)
     limit = Interaction(
         'limit',
         laws=lambda s: [StaticLaw(constraint=s.get_value('plant.v') <= 1, over=s.get_value('plant.v'))],
@@ -240,14 +244,24 @@ def test_inequality_outside_a_program_names_its_target():
 
 def test_nonlinear_objective_stays_a_minimum():
     """Test that an objective that is not linear in its targets is minimised, not solved as a linear program."""
-    system = _get_plant(lambda s: [StaticLaw(objective=(s.target.v - 2) ** 2, over=s.target.v)])
+
+    def laws(s):
+        v = s.get_value('plant.v')
+        return [StaticLaw(objective=(v - 2) ** 2, over=v)]
+
+    system = _get_plant(laws)
     assert float(system.simulate(horizon=0.0).get_values('plant.v')[0]) == pytest.approx(2.0, abs=1e-6)
 
 
 def test_nonlinear_sequence_of_objectives_is_refused():
     """Test that a sequence of objectives that is not linear in its targets raises an error."""
+
+    def laws(s):
+        v, w = s.get_value('plant.v'), s.get_value('plant.w')
+        return [StaticLaw(objective=[v**2, w], over=[v, w])]
+
     with pytest.raises(ValidationError, match='sequence of values'):
-        _get_plant(lambda s: [StaticLaw(objective=[s.target.v**2, s.target.w], over=[s.target.v, s.target.w])])
+        _get_plant(laws)
 
 
 def _reflected(s):
@@ -311,10 +325,11 @@ def test_census_takes_the_solver_of_the_system_when_the_compiler_has_none():
     """Test that an objective of spins is sampled by the Metropolis solver of its system, not read as a program."""
 
     def laws(s):
-        return [StaticLaw(objective=-s.target.s * neighbors(s.target.other.s) / s.target.T, over=s.target.s)]
+        spin = s.get_value('ring.s')
+        return [StaticLaw(objective=-spin * neighbors(s.get_value('ring.other').s) / s.get_value('ring.T'), over=spin)]
 
     ring = Element('ring', states={'s': np.ones(8)}, constants={'T': 1.0}, space=LatticeSpace(8))
-    ising = Interaction('ising', roles={'target': 'ring'}, laws=laws)
+    ising = Interaction('ising', laws=laws)
     system = System(components=[ring, ising], solver=MetropolisSolver(moves={'ring.s': 'flip'}))
     assert PassCompiler().prepare(system).report_.issues == ()
 

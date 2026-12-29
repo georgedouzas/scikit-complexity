@@ -18,15 +18,14 @@ def _rate_system(label, state, rate, backend='auto', size=None, **values):
     """Return one element, or a group of a size, whose state changes at a rate, a function of the namespace."""
     laws = Interaction(
         'rate',
-        roles={'target': label},
-        laws=lambda s: [DynamicLaw(target=getattr(s.target, state).diff(s.t), rate=rate(s))],
+        laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.{state}', order=1), rate=rate(s))],
     )
     return System(components=[Element(label, states=values, constants={'n_members': size}), laws], backend=backend)
 
 
 def _driven_by(data, backend='auto'):
     """Return a system whose one rate reads a series input."""
-    return _rate_system('d', 'y', lambda s: data(s.t), backend, y=0.0)
+    return _rate_system('d', 'y', lambda s: data(s.get_value('time')), backend, y=0.0)
 
 
 @pytest.mark.slow
@@ -130,7 +129,11 @@ def test_ramp_of_zero_width_is_a_step():
 
 def test_ramp_with_a_symbolic_end_compiles():
     """Test that a ramp that ends at a state compiles and rises in a straight line to its height."""
-    system = _rate_system('d', 'y', lambda s: ramp(s.t, 0, s.target.width, 4.0), y=0.0, width=2.0)
+
+    def rate(s):
+        return ramp(s.get_value('time'), 0, s.get_value('d.width'), 4.0)
+
+    system = _rate_system('d', 'y', rate, y=0.0, width=2.0)
     problem = system.prepare()._problem
     rates = [problem.drift(time, problem.initial_state, problem.initial_constants)[0] for time in (-1.0, 1.0, 3.0)]
     np.testing.assert_allclose(rates, [0.0, 2.0, 4.0], rtol=0, atol=1e-12)

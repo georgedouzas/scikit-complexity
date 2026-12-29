@@ -279,20 +279,22 @@ class ImmunoOncologyQspSystem(BaseSystem):
 
         def get_kill(s: SimpleNamespace) -> Expression:
             """Return the killing of cancer cells, which free PD-1 lowers."""
-            cells, antibody = s.modifiers
-            free = self.kd / (self.kd + antibody.x / self.volume)
-            killing: Expression = self.kill * (1 - self.inhibition * free) * s.reactants[0].x * cells.x
+            free = self.kd / (self.kd + s.get_value('central.x') / self.volume)
+            killing: Expression = (
+                self.kill * (1 - self.inhibition * free) * s.get_value('cancer.x') * s.get_value('effector.x')
+            )
             return killing
 
         def get_growth(s: SimpleNamespace) -> Expression:
             """Return the logistic growth of the tumour."""
-            growth: Expression = self.growth * s.modifiers[0].x * (1 - s.modifiers[0].x / self.capacity)
+            cells = s.get_value('cancer.x')
+            growth: Expression = self.growth * cells * (1 - cells / self.capacity)
             return growth
 
         def get_proliferation(s: SimpleNamespace) -> Expression:
             """Return the proliferation of effector T cells, which regulatory T cells suppress."""
-            cells, tregs = s.modifiers
-            proliferation: Expression = self.proliferation * cells.x / (1 + tregs.x / self.suppression)
+            cells, tregs = s.get_value('effector.x'), s.get_value('treg.x')
+            proliferation: Expression = self.proliferation * cells / (1 + tregs / self.suppression)
             return proliferation
 
         interactions = [

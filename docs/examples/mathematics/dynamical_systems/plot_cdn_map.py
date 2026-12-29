@@ -144,7 +144,7 @@ class CDNMapSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the Cascais-Dilão-Noronha Gaussian map `x' = exp(-alpha² x²) + β`."""
         return {
-            'x': lambda s: exp(-(s.alpha**2) * s.target.x**2) + s.beta,
+            'x': lambda s: exp(-(s.get_value('alpha') ** 2) * s.get_value('map.x') ** 2) + s.get_value('beta'),
         }
 
 

@@ -299,7 +299,8 @@ class AnnealingInteraction(Interaction):
             The name of the state the moves change.
 
         energy:
-            The function `energy(namespace)` of the energy of a candidate, which reads it as `namespace.target`.
+            The function `energy(namespace)` of the energy of a candidate, which reads it by path, such as
+            `namespace.get_value('candidates.x')`.
 
         temperature:
             The temperature at the start.
@@ -333,8 +334,9 @@ class AnnealingInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        state = getattr(self._get_member(context, 'target'), self.state)
-        cooled = SR(context.temperature) * COOLED ** (context.t / context.generations)
+        state = context.get_value(f'{self.target}.{self.state}')
+        time = context.get_value('time')
+        cooled = SR(context.get_value('temperature')) * COOLED ** (time / context.get_value('generations'))
         self.laws_: list[DynamicLaw | StaticLaw] = [StaticLaw(objective=SR(self.energy(context)) / cooled, over=state)]
 
 
@@ -435,12 +437,12 @@ def _rosenbrock_values(values: Array) -> Array:
 
 def _rastrigin_energy(s: SimpleNamespace) -> Expression:
     """Return the Rastrigin function of a candidate of a sampling."""
-    return _rastrigin(s.target.x, s.target.y)
+    return _rastrigin(s.get_value('candidates.x'), s.get_value('candidates.y'))
 
 
 def _rosenbrock_energy(s: SimpleNamespace) -> Expression:
     """Return the Rosenbrock function of a candidate of a sampling."""
-    return _rosenbrock(s.target.x, s.target.y)
+    return _rosenbrock(s.get_value('candidates.x'), s.get_value('candidates.y'))
 
 
 LANDSCAPES: dict[str, tuple[Callable[[SimpleNamespace], Expression], Callable[[Array], Array], float]] = {
@@ -744,7 +746,7 @@ def _system(algorithm: object, count: int = 40, algorithm_params: object = None)
 
 def _square(s):
     """Return the energy `x^2` of a candidate."""
-    return s.target.x**2
+    return s.get_value('candidates.x') ** 2
 
 
 check_system(EvolutionaryOptimisersSystem(random_state=0))

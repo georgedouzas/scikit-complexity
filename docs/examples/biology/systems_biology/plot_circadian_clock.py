@@ -253,7 +253,8 @@ class CircadianClockSystem(BaseSystem):
                 target='clock',
                 products={'M': 1},
                 constants={'v_s': self.v_s, 'K_I': self.K_I, 'n': self.n},
-                propensity=lambda s: s.v_s * (1 - hill(s.target.PN, s.K_I, s.n)),
+                propensity=lambda s: s.get_value('v_s')
+                * (1 - hill(s.get_value('clock.PN'), s.get_value('K_I'), s.get_value('n'))),
             ),
             MichaelisMentenInteraction(
                 'mrna_degradation',
@@ -286,7 +287,7 @@ class CircadianClockSystem(BaseSystem):
                 products={'P0': 1},
                 substrate='P1',
                 vmax=self.V2,
-                km=lambda s: s.first_phosphorylation.km,
+                km=lambda s: s.get_value('first_phosphorylation.km'),
             ),
             MichaelisMentenInteraction(
                 'second_phosphorylation',
@@ -295,7 +296,7 @@ class CircadianClockSystem(BaseSystem):
                 products={'P2': 1},
                 substrate='P1',
                 vmax=self.V3,
-                km=lambda s: s.first_phosphorylation.km,
+                km=lambda s: s.get_value('first_phosphorylation.km'),
             ),
             MichaelisMentenInteraction(
                 'second_dephosphorylation',
@@ -304,7 +305,7 @@ class CircadianClockSystem(BaseSystem):
                 products={'P1': 1},
                 substrate='P2',
                 vmax=self.V4,
-                km=lambda s: s.first_phosphorylation.km,
+                km=lambda s: s.get_value('first_phosphorylation.km'),
             ),
             ReactionInteraction(
                 'nuclear_entry',
@@ -478,8 +479,8 @@ restoration = MichaelisMentenInteraction(
     'restoration',
     target='cell',
     products={'S': 1},
-    substrate=lambda s: s.target.T - s.target.S,
-    vmax=lambda s: s.target.T,
+    substrate=lambda s: s.get_value('cell.T') - s.get_value('cell.S'),
+    vmax=lambda s: s.get_value('cell.T'),
     km=0.1,
 )
 _, substrate = _run(restoration, until=20.0, S=0.0, T=2.0)

@@ -77,17 +77,17 @@ class KeplerBodyElement(Element):
         self.py = py
 
 
-def _get_kepler_energy(body: SimpleNamespace, params: SimpleNamespace) -> Expression:
+def _get_kepler_energy(body: SimpleNamespace, G: object, mass: object) -> Expression:
     """Return the energy `|p|^2 / 2 - G M / |q|` per unit mass of a planet.
 
-    The planet moves relative to its star, and the constants hold `G` and the mass `M` of the star.
+    The planet moves relative to its star of mass `M`, with the gravitational constant `G`.
     """
-    return (body.px**2 + body.py**2) / 2 - params.G * params.mass / sqrt(body.x**2 + body.y**2)
+    return (body.px**2 + body.py**2) / 2 - G * mass / sqrt(body.x**2 + body.y**2)
 
 
 def _get_planet_energy(s: SimpleNamespace) -> Expression:
     """Return the energy per unit mass of the planet of a system, from its state and the constants of the gravity."""
-    return _get_kepler_energy(s.planet, s.gravity)
+    return _get_kepler_energy(s.planet, s.gravity.G, s.gravity.mass)
 
 
 class TwoBodyOrbitSystem(BaseSystem):
@@ -195,8 +195,8 @@ class TwoBodyOrbitSystem(BaseSystem):
 
     @staticmethod
     def _get_kepler_hamiltonian(s: SimpleNamespace) -> Expression:
-        """Return the Hamiltonian of the Kepler problem of the target."""
-        return _get_kepler_energy(s.target, s)
+        """Return the Hamiltonian of the Kepler problem of the planet."""
+        return _get_kepler_energy(s.get_value('planet'), s.get_value('G'), s.get_value('mass'))
 
     def _build_system(self) -> System:
         """Return the system of a light planet orbiting a heavy star, integrated by the symplectic Yoshida method."""

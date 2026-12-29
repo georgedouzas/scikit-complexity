@@ -124,7 +124,7 @@ class CrowdingInteraction(EncounterInteraction):
 
         The encounters happen within a room.
         """
-        return crowding_table(int(self.rooms), int(self.speeds), -1)[0] * s.crowding
+        return crowding_table(int(self.rooms), int(self.speeds), -1)[0] * s.get_value('crowding')
 
     def _get_kernel(self, s: SimpleNamespace) -> object:
         """Return the table that moves a pedestrian down one speed class."""
@@ -174,7 +174,7 @@ class GuidanceInteraction(EncounterInteraction):
 
     def _get_rate(self, s: SimpleNamespace) -> object:
         """Return the rate of the encounters of every class with the exit signs."""
-        return crowding_table(int(self.rooms), int(self.speeds), 1)[0] * s.recovery
+        return crowding_table(int(self.rooms), int(self.speeds), 1)[0] * s.get_value('recovery')
 
     def _get_kernel(self, s: SimpleNamespace) -> object:
         """Return the table that moves a pedestrian up one speed class."""
@@ -324,7 +324,7 @@ class WalkingInteraction(EncounterInteraction):
     def _get_rate(self, s: SimpleNamespace) -> object:
         """Return the rate at which every speed class of every room leaves it."""
         building = building_of(int(self.branching), int(self.depth))
-        return walking_table(building, 0, int(self.speeds))[0] * s.mobility
+        return walking_table(building, 0, int(self.speeds))[0] * s.get_value('mobility')
 
     def _get_kernel(self, s: SimpleNamespace) -> object:
         """Return the table that moves a walker to the next room on the way out."""

@@ -123,41 +123,38 @@ class SubstitutionInteraction(Interaction):
 
     def _get_fitness(self, namespace: SimpleNamespace) -> tuple[Expression, Expression]:
         """Return the local field `h_i + sum_j J_ij s_j` of a locus and the genome fitness."""
-        alleles = getattr(namespace.target, self.state)
+        alleles, field = namespace.get_value(f'{self.target}.{self.state}'), namespace.get_value('h')
         if self.couplings is None:
-            return namespace.h, namespace.F0 + reduction(namespace.h * alleles)
+            return field, namespace.get_value('F0') + reduction(field * alleles)
         couplings = np.asarray(self.couplings, dtype=float)
-        return namespace.h + reduction(alleles, weights=couplings), SubstitutionInteraction._get_fitness_of(
-            namespace,
-            couplings,
-        )
+        return field + reduction(alleles, weights=couplings), self._get_fitness_of(namespace, couplings)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the substitutions of the allele of every locus, from `-1` to `1` and back.
 
         Args:
             context:
-                The namespace of the genome, with `context.target`.
+                The view of the genome.
         """
         super()._prepare(context)
-        s = context
-        alleles = getattr(s.target, self.state)
-        local, fitness = self._get_fitness(s)
+        alleles = context.get_value(f'{self.target}.{self.state}')
+        local, fitness = self._get_fitness(context)
         ratio = fitness / (fitness - 2 * alleles * local)
-        rate = s.N * s.mu * abs((1 - ratio) / (1 - ratio**s.N))
+        size = context.get_value('N')
+        rate = size * context.get_value('mu') * abs((1 - ratio) / (1 - ratio**size))
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(jumps={'jump': {'frequency': rate * where(alleles == -1.0, 1, 0), 'change': {alleles: 2.0}}}),
             DynamicLaw(jumps={'jump': {'frequency': rate * where(alleles == 1.0, 1, 0), 'change': {alleles: -2.0}}}),
         ]
 
-    @staticmethod
-    def _get_fitness_of(namespace: SimpleNamespace, couplings: Array) -> Expression:
+    def _get_fitness_of(self, namespace: SimpleNamespace, couplings: Array) -> Expression:
         """Return the fitness of the genome of the target group of loci.
 
         The fitness is `F0 + sum_i h_i s_i + sum_ij J_ij s_i s_j / 2`.
         """
-        s = namespace.target.s
-        return namespace.F0 + reduction(namespace.h * s) + reduction(s * reduction(s, weights=couplings)) / 2
+        s = namespace.get_value(f'{self.target}.s')
+        field = namespace.get_value('h')
+        return namespace.get_value('F0') + reduction(field * s) + reduction(s * reduction(s, weights=couplings)) / 2
 
 
 class OriginFixationWalkSystem(BaseSystem):

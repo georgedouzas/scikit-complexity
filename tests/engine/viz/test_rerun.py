@@ -1,6 +1,7 @@
 """Test the Rerun observer and the visuals."""
 
 import sys
+from functools import partial
 from types import SimpleNamespace
 
 import networkx as nx
@@ -84,14 +85,13 @@ def _staying(label: str) -> Interaction:
     """Return the rule of the agents of a group that leaves them as they are."""
     return Interaction(
         f'{label}_rule',
-        roles={'target': label},
         laws=lambda s: [DynamicLaw(target=s.get_value(label), update=_stay)],
     )
 
 
 def _growth(label: str = 'g', target: str = 'a') -> Interaction:
     """Return the exponential growth at the rate `r` of the size `x` of a population."""
-    return Interaction(label, roles={'target': target}, constants={'r': 1.0}, laws=_exponential_growth_laws)
+    return Interaction(label, constants={'r': 1.0}, laws=partial(_exponential_growth_laws, target))
 
 
 def _growing() -> System:
@@ -101,8 +101,8 @@ def _growing() -> System:
 
 def _triplet_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the growth of every species from the pairs of other species, read through a tensor of order 3."""
-    x = s.target.x
-    return [DynamicLaw(target=x, rate=x * contraction(s.a, x, x) / 2)]
+    x = s.get_value('species.x')
+    return [DynamicLaw(target=x, rate=x * contraction(s.get_value('a'), x, x) / 2)]
 
 
 def _higher_order_community() -> System:
@@ -111,12 +111,11 @@ def _higher_order_community() -> System:
     tensor = rng.normal(0.0, 0.1, (N_SPECIES,) * 3)
     tensor = (tensor + tensor.transpose(0, 2, 1)) / 2
     species = Element('species', states={'x': rng.random(N_SPECIES)}, constants={'n_members': N_SPECIES})
-    target = {'target': 'species'}
     return System(
         components=[
             species,
-            Interaction('growth', roles=target, constants={'r': 1.0}, laws=_exponential_growth_laws),
-            Interaction('triplets', roles=target, constants={'a': tensor}, laws=_triplet_laws),
+            Interaction('growth', constants={'r': 1.0}, laws=partial(_exponential_growth_laws, 'species')),
+            Interaction('triplets', constants={'a': tensor}, laws=_triplet_laws),
         ],
     )
 
@@ -193,7 +192,6 @@ def _still(label):
     """Return a zero rate of the size `x` of a population, which keeps it a state."""
     return Interaction(
         f'{label}_still',
-        roles={'target': label},
         laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.x'), rate=0)],
     )
 
@@ -566,7 +564,6 @@ def _turning(label, z=1.0 + 0.0j, space=None):
     """Return a complex amplitude `z`, one or one per site of a space, that turns at unit frequency, `dz/dt = i z`."""
     turning = Interaction(
         'turning',
-        roles={'target': label},
         laws=lambda s: [DynamicLaw(target=s.get_value(f'{label}.z'), rate=I * s.get_value(f'{label}.z'))],
     )
     return System(components=[Element(label, states={'z': z}, space=space), turning])
@@ -901,7 +898,11 @@ def test_rerun_observer_reads_a_radius_from_the_constants_of_an_interaction():
             self.n_members = n_members
             self.x = x
 
-    growth = Interaction('growth', roles={'target': 'cells'}, constants={'R_0': 3.0}, laws=lambda s: [])
+    growth = Interaction(
+        'growth',
+        constants={'R_0': 3.0},
+        laws=lambda s: [DynamicLaw(target=s.get_value('cells.x', order=1), rate=0 * s.get_value('R_0'))],
+    )
     cells = CellElement('cells', x=np.zeros((2, 2)), n_members=2)
     system = System(components=[cells, growth], space=ContinuousSpace(n_dim=2))
     for diameter in (3.0, 5.0):

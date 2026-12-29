@@ -78,7 +78,7 @@ class ReflectingFloorInteraction(Interaction):
 
     def _raise(self, system: SystemView) -> None:
         """Raise every size below `c` times the mean size of the group before the step to that floor."""
-        firms = cast(list[GibratFirmView], system.get_agents('target'))
+        firms = cast(list[GibratFirmView], system.get_agents(self.target))
         floor = system.get_constant('c') * float(np.mean([firm.previous for firm in firms]))
         for firm in firms:
             firm.x = max(firm.x, floor)

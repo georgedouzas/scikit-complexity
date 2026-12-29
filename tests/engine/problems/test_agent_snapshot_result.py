@@ -15,7 +15,7 @@ from skcomplex.systems import Element, Interaction, System
 
 def _give(system: SimpleNamespace) -> None:
     """Let every trader with wealth give one unit to a random trader."""
-    traders = list(system.get_agents('target'))
+    traders = list(system.get_agents('traders'))
     for giver in traders:
         receiver = traders[int(system.random_state.integers(len(traders)))]
         if giver.wealth > 0:
@@ -32,7 +32,7 @@ def _traders(n_agents: int) -> System:
     return System(
         components=[
             Element('traders', states={'wealth': 1.0}, constants={'n_members': n_agents}),
-            Interaction('gifts', roles={'target': 'traders'}, laws=_gift_laws),
+            Interaction('gifts', laws=_gift_laws),
         ],
         random_state=0,
     )

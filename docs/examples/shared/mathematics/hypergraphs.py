@@ -108,18 +108,18 @@ class SizeBiasedMoveInteraction(Interaction):
         super()._prepare(context)
         s = context
         weight = len(s.get_value(self.group, at='others'))
-        member = s.get_value(self.group, at='member')
+        p, d = s.get_value(f'{self.group}.p', at='member'), s.get_value(f'{self.group}.D', at='member')
         inflow = (
             reduction(
                 s.get_value(f'{self.group}.p', at='members') / s.get_value(f'{self.group}.D', at='members'),
                 over=s.get_value(self.group, at='members'),
             )
-            - member.p / member.D
+            - p / d
         )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
-                target=member.p.diff(s.get_value('time')),
-                rate=weight * inflow - weight**2 * member.p / member.D,
+                target=s.get_value(f'{self.group}.p', order=1, at='member'),
+                rate=weight * inflow - weight**2 * p / d,
             ),
         ]
 

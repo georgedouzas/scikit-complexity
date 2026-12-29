@@ -253,13 +253,14 @@ class DoubleGyreSystem(BaseSystem):
     @staticmethod
     def _get_velocity(s: SimpleNamespace) -> list[Expression]:
         """Return the geostrophic velocity of a site, `(-psi_y, psi_x)`."""
-        streamfunction = _get_inversion(s.target.zeta, s.Rd)
+        streamfunction = _get_inversion(s.get_value('basin.zeta'), s.get_value('Rd'))
         return [-partial(streamfunction, 1), partial(streamfunction, 0)]
 
     @staticmethod
     def _get_beta_drift(s: SimpleNamespace) -> Expression:
         """Return the advection of the planetary vorticity, `-beta psi_x`."""
-        drift: Expression = -s.beta * partial(_get_inversion(s.target.zeta, s.Rd), 0)
+        inversion = _get_inversion(s.get_value('basin.zeta'), s.get_value('Rd'))
+        drift: Expression = -s.get_value('beta') * partial(inversion, 0)
         return drift
 
     def _build_system(self) -> System:

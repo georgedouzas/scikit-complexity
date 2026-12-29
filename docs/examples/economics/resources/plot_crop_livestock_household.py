@@ -28,6 +28,22 @@ from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.types import Observable
 
+RATES = (
+    'crop_area',
+    'yield_normal',
+    'price',
+    'unit_price',
+    'purchase_price',
+    'household_consumption',
+    'max_livestock',
+    'sale_fraction',
+)
+
+
+def _get_rates(s: SimpleNamespace) -> SimpleNamespace:
+    """Return the constants of the equations that their laws read by path, as the namespace the helpers take."""
+    return SimpleNamespace(**{name: s.get_value(name) for name in RATES})
+
 
 def _get_crop_production(household: SimpleNamespace, rates: SimpleNamespace) -> Expression:
     """Return the crop production, the area times the normal yield times the yield multiplier."""
@@ -269,20 +285,25 @@ class CropLivestockHouseholdSystem(DynamicalSystem):
         """Return the yearly steps of the stocks, the purchases joining the herd three years later."""
         return {
             'wealth': self._get_wealth,
-            'livestock': lambda s: s.target.livestock + s.target.purchases(t=s.t - 2) - _get_sale(s.target, s),
-            'yield_multiplier': lambda s: (
-                s.target.yield_multiplier * (1 + s.yield_regeneration - s.cropping_intensity)
+            'livestock': lambda s: (
+                s.get_value('household.livestock')
+                + s.get_value('household.purchases', lag=2)
+                - _get_sale(s.get_value('household'), _get_rates(s))
             ),
-            'purchases': lambda s: _get_purchase(s.target, s),
+            'yield_multiplier': lambda s: (
+                s.get_value('household.yield_multiplier')
+                * (1 + s.get_value('yield_regeneration') - s.get_value('cropping_intensity'))
+            ),
+            'purchases': lambda s: _get_purchase(s.get_value('household'), _get_rates(s)),
         }
 
     @staticmethod
     def _get_wealth(s: SimpleNamespace) -> Expression:
         """Return the wealth after the incomes and the spending of the year."""
-        household = s.target
-        income = _get_income_from_crop(household, s) + _get_income_from_livestock(household, s)
-        expenditure = _get_purchase(household, s) * s.purchase_price + s.household_consumption
-        return household.wealth + income - expenditure
+        household, rates = s.get_value('household'), _get_rates(s)
+        income = _get_income_from_crop(household, rates) + _get_income_from_livestock(household, rates)
+        expenditure = _get_purchase(household, rates) * rates.purchase_price + rates.household_consumption
+        return s.get_value('household.wealth') + income - expenditure
 
 
 SYSTEM = 'crop_livestock_household'

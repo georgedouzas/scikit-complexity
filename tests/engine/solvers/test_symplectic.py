@@ -35,7 +35,7 @@ def _hamiltonian_laws(energy: Callable[[SimpleNamespace], Expression], s: Simple
     """Return the rates `dH/dp` of the coordinates `x` and `y` and `-dH/dq` of the momenta `px` and `py`."""
     hamiltonian = SR(energy(s))
     laws: list[BaseTerm] = []
-    for q, p in ((s.target.x, s.target.px), (s.target.y, s.target.py)):
+    for q, p in ((s.get_value('mass.x'), s.get_value('mass.px')), (s.get_value('mass.y'), s.get_value('mass.py'))):
         laws += [
             DynamicLaw(target=q, rate=_partial(hamiltonian, p)),
             DynamicLaw(target=p, rate=-_partial(hamiltonian, q)),
@@ -45,7 +45,7 @@ def _hamiltonian_laws(energy: Callable[[SimpleNamespace], Expression], s: Simple
 
 def _hamiltonian(label: str, energy: Callable[[SimpleNamespace], Expression]) -> Interaction:
     """Return the canonical equations of the Hamiltonian `energy` of the plane coordinates of the element `mass`."""
-    return Interaction(label, roles={'target': 'mass'}, laws=partial(_hamiltonian_laws, energy))
+    return Interaction(label, laws=partial(_hamiltonian_laws, energy))
 
 
 class SoftSphereInteraction(Interaction):
@@ -67,14 +67,14 @@ class SoftSphereInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the force of the neighbours within the cutoff on every member."""
         super()._prepare(context)
-        s, x = context, context.target.x
-        separation = x - s.target.other.x
+        s, x = context, context.get_value(f'{self.target}.x')
+        separation = x - s.get_value(f'{self.target}.other').x
         r = sqrt(separation.dot_product(separation))
         distance = SR.var('r', domain='positive')
-        energy = s.k * (self.cutoff - distance) ** 2 / 2
+        energy = s.get_value('k') * (self.cutoff - distance) ** 2 / 2
         slope = energy.diff(distance).subs({distance: r})
         force = neighbors(-slope * separation / r, neighborhood=Neighborhood('radius', {'radius': self.cutoff}))
-        self.laws_ = [DynamicLaw(target=x.diff(s.t, 2), rate=force)]
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.x', order=2), rate=force)]
 
 
 def test_a_free_ball_moves_at_its_constant_speed():
@@ -136,7 +136,7 @@ def _oscillator() -> System:
     """Return a harmonic oscillator in the plane written with a Hamiltonian."""
     energy = _hamiltonian(
         'energy',
-        lambda s: (s.target.px**2 + s.target.py**2 + s.target.x**2 + s.target.y**2) / 2,
+        lambda s: sum(s.get_value(f'mass.{name}') ** 2 for name in ('px', 'py', 'x', 'y')) / 2,
     )
     return System(components=[PlaneElement('mass'), energy])
 
@@ -166,8 +166,8 @@ def test_run_bounds_the_energy_of_a_long_run():
 
 def _rotating_energy(s):
     """Return the Hamiltonian of a mass in a rotating frame with a cubic potential."""
-    kinetic = (s.target.px**2 + s.target.py**2) / 2
-    return kinetic + s.target.py * s.target.x - s.target.px * s.target.y + s.target.x**2 * s.target.y
+    x, y, px, py = (s.get_value(f'mass.{name}') for name in ('x', 'y', 'px', 'py'))
+    return (px**2 + py**2) / 2 + py * x - px * y + x**2 * y
 
 
 def test_prepare_rejects_a_hamiltonian_that_couples_momenta():

@@ -84,7 +84,9 @@ class SeasonalLogisticGrowthInteraction(LogisticGrowthInteraction):
                 The carrying capacity at the time `t`.
         """
         s = namespace
-        capacity: Expression = s.K * (1 + s.amplitude * sin(2 * pi * s.t / s.period))
+        capacity: Expression = s.get_value('K') * (
+            1 + s.get_value('amplitude') * sin(2 * pi * s.get_value('time') / s.get_value('period'))
+        )
         return capacity
 
 

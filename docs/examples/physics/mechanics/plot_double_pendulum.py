@@ -131,7 +131,7 @@ class DoublePendulumInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the angles of the two rods."""
-        return [context.target.theta1, context.target.theta2]
+        return [context.get_value(f'{self.target}.theta1'), context.get_value(f'{self.target}.theta2')]
 
     def _get_lagrangian(
         self,
@@ -155,12 +155,12 @@ class DoublePendulumInteraction(LagrangianInteraction):
             lagrangian:
                 The Lagrangian.
         """
-        p = context
+        m1, m2, l1, l2, g = (context.get_value(name) for name in ('m1', 'm2', 'l1', 'l2', 'g'))
         theta1, theta2 = positions
         w1, w2 = velocities
-        kinetic = (p.m1 + p.m2) * p.l1**2 * w1**2 / 2 + p.m2 * p.l2**2 * w2**2 / 2
-        kinetic += p.m2 * p.l1 * p.l2 * w1 * w2 * cos(theta1 - theta2)
-        return kinetic + (p.m1 + p.m2) * context.g * p.l1 * cos(theta1) + p.m2 * context.g * p.l2 * cos(theta2)
+        kinetic = (m1 + m2) * l1**2 * w1**2 / 2 + m2 * l2**2 * w2**2 / 2
+        kinetic += m2 * l1 * l2 * w1 * w2 * cos(theta1 - theta2)
+        return kinetic + (m1 + m2) * g * l1 * cos(theta1) + m2 * g * l2 * cos(theta2)
 
 
 class DoublePendulumSystem(systems.BaseSystem):

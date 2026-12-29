@@ -281,10 +281,13 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 reactants={'NS': 1},
                 products={'NPr': 2},
                 constants={'m1': self.m1, 'beta3': self.beta3},
-                propensity=lambda s: s.m1
-                * exp(-s.beta3 * (s.target.NPr + s.target.ND + s.target.AD))
-                * s.target.NS
-                * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
+                propensity=lambda s: s.get_value('m1')
+                * exp(
+                    -s.get_value('beta3')
+                    * (s.get_value('niche.NPr') + s.get_value('niche.ND') + s.get_value('niche.AD')),
+                )
+                * s.get_value('niche.NS')
+                * exp(-s.get_value('normal_renewal.beta1') * (s.get_value('niche.NS') + s.get_value('niche.AS'))),
             ),
             ReactionInteraction(
                 'normal_death',
@@ -305,7 +308,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                         )
                         * s.get_value('niche.NS')
                         * exp(
-                            -s.get_value('normal_renewal').beta1 * (s.get_value('niche.NS') + s.get_value('niche.AS')),
+                            -s.get_value('normal_renewal.beta1') * (s.get_value('niche.NS') + s.get_value('niche.AS')),
                         ),
                     ),
                 ],
@@ -330,7 +333,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('niche.ND'),
-                        rate=s.get_value('m2') * s.get_value('progenitor_loss').d2 * s.get_value('niche.NPr'),
+                        rate=s.get_value('m2') * s.get_value('progenitor_loss.d2') * s.get_value('niche.NPr'),
                     ),
                 ],
             ),
@@ -349,7 +352,7 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                         rate=s.get_value('r4')
                         * s.get_value('niche.AS')
                         * exp(
-                            -s.get_value('normal_renewal').beta1 * (s.get_value('niche.NS') + s.get_value('niche.AS')),
+                            -s.get_value('normal_renewal.beta1') * (s.get_value('niche.NS') + s.get_value('niche.AS')),
                         ),
                     ),
                 ],
@@ -360,10 +363,13 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                 reactants={'AS': 1},
                 products={'AD': 2},
                 constants={'m3': self.m3},
-                propensity=lambda s: s.m3
-                * exp(-s.normal_differentiation.beta3 * (s.target.NPr + s.target.ND + s.target.AD))
-                * s.target.AS
-                * exp(-s.normal_renewal.beta1 * (s.target.NS + s.target.AS)),
+                propensity=lambda s: s.get_value('m3')
+                * exp(
+                    -s.get_value('normal_differentiation.beta3')
+                    * (s.get_value('niche.NPr') + s.get_value('niche.ND') + s.get_value('niche.AD')),
+                )
+                * s.get_value('niche.AS')
+                * exp(-s.get_value('normal_renewal.beta1') * (s.get_value('niche.NS') + s.get_value('niche.AS'))),
             ),
             ReactionInteraction(
                 'leukaemic_death',
@@ -379,12 +385,12 @@ class LeukaemiaStemCellsSystem(BaseSystem):
                         target=s.get_value('niche.AD'),
                         rate=s.get_value('r5')
                         * exp(
-                            -s.get_value('normal_division').beta2
+                            -s.get_value('normal_division.beta2')
                             * (s.get_value('niche.NPr') + s.get_value('niche.ND') + s.get_value('niche.AD')),
                         )
                         * s.get_value('niche.AS')
                         * exp(
-                            -s.get_value('normal_renewal').beta1 * (s.get_value('niche.NS') + s.get_value('niche.AS')),
+                            -s.get_value('normal_renewal.beta1') * (s.get_value('niche.NS') + s.get_value('niche.AS')),
                         ),
                     ),
                 ],

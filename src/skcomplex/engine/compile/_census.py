@@ -113,16 +113,14 @@ class CensusPass(BasePass):
 
     Examples:
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
-        >>> from skcomplex.systems import Element
-        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.systems import Element, Interaction, System
         >>> from skcomplex.components.laws import DynamicLaw
-        >>> from skcomplex.systems import System
         >>> prey, predators = Element('prey', states={'x': 40.0}), Element('predators', states={'x': 9.0})
-        >>> growth = Interaction('growth', roles={'target': 'prey'}, constants={'r': 1.0}, laws=lambda s: [DynamicLaw(
-        ...     target=s.target.x, rate=s.r * s.target.x)])
-        >>> predation = Interaction('predation', roles={'prey': 'prey', 'predators': 'predators'}, constants={'a': 0.1,
-        ...     'b': 0.02}, laws=lambda s: [DynamicLaw(target=s.prey.x, rate=-s.a * s.prey.x * s.predators.x),
-        ...     DynamicLaw(target=s.predators.x, rate=s.b * s.prey.x * s.predators.x)])
+        >>> growth = Interaction('growth', laws=lambda s: [DynamicLaw(target=(x := s.get_value('prey.x')), rate=x)])
+        >>> predation = Interaction('predation', constants={'a': 0.1, 'b': 0.02}, laws=lambda s: [
+        ...     DynamicLaw(target=(x := s.get_value('prey.x')),
+        ...                rate=-s.get_value('a') * x * s.get_value('predators.x')),
+        ...     DynamicLaw(target=(y := s.get_value('predators.x')), rate=s.get_value('b') * x * y)])
         >>> system = System(components=[prey, predators, growth, predation])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [(record.path, record.owner) for record in compilation.census.records]
@@ -388,6 +386,9 @@ class CensusPass(BasePass):
             return CensusPass._get_renewal_group(scope, law)
         if isinstance(law, _RuleLaw):
             paths = [path for value in scope.roles.values() for path in ([value] if isinstance(value, str) else value)]
+            if law.members is None:
+                prefix = scope.owner.rpartition('/')[0]
+                paths += sorted(path for path in agents if not prefix or path.startswith(f'{prefix}/'))
             return next((path for path in paths if path in agents), next(iter(paths), scope.owner))
         if TopologyKernel._request_of(law) is not None:
             return scope.group or next(iter(scope.groups), scope.owner)

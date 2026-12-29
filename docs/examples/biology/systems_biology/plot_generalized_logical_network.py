@@ -120,27 +120,24 @@ class LogicalRegulationInteraction(Interaction):
                 The namespace of the bound elements, the time `t`, and the constants.
         """
         super()._prepare(context)
-        s = context
-        level = s.target.level
-        focal = self._get_focal(s.regulators)
+        level = context.get_value(f'{self.target}.level')
+        focal = self._get_focal([context.get_value(f'{regulator}.level') for regulator in self.regulators])
         self.laws_ = [
             DynamicLaw(jumps={'jump': {'frequency': where(focal > level, 1, 0), 'change': {level: 1}}}),
             DynamicLaw(jumps={'jump': {'frequency': where(focal < level, 1, 0), 'change': {level: -1}}}),
         ]
 
-    def _get_focal(self, regulators: Sequence[SimpleNamespace]) -> Expression:
-        """Return the focal level of the target.
+    def _get_focal(self, levels: Sequence[Expression]) -> Expression:
+        """Return the focal level of the target from the levels of its regulators.
 
         It is the logical constant of the regulators that act.
         """
         constants = self.constants or {}
         focal: Expression = SR(0)
-        for acting in product((False, True), repeat=len(regulators)):
+        for acting in product((False, True), repeat=len(levels)):
             indicator: Expression = SR(1)
-            for regulator, threshold, active in zip(regulators, self.thresholds, acting, strict=True):
-                indicator *= (
-                    where(regulator.level >= threshold, 1, 0) if active else where(regulator.level < threshold, 1, 0)
-                )
+            for level, threshold, active in zip(levels, self.thresholds, acting, strict=True):
+                indicator *= where(level >= threshold, 1, 0) if active else where(level < threshold, 1, 0)
             focal += constants.get(acting, 0) * indicator
         return focal
 

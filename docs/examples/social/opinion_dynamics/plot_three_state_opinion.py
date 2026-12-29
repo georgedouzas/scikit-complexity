@@ -193,7 +193,7 @@ class ThreeStateOpinionSystem(BaseSystem):
     @staticmethod
     def _vote(system: SystemViewProtocol) -> None:
         """Let every voter redraw its opinion, one after the other in a new random order."""
-        voters = list(system.get_agents('target'))
+        voters = list(system.get_agents('voters'))
         for index in system.random_state.permutation(len(voters)):
             voter = voters[int(index)]
             if voter.alive and isinstance(voter, UndecidedView):
@@ -210,7 +210,6 @@ class ThreeStateOpinionSystem(BaseSystem):
         )
         redraw = Interaction(
             'redraw',
-            roles={'target': 'voters'},
             constants={'sensitivity': self.sensitivity},
             laws=lambda s: [DynamicLaw(target=s, update=self._vote)],
         )

@@ -12,7 +12,7 @@ def transfer(source: object, sink: object, amount: float, state: str, sink_state
 
     It subtracts `amount` from the value `state` of `source` and adds it to the value of `sink`, so the total over all
     agents stays the same, such as 4 units moving from a holding of 10 to a holding of 0. It is what a rule of an
-    `DynamicLaw` calls for a flow that `DynamicLaw(target={s.source.cash: -1, s.target.cash: +1}, rate=f)` states for a
+    `DynamicLaw` calls for a flow that `DynamicLaw(target={buyer: -1, seller: +1}, rate=f)` states for a
     whole group. A
     negative holding is an amount the agent owes. It pays a seller, hands food from one ant to another, and moves charge
     between two cells.

@@ -35,8 +35,9 @@ class GradientInteraction(Interaction):
     On a field, the potential is the density `f` of a functional `F`, the integral of `f` over space, and may read the
     field, its derivatives, and its Laplacian. With `variational` the field moves by the functional derivative of `F`,
     as in the Allen-Cahn equation. With `conserved` the rate is the Laplacian of that derivative, as in the
-    Cahn-Hilliard equation, so the total of the field stays constant. The potential function takes a namespace with the
-    roles, the `sources`, the time `t`, and the constants a subclass declares.
+    Cahn-Hilliard equation, so the total of the field stays constant. The potential is a function of the view of the
+    interaction, which reads the states of the target and of the `sources` by path, such as
+    `s.get_value('particle.x')`, the time as `'time'`, and the constants a subclass declares by name.
 
     Unlike a `DynamicLaw` with a `rate`, which takes the rate itself, it takes a potential and derives the rates from
     it. Choose it when the dynamics descend an energy or a cost, so that one scalar function gives every rate.
@@ -73,8 +74,8 @@ class GradientInteraction(Interaction):
             and one for the role `second`.
 
         constants:
-            The model constants its functions read as `s.<name>`, by name, such as `{'k': 0.5}`, or `None`. A system
-            lists them as `<label>__<name>`.
+            The model constants its functions read as `s.get_value('<name>')`, by name, such as `{'k': 0.5}`, or
+            `None`. A system lists them as `<label>__<name>`.
 
     Raises:
         ValidationError:
@@ -131,12 +132,10 @@ class GradientInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the elements a binding of the roles names.
+                The view of the interaction.
         """
         super()._prepare(context)
-        time = getattr(context, 't', SR.var('t'))
-        namespace = self._get_symbolic(context, time)
-        self.laws_: list[DynamicLaw] = self._get_gradient_laws(namespace, context, time)
+        self.laws_: list[DynamicLaw] = self._get_gradient_laws(context, context.get_value('time'))
 
     def _get_potential(self, namespace: SimpleNamespace) -> object:
         """Return the potential.
@@ -258,51 +257,47 @@ class GradientInteraction(Interaction):
             return self._get_variation(potential, state)
         return potential.diff(state)
 
-    def _get_members(self, namespace: SimpleNamespace) -> list[SimpleNamespace]:
-        """Return the namespaces of the members whose states move.
+    def _get_members(self) -> list[tuple[str, str]]:
+        """Return the role and the path of every member whose states move.
 
         These are the members of every role that binds one path.
         """
-        return [getattr(namespace, name) for name in self._get_roles(single=True)]
+        return [(name, getattr(self, name)) for name in self._get_roles(single=True)]
 
-    def _get_gradient_laws(
-        self,
-        namespace: SimpleNamespace,
-        context: SimpleNamespace,
-        time: Expression,
-    ) -> list[DynamicLaw]:
+    def _get_gradient_laws(self, context: SimpleNamespace, time: Expression) -> list[DynamicLaw]:
         """Return the rate of every moving state, down the potential.
 
-        The potential is differentiated in the symbols of `namespace`, and the laws target the states of `context`, the
-        same states as functions of the time.
+        The potential is differentiated in the symbols of the states, and the laws target the states as functions of
+        the time.
         """
-        potential = SR(self._get_potential(namespace))
+        potential = SR(self._get_symbolic(self._get_potential(context), time))
         laws: list[DynamicLaw] = []
-        roles = self._get_roles(single=True)
-        members = zip(roles, self._get_members(namespace), self._get_members(context), strict=True)
-        for role, member, functional in members:
+        for role, path in self._get_members():
             for name in self._get_names():
-                state = getattr(member, name)
+                target = context.get_value(f'{path}.{name}')
+                state = self._get_symbolic(target, time)
                 derivative = self._get_derivative(potential, state)
                 rate = self._get_laplacian(derivative, state) if self.conserved else -derivative
-                target = getattr(functional, name)
                 if not self.inertia:
                     laws.append(DynamicLaw(target=target, rate=rate))
                     continue
-                mass = self._get_mass(namespace, role)
-                laws.append(DynamicLaw(target=target.diff(time, 2), rate=rate if mass is None else rate / mass))
+                mass = self._get_mass(context, role, path)
+                acceleration = context.get_value(f'{path}.{name}', order=2)
+                laws.append(DynamicLaw(target=acceleration, rate=rate if mass is None else rate / mass))
         return laws
 
-    def _get_mass(self, namespace: SimpleNamespace, role: str) -> Expression | None:
+    def _get_mass(self, context: SimpleNamespace, role: str, path: str) -> Expression | None:
         """Return the mass of the member a role binds, or `None` for a unit mass.
 
         It is the mass of the interaction `inertia` names, or else the value `m` of the member when it has one.
         """
+        time = context.get_value('time')
         if isinstance(self.inertia, str):
-            return getattr(namespace, self.inertia).mass
+            return self._get_symbolic(context.get_value(f'{self.inertia}.mass'), time)
         if isinstance(self.inertia, tuple):
-            return getattr(namespace, self.inertia[1] if role == 'second' else self.inertia[0]).mass
-        return getattr(getattr(namespace, role), 'm', None)
+            holder = self.inertia[1] if role == 'second' else self.inertia[0]
+            return self._get_symbolic(context.get_value(f'{holder}.mass'), time)
+        return self._get_symbolic(getattr(context.get_value(path), 'm', None), time)
 
 
 __all__: list[str] = [

@@ -203,24 +203,30 @@ class ShiftingTheBurdenSystem(BaseSystem):
     @staticmethod
     def _get_fixing(s: SimpleNamespace) -> Expression:
         """Return the quick fix, in proportion to the symptom."""
-        return s.fix_rate * _get_symptom(s.target, s)
+        return s.get_value('fix_rate') * ShiftingTheBurdenSystem._get_flow_symptom(s)
 
     @staticmethod
     def _get_building(s: SimpleNamespace) -> Expression:
         """Return the building of capability, the delayed symptom over the build time."""
-        return distributed_delay(_get_symptom(s.target, s), conserved=False, time=s.solution_delay) / s.build_time
+        symptom = ShiftingTheBurdenSystem._get_flow_symptom(s)
+        delayed = distributed_delay(symptom, conserved=False, time=s.get_value('solution_delay'))
+        return delayed / s.get_value('build_time')
 
     @staticmethod
     def _get_erosion(s: SimpleNamespace) -> Expression:
         """Return the erosion of capability by the intervention."""
-        return s.erosion * s.target.intervention * s.target.capability
+        return s.get_value('erosion') * s.get_value('burden.intervention') * s.get_value('burden.capability')
+
+    @staticmethod
+    def _get_flow_symptom(s: SimpleNamespace) -> Expression:
+        """Return the symptom of the burden, at the desired state the flows hold."""
+        return _get_symptom(s.get_value('burden'), SimpleNamespace(desired=s.get_value('desired')))
 
     def _build_system(self) -> System:
         """Return the components built from the model constants."""
         burden = BurdenElement('burden', capability=self.capability, intervention=self.intervention)
         flows = Interaction(
             'flows',
-            roles={'target': 'burden'},
             constants={
                 'desired': self.desired,
                 'fix_rate': self.fix_rate,
@@ -229,9 +235,9 @@ class ShiftingTheBurdenSystem(BaseSystem):
                 'erosion': self.erosion,
             },
             laws=lambda s: [
-                DynamicLaw(target={s.target.intervention: +1}, rate=self._get_fixing(s), label='fixing'),
-                DynamicLaw(target={s.target.capability: +1}, rate=self._get_building(s), label='building'),
-                DynamicLaw(target={s.target.capability: -1}, rate=self._get_erosion(s), label='erosion'),
+                DynamicLaw(target={s.get_value('burden.intervention'): +1}, rate=self._get_fixing(s), label='fixing'),
+                DynamicLaw(target={s.get_value('burden.capability'): +1}, rate=self._get_building(s), label='building'),
+                DynamicLaw(target={s.get_value('burden.capability'): -1}, rate=self._get_erosion(s), label='erosion'),
             ],
         )
         return System(self.label, components=[burden, flows])

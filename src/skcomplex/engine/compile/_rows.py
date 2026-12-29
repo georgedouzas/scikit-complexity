@@ -46,8 +46,8 @@ class RowsPass(BasePass):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
         >>> cells = Element('cells', states={'x': [1.0, 2.0, 3.0, 4.0]}, constants={'n_members': 4})
-        >>> decay = Interaction('decay', roles={'target': 'cells'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     rate=-s.target.x)])
+        >>> decay = Interaction('decay', laws=lambda s: [DynamicLaw(target=s.get_value('cells.x'),
+        ...     rate=-s.get_value('cells.x'))])
         >>> system = System(components=[cells, decay])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [(scope.owner, scope.rows) for scope, _, _ in compilation.lowered]

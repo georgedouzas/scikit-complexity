@@ -48,10 +48,10 @@ class ReactionInteraction(Interaction):
     A reactant, a product, or a modifier is a pair of the path of an element and the name of its state, mapped to its
     stoichiometric coefficient, the number of units the reaction takes or gives. So `S + I -> 2 I` has the reactants
     `{('S', 'n'): 1, ('I', 'n'): 1}` and the products `{('I', 'n'): 2}`. A coefficient is a positive number or a
-    function of the namespace. A species may also be the name of a state of `target` alone, such as `{'u': 1, 'v': 2}`,
-    and a target that is a group or a field reacts in every member. A subclass may bind its species under roles of its
-    own, such as `susceptible` and `infected`, and return its entries from `_get_reactants`, `_get_products`, and
-    `_get_modifiers`.
+    function of the view of the reaction. A species may also be the name of a state of `target` alone, such as
+    `{'u': 1, 'v': 2}`, and a target that is a group or a field reacts in every member. A subclass may bind its species
+    under roles of its own, such as `susceptible` and `infected`, and return its entries from `_get_reactants`,
+    `_get_products`, and `_get_modifiers`.
 
     The propensity is the rate constant `k` times the product of the reactant and modifier amounts, each raised to its
     coefficient, or the expression that `propensity` returns. Fields name this product their own way: mass action in
@@ -90,19 +90,17 @@ class ReactionInteraction(Interaction):
             The rate constant.
 
         propensity:
-            A function of the namespace of the reaction that returns the propensity, or `None` for the product
-            propensity. The namespace holds the tuples `reactants`, `products`, and `modifiers` of the namespaces of the
-            elements their pairs bind, in the order of their entries, `target`, the namespace of the target or of one of
-            its members, and the symbol `k`. With a schedule, a function `propensity(agent, system)` that returns a
-            number.
+            A function of the view of the reaction that returns the propensity, or `None` for the product propensity.
+            The view reads a state of a species by path, such as `s.get_value('I.n')`, and the rate constant as
+            `s.get_value('k')`. With a schedule, a function `propensity(agent, system)` that returns a number.
 
         modifiers:
             The coefficients of the modifiers, whose states the propensity reads but the reaction does not change, or
             `None`.
 
         constants:
-            The model constants the functions of the reaction read, by name, such as `{'epsilon': 0.5}`, or `None`.
-            The propensity and the coefficients read them as `s.<name>`, a function of an agent as
+            The model constants the functions of the reaction read, by name, such as `{'epsilon': 0.5}`, or `None`. The
+            propensity and the coefficients read them as `s.get_value('<name>')`, a function of an agent as
             `system.get_constant(name)`, and a system lists them as `<label>__<name>`.
 
         mode:
@@ -178,17 +176,6 @@ class ReactionInteraction(Interaction):
         """
         return self.mode
 
-    def _get_bound(self, namespace: SimpleNamespace) -> dict[str, SimpleNamespace]:
-        """Return the namespace of every path the plain roles of the reaction bind."""
-        params = self._get_law_params()
-        bound = vars(namespace)
-        paths = {}
-        for name in self._get_roles(single=True):
-            path = params[name]
-            if isinstance(path, str) and name in bound:
-                paths[path] = bound[name]
-        return paths
-
     def _get_terms(
         self,
         entries: Stoichiometry | None,
@@ -197,28 +184,22 @@ class ReactionInteraction(Interaction):
     ) -> list[tuple[Expression, Expression | float]]:
         """Return the state symbol and the coefficient of every entry of a kind of species.
 
-        A state name alone is a state of the target. A pair reads the namespace of the plain role that binds its path,
-        or else the namespace of its variadic role `name`, in the order of the pairs. A coefficient that is a function
-        is its expression at the namespace.
+        A state name alone is a state of the target, and a pair reads the state of its path. A coefficient that is a
+        function is its expression at the view of the reaction. The kind of species, `name`, such as `'reactants'`,
+        does not change how its entries read.
         """
-        entries = entries or {}
-        pairs = [entry for entry in entries if not isinstance(entry, str)]
-        sources: dict[object, SimpleNamespace] = {}
-        if pairs and name in self.get_declarations():
-            sources = dict(zip(pairs, getattr(namespace, name), strict=True))
-        elif pairs:
-            bound = self._get_bound(namespace)
-            sources = {pair: bound[pair[0]] for pair in pairs}
-        return [
-            (
-                getattr(
-                    self._get_member(namespace, 'target') if isinstance(entry, str) else sources[entry],
-                    self._get_state(entry),
-                ),
-                SR(coefficient(namespace)) if callable(coefficient) else coefficient,
-            )
-            for entry, coefficient in entries.items()
-        ]
+        del name
+        terms = []
+        for entry, coefficient in (entries or {}).items():
+            path = f'{self._get_target()}.{entry}' if isinstance(entry, str) else f'{entry[0]}.{entry[1]}'
+            value = SR(coefficient(namespace)) if callable(coefficient) else coefficient
+            terms.append((namespace.get_value(path), value))
+        return terms
+
+    def _get_target(self) -> str | None:
+        """Return the path of the target, under the name a subclass gives its role."""
+        target: str | None = getattr(self, self._get_role('target'), None)
+        return target
 
     def _get_state(self, entry: tuple[str, str] | str) -> str:
         """Return the name of the state of an entry.
@@ -454,7 +435,7 @@ class ReactionInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the target, the reactants, the products, and the modifiers.
+                The view of the reaction.
         """
         super()._prepare(context)
         self.laws_: list[DynamicLaw] = self._get_reaction_laws(context)
@@ -466,7 +447,7 @@ class ReactionInteraction(Interaction):
         """
         if self.schedule == 'member':
             return [
-                DynamicLaw(target=self._get_member(namespace, 'target'), update=self._react_member, label=self.phase),
+                DynamicLaw(target=namespace.get_value(self._get_target()), update=self._react_member, label=self.phase),
             ]
         if self.schedule is not None:
             return [DynamicLaw(target=namespace, update=self._react, label=self.phase)]

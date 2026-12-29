@@ -255,7 +255,7 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
             U=self.U0,
         )
         switches = get_therapy_switches(
-            lambda s: s.x1 * s.target.AD + s.x2 * s.target.AI,
+            lambda s: s.get_value('x1') * s.get_value('tumour.AD') + s.get_value('x2') * s.get_value('tumour.AI'),
             self.h0,
             self.h1,
             {'x1': self.x1, 'x2': self.x2},
@@ -283,7 +283,12 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
                 target='tumour',
                 reactants={'AD': 1},
                 constants={'d1': self.d1, 'k3': self.k3, 'k4': self.k4},
-                propensity=lambda s: s.d1 * (s.k3 + (1 - s.k3) * s.target.U / (s.target.U + s.k4)) * s.target.AD,
+                propensity=lambda s: s.get_value('d1')
+                * (
+                    s.get_value('k3')
+                    + (1 - s.get_value('k3')) * s.get_value('tumour.U') / (s.get_value('tumour.U') + s.get_value('k4'))
+                )
+                * s.get_value('tumour.AD'),
             ),
             ReactionInteraction(
                 'mutation',
@@ -291,7 +296,9 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
                 reactants={'AD': 1},
                 products={'AI': 1},
                 constants={'m1': self.m1},
-                propensity=lambda s: s.m1 * (1 - s.target.U / s.androgen_production.U0) * s.target.AD,
+                propensity=lambda s: s.get_value('m1')
+                * (1 - s.get_value('tumour.U') / s.get_value('androgen_production.U0'))
+                * s.get_value('tumour.AD'),
             ),
             Interaction(
                 'independent_growth',
@@ -300,7 +307,7 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('tumour.AI'),
                         rate=s.get_value('r2')
-                        * (1 - s.get_value('tumour.U') / s.get_value('androgen_production').U0)
+                        * (1 - s.get_value('tumour.U') / s.get_value('androgen_production.U0'))
                         * s.get_value('tumour.AI'),
                     ),
                 ],
@@ -326,8 +333,8 @@ class IdetaIntermittentAndrogenSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('tumour.U'),
-                        rate=-s.get_value('androgen_production').U0
-                        * s.get_value('androgen_production').du
+                        rate=-s.get_value('androgen_production.U0')
+                        * s.get_value('androgen_production.du')
                         * s.get_value('tumour.u'),
                     ),
                 ],

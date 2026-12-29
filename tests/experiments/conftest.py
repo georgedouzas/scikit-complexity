@@ -67,18 +67,22 @@ def _get_effector_treg_ratio(s: SimpleNamespace) -> Expression:
 
 def _qsp_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the rates of the cells of a tumour under anti-PD-1 and of the antibody in two compartments."""
-    cancer, effector, treg = s.cancer.x, s.effector.x, s.treg.x
-    central, peripheral = s.central.x, s.peripheral.x
-    free = s.kd / (s.kd + central / s.volume)
-    killing = s.kill * (1 - s.inhibition * free) * cancer * effector
-    proliferation = s.proliferation * effector / (1 + treg / s.suppression)
-    dosing = s.dose * pulse_train(s.t, s.period, 1.0, start=s.start)
+    get = s.get_value
+    cancer, effector, treg = get('cancer.x'), get('effector.x'), get('treg.x')
+    central, peripheral = get('central.x'), get('peripheral.x')
+    free = get('kd') / (get('kd') + central / get('volume'))
+    killing = get('kill') * (1 - get('inhibition') * free) * cancer * effector
+    proliferation = get('proliferation') * effector / (1 + treg / get('suppression'))
+    dosing = get('dose') * pulse_train(get('time'), get('period'), 1.0, start=get('start'))
     return [
-        DynamicLaw(target=cancer, rate=s.growth * cancer * (1 - cancer / s.capacity) - killing),
-        DynamicLaw(target=effector, rate=s.recruitment * cancer + proliferation - s.effector_death * effector),
-        DynamicLaw(target=treg, rate=s.treg_recruitment * cancer - s.treg_death * treg),
-        DynamicLaw(target=central, rate=dosing - (s.clearance + s.k12) * central + s.k21 * peripheral),
-        DynamicLaw(target=peripheral, rate=s.k12 * central - s.k21 * peripheral),
+        DynamicLaw(target=cancer, rate=get('growth') * cancer * (1 - cancer / get('capacity')) - killing),
+        DynamicLaw(
+            target=effector,
+            rate=get('recruitment') * cancer + proliferation - get('effector_death') * effector,
+        ),
+        DynamicLaw(target=treg, rate=get('treg_recruitment') * cancer - get('treg_death') * treg),
+        DynamicLaw(target=central, rate=dosing - (get('clearance') + get('k12')) * central + get('k21') * peripheral),
+        DynamicLaw(target=peripheral, rate=get('k12') * central - get('k21') * peripheral),
     ]
 
 
@@ -180,7 +184,7 @@ class TumourSystem(BaseSystem):
             self.label,
             components=[
                 *[Element(name, states={'x': float(amounts.get(name, 0.0))}) for name in names],
-                Interaction('qsp', roles={name: name for name in names}, constants=params, laws=_qsp_laws),
+                Interaction('qsp', constants=params, laws=_qsp_laws),
             ],
             solver=QSP_SOLVER,
         )

@@ -273,7 +273,7 @@ class KirschnerPanettaSystem(BaseSystem):
                 target='site',
                 state='E',
                 constants={'u1': self.u1, 'a1': self.a1},
-                dose=lambda s: s.a1 * s.u1,
+                dose=lambda s: s.get_value('a1') * s.get_value('u1'),
             ),
             MichaelisMentenInteraction(
                 'effector_proliferation',
@@ -308,7 +308,7 @@ class KirschnerPanettaSystem(BaseSystem):
                 target='site',
                 state='C',
                 constants={'u2': self.u2, 'a2': self.a2},
-                dose=lambda s: s.a2 * s.u2,
+                dose=lambda s: s.get_value('a2') * s.get_value('u2'),
             ),
             MichaelisMentenInteraction(
                 'il2_production',

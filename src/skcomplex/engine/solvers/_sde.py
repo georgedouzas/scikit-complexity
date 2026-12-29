@@ -50,9 +50,10 @@ class SDESolver(Solver):
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.engine.solvers import SDESolver
         >>> from skcomplex.systems import System
-        >>> gbm = Interaction('gbm', roles={'target': 'asset'}, constants={'mu': 0.05, 'sigma': 0.2}, laws=lambda s: [
-        ...     DynamicLaw(target=s.target.price, rate=s.mu * s.target.price), DynamicLaw(target=s.target.price,
-        ...     noise=s.sigma * s.target.price)])
+        >>> gbm = Interaction('gbm', constants={'mu': 0.05, 'sigma': 0.2},
+        ...     laws=lambda s: [DynamicLaw(target=s.get_value('asset.price'),
+        ...     rate=s.get_value('mu') * s.get_value('asset.price')),
+        ...     DynamicLaw(target=s.get_value('asset.price'), noise=s.get_value('sigma') * s.get_value('asset.price'))])
         >>> asset = Element('asset', states={'price': 100.0})
         >>> solver = SDESolver('heun', dt=0.01)
         >>> system = System(components=[asset, gbm], solver=solver, random_state=0).prepare()

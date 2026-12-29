@@ -217,7 +217,8 @@ class StokesianMobilityInteraction(Interaction):
     in an unbounded fluid, so the step needs no drift correction. `root='cholesky'` factors the dense mobility, and
     `root='lanczos'` applies a Krylov approximation of its square root to `xi` with the matrix-free product, until the
     relative change of the sample falls below `tol`. In the map form the time of the namespace counts steps, so
-    a force of the physical time reads `s.t * s.dt`.
+    a force of the physical time reads `s.get_value('time') * s.get_value('dt')`.
+
 
     Positions in the plane are the plane `z = 0` of a three-dimensional fluid. A torque is then a number, the torque
     about `z`, and the stresslet is its block in the plane. The product costs `O(N^2)` per evaluation, Cholesky

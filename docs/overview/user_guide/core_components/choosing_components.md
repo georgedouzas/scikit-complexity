@@ -82,7 +82,7 @@ are the positions of the members.
 
 This question fixes the interactions and how they bind elements. Every interaction is an
 [`Interaction`](interactions.md#interaction) that sets its laws, either a subclass whose `_prepare` sets `laws_` or a
-one-off interaction, `Interaction('decay', roles={'target': 'atoms'}, laws=lambda s: [...])`. The leaves below differ
+one-off interaction, `Interaction('decay', laws=lambda s: [...])`. The leaves below differ
 only in how the interaction binds elements.
 
 ```mermaid

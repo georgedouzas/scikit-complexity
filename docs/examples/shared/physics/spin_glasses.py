@@ -117,11 +117,12 @@ class BondSamplingInteraction(ThermalSamplingInteraction):
 
     def _get_energy(self, namespace: SimpleNamespace) -> Expression:
         """Return the local energy `-s (sum_k J_k s_k + h)` of a spin."""
-        s = namespace.target
-        couplings = (namespace.J_up, namespace.J_left, namespace.J_right, namespace.J_down)
-        neighbours = neighbors(s.spin, kind='each', neighborhood=NEAREST)
-        return -s.spin * (
-            sum(coupling * other for coupling, other in zip(couplings, neighbours, strict=True)) + namespace.h
+        spin = namespace.get_value(f'{self.target}.spin')
+        couplings = [namespace.get_value(name) for name in ('J_up', 'J_left', 'J_right', 'J_down')]
+        neighbours = neighbors(spin, kind='each', neighborhood=NEAREST)
+        return -spin * (
+            sum(coupling * other for coupling, other in zip(couplings, neighbours, strict=True))
+            + namespace.get_value('h')
         )
 
 

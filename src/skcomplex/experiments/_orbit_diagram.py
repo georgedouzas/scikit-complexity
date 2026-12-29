@@ -50,8 +50,9 @@ class OrbitDiagramResult:
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'map'}, constants={'r': 3.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', constants={'r': 3.0},
+        ...     laws=lambda s: [DynamicLaw(target=s.get_value('map.x'),
+        ...     update=s.get_value('r') * s.get_value('map.x') * (1 - s.get_value('map.x')))])
         >>> system = System(components=[Element('map', states={'x': 0.2}), logistic])
         >>> orbit_diagram(system, 'logistic__r', [2.9, 3.2], 'map.x', transient=1000, keep=20).periods.tolist()
         [1, 2]
@@ -153,8 +154,9 @@ def orbit_diagram(
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> logistic = Interaction('logistic', roles={'target': 'map'}, constants={'r': 3.0},
-        ...     laws=lambda s: [DynamicLaw(target=s.target.x, update=s.r * s.target.x * (1 - s.target.x))])
+        >>> logistic = Interaction('logistic', constants={'r': 3.0},
+        ...     laws=lambda s: [DynamicLaw(target=s.get_value('map.x'),
+        ...     update=s.get_value('r') * s.get_value('map.x') * (1 - s.get_value('map.x')))])
         >>> system = System(components=[Element('map', states={'x': 0.2}), logistic])
         >>> diagram = orbit_diagram(system, 'logistic__r', [2.9, 3.2], 'map.x', transient=1000, keep=20)
         >>> diagram.periods.tolist()

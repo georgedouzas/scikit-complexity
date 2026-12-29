@@ -380,7 +380,7 @@ class SugarscapeSystem(BaseSystem):
 
         Every cell holds a patch, so the empty cells of the grid are none.
         """
-        held = {SugarscapeSystem._get_cell_of(forager.location) for forager in system.get_agents('target')}
+        held = {SugarscapeSystem._get_cell_of(forager.location) for forager in system.get_agents('foragers')}
         free = [(x, y) for x in range(shape[0]) for y in range(shape[1]) if (x, y) not in held]
         return free[int(system.random_state.integers(len(free)))]
 

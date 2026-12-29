@@ -95,8 +95,8 @@ class SpinElement(SubsystemElement):
     Every spin has the spin components `x`, `y`, `z` and the ladder operators.
 
     The basis is ordered from `m = j` to `m = -j`, so `'up'` is index 0 and `'down'` is the last index. Laws read the
-    operators of the state `psi` of a spin, such as `local_operator(s.target.psi, 'z')`. With `space`, there is one spin
-    at every site of the space, as along a chain.
+    operators of the state `psi` of a spin, such as `local_operator(s.get_value('spins.psi'), 'z')`. With `space`,
+    there is one spin at every site of the space, as along a chain.
 
     Args:
         label:

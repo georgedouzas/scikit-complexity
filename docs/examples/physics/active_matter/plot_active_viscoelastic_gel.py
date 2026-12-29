@@ -231,10 +231,11 @@ class ActiveViscoelasticGelSystem(BaseSystem):
     @staticmethod
     def _get_stress_laws(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the rate of the displacement, the velocity, and the transport of the cells in it."""
-        velocity = _get_velocity(s.target, s)
+        stress = SimpleNamespace(**{name: s.get_value(name) for name in ('gamma', 'eta', 'E', 'T0', 'c_sat')})
+        velocity = _get_velocity(s.get_value('gel'), stress)
         return [
-            DynamicLaw(target=s.target.u.diff(s.t), rate=velocity),
-            DynamicLaw(target=s.target.c, rate=-divergence([velocity * s.target.c])),
+            DynamicLaw(target=s.get_value('gel.u', order=1), rate=velocity),
+            DynamicLaw(target=s.get_value('gel.c'), rate=-divergence([velocity * s.get_value('gel.c')])),
         ]
 
     def _build_system(self) -> System:
@@ -248,7 +249,6 @@ class ActiveViscoelasticGelSystem(BaseSystem):
         )
         stress = Interaction(
             'stress',
-            roles={'target': 'gel'},
             constants={'gamma': self.gamma, 'eta': self.eta, 'E': self.E, 'T0': self.T0, 'c_sat': self.c_sat},
             laws=self._get_stress_laws,
         )

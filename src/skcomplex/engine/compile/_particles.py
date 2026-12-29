@@ -36,7 +36,7 @@ class BoundaryLawsPass(BasePass):
         >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> box = ContinuousSpace(extent=(10.0,), boundary='periodic')
-        >>> drift = Interaction('drift', roles={'target': 'gas'}, laws=lambda s: [DynamicLaw(target=s.target.x,
+        >>> drift = Interaction('drift', laws=lambda s: [DynamicLaw(target=s.get_value('gas.x'),
         ...     rate=1.0)])
         >>> gas = Element('gas', states={'x': [1.0, 2.0]}, constants={'n_members': 2}, space=box)
         >>> system = System(components=[gas, drift], space=box)

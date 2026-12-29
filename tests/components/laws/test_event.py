@@ -80,11 +80,14 @@ def test_crossing_with_a_function_reads_every_member_of_a_group():
 
     def laws(s):
         """Return the fall and the reset of one member."""
-        guard = Call(lambda t, values: values['target.y'], relative=True)
-        return [RateTerm(s.target.y, -1.0), EventTerm(guard, {s.target.y: lambda t, values: 5.0}, -1)]
+        guard = Call(lambda t, values: values['herd.y'], relative=True)
+        return [
+            RateTerm(s.get_value('herd.y'), -1.0),
+            EventTerm(guard, {s.get_value('herd.y'): lambda t, values: 5.0}, -1),
+        ]
 
     herd = Element('herd', states={'y': [1.0, 2.0]}, constants={'n_members': 2})
-    system = System(components=[herd, Interaction('fall', roles={'target': 'herd'}, laws=laws)])
+    system = System(components=[herd, Interaction('fall', laws=laws)])
     trajectory = system.prepare().simulate(horizon=_horizon(1.5, 0.01))
     assert np.asarray(trajectory.get_values('herd.y'))[-1] == pytest.approx([4.5, 0.5], abs=1e-6)
 

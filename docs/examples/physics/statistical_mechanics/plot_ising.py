@@ -303,7 +303,7 @@ class _Images:
 
 def _local_energy(namespace):
     """Return the local energy of a spin with its neighbours."""
-    return -namespace.target.s * neighbors(namespace.target.other.s)
+    return -namespace.get_value('spins.s') * neighbors(namespace.get_value('spins.other').s)
 
 
 def _total_energy(spins):
@@ -467,7 +467,7 @@ for rule in ('metropolis', 'glauber', 'heat-bath'):
     energies = _total_energy(_spins_at(_local_energy, rule))
     assert np.all(np.diff(energies) <= 0)
     assert energies[-1] < energies[0]
-frames = _spins_at(lambda n: 0 * n.target.s)
+frames = _spins_at(lambda n: 0 * n.get_value('spins.s'))
 assert np.array_equal(frames[1], -frames[0])
 
 # The susceptibility.

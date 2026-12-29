@@ -194,40 +194,41 @@ class DrugResistanceSwitchingSystem(DynamicalSystem):
     @staticmethod
     def _get_room(s: SimpleNamespace) -> Expression:
         """Return the room left for growth, `1 - b V`."""
-        tumour = s.target
-        return 1 - s.b * (tumour.S + tumour.Rm + tumour.Rp)
+        return 1 - s.get_value('b') * (s.get_value('tumour.S') + s.get_value('tumour.Rm') + s.get_value('tumour.Rp'))
 
     @staticmethod
     def _get_sensitive_rate(s: SimpleNamespace) -> Expression:
         """Return the rate of the sensitive cells."""
-        tumour = s.target
         room = DrugResistanceSwitchingSystem._get_room(s)
         return (
-            s.r1 * room * tumour.S
-            - (s.m1 + s.m2) * tumour.S
-            - (s.alpha_m + s.alpha_p) * s.u * tumour.S
-            - s.a * s.u * tumour.S
-            + s.m5 * tumour.Rp
+            s.get_value('r1') * room * s.get_value('tumour.S')
+            - (s.get_value('m1') + s.get_value('m2')) * s.get_value('tumour.S')
+            - (s.get_value('alpha_m') + s.get_value('alpha_p')) * s.get_value('u') * s.get_value('tumour.S')
+            - s.get_value('a') * s.get_value('u') * s.get_value('tumour.S')
+            + s.get_value('m5') * s.get_value('tumour.Rp')
         )
 
     @staticmethod
     def _get_mutated_rate(s: SimpleNamespace) -> Expression:
         """Return the rate of the cells resistant by mutation."""
-        tumour = s.target
         room = DrugResistanceSwitchingSystem._get_room(s)
-        return s.r2 * room * tumour.Rm + s.m1 * tumour.S + s.alpha_m * s.u * tumour.S - s.am * s.u * tumour.Rm
+        return (
+            s.get_value('r2') * room * s.get_value('tumour.Rm')
+            + s.get_value('m1') * s.get_value('tumour.S')
+            + s.get_value('alpha_m') * s.get_value('u') * s.get_value('tumour.S')
+            - s.get_value('am') * s.get_value('u') * s.get_value('tumour.Rm')
+        )
 
     @staticmethod
     def _get_switched_rate(s: SimpleNamespace) -> Expression:
         """Return the rate of the cells resistant by phenotype switching."""
-        tumour = s.target
         room = DrugResistanceSwitchingSystem._get_room(s)
         return (
-            s.r3 * room * tumour.Rp
-            + s.m2 * tumour.S
-            + s.alpha_p * s.u * tumour.S
-            - s.m5 * tumour.Rp
-            - s.ap * s.u * tumour.Rp
+            s.get_value('r3') * room * s.get_value('tumour.Rp')
+            + s.get_value('m2') * s.get_value('tumour.S')
+            + s.get_value('alpha_p') * s.get_value('u') * s.get_value('tumour.S')
+            - s.get_value('m5') * s.get_value('tumour.Rp')
+            - s.get_value('ap') * s.get_value('u') * s.get_value('tumour.Rp')
         )
 
 

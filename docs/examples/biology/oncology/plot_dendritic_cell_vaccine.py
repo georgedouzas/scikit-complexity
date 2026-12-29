@@ -351,7 +351,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 reactants={'A': 1},
                 modifiers={'E': 1},
                 constants={'c1': self.c1},
-                propensity=lambda s: s.c1 * s.target.A * s.target.E,
+                propensity=lambda s: s.get_value('c1') * s.get_value('site.A') * s.get_value('site.E'),
             ),
             DosingInteraction(
                 'vaccine',
@@ -369,7 +369,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 reactants={'ED': 1},
                 modifiers={'E': 1},
                 constants={'c2': self.c2},
-                propensity=lambda s: s.c2 * s.target.E * s.target.ED,
+                propensity=lambda s: s.get_value('c2') * s.get_value('site.E') * s.get_value('site.ED'),
             ),
             Interaction(
                 'il2_production',
@@ -387,7 +387,7 @@ class DendriticCellVaccineSystem(BaseSystem):
                 reactants={'C': 1},
                 modifiers={'E': 1},
                 constants={'c3': self.c3},
-                propensity=lambda s: s.c3 * s.target.E * s.target.C,
+                propensity=lambda s: s.get_value('c3') * s.get_value('site.E') * s.get_value('site.C'),
             ),
             ReactionInteraction(
                 'il2_loss',

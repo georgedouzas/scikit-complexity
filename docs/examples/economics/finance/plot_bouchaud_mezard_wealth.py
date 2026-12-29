@@ -204,9 +204,9 @@ class BouchaudMezardWealthSystem(BaseSystem):
     @staticmethod
     def _get_exchange(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the exchange of every saver with every other saver."""
-        saver = s.target
-        flow = BouchaudMezardWealthSystem._get_flow(s, saver, saver.other)
-        return [DynamicLaw(target=saver.W, rate=reduction(flow, over=saver.other))]
+        saver, other = s.get_value('agents'), s.get_value('agents.other')
+        flow = BouchaudMezardWealthSystem._get_flow(s, saver, other)
+        return [DynamicLaw(target=s.get_value('agents.W'), rate=reduction(flow, over=other))]
 
     @staticmethod
     def _get_edge_exchange(s: SimpleNamespace) -> list[DynamicLaw]:
@@ -229,7 +229,6 @@ class BouchaudMezardWealthSystem(BaseSystem):
             agents = NetworkSaverElement('agents', W=self.wealth, n_members=self.n_agents)
             exchange = Interaction(
                 'exchange',
-                roles={'target': 'agents'},
                 constants={'J': self.J, 'degree': self.n_agents - 1},
                 laws=self._get_exchange,
             )

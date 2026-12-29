@@ -78,7 +78,7 @@ class StockFlowSystem(BaseSystem):
 
             constants:
                 The value of every model constant by name, or `None`. The interaction of the flows holds them, as
-                `flows__<name>`, and the rates read them as `s.<name>`.
+                `flows__<name>`, and the rates read them as `s.get_value('<name>')`.
 
             allowed:
                 The allowed values of some stocks by name, a `RealSet` such as `RealSet.closed_open(0, oo)` for a stock

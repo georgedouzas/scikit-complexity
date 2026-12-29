@@ -289,7 +289,7 @@ class ActiveWalkersSystem(BaseSystem):
     @staticmethod
     def _get_structure(namespace: SimpleNamespace) -> Expression:
         """Return the ground structure `G`, the goal of the trail potential."""
-        structure: Expression = namespace.get_value('ground.G')
+        structure: Expression = namespace.get_value('land/ground.G')
         return structure
 
     @staticmethod
@@ -375,7 +375,7 @@ class ActiveWalkersSystem(BaseSystem):
         """
         if not isinstance(walker, WalkerView):
             return 0.0
-        structure = system.get_field('ground.G', cell) / system.get_constant('G_max')
+        structure = system.get_field('land/ground.G', cell) / system.get_constant('G_max')
         return system.get_constant('intensity') * (1 - structure)
 
     def _deposit_footprint(self, walker: AgentViewProtocol, system: SystemViewProtocol) -> None:
@@ -383,7 +383,7 @@ class ActiveWalkersSystem(BaseSystem):
         cell = walker.location_key
         if not walker.alive or not self._has_stepped(walker, cell, system):
             return
-        system.deposit('ground.G', cell, self._get_footprint(walker, cell, system))
+        system.deposit('land/ground.G', cell, self._get_footprint(walker, cell, system))
 
     def _build_system(self) -> System:
         """Return active walkers who wear a system of trails into a green."""
@@ -414,7 +414,6 @@ class ActiveWalkersSystem(BaseSystem):
                 ),
                 Interaction(
                     'footprints',
-                    roles={'target': 'people/walkers', 'ground': 'land/ground'},
                     laws=lambda s: [DynamicLaw(target=s.get_value('people/walkers'), update=self._deposit_footprint)],
                     constants={'intensity': self.intensity, 'G_max': self.G_max},
                 ),
@@ -440,8 +439,8 @@ class ActiveWalkersSystem(BaseSystem):
                             constants={'T': self.T},
                             laws=lambda s: [
                                 DynamicLaw(
-                                    target=s.get_value('ground.G'),
-                                    rate=-s.get_value('ground.G') / self._get_durability(s),
+                                    target=s.get_value('land/ground.G'),
+                                    rate=-s.get_value('land/ground.G') / self._get_durability(s),
                                 ),
                             ],
                         ),

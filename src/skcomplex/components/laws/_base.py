@@ -64,7 +64,7 @@ REQUEST_PARAMS: dict[str, object] = {
 class BaseTerm(ABC):
     """An abstract law, one equation or rule that changes the values of elements.
 
-    A law says how a value changes, such as `RateTerm(s.ball.x.diff(s.t, 2), -s.g)` inside the interaction of a falling
+    A law says how a value changes, such as `RateTerm(x.diff(t, 2), -g)` inside the interaction of a falling
     ball, which gives the height `x` the acceleration `-g`. It is a frozen value, equal to any law of its class with the
     same fields, and it is not added to a system on its own. An interaction returns its laws in `laws_` when it is
     prepared, and the compiler checks them and turns them into a problem that a solver runs. A subclass says which
@@ -77,7 +77,7 @@ class BaseTerm(ABC):
     See Also:
         RateTerm: Adds a rate to a derivative of a value.
         UpdateTerm: Gives the next value after one step of discrete time.
-        Interaction: Returns the laws of the elements its roles bind.
+        Interaction: Returns the laws that read and change values by path.
 
     Examples:
         >>> from sage.all__sagemath_symbolics import var

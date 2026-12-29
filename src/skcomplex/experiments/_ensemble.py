@@ -92,9 +92,9 @@ def ensemble(
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> death = Interaction('death', roles={'target': 'population'}, constants={'d': 0.1},
-        ...     laws=lambda s: [DynamicLaw(
-        ...         jumps={'jump': {'frequency': s.d * s.target.x, 'change': {s.target.x: -1}}})])
+        >>> death = Interaction('death', constants={'d': 0.1}, laws=lambda s: [
+        ...     DynamicLaw(jumps={'jump': {'frequency': s.get_value('d') * s.get_value('population.x'),
+        ...     'change': {s.get_value('population.x'): -1}}})])
         >>> system = System(components=[Element('population', states={'x': 100}), death])
         >>> result = ensemble(system, replicates=3, horizon=10, random_state=0)
         >>> result['replicate'].tolist()

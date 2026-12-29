@@ -63,6 +63,7 @@ LAND_USE = {
     'palm_margin': 0.4,
 }
 FARMING = {'thinning_time': 8.0, 'insect_control': 0.3}
+PLANTATION_STATES = ('forest', 'area', 'abandoned', 'shade_removal', 'insects')
 
 
 class PlantationElement(Element):
@@ -323,7 +324,8 @@ class CocoaSystem(BaseSystem):
     @staticmethod
     def _get_land(s: SimpleNamespace) -> SimpleNamespace:
         """Return the land of the plantation the land use binds, with the constants of the land use."""
-        return SimpleNamespace(**{**vars(s), **vars(s.target)})
+        constants = {name: s.get_value(name) for name in ('price', 'cost', *LAND_USE)}
+        return SimpleNamespace(**constants, **{name: s.get_value(f'cocoa.{name}') for name in PLANTATION_STATES})
 
     @staticmethod
     def _get_land_use(s: SimpleNamespace) -> list[DynamicLaw]:
@@ -363,7 +365,6 @@ class CocoaSystem(BaseSystem):
                 ),
                 Interaction(
                     'land_use',
-                    roles={'target': 'cocoa'},
                     constants={'price': self.price, 'cost': self.cost, **LAND_USE},
                     laws=self._get_land_use,
                 ),

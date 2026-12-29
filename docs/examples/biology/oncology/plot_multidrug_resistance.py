@@ -326,7 +326,7 @@ class MultidrugResistanceSystem(BaseSystem):
 
         The populations are resistant to subsets of the drugs. The growth holds the rate `r` of every population, which
         the mutations read, every mutation and kill holds the rate of its drug, and the kill of the first drug holds the
-        threshold `Uth` of every kill, read as `s.<label>.<name>`.
+        threshold `Uth` of every kill, read as `<label>.<name>`.
         """
         tumour = MultidrugResistanceElement('tumour', S=self.S)
         mutation_rate = {1: self.m1, 2: self.m2, 3: self.m3}
@@ -337,9 +337,8 @@ class MultidrugResistanceSystem(BaseSystem):
 
         def get_growths(s: SimpleNamespace) -> list[DynamicLaw]:
             """Return the division of the cells of every resistance class."""
-            cells = vars(s.get_value('tumour'))
             return [
-                DynamicLaw(target=cells[name], rate=s.get_value('r') * cells[name])
+                DynamicLaw(target=s.get_value(f'tumour.{name}'), rate=s.get_value('r') * s.get_value(f'tumour.{name}'))
                 for name in RESISTANCE_CLASSES.values()
             ]
 
@@ -348,11 +347,13 @@ class MultidrugResistanceSystem(BaseSystem):
 
             def get_laws(s: SimpleNamespace) -> list[DynamicLaw]:
                 """Return the flow of every sensitive class to the class with one more resistance."""
-                cells = vars(s.get_value('tumour'))
                 return [
                     DynamicLaw(
-                        target={cells[name]: -1, cells[RESISTANCE_CLASSES[tuple(sorted((*resistances, drug)))]]: 1},
-                        rate=s.get_value('growth').r * s.get_value('m') * cells[name],
+                        target={
+                            s.get_value(f'tumour.{name}'): -1,
+                            s.get_value(f'tumour.{RESISTANCE_CLASSES[tuple(sorted((*resistances, drug)))]}'): 1,
+                        },
+                        rate=s.get_value('growth.r') * s.get_value('m') * s.get_value(f'tumour.{name}'),
                         label=f'{name}_{drug}',
                     )
                     for resistances, name in RESISTANCE_CLASSES.items()
@@ -370,11 +371,13 @@ class MultidrugResistanceSystem(BaseSystem):
 
             def get_laws(s: SimpleNamespace) -> list[DynamicLaw]:
                 """Return the kill of every sensitive class."""
-                cells = vars(s.get_value('tumour'))
-                threshold = s.get_value('Uth') if drug == DRUGS[0] else s.get_value('kill_1').Uth
-                excess = clip(cells[f'U{drug}'] - threshold, 0)
+                threshold = s.get_value('Uth') if drug == DRUGS[0] else s.get_value('kill_1.Uth')
+                excess = clip(s.get_value(f'tumour.U{drug}') - threshold, 0)
                 return [
-                    DynamicLaw(target=cells[name], rate=-s.get_value('a') * excess * cells[name])
+                    DynamicLaw(
+                        target=s.get_value(f'tumour.{name}'),
+                        rate=-s.get_value('a') * excess * s.get_value(f'tumour.{name}'),
+                    )
                     for resistances, name in RESISTANCE_CLASSES.items()
                     if drug not in resistances
                 ]
@@ -404,8 +407,8 @@ class MultidrugResistanceSystem(BaseSystem):
                     f'toxicity_{drug}',
                     laws=lambda s: [
                         DynamicLaw(
-                            target=vars(s.get_value('tumour'))[f'TX{drug}'],
-                            rate=vars(s.get_value('tumour'))[f'U{drug}'],
+                            target=s.get_value(f'tumour.TX{drug}'),
+                            rate=s.get_value(f'tumour.U{drug}'),
                         ),
                     ],
                 ),

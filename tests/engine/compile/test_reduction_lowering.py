@@ -25,17 +25,18 @@ def _step(x, gain, function, reduce):
 
     def laws(s):
         """Return the map of every member to the reduction of the pair terms over the other members."""
-        pairs = reduction(function(SimpleNamespace(member=s.target, other=s.target.other)), over=s.target)
-        reduced = pairs - function(SimpleNamespace(member=s.target, other=s.target))
+        members = s.get_value('members')
+        pairs = reduction(function(SimpleNamespace(member=members, other=s.get_value('members.other'))), over=members)
+        reduced = pairs - function(SimpleNamespace(member=members, other=members))
         return [
             DynamicLaw(
-                target=s.target.x,
-                update=reduced if reduce == 'sum' else reduced / (reduction(1, kind='count', over=s.target) - 1),
+                target=s.get_value('members.x'),
+                update=reduced if reduce == 'sum' else reduced / (reduction(1, kind='count', over=members) - 1),
             ),
         ]
 
     members = Element('members', states={'x': x}, constants={'gain': gain, 'n_members': len(x)})
-    coupling = Interaction('coupling', roles={'target': 'members'}, laws=laws)
+    coupling = Interaction('coupling', laws=laws)
     return System(components=[members, coupling]).prepare().simulate(horizon=1).get_values('members.x')[-1]
 
 

@@ -175,8 +175,13 @@ class ThermostatSystem(DynamicalSystem):
         """Return the saturated heating and the leak of the temperature `T`."""
         return {
             'T': lambda s: (
-                clip(s.setting - s.target.T, 0, s.furnace)
-                - s.leak * (s.target.T - s.outside - s.swing * cos(2 * pi * (s.t - HOURS_PER_DAY / 2) / HOURS_PER_DAY))
+                clip(s.get_value('setting') - s.get_value('room.T'), 0, s.get_value('furnace'))
+                - s.get_value('leak')
+                * (
+                    s.get_value('room.T')
+                    - s.get_value('outside')
+                    - s.get_value('swing') * cos(2 * pi * (s.get_value('time') - HOURS_PER_DAY / 2) / HOURS_PER_DAY)
+                )
             ),
         }
 

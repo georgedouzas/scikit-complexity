@@ -112,8 +112,8 @@ class GrayScottSystem(ReactionDiffusionSystem):
     def _get_flow(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the feed of the substrate and the washouts of both species at the feed rate `F`."""
         return [
-            DynamicLaw(target=s.target.u, rate=s.F * (1 - s.target.u)),
-            DynamicLaw(target=s.target.v, rate=-s.F * s.target.v),
+            DynamicLaw(target=s.get_value('cells.u'), rate=s.get_value('F') * (1 - s.get_value('cells.u'))),
+            DynamicLaw(target=s.get_value('cells.v'), rate=-s.get_value('F') * s.get_value('cells.v')),
         ]
 
     def __init__(
@@ -163,7 +163,7 @@ class GrayScottSystem(ReactionDiffusionSystem):
         """
         return [
             CubicAutocatalysisInteraction('autocatalysis', target='cells', substrate='u', autocatalyst='v'),
-            Interaction('flow', roles={'target': 'cells'}, constants={'F': self.F}, laws=GrayScottSystem._get_flow),
+            Interaction('flow', constants={'F': self.F}, laws=GrayScottSystem._get_flow),
             ReactionInteraction('decay', target='cells', reactants={'v': 1}, k=self.k),
         ]
 

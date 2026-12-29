@@ -91,7 +91,7 @@ class DipoleLorentzInteraction(LagrangianInteraction):
 
     def _get_coordinates(self, context: SimpleNamespace) -> list[Expression]:
         """Return the coordinates of the charge."""
-        return [context.target.x, context.target.y, context.target.z]
+        return [context.get_value(f'{self.target}.{name}') for name in ('x', 'y', 'z')]
 
     def _get_lagrangian(
         self,
@@ -118,7 +118,7 @@ class DipoleLorentzInteraction(LagrangianInteraction):
         x, y, z = positions
         radius = sqrt(x**2 + y**2 + z**2)
         kinetic = sum(item**2 for item in velocities) / 2
-        return kinetic + context.alpha * (x * velocities[1] - y * velocities[0]) / radius**3
+        return kinetic + context.get_value('alpha') * (x * velocities[1] - y * velocities[0]) / radius**3
 
 
 class StormerProblemSystem(BaseSystem):

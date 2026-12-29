@@ -66,7 +66,9 @@ def _linked_system(keep: str = 'source', mark: str | None = 'added') -> System:
     shortcut = Interaction(
         'shortcut',
         space=CellSpace(kind='edges'),
-        laws=lambda s: [UpdateTerm(None, 1 - s.edge.added, request='add-edge', request_params=request)],
+        laws=lambda s: [
+            UpdateTerm(None, 1 - s.get_value('links.added', at='edge'), request='add-edge', request_params=request),
+        ],
     )
     return System('system', components=[nodes, links, shortcut], space=space)
 

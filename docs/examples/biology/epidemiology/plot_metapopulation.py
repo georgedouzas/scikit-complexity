@@ -185,16 +185,21 @@ class MetapopulationSystem(NetworkDynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the infections, recoveries, and hops of every node."""
         return {
-            'S': lambda s: -self._get_infections(s) + s.D * laplacian(s.target.S),
-            'I': lambda s: (self._get_infections(s) - s.gamma * s.target.I + s.D * laplacian(s.target.I)),
-            'R': lambda s: s.gamma * s.target.I + s.D * laplacian(s.target.R),
+            'S': lambda s: -self._get_infections(s) + s.get_value('D') * laplacian(s.get_value('cities.S')),
+            'I': lambda s: (
+                self._get_infections(s)
+                - s.get_value('gamma') * s.get_value('cities.I')
+                + s.get_value('D') * laplacian(s.get_value('cities.I'))
+            ),
+            'R': lambda s: s.get_value('gamma') * s.get_value('cities.I')
+            + s.get_value('D') * laplacian(s.get_value('cities.R')),
         }
 
     @staticmethod
     def _get_infections(s: SimpleNamespace) -> Expression:
         """Return the new infections per unit time of a node."""
-        cities = s.target
-        return s.beta * cities.S * cities.I / (cities.S + cities.I + cities.R)
+        susceptible, infected, recovered = (s.get_value(f'cities.{name}') for name in ('S', 'I', 'R'))
+        return s.get_value('beta') * susceptible * infected / (susceptible + infected + recovered)
 
 
 SYSTEM = 'metapopulation'

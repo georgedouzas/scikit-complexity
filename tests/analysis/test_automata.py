@@ -248,10 +248,12 @@ class ThresholdFunctionInteraction(Interaction):
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the next value of a node from its weighted input."""
         super()._prepare(context)
-        weights = context.weights if self.inputs else ()
-        total = sum((weight * item.x for weight, item in zip(weights, context.inputs, strict=True)), start=SR(0))
-        unchanged = 0 if self.decays else context.target.x
-        self.laws_ = [DynamicLaw(target=context.target.x, update=where(total > 0, 1, where(total < 0, 0, unchanged)))]
+        weights = context.get_value('weights') if self.inputs else ()
+        inputs = [context.get_value(f'{label}.x') for label in self.inputs]
+        total = sum((weight * x for weight, x in zip(weights, inputs, strict=True)), start=SR(0))
+        x = context.get_value(f'{self.target}.x')
+        unchanged = 0 if self.decays else x
+        self.laws_ = [DynamicLaw(target=x, update=where(total > 0, 1, where(total < 0, 0, unchanged)))]
 
 
 class TruthTablesInteraction(Interaction):
@@ -384,13 +386,13 @@ class SubshiftCellElement(Element):
 def _rule_laws(s, *, value, neighborhood, **settings):
     """Return the update law of the cells by a rule of their neighbourhood."""
     params = {'neighborhood': neighborhood, **settings}
-    return [DynamicLaw(target=s.target.alive, update=value, update_params=params, label='rule')]
+    return [DynamicLaw(target=s.get_value('cells.alive'), update=value, update_params=params, label='rule')]
 
 
 def _automaton_system(space, neighborhood, value, **settings):
     """Return the system of an automaton of a space, a neighbourhood, and a rule with its settings."""
     laws = functools.partial(_rule_laws, value=value, neighborhood=neighborhood, **settings)
-    interaction = Interaction('rule', roles={'target': 'cells'}, laws=laws)
+    interaction = Interaction('rule', laws=laws)
     return System(components=[CellElement('cells', space=space), interaction])
 
 
@@ -422,7 +424,8 @@ def _automaton(kind, source, **settings):
 
 def _law(system):
     """Return the local rule that the one interaction of a system sets on the cells."""
-    namespace = SimpleNamespace(target=SimpleNamespace(alive=var('alive')), t=var('t'))
+    label = system._get_elements()[0].label
+    namespace = SimpleNamespace(**{label: SimpleNamespace(alive=var('alive'))}, t=var('t'))
     (law,) = clone(system._get_interactions()[0])._prepare_in(namespace).laws_[0]._get_terms()
     return LocalRuleLaw._get_local_rule_of(law)
 
@@ -871,7 +874,7 @@ def test_rules_that_are_no_map_of_configurations_raise():
         rule='totalistic',
     )
     first = double._get_interactions()[0]
-    double.components = [*double._get_elements(), first, Interaction('again', roles=first.roles, laws=first.laws)]
+    double.components = [*double._get_elements(), first, Interaction('again', laws=first.laws)]
     with pytest.raises(AnalysisError, match='one local rule'):
         automaton(double)
 

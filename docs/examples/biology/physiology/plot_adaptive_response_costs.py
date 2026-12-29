@@ -306,7 +306,7 @@ class AdaptiveResponseCostsSystem(BaseSystem):
                 target='organism',
                 reactants={'e': 1, 'S': 1},
                 products={'response_cost': 1},
-                propensity=lambda s: s.target.c * s.target.e,
+                propensity=lambda s: s.get_value('organism.c') * s.get_value('organism.e'),
             ),
             ReactionInteraction(
                 'effort_decay',

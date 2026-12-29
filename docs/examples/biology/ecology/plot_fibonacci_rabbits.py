@@ -129,7 +129,7 @@ class FibonacciRabbitsSystem(DynamicalSystem):
     def _get_equations(self) -> Equations:
         """Return the components of Fibonacci's rabbits."""
         return {
-            'pairs': lambda s: s.target.pairs + s.target.pairs(t=s.t - 1),
+            'pairs': lambda s: s.get_value('rabbits.pairs') + s.get_value('rabbits.pairs', lag=1),
         }
 
 

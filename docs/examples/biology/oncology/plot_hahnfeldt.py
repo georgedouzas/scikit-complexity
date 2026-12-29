@@ -250,7 +250,9 @@ class HahnfeldtSystem(BaseSystem):
                 'inhibition',
                 target='tumour',
                 reactants={'Vb': 1},
-                propensity=lambda s: s.xi_i * s.target.Vb * s.target.A ** (2 / 3),
+                propensity=lambda s: s.get_value('xi_i')
+                * s.get_value('tumour.Vb')
+                * s.get_value('tumour.A') ** (2 / 3),
                 constants={'xi_i': self.xi_i},
             ),
             ReactionInteraction('pruning', target='tumour', reactants={'Vb': 1}, modifiers={'U': 1}, k=self.a),

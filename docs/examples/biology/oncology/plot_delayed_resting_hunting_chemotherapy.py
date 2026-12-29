@@ -267,8 +267,8 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                     target='patient',
                     reactants={name: 1},
                     substrate=name,
-                    vmax=self.a if name == 'E' else lambda s: s.drug_kill_E.vmax,
-                    km=self.bd if name == 'E' else lambda s: s.drug_kill_E.km,
+                    vmax=self.a if name == 'E' else lambda s: s.get_value('drug_kill_E.vmax'),
+                    km=self.bd if name == 'E' else lambda s: s.get_value('drug_kill_E.km'),
                     modifiers={'U': 1},
                 ),
                 MichaelisMentenInteraction(
@@ -276,8 +276,8 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                     target='patient',
                     reactants={'U': 1},
                     substrate=name,
-                    vmax=self.g if name == 'E' else lambda s: s.drug_uptake_E.vmax,
-                    km=lambda s: s.drug_kill_E.km,
+                    vmax=self.g if name == 'E' else lambda s: s.get_value('drug_uptake_E.vmax'),
+                    km=lambda s: s.get_value('drug_kill_E.km'),
                     modifiers={'U': 1},
                 ),
             )
@@ -290,7 +290,9 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 products={'E': 1},
                 modifiers={'E': 1},
                 constants={'m1': self.m1, 'tau': self.tau},
-                propensity=lambda s: s.m1 * s.target.E * s.target.Q(t=s.t - s.tau),
+                propensity=lambda s: s.get_value('m1')
+                * s.get_value('patient.E')
+                * s.get_value('patient.Q', lag=s.get_value('tau')),
             ),
             ReactionInteraction(
                 'effector_death',
@@ -304,7 +306,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 reactants={'E': 1},
                 modifiers={'A': 1},
                 constants={'c1': self.c1},
-                propensity=lambda s: s.c1 * s.target.A * s.target.E,
+                propensity=lambda s: s.get_value('c1') * s.get_value('patient.A') * s.get_value('patient.E'),
             ),
             Interaction(
                 'resting_growth',
@@ -336,7 +338,7 @@ class DelayedRestingHuntingChemotherapySystem(BaseSystem):
                 reactants={'A': 1},
                 modifiers={'E': 1},
                 constants={'c2': self.c2},
-                propensity=lambda s: s.c2 * s.target.A * s.target.E,
+                propensity=lambda s: s.get_value('c2') * s.get_value('patient.A') * s.get_value('patient.E'),
             ),
             DosingInteraction('infusion', target='patient', state='U', dose=self.u),
             ReactionInteraction(

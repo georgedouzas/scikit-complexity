@@ -23,7 +23,6 @@ def test_gillespie_conserves_individuals():
             Element('R', states={'x': 0.0}),
             Interaction(
                 'rec',
-                roles={'infected': 'I', 'recovered': 'R'},
                 constants={'gamma': 0.5},
                 laws=partial(_recovery_laws, 'jump'),
             ),

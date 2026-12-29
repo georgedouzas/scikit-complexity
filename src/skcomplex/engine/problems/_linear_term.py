@@ -55,8 +55,8 @@ class LinearTerm:
         >>> from skcomplex.components.laws.utils import laplacian
         >>> from skcomplex.components.spaces import LatticeSpace
         >>> from skcomplex.systems import System
-        >>> conduction = Interaction('conduction', roles={'target': 'rod'}, constants={'D': 1.0}, laws=lambda s: [
-        ...     DynamicLaw(target=s.target.u, rate=s.D * laplacian(s.target.u))])
+        >>> conduction = Interaction('conduction', constants={'D': 1.0}, laws=lambda s: [
+        ...     DynamicLaw(target=s.get_value('rod.u'), rate=s.get_value('D') * laplacian(s.get_value('rod.u')))])
         >>> rod = Element('rod', states={'u': [0.0, 1.0, 0.0]}, space=LatticeSpace(3))
         >>> system = System(components=[rod, conduction])
         >>> term = system.prepare().simulate(horizon=0).problem.linear[0]

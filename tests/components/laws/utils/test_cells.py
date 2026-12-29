@@ -67,10 +67,9 @@ def _groups(space, sites=None, links=None, faces=None):
     ]
 
 
-def _rate(label, target, state, rate, source=None):
-    """Return a one-off interaction that adds a rate, a function of the namespace, to a state of its target."""
-    roles = {'target': target} if source is None else {'target': target, 'source': source}
-    return Interaction(label, roles=roles, laws=lambda n: [DynamicLaw(target=getattr(n.target, state), rate=rate(n))])
+def _rate(label, target, state, rate):
+    """Return a one-off interaction that adds a rate, a function of the view, to a state of its target."""
+    return Interaction(label, laws=lambda n: [DynamicLaw(target=n.get_value(f'{target}.{state}'), rate=rate(n))])
 
 
 def _rates(system, backend, name):
@@ -106,8 +105,7 @@ def test_curl_of_a_gradient_is_exactly_zero(backend):
         'curl',
         'faces',
         'f',
-        lambda n: exterior_derivative(exterior_derivative(n.source.u)),
-        source='sites',
+        lambda n: exterior_derivative(exterior_derivative(n.get_value('sites.u'))),
     )
     system = System(components=[*_groups(space, sites=values), rate])
     rates = _rates(system, backend, 'faces.f')
@@ -124,8 +122,7 @@ def test_divergence_of_a_curl_is_zero(backend):
         'divergence',
         'sites',
         'u',
-        lambda n: codifferential(codifferential(n.source.f)),
-        source='faces',
+        lambda n: codifferential(codifferential(n.get_value('faces.f'))),
     )
     rates = _rates(System(components=[*_groups(space, faces=values), rate]), backend, 'sites.u')
     assert rates.size == space.size_
@@ -146,31 +143,27 @@ def test_operations_are_the_incidence_products(backend):
             'd0',
             'links',
             'a',
-            lambda n: exterior_derivative(n.source.u),
-            source='sites',
+            lambda n: exterior_derivative(n.get_value('sites.u')),
         ),
         _rate(
             'd1',
             'faces',
             'f',
-            lambda n: exterior_derivative(n.source.a),
-            source='links',
+            lambda n: exterior_derivative(n.get_value('links.a')),
         ),
         _rate(
             'c1',
             'sites',
             'u',
-            lambda n: codifferential(n.source.a),
-            source='links',
+            lambda n: codifferential(n.get_value('links.a')),
         ),
         _rate(
             'c2',
             'links',
             'b',
-            lambda n: codifferential(n.source.f),
-            source='faces',
+            lambda n: codifferential(n.get_value('faces.f')),
         ),
-        _rate('star', 'links', 'c', lambda n: hodge_star(n.target.a)),
+        _rate('star', 'links', 'c', lambda n: hodge_star(n.get_value('links.a'))),
     ]
     system = System(components=[*_groups(space, sites, links, faces), *interactions])
     d0, d1 = space.incidences_
@@ -190,8 +183,7 @@ def test_codifferential_reads_the_spacings_of_a_lattice(backend):
         'c1',
         'sites',
         'u',
-        lambda n: codifferential(n.source.a),
-        source='links',
+        lambda n: codifferential(n.get_value('links.a')),
     )
     rates = _rates(System(components=[*_groups(space, links=links), rate]), backend, 'sites.u')
     assert np.allclose(rates, -(space.incidences_[0].T @ links['a']) / 4.0)
@@ -208,8 +200,7 @@ def test_codifferential_reads_the_weights_of_the_groups_of_a_network(backend):
         'c1',
         'sites',
         'u',
-        lambda n: codifferential(n.source.a),
-        source='links',
+        lambda n: codifferential(n.get_value('links.a')),
     )
     rates = _rates(System(components=[*_groups(space, links=links), rate]), backend, 'sites.u')
     assert np.allclose(rates, -space.incidences_[0].T @ (weights * links['a']))
@@ -224,7 +215,7 @@ def test_operations_compose_with_functions_of_their_values(backend):
         'c',
         'links',
         'b',
-        lambda n: codifferential(sin(exterior_derivative(n.target.a))),
+        lambda n: codifferential(sin(exterior_derivative(n.get_value('links.a')))),
     )
     rates = _rates(System(components=[*_groups(space, links=links), rate]), backend, 'links.b')
     d1 = space.incidences_[1]
@@ -240,7 +231,7 @@ def test_coface_reduction_reads_the_oriented_sum_of_the_one_face(backend):
         'c',
         'links',
         'c',
-        lambda n: neighbors(cos(exterior_derivative(n.target.a)), neighborhood=Neighborhood('coface')),
+        lambda n: neighbors(cos(exterior_derivative(n.get_value('links.a'))), neighborhood=Neighborhood('coface')),
     )
     rates = _rates(System(components=[*_groups(space, links=links), rate]), backend, 'links.c')
     d1 = space.incidences_[1]
@@ -258,14 +249,13 @@ def test_abelian_plaquette_is_the_exterior_derivative_at_the_faces(backend):
             'sum',
             'links',
             'c',
-            lambda n: neighbors(exterior_derivative(n.target.a), neighborhood=Neighborhood('coface')),
+            lambda n: neighbors(exterior_derivative(n.get_value('links.a')), neighborhood=Neighborhood('coface')),
         ),
         _rate(
             'plaquette',
             'faces',
             'f',
-            lambda n: exterior_derivative(n.source.a),
-            source='links',
+            lambda n: exterior_derivative(n.get_value('links.a')),
         ),
     ]
     system = System(components=[*_groups(space, links=links), *interactions])
@@ -285,7 +275,7 @@ def test_coface_reduction_of_a_site_runs_over_its_edges():
         'sum',
         'sites',
         'v',
-        lambda n: neighbors(exterior_derivative(n.target.u), neighborhood=Neighborhood('coface')),
+        lambda n: neighbors(exterior_derivative(n.get_value('sites.u')), neighborhood=Neighborhood('coface')),
     )
     groups = [SiteElement('sites', space=space, **sites)]
     rates = _rates(System(components=[*groups, rate]), NumpyBackend, 'sites.v')
@@ -295,7 +285,7 @@ def test_coface_reduction_of_a_site_runs_over_its_edges():
 def _wave(n):
     """Return the second-order rate of a link potential, minus the codifferential of its exterior derivative."""
     a = n.get_value('links.a')
-    return [DynamicLaw(target=a.diff(n.get_value('time'), 2), rate=-codifferential(exterior_derivative(a)))]
+    return [DynamicLaw(target=n.get_value('links.a', order=2), rate=-codifferential(exterior_derivative(a)))]
 
 
 def _maxwell(size, charges):
@@ -318,12 +308,12 @@ def test_gauss_law_holds_for_rate_laws_of_a_first_order_pair():
     values = {'a': potential, 'e': field}
     links = PairLinkElement('links', space=space.get_cells('edges'), **values)
     interactions = [
-        _rate('potential', 'links', 'a', lambda n: -n.target.e),
+        _rate('potential', 'links', 'a', lambda n: -n.get_value('links.e')),
         _rate(
             'field',
             'links',
             'e',
-            lambda n: codifferential(exterior_derivative(n.target.a)),
+            lambda n: codifferential(exterior_derivative(n.get_value('links.a'))),
         ),
     ]
     system = System(components=[links, *interactions], solver=RungeKuttaSolver(dt=0.02))

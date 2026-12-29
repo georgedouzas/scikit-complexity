@@ -123,9 +123,8 @@ receive.
 
 ### Element sets
 
-A role also binds to an element set, a list of single elements. The laws of the interaction apply to each element, the
-elements keep their own value names, and reductions over the role reduce over the set. Three named units grow
-logistically and inhibit each other with the strength `beta` of 2.
+An interaction also takes a list of single elements by their labels and sets one law per element, each element
+keeping its own value names. Three named units grow logistically and inhibit each other with the strength `beta` of 2.
 
 ```python
 import numpy as np
@@ -133,21 +132,20 @@ import numpy as np
 from skcomplex.systems import Element
 from skcomplex.systems import Interaction
 from skcomplex.components.laws import DynamicLaw
-from skcomplex.components.laws.utils import reduction
 from skcomplex.systems import System
-from skcomplex.types import Role
 
 
 class Inhibition(Interaction):
-    def __init__(self, label, *, units: Role, beta=2.0):
+    def __init__(self, label, *, units: list[str], beta=2.0):
         super().__init__(label)
         self.units = units
         self.beta = beta
 
     def _prepare(self, s):
         super()._prepare(s)
-        x = s.units.x
-        self.laws_ = [DynamicLaw(target=x.diff(s.t), rate=x * (1 - x) - s.beta * x * (reduction(x) - x))]
+        xs = [s.get_value(f'{unit}.x') for unit in self.units]
+        beta, total = s.get_value('beta'), sum(xs)
+        self.laws_ = [DynamicLaw(target=x, rate=x * (1 - x) - beta * x * (total - x)) for x in xs]
 
 
 network = System(
@@ -273,8 +271,9 @@ class WeightedSum(Interaction):
 
     def _prepare(self, s):
         super()._prepare(s)
-        total_input = sum(weight * item.x for weight, item in zip(s.weights, s.inputs, strict=True))
-        self.laws_ = [DynamicLaw(target=s.target.x, update=total_input)]
+        inputs = [s.get_value(f'{label}.x') for label in self.inputs]
+        total_input = sum(weight * value for weight, value in zip(s.get_value('weights'), inputs, strict=True))
+        self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.x'), update=total_input)]
 
 
 summed = System(
@@ -292,9 +291,9 @@ trajectory.get_values('out.x').tolist(), trajectory.get_values('sum.weights')[-1
 
 The node `out` reads 0, then $1 + 2 + 10 \cdot 3 = 33$, then 3 once the third weight is 0. The weights end at
 `[1.0, 1.0, 0.0]`. A role typed `tuple[Role, ...]` binds a tuple of element paths and group members `<group>[<i>]`, and
-the laws read it as a tuple of namespaces in the given order. A constant given as a list, such as
-`weights=[1.0, 1.0, 10.0]`, holds one value per entry, and the laws read it as a tuple of symbols. Each entry is the
-constant `<path>.<name>[<i>]`, which drive data of `simulate` set like any constant.
+the laws read each entry by its path, such as `s.get_value(f'{label}.x')`, in the given order. A constant given as a
+list, such as `weights=[1.0, 1.0, 10.0]`, holds one value per entry, and the laws read it as a tuple of symbols. Each
+entry is the constant `<path>.<name>[<i>]`, which drive data of `simulate` set like any constant.
 
 An element set and a variadic role both bind a list. An element set applies the laws once per element, each element
 read like a single element. A variadic role gives one law the whole sequence. The gallery script of the

@@ -77,7 +77,7 @@ def fly(system):
 
 start = np.random.default_rng(1).uniform(-5.12, 5.12, (40, 2))
 candidates = Element('candidates', states={'x': start, 'v': np.zeros((40, 2)), 'best': start}, constants={'n_members': 40})
-search = Interaction('search', roles={'target': 'candidates'}, laws=lambda s: [DynamicLaw(target=s, update=fly)])
+search = Interaction('search', laws=lambda s: [DynamicLaw(target=s, update=fly)])
 swarm = System(components=[candidates, search], random_state=1)
 found = swarm.prepare().simulate(horizon=np.arange(21.0)).get_values('candidates.best')
 round(float(rastrigin(start).min()), 1), round(float(rastrigin(found[-1].reshape(40, 2)).min()), 1)

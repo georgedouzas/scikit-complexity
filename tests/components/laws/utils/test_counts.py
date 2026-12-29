@@ -13,6 +13,7 @@ from skcomplex.components.laws.utils import edge, hyperedge, node
 from skcomplex.components.spaces import CellSpace, NetworkSpace
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
+from skcomplex.types import PerMember
 
 BACKENDS = pytest.mark.parametrize('backend', ['numpy', 'numba'])
 HORIZON = np.arange(5.0)
@@ -21,9 +22,11 @@ HORIZON = np.arange(5.0)
 def _get_star(laws: Callable[[SimpleNamespace], list[object]], backend: str, on_edges: bool = False) -> System:
     """Return a star of six leaves whose centre alone has `a` 1, under one interaction of its nodes or edges."""
     values = {'a': [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
-    nodes = Element('nodes', states=values, space=NetworkSpace(nx.star_graph(6)))
-    binding = {'space': CellSpace(kind='edges')} if on_edges else {'roles': {'target': 'nodes'}}
-    return System(components=[nodes, Interaction('change', laws=laws, **binding)], backend=backend)
+    space = NetworkSpace(nx.star_graph(6))
+    nodes = Element('nodes', states=values, space=space)
+    binding = {'space': space.get_cells('edges')} if on_edges else {'constants': {'p': PerMember('nodes', 0.3)}}
+    change = Interaction('change', laws=laws, **binding)
+    return System(components=[nodes, change], backend=backend)
 
 
 def _get_sizes(system: System) -> list[tuple[int, int]]:
@@ -61,7 +64,11 @@ def test_removing_the_centre_removes_its_edges(backend):
     """Test that a jump that brings the count of the centre of a star to 0 leaves the six leaves and no edge."""
 
     def laws(s):
-        return [DynamicLaw(jumps={'die': {'probability': s.target.a, 'change': {node(s.target): -1}}})]
+        return [
+            DynamicLaw(
+                jumps={'die': {'probability': s.get_value('nodes.a'), 'change': {node(s.get_value('nodes')): -1}}},
+            ),
+        ]
 
     assert _get_sizes(_get_star(laws, backend))[1] == (6, 0)
 
@@ -70,18 +77,18 @@ def test_removing_the_centre_removes_its_edges(backend):
 @pytest.mark.parametrize(
     ('clock', 'request_term'),
     [
-        ('probability', lambda: UpdateTerm(None, 0.3, request='remove-node')),
-        ('frequency', lambda: JumpTerm(0.3, request='remove-node')),
+        ('probability', lambda s: UpdateTerm(None, s.get_value('p'), request='remove-node')),
+        ('frequency', lambda s: JumpTerm(s.get_value('p'), request='remove-node')),
     ],
 )
 def test_node_count_shrinks_a_network_as_a_removal(backend, clock, request_term):
     """Test that a node count brought to 0 at a clock removes the nodes as the removal of a node does."""
 
     def laws(s):
-        return [DynamicLaw(jumps={'die': {clock: 0.3, 'change': {node(s.target): -1}}})]
+        return [DynamicLaw(jumps={'die': {clock: 0.3, 'change': {node(s.get_value('nodes')): -1}}})]
 
     sizes = _get_sizes(_get_star(laws, backend))
-    assert sizes == _get_sizes(_get_star(lambda s: [request_term()], backend))
+    assert sizes == _get_sizes(_get_star(lambda s: [request_term(s)], backend))
     assert sizes[-1][0] < sizes[0][0]
 
 
@@ -90,7 +97,16 @@ def test_edge_count_removes_edges_as_a_removal(backend):
     """Test that an edge count brought to 0 along edges removes the edges as the removal of an edge does."""
 
     def laws(s):
-        return [DynamicLaw(jumps={'cut': {'probability': 0.3, 'change': {edge(s.source, s.target): -1}}})]
+        return [
+            DynamicLaw(
+                jumps={
+                    'cut': {
+                        'probability': 0.3,
+                        'change': {edge(s.get_value('nodes', at='source'), s.get_value('nodes', at='target')): -1},
+                    },
+                },
+            ),
+        ]
 
     sizes = _get_sizes(_get_star(laws, backend, on_edges=True))
     assert sizes == _get_sizes(
@@ -104,11 +120,17 @@ def test_edge_count_removes_edges_as_a_removal(backend):
     ('jump', 'message'),
     [
         (
-            lambda s: {'probability': 0.1, 'change': {node(s.target): 1}},
+            lambda s: {'probability': 0.1, 'change': {node(s.get_value('nodes')): 1}},
             'changes a network in a way the engine cannot run',
         ),
-        (lambda s: {'probability': 0.1, 'change': {node(s.target): -1, s.target.a: 1}}, 'a jump of its own'),
-        (lambda s: {'probability': 0.1, 'change': {node(s.target.other): -1}}, 'no role of the interaction'),
+        (
+            lambda s: {'probability': 0.1, 'change': {node(s.get_value('nodes')): -1, s.get_value('nodes.a'): 1}},
+            'a jump of its own',
+        ),
+        (
+            lambda s: {'probability': 0.1, 'change': {node(s.get_value('nodes.other')): -1}},
+            'no role of the interaction',
+        ),
     ],
 )
 def test_count_jumps_are_checked(jump, message):

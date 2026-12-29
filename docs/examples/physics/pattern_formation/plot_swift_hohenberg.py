@@ -106,8 +106,8 @@ class SwiftHohenbergEnergyInteraction(GradientInteraction):
             density:
                 The density of the free energy.
         """
-        u = getattr(namespace.target, self.state)
-        return -namespace.r * u**2 / 2 + (u + laplacian(u)) ** 2 / 2 - namespace.g * u**3 / 3 + u**4 / 4
+        u, r, g = namespace.get_value(f'{self.target}.{self.state}'), namespace.get_value('r'), namespace.get_value('g')
+        return -r * u**2 / 2 + (u + laplacian(u)) ** 2 / 2 - g * u**3 / 3 + u**4 / 4
 
 
 class SwiftHohenbergSystem(BaseSystem):
@@ -329,8 +329,8 @@ class PairWellInteraction(GradientInteraction):
 
     def _get_potential(self, s):
         """Return `k |x_first - x_second|**2 / 2`."""
-        gap = s.first.x - s.second.x
-        return s.k * gap.dot_product(gap) / 2
+        gap = s.get_value(f'{self.first}.x') - s.get_value(f'{self.second}.x')
+        return s.get_value('k') * gap.dot_product(gap) / 2
 
 
 def _harmonic(label, k, *, inertia=False):
@@ -338,15 +338,20 @@ def _harmonic(label, k, *, inertia=False):
     return GradientInteraction(
         f'{label}_well',
         target=label,
-        potential=lambda s: k * s.target.x.dot_product(s.target.x) / 2,
+        potential=lambda s: k * s.get_value(f'{label}.x').dot_product(s.get_value(f'{label}.x')) / 2,
         inertia=inertia,
     )
 
 
-def _density(s):
-    """Return the Ginzburg-Landau density with a gradient term."""
-    gradients = gradient(s.target.phi)
-    return s.target.phi**4 / 4 - s.target.phi**2 / 2 + KAPPA * gradients.dot_product(gradients) / 2
+def _density(label):
+    """Return the Ginzburg-Landau density with a gradient term of the order parameter `phi` of an element."""
+
+    def density(s):
+        phi = s.get_value(f'{label}.phi')
+        gradients = gradient(phi)
+        return phi**4 / 4 - phi**2 / 2 + KAPPA * gradients.dot_product(gradients) / 2
+
+    return density
 
 
 def _field(until, interaction):
@@ -399,14 +404,14 @@ def test_prepare_gives_the_functional_derivative_of_a_density() -> None:
     """Test that the Laplacian and the gradient forms of a density give one functional derivative."""
     phi = var('phi')
     target = SimpleNamespace(phi=phi)
-    by_gradient = GradientInteraction('a', target='f', coordinates='phi', potential=_density, variational=True)
+    by_gradient = GradientInteraction('a', target='f', coordinates='phi', potential=_density('f'), variational=True)
     by_laplacian = GradientInteraction(
         'b',
         target='f',
         coordinates='phi',
-        potential=lambda s: s.target.phi**4 / 4
-        - s.target.phi**2 / 2
-        - KAPPA * s.target.phi * laplacian(s.target.phi) / 2,
+        potential=lambda s: s.get_value('f.phi') ** 4 / 4
+        - s.get_value('f.phi') ** 2 / 2
+        - KAPPA * s.get_value('f.phi') * laplacian(s.get_value('f.phi')) / 2,
         variational=True,
     )
     rates = [item._prepare_in(SimpleNamespace(target=target)).laws_[0].rate for item in (by_gradient, by_laplacian)]
@@ -420,7 +425,7 @@ def test_simulate_matches_the_allen_cahn_equation() -> None:
         'ordering',
         target='mixture',
         coordinates='phi',
-        potential=_density,
+        potential=_density('mixture'),
         variational=True,
     )
     by_hand = OrderRateInteraction('ordering', target='mixture', rate=_allen_cahn)
@@ -433,7 +438,7 @@ def test_simulate_matches_the_cahn_hilliard_equation_and_conserves_the_total() -
         'ordering',
         target='mixture',
         coordinates='phi',
-        potential=_density,
+        potential=_density('mixture'),
         variational=True,
         conserved=True,
     )

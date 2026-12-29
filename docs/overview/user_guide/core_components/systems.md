@@ -460,12 +460,12 @@ class OutbreakSystem(BaseSystem):
 
     def _build_system(self):
         infected = Element('infected', states={'x': 10.0})
-        growth = lambda s: self.beta * s.target.x * (1 - s.target.x / 1000)
-        spread = Interaction(
-            'spread',
-            roles={'target': 'infected'},
-            laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=growth(s))],
-        )
+
+        def laws(s):
+            x = s.get_value('infected.x')
+            return [DynamicLaw(target=x, rate=self.beta * x * (1 - x / 1000))]
+
+        spread = Interaction('spread', laws=laws)
         return System(self.label, components=[infected, spread])
 
 

@@ -195,7 +195,7 @@ class DilutedHopfieldSystem(BaseSystem):
 
         The local field is `h = Σ_j J_ij s_j`.
         """
-        return option * reduction(s.target.spin, weights=couplings)
+        return option * reduction(s.get_value('neurons.spin'), weights=couplings)
 
     def _build_system(self) -> System:
         """Return the components of the system built from its model constants."""

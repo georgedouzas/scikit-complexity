@@ -310,7 +310,7 @@ class AccountingInteraction(Interaction):
             system:
                 The system view of the accounts.
         """
-        traders = cast(list[StockTraderView], system.get_agents('target'))
+        traders = cast(list[StockTraderView], system.get_agents(self.target))
         for trader in traders:
             trader.gain = self._get_gain(trader, system)
         for trader in traders:

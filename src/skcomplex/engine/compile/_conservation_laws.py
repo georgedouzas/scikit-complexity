@@ -38,8 +38,8 @@ class ConservationLawsPass(BasePass):
         >>> from skcomplex.systems import System
         >>> space = LatticeSpace(4, discretization='finite-volume')
         >>> line = Element('line', states={'u': [1.0, 2.0, 1.0, 0.0]}, space=space)
-        >>> transport = Interaction('transport', roles={'target': 'line'}, laws=lambda s: [DynamicLaw(target=s.target.u,
-        ...     rate=-divergence([s.target.u**2 / 2]))])
+        >>> transport = Interaction('transport', laws=lambda s: [DynamicLaw(target=s.get_value('line.u'),
+        ...     rate=-divergence([s.get_value('line.u')**2 / 2]))])
         >>> system = System(components=[line, transport])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [law.flux for _, laws, _ in compilation.collected for law in laws]

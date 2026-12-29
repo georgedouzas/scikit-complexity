@@ -218,18 +218,17 @@ class NextGenerationReservoirSystem(BaseSystem):
         There is one row per sample and one column per variable.
         """
         rates: dict[str, Callable[[SimpleNamespace], Expression]] = {
-            'x': lambda s: sigma * (s.target.y - s.target.x),
-            'y': lambda s: s.target.x * (rho - s.target.z) - s.target.y,
-            'z': lambda s: s.target.x * s.target.y - beta * s.target.z,
+            'x': lambda s: sigma * (s.get_value('flow.y') - s.get_value('flow.x')),
+            'y': lambda s: s.get_value('flow.x') * (rho - s.get_value('flow.z')) - s.get_value('flow.y'),
+            'z': lambda s: s.get_value('flow.x') * s.get_value('flow.y') - beta * s.get_value('flow.z'),
         }
         system = System(
             components=[
                 LorenzFlowElement('flow'),
                 Interaction(
                     'lorenz',
-                    roles={'target': 'flow'},
                     laws=lambda s: [
-                        DynamicLaw(target=getattr(s.target, name), rate=rate(s)) for name, rate in rates.items()
+                        DynamicLaw(target=s.get_value(f'flow.{name}'), rate=rate(s)) for name, rate in rates.items()
                     ],
                 ),
             ],
@@ -272,7 +271,7 @@ class NextGenerationReservoirSystem(BaseSystem):
         It is the ridge readout of the monomials of the rescaled lagged variables.
         """
         linear = [
-            (getattr(s.target, name)(t=s.t - steps) - mean[index]) / scale[index]
+            (s.get_value(f'reservoir.{name}', lag=steps) - mean[index]) / scale[index]
             for steps in range(delay)
             for index, name in enumerate(names)
         ]
@@ -289,7 +288,7 @@ class NextGenerationReservoirSystem(BaseSystem):
         increment: Callable[[SimpleNamespace], Expression],
     ) -> list[DynamicLaw]:
         """Return the update that adds the increment of a variable to it."""
-        value = getattr(s.target, name)
+        value = s.get_value(f'reservoir.{name}')
         return [DynamicLaw(target=value, increment=value + increment(s))]
 
     @staticmethod
@@ -356,7 +355,6 @@ class NextGenerationReservoirSystem(BaseSystem):
         maps = [
             Interaction(
                 name,
-                roles={'target': 'reservoir'},
                 laws=functools.partial(self._get_step, name=name, increment=increments[name]),
             )
             for name in names

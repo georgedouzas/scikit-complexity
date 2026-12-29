@@ -53,7 +53,7 @@ class MortalityInteraction(Interaction):
         """
         super()._prepare(context)
         self.laws_ = [
-            DynamicLaw(target=getattr(context.get_value(self.target), self.state), rate=self._get_rate(context)),
+            DynamicLaw(target=context.get_value(f'{self.target}.{self.state}'), rate=self._get_rate(context)),
         ]
 
     def _get_rate(self, namespace: SimpleNamespace) -> Expression:
@@ -67,5 +67,5 @@ class MortalityInteraction(Interaction):
             rate:
                 The rate of the population.
         """
-        loss: Expression = -namespace.get_value('d') * getattr(namespace.get_value(self.target), self.state)
+        loss: Expression = -namespace.get_value('d') * namespace.get_value(f'{self.target}.{self.state}')
         return loss

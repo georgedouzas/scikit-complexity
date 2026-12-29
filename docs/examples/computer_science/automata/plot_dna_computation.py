@@ -129,7 +129,7 @@ class LigationInteraction(Interaction):
 
         Every consumed strand is replaced with a fresh oligo.
         """
-        strands = cast(list[StrandView], system.get_agents('target'))
+        strands = cast(list[StrandView], system.get_agents(self.target))
         rng = system.random_state
         order = rng.permutation(len(strands))
         for first, second in zip(order[::2], order[1::2], strict=False):

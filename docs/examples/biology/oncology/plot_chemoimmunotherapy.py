@@ -372,13 +372,18 @@ class ChemoimmunotherapySystem(BaseSystem):
         self.d_u2 = d_u2
 
     @staticmethod
-    def _get_effector_kill(kill: SimpleNamespace, tumour: SimpleNamespace) -> Expression:
+    def _get_effector_kill(s: SimpleNamespace) -> Expression:
         """Return the ratio-dependent kill rate of tumour cells by effector cells.
 
-        The rate is `D = a1 (E^l) / (g1 A^l + E^l)`, with the constants that `kill` holds.
+        The rate is `D = a1 (E^l) / (g1 A^l + E^l)`, with the constants that the effector kill holds.
         """
-        ratio = abs(tumour.E) ** kill.l
-        rate: Expression = kill.a1 * ratio / (kill.g1 * abs(tumour.A) ** kill.l + ratio)
+        exponent = s.get_value('effector_kill.l')
+        ratio = abs(s.get_value('tumour.E')) ** exponent
+        rate: Expression = (
+            s.get_value('effector_kill.a1')
+            * ratio
+            / (s.get_value('effector_kill.g1') * abs(s.get_value('tumour.A')) ** exponent + ratio)
+        )
         return rate
 
     def _build_system(self) -> System:
@@ -409,21 +414,21 @@ class ChemoimmunotherapySystem(BaseSystem):
                 reactants={'A': 1},
                 modifiers={'N': 1},
                 constants={'c1': self.c1},
-                propensity=lambda s: s.c1 * s.target.N * s.target.A,
+                propensity=lambda s: s.get_value('c1') * s.get_value('tumour.N') * s.get_value('tumour.A'),
             ),
             ReactionInteraction(
                 'effector_kill',
                 target='tumour',
                 reactants={'A': 1},
                 constants={'l': self.l, 'a1': self.a1, 'g1': self.g1},
-                propensity=lambda s: self._get_effector_kill(s, s.target) * s.target.A,
+                propensity=lambda s: self._get_effector_kill(s) * s.get_value('tumour.A'),
             ),
             ReactionInteraction(
                 'chemo_tumour_kill',
                 target='tumour',
                 reactants={'A': 1},
                 constants={'a2': self.a2},
-                propensity=lambda s: s.a2 * (1 - exp(-s.target.M)) * s.target.A,
+                propensity=lambda s: s.get_value('a2') * (1 - exp(-s.get_value('tumour.M'))) * s.get_value('tumour.A'),
             ),
             Interaction(
                 'nk_production',
@@ -457,14 +462,14 @@ class ChemoimmunotherapySystem(BaseSystem):
                 reactants={'N': 1},
                 modifiers={'A': 1},
                 constants={'psi1': self.psi1},
-                propensity=lambda s: s.psi1 * s.target.N * s.target.A,
+                propensity=lambda s: s.get_value('psi1') * s.get_value('tumour.N') * s.get_value('tumour.A'),
             ),
             ReactionInteraction(
                 'chemo_nk_kill',
                 target='tumour',
                 reactants={'N': 1},
                 constants={'a3': self.a3},
-                propensity=lambda s: s.a3 * (1 - exp(-s.target.M)) * s.target.N,
+                propensity=lambda s: s.get_value('a3') * (1 - exp(-s.get_value('tumour.M'))) * s.get_value('tumour.N'),
             ),
             Interaction(
                 'effector_recruitment',
@@ -473,19 +478,8 @@ class ChemoimmunotherapySystem(BaseSystem):
                     DynamicLaw(
                         target=s.get_value('tumour.E'),
                         rate=s.get_value('r3')
-                        * (
-                            self._get_effector_kill(s.get_value('effector_kill'), s.get_value('tumour'))
-                            * s.get_value('tumour.A')
-                        )
-                        ** 2
-                        / (
-                            s.get_value('g3')
-                            + (
-                                self._get_effector_kill(s.get_value('effector_kill'), s.get_value('tumour'))
-                                * s.get_value('tumour.A')
-                            )
-                            ** 2
-                        )
+                        * (self._get_effector_kill(s) * s.get_value('tumour.A')) ** 2
+                        / (s.get_value('g3') + (self._get_effector_kill(s) * s.get_value('tumour.A')) ** 2)
                         * s.get_value('tumour.E'),
                     ),
                 ],
@@ -502,21 +496,21 @@ class ChemoimmunotherapySystem(BaseSystem):
                 reactants={'E': 1},
                 modifiers={'A': 1},
                 constants={'psi2': self.psi2},
-                propensity=lambda s: s.psi2 * s.target.E * s.target.A,
+                propensity=lambda s: s.get_value('psi2') * s.get_value('tumour.E') * s.get_value('tumour.A'),
             ),
             ReactionInteraction(
                 'nk_regulation',
                 target='tumour',
                 reactants={'E': 1},
                 constants={'psi3': self.psi3},
-                propensity=lambda s: s.psi3 * s.target.N * s.target.E**2,
+                propensity=lambda s: s.get_value('psi3') * s.get_value('tumour.N') * s.get_value('tumour.E') ** 2,
             ),
             ReactionInteraction(
                 'chemo_effector_kill',
                 target='tumour',
                 reactants={'E': 1},
                 constants={'a4': self.a4},
-                propensity=lambda s: s.a4 * (1 - exp(-s.target.M)) * s.target.E,
+                propensity=lambda s: s.get_value('a4') * (1 - exp(-s.get_value('tumour.M'))) * s.get_value('tumour.E'),
             ),
             Interaction(
                 'effector_activation',
@@ -564,7 +558,7 @@ class ChemoimmunotherapySystem(BaseSystem):
                 target='tumour',
                 reactants={'C': 1},
                 constants={'a5': self.a5},
-                propensity=lambda s: s.a5 * (1 - exp(-s.target.M)) * s.target.C,
+                propensity=lambda s: s.get_value('a5') * (1 - exp(-s.get_value('tumour.M'))) * s.get_value('tumour.C'),
             ),
             ReactionInteraction(
                 'il2_clearance',

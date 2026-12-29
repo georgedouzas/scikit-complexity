@@ -69,9 +69,9 @@ class _RenewalRecord(BaseRecord):
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.systems import System
         >>> def laws(s):
-        ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
+        ...     step = {s.get_value('walkers.x'): s.get_value('walkers.x') + draw('step', 'norm')}
         ...     return [DynamicLaw(jumps={'jumps': {'waiting': draw('wait', 'pareto', b=0.5), 'reset': step}})]
-        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=laws)
+        >>> jumps = Interaction('jumps', laws=laws)
         >>> walkers = Element('walkers', states={'x': 0.0}, constants={'n_members': 3})
         >>> system = System(components=[walkers, jumps], random_state=0)
         >>> trajectory = system.prepare().simulate(horizon=10)
@@ -155,9 +155,9 @@ class RenewalKernel(BaseKernel):
         >>> from skcomplex.components.laws.utils import draw
         >>> from skcomplex.systems import System
         >>> def laws(s):
-        ...     step = {s.target.x: s.target.x + draw('step', 'norm')}
+        ...     step = {s.get_value('walkers.x'): s.get_value('walkers.x') + draw('step', 'norm')}
         ...     return [DynamicLaw(jumps={'jumps': {'waiting': draw('wait', 'pareto', b=0.5), 'reset': step}})]
-        >>> jumps = Interaction('jumps', roles={'target': 'walkers'}, laws=laws)
+        >>> jumps = Interaction('jumps', laws=laws)
         >>> walkers = Element('walkers', states={'x': 0.0}, constants={'n_members': 3})
         >>> system = System(components=[walkers, jumps], random_state=0)
         >>> kernel = system.prepare().simulate(horizon=0).problem.renewals[0]

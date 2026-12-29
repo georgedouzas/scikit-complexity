@@ -146,7 +146,7 @@ class KestenGrowthInteraction(Interaction):
 
     def _grow(self, system: SystemView) -> None:
         """Multiply the size of every firm by a random factor and add a random term."""
-        firms = cast(list[KestenFirmView], system.get_agents('target'))
+        firms = cast(list[KestenFirmView], system.get_agents(self.target))
         sizes = []
         lambda_low, lambda_high = system.get_constant('lambda_low'), system.get_constant('lambda_high')
         b_low, b_high = system.get_constant('b_low'), system.get_constant('b_high')

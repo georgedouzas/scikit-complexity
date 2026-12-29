@@ -94,10 +94,11 @@ class WheelLoadInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s, z = context, getattr(context.target, self.state)
-        load = pulse_train(s.t, s.T, s.width, s.F) + pulse_train(s.t, s.T, s.width, s.F, start=s.spacing)
+        t, period, width, force, spacing = (context.get_value(name) for name in ('time', 'T', 'width', 'F', 'spacing'))
+        load = pulse_train(t, period, width, force) + pulse_train(t, period, width, force, start=spacing)
+        z = f'{self.target}.{self.state}'
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=z.diff(s.t, 2), rate=load / self._read_constant(s, self.mass)),
+            DynamicLaw(target=context.get_value(z, order=2), rate=load / self._read_constant(context, self.mass)),
         ]
 
 
@@ -169,10 +170,11 @@ class BallastInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        s, zs = context, getattr(context.target, self.state)
-        force = -s.bs * zs.diff(s.t) - s.ks * zs - s.k2 * (s.alpha * zs**2 + s.beta * zs**3)
+        path = f'{self.target}.{self.state}'
+        zs, ks, bs, k2, alpha, beta = (context.get_value(name) for name in (path, 'ks', 'bs', 'k2', 'alpha', 'beta'))
+        force = -bs * context.get_value(path, order=1) - ks * zs - k2 * (alpha * zs**2 + beta * zs**3)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=zs.diff(s.t, 2), rate=force / self._read_constant(s, self.mass)),
+            DynamicLaw(target=context.get_value(path, order=2), rate=force / self._read_constant(context, self.mass)),
         ]
 
 

@@ -71,6 +71,9 @@ NEMATIC_STEP = 5e-4
 POLAR_STEP = 0.05
 
 
+FLOW_CONSTANTS = ('a', 'c', 'K', 'xi', 'gamma', 'eta', 'zeta')
+
+
 class PolarGelSiteElement(Element):
     """Sites of an active polar gel, with a polarisation.
 
@@ -234,9 +237,10 @@ class PolarGelFlowInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        p = context.target.p
-        transport = self._get_corotational_transport(p, self._get_velocity(p, context), context.xi)
-        self.laws_ = [DynamicLaw(target=p, rate=-transport + self._get_molecular_field(p, context) / context.gamma)]
+        flow = SimpleNamespace(**{name: context.get_value(name) for name in FLOW_CONSTANTS})
+        p = context.get_value(f'{self.target}.p')
+        transport = self._get_corotational_transport(p, self._get_velocity(p, flow), flow.xi)
+        self.laws_ = [DynamicLaw(target=p, rate=-transport + self._get_molecular_field(p, flow) / flow.gamma)]
 
 
 class NematicGelSiteElement(Element):
@@ -343,11 +347,12 @@ class NematicGelFlowInteraction(Interaction):
                 The namespace of the target, the time `t`, and the constants.
         """
         super()._prepare(context)
-        tensor = context.target.Q
-        field = LandauDeGennesEnergyInteraction._get_molecular_field(tensor, context.a, context.c, context.K)
-        velocity = self._get_velocity(tensor, context)
-        transport = PolarGelFlowInteraction._get_corotational_transport(tensor, velocity, context.xi)
-        self.laws_ = [DynamicLaw(target=tensor, rate=-transport + field / context.gamma)]
+        flow = SimpleNamespace(**{name: context.get_value(name) for name in FLOW_CONSTANTS})
+        tensor = context.get_value(f'{self.target}.Q')
+        field = LandauDeGennesEnergyInteraction._get_molecular_field(tensor, flow.a, flow.c, flow.K)
+        velocity = self._get_velocity(tensor, flow)
+        transport = PolarGelFlowInteraction._get_corotational_transport(tensor, velocity, flow.xi)
+        self.laws_ = [DynamicLaw(target=tensor, rate=-transport + field / flow.gamma)]
 
 
 def _get_velocity_x(s: SimpleNamespace) -> Expression:

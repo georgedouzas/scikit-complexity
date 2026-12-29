@@ -187,7 +187,7 @@ class PIDInteraction(Interaction):
         """
         super()._prepare(context)
         s, value = context, context.get_value(f'{self.integrator}.value')
-        measured = getattr(s.get_value(self.plant), self.measure)
+        measured = s.get_value(f'{self.plant}.{self.measure}')
         error = s.get_value('setpoint') - measured
         output = s.get_value('kp') * error + s.get_value('ki') * value
         if self.kd != 0:
@@ -195,7 +195,7 @@ class PIDInteraction(Interaction):
         self.laws_: list[DynamicLaw | StaticLaw] = [
             DynamicLaw(target=value.diff(s.get_value('time')), rate=error),
             DynamicLaw(
-                target=getattr(s.get_value(self.plant), self.control),
+                target=s.get_value(f'{self.plant}.{self.control}'),
                 update=clip(output, *(self.limits or (None, None))),
             ),
         ]

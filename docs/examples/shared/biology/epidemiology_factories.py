@@ -73,7 +73,7 @@ class InfectionInteraction(ReactionInteraction):
             rate:
                 The propensity of the reaction.
         """
-        return self._get_product_propensity(namespace, namespace.beta)
+        return self._get_product_propensity(namespace, namespace.get_value('beta'))
 
 
 class RecoveryInteraction(ReactionInteraction):
@@ -136,4 +136,4 @@ class RecoveryInteraction(ReactionInteraction):
             rate:
                 The propensity of the reaction.
         """
-        return self._get_product_propensity(namespace, namespace.gamma)
+        return self._get_product_propensity(namespace, namespace.get_value('gamma'))

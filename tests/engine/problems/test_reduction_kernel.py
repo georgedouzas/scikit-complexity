@@ -401,7 +401,8 @@ def test_two_groups_in_one_reduction():
             """Set the laws of the predation interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [DynamicLaw(target=s.target.x, rate=reduction(s.prey.x * s.predators.x))]
+            prey, predators = s.get_value(f'{self.prey}.x'), s.get_value(f'{self.predators}.x')
+            self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=reduction(prey * predators))]
 
     system = System(
         components=[
@@ -647,7 +648,7 @@ def _shared(share, values):
             """Set the laws of the share interaction."""
             super()._prepare(context)
             s = context
-            self.laws_ = [DynamicLaw(target=s.cells.x, rate=share(s))]
+            self.laws_ = [DynamicLaw(target=s.get_value(f'{self.cells}.x'), rate=share(s))]
 
     return System(
         components=[UnitElement('units', x=values, n_members=len(values)), ShareInteraction('share', cells='units')],
@@ -656,7 +657,10 @@ def _shared(share, values):
 
 def test_compiler_divides_by_count_in_interaction():
     """Test that an interaction law may divide a member state by the size of its group."""
-    system = _shared(lambda s: s.cells.x / reduction(1, kind='count', over=s.cells), np.arange(1.0, 5.0))
+    system = _shared(
+        lambda s: s.get_value('units.x') / reduction(1, kind='count', over=s.get_value('units')),
+        np.arange(1.0, 5.0),
+    )
     np.testing.assert_allclose(_rates(system), np.arange(1.0, 5.0) / 4, atol=1e-12)
 
 
@@ -664,7 +668,7 @@ def test_compiler_divides_by_count_in_interaction():
 def test_compiler_divides_by_weighted_total_in_interaction(backend):
     """Test that an interaction law may divide a member state by a weighted total."""
     weights, values = RNG.uniform(0.5, 1.5, size=(4, 4)), np.arange(1.0, 5.0)
-    system = _shared(lambda s: s.cells.x / reduction(s.cells.x, weights=weights), values)
+    system = _shared(lambda s: s.get_value('units.x') / reduction(s.get_value('units.x'), weights=weights), values)
     np.testing.assert_allclose(_rates(system, backend), values / (weights @ values), atol=1e-12)
 
 

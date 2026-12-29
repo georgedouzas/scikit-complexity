@@ -100,7 +100,7 @@ class MitigatedForestGrowthInteraction(ForestGrowthInteraction):
 
     def _get_efficiency(self, context: SimpleNamespace) -> Expression | float:
         """Return the factor `0.2 + 0.4 x` of the growth rate."""
-        efficiency: Expression = 0.2 + 0.4 * context.mitigators.x
+        efficiency: Expression = 0.2 + 0.4 * context.get_value(f'{self.mitigators}.x')
         return efficiency
 
 

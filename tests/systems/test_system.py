@@ -33,8 +33,8 @@ from ..conftest import _horizon, _lotka_volterra
 
 def _langevin_birth_laws(s: SimpleNamespace) -> list[BaseTerm]:
     """Return the birth of one unit of the stock at the rate `k`, as its mean rate and its Langevin noise."""
-    n = s.target.n
-    return [DynamicLaw(target=n, rate=s.k), DynamicLaw(target=n, noise=np.sqrt(s.k))]
+    n, k = s.get_value('stock.n'), s.get_value('k')
+    return [DynamicLaw(target=n, rate=k), DynamicLaw(target=n, noise=np.sqrt(k))]
 
 
 class LangevinInteraction(Interaction):
@@ -573,9 +573,8 @@ def _growth(label: str, target: str) -> Interaction:
     """Return an interaction of exponential growth of the value `n` of its target."""
     return Interaction(
         label,
-        roles={'target': target},
         laws=lambda s: [
-            DynamicLaw(target=s.get_value(f'{target}.n').diff(s.get_value('time')), rate=s.get_value(f'{target}.n')),
+            DynamicLaw(target=s.get_value(f'{target}.n', order=1), rate=s.get_value(f'{target}.n')),
         ],
     )
 
@@ -625,7 +624,7 @@ def test_periodic_space_wraps_positions_and_keeps_velocities():
 
 def test_tags_follow_the_laws_of_the_components():
     """Test that a system of a rate and a noise interaction is stochastic, with both law kinds."""
-    noisy = LangevinInteraction('growth', roles={'target': 'stock'}, constants={'k': 1.0}, laws=_langevin_birth_laws)
+    noisy = LangevinInteraction('growth', constants={'k': 1.0}, laws=_langevin_birth_laws)
     tags = System(components=[Element('stock', constants={'n': 1.0}), noisy]).get_tags().system_tags
     assert (tags.laws, tags.randomness, tags.time, tags.space, tags.domains) == (
         {'rate', 'noise'},

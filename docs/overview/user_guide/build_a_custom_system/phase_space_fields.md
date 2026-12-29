@@ -69,7 +69,7 @@ from skcomplex.components.laws.utils import coordinate, gradient, inverse_helmho
 
 
 def poisson_drift(s):
-    return [coordinate('v'), -gradient(inverse_helmholtz(1 - moment(s.target.f, 0, axes=('v',))), 1)[0]]
+    return [coordinate('v'), -gradient(inverse_helmholtz(1 - moment(s.get_value('gas.f'), 0, axes=('v',))), 1)[0]]
 ```
 
 Its product with the density is a flux, which the law takes in place of the free streaming above.
@@ -222,8 +222,8 @@ from skcomplex.components.laws.utils import maximum_entropy
 
 
 def bgk(s):
-    f = s.target.f
-    return [DynamicLaw(target=f.diff(s.t), rate=maximum_entropy(f, axes=('v',)) - f)]
+    f = s.get_value('gas.f')
+    return [DynamicLaw(target=s.get_value('gas.f', order=1), rate=maximum_entropy(f, axes=('v',)) - f)]
 ```
 
 The [encounter interaction][encounterinteraction] of the gallery writes the encounters of the classes at one position

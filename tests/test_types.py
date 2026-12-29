@@ -72,7 +72,7 @@ class PullInteraction(Interaction):
         """Set the pull on the target, the sum of the inputs when there are any, minus the level of the switch."""
         super()._prepare(context)
         s = context
-        pull = sum((member.x for member in s.get_value('inputs')), 0) if self.inputs else -1
+        pull = sum((s.get_value(f'{label}.x') for label in self.inputs), 0) if self.inputs else -1
         self.laws_ = [DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=pull)]
         if self.switch is not None:
             self.laws_.append(DynamicLaw(target=s.get_value(f'{self.target}.x'), rate=-s.get_value('switch').level))
@@ -418,19 +418,19 @@ def test_tensor_state_holds_the_independent_components_and_stays_traceless():
 
 def _decay(s):
     """Return the decay of the tensor `Q` at unit rate."""
-    Q = s.target.Q
+    Q = s.get_value('film.Q')
     return [DynamicLaw(target=Q, rate=-Q)]
 
 
 def _smooth(s):
     """Return the relaxation of the tensor `Q` by the Laplacian of every entry of its matrix."""
-    Q = s.target.Q
+    Q = s.get_value('film.Q')
     return [DynamicLaw(target=Q, rate=Q.apply_map(laplacian))]
 
 
 def _film(space, laws, **settings):
     """Return a system of an order tensor on a lattice under the laws of one interaction."""
-    rate = Interaction('rate', roles={'target': 'film'}, laws=laws)
+    rate = Interaction('rate', laws=laws)
     film = OrderElement('film', Q=settings.pop('Q', 0.0), space=space)
     return System(components=[film, rate], **settings)
 

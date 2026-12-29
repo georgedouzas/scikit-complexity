@@ -50,9 +50,9 @@ def express(namespace: SimpleNamespace, expression: Observable | str) -> Express
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.systems import System
-        >>> infection = Interaction('infection', roles={'S': 'S', 'I': 'I'}, constants={'beta': 0.001}, laws=lambda s: [
-        ...     DynamicLaw(target=s.S.x, rate=-s.beta * s.S.x * s.I.x), DynamicLaw(target=s.I.x,
-        ...     rate=s.beta * s.S.x * s.I.x)])
+        >>> infection = Interaction('infection', constants={'beta': 0.001}, laws=lambda s: [
+        ...     DynamicLaw(target=(x := s.get_value('S.x')), rate=-s.get_value('beta') * x * s.get_value('I.x')),
+        ...     DynamicLaw(target=(y := s.get_value('I.x')), rate=s.get_value('beta') * x * y)])
         >>> elements = [Element('S', states={'x': 990.0}), Element('I', states={'x': 10.0})]
         >>> namespace = invariants(System(components=[*elements, infection])).namespace
         >>> express(namespace, Observable('total', lambda s: s.S.x + s.I.x)), express(namespace, 'I.x')

@@ -119,7 +119,7 @@ class WritingInteraction(Interaction):
             system:
                 The system.
         """
-        words = cast(list[GrowingWordView], system.get_agents('target'))
+        words = cast(list[GrowingWordView], system.get_agents(self.target))
         if not words:
             return
         innovation = system.get_constant('innovation')

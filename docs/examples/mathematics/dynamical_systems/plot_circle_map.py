@@ -147,7 +147,9 @@ class CircleMapSystem(DynamicalSystem):
         """Return the sine circle map `θ' = θ + Ω - K / (2π) sin 2πθ (mod 1)`."""
         return {
             'theta': lambda s: mod(
-                s.target.theta + s.Omega - s.K / (2 * pi) * sin(2 * pi * s.target.theta),
+                s.get_value('map.theta')
+                + s.get_value('Omega')
+                - s.get_value('K') / (2 * pi) * sin(2 * pi * s.get_value('map.theta')),
                 1,
             ),
         }

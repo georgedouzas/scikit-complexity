@@ -136,7 +136,7 @@ class RoomCleaningInteraction(Interaction):
 
     def _score_agents(self, system: SystemView) -> None:
         """Set the score of every strategy of the target to its mean score in random rooms."""
-        agents = cast(list[StrategyView], system.get_agents('target'))
+        agents = cast(list[StrategyView], system.get_agents(self.target))
         strategies = np.array([agent.actions for agent in agents], dtype=np.int64)
         for agent, score in zip(agents, self._score(strategies, system.random_state), strict=True):
             agent.score = float(score)
@@ -333,7 +333,7 @@ class CircumstanceInteraction(Interaction):
 
         Their places are filled with children of survivors.
         """
-        agents = cast(list[AgedStrategyView], system.get_agents('target'))
+        agents = cast(list[AgedStrategyView], system.get_agents(self.target))
         rng = system.random_state
         ages = np.array([agent.age for agent in agents]) + 1
         scores = np.array([agent.score for agent in agents])

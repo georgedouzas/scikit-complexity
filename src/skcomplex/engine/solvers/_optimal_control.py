@@ -236,8 +236,9 @@ class OptimalControlSolver(Solver):
         >>> from skcomplex.components.laws.utils import integral
         >>> from skcomplex.engine.solvers import OptimalControlSolver
         >>> from skcomplex.systems import System
-        >>> control = Interaction('control', roles={'target': 'plant'}, laws=lambda s: [DynamicLaw(target=s.target.x,
-        ...     rate=s.target.u), StaticLaw(objective=integral(s.target.x**2 + s.target.u**2), over=[s.target.u])])
+        >>> control = Interaction('control', laws=lambda s: [DynamicLaw(target=s.get_value('plant.x'),
+        ...     rate=s.get_value('plant.u')), StaticLaw(objective=integral(
+        ...     s.get_value('plant.x')**2 + s.get_value('plant.u')**2), over=[s.get_value('plant.u')])])
         >>> plant = Element('plant', states={'x': 1.0, 'u': 0.0})
         >>> solver = OptimalControlSolver(method='pontryagin')
         >>> system = System(components=[plant, control], solver=solver).prepare()

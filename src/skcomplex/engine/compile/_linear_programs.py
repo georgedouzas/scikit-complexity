@@ -76,8 +76,8 @@ class LinearProgramsPass(BasePass):
         >>> from skcomplex.components.laws import StaticLaw
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
-        >>> uptake = Interaction('uptake', roles={'target': 'cell'}, laws=lambda s: [StaticLaw(
-        ...     constraint=s.target.v <= 10), StaticLaw(objective=-s.target.v, over=s.target.v)])
+        >>> uptake = Interaction('uptake', laws=lambda s: [StaticLaw(constraint=s.get_value('cell.v') <= 10),
+        ...     StaticLaw(objective=-s.get_value('cell.v'), over=s.get_value('cell.v'))])
         >>> system = System(components=[Element('cell', states={'v': 0.0}), uptake])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> [program.program.path for program in compilation.problem.programs]

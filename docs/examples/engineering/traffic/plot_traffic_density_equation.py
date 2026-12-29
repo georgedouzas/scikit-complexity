@@ -114,19 +114,22 @@ class TrafficMomentsInteraction(Interaction):
 
         Args:
             context:
-                The namespace of the road, the time `t`, and the constants.
+                The view of the interaction.
         """
         super()._prepare(context)
-        s, t = context, context.t
-        rho, w = s.target.rho, s.target.w
-        speed = LangevinDrivingInteraction._get_target_speed(rho, s)
+        rho, w = context.get_value(f'{self.target}.rho'), context.get_value(f'{self.target}.w')
+        diffusion = context.get_value('D1')
+        speed = LangevinDrivingInteraction._get_target_speed(rho, context)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=rho.diff(t), rate=-divergence([w]) + laplacian(s.D1 * rho**2 / 2)),
             DynamicLaw(
-                target=w.diff(t),
+                target=context.get_value(f'{self.target}.rho', order=1),
+                rate=-divergence([w]) + laplacian(diffusion * rho**2 / 2),
+            ),
+            DynamicLaw(
+                target=context.get_value(f'{self.target}.w', order=1),
                 rate=-divergence([2 * speed * w - rho * speed**2])
-                - s.gamma * (w - rho * speed)
-                + s.D1 * (laplacian(rho * w) + rho * laplacian(w) - w * laplacian(rho)) / 2,
+                - context.get_value('gamma') * (w - rho * speed)
+                + diffusion * (laplacian(rho * w) + rho * laplacian(w) - w * laplacian(rho)) / 2,
             ),
         ]
 

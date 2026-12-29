@@ -288,19 +288,20 @@ class TamoxifenCellCycleSystem(BaseSystem):
         self.d1 = d1
 
     @staticmethod
-    def _get_room(cycle: SimpleNamespace, tumour: SimpleNamespace) -> Expression:
-        """Return the Gompertz room `log(Asat / (Ag + As + Am))`, with the saturation `Asat` that `cycle` holds.
+    def _get_room(s: SimpleNamespace) -> Expression:
+        """Return the Gompertz room `log(Asat / (Ag + As + Am))`, with the saturation `Asat` that the G1 exit holds.
 
         The room slows the passage through the cell cycle.
         """
-        room: Expression = log(cycle.Asat / (tumour.Ag + tumour.As + tumour.Am))
+        cells = s.get_value('tumour.Ag') + s.get_value('tumour.As') + s.get_value('tumour.Am')
+        room: Expression = log(s.get_value('g1_exit.Asat') / cells)
         return room
 
     def _build_system(self) -> System:
         """Return a breast tumour in Gompertzian cell-cycle phases under daily tamoxifen.
 
         The exit from G1 holds the saturation `Asat` and the drug kill the volume `V`, which the mitosis and the kill of
-        effectors read as `s.<label>.<name>`.
+        effectors read as `<label>.<name>`.
         """
         tumour = TamoxifenTumourElement('tumour', Ag=self.Ag, As=self.As, Am=self.Am)
         interactions = [
@@ -310,7 +311,7 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 reactants={'Ag': 1},
                 products={'As': 1},
                 constants={'Asat': self.Asat, 'mg': self.mg},
-                propensity=lambda s: s.mg * s.target.Ag * self._get_room(s, s.target),
+                propensity=lambda s: s.get_value('mg') * s.get_value('tumour.Ag') * self._get_room(s),
             ),
             ReactionInteraction(
                 'synthesis',
@@ -325,14 +326,19 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 reactants={'Am': 1},
                 products={'Ag': 2},
                 constants={'mm': self.mm},
-                propensity=lambda s: s.mm * s.target.Am * self._get_room(s.g1_exit, s.target),
+                propensity=lambda s: s.get_value('mm') * s.get_value('tumour.Am') * self._get_room(s),
             ),
             ReactionInteraction(
                 'drug_kill',
                 target='tumour',
                 reactants={'Ag': 1},
                 constants={'a1': self.a1, 'V': self.V, 'delta1': self.delta1},
-                propensity=lambda s: s.a1 * s.target.Ag * (s.target.X2 / s.V + s.delta1 * s.target.X3 / s.V),
+                propensity=lambda s: s.get_value('a1')
+                * s.get_value('tumour.Ag')
+                * (
+                    s.get_value('tumour.X2') / s.get_value('V')
+                    + s.get_value('delta1') * s.get_value('tumour.X3') / s.get_value('V')
+                ),
             ),
             DosingInteraction('dosing', target='tumour', state='X0', dose=self.u),
             ReactionInteraction(
@@ -384,9 +390,12 @@ class TamoxifenCellCycleSystem(BaseSystem):
                 target='tumour',
                 reactants={'E': 1},
                 constants={'a2': self.a2, 'delta2': self.delta2},
-                propensity=lambda s: s.a2
-                * s.target.E
-                * (s.target.X2 / s.drug_kill.V + s.delta2 * s.target.X3 / s.drug_kill.V),
+                propensity=lambda s: s.get_value('a2')
+                * s.get_value('tumour.E')
+                * (
+                    s.get_value('tumour.X2') / s.get_value('drug_kill.V')
+                    + s.get_value('delta2') * s.get_value('tumour.X3') / s.get_value('drug_kill.V')
+                ),
             ),
         ]
         return System(

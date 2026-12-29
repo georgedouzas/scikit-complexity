@@ -17,7 +17,7 @@ from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.problems._neighborhood_kernel import NeighborhoodKernel
 from skcomplex.errors import BackendWarning, ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
+from skcomplex.types import PerMember, Role
 
 
 class PathsInteraction(Interaction):
@@ -109,8 +109,8 @@ def test_shortest_paths_follow_a_network_whose_nodes_are_removed(backend):
     )
     removal = Interaction(
         'removal',
-        roles={'target': 'nodes'},
-        laws=lambda s: [UpdateTerm(None, 0.05, request='remove-node')],
+        constants={'p': PerMember('nodes', 0.05)},
+        laws=lambda s: [UpdateTerm(None, s.get_value('p'), request='remove-node')],
     )
     system = System(components=[nodes, load, removal], backend=backend, random_state=0)
     with warnings.catch_warnings():

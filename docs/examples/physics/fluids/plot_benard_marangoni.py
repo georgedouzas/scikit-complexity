@@ -98,8 +98,8 @@ class ThermocapillaryInteraction(GradientInteraction):
             density:
                 The density of the functional.
         """
-        u = namespace.target.u
-        potential = -(namespace.r - 1) * u**2 / 2 - namespace.g * u**3 / 3 + u**4 / 4
+        u = namespace.get_value(f'{self.target}.u')
+        potential = -(namespace.get_value('r') - 1) * u**2 / 2 - namespace.get_value('g') * u**3 / 3 + u**4 / 4
         density: Expression = potential + u * laplacian(u) + laplacian(u) ** 2 / 2
         return density
 

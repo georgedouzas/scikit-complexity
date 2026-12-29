@@ -316,7 +316,7 @@ class FitzhughNagumoSystem(BaseSystem):
     @staticmethod
     def _get_diffusion(namespace: SimpleNamespace) -> Expression:
         """Return the diffusion `D laplacian(v)` of the potential of the medium, with `D` of the interaction."""
-        return namespace.D * laplacian(namespace.target.v)
+        return namespace.get_value('D') * laplacian(namespace.get_value('medium.v'))
 
     def _build_system(self) -> System:
         """Return the system of the FitzHugh-Nagumo neuron or medium."""

@@ -33,9 +33,10 @@ class DynamicalSystem(BaseSystem):
     continuous time the equation of a state is its rate, or the rate of its derivative when the state is named with
     primes, such as `"x''"` for an acceleration, and it may carry a noise amplitude in the Itô or Stratonovich
     convention. In discrete time it is the next value of the state, and every map reads the states at the start of the
-    step. An equation is a function of a namespace whose `target` holds the states as functions of the time `t`, and
-    which holds the time and every constant by name, such as `lambda s: -s.k * s.target.x`. A derivative or a past
-    value starts from the value named with primes or a past index among the states, such as `{'y': 1.0, 'y[-1]': 1.0}`.
+    step. An equation is a function of the view of the equations, which reads a state by the path of the element, the
+    time as `'time'`, and every constant by name, such as `lambda s: -s.get_value('k') * s.get_value('state.x')`, where
+    `state` is the label of the element. A derivative or a past value starts from the value named with primes or a past
+    index among the states, such as `{'y': 1.0, 'y[-1]': 1.0}`.
 
     A subclass takes the constants of its model under its own names and returns the states, equations, constants, and
     noises from `_get_states`, `_get_equations`, `_get_constants`, and `_get_noises`, the allowed values and
@@ -91,7 +92,7 @@ class DynamicalSystem(BaseSystem):
 
             constants:
                 The value of every model constant by name, or `None`. The interaction of the equations holds them, as
-                `equations__<name>`, and its functions read them as `s.<name>`.
+                `equations__<name>`, and its functions read them as `s.get_value('<name>')`.
 
             noises:
                 The noise amplitude of every state that has one, by name, as a function of the namespace or a

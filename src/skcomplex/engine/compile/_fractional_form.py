@@ -57,8 +57,8 @@ class FractionalFormPass(BasePass):
         >>> from skcomplex.components.laws.utils import fractional
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> from skcomplex.systems import System
-        >>> relaxation = Interaction('relaxation', roles={'target': 'variable'}, laws=lambda s: [DynamicLaw(
-        ...     target=fractional(s.target.x, 0.5), rate=-s.target.x)])
+        >>> relaxation = Interaction('relaxation', laws=lambda s: [DynamicLaw(
+        ...     target=fractional(s.get_value('variable.x'), 0.5), rate=-s.get_value('variable.x'))])
         >>> system = System(components=[Element('variable', states={'x': 1.0}), relaxation])
         >>> compilation = PassCompiler().prepare(system).apply().compilation_
         >>> compilation.form.value

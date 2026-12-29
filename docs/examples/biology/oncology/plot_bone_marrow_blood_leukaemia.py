@@ -349,17 +349,13 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('patient.NPB'),
-                        rate=s.get_value('release').m2
-                        * s.get_value('patient.NBM')(t=s.get_value('time') - s.get_value('tau1'))
+                        rate=s.get_value('release.m2')
+                        * s.get_value('patient.NBM', lag=s.get_value('tau1'))
                         * exp(
                             -s.get_value('alpha1') * s.get_value('tau1')
-                            - s.get_value('release').r2
-                            * s.get_value('patient.APB')(t=s.get_value('time') - s.get_value('tau1')),
+                            - s.get_value('release.r2') * s.get_value('patient.APB', lag=s.get_value('tau1')),
                         )
-                        / (
-                            s.get_value('release').theta2
-                            + s.get_value('patient.NPB')(t=s.get_value('time') - s.get_value('tau1'))
-                        ),
+                        / (s.get_value('release.theta2') + s.get_value('patient.NPB', lag=s.get_value('tau1'))),
                     ),
                 ],
             ),
@@ -369,7 +365,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 reactants={'NBM': 1},
                 modifiers={'ABM': 1},
                 constants={'c1': self.c1},
-                propensity=lambda s: s.c1 * s.target.NBM * s.target.ABM,
+                propensity=lambda s: s.get_value('c1') * s.get_value('patient.NBM') * s.get_value('patient.ABM'),
             ),
             ReactionInteraction(
                 'blood_competition',
@@ -377,7 +373,7 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 reactants={'NPB': 1},
                 modifiers={'APB': 1},
                 constants={'c2': self.c2},
-                propensity=lambda s: s.c2 * s.target.NPB * s.target.APB,
+                propensity=lambda s: s.get_value('c2') * s.get_value('patient.NPB') * s.get_value('patient.APB'),
             ),
             ReactionInteraction(
                 'blood_death',
@@ -413,10 +409,9 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                         rate=s.get_value('m5')
                         * exp(
                             -s.get_value('alpha2') * s.get_value('tau2')
-                            - s.get_value('r4')
-                            * s.get_value('patient.APB')(t=s.get_value('time') - s.get_value('tau2')),
+                            - s.get_value('r4') * s.get_value('patient.APB', lag=s.get_value('tau2')),
                         )
-                        * s.get_value('patient.AS')(t=s.get_value('time') - s.get_value('tau2')),
+                        * s.get_value('patient.AS', lag=s.get_value('tau2')),
                     ),
                 ],
             ),
@@ -443,8 +438,8 @@ class BoneMarrowBloodLeukaemiaSystem(BaseSystem):
                 laws=lambda s: [
                     DynamicLaw(
                         target=s.get_value('patient.AS'),
-                        rate=-s.get_value('conversion_arrival').m5
-                        * exp(-s.get_value('conversion_arrival').r4 * s.get_value('patient.APB'))
+                        rate=-s.get_value('conversion_arrival.m5')
+                        * exp(-s.get_value('conversion_arrival.r4') * s.get_value('patient.APB'))
                         * s.get_value('patient.AS'),
                     ),
                 ],

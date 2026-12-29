@@ -195,42 +195,46 @@ class PenaeidShrimpSystem(DynamicalSystem):
         return {
             'gut': lambda s: self._get_ingestion(s) - self._get_assimilated(s),
             'biomass': lambda s: self._get_assimilated(s) - self._get_respired(s) - self._get_spawning(s),
-            'gonads': lambda s: s.target.biomass * s.gsi,
-            'length': lambda s: s.K * (s.L_inf - s.target.length),
+            'gonads': lambda s: s.get_value('shrimp.biomass') * s.get_value('gsi'),
+            'length': lambda s: s.get_value('K') * (s.get_value('L_inf') - s.get_value('shrimp.length')),
         }
 
     def _get_food(self, s: SimpleNamespace) -> Expression:
         """Return `food` from the namespace of an equation."""
-        return series(s.t, DAYS, FOOD)
+        return series(s.get_value('time'), DAYS, FOOD)
 
     def _get_temperature(self, s: SimpleNamespace) -> Expression:
         """Return `temperature` from the namespace of an equation."""
-        return series(s.t, DAYS, TEMPERATURE)
+        return series(s.get_value('time'), DAYS, TEMPERATURE)
 
     def _get_max_ration(self, s: SimpleNamespace) -> Expression:
         """Return `max_ration` from the namespace of an equation."""
-        return series(s.target.biomass, *ALLOMETRY) * series(self._get_temperature(s), *THERMAL) * s.ration
+        return (
+            series(s.get_value('shrimp.biomass'), *ALLOMETRY)
+            * series(self._get_temperature(s), *THERMAL)
+            * s.get_value('ration')
+        )
 
     def _get_ingestion(self, s: SimpleNamespace) -> Expression:
         """Return `ingestion` from the namespace of an equation."""
-        return self._get_max_ration(s) * (1 - exp(-s.k * self._get_food(s)))
+        return self._get_max_ration(s) * (1 - exp(-s.get_value('k') * self._get_food(s)))
 
     def _get_assimilated(self, s: SimpleNamespace) -> Expression:
         """Return `assimilated` from the namespace of an equation."""
-        return s.target.gut * s.assimilation
+        return s.get_value('shrimp.gut') * s.get_value('assimilation')
 
     def _get_respired(self, s: SimpleNamespace) -> Expression:
         """Return `respired` from the namespace of an equation."""
         return (
-            s.respiration
+            s.get_value('respiration')
             * exp(0.07 * self._get_temperature(s))
-            * (s.target.biomass * s.phi) ** 0.185
-            * s.target.biomass
+            * (s.get_value('shrimp.biomass') * s.get_value('phi')) ** 0.185
+            * s.get_value('shrimp.biomass')
         )
 
     def _get_spawning(self, s: SimpleNamespace) -> Expression:
         """Return `spawning` from the namespace of an equation."""
-        return 9.3 * s.target.length**2.8 * s.egg_weight
+        return 9.3 * s.get_value('shrimp.length') ** 2.8 * s.get_value('egg_weight')
 
 
 SYSTEM = 'penaeid_shrimp'

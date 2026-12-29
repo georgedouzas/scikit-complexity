@@ -246,7 +246,9 @@ def binding_of(component: object, role: str) -> object:
     Examples:
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import binding_of
-        >>> binding_of(Interaction('gravity', roles={'target': 'ball'}), 'target')
+        >>> pull = Interaction('pull')
+        >>> pull.roles = {'target': 'ball'}
+        >>> binding_of(pull, 'target')
         'ball'
     """
     if not isinstance(component, BaseInteraction):
@@ -359,7 +361,8 @@ def declared_value(component: BaseComponent, name: str, fields: Declaration) -> 
     Examples:
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import declared_value
-        >>> pull = Interaction('pull', roles={'target': 'ball'})
+        >>> pull = Interaction('pull')
+        >>> pull.roles = {'target': 'ball'}
         >>> declared_value(pull, 'target', pull.get_declarations()['target'])
         'ball'
     """
@@ -397,8 +400,8 @@ def own_declarations(component: BaseComponent) -> dict[str, Declaration]:
     Examples:
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import own_declarations
-        >>> list(own_declarations(Interaction('pull', roles={'target': 'ball'})))
-        ['target']
+        >>> list(own_declarations(Interaction('pull', constants={'k': 1.0})))
+        ['k']
     """
     declared = type(component)._get_class_declarations()
     return {name: fields for name, fields in component.get_declarations().items() if declared.get(name) != fields}
@@ -452,7 +455,8 @@ def declared_variables(component: object) -> dict[str, tuple[_Variable, object]]
     Examples:
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import declared_variables
-        >>> drain = Interaction('drain', roles={'target': 'tub'}, constants={'rate': 2.0})
+        >>> drain = Interaction('drain', constants={'rate': 2.0})
+        >>> drain.roles = {'target': 'tub'}
         >>> list(declared_variables(drain))
         ['rate', 'target']
     """
@@ -505,7 +509,8 @@ def declarations_of(component: object, kind: VariableKind) -> dict[str, _Variabl
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import declarations_of
         >>> from skcomplex.enums import VariableKind
-        >>> drain = Interaction('drain', roles={'target': 'tub'}, constants={'rate': 2.0})
+        >>> drain = Interaction('drain')
+        >>> drain.roles = {'target': 'tub'}
         >>> list(declarations_of(drain, VariableKind.ROLE))
         ['target']
     """
@@ -538,7 +543,7 @@ def default_of(component: object, name: str) -> object:
     Examples:
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import default_of
-        >>> drain = Interaction('drain', roles={'target': 'tub'}, constants={'rate': 2.0})
+        >>> drain = Interaction('drain', constants={'rate': 2.0})
         >>> default_of(drain, 'rate')
         2.0
     """
@@ -573,7 +578,9 @@ def all_declarations_of(component: BaseComponent) -> dict[str, Declaration]:
     Examples:
         >>> from skcomplex.systems import Interaction
         >>> from skcomplex.engine._utils import all_declarations_of
-        >>> list(all_declarations_of(Interaction('pull', roles={'target': 'ball'})))
+        >>> pull = Interaction('pull')
+        >>> pull.roles = {'target': 'ball'}
+        >>> list(all_declarations_of(pull))
         ['target']
     """
     return component.get_declarations()

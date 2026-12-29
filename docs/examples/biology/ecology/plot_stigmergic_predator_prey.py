@@ -647,9 +647,9 @@ class StigmergicPredatorPreySystem(BaseSystem):
         if animal.alive and isinstance(animal, ForagerView):
             animal.hunger = float(animal.hunger) + StigmergicPredatorPreySystem._get_one(animal, system)
 
-    def _eat(self, animal: AgentViewProtocol, system: SystemViewProtocol) -> None:
+    def _eat(self, animal: AgentViewProtocol, system: SystemViewProtocol, *, food_group: str) -> None:
         """Let an animal eat the food in its cell, which clears its hunger and dies."""
-        groups = set(system.get_groups('food'))
+        groups = set(system.get_groups(food_group))
         for food in [other for other in animal.get_agents_here() if other.group in groups]:
             if animal.alive and food.alive and isinstance(animal, ForagerView):
                 animal.hunger = animal.hunger + self._get_fed(food, animal, system)
@@ -681,13 +681,11 @@ class StigmergicPredatorPreySystem(BaseSystem):
         group: str,
         rule: Callable[..., None],
         params: Mapping[str, object] | None = None,
-        **roles: str,
     ) -> Interaction:
         """Return the interaction that runs a rule on every member of a group, in its activation."""
         return Interaction(
             label,
-            roles={'target': group, **roles},
-            laws=lambda s: [DynamicLaw(target=s.target, update=rule)],
+            laws=lambda s: [DynamicLaw(target=s.get_value(group), update=rule)],
             constants=params,
         )
 
@@ -763,7 +761,7 @@ class StigmergicPredatorPreySystem(BaseSystem):
                 schedule='member',
                 constants={'emotions': emotions},
             ),
-            self._get_rule(f'{label}_meal', group, self._eat, food=f'{system}/{element._food}'),
+            self._get_rule(f'{label}_meal', group, partial(self._eat, food_group=f'{system}/{element._food}')),
             self._get_rule(
                 f'{label}_happiness',
                 group,
