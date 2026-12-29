@@ -35,9 +35,8 @@ class StockElement(Element):
         n: Annotated[object, RealSet.closed_open(0, oo)] = 1.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, n_members=n_members, space=space, on=on)
+        super().__init__(label, n_members=n_members, space=space)
         self.n = n
 
 
@@ -339,21 +338,33 @@ class _ExchangeInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'nodes',
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        group: str = 'nodes',
+        space: CellSpace | None = None,
         k: float = 1.0,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.k = k
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flow from the source to the target of an edge."""
         super()._prepare(context)
-        flow = context.k * (context.source.x - context.target.x)
+        flow = context.get_value(self.group, at='k') * (
+            context.get_value(f'{self.group}.x', at='source') - context.get_value(f'{self.group}.x', at='target')
+        )
         self.laws_ = [
-            DynamicLaw(target=context.target.x.diff(context.t), rate=flow),
-            DynamicLaw(target=context.source.x.diff(context.t), rate=-flow),
+            DynamicLaw(
+                target=context.get_value(f'{self.group}.x', at='target').diff(context.get_value('time')),
+                rate=flow,
+            ),
+            DynamicLaw(
+                target=context.get_value(f'{self.group}.x', at='source').diff(context.get_value('time')),
+                rate=-flow,
+            ),
         ]
 
 
@@ -364,19 +375,26 @@ class _RewiringInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'voters',
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        group: str = 'voters',
+        space: CellSpace | None = None,
         p: float = 1.0,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.p = p
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rewiring of an edge with the probability that its ends disagree."""
         super()._prepare(context)
-        disagreement = (context.source.opinion - context.target.opinion) ** 2
-        self.laws_ = [UpdateTerm(None, context.p * disagreement, request='rewire')]
+        disagreement = (
+            context.get_value(f'{self.group}.opinion', at='source')
+            - context.get_value(f'{self.group}.opinion', at='target')
+        ) ** 2
+        self.laws_ = [UpdateTerm(None, context.get_value('p') * disagreement, request='rewire')]
 
 
 def test_interaction_along_edges_runs_once_per_edge():
@@ -415,14 +433,23 @@ def test_an_interaction_without_a_class_runs_along_edges():
 
 def test_interaction_along_edges_clones_with_its_binding():
     """Test that the binding of an interaction is one of its params, kept by a clone."""
-    copy = clone(_ExchangeInteraction('exchange', among='cells', along='edges', along_params={'layer': 'roads'}))
-    assert (copy.among, copy.along, copy._get_layer(), copy._runs_on_edges()) == ('cells', 'edges', 'roads', True)
+    copy = clone(
+        _ExchangeInteraction('exchange', group='cells', space=CellSpace(kind='edges', params={'layer': 'roads'})),
+    )
+    compiled = copy._get_compiled()
+    assert (copy.group, copy.space.params) == ('cells', {'layer': 'roads'})
+    assert (compiled.among, compiled.along, compiled._get_layer(), compiled._runs_on_edges()) == (
+        'cells',
+        'edges',
+        'roads',
+        True,
+    )
     assert not Interaction('growth')._runs_on_edges()
 
 
 def test_interaction_along_hyperedges_runs_on_no_edge():
     """Test that `along='hyperedges'` runs the laws once per hyperedge, not per edge, on the graph of no layer."""
-    interaction = _ExchangeInteraction('exchange', along='hyperedges')
+    interaction = _ExchangeInteraction('exchange', group='cells', space=CellSpace(kind='hyperedges'))._get_compiled()
     assert (interaction._runs_on_hyperedges(), interaction._runs_on_edges(), interaction._get_layer()) == (
         True,
         False,
@@ -445,22 +472,24 @@ def test_interaction_along_hyperedges_of_one_size_skips_the_others():
 
 
 @pytest.mark.parametrize(
-    ('along', 'params', 'match'),
+    ('kind', 'params', 'match'),
     [
         ('hyperedges', {'size': 1}, 'whole number of 2 or more'),
         ('hyperedges', {'size': 3.0}, 'whole number of 2 or more'),
         ('partition', None, 'whole number of 2 or more'),
-        ('edges', {'size': 3}, "unknown key 'size'"),
-        ('ties', None, 'Use one of edges'),
+        ('edges', {'size': 3}, "unknown setting 'size'"),
+        ('ties', None, "layer 'ties', which the network does not have"),
     ],
 )
-def test_interaction_along_with_a_wrong_setting_is_refused(along, params, match):
-    """Test that an unknown `along` or setting, or a wrong size, is refused.
+def test_interaction_on_cells_with_a_wrong_setting_is_refused(kind, params, match):
+    """Test that cells of an unknown kind or setting, or of a wrong size, are refused in a system.
 
     A size must be a whole number of two or more.
     """
+    push = Interaction('push', space=CellSpace(kind=kind, params=params))
+    system = System(components=[Element('nodes', space=NetworkSpace(nx.path_graph(3))), push])
     with pytest.raises(ValidationError, match=match):
-        Interaction('push', among='nodes', along=along, along_params=params).prepare()
+        system.prepare()
 
 
 def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
@@ -493,13 +522,23 @@ def test_interaction_along_neighborhoods_adds_up_the_groups_of_a_member():
 class _TriangleGrowthInteraction(Interaction):
     """Growth of one node per step that forms a triangle with two others, and the ageing of every triangle."""
 
-    def __init__(self, label: str, *, among: Role = 'nodes') -> None:
-        super().__init__(label, among=among, along='hyperedges', along_params={'size': 3})
+    def __init__(self, label: str, *, group: str = 'nodes') -> None:
+        super().__init__(label)
+        self.group = group
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return CellSpace(kind='hyperedges', params={'size': 3})
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the ageing of the triangle."""
         super()._prepare(context)
-        self.laws_ = [DynamicLaw(target=context.hyperedge.age, update=context.hyperedge.age + 1)]
+        self.laws_ = [
+            DynamicLaw(
+                target=context.get_value(f'{self.group}.age', at='hyperedge'),
+                update=context.get_value(f'{self.group}.age', at='hyperedge') + 1,
+            ),
+        ]
 
 
 def test_interaction_along_hyperedges_of_one_size_runs_on_a_growing_group():
@@ -750,21 +789,6 @@ def test_an_interaction_without_a_class_reads_an_entry_of_params_per_member():
     np.testing.assert_allclose(trajectory.get_values('fish.n')[-1], np.exp([1.0, 1.0, 0.0]), rtol=1e-3)
 
 
-def test_an_interaction_without_a_class_binds_among_as_a_role():
-    """Test that `among` of a rule written without a class binds its group, which the laws read as `s.among`."""
-    cells = Element('cells', values={'n': np.ones(3)}, n_members=3)
-    decay = Interaction(
-        'decay',
-        among='cells',
-        laws=lambda s: [
-            DynamicLaw(target=s.get_value('among').n.diff(s.get_value('time')), rate=-s.get_value('among').n),
-        ],
-    )
-    system = System(components=[cells, decay]).prepare()
-    assert system.equations_ == {'cells.n[i]': '-cells.n[i]'}
-    assert system.simulate(horizon=1.0).get_values('cells.n')[-1] == pytest.approx(np.full(3, np.exp(-1.0)), rel=1e-3)
-
-
 def _push_apart(s):
     """Return equal and opposite velocities of the two members of a pair, along the line between them."""
     separation = s.first.x - s.second.x
@@ -783,7 +807,7 @@ def test_interaction_within_a_radius_runs_once_per_pair_of_two_groups(backend):
     push = Interaction(
         'push',
         roles={'first': 'left', 'second': 'right'},
-        within=Neighborhood('radius', {'radius': 2.0}),
+        space=Neighborhood('radius', {'radius': 2.0}),
         laws=_push_apart,
     )
     system = System(components=[left, right, push], space=space, backend=backend()).prepare()
@@ -792,17 +816,17 @@ def test_interaction_within_a_radius_runs_once_per_pair_of_two_groups(backend):
     assert trajectory.get_values('right.x')[-1].ravel() == pytest.approx([1.001], abs=1e-5)
 
 
-def test_interaction_within_a_radius_among_a_group_pairs_its_members():
-    """Test that `among` with `within=` pairs the members of one group, as both roles bound to it do."""
+def test_interaction_within_a_radius_of_one_group_pairs_its_members():
+    """Test that a neighbourhood on the one group of a system pairs its members, as both roles bound to it do."""
     space = ContinuousSpace(n_dim=1)
 
     def run(**binding):
         walkers = Element('walkers', values={'x': np.array([[0.0], [1.0], [10.0]])}, n_members=3, space=space)
-        push = Interaction('push', within=Neighborhood('radius', {'radius': 2.0}), laws=_push_apart, **binding)
+        push = Interaction('push', space=Neighborhood('radius', {'radius': 2.0}), laws=_push_apart, **binding)
         system = System(components=[walkers, push], space=space).prepare()
         return system.simulate(horizon=_horizon(0.001, 0.001)).get_values('walkers.x')[-1].ravel()
 
-    among = run(among='walkers')
-    assert among == pytest.approx(run(roles={'first': 'walkers', 'second': 'walkers'}))
-    assert among[2] == pytest.approx(10.0)
-    assert among[1] - among[0] > 1.0
+    grouped = run()
+    assert grouped == pytest.approx(run(roles={'first': 'walkers', 'second': 'walkers'}))
+    assert grouped[2] == pytest.approx(10.0)
+    assert grouped[1] - grouped[0] > 1.0

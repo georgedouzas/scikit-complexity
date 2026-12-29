@@ -7,7 +7,7 @@ from sage.all__sagemath_symbolics import var
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import JumpTerm, UpdateTerm
-from skcomplex.components.spaces import NetworkSpace
+from skcomplex.components.spaces import CellSpace, NetworkSpace
 from skcomplex.engine.problems._topology_kernel import TopologyKernel, _TopologyRequest
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
@@ -65,8 +65,7 @@ def _linked_system(keep: str = 'source', mark: str | None = 'added') -> System:
     request = {'keep': keep, 'values': (('added', 1.0),), 'mark': mark}
     shortcut = Interaction(
         'shortcut',
-        among='nodes',
-        along='edges',
+        space=CellSpace(kind='edges'),
         laws=lambda s: [UpdateTerm(None, 1 - s.edge.added, request='add-edge', request_params=request)],
     )
     return System('system', components=[nodes, links, shortcut], space=space)

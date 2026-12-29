@@ -68,9 +68,6 @@ class Element(GenericElement, BaseSystem):
         n_members:
             The number of members, each with its own values, or `None` for one.
 
-        on:
-            The part of a network space that holds one member each, or `None` for every site.
-
         random_state:
             The seed or the generator of the random numbers of a run of the element alone, or `None`.
 
@@ -127,7 +124,6 @@ class Element(GenericElement, BaseSystem):
         space: BaseSpace | BaseNeighborhood | None = None,
         values: Mapping[str, object] | None = None,
         n_members: int | None = None,
-        on: str | None = None,
         random_state: int | np.random.Generator | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
@@ -159,7 +155,6 @@ class Element(GenericElement, BaseSystem):
         )
         self.values = values
         self.n_members = n_members
-        self.on = on
 
     def _check(self) -> None:
         """Raise an error for a bad argument or a component that is not an element.

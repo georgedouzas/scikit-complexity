@@ -23,8 +23,8 @@ DISPERSION_LIMIT = 0.01
 class SiteElement(Element):
     """Site with a value `u` and a value `v`."""
 
-    def __init__(self, label, *, u=0.0, v=0.0, space=None, on=None):
-        super().__init__(label, space=space, on=on)
+    def __init__(self, label, *, u=0.0, v=0.0, space=None):
+        super().__init__(label, space=space)
         self.u = u
         self.v = v
 
@@ -32,8 +32,8 @@ class SiteElement(Element):
 class LinkElement(Element):
     """Link with values `a`, `b`, and `c`, and a weight."""
 
-    def __init__(self, label, *, a=0.0, b=0.0, c=0.0, weight=1.0, space=None, on=None):
-        super().__init__(label, space=space, on=on)
+    def __init__(self, label, *, a=0.0, b=0.0, c=0.0, weight=1.0, space=None):
+        super().__init__(label, space=space)
         self.a = a
         self.b = b
         self.c = c
@@ -43,8 +43,8 @@ class LinkElement(Element):
 class FaceElement(Element):
     """Face with values `f` and `g`."""
 
-    def __init__(self, label, *, f=0.0, g=0.0, space=None, on=None):
-        super().__init__(label, space=space, on=on)
+    def __init__(self, label, *, f=0.0, g=0.0, space=None):
+        super().__init__(label, space=space)
         self.f = f
         self.g = g
 
@@ -52,8 +52,8 @@ class FaceElement(Element):
 class PairLinkElement(Element):
     """Link with a potential `a` and an electric field `e`."""
 
-    def __init__(self, label, *, a=0.0, e=0.0, space=None, on=None):
-        super().__init__(label, space=space, on=on)
+    def __init__(self, label, *, a=0.0, e=0.0, space=None):
+        super().__init__(label, space=space)
         self.a = a
         self.e = e
 

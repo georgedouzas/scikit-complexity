@@ -87,7 +87,9 @@ class TransportedCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         source, target = context.get_value(self.group, at='source'), context.get_value(self.group, at='target')
-        flow = context.K * sin(target.theta - source.theta - context.get_value(f'{self.group}.A', at='edge'))
+        flow = context.get_value('K') * sin(
+            target.theta - source.theta - context.get_value(f'{self.group}.A', at='edge'),
+        )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=source.theta, rate=flow),
             DynamicLaw(target=target.theta, rate=-flow),

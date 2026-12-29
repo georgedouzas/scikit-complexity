@@ -49,7 +49,7 @@ $$\frac{dA}{dt} = -E, \quad \frac{dE}{dt} = \delta\, dA$$
 
 One
 [`Interaction`](../core_components/interactions.md#interaction) writes them on an
-[`Element`](../core_components/elements.md#element) with one member on every edge of the complex, `on='edges'`.
+[`Element`](../core_components/elements.md#element) with one member on every edge of the complex, `space=space.get_cells('edges')`.
 
 ```python
 import numpy as np
@@ -126,8 +126,8 @@ from skcomplex.systems import System
 
 
 class AngleLinkElement(Element):
-    def __init__(self, label, *, theta: Annotated[object, Period(2 * pi)] = 0.0, space=None, on=None):
-        super().__init__(label, space=space, on=on)
+    def __init__(self, label, *, theta: Annotated[object, Period(2 * pi)] = 0.0, space=None):
+        super().__init__(label, space=space)
         self.theta = theta
 
 

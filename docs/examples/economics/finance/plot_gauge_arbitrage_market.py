@@ -83,9 +83,6 @@ class ExchangeLinkElement(Element):
         space:
             The space whose links hold the members, or `None` for one link.
 
-        on:
-            `'edges'` for one member on every link of the space, or `None` for one per site.
-
     Attributes:
         default_visual_:
             How the link is drawn by default, the `_visual` of its class.
@@ -100,9 +97,8 @@ class ExchangeLinkElement(Element):
         A: object = 0.0,
         E: object = 0.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.A = A
         self.E = E
 
@@ -166,7 +162,7 @@ class TraderCurrentInteraction(Interaction):
             context.get_value(self.group, at='edge'),
         )
         middle = (source.rho + target.rho) / 2
-        current = -context.D * (target.rho - source.rho - context.q * edge.A * middle)
+        current = -context.get_value('D') * (target.rho - source.rho - context.get_value('q') * edge.A * middle)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=source.rho, rate=-current),
             DynamicLaw(target=target.rho, rate=current),

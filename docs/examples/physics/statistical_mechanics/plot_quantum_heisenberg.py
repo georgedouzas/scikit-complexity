@@ -243,9 +243,9 @@ class XXZExchangeInteraction(Interaction):
         exchange = (
             local_operator(first, 'x') * local_operator(second, 'x')
             + local_operator(first, 'y') * local_operator(second, 'y')
-            + context.delta * local_operator(first, 'z') * local_operator(second, 'z')
+            + context.get_value('delta') * local_operator(first, 'z') * local_operator(second, 'z')
         )
-        self.laws_ = [DynamicLaw(rate=context.J * exchange)]
+        self.laws_ = [DynamicLaw(rate=context.get_value('J') * exchange)]
 
 
 class ZeemanFieldInteraction(Interaction):

@@ -167,8 +167,8 @@ class OptimalHarvestingSystem(DynamicalSystem):
     @staticmethod
     def _get_profit(s: SimpleNamespace, label: str) -> Expression:
         """Return the discounted profit per unit time, `exp(-delta t) (p q x - c) E`, of the fishery of a label."""
-        margin = s.p * s.q * s.get_value(f'{label}.x') - s.c
-        profit: Expression = exp(-s.delta * s.t) * margin * s.get_value(f'{label}.effort')
+        margin = s.get_value('p') * s.get_value('q') * s.get_value(f'{label}.x') - s.get_value('c')
+        profit: Expression = exp(-s.get_value('delta') * s.get_value('time')) * margin * s.get_value(f'{label}.effort')
         return profit
 
     def _check(self) -> None:

@@ -167,7 +167,11 @@ class SimplicialInfectionInteraction(Interaction):
         """
         super()._prepare(context)
         infected = context.get_value(f'{self.group}.infected', at='member')
-        rate = context.beta if len(context.get_value(self.group, at='others')) + 1 == PAIR else context.beta_triangle
+        rate = (
+            context.get_value('beta')
+            if len(context.get_value(self.group, at='others')) + 1 == PAIR
+            else context.get_value('beta_triangle')
+        )
         exposed = math.prod(
             (other.infected for other in context.get_value(self.group, at='others')),
             start=where(infected == 0, 1, 0),

@@ -9,7 +9,7 @@ import pytest
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, reduction, shift_member, where
-from skcomplex.components.spaces import NetworkSpace
+from skcomplex.components.spaces import CellSpace, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.errors import IncompatibleLawsError, ValidationError
 from skcomplex.systems import Element, Interaction, System
@@ -109,20 +109,33 @@ class KeptRegulationInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'nodes',
-        along: str | None = 'hyperedges',
-        along_params: dict[str, object] | None = None,
+        group: str = 'nodes',
+        space: CellSpace | None = None,
         part: str = 'edge',
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.part = part
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='hyperedges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the increment of the edge or of the focal member."""
         super()._prepare(context)
         s = context
-        target = s.edge.x if self.part == 'edge' else s.member.x
-        self.laws_ = [DynamicLaw(target=target, increment=target + draw('kept', 'bernoulli', p=0.5) * s.others[-1].x)]
+        target = (
+            s.get_value(f'{self.group}.x', at='edge')
+            if self.part == 'edge'
+            else s.get_value(f'{self.group}.x', at='member')
+        )
+        self.laws_ = [
+            DynamicLaw(
+                target=target,
+                increment=target + draw('kept', 'bernoulli', p=0.5) * s.get_value(self.group, at='others')[-1].x,
+            ),
+        ]
 
 
 def _run(system, until, backend=None, random_state=0, **settings):

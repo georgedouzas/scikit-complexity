@@ -46,16 +46,16 @@ class HyperedgeTables:
 
     Examples:
         >>> import networkx as nx
-        >>> from skcomplex.systems import Element
-        >>> from skcomplex.systems import Interaction
+        >>> from skcomplex.systems import Element, Interaction, System
         >>> from skcomplex.components.laws import DynamicLaw
         >>> from skcomplex.components.spaces import NetworkSpace
-        >>> from skcomplex.systems import System
         >>> from skcomplex.engine.compile._pass_compiler import PassCompiler
         >>> space = NetworkSpace(nx.path_graph(4), hyperedges=[(0, 1), (2, 3), (0, 1, 2)])
         >>> nodes = Element('nodes', values={'infected': [1.0, 0.0, 0.0, 0.0]}, space=space)
-        >>> infection = Interaction('infection', among='nodes', along='hyperedges', laws=lambda s: [DynamicLaw(jumps={
-        ...     'jump': {'frequency': 0.1 * s.others[0].infected, 'change': {s.member.infected: 1}}})])
+        >>> rate = lambda s: 0.1 * s.get_value('nodes', at='others')[0].infected
+        >>> jump = lambda s: {'frequency': rate(s), 'change': {s.get_value('nodes.infected', at='member'): 1}}
+        >>> laws = lambda s: [DynamicLaw(jumps={'jump': jump(s)})]
+        >>> infection = Interaction('infection', space=space.get_cells('hyperedges'), laws=laws)
         >>> system = System(components=[nodes, infection])
         >>> compilation = PassCompiler().prepare(system).compilation_
         >>> [scope.rows for scope, _ in compilation.scopes if scope.hyperedge == 'hyperedge']

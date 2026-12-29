@@ -77,9 +77,9 @@ they give to the same state.
 
 ### Errors
 
-The laws run once per bound element or member, so an interaction that runs along the edges of a network or between close
-members takes `along=` or `within=`. Every role must name an element of the system, and `prepare` raises a `RoleError`
-otherwise.
+The laws run once per bound element or member, so an interaction that runs on the edges of a network or between close
+members takes a view of those cells or a neighbourhood in `space`. Every role must name an element of the system, and
+`prepare` raises a `RoleError` otherwise.
 
 ```python continuation
 from skcomplex.errors import RoleError
@@ -224,11 +224,11 @@ take `PerMember` entries too.
 
 ### Neighbourhoods
 
-`along='partition'` with `along_params={'size': k}` binds random groups of `k` members drawn at every step, which
-[Random groups](#random-groups) shows. `along='neighborhoods'` gives every member of a group on a lattice or a network
-one group with the members around it, so a member belongs to its own group and to the groups of its neighbours, and its
-updates from all of them add up. In the public goods game of Szabó and Hauert every player pays 1 into each group it
-belongs to when it cooperates, and each pot, tripled, is shared among the members of its group.
+`CellSpace(kind='partition', params={'size': k})` runs the laws on random groups of `k` members drawn at every step,
+which [Random groups](#random-groups) shows. `CellSpace(kind='neighborhoods')` gives every member of a group on a
+lattice or a network one group with the members around it, so a member belongs to its own group and to the groups of
+its neighbours, and its updates from all of them add up. In the public goods game of Szabó and Hauert every player pays
+1 into each group it belongs to when it cooperates, and each pot, tripled, is shared among the members of its group.
 
 ```python continuation
 from skcomplex.components.laws import DynamicLaw
@@ -266,10 +266,11 @@ entry][skcomplex.systems.Interaction].
 
 ## Random groups
 
-`along='partition'` binds an interaction to random groups. With `along_params={'size': k}` it shuffles the members of
-the group `among` at every step and cuts them into groups of `k`, the members left over forming one smaller group. The
-laws run once for every member of every group and read `s.member`, the member they change, `s.others`, the other members
-of its group, and `s.members`, every member of the group, which reductions read with `over=s.members`. In Galam's model
+`CellSpace(kind='partition', params={'size': k})` runs an interaction on random groups. It shuffles the members of the
+group its laws read at every step and cuts them into groups of `k`, the members left over forming one smaller group.
+The laws run once for every member of every group and read it `at='member'`, the member they change, `at='others'`,
+the other members of its group, and `at='members'`, every member of the group, which reductions read with
+`over=s.get_value('citizens', at='members')`. In Galam's model
 of opinion, citizens discuss in groups of three and every group adopts the opinion of its majority.
 
 ```python continuation

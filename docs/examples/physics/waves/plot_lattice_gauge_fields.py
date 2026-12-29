@@ -61,9 +61,6 @@ class GaugeLinkElement(Element):
 
         space:
             The cell complex of the links, or `None` for one link.
-
-        on:
-            `'edges'` for one link on every edge of the complex, or `None`.
     """
 
     _visual = ('cell', {'state': 'theta'})
@@ -74,9 +71,8 @@ class GaugeLinkElement(Element):
         *,
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.theta = theta
 
 
@@ -95,9 +91,6 @@ class MaxwellLinkElement(Element):
         space:
             The cell complex of the links, or `None` for one link.
 
-        on:
-            `'edges'` for one link on every edge of the complex, or `None`.
-
         values:
             Further values by name, such as the initial velocity `A'`, minus the electric field, or `None`.
     """
@@ -110,10 +103,9 @@ class MaxwellLinkElement(Element):
         *,
         A: object = 0.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
         values: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, space=space, on=on)
+        super().__init__(label, values=values, space=space)
         self.A = A
 
 

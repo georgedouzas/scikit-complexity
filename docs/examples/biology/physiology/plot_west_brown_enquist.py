@@ -56,9 +56,6 @@ class BranchingVesselElement(Element):
 
         space:
             The space whose sites hold one member each, or `None` for one member.
-
-        on:
-            `'edges'` for one member per edge of a network space, or `None` for one per site.
     """
 
     def __init__(
@@ -71,9 +68,8 @@ class BranchingVesselElement(Element):
         terminal: Annotated[float | Array, RealSet.closed(0, 1)] = 0.0,
         level: Annotated[float | Array, RealSet.closed_open(0, oo)] = 1.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.r = r
         self.l = l
         self.volume = volume

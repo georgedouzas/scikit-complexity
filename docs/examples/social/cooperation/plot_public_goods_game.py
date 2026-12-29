@@ -87,7 +87,7 @@ class PublicGoodsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        pot = context.synergy * reduction(
+        pot = context.get_value('synergy') * reduction(
             context.get_value(f'{self.group}.strategy', at='members'),
             over=context.get_value(self.group, at='members'),
         )

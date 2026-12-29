@@ -799,7 +799,7 @@ def _lennard_jones_gas(laws, backend, masses=None):
     pairs = Interaction(
         'lj',
         roles={'first': 'gas', 'second': 'gas'},
-        within=Neighborhood('radius', {'radius': 2.5}),
+        space=Neighborhood('radius', {'radius': 2.5}),
         laws=laws,
     )
     solver = SymplecticSolver(dt=0.005)
@@ -830,7 +830,7 @@ def test_pair_energy_with_targets_is_rejected():
     pairs = Interaction(
         'soft',
         roles={'first': 'gas', 'second': 'gas'},
-        within=Neighborhood('radius', {'radius': 2.0}),
+        space=Neighborhood('radius', {'radius': 2.0}),
         laws=lambda s: [StaticLaw(objective=_distance(s)[1] ** 2, over=s.first.x[0])],
     )
     with pytest.raises(ValidationError, match='names values in `over`'):

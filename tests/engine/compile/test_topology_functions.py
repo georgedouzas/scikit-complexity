@@ -14,7 +14,6 @@ from skcomplex.components.spaces import CellSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 from ...conftest import _horizon
 
@@ -63,22 +62,34 @@ class RewiringInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        group: str,
+        space: CellSpace | None = None,
         w: float = 0.0,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.w = w
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rewiring of both orientations of a discordant edge."""
         super()._prepare(context)
         s = context
         self.laws_ = [
-            JumpTerm(s.w * (1 - s.source.i) * s.target.i, request='rewire', request_params={'toward': _healthy}),
             JumpTerm(
-                s.w * s.source.i * (1 - s.target.i),
+                s.get_value('w')
+                * (1 - s.get_value(f'{self.group}.i', at='source'))
+                * s.get_value(f'{self.group}.i', at='target'),
+                request='rewire',
+                request_params={'toward': _healthy},
+            ),
+            JumpTerm(
+                s.get_value('w')
+                * s.get_value(f'{self.group}.i', at='source')
+                * (1 - s.get_value(f'{self.group}.i', at='target')),
                 request='rewire',
                 request_params={'keep': 'target', 'toward': _healthy},
             ),
@@ -172,8 +183,7 @@ def test_edge_requests_from_laws_of_the_edges_run_for_every_edge():
     """Test that an `'add-edge'` request of a law that reads the edge runs for the edge rows."""
     adding = Interaction(
         'adding',
-        among='nodes',
-        along='edges',
+        space=CellSpace(kind='edges'),
         laws=lambda s: [UpdateTerm(None, s.edge.w / 2, request='add-edge')],
     )
     elements = _network(NetworkSpace(nx.path_graph(4)))
@@ -207,7 +217,7 @@ def _prevalence(w, seed):
             nodes,
             links,
             Interaction('spread', laws=spread),
-            RewiringInteraction('rewiring', among='nodes', w=w),
+            RewiringInteraction('rewiring', group='nodes', w=w),
         ],
         random_state=seed,
     )

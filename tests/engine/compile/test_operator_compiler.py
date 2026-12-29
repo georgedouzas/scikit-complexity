@@ -15,7 +15,7 @@ from skcomplex import SolverTags, Tags
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import DissipatorTerm, GeneratorTerm
 from skcomplex.components.laws.utils import local_operator
-from skcomplex.components.spaces import LatticeSpace
+from skcomplex.components.spaces import CellSpace, LatticeSpace
 from skcomplex.engine._utils import symbol
 from skcomplex.engine.compile import BaseCompiler, BasePass
 from skcomplex.engine.compile._observables import ObservableEvaluator
@@ -99,20 +99,24 @@ class ExchangeInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         J: float = 1.0,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.J = J
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the exchange of one pair."""
         super()._prepare(context)
-        a, b = context.source.psi, context.target.psi
+        a, b = context.get_value(f'{self.group}.psi', at='source'), context.get_value(f'{self.group}.psi', at='target')
         exchange = sum(local_operator(a, axis) * local_operator(b, axis) for axis in 'xyz')
-        self.laws_ = [DynamicLaw(rate=context.J * exchange)]
+        self.laws_ = [DynamicLaw(rate=context.get_value('J') * exchange)]
 
 
 class DecayInteraction(Interaction):
@@ -171,7 +175,7 @@ def local_z(member):
 def test_compiler_counts_one_exchange_term_per_bond():
     """Test that an exchange on a periodic lattice of 8 spins equals the sum of the 8 bond terms."""
     qutip = importlib.import_module('qutip')
-    system = _chain(8, interactions=[ExchangeInteraction('h', among='chain')])
+    system = _chain(8, interactions=[ExchangeInteraction('h', group='chain')])
     problem = OperatorCompiler().prepare(system).apply().problem_
     matrix = problem.get_generator_at(0.0, problem.initial_constants).toarray()
     spins = [[qutip.jmat(0.5, axis) for axis in 'xyz'] for _ in range(8)]
@@ -269,7 +273,7 @@ def test_compiler_stores_density_matrices_of_open_systems():
 
 def test_compiler_starts_from_the_ground_state():
     """Test that the initial state 'ground' is the lowest eigenstate."""
-    system = _chain(4, interactions=[ExchangeInteraction('h', among='chain')])
+    system = _chain(4, interactions=[ExchangeInteraction('h', group='chain')])
     problem = OperatorCompiler().prepare(system).apply({'system.state': 'ground'}).problem_
     energy = (
         ObservableEvaluator(problem).prepare().evaluate(0.0, problem.initial_state, problem.initial_constants)['energy']
@@ -366,10 +370,10 @@ def test_compiler_couples_the_neighbours_of_a_plain_element():
     plain = System(
         components=[
             Element('chain', values={'psi': states, 'hilbert': QubitSpace()}, space=LatticeSpace(6)),
-            ExchangeInteraction('h', among='chain', J=0.7),
+            ExchangeInteraction('h', group='chain', J=0.7),
         ],
     )
-    spins = _chain(6, states, [ExchangeInteraction('h', among='chain', J=4 * 0.7)])
+    spins = _chain(6, states, [ExchangeInteraction('h', group='chain', J=4 * 0.7)])
     problems = [OperatorCompiler().prepare(system).apply().problem_ for system in (plain, spins)]
     matrices = [problem.get_generator_at(0.0, problem.initial_constants).toarray() for problem in problems]
     assert np.allclose(matrices[0], matrices[1])

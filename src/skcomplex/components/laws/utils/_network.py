@@ -186,7 +186,8 @@ class _NetworkJump:
         if isinstance(weight, _Count | _Links):
             error_msg = (
                 f'The jump {name!r} weighs its ends by a count of an edge, which draws over all pairs. Weigh them by '
-                "values of `s.j`, by `paths(s.i, s.j)`, or remove edges along edges with `along='edges'`."
+                "values at `j`, by `paths` of the nodes at `i` and `j`, or remove edges on a view of the edges, "
+                "such as `space=network.get_cells('edges')`."
             )
             raise ValidationError(error_msg)
         expression = SR(weight)

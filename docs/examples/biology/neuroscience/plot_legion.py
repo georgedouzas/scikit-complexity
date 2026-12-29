@@ -469,7 +469,7 @@ class LegionSystem(BaseSystem):
     def _get_exchange(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the excitation of the two oscillators at the ends of a bond, each by the other."""
         get_excitation = LegionSystem._get_excitation
-        settings = {'theta_x': s.theta_x, 'kappa': s.kappa, 'W': s.W}
+        settings = {'theta_x': s.get_value('theta_x'), 'kappa': s.get_value('kappa'), 'W': s.get_value('W')}
         return [
             DynamicLaw(
                 target=s.get_value('oscillators', at='target').x,

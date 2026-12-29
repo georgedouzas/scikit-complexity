@@ -18,11 +18,11 @@ BACKENDS = pytest.mark.parametrize('backend', ['numpy', 'numba'])
 HORIZON = np.arange(5.0)
 
 
-def _get_star(laws: Callable[[SimpleNamespace], list[object]], backend: str, along: bool = False) -> System:
+def _get_star(laws: Callable[[SimpleNamespace], list[object]], backend: str, on_edges: bool = False) -> System:
     """Return a star of six leaves whose centre alone has `a` 1, under one interaction of its nodes or edges."""
     values = {'a': [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
     nodes = Element('nodes', values=values, space=NetworkSpace(nx.star_graph(6)))
-    binding = {'among': 'nodes', 'along': 'edges'} if along else {'roles': {'target': 'nodes'}}
+    binding = {'space': CellSpace(kind='edges')} if on_edges else {'roles': {'target': 'nodes'}}
     return System(components=[nodes, Interaction('change', laws=laws, **binding)], backend=backend)
 
 
@@ -92,8 +92,10 @@ def test_edge_count_removes_edges_as_a_removal(backend):
     def laws(s):
         return [DynamicLaw(jumps={'cut': {'probability': 0.3, 'change': {edge(s.source, s.target): -1}}})]
 
-    sizes = _get_sizes(_get_star(laws, backend, along=True))
-    assert sizes == _get_sizes(_get_star(lambda s: [UpdateTerm(None, 0.3, request='remove-edge')], backend, along=True))
+    sizes = _get_sizes(_get_star(laws, backend, on_edges=True))
+    assert sizes == _get_sizes(
+        _get_star(lambda s: [UpdateTerm(None, 0.3, request='remove-edge')], backend, on_edges=True),
+    )
     assert sizes[-1] == (7, sizes[-1][1])
     assert sizes[-1][1] < 6
 

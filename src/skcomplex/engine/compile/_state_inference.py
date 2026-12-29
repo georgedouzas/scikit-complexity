@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import copy
 import inspect
 import re
 from collections.abc import Callable, Collection, Mapping
@@ -15,7 +16,6 @@ import numpy as np
 from sage.all__sagemath_symbolics import RR, SR, Expression
 from sage.sets.real_set import RealSet
 from shapely import Polygon
-from sklearn.base import clone
 
 from ...components.base import BaseComponent
 from ...components.elements import BaseElement
@@ -775,13 +775,17 @@ class _StateInference:
         space: BaseSpace | None,
         kinds: frozenset[str] = frozenset(),
     ) -> BaseComponent:
-        """Return an element on a network with the space of its system."""
+        """Return an element on a network with the space of its system.
+
+        A copy keeps the cells the element sits on and the kinds of its values, which a compiled element holds outside
+        its params.
+        """
         if not isinstance(element, GenericElement) or element.space is not None or space is None:
             return element
         grows = bool(kinds) and isinstance(space, NetworkSpace) and element.n_members is None
         if (element.on is None and not grows) or 'space' not in element.get_params(deep=False):
             return element
-        return clone(element).set_params(space=space)
+        return copy.copy(element).set_params(space=space)
 
     @staticmethod
     def _get_topology_kinds(compilation: Compilation) -> frozenset[str]:

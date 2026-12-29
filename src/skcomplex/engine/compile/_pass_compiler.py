@@ -2190,7 +2190,7 @@ class PassCompiler(BaseCompiler):
                 message += f' {where[0].upper()}{where[1:]} has no group on its edges.'
             fix = (
                 'Give the groups on the nodes and the edges of the network `variable=True`, with a group on the edges '
-                'of every layer the request changes, `Element(..., on="edges")`.'
+                'of every layer the request changes, `Element(..., space=network.get_cells("edges"))`.'
             )
             issues.append(Issue('group-fixed', record.path, message, fix))
         return issues

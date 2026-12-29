@@ -294,15 +294,14 @@ MORE_FORMS = {
     'mark': (
         Interaction(
             'a',
-            among='nodes',
+            space=CellSpace(kind='edges'),
             roles={'created': 'links'},
-            along='edges',
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
                         'j': {
                             'probability': 0.3 * (1 - s.edge.added),
-                            'change': {edge(s.target, s.j): 1},
+                            'change': {edge(s.target, s.get_value('nodes', at='j')): 1},
                             'reset': {s.created.added: 1, s.edge.added: 1},
                         },
                     },
@@ -311,8 +310,7 @@ MORE_FORMS = {
         ),
         Interaction(
             'a',
-            among='nodes',
-            along='edges',
+            space=CellSpace(kind='edges'),
             laws=lambda s: [
                 UpdateTerm(
                     None,
@@ -327,43 +325,59 @@ MORE_FORMS = {
 }
 FORMS = {
     'closure': (
-        lambda s: {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {edge(s.i, s.j): 1}, 'fire': 'one'},
+        lambda s: {
+            'probability': 1,
+            'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='k')): 1},
+            'otherwise': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+            'fire': 'one',
+        },
         ('close-triangle', {'one': True}),
-        {'among': 'nodes', 'along': 'pairs'},
+        {'space': CellSpace(kind='pairs')},
         RANDOM,
     ),
     'closure alone': (
-        lambda s: {'probability': 0.2, 'change': {edge(s.j, s.k): 1}},
+        lambda s: {'probability': 0.2, 'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='k')): 1}},
         ('close-triangle', {'edges': 0}),
-        {'among': 'nodes', 'along': 'pairs'},
+        {'space': CellSpace(kind='pairs')},
         RANDOM,
     ),
     'hyperedge': (
-        lambda s: {'probability': 0.1, 'change': {hyperedge(s.i, s.j, size=3): 1}, 'weight': s.j.degree},
+        lambda s: {
+            'probability': 0.1,
+            'change': {hyperedge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j'), size=3): 1},
+            'weight': s.get_value('nodes', at='j').degree,
+        },
         ('add-hyperedge', {'hyperedge': 3, 'toward': lambda n: neighbors(1)}),
-        {'among': 'nodes', 'along': 'pairs'},
+        {'space': CellSpace(kind='pairs')},
         nx.cycle_graph(10),
     ),
     'node in a hyperedge': (
-        lambda s: {'probability': 1, 'change': {hyperedge(s.created, s.j, size=3): 1}, 'reset': {s.created.age: 2}},
+        lambda s: {
+            'probability': 1,
+            'change': {hyperedge(s.created, s.get_value('nodes', at='j'), size=3): 1},
+            'reset': {s.created.age: 2},
+        },
         ('add-node', {'hyperedge': 3, 'values': (('age', 2.0),)}),
-        {'roles': {'created': 'nodes'}, 'along': 'pairs'},
+        {'roles': {'created': 'nodes'}, 'space': CellSpace(kind='pairs')},
         nx.cycle_graph(10),
     ),
     'parent': (
-        lambda s: {'probability': 0.1, 'change': copy_links(s.i, s.created, keep=0.5, parent=0.4)},
+        lambda s: {
+            'probability': 0.1,
+            'change': copy_links(s.get_value('nodes', at='i'), s.created, keep=0.5, parent=0.4),
+        },
         ('duplicate-node', {'inherit': 0.5, 'parent': 0.4, 'edges': 0}),
-        {'among': 'nodes', 'roles': {'created': 'nodes'}, 'along': 'pairs'},
+        {'roles': {'created': 'nodes'}, 'space': CellSpace(kind='pairs')},
         nx.cycle_graph(10),
     ),
     'mark': (
         lambda s: {
             'probability': 0.3 * (1 - s.edge.added),
-            'change': {edge(s.target, s.j): 1},
+            'change': {edge(s.target, s.get_value('nodes', at='j')): 1},
             'reset': {s.created.added: 1, s.edge.added: 1},
         },
         ('add-edge', {'keep': 'target', 'values': (('added', 1.0),), 'mark': 'added'}),
-        {'among': 'nodes', 'roles': {'created': 'links'}, 'along': 'edges'},
+        {'roles': {'created': 'links'}, 'space': CellSpace(kind='edges')},
         nx.cycle_graph(10),
     ),
 }
@@ -829,14 +843,24 @@ def _get_traits(backend: str, scale: float, reset: object = None) -> list[float]
     """Return the traits after one step of nodes that bear a child with the trait of its parent plus a draw."""
 
     def jumps(s):
-        start = s.i.trait + draw('mutation', 'norm', loc=0, scale=scale) if reset is None else reset(s)
-        change = {edge(s.created, s.j): 1}
-        return {'birth': {'probability': s.i.trait / 9, 'change': change, 'reset': {s.created.trait: start}}}
+        start = (
+            s.get_value('nodes', at='i').trait + draw('mutation', 'norm', loc=0, scale=scale)
+            if reset is None
+            else reset(s)
+        )
+        change = {edge(s.created, s.get_value('nodes', at='j')): 1}
+        return {
+            'birth': {
+                'probability': s.get_value('nodes', at='i').trait / 9,
+                'change': change,
+                'reset': {s.created.trait: start},
+            },
+        }
 
     space = NetworkSpace(nx.empty_graph(3))
     nodes = Element('nodes', values={'trait': [1.0, 5.0, 9.0]}, space=space)
     links = Element('links', space=space.get_cells('edges'))
-    birth = Interaction('birth', among='nodes', roles={'created': 'nodes'}, along='pairs', laws=_get_pair_laws(jumps))
+    birth = Interaction('birth', space=CellSpace(kind='pairs'), roles={'created': 'nodes'}, laws=_get_pair_laws(jumps))
     system = System(components=[nodes, links, birth], space=space, random_state=1, backend=backend)
     traits = system.prepare().simulate(horizon=1).get_values('nodes.trait')[-1]
     return traits[~np.isnan(traits)].tolist()
@@ -873,7 +897,7 @@ def test_created_node_starts_from_its_reset():
 
 
 def test_weight_reads_the_start_of_the_edge():
-    """Test that the weight of an edge from a node reads that node as `s.i` and the candidate end as `s.j`."""
+    """Test that the weight of an edge from a node reads that node at `i` and the candidate end at `j`."""
     graph = nx.empty_graph(4)
     space = NetworkSpace(graph)
     nodes = Element('nodes', values={'age': [0.0, 1.0, 2.0, 3.0]}, space=space)
@@ -902,14 +926,45 @@ def test_weight_reads_the_start_of_the_edge():
 @pytest.mark.parametrize(
     ('jump', 'message'),
     [
-        (lambda s: {'probability': 1, 'change': {edge(s.i, s.i): 1}}, 'the other end of a new edge is drawn'),
-        (lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 1, s.i.age: 1}}, 'changes a network and other'),
         (
-            lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'reset': {s.i.age: 0}},
+            lambda s: {
+                'probability': 1,
+                'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='i')): 1},
+            },
+            'the other end of a new edge is drawn',
+        ),
+        (
+            lambda s: {
+                'probability': 1,
+                'change': {
+                    edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1,
+                    s.get_value('nodes', at='i').age: 1,
+                },
+            },
+            'changes a network and other',
+        ),
+        (
+            lambda s: {
+                'probability': 1,
+                'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                'reset': {s.get_value('nodes', at='i').age: 0},
+            },
             'marks a bound member with 1',
         ),
-        (lambda s: {'probability': 1, 'change': move_links(s.j, s.i)}, 'changes links in a way'),
-        (lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 0.5}}, 'changes a network in a way'),
+        (
+            lambda s: {
+                'probability': 1,
+                'change': move_links(s.get_value('nodes', at='j'), s.get_value('nodes', at='i')),
+            },
+            'changes links in a way',
+        ),
+        (
+            lambda s: {
+                'probability': 1,
+                'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 0.5},
+            },
+            'changes a network in a way',
+        ),
     ],
 )
 def test_network_jumps_are_checked(jump, message):
@@ -921,7 +976,7 @@ def test_network_jumps_are_checked(jump, message):
     system = System(
         components=[
             Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)),
-            Interaction('pairing', among='nodes', along='pairs', laws=laws),
+            Interaction('pairing', space=CellSpace(kind='pairs'), laws=laws),
         ],
     )
     with pytest.raises(ValidationError, match=message):
@@ -968,7 +1023,7 @@ def test_start_values_are_checked(reset, message):
 @pytest.mark.parametrize(
     ('interaction', 'message'),
     [
-        (lambda: Interaction('p', along='pairs', laws=[]), 'Name their group with `among`'),
+        (lambda: Interaction('p', space=CellSpace(kind='pairs'), laws=[]), 'its laws name no group'),
         (
             lambda: Interaction(
                 'p',
@@ -980,10 +1035,9 @@ def test_start_values_are_checked(reset, message):
     ],
 )
 def test_pairs_are_checked(interaction, message):
-    """Test that an interaction along pairs names its group and holds jumps that change the network."""
-    system = System(
-        components=[Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)), interaction()],
-    )
+    """Test that an interaction on pairs reads its group when the system has several and holds network jumps."""
+    nodes = [Element(label, values={'age': 0.0}, space=NetworkSpace(SPARSE)) for label in ('nodes', 'hubs')]
+    system = System(components=[*nodes, interaction()])
     with pytest.raises(ValidationError, match=message):
         system.prepare()
 
@@ -1013,7 +1067,7 @@ def test_weight_reads_the_start_values_of_a_created_node(backend):
 
 @BACKENDS
 def test_rewiring_along_edges_runs_as_a_rewiring(backend):
-    """Test that a jump that removes its edge and adds one from its source to `s.j` rewires as the request does."""
+    """Test that a jump that removes its edge and adds one from its source to the node at `j` rewires."""
 
     def laws(s):
         change = {
@@ -1028,7 +1082,6 @@ def test_rewiring_along_edges_runs_as_a_rewiring(backend):
 
     old = Interaction(
         'r',
-        among='nodes',
         space=CellSpace(kind='edges'),
         laws=lambda s: [UpdateTerm(None, 0.2, request='rewire', request_params={'toward': lambda node: neighbors(1)})],
     )
@@ -1040,7 +1093,7 @@ def test_rewiring_along_edges_runs_as_a_rewiring(backend):
 
 @BACKENDS
 def test_paths_close_triangles(backend):
-    """Test that a weight of `paths(s.i, s.j)` joins nodes two steps apart on a path, closing triangles."""
+    """Test that a weight of `paths` between the nodes at `i` and `j` joins nodes two steps apart, closing triangles."""
 
     def laws(s):
         jump = {
@@ -1061,15 +1114,35 @@ def test_paths_close_triangles(backend):
     ('jumps', 'message'),
     [
         (
-            lambda s: {'close': {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'weight': edge(s.i, s.j)}},
+            lambda s: {
+                'close': {
+                    'probability': 1,
+                    'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                    'weight': edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')),
+                },
+            },
             'weighs its ends by a count of an edge, which draws over all pairs',
         ),
         (
-            lambda s: {'close': {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'weight': paths(s.i, s.j) + 1}},
+            lambda s: {
+                'close': {
+                    'probability': 1,
+                    'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                    'weight': paths(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')) + 1,
+                },
+            },
             'reads `paths` in its weight other than as a factor',
         ),
         (
-            lambda s: {'close': {'probability': 1, 'change': {edge(s.i, s.j): -1, edge(s.i, s.i): 1}}},
+            lambda s: {
+                'close': {
+                    'probability': 1,
+                    'change': {
+                        edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): -1,
+                        edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='i')): 1,
+                    },
+                },
+            },
             'rewires an edge, so it removes the edge',
         ),
     ],
@@ -1083,7 +1156,7 @@ def test_weights_and_rewirings_are_checked(jumps, message):
     system = System(
         components=[
             Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)),
-            Interaction('pairing', among='nodes', along='pairs', laws=laws),
+            Interaction('pairing', space=CellSpace(kind='pairs'), laws=laws),
         ],
     )
     with pytest.raises(ValidationError, match=message):
@@ -1095,14 +1168,22 @@ def test_weights_and_rewirings_are_checked(jumps, message):
     [
         (
             lambda s: {
-                'close': {'probability': 0.5, 'change': {edge(s.created, s.j): 2}, 'weight': paths(s.created, s.j)},
+                'close': {
+                    'probability': 0.5,
+                    'change': {edge(s.created, s.get_value('nodes', at='j')): 2},
+                    'weight': paths(s.created, s.get_value('nodes', at='j')),
+                },
             },
             'needs one more jump that creates the node',
         ),
         (
             lambda s: {
-                'arrive': {'probability': 1, 'change': {edge(s.created, s.j): 1}},
-                'close': {'probability': 2, 'change': {edge(s.created, s.j): 2}, 'weight': paths(s.created, s.j)},
+                'arrive': {'probability': 1, 'change': {edge(s.created, s.get_value('nodes', at='j')): 1}},
+                'close': {
+                    'probability': 2,
+                    'change': {edge(s.created, s.get_value('nodes', at='j')): 2},
+                    'weight': paths(s.created, s.get_value('nodes', at='j')),
+                },
             },
             'a number between 0 and 1, not 2',
         ),
@@ -1117,7 +1198,7 @@ def test_further_edges_are_checked(jumps, message):
     system = System(
         components=[
             Element('nodes', values={'age': 0.0}, space=NetworkSpace(SPARSE)),
-            Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=laws),
+            Interaction('growth', roles={'created': 'nodes'}, space=CellSpace(kind='pairs'), laws=laws),
         ],
     )
     with pytest.raises(ValidationError, match=message):
@@ -1131,9 +1212,15 @@ def test_preferential_attachment_gives_a_tail_exponent_near_three():
     growth = Interaction(
         'growth',
         roles={'created': 'nodes'},
-        along='pairs',
+        space=CellSpace(kind='pairs'),
         laws=_get_pair_laws(
-            lambda s: {'arrive': {'probability': 1, 'change': {edge(s.created, s.j): 2}, 'weight': s.j.degree}},
+            lambda s: {
+                'arrive': {
+                    'probability': 1,
+                    'change': {edge(s.created, s.get_value('nodes', at='j')): 2},
+                    'weight': s.get_value('nodes', at='j').degree,
+                },
+            },
         ),
     )
     trajectory = _get_trajectory([growth], nx.complete_graph(3), np.linspace(0.0, 10000.0, 11), random_state=3)
@@ -1156,10 +1243,15 @@ def test_closure_keeps_the_neighbours():
     """Test that a leaf of a star closing a triangle joins two leaves and the centre keeps its edges."""
     closing = Interaction(
         'closing',
-        among='nodes',
-        along='pairs',
+        space=CellSpace(kind='pairs'),
         laws=_get_pair_laws(
-            lambda s: {'close': {'probability': s.i.a, 'change': {edge(s.i, s.j): 1}, 'weight': paths(s.i, s.j)}},
+            lambda s: {
+                'close': {
+                    'probability': s.get_value('nodes', at='i').a,
+                    'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                    'weight': paths(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')),
+                },
+            },
         ),
     )
     trajectory = _get_trajectory([closing], nx.star_graph(5), 1, {'a': [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]})
@@ -1178,11 +1270,19 @@ def test_closed_neighbourhood_joins_through_a_second_jump():
 
     def jumps(s):
         return {
-            'close': {'probability': s.i.a, 'change': {edge(s.i, s.j): 1}, 'weight': paths(s.i, s.j)},
-            'reach': {'probability': s.i.a, 'change': {edge(s.i, s.j): 1}, 'weight': s.j.lonely},
+            'close': {
+                'probability': s.get_value('nodes', at='i').a,
+                'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                'weight': paths(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')),
+            },
+            'reach': {
+                'probability': s.get_value('nodes', at='i').a,
+                'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                'weight': s.get_value('nodes', at='j').lonely,
+            },
         }
 
-    closing = Interaction('closing', among='nodes', along='pairs', laws=_get_pair_laws(jumps))
+    closing = Interaction('closing', space=CellSpace(kind='pairs'), laws=_get_pair_laws(jumps))
     trajectory = _get_trajectory([closing], graph, 1, values)
     assert _get_network_edges(trajectory, -1) - _get_network_edges(trajectory, 0) == {(0, 4)}
 
@@ -1194,9 +1294,18 @@ def test_contraction_keeps_the_union_of_links():
     values = {'a': [1.0, 0.0, 0.0, 0.0], 'b': [0.0, 1.0, 0.0, 0.0]}
 
     def jumps(s):
-        return {'merge': {'probability': s.i.a, 'change': {**move_links(s.j, s.i), node(s.j): -1}, 'weight': s.j.b}}
+        return {
+            'merge': {
+                'probability': s.get_value('nodes', at='i').a,
+                'change': {
+                    **move_links(s.get_value('nodes', at='j'), s.get_value('nodes', at='i')),
+                    node(s.get_value('nodes', at='j')): -1,
+                },
+                'weight': s.get_value('nodes', at='j').b,
+            },
+        }
 
-    contraction = Interaction('contraction', among='nodes', along='pairs', laws=_get_pair_laws(jumps))
+    contraction = Interaction('contraction', space=CellSpace(kind='pairs'), laws=_get_pair_laws(jumps))
     trajectory = _get_trajectory([contraction], graph, 1, values)
     network = trajectory.get_network(-1)
     assert sorted(network.nodes.tolist()) == [0, 2, 3]
@@ -1207,14 +1316,18 @@ def test_duplication_copies_the_neighbours():
     """Test that a node of a cycle duplicating with every link gives a copy with its neighbours."""
 
     def jumps(s):
-        return {'copy': {'probability': s.i.a, 'change': copy_links(s.i, s.created, keep=1.0)}}
+        return {
+            'copy': {
+                'probability': s.get_value('nodes', at='i').a,
+                'change': copy_links(s.get_value('nodes', at='i'), s.created, keep=1.0),
+            },
+        }
 
     values = {'a': [1.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
     duplication = Interaction(
         'duplication',
-        among='nodes',
+        space=CellSpace(kind='pairs'),
         roles={'created': 'nodes'},
-        along='pairs',
         laws=_get_pair_laws(jumps),
     )
     trajectory = _get_trajectory([duplication], nx.cycle_graph(6), 1, values)
@@ -1227,14 +1340,13 @@ def test_turnover_keeps_the_size():
     """Test that replacing every node of a network with probability 0.3 a step keeps 50 nodes."""
 
     def jumps(s):
-        change = {node(s.i): -1, edge(s.created, s.j): 2}
-        return {'replace': {'probability': 0.3, 'change': change, 'weight': s.j.degree}}
+        change = {node(s.get_value('nodes', at='i')): -1, edge(s.created, s.get_value('nodes', at='j')): 2}
+        return {'replace': {'probability': 0.3, 'change': change, 'weight': s.get_value('nodes', at='j').degree}}
 
     turnover = Interaction(
         'turnover',
-        among='nodes',
+        space=CellSpace(kind='pairs'),
         roles={'created': 'nodes'},
-        along='pairs',
         laws=_get_pair_laws(jumps),
     )
     trajectory = _get_trajectory([turnover], nx.barabasi_albert_graph(50, 2, seed=1), np.arange(21.0))
@@ -1299,10 +1411,15 @@ def test_independent_ends_join_both_ways():
     """Test that a node joining every earlier node with probability 0.5 each way joins half of the ordered pairs."""
 
     def jumps(s):
-        change = {edge(s.created, s.j): 1, edge(s.j, s.created): 1}
+        change = {edge(s.created, s.get_value('nodes', at='j')): 1, edge(s.get_value('nodes', at='j'), s.created): 1}
         return {'arrive': {'probability': 1, 'change': change, 'weight': 0.5, 'draw': 'each'}}
 
-    growth = Interaction('growth', roles={'created': 'nodes'}, along='pairs', laws=_get_pair_laws(jumps))
+    growth = Interaction(
+        'growth',
+        roles={'created': 'nodes'},
+        space=CellSpace(kind='pairs'),
+        laws=_get_pair_laws(jumps),
+    )
     trajectory = _get_trajectory([growth], nx.empty_graph(1, create_using=nx.DiGraph), np.arange(61.0))
     network = trajectory.get_network(-1)
     pairs = network.nodes.size * (network.nodes.size - 1)
@@ -1344,13 +1461,17 @@ def test_replacement_is_checked():
     """Test that a replacement removes the node it binds and joins the created node to new ends."""
 
     def jumps(s):
-        return {'replace': {'probability': 0.3, 'change': {node(s.i): -1, edge(s.created, s.j): -1}}}
+        return {
+            'replace': {
+                'probability': 0.3,
+                'change': {node(s.get_value('nodes', at='i')): -1, edge(s.created, s.get_value('nodes', at='j')): -1},
+            },
+        }
 
     turnover = Interaction(
         'turnover',
-        among='nodes',
+        space=CellSpace(kind='pairs'),
         roles={'created': 'nodes'},
-        along='pairs',
         laws=_get_pair_laws(jumps),
     )
     system = System(
@@ -1374,28 +1495,63 @@ def test_more_network_jumps_run_as_their_requests(backend, form):
     ('jump', 'message'),
     [
         (
-            lambda s: {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {s.i.age: 1}},
+            lambda s: {
+                'probability': 1,
+                'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='k')): 1},
+                'otherwise': {s.get_value('nodes', at='i').age: 1},
+            },
             'is the change that joins a node without two free neighbours',
         ),
         (
-            lambda s: {'probability': 1, 'change': {edge(s.j, s.k): 1}, 'otherwise': {edge(s.i, s.j): 0}},
+            lambda s: {
+                'probability': 1,
+                'change': {edge(s.get_value('nodes', at='j'), s.get_value('nodes', at='k')): 1},
+                'otherwise': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 0},
+            },
             'adds a whole number of edges',
         ),
-        (lambda s: {'probability': 1, 'change': {hyperedge(s.i, s.j, s.k): 1}}, 'forms a hyperedge of one node'),
         (
-            lambda s: {'probability': 1, 'change': {hyperedge(s.i, s.j): 1}, 'weight': paths(s.i, s.j)},
+            lambda s: {
+                'probability': 1,
+                'change': {
+                    hyperedge(
+                        s.get_value('nodes', at='i'),
+                        s.get_value('nodes', at='j'),
+                        s.get_value('nodes', at='k'),
+                    ): 1,
+                },
+            },
+            'forms a hyperedge of one node',
+        ),
+        (
+            lambda s: {
+                'probability': 1,
+                'change': {hyperedge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                'weight': paths(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')),
+            },
             'whose nodes `paths` does not weigh',
         ),
-        (lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'reset': {s.i.age: 2}}, 'marks a bound member'),
         (
-            lambda s: {'probability': 1, 'change': {edge(s.i, s.j): 1}, 'reset': {s.i.age: 1, s.i.x: 1}},
+            lambda s: {
+                'probability': 1,
+                'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                'reset': {s.get_value('nodes', at='i').age: 2},
+            },
+            'marks a bound member',
+        ),
+        (
+            lambda s: {
+                'probability': 1,
+                'change': {edge(s.get_value('nodes', at='i'), s.get_value('nodes', at='j')): 1},
+                'reset': {s.get_value('nodes', at='i').age: 1, s.get_value('nodes', at='i').x: 1},
+            },
             'a jump marks one value',
         ),
     ],
 )
 def test_closures_hyperedges_and_marks_are_checked(jump, message):
     """Test that a closure joins otherwise by edges, a hyperedge draws its last members, and a mark is 1."""
-    pairing = Interaction('pairing', among='nodes', along='pairs', laws=_get_pair_laws(lambda s: {'bad': jump(s)}))
+    pairing = Interaction('pairing', space=CellSpace(kind='pairs'), laws=_get_pair_laws(lambda s: {'bad': jump(s)}))
     element = Element('nodes', values={'age': 0.0, 'x': 0.0}, space=NetworkSpace(SPARSE))
     with pytest.raises(ValidationError, match=message):
         System(components=[element, pairing]).prepare()
@@ -1429,4 +1585,4 @@ def test_created_values_read_the_parent(backend):
 def test_created_values_read_only_bound_members():
     """Test that a start value reads the members a jump binds and draws, not a drawn end."""
     with pytest.raises(ValidationError, match='reads values the jump does not bind'):
-        _get_traits('numpy', 0.0, lambda s: s.j.trait + 1)
+        _get_traits('numpy', 0.0, lambda s: s.get_value('nodes', at='j').trait + 1)

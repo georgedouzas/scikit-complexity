@@ -40,6 +40,7 @@ from ..types import AgentViewProtocol, RequirementsResult, SystemViewProtocol
 
 GRID_CANDIDATES = ('neighbors', 'cell', 'local')
 CELL_POSITIONS = ('edge', 'hyperedge')
+ROLE_PROBE = '.'
 CREATED_POSITION = 'created'
 COMPOSITE_SEPARATOR = '__'
 ACTIVE = '_active'
@@ -261,7 +262,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         A probe of the law function finds them before any namespace exists, on a copy with no space, since checking
         the cells of a space reads the paths again. It reads the paths that `get_value` names
         and gives a fresh symbol for every value, so the arithmetic of a law runs, until it meets a value it cannot
-        give, so a law function written against the namespace of its roles reads none. A component read whole gives a
+        give. A role or a component read whole gives a
         namespace, and a value the laws read of it joins the namespace before the probe runs again. The paths the
         source of the laws names literally join them, since a function such as `reduction` may stop the probe first.
         """
@@ -302,7 +303,10 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         names: Mapping[str, Expression],
         held: dict[str, SimpleNamespace],
     ) -> tuple[list[tuple[str, int | None, str | None]], tuple[SimpleNamespace, str] | None]:
-        """Return the paths one probe of the laws reads, and a value it misses, or `None`."""
+        """Return the paths one probe of the laws reads, and a value it misses, or `None`.
+
+        A role that a law function reads on the namespace gives a namespace of its own, so the probe reads on past it.
+        """
         paths: list[tuple[str, int | None, str | None]] = []
 
         def record(path: str, *, member: int | None = None, at: str | None = None, **_: object) -> object:
@@ -313,7 +317,11 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 return held.setdefault(head, SimpleNamespace())
             return SR.var(f'read_{len(paths)}')
 
-        probe = SimpleNamespace(**names, t=SR.var('t'), **{VALUE_READER: record})
+        written = callable(getattr(self, 'laws', None))
+        bound = [name for name, fields in self.get_declarations().items() if written and fields['kind'] == 'role']
+        bound += [CREATED_POSITION] if written and self._get_binding(CREATED_POSITION) is not None else []
+        roles = {name: held.setdefault(f'{ROLE_PROBE}{name}', SimpleNamespace()) for name in bound}
+        probe = SimpleNamespace(**names, **roles, t=SR.var('t'), **{VALUE_READER: record})
         probed = copy.copy(self)
         probed._ends_with_members = False
         probed.space = None
@@ -1412,7 +1420,7 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
             error_msg = (
                 f'{type(self).__name__} declares the states {", ".join(states)}, but an interaction holds no values '
                 'that change. Put a value of a link, such as its weight, in an element on the edges of a network, '
-                '`Element(..., on="edges")`.'
+                '`Element(..., space=network.get_cells("edges"))`.'
             )
             raise ValidationError(error_msg)
 

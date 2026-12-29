@@ -234,16 +234,16 @@ class GenericElement(BaseElement):
                 raise ValidationError(error_msg)
 
     def _prepare(self, context: BaseSpace | None = None) -> None:
-        """Set `default_visual_`, checking that `on` names a part of the space.
+        """Set `default_visual_`, checking that the cells of the element are on a network.
 
         Args:
             context:
-                The space the element inherits from its system, which an element with `on` and no space of its own
+                The space the element inherits from its system, which an element on cells and no space of its own
                 sits on.
 
         Raises:
             ValidationError:
-                `on` names no part of a network space.
+                The cells of the element are no part of a network space.
         """
         super()._prepare(context)
         self._check_on(self.space if self.space is not None else context)
@@ -265,7 +265,7 @@ class GenericElement(BaseElement):
         return replace(tags, system_tags=replace(held, space=space.system_tags.space))
 
     def _check_on(self, space: BaseSpace | None) -> None:
-        """Raise an error for an `on` that names no part of a network space.
+        """Raise an error for cells that are no part of a network space.
 
         A value named `on` that the element declares as its own state or constant names no place. The space is the
         element's own, or else that of its system.
@@ -275,12 +275,16 @@ class GenericElement(BaseElement):
         on = self.on
         if on is None or (isinstance(space, NetworkSpace) and (on in LINKS or on in clone(space).prepare().graphs_)):
             return
+        if not isinstance(on, str):
+            error_msg = (
+                f'Element {self.label!r} has on = {on!r}, but on is the part of a network space that holds one member '
+                f'each. The names {", ".join(RESERVED)} are reserved, so rename the value, such as closed for a switch.'
+            )
+            raise ValidationError(error_msg)
         error_msg = (
-            f'Element {self.label!r} has on = {on!r}, but on is the part of a network space that holds one member '
-            "each, 'edges', 'hyperedges', or the name of a layer for its edges, such as "
-            "Element('links', states={'sign': 1}, space=network.get_cells('edges')). The names "
-            f'{", ".join(RESERVED)} are reserved, so rename a value of the element named on, such as closed for a '
-            'switch.'
+            f'Element {self.label!r} sits on the cells {on!r}, which need a network space, but its system gives '
+            f'{space!r}. Give the element or its system a network, such as '
+            "Element('links', states={'sign': 1}, space=network.get_cells('edges'))."
         )
         raise ValidationError(error_msg)
 

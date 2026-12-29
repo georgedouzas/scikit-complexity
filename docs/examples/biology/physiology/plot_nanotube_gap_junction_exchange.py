@@ -31,7 +31,7 @@ from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import hill
 from skcomplex.components.laws.utils import laplacian as graph_laplacian
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -193,16 +193,17 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         It runs through their gap junction and the nanotube between them, with the coefficients `g` and `xi` of the
         exchange.
         """
-        exchange: Expression = s.g * (other.x - member.x) + s.xi * other.x
+        exchange: Expression = s.get_value('g') * (other.x - member.x) + s.get_value('xi') * other.x
         return exchange
 
     @staticmethod
     def _exchange(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the exchange of the two cells at the ends of a link, each with the other."""
         get_exchange = NanotubeGapJunctionExchangeSystem._get_exchange
+        target, source = s.get_value('cells', at='target'), s.get_value('cells', at='source')
         return [
-            DynamicLaw(target=s.target.x, rate=get_exchange(s, s.target, s.source)),
-            DynamicLaw(target=s.source.x, rate=get_exchange(s, s.source, s.target)),
+            DynamicLaw(target=target.x, rate=get_exchange(s, target, source)),
+            DynamicLaw(target=source.x, rate=get_exchange(s, source, target)),
         ]
 
     def __init__(
@@ -265,9 +266,8 @@ class NanotubeGapJunctionExchangeSystem(BaseSystem):
         )
         exchange = Interaction(
             'exchange',
-            roles={'nodes': 'cells'},
+            space=CellSpace(kind='edges'),
             laws=NanotubeGapJunctionExchangeSystem._exchange,
-            along='edges',
             constants={'g': self.g, 'xi': self.xi},
         )
         metabolism = MetabolismInteraction('metabolism', target='cells', alpha=self.alpha, beta=self.beta)

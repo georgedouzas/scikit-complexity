@@ -8,7 +8,7 @@ import pytest
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
-from skcomplex.components.spaces import LatticeSpace
+from skcomplex.components.spaces import CellSpace, LatticeSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver, JumpTrajectoriesSolver, LindbladSolver, UnitarySolver
 from skcomplex.errors import SolverError, TagError
@@ -83,23 +83,27 @@ class XXZInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        group: str,
+        space: CellSpace | None = None,
         delta: float = 1.0,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.delta = delta
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the exchange of one bond."""
         super()._prepare(context)
-        a, b = context.source.psi, context.target.psi
+        a, b = context.get_value(f'{self.group}.psi', at='source'), context.get_value(f'{self.group}.psi', at='target')
         self.laws_ = [
             DynamicLaw(
                 rate=local_operator(a, 'x') * local_operator(b, 'x')
                 + local_operator(a, 'y') * local_operator(b, 'y')
-                + context.delta * local_operator(a, 'z') * local_operator(b, 'z'),
+                + context.get_value('delta') * local_operator(a, 'z') * local_operator(b, 'z'),
             ),
         ]
 
@@ -131,7 +135,7 @@ def _chain(n_sites, **values):
     return System(
         components=[
             SubsystemElement('chain', psi=labels, **SPIN_HALF, space=LatticeSpace(n_sites)),
-            XXZInteraction('xxz', among='chain', **values),
+            XXZInteraction('xxz', group='chain', **values),
         ],
     )
 

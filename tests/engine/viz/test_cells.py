@@ -28,17 +28,16 @@ class AngleElement(Element):
         *,
         theta: Annotated[float, Period(2 * np.pi)] = 0.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ):
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.theta = theta
 
 
 class ValueElement(Element):
     """Cell with a real value `u`."""
 
-    def __init__(self, label, *, u: float = 0.0, space: BaseSpace | None = None, on: str | None = None):
-        super().__init__(label, space=space, on=on)
+    def __init__(self, label, *, u: float = 0.0, space: BaseSpace | None = None):
+        super().__init__(label, space=space)
         self.u = u
 
 
@@ -56,7 +55,7 @@ class RecordingStub:
 
 def _system(space, element=AngleElement, part='edges', values=None):
     """Return a system of a group on a part of a complex, one of whose states grows at a constant rate."""
-    group = element('cells', space=space, on=None if part == 'sites' else part, **(values or {}))
+    group = element('cells', space=space if part == 'sites' else space.get_cells(part), **(values or {}))
     state = 'theta' if element is AngleElement else 'u'
     rate = Interaction(
         'rate',

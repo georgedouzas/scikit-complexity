@@ -16,7 +16,7 @@ from ..components.base import BaseComponent
 from ..components.interactions import BaseInteraction
 from ..components.interactions._interaction import GenericInteraction
 from ..components.laws.terms import BaseTerm
-from ..components.spaces import BaseNeighborhood, BaseSpace, CellSpace, Neighborhood
+from ..components.spaces import BaseNeighborhood, BaseSpace, CellSpace
 from ..engine.backends import BaseBackend
 from ..engine.solvers import BaseSolver
 from ..types import Observable
@@ -72,20 +72,6 @@ class Interaction(GenericInteraction, BaseSystem):
         roles:
             The element each role binds, by the name of the role, or `None`.
 
-        among:
-            The group whose members sit at the ends of the edges, or `None`.
-
-        along:
-            What the laws run along, `'edges'`, `'hyperedges'`, `'partition'`, `'neighborhoods'`, or `'pairs'`, or
-            `None` for the elements of the roles.
-
-        along_params:
-            The settings of `along`, or `None` for the defaults.
-
-        within:
-            A `Neighborhood('radius', {'radius': r})` for laws that run once for every pair of members closer than `r`,
-            or `None` for no pairs.
-
         random_state:
             The seed or the generator of the random numbers of a run of the interaction alone, or `None`.
 
@@ -137,10 +123,6 @@ class Interaction(GenericInteraction, BaseSystem):
         components: Sequence[BaseComponent] | None = None,
         space: BaseSpace | BaseNeighborhood | None = None,
         roles: Mapping[str, object] | None = None,
-        among: str | None = None,
-        along: str | None = None,
-        along_params: Mapping[str, object] | None = None,
-        within: Neighborhood | None = None,
         random_state: int | np.random.Generator | None = None,
         observables: Sequence[Observable] = (),
         invariants: Mapping[str, float] | None = None,
@@ -171,10 +153,6 @@ class Interaction(GenericInteraction, BaseSystem):
             backend_params=backend_params,
         )
         self.roles = roles
-        self.among = among
-        self.along = along
-        self.along_params = along_params
-        self.within = within
 
     def _prepare(self, context: SimpleNamespace | None = None) -> None:
         """Set the laws on the namespace of an engine, and nothing when it runs alone."""

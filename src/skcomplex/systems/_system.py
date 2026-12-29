@@ -14,6 +14,7 @@ import numpy as np
 from ..components.base import BaseComponent
 from ..components.elements import BaseElement
 from ..components.interactions import BaseInteraction
+from ..components.interactions._interaction import GenericInteraction
 from ..components.laws.terms import BaseTerm
 from ..components.spaces import BaseNeighborhood, BaseSpace
 from ..engine.backends import BaseBackend, NumpyBackend
@@ -209,7 +210,8 @@ class System(BaseSystem):
         """Return the composite that the engine compiles.
 
         A nested system of this kind is replaced by its own composite, which keeps its solver, and any other nested
-        system is kept as it is.
+        system is kept as it is. An interaction on cells whose laws name no group runs among the one group on the
+        sites of the system.
         """
         components = self._get_components()
         compiled = [
@@ -217,6 +219,17 @@ class System(BaseSystem):
             for component in components
             if isinstance(component, BaseElement | BaseInteraction)
             for item in component._get_compiled_components()
+        ]
+        groups = [
+            component.label
+            for component in compiled
+            if isinstance(component, BaseElement)
+            and getattr(component, 'on', None) is None
+            and (component.space if component.space is not None else self.space) is not None
+        ]
+        compiled = [
+            component._get_grouped(groups) if isinstance(component, GenericInteraction) else component
+            for component in compiled
         ]
         systems = [
             component._get_composite() if isinstance(component, BaseSystem) else component

@@ -40,7 +40,7 @@ flowchart TD
 | the model is a class of its own | a subclass of [`Element`](elements.md#element) whose arguments are its values |
 | a vector, such as a position | a value given as a list, such as `values={'x': [0.0, 1.0]}`, or the recipe [`PointElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#pointelement) |
 | many alike members | [`Element`](elements.md#element) with `n_members=n` and one value per member |
-| a value at every site of a space | [`Element`](elements.md#element) with `space=`, or `on='edges'` for the links of a network |
+| a value at every site of a space | [`Element`](elements.md#element) with `space=`, or `space=network.get_cells('edges')` for the links of a network |
 | a word or a pattern of tiles | the recipe [`WordElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#wordelement) or [`PatchElement`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#patchelement) |
 
 A value says what it may be through `Annotated`, only where it matters. An amount that cannot be negative, such as a
@@ -88,21 +88,21 @@ only in how the interaction binds elements.
 ```mermaid
 flowchart TD
     A{Who acts with whom?} -->|named elements| B["roles, such as target='ball'"]
-    A -->|the two ends of every link| C["among='people', along='edges' or a layer name"]
-    A -->|the members of every hyperedge| D["along='hyperedges'"]
-    A -->|members in random groups| E["along='partition', along_params={'size': k}"]
-    A -->|every member with its neighbours| F["along='neighborhoods'"]
-    A -->|every pair of close members| G["within=Neighborhood('radius', {'radius': r})"]
+    A -->|the two ends of every link| C["space=network.get_cells('edges')"]
+    A -->|the members of every hyperedge| D["space=network.get_cells('hyperedges')"]
+    A -->|members in random groups| E["space=CellSpace(kind='partition', params={'size': k})"]
+    A -->|every member with its neighbours| F["space=CellSpace(kind='neighborhoods')"]
+    A -->|every pair of close members| G["space=Neighborhood('radius', {'radius': r})"]
 ```
 
-| Leaf | Binding | The laws read |
+| Leaf | Space | The laws read |
 | --- | --- | --- |
-| named elements | roles, such as `target='ball'` | the elements, such as `s.target.x` |
-| the two ends of every link | `among='people', along='edges'`, or the name of a layer | `s.source` and `s.target` |
-| the members of every hyperedge | `along='hyperedges'`, or `('hyperedges', k)` for those of `k` members | `s.member`, `s.others`, and `s.members` |
-| members in random groups | [`along='partition'`](interactions.md#random-groups) with `along_params={'size': k}` | `s.member`, `s.others`, and `s.members` |
-| every member with its neighbours | `along='neighborhoods'` | `s.member`, `s.others`, and `s.members` |
-| every pair of close members | `within=Neighborhood('radius', {'radius': r})` | `s.first` and `s.second` |
+| named elements | none, or the space of the system | the values by path, such as `s.get_value('ball.x')` |
+| the two ends of every link | `network.get_cells('edges')`, or the name of a layer | `at='source'` and `at='target'`, such as `s.get_value('people.x', at='source')` |
+| the members of every hyperedge | `network.get_cells('hyperedges')`, with `size=k` for those of `k` members | `at='member'`, `at='others'`, and `at='members'` |
+| members in random groups | [`CellSpace(kind='partition', params={'size': k})`](interactions.md#random-groups) | `at='member'`, `at='others'`, and `at='members'` |
+| every member with its neighbours | `CellSpace(kind='neighborhoods')` | `at='member'`, `at='others'`, and `at='members'` |
+| every pair of close members | `Neighborhood('radius', {'radius': r})` | `at='first'` and `at='second'` |
 
 Inside the laws, the `neighbors` reduction reads the neighbours of every member, such as
 `neighbors(s.target.other.x, kind='mean')`.

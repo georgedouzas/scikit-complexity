@@ -77,9 +77,6 @@ class PhaseOscillatorElement(Element):
         space:
             The space of the oscillators, or `None` for none.
 
-        on:
-            `'edges'` or `'hyperedges'` for one oscillator on every link of a network, or `None` for its sites.
-
         values:
             Further values by name, or `None`.
     """
@@ -91,10 +88,9 @@ class PhaseOscillatorElement(Element):
         theta: Annotated[object, Period(2 * math.pi)] = 0.0,
         n_members: int | None = None,
         space: BaseSpace | None = None,
-        on: str | None = None,
         values: Mapping[str, object] | None = None,
     ) -> None:
-        super().__init__(label, values=values, n_members=n_members, space=space, on=on)
+        super().__init__(label, values=values, n_members=n_members, space=space)
         self.theta = theta
 
 

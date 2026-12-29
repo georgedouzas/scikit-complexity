@@ -10,8 +10,8 @@ The Heisenberg chain is a ring of spins one half. Every spin is a member of an
 [`Element`](../core_components/elements.md#element) whose value `hilbert` describes the Hilbert space of its state
 `psi`. Neighbouring spins exchange their spin with the coupling `J`, the Heisenberg exchange
 $J (S^x S^x + S^y S^y + S^z S^z)$, which the `rate` of a [`DynamicLaw`](../core_components/laws.md#dynamiclaw) adds to
-the Hamiltonian. An interaction bound `among` a group `along` its edges is written once for a bond, with `s.source` and
-`s.target`, and acts on every pair of neighbours of the space of that group. The compiled problem gives the Hamiltonian
+the Hamiltonian. An interaction on the edges of a space is written once for a bond, reading the group
+`at='source'` and `at='target'`, and acts on every pair of neighbours of the space of that group. The compiled problem gives the Hamiltonian
 as a matrix, and NumPy finds the two lowest energies of a chain of four spins.
 
 ```python fixture:extra_physics_quantum

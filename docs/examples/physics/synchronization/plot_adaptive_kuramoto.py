@@ -45,9 +45,6 @@ class AdaptiveLinkElement(Element):
 
         space:
             The network of the links, or `None` for one link.
-
-        on:
-            `'edges'` for one link on every edge of the network, or `None`.
     """
 
     def __init__(
@@ -56,9 +53,8 @@ class AdaptiveLinkElement(Element):
         *,
         kappa: object = 0.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.kappa = kappa
 
 
@@ -128,12 +124,15 @@ class AdaptiveCouplingInteraction(Interaction):
         difference = s.get_value(f'{self.group}.theta', at='target') - s.get_value(f'{self.group}.theta', at='source')
         self.laws_ = [
             DynamicLaw(
-                target=s.get_value(f'{self.group}.theta', at='target').diff(s.t),
-                rate=-s.K * s.get_value(f'{self.group}.kappa', at='edge') * sin(difference + s.alpha),
+                target=s.get_value(f'{self.group}.theta', at='target').diff(s.get_value('time')),
+                rate=-s.get_value('K')
+                * s.get_value(f'{self.group}.kappa', at='edge')
+                * sin(difference + s.get_value('alpha')),
             ),
             DynamicLaw(
-                target=s.get_value(f'{self.group}.kappa', at='edge').diff(s.t),
-                rate=-s.epsilon * (s.get_value(f'{self.group}.kappa', at='edge') + sin(difference + s.beta)),
+                target=s.get_value(f'{self.group}.kappa', at='edge').diff(s.get_value('time')),
+                rate=-s.get_value('epsilon')
+                * (s.get_value(f'{self.group}.kappa', at='edge') + sin(difference + s.get_value('beta'))),
             ),
         ]
 

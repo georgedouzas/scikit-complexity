@@ -143,7 +143,7 @@ class LennardJonesInteraction(Interaction):
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, within=Neighborhood('radius', {'radius': cutoff}))
+        super().__init__(label, space=Neighborhood('radius', {'radius': cutoff}))
         self.first = first
         self.second = second
         self.cutoff = cutoff
@@ -237,7 +237,7 @@ def test_lammps_rejects_pair_energy_without_lepton_form():
     system = System(
         components=[
             BodyElement('gas', x=_lattice(4), n_members=4),
-            Interaction('hyperbolic', among='gas', within=Neighborhood('radius', {'radius': 1.0}), laws=_hyperbolic),
+            Interaction('hyperbolic', space=Neighborhood('radius', {'radius': 1.0}), laws=_hyperbolic),
         ],
         space=ContinuousSpace(n_dim=2),
     )
@@ -270,8 +270,7 @@ def test_lammps_custom_pair_energy_matches_native_forces():
             ),
             Interaction(
                 'exp',
-                among='gas',
-                within=Neighborhood('radius', {'radius': CUTOFF}),
+                space=Neighborhood('radius', {'radius': CUTOFF}),
                 laws=_exponential(eps=2.0),
             ),
         ],
@@ -291,7 +290,7 @@ def test_lammps_conditional_pair_energy_matches_native_forces():
                 x=_lattice(100) + np.random.default_rng(1).normal(0, 0.1, (100, 2)),
                 n_members=100,
             ),
-            Interaction('contact', among='gas', within=Neighborhood('radius', {'radius': CUTOFF}), laws=_stepwise()),
+            Interaction('contact', space=Neighborhood('radius', {'radius': CUTOFF}), laws=_stepwise()),
         ],
         space=ContinuousSpace(n_dim=2),
     )
@@ -448,7 +447,7 @@ class CrowdsLennardJonesInteraction(Interaction):
     """Lennard-Jones force between every pair of members of two crowds closer than the cutoff."""
 
     def __init__(self, label: str, *, first: Role, second: Role, epsilon: float = 1.0, sigma: float = 1.0) -> None:
-        super().__init__(label, within=Neighborhood('radius', {'radius': CUTOFF}))
+        super().__init__(label, space=Neighborhood('radius', {'radius': CUTOFF}))
         self.first = first
         self.second = second
         self.epsilon = epsilon

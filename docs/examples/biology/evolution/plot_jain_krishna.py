@@ -139,13 +139,13 @@ class AutocatalyticGrowthInteraction(Interaction):
                 The namespace of the group of species.
         """
         super()._prepare(context)
-        s = context.target
-        grown = s.x + context.h * neighbors(s.other.x) + 1e-6
+        s = context.get_value(self.target)
+        grown = s.x + context.get_value('h') * neighbors(s.other.x) + 1e-6
         if not self.updates:
             self.laws_: list[DynamicLaw] = [DynamicLaw(target=s.x, update=grown / reduction(grown))]
             return
         key = s.x + 1e-9 * s.tie
-        update = mod(context.t, context.period) > context.period - 3 / 2
+        update = mod(context.get_value('time'), context.get_value('period')) > context.get_value('period') - 3 / 2
         least = where(both(key <= reduction(key, kind='min'), update), 1, 0)
         self.laws_ = [
             DynamicLaw(target=s.x, update=grown / reduction(grown)),

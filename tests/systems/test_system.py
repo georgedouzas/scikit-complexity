@@ -12,7 +12,7 @@ from sklearn.base import clone
 from skcomplex.components.laws import DynamicLaw, StaticLaw
 from skcomplex.components.laws.terms import BaseTerm, NoiseTerm, RateTerm
 from skcomplex.components.laws.utils import neighbors, reduction, series
-from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.components.spaces import CellSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend
 from skcomplex.engine.solvers import (
     GillespieSolver,
@@ -489,11 +489,15 @@ class _Majority(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'nodes',
-        along: str | None = 'hyperedges',
-        along_params: dict[str, object] | None = None,
+        group: str = 'nodes',
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='hyperedges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull towards the mean of the members of the hyperedge."""
@@ -501,8 +505,16 @@ class _Majority(Interaction):
         s = context
         self.laws_ = [
             DynamicLaw(
-                target=s.member.x.diff(s.t),
-                rate=2.0 * (reduction(s.members.x, kind='mean', over=s.members) - s.member.x),
+                target=s.get_value(f'{self.group}.x', at='member').diff(s.get_value('time')),
+                rate=2.0
+                * (
+                    reduction(
+                        s.get_value(f'{self.group}.x', at='members'),
+                        kind='mean',
+                        over=s.get_value(self.group, at='members'),
+                    )
+                    - s.get_value(f'{self.group}.x', at='member')
+                ),
             ),
         ]
 
@@ -583,7 +595,7 @@ def test_prepare_reports_two_children_of_one_label():
 
 def test_elements_on_edges_take_the_network_of_their_system():
     """Test that an element on the edges of the network of its system has one member per edge."""
-    weights = Element('weights', values={'n': 1.0}, on='edges')
+    weights = Element('weights', values={'n': 1.0}, space=CellSpace(kind='edges'))
     system = System(
         components=[weights, _growth('growth', 'weights')],
         space=NetworkSpace(nx.cycle_graph(30)),

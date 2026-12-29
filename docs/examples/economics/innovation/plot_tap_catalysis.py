@@ -25,7 +25,7 @@ from shared.checks import check_system
 from skcomplex.analysis import autocatalytic_sets
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, hyperedge, reduction, where
-from skcomplex.components.spaces import NetworkSpace
+from skcomplex.components.spaces import CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -153,10 +153,11 @@ class TapCatalysisSystem(BaseSystem):
         """
 
         def laws(s: SimpleNamespace) -> list[DynamicLaw]:
-            present = reduction(1, kind='count', over=s.target)
+            created, other = s.get_value('goods', at='created'), s.get_value('goods', at='j')
+            present = reduction(1, kind='count', over=s.get_value('goods'))
             combinations = math.prod(present - parent for parent in range(order)) / math.factorial(order)
             rate = where(present < self.goods, self.alpha**order * combinations, 0)
-            change = {hyperedge(s.created, s.j, size=order + 1): 1, edge(s.created, s.j): 1, edge(s.j, s.created): 1}
+            change = {hyperedge(created, other, size=order + 1): 1, edge(created, other): 1, edge(other, created): 1}
             jump = {'frequency': rate, 'change': change, 'weight': self.pc, 'draw': 'each'}
             return [DynamicLaw(jumps={'combine': jump})]
 
@@ -167,8 +168,7 @@ class TapCatalysisSystem(BaseSystem):
         growth = [
             Interaction(
                 f'order_{order}',
-                roles={'target': 'goods', 'created': 'goods'},
-                along='pairs',
+                space=CellSpace(kind='pairs'),
                 laws=self._get_combination_laws(order),
             )
             for order in range(1, self.parents + 1)

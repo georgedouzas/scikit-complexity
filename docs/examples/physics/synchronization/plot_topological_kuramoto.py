@@ -49,7 +49,7 @@ class TriangleElement(Element):
     """
 
     def __init__(self, label: str, *, w: object = 1.0, space: BaseSpace | None = None) -> None:
-        super().__init__(label, space=space, on='hyperedges' if space is not None else None)
+        super().__init__(label, space=space)
         self.w = w
 
 
@@ -382,7 +382,7 @@ class TopologicalKuramotoSystem(BaseSystem):
         elements: list[Element] = [nodes, links]
         triangles = None
         if self.model == 'NLT':
-            elements.append(TriangleElement('triangles', space=space))
+            elements.append(TriangleElement('triangles', space=space.get_cells('hyperedges')))
             triangles = 'triangles'
         interactions = [
             PhaseRotationInteraction('node_rotation', target='nodes', omega=node_frequencies),

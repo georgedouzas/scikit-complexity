@@ -30,7 +30,7 @@ from shared.checks import check_system
 from skcomplex.analysis import distribution
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver
@@ -187,7 +187,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
     @staticmethod
     def _get_flow(s: SimpleNamespace, member: SimpleNamespace, other: SimpleNamespace) -> Expression:
         """Return the flow `(J / c) (W_j - W_i)` from saver `j` to saver `i`, at the rate and degree of `s`."""
-        return s.J / s.degree * (other.W - member.W)
+        return s.get_value('J') / s.get_value('degree') * (other.W - member.W)
 
     @staticmethod
     def _get_returns(s: SimpleNamespace) -> list[DynamicLaw]:
@@ -211,9 +211,10 @@ class BouchaudMezardWealthSystem(BaseSystem):
     def _get_edge_exchange(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the exchange of both ends of a link."""
         flow = BouchaudMezardWealthSystem._get_flow
+        target, source = s.get_value('agents', at='target'), s.get_value('agents', at='source')
         return [
-            DynamicLaw(target=s.target.W, rate=flow(s, s.target, s.source)),
-            DynamicLaw(target=s.source.W, rate=flow(s, s.source, s.target)),
+            DynamicLaw(target=target.W, rate=flow(s, target, source)),
+            DynamicLaw(target=source.W, rate=flow(s, source, target)),
         ]
 
     def _build_system(self) -> System:
@@ -236,8 +237,7 @@ class BouchaudMezardWealthSystem(BaseSystem):
             agents = NetworkSaverElement('agents', W=self.wealth, space=NetworkSpace(self.graph))
             exchange = Interaction(
                 'exchange',
-                among='agents',
-                along='edges',
+                space=CellSpace(kind='edges'),
                 constants={'J': self.J, 'degree': degree},
                 laws=self._get_edge_exchange,
             )

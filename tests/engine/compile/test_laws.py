@@ -200,9 +200,8 @@ class PairElement(Element):
         *,
         U: Annotated[object, U1] = (1.0, 0.0),
         space: BaseSpace | None = None,
-        on: str | None = None,
     ):
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.U = U
 
 
@@ -258,8 +257,7 @@ def test_drive_of_one_component_of_a_matrix_state_raises_an_error():
     links = PairElement(
         'links',
         U=np.tile((1.0, 0.0), (18, 1)),
-        space=CellComplexSpace(LatticeSpace((3, 3))),
-        on='edges',
+        space=CellComplexSpace(LatticeSpace((3, 3))).get_cells('edges'),
     )
     system = System(components=[links, PartialInteraction('part', target='links')])
     with pytest.raises(ValidationError, match='Target the whole state'):

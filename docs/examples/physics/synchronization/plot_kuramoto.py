@@ -157,10 +157,16 @@ class EdgeCouplingInteraction(Interaction):
         super()._prepare(context)
         s = context
         first, second = s.get_value(f'{self.group}.theta', at='source'), s.get_value(f'{self.group}.theta', at='target')
-        weight = s.K
+        weight = s.get_value('K')
         self.laws_ = [
-            DynamicLaw(target=second.diff(s.t), rate=weight * sin(first - second - s.alpha)),
-            DynamicLaw(target=first.diff(s.t), rate=weight * sin(second - first - s.alpha)),
+            DynamicLaw(
+                target=second.diff(s.get_value('time')),
+                rate=weight * sin(first - second - s.get_value('alpha')),
+            ),
+            DynamicLaw(
+                target=first.diff(s.get_value('time')),
+                rate=weight * sin(second - first - s.get_value('alpha')),
+            ),
         ]
 
 

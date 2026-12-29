@@ -126,8 +126,16 @@ class ThreeBodyConsensusInteraction(Interaction):
         super()._prepare(s)
         x = s.get_value(f'{self.group}.x', at='member')
         first, second = (other.x for other in s.get_value(self.group, at='others'))
-        active = where(sin(2 * pi * s.t / s.period + s.get_value(f'{self.group}.phase', at='hyperedge')) > 0, 1, 0)
-        pull = exp(s.reinforcement * abs(first - second)) * (first + second - 2 * x)
+        active = where(
+            sin(
+                2 * pi * s.get_value('time') / s.get_value('period')
+                + s.get_value(f'{self.group}.phase', at='hyperedge'),
+            )
+            > 0,
+            1,
+            0,
+        )
+        pull = exp(s.get_value('reinforcement') * abs(first - second)) * (first + second - 2 * x)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, rate=active * pull)]
 
 

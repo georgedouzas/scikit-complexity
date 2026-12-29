@@ -158,6 +158,23 @@ def test_get_cells_of_edges_hold_one_member_per_edge():
     assert np.asarray(run.get_values('links.w')[-1]).tolist() == pytest.approx([2.0] * 6)
 
 
+def test_get_cells_of_edges_hold_one_member_per_edge_in_the_order_of_the_graph():
+    """Test that a group on the 30 edges of a network holds 30 members, one per edge in the order of its edges."""
+    graph = nx.gnm_random_graph(15, 30, seed=0)
+    network = NetworkSpace(graph)
+    nodes = Element('nodes', values={'index': np.arange(15.0)}, space=network)
+    links = Element('links', values={'w': np.zeros(30)}, space=network.get_cells('edges'))
+
+    def mark(system):
+        ends = 100 * system.get_value('nodes.index', at='source') + system.get_value('nodes.index', at='target')
+        return [DynamicLaw(target=system.get_value('links.w', at='edge', order=1), rate=ends)]
+
+    mark_ends = Interaction('mark', space=network.get_cells('edges'), laws=mark)
+    run = System(components=[nodes, links, mark_ends]).prepare().simulate(horizon=1.0)
+    expected = [100 * min(edge) + max(edge) for edge in graph.edges()]
+    assert np.asarray(run.get_values('links.w')[-1]).tolist() == pytest.approx(expected)
+
+
 @pytest.mark.parametrize('cells', [{'kind': 'edges', 'layer': 'contacts'}, {'kind': 'contacts'}])
 def test_get_cells_of_a_layer_run_the_laws_along_its_edges(cells):
     """Test that laws on the edges of a layer, named by `layer` or by the layer, run along the edges of the layer."""

@@ -1118,7 +1118,7 @@ class SitesDriveInteraction(Interaction):
 
 def _compile_time(n_links):
     """Return the shortest of two compile times of a zero-range ring written with one interaction per link."""
-    sites = Element('sites', values={'n': np.ones(n_links)}, space=LatticeSpace(n_links), on='sites')
+    sites = Element('sites', values={'n': np.ones(n_links)}, space=LatticeSpace(n_links).get_cells('sites'))
     links = [
         ZeroRangeHopInteraction(f'hop_{index}', link=(f'sites[{index}]', f'sites[{(index + 1) % n_links}]'))
         for index in range(n_links)
@@ -1145,7 +1145,7 @@ class LennardJonesInteraction(Interaction):
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, within=Neighborhood('radius', {'radius': cutoff}))
+        super().__init__(label, space=Neighborhood('radius', {'radius': cutoff}))
         self.first = first
         self.second = second
         self.cutoff = cutoff
@@ -1992,9 +1992,8 @@ class SpinElement(Element):
         spin: int = 1,
         T: float = 2.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.spin = spin
         self.T = T
 

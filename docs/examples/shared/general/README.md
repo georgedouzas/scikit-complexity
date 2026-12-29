@@ -133,7 +133,7 @@ from `x'`, and the boundary of the space acts on `x`.
 
 **How it combines.** It lives in a
 [`ContinuousSpace`](../../../overview/user_guide/core_components/spaces.md#continuousspace). An
-[`Interaction`](../../../overview/user_guide/core_components/interactions.md#interaction) with `within=Neighborhood('radius', {'radius': r})` adds forces between
+[`Interaction`](../../../overview/user_guide/core_components/interactions.md#interaction) with `space=Neighborhood('radius', {'radius': r})` adds forces between
 points, such as those of a gas or of a flock.
 
 **A field realization.** Physics gives the mass of points to an `InertiaInteraction`, and its forces divide by the

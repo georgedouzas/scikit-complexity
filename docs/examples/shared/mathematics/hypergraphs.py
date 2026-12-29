@@ -117,7 +117,10 @@ class SizeBiasedMoveInteraction(Interaction):
             - member.p / member.D
         )
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=member.p.diff(s.t), rate=weight * inflow - weight**2 * member.p / member.D),
+            DynamicLaw(
+                target=member.p.diff(s.get_value('time')),
+                rate=weight * inflow - weight**2 * member.p / member.D,
+            ),
         ]
 
 

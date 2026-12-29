@@ -126,7 +126,7 @@ class LennardJonesInteraction(Interaction):
         epsilon: Annotated[float, RealSet.open(0, oo)] = 1.0,
         sigma: Annotated[float, RealSet.open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, within=Neighborhood('radius', {'radius': cutoff}))
+        super().__init__(label, space=Neighborhood('radius', {'radius': cutoff}))
         self.first = first
         self.second = second
         self.cutoff = cutoff
@@ -424,11 +424,11 @@ def test_numpy_backend_calls_vector_call_once_per_step():
 
     def laws(s):
         """Return the rotation of the pair by a call."""
-        x, y = s.target.x, s.target.y
+        x, y = s.get_value('pair.x'), s.get_value('pair.y')
         return [DynamicLaw(target=vector([x, y]), update=Call(rotate, (x, y)))]
 
     system = System(
-        components=[PairElement('pair'), Interaction('turn', roles={'target': 'pair'}, laws=laws)],
+        components=[PairElement('pair'), Interaction('turn', laws=laws)],
     )
     trajectory = _run(system, 4, backend=NumpyBackend())
     assert trajectory.get_values('pair.x').tolist() == [1.0, 0.0, -1.0, 0.0, 1.0]

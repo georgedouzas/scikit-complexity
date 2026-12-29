@@ -54,9 +54,6 @@ class ColorLinkElement(Element):
 
         space:
             The cell complex whose edges hold one link each, or `None` for one link.
-
-        on:
-            `'edges'` for one link per edge of the space.
     """
 
     def __init__(
@@ -65,9 +62,8 @@ class ColorLinkElement(Element):
         *,
         U: Annotated[object, COLOR] = tuple(COLOR.identity),
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.U = U
 
 
@@ -85,9 +81,6 @@ class IsospinLinkElement(Element):
 
         space:
             The cell complex whose edges hold one link each, or `None` for one link.
-
-        on:
-            `'edges'` for one link per edge of the space.
     """
 
     def __init__(
@@ -96,9 +89,8 @@ class IsospinLinkElement(Element):
         *,
         U: Annotated[object, ISOSPIN] = tuple(ISOSPIN.identity),
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.U = U
 
 
@@ -320,7 +312,7 @@ class LatticeYangMillsSystem(BaseSystem):
             matrices = group.get_uniform_of(check_random_state(self.random_state), count)
         else:
             matrices = np.asarray(self.links, dtype=complex)
-        group_links = element('links', U=group.get_components_of(matrices), space=space, on='edges')
+        group_links = element('links', U=group.get_components_of(matrices), space=space.get_cells('edges'))
         sampling = WilsonSamplingInteraction(
             'wilson',
             target='links',
@@ -512,9 +504,8 @@ class _IsospinLinks(Element):
         U: Annotated[object, ISOSPIN] = tuple(ISOSPIN.identity),
         beta: float = 2.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.U = U
         self.beta = beta
 
@@ -529,9 +520,8 @@ class _ColorLinks(Element):
         U: Annotated[object, COLOR] = tuple(COLOR.identity),
         beta: float = 4.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.U = U
         self.beta = beta
 
@@ -540,7 +530,7 @@ def _matrix_system(shape, group, sampling, seed=0, element=_IsospinLinks, *, bet
     """Return a system of matrix links of a lattice complex from random links, sampled by an interaction."""
     space = CellComplexSpace(LatticeSpace(shape)).prepare()
     initial = group.get_components_of(group.get_uniform_of(np.random.default_rng(seed), space.incidences_[0].shape[0]))
-    links = element('links', U=initial, beta=beta, space=space, on='edges')
+    links = element('links', U=initial, beta=beta, space=space.get_cells('edges'))
     return space, System(components=[links, sampling]).prepare()
 
 

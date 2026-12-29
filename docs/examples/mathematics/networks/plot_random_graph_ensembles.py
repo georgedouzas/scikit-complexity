@@ -27,7 +27,7 @@ from shared.checks import check_system, expect_error
 from shared.mathematics.networks import DEGREE_VISUAL
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, neighbors, where
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -105,7 +105,7 @@ class LatticeLinkElement(Element):
         added: Annotated[object, FiniteEnumeratedSet([0, 1])] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, space=space, on='edges' if space is not None else None)
+        super().__init__(label, space=space)
         self.first = first
         self.second = second
         self.added = added
@@ -315,13 +315,13 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         space = NetworkSpace(ring)
         ends = np.sort(np.asarray(ring.edges(), dtype=float).reshape(-1, 2), axis=1)
         nodes = EnsembleNodeElement('nodes', position=np.arange(self.n_nodes, dtype=float), space=space)
-        links = LatticeLinkElement('links', first=ends[:, 0], second=ends[:, 1], space=space)
+        links = LatticeLinkElement('links', first=ends[:, 0], second=ends[:, 1], space=space.get_cells('edges'))
         rate = 1 - (1 - self.rewiring) ** (1 / self.steps)
         reach = int(self.mean_degree) // 2
-        name, get_laws, roles = ('rewiring', self._get_rewiring, None)
-        if self.ensemble == 'newman_watts':
-            name, get_laws, roles = ('shortcuts', self._get_shortcuts, {'created': 'links'})
-        change = Interaction(name, among='nodes', roles=roles, along='edges', laws=lambda s: get_laws(s, rate, reach))
+        name, get_laws = (
+            ('shortcuts', self._get_shortcuts) if self.ensemble == 'newman_watts' else ('rewiring', self._get_rewiring)
+        )
+        change = Interaction(name, space=CellSpace(kind='edges'), laws=lambda s: get_laws(s, rate, reach))
         return System(
             self.label,
             components=[nodes, links, RandomGraphEnsemblesSystem._get_degree(), change],
@@ -336,13 +336,15 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         the link from the place `i` to the place `i + j` is `i`, which comes last in node order when the link wraps
         around the ring. A rewired link has left the places it joined, so it is never rewired again.
         """
-        moved = (s.source.position - s.edge.first) ** 2 + (s.target.position - s.edge.second) ** 2
+        source, target = s.get_value('nodes', at='source'), s.get_value('nodes', at='target')
+        link, other = s.get_value('links', at='edge'), s.get_value('nodes', at='j')
+        moved = (source.position - link.first) ** 2 + (target.position - link.second) ** 2
         chance = rate * where(moved < 1, 1, 0)
-        wraps = where(s.edge.second - s.edge.first > reach, 1, 0)
-        removed = {edge(s.source, s.target): -1}
+        wraps = where(link.second - link.first > reach, 1, 0)
+        removed = {edge(source, target): -1}
         jumps = {
-            'rewire': {'probability': chance * (1 - wraps), 'change': {**removed, edge(s.source, s.j): 1}},
-            'rewire_wrapped': {'probability': chance * wraps, 'change': {**removed, edge(s.target, s.j): 1}},
+            'rewire': {'probability': chance * (1 - wraps), 'change': {**removed, edge(source, other): 1}},
+            'rewire_wrapped': {'probability': chance * wraps, 'change': {**removed, edge(target, other): 1}},
         }
         return [DynamicLaw(jumps=jumps)]
 
@@ -355,12 +357,14 @@ class RandomGraphEnsemblesSystem(BaseSystem):
         + j` is `i`, which comes last in node order when the link wraps around the ring. A shortcut starts marked, so it
         adds no shortcut of its own.
         """
-        chance = rate * (1 - s.edge.added)
-        wraps = where(s.edge.second - s.edge.first > reach, 1, 0)
-        marked = {s.created.added: 1, s.edge.added: 1}
+        source, target = s.get_value('nodes', at='source'), s.get_value('nodes', at='target')
+        link, other = s.get_value('links', at='edge'), s.get_value('nodes', at='j')
+        chance = rate * (1 - link.added)
+        wraps = where(link.second - link.first > reach, 1, 0)
+        marked = {s.get_value('links.added', at='created'): 1, link.added: 1}
         jumps = {
-            'shortcut': {'probability': chance * (1 - wraps), 'change': {edge(s.source, s.j): 1}, 'reset': marked},
-            'shortcut_wrapped': {'probability': chance * wraps, 'change': {edge(s.target, s.j): 1}, 'reset': marked},
+            'shortcut': {'probability': chance * (1 - wraps), 'change': {edge(source, other): 1}, 'reset': marked},
+            'shortcut_wrapped': {'probability': chance * wraps, 'change': {edge(target, other): 1}, 'reset': marked},
         }
         return [DynamicLaw(jumps=jumps)]
 

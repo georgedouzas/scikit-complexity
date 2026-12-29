@@ -114,7 +114,7 @@ class ActivityFiringInteraction(Interaction):
         """
         super()._prepare(context)
         start, end = context.get_value(self.nodes, at='i'), context.get_value(self.nodes, at='j')
-        fire = {'probability': context.a, 'change': {edge(start, end): self.m}}
+        fire = {'probability': context.get_value('a'), 'change': {edge(start, end): self.m}}
         self.laws_ = [DynamicLaw(jumps={'fire': fire})]
 
 

@@ -112,9 +112,6 @@ class CytokineLinkElement(Element):
 
         space:
             The network whose edges hold one link each, or `None` for one link.
-
-        on:
-            The edges of the network that hold the links, `'edges'` for those of its graph or the name of a layer.
     """
 
     def __init__(
@@ -123,9 +120,8 @@ class CytokineLinkElement(Element):
         *,
         kappa: Annotated[float | Array, RealSet.closed(-1, 1)] = 0.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.kappa = kappa
 
 
@@ -209,9 +205,9 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         self.laws_ = [
             DynamicLaw(
                 target=s.get_value(f'{self.group}.phi', at='target'),
-                rate=-(s.a + kappa) * sin(difference + s.alpha) / s.N,
+                rate=-(s.get_value('a') + kappa) * sin(difference + s.get_value('alpha')) / s.get_value('N'),
             ),
-            DynamicLaw(target=kappa, rate=-s.epsilon * (kappa + sin(difference - s.beta))),
+            DynamicLaw(target=kappa, rate=-s.get_value('epsilon') * (kappa + sin(difference - s.get_value('beta')))),
         ]
 
 
@@ -264,7 +260,7 @@ class LayerCouplingInteraction(Interaction):
         self.laws_ = [
             DynamicLaw(
                 target=s.get_value(f'{self.group}.phi', at='target'),
-                rate=-s.sigma
+                rate=-s.get_value('sigma')
                 * sin(s.get_value(f'{self.group}.phi', at='target') - s.get_value(f'{self.group}.phi', at='source')),
             ),
         ]

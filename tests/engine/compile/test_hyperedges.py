@@ -8,11 +8,10 @@ import pytest
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
-from skcomplex.components.spaces import NetworkSpace
+from skcomplex.components.spaces import CellSpace, NetworkSpace
 from skcomplex.engine.compile._hyperedges import HyperedgeTables
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction, System
-from skcomplex.types import Role
 
 HYPEREDGES = [(0, 1, 2), (1, 2, 3, 4), (2, 4)]
 REDUCTIONS = {
@@ -31,22 +30,37 @@ class ReducedInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
-        along: str | None = 'hyperedges',
-        along_params: dict[str, object] | None = None,
+        group: str,
+        space: CellSpace | None = None,
         reduce: str = 'sum',
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.reduce = reduce
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='hyperedges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the reduction as the rate of the focal member."""
         super()._prepare(context)
         s = context
         if self.reduce == 'variance':
-            self.laws_ = [DynamicLaw(target=s.member.x, rate=reduction(s.members.x, kind='var', over=s.members))]
+            self.laws_ = [
+                DynamicLaw(
+                    target=s.get_value(f'{self.group}.x', at='member'),
+                    rate=reduction(
+                        s.get_value(f'{self.group}.x', at='members'),
+                        kind='var',
+                        over=s.get_value(self.group, at='members'),
+                    ),
+                ),
+            ]
         else:
-            self.laws_ = [DynamicLaw(target=s.member.x, rate=REDUCTIONS[self.reduce][0](s))]
+            self.laws_ = [
+                DynamicLaw(target=s.get_value(f'{self.group}.x', at='member'), rate=REDUCTIONS[self.reduce][0](s)),
+            ]
 
 
 def _system(reduce: str, values: np.ndarray) -> System:
@@ -55,7 +69,7 @@ def _system(reduce: str, values: np.ndarray) -> System:
     return System(
         components=[
             Element('nodes', values={'x': values}, space=space),
-            ReducedInteraction('reduced', among='nodes', reduce=reduce),
+            ReducedInteraction('reduced', group='nodes', reduce=reduce),
         ],
     )
 

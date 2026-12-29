@@ -63,7 +63,7 @@ class RegulatedLinkElement(Element):
         sign: Annotated[object, FiniteEnumeratedSet([-1, 1])] = 1,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, space=space, on='edges' if space is not None else None)
+        super().__init__(label, space=space)
         self.active = active
         self.sign = sign
 
@@ -171,7 +171,7 @@ class TriadicRegulationInteraction(Interaction):
         s = context
         regulator = s.get_value(self.group, at='others')[1].active
         allowed = where(s.get_value(f'{self.group}.sign', at='edge') > 0, regulator, 1 - regulator)
-        retained = draw('retained', 'bernoulli', p=s.p) * allowed
+        retained = draw('retained', 'bernoulli', p=s.get_value('p')) * allowed
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=s.get_value(f'{self.group}.active', at='edge'), update=retained, label=self.phase),
         ]
@@ -316,7 +316,7 @@ class TriadicPercolationSystem(BaseSystem):
         hyperedges, signs = self._get_regulated_links(graph, self.negative, rng)
         space = NetworkSpace(graph, hyperedges=hyperedges)
         nodes = RegulatedNodeElement('nodes', space=space)
-        links = RegulatedLinkElement('links', sign=signs, space=space)
+        links = RegulatedLinkElement('links', sign=signs, space=space.get_cells('edges'))
         interactions = [
             TriadicRegulationInteraction('regulation', group='nodes', p=self.p, phase='regulation'),
             GiantComponentInteraction('percolation', nodes='nodes', links='links', phase='percolation'),

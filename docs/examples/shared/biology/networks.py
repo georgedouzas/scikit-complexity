@@ -209,7 +209,7 @@ class EdgeDrawInteraction(Interaction):
         edge = context.get_value(self.group, at='edge')
         weight = getattr(edge, self.state)
         drawn = draw(self._get_name('draw'), 'uniform', loc=self.low, scale=self.high - self.low)
-        kept = weight + context.noise * draw(self._get_name('drift'), 'norm') if self.noise else weight
+        kept = weight + context.get_value('noise') * draw(self._get_name('drift'), 'norm') if self.noise else weight
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=weight, update=where(edge.fresh > 1 / 2, drawn, kept)),
             DynamicLaw(target=edge.fresh, update=0),
@@ -396,9 +396,6 @@ class WeightedEdgeElement(Element):
 
         space:
             The network whose edges hold one member each, or `None` for one edge.
-
-        on:
-            `'edges'` for one member per edge of the network, or `None` for one per node.
     """
 
     def __init__(
@@ -408,9 +405,8 @@ class WeightedEdgeElement(Element):
         w: float | Array = 0.0,
         fresh: Annotated[float | Array, FiniteEnumeratedSet([0, 1])] = 1.0,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.w = w
         self.fresh = fresh
 

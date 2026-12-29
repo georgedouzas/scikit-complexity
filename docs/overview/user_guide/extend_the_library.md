@@ -67,7 +67,7 @@ A general binding or law comes in variants, each given as a named value, a froze
 
 | Argument | Variants |
 | --- | --- |
-| `along` of an `Interaction` | `'edges'`, `'hyperedges'`, `'partition'`, or `'neighborhoods'`, with the layer of the edges and the size of the hyperedges or groups in `along_params` |
+| `kind` of a `CellSpace` | `'edges'`, `'hyperedges'`, `'pairs'`, `'partition'`, or `'neighborhoods'`, with the layer of the edges and the size of the hyperedges or groups in `params` |
 | `schedules` of a `LatticeSolver` | `'synchronous'`, `'random-sequential'`, `'random-site'`, `'checkerboard'`, or `'colored'` for each local update |
 | `metric` of a `Neighborhood` of the kind `'radius'` | A distance, such as `'chebyshev'` or `'manhattan'` |
 | The pairing of `pairs` | `'random'`, `'partners'`, or a function that returns the pairs |
@@ -359,9 +359,9 @@ One example for each step follows.
 
 1. [`Interaction`](core_components/interactions.md#interaction) binds roles, pairs within a neighbourhood, or the
    edges of a network, and `System` holds the components of a system, so both are structural bases of the core.
-2. The binding `along='partition'` of [`Interaction`](core_components/interactions.md#random-groups) stays in the
-   core, since a compile pass lowers it to kernels over random groups redrawn every step. Its name is the mathematics
-   it does, and economics and social science both form groups.
+2. The cells `CellSpace(kind='partition')` of [`Interaction`](core_components/interactions.md#random-groups) stay in
+   the core, since a compile pass lowers them to kernels over random groups redrawn every step. Their name is the
+   mathematics they do, and economics and social science both form groups.
 3. 
    [`MovementInteraction`](https://github.com/georgedouzas/scikit-complexity/blob/main/docs/examples/shared/general/README.md#movementinteraction)
    returns update laws of agents, which the core already runs, and systems of several fields use it, so it lives in

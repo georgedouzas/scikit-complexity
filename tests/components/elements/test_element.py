@@ -9,9 +9,9 @@ import pytest
 from sklearn.base import clone
 
 from skcomplex.components.laws import DynamicLaw
-from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
+from skcomplex.components.spaces import CellSpace, ContinuousSpace, LatticeSpace, NetworkSpace, PhaseSpace
 from skcomplex.engine.compile._pass_compiler import PassCompiler
-from skcomplex.errors import LabelError, ValidationError
+from skcomplex.errors import LabelError, SpaceError, ValidationError
 from skcomplex.systems import Element, Interaction, System
 from skcomplex.types import Observable, Quantity
 
@@ -248,28 +248,35 @@ def test_prepare_accepts_a_number_of_members_counted_by_numpy():
 
 
 @pytest.mark.parametrize(
-    ('on', 'space'),
-    [('links', NetworkSpace(nx.path_graph(3))), ('edges', ContinuousSpace(n_dim=2)), ('edges', None)],
+    ('cells', 'space'),
+    [('links', NetworkSpace(nx.path_graph(3))), ('edges', ContinuousSpace(n_dim=2))],
 )
-def test_prepare_rejects_an_on_that_names_no_links_of_a_network(on, space):
-    """Test that `on` other than the edges, hyperedges, or a layer of a network raises an error with an example."""
-    with pytest.raises(ValidationError, match=r"has on = .*'edges', 'hyperedges', or the name of a layer"):
-        Element('links', values={'sign': 1}, space=space, on=on).prepare()
+def test_prepare_rejects_cells_that_a_space_does_not_have(cells, space):
+    """Test that a view of cells a space does not have, such as a missing layer, raises an error that names them."""
+    with pytest.raises(SpaceError, match=f'{cells!r}'):
+        Element('links', values={'sign': 1}, space=space.get_cells(cells)).prepare()
 
 
-def test_prepare_accepts_an_on_that_names_a_layer_of_a_network():
-    """Test that `on` may name a layer of a network space, whose edges hold one member each."""
+def test_prepare_rejects_cells_of_a_system_without_a_network():
+    """Test that an element on the edges of the space of its system needs a system with a network."""
+    with pytest.raises(ValidationError, match=r"sits on the cells 'edges', which need a network space"):
+        Element('links', values={'sign': 1}, space=CellSpace(kind='edges'))._get_compiled().prepare()
+
+
+def test_prepare_accepts_cells_of_a_layer_of_a_network():
+    """Test that a view may name a layer of a network space, whose edges hold one member each."""
     space = NetworkSpace(nx.path_graph(3), layers={'roads': nx.complete_graph(3)})
     assert Element('links', values={'sign': 1}, space=space.get_cells('roads'))._get_compiled().on == 'roads'
 
 
-def test_prepare_reads_on_against_the_space_of_its_system():
+def test_prepare_reads_cells_against_the_space_of_its_system():
     """Test that an element on the edges without a space of its own sits on the network its system gives."""
-    assert Element('links', on='edges')._prepare_in(NetworkSpace(nx.path_graph(3))).on == 'edges'
+    compiled = Element('links', space=CellSpace(kind='edges'))._get_compiled()
+    assert compiled._prepare_in(NetworkSpace(nx.path_graph(3))).on == 'edges'
 
 
 def test_prepare_rejects_a_value_of_its_own_named_on():
-    """Test that `on` is reserved for the part of a network space, so a switch with a value `on` must rename it."""
+    """Test that `on` is reserved for the cells of a network space, so a switch with a value `on` must rename it."""
 
     class SwitchElement(Element):
         """Switch whose value `on` is 1 when it is closed."""
@@ -278,10 +285,7 @@ def test_prepare_rejects_a_value_of_its_own_named_on():
             super().__init__(label)
             self.on = on
 
-    with pytest.raises(
-        ValidationError,
-        match=r'on, states, constants, laws, components are reserved, so rename a value',
-    ):
+    with pytest.raises(ValidationError, match=r'on, states, constants, laws, components are reserved, so rename'):
         SwitchElement('switch', on=0.0).prepare()
 
 

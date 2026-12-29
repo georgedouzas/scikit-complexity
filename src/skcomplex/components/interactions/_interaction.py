@@ -317,9 +317,29 @@ class GenericInteraction(BaseInteraction):
         if space.space is not None:
             clone(space).prepare()
             space._check_hyperedges()
+        else:
+            space._check()
         along, settings = space._get_along()
         compiled.along, compiled.along_params = along, settings or None
         return compiled
+
+    def _get_grouped(self, groups: Sequence[str]) -> GenericInteraction:
+        """Return the interaction with the group of its cells, given the groups of sites.
+
+        Laws on a view of cells that name no group, such as laws given as a list, run among the one group on the sites
+        of the system. With several such groups, or pairs whose jump creates a member, the interaction stays as it is.
+
+        Args:
+            groups:
+                The labels of the elements with one member per site of the space of the system.
+        """
+        runs_on_cells = self.along is not None or self.within is not None
+        creates = self.along == 'pairs' and self._get_binding(CREATED) is not None
+        if self.among is not None or not runs_on_cells or len(groups) != 1 or creates:
+            return self
+        grouped = copy.copy(self)
+        grouped.among = groups[0]
+        return grouped
 
     def _check(self) -> None:
         """Raise an error for roles, laws, or groups the interaction cannot take.
@@ -436,12 +456,16 @@ class GenericInteraction(BaseInteraction):
             )
             raise ValidationError(error_msg)
         if self.along in {'partition', 'neighborhoods'} and self.among is None:
-            error_msg = f'{self.label!r} runs along groups of members. Name their group with `among`.'
+            error_msg = (
+                f'{self.label!r} runs on groups of members, but its laws name no group and the system has none or '
+                "several on its sites. Read the group by path, such as s.get_value('nodes.x', at='member')."
+            )
             raise ValidationError(error_msg)
         if self.along == 'pairs' and self.among is None and CREATED not in (self.roles or {}):
             error_msg = (
-                f'{self.label!r} runs along pairs of nodes. Name their group with `among`, or the group of a created '
-                "node with `roles={'created': ...}`."
+                f'{self.label!r} runs on pairs of nodes, but its laws name no group and the system has none or several '
+                "on its sites. Read the group by path, such as s.get_value('nodes', at='i'), or the group of a created "
+                "node at 'created'."
             )
             raise ValidationError(error_msg)
 

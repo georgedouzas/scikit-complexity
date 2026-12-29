@@ -61,7 +61,7 @@ class SimplexElement(Element):
         age: Annotated[object, RealSet.closed_open(0, oo)] = 0.0,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, space=space, on='hyperedges' if space is not None else None)
+        super().__init__(label, space=space)
         self.age = age
 
 
@@ -198,7 +198,7 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         space = NetworkSpace(nx.complete_graph(3), hyperedges=[[0, 1, 2]])
         nodes = VertexElement('nodes', age=1.0, space=space)
         links = Element('links', space=space.get_cells('edges'))
-        triangles = SimplexElement('triangles', space=space)
+        triangles = SimplexElement('triangles', space=space.get_cells('hyperedges'))
         growth = Interaction(
             'growth',
             space=space.get_cells('pairs'),

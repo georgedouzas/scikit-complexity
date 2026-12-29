@@ -911,7 +911,7 @@ alone, with `k - 1` members all drawn by the `weight`, and adds no edge.
 
 - With the edge, the first two members are the ends of an edge drawn uniformly, the others are drawn by the `weight`,
   and the new node is the last member. So an edge joins the first two members of every hyperedge.
-- The hyperedges are the members of the element on the hyperedges, `Element(label, space=space, on='hyperedges')`.
+- The hyperedges are the members of the element on the hyperedges, `Element(label, space=space.get_cells('hyperedges'))`.
 - Interactions along hyperedges read the hyperedges present at every step, and
   `trajectory.get_network(frame).hyperedges` holds the members of those present at a frame.
 - A node created into a hyperedge may join other nodes by edges of its own in the same change, and a weight may read

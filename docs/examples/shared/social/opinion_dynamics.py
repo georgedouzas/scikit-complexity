@@ -322,7 +322,7 @@ class SeparationInteraction(Interaction):
         """
         ends = (namespace.get_value(self.group, at='source'), namespace.get_value(self.group, at='target'))
         actor, other = ends[:: 1 if self.keep == 'source' else -1]
-        chance = namespace.activity * namespace.rewiring / (actor.degree + SMALLEST_DEGREE)
+        chance = namespace.get_value('activity') * namespace.get_value('rewiring') / (actor.degree + SMALLEST_DEGREE)
         if self.opinion == 1:
             return chance * actor.opinion * (1 - other.opinion)
         return chance * (1 - actor.opinion) * other.opinion

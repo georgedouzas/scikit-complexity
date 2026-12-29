@@ -32,6 +32,7 @@ from skcomplex.components.laws.utils import (
 from skcomplex.components.spaces import (
     BaseSpace,
     CellComplexSpace,
+    CellSpace,
     ContinuousSpace,
     LatticeSpace,
     Neighborhood,
@@ -93,7 +94,7 @@ class RegulatedLinkElement(Element):
         sign: Annotated[object, FiniteEnumeratedSet([-1, 1])] = 1,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, space=space, on='edges' if space is not None else None)
+        super().__init__(label, space=space)
         self.active = active
         self.sign = sign
 
@@ -709,11 +710,15 @@ class Growth(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'nodes',
-        along: str | None = None,
-        along_params: dict[str, object] | None = None,
+        group: str = 'nodes',
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind=None)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of one new node as the law."""
@@ -937,20 +942,26 @@ class WeightedExchange(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'nodes',
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        group: str = 'nodes',
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flow from the source to the target of an edge, weighted by its link."""
         super()._prepare(context)
         s = context
-        flow = s.edge.w * (s.source.x - s.target.x)
+        flow = s.get_value(f'{self.group}.w', at='edge') * (
+            s.get_value(f'{self.group}.x', at='source') - s.get_value(f'{self.group}.x', at='target')
+        )
         self.laws_: list[BaseTerm] = [
-            DynamicLaw(target=s.target.x.diff(s.t), rate=flow),
-            DynamicLaw(target=s.source.x.diff(s.t), rate=-flow),
+            DynamicLaw(target=s.get_value(f'{self.group}.x', at='target').diff(s.get_value('time')), rate=flow),
+            DynamicLaw(target=s.get_value(f'{self.group}.x', at='source').diff(s.get_value('time')), rate=-flow),
         ]
 
 
@@ -975,22 +986,28 @@ class Regulation(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'nodes',
-        along: str | None = 'hyperedges',
-        along_params: dict[str, object] | None = None,
+        group: str = 'nodes',
+        space: CellSpace | None = None,
         p: float = 0.5,
     ):
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.p = p
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='hyperedges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the activity of the link from the activity and the sign of its regulator."""
         super()._prepare(context)
         s = context
-        regulator = s.others[1].active
-        allowed = where(s.edge.sign > 0, regulator, 1 - regulator)
-        retained = draw('retained', 'bernoulli', p=s.p) * allowed
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=s.edge.active, update=retained, label='regulation')]
+        regulator = s.get_value(self.group, at='others')[1].active
+        allowed = where(s.get_value(f'{self.group}.sign', at='edge') > 0, regulator, 1 - regulator)
+        retained = draw('retained', 'bernoulli', p=s.get_value('p')) * allowed
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=s.get_value(f'{self.group}.active', at='edge'), update=retained, label='regulation'),
+        ]
 
 
 class Percolation(Interaction):
@@ -1017,7 +1034,7 @@ def test_get_declared_gives_the_signed_links_of_triadic_percolation():
     declared = System(
         components=[
             RegulatedNodeElement('nodes', space=space),
-            RegulatedLinkElement('links', sign=signs, space=space),
+            RegulatedLinkElement('links', sign=signs, space=space.get_cells('edges')),
             Regulation('regulation', p=0.5),
             Percolation('percolation'),
         ],
@@ -1041,19 +1058,27 @@ class Majority(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'nodes',
-        along: str | None = 'hyperedges',
-        along_params: dict[str, object] | None = None,
+        group: str = 'nodes',
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='hyperedges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull towards the mean of the members."""
         super()._prepare(context)
         s = context
-        center = (s.member.x + sum(other.x for other in s.others)) / (1 + len(s.others))
-        pull = s.hyperedge.k * (center - s.member.x)
-        self.laws_: list[BaseTerm] = [DynamicLaw(target=s.member.x.diff(s.t), rate=pull)]
+        center = (
+            s.get_value(f'{self.group}.x', at='member') + sum(other.x for other in s.get_value(self.group, at='others'))
+        ) / (1 + len(s.get_value(self.group, at='others')))
+        pull = s.get_value(f'{self.group}.k', at='hyperedge') * (center - s.get_value(f'{self.group}.x', at='member'))
+        self.laws_: list[BaseTerm] = [
+            DynamicLaw(target=s.get_value(f'{self.group}.x', at='member').diff(s.get_value('time')), rate=pull),
+        ]
 
 
 def test_get_declared_puts_one_member_on_every_hyperedge():
@@ -1531,11 +1556,15 @@ class Combination(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'goods',
-        along: str | None = None,
-        along_params: dict[str, object] | None = None,
+        group: str = 'goods',
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind=None)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of one new node with a hyperedge of three members."""
@@ -1737,9 +1766,7 @@ def test_an_element_on_the_edges_of_a_layer_holds_one_member_per_edge_of_that_la
     links = Element('links', values={'w': np.array([2.0, 3.0])}, space=space.get_cells('immune'))
     flow = Interaction(
         'flow',
-        among='cells',
-        along='edges',
-        along_params={'layer': 'immune'},
+        space=CellSpace(kind='edges', params={'layer': 'immune'}),
         laws=lambda s: [DynamicLaw(target=s.target.x.diff(s.t), rate=s.edge.w * s.source.x)],
     )
     system = System(components=[cells, links, flow], solver=RungeKuttaSolver(dt=0.001)).prepare()
@@ -1917,7 +1944,7 @@ def _nodes_on_a_network(laws):
     return System(
         components=[
             Element('nodes', values={'age': 0.0}),
-            Element('links', on='edges'),
+            Element('links', space=CellSpace(kind='edges')),
             Interaction('network', laws=laws),
         ],
         space=space,

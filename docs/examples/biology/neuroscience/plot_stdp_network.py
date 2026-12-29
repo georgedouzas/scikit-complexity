@@ -47,9 +47,6 @@ class SynapseElement(Element):
 
         space:
             The network whose edges hold one synapse each, or `None` for one synapse.
-
-        on:
-            `'edges'` for one synapse per edge of the network, or `None` for one synapse.
     """
 
     def __init__(
@@ -58,9 +55,8 @@ class SynapseElement(Element):
         *,
         kappa: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         space: BaseSpace | None = None,
-        on: str | None = None,
     ) -> None:
-        super().__init__(label, space=space, on=on)
+        super().__init__(label, space=space)
         self.kappa = kappa
 
 
@@ -229,14 +225,16 @@ class SpikeTimingPlasticityInteraction(Interaction):
         )
         pre_pulse = 2 * (1 - cos(pre.theta)) ** 2 / 3
         post_pulse = 2 * (1 - cos(post.theta)) ** 2 / 3
-        change = s.epsilon * (s.A_plus * pre.a * post_pulse - s.A_minus * post.b * pre_pulse)
-        bounded = where(change > 0, change * (s.kappa_max - kappa), change * kappa)
+        change = s.get_value('epsilon') * (
+            s.get_value('A_plus') * pre.a * post_pulse - s.get_value('A_minus') * post.b * pre_pulse
+        )
+        bounded = where(change > 0, change * (s.get_value('kappa_max') - kappa), change * kappa)
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=post.theta,
                 rate=(1 + cos(post.theta)) * kappa * pre_pulse / s.get_value(self.group, at='k'),
             ),
-            DynamicLaw(target=kappa, rate=bounded / s.kappa_max),
+            DynamicLaw(target=kappa, rate=bounded / s.get_value('kappa_max')),
         ]
 
 

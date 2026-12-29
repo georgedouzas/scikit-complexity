@@ -16,7 +16,7 @@ from skcomplex.analysis import loops
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import draw, neighbors, where
-from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
+from skcomplex.components.spaces import CellSpace, ContinuousSpace, LatticeSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import NumbaBackend, NumpyBackend
 from skcomplex.engine.runtime import BaseObserver, ConservationObserver, RealTimeClock
 from skcomplex.engine.runtime._simulations import Simulation
@@ -808,8 +808,13 @@ def _get_degree(node):
 class AttachmentInteraction(Interaction):
     """Interaction that adds one node per step, linked to a node drawn by preferential attachment."""
 
-    def __init__(self, label, *, among: Role = 'nodes', along=None, along_params=None):
-        super().__init__(label, among=among, along=along, along_params=along_params)
+    def __init__(self, label, *, group: str = 'nodes', space: CellSpace | None = None):
+        super().__init__(label, space=space)
+        self.group = group
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind=None)
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the request of a new node with one link as the law."""

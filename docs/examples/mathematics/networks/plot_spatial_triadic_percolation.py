@@ -101,7 +101,7 @@ class SignedLinkElement(Element):
         positives: Annotated[object, RealSet.closed_open(0, oo)] = 1,
         space: BaseSpace | None = None,
     ) -> None:
-        super().__init__(label, space=space, on='edges' if space is not None else None)
+        super().__init__(label, space=space)
         self.active = active
         self.negatives = negatives
         self.positives = positives
@@ -178,7 +178,7 @@ class SignedRegulationInteraction(Interaction):
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(
                 target=s.get_value(f'{self.group}.active', at='edge'),
-                update=draw('retained', 'bernoulli', p=s.p) * allowed,
+                update=draw('retained', 'bernoulli', p=s.get_value('p')) * allowed,
                 label=self.phase,
             ),
         ]
@@ -451,7 +451,7 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         )
         space = NetworkSpace(graph, hyperedges=hyperedges)
         nodes = PercolatingNodeElement('nodes', space=space)
-        links = SignedLinkElement('links', negatives=negatives, positives=positives, space=space)
+        links = SignedLinkElement('links', negatives=negatives, positives=positives, space=space.get_cells('edges'))
         interactions = [
             SignedRegulationInteraction('regulation', group='nodes', p=self.p, phase='regulation'),
             PercolationInteraction('percolation', nodes='nodes', links='links', phase='percolation'),

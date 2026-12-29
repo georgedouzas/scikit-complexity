@@ -13,7 +13,7 @@ from sage.all__sagemath_symbolics import I
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.terms import BaseTerm, UpdateTerm
 from skcomplex.components.laws.utils import contraction
-from skcomplex.components.spaces import ContinuousSpace, LatticeSpace, NetworkSpace
+from skcomplex.components.spaces import CellSpace, ContinuousSpace, LatticeSpace, NetworkSpace
 from skcomplex.engine.problems import Frame
 from skcomplex.engine.viz import (
     AgentsVisual,
@@ -666,7 +666,7 @@ def test_changing_network_logs_present_nodes_and_changed_edges(on_system):
     system = System(
         components=[
             Element('nodes', values={'age': 0.0}, **owned),
-            Element('links', on='edges', **owned),
+            Element('links', space=CellSpace(space=None if on_system else space, kind='edges')),
             ageing,
             growth,
         ],

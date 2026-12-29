@@ -128,13 +128,13 @@ class TopologyFunctionsPass(BasePass):
         if TopologyKernel._changes_edges(request) and request.layer not in network.edges:
             error_msg = (
                 f'{scope.owner} requests {request!r}, which changes the edges of the layer {request.layer!r}, but the '
-                'layer has no variable edge group. Add `Element(..., on="edges")` on the layer.'
+                'layer has no variable edge group. Add `Element(..., space=network.get_cells("edges"))` on the layer.'
             )
             raise ValidationError(error_msg)
         if request.hyperedge is not None and network.hyperedges is None:
             error_msg = (
                 f'{scope.owner} requests {request!r}, which forms a hyperedge, but the network has no variable group '
-                'on its hyperedges. Add `Element(..., on="hyperedges")`.'
+                'on its hyperedges. Add `Element(..., space=network.get_cells("hyperedges"))`.'
             )
             raise ValidationError(error_msg)
         if request.hyperedge is not None and network.hyperedges is not None:
