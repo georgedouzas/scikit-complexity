@@ -879,7 +879,10 @@ class ScopesPass(BasePass):
 
     @staticmethod
     def _get_hyperedge_roles(node: _Node, elements: dict[str, _Block]) -> tuple[_Block, _Block | None]:
-        """Return the node group of a hyperedge interaction and the second role's group."""
+        """Return the node group of a hyperedge interaction and the second role's group.
+
+        The node group comes first whatever the order of the roles, and the group on the cells second.
+        """
         blocks = [
             ScopesPass._resolve_role(node, role, elements)
             for role in declarations_of(node.component, VariableKind.ROLE)
@@ -887,6 +890,7 @@ class ScopesPass(BasePass):
         ]
         along = ScopesPass._get_along(node, blocks, SECOND_PARTS[::-1], elements) if len(blocks) == 1 else None
         blocks += [along] if along is not None else []
+        blocks.sort(key=lambda block: block.node.get_placement() in SECOND_PARTS)
         parts = [block.node.get_placement() for block in blocks]
         valid = (
             len(blocks) <= MAX_HYPEREDGE_ROLES

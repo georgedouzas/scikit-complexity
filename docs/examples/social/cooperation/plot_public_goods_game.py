@@ -28,12 +28,12 @@ from shared.general.agents import ImitationInteraction
 from shared.social.cooperation import ContributorElement, SpatialPrisonersDilemmaSystem
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
-from skcomplex.components.spaces import LatticeSpace
+from skcomplex.components.spaces import CellSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, IterationSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class PublicGoodsInteraction(Interaction):
@@ -48,17 +48,14 @@ class PublicGoodsInteraction(Interaction):
         label:
             The label of the interaction.
 
-        among:
-            The path of the players on the lattice.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         synergy:
             The factor that multiplies the contributions of a group.
 
-        along:
-            The groups of the play, `'neighborhoods'` for every player with the players around it.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='neighborhoods')`.
 
         phase:
             The phase of the step the play runs in, or `''` for the default phase.
@@ -68,15 +65,19 @@ class PublicGoodsInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         synergy: Annotated[float, RealSet.closed_open(0, oo)] = 4.5,
-        along: str | None = 'neighborhoods',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
         phase: str = '',
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.synergy = synergy
         self.phase = phase
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='neighborhoods')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the payoff of every player to its share of the pot of a group, less its contribution.
@@ -86,9 +87,17 @@ class PublicGoodsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        pot = context.synergy * reduction(context.members.strategy, over=context.members)
-        share = pot / reduction(1, kind='count', over=context.members) - context.member.strategy
-        self.laws_ = [DynamicLaw(target=context.member.payoff, update=share, label=self.phase)]
+        pot = context.synergy * reduction(
+            context.get_value(f'{self.group}.strategy', at='members'),
+            over=context.get_value(self.group, at='members'),
+        )
+        share = pot / reduction(1, kind='count', over=context.get_value(self.group, at='members')) - context.get_value(
+            f'{self.group}.strategy',
+            at='member',
+        )
+        self.laws_ = [
+            DynamicLaw(target=context.get_value(f'{self.group}.payoff', at='member'), update=share, label=self.phase),
+        ]
 
 
 class PublicGoodsGameSystem(BaseSystem):
@@ -213,7 +222,7 @@ class PublicGoodsGameSystem(BaseSystem):
             self.label,
             components=[
                 players,
-                PublicGoodsInteraction('play', among='players', synergy=self.synergy, phase='play'),
+                PublicGoodsInteraction('play', group='players', synergy=self.synergy, phase='play'),
                 imitation,
             ],
             solver=IterationSolver(phases={'play': {'laws': ['play']}, 'imitate': {'laws': ['imitate']}}),

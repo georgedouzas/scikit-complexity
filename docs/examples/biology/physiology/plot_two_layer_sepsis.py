@@ -24,7 +24,7 @@ from sage.sets.real_set import RealSet
 
 from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -143,17 +143,14 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         label:
             The label of the interaction.
 
-        among:
-            The path of the group of cells on the nodes.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         links:
             The path of the group of links on the edges, whose value is `kappa`.
 
-        along:
-            The edges of the layer, `'edges'` for those of the graph of the network or of the layer of `along_params`.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
 
         a:
             The fixed connectivity of every link, between 0 and 1.
@@ -175,23 +172,27 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         links: Role,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
         a: Annotated[npt.ArrayLike, PerMember('links'), RealSet.closed(0, 1)] = 0.0,
         N: Annotated[float, RealSet.open(0, oo)] = 1.0,
         alpha: float = 0.0,
         beta: float = 0.0,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.links = links
         self.a = a
         self.N = N
         self.alpha = alpha
         self.beta = beta
         self.epsilon = epsilon
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the coupling of the receiving cell and the adaptation of the link.
@@ -203,10 +204,13 @@ class AdaptivePhaseCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        difference = s.target.phi - s.source.phi
-        kappa = s.edge.kappa
+        difference = s.get_value(f'{self.group}.phi', at='target') - s.get_value(f'{self.group}.phi', at='source')
+        kappa = s.get_value(f'{self.group}.kappa', at='edge')
         self.laws_ = [
-            DynamicLaw(target=s.target.phi, rate=-(s.a + kappa) * sin(difference + s.alpha) / s.N),
+            DynamicLaw(
+                target=s.get_value(f'{self.group}.phi', at='target'),
+                rate=-(s.a + kappa) * sin(difference + s.alpha) / s.N,
+            ),
             DynamicLaw(target=kappa, rate=-s.epsilon * (kappa + sin(difference - s.beta))),
         ]
 
@@ -222,14 +226,11 @@ class LayerCouplingInteraction(Interaction):
         label:
             The label of the interaction.
 
-        among:
-            The path of the group of cells on the nodes.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
-        along:
-            `'edges'`, with the layer of the network whose edges join the partners in `along_params`.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
 
         sigma:
             The strength of the coupling between the layers.
@@ -239,13 +240,17 @@ class LayerCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        group: str,
+        space: CellSpace | None = None,
         sigma: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.sigma = sigma
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pull of the receiving cell towards its partner.
@@ -256,7 +261,13 @@ class LayerCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        self.laws_ = [DynamicLaw(target=s.target.phi, rate=-s.sigma * sin(s.target.phi - s.source.phi))]
+        self.laws_ = [
+            DynamicLaw(
+                target=s.get_value(f'{self.group}.phi', at='target'),
+                rate=-s.sigma
+                * sin(s.get_value(f'{self.group}.phi', at='target') - s.get_value(f'{self.group}.phi', at='source')),
+            ),
+        ]
 
 
 class TwoLayerSepsisSystem(BaseSystem):
@@ -442,7 +453,7 @@ class TwoLayerSepsisSystem(BaseSystem):
                 CellRotationInteraction('rotation', target='cells', omega=frequencies),
                 AdaptivePhaseCouplingInteraction(
                     'parenchymal_coupling',
-                    among='cells',
+                    group='cells',
                     links='parenchymal_links',
                     a=connectivity,
                     N=n,
@@ -452,10 +463,9 @@ class TwoLayerSepsisSystem(BaseSystem):
                 ),
                 AdaptivePhaseCouplingInteraction(
                     'immune_coupling',
-                    among='cells',
+                    group='cells',
                     links='immune_links',
-                    along='edges',
-                    along_params={'layer': 'immune'},
+                    space=CellSpace(kind='edges', params={'layer': 'immune'}),
                     N=n,
                     alpha=self.alpha_s,
                     beta=self.beta,
@@ -463,9 +473,8 @@ class TwoLayerSepsisSystem(BaseSystem):
                 ),
                 LayerCouplingInteraction(
                     'interlayer',
-                    among='cells',
-                    along='edges',
-                    along_params={'layer': 'partners'},
+                    group='cells',
+                    space=CellSpace(kind='edges', params={'layer': 'partners'}),
                     sigma=self.sigma,
                 ),
             ],

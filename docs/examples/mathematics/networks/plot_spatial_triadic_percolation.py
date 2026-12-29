@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import components, draw, where
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend, NumbaBackend, NumpyBackend
 from skcomplex.engine.solvers import BaseSolver, IterationSolver
 from skcomplex.engine.viz import RerunObserver
@@ -123,14 +123,11 @@ class SignedRegulationInteraction(Interaction):
         label:
             The label of the interaction, unique among the components of its system.
 
-        among:
-            The path of the group on the nodes, whose activity the regulators read.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
-        along:
-            `'hyperedges'`, the hyperedges of the network the regulation runs along.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='hyperedges')`.
 
         p:
             The probability that a link the regulation allows is active.
@@ -145,15 +142,19 @@ class SignedRegulationInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role = 'nodes',
-        along: str | None = 'hyperedges',
-        along_params: dict[str, object] | None = None,
+        group: str = 'nodes',
+        space: CellSpace | None = None,
         p: Annotated[float, RealSet.closed(0, 1)] = 0.5,
         phase: str = '',
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.p = p
         self.phase = phase
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='hyperedges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the activity of the link from its regulating nodes, the members of the hyperedge after its ends.
@@ -164,15 +165,22 @@ class SignedRegulationInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        negatives, positives = s.edge.negatives, s.edge.positives
+        negatives, positives = s.get_value(f'{self.group}.negatives', at='edge'), s.get_value(
+            f'{self.group}.positives',
+            at='edge',
+        )
         blocked, silent = SR(1), SR(1)
-        for position, regulator in enumerate(s.others[1:]):
+        for position, regulator in enumerate(s.get_value(self.group, at='others')[1:]):
             blocked *= 1 - where(negatives > position, regulator.active, 0)
             positive = where(negatives > position, 0, where(negatives + positives > position, 1, 0))
             silent *= 1 - positive * regulator.active
         allowed = blocked * where(positives > 0, 1 - silent, 1)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=s.edge.active, update=draw('retained', 'bernoulli', p=s.p) * allowed, label=self.phase),
+            DynamicLaw(
+                target=s.get_value(f'{self.group}.active', at='edge'),
+                update=draw('retained', 'bernoulli', p=s.p) * allowed,
+                label=self.phase,
+            ),
         ]
 
 
@@ -445,7 +453,7 @@ class SpatialTriadicPercolationSystem(BaseSystem):
         nodes = PercolatingNodeElement('nodes', space=space)
         links = SignedLinkElement('links', negatives=negatives, positives=positives, space=space)
         interactions = [
-            SignedRegulationInteraction('regulation', among='nodes', p=self.p, phase='regulation'),
+            SignedRegulationInteraction('regulation', group='nodes', p=self.p, phase='regulation'),
             PercolationInteraction('percolation', nodes='nodes', links='links', phase='percolation'),
         ]
         return System(

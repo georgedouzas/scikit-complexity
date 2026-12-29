@@ -19,11 +19,11 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import reduction
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role
+from skcomplex.types import Observable
 
 
 class WalkerDensityElement(Element):
@@ -77,25 +77,26 @@ class SizeBiasedMoveInteraction(Interaction):
         label:
             The label of the interaction, unique among the components of its system.
 
-        among:
-            The path of the group of walker densities on the nodes.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
-        along:
-            `'hyperedges'`, the hyperedges the walker moves across.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='hyperedges')`.
     """
 
     def __init__(
         self,
         label: str,
         *,
-        among: Role = 'nodes',
-        along: str | None = 'hyperedges',
-        along_params: dict[str, object] | None = None,
+        group: str = 'nodes',
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='hyperedges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the flow into and out of the focal member across one hyperedge.
@@ -106,9 +107,15 @@ class SizeBiasedMoveInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        weight = len(s.others)
-        member = s.member
-        inflow = reduction(s.members.p / s.members.D, over=s.members) - member.p / member.D
+        weight = len(s.get_value(self.group, at='others'))
+        member = s.get_value(self.group, at='member')
+        inflow = (
+            reduction(
+                s.get_value(f'{self.group}.p', at='members') / s.get_value(f'{self.group}.D', at='members'),
+                over=s.get_value(self.group, at='members'),
+            )
+            - member.p / member.D
+        )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=member.p.diff(s.t), rate=weight * inflow - weight**2 * member.p / member.D),
         ]

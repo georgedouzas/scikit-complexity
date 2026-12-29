@@ -34,7 +34,7 @@ from shared.physics.oscillators import (
     order_parameter,
 )
 from skcomplex.components.laws import DynamicLaw
-from skcomplex.components.spaces import ContinuousSpace, Neighborhood, NetworkSpace
+from skcomplex.components.spaces import CellSpace, ContinuousSpace, Neighborhood, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver, ScipyODESolver
 from skcomplex.engine.viz import RerunObserver
@@ -116,14 +116,11 @@ class EdgeCouplingInteraction(Interaction):
         label:
             The label of the interaction, unique among the components of its system.
 
-        among:
-            The path of the group of oscillators on the nodes.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
-        along:
-            `'edges'` for the edges of the network of the oscillators, of the layer of `along_params`.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
 
         K:
             The coupling strength.
@@ -136,15 +133,19 @@ class EdgeCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        group: str,
+        space: CellSpace | None = None,
         K: float = 1.0,
         alpha: float = 0.0,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.K = K
         self.alpha = alpha
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the turn of the phases at both ends of an edge towards each other.
@@ -155,7 +156,7 @@ class EdgeCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        first, second = s.source.theta, s.target.theta
+        first, second = s.get_value(f'{self.group}.theta', at='source'), s.get_value(f'{self.group}.theta', at='target')
         weight = s.K
         self.laws_ = [
             DynamicLaw(target=second.diff(s.t), rate=weight * sin(first - second - s.alpha)),
@@ -476,7 +477,7 @@ class KuramotoSystem(BaseSystem):
         space = NetworkSpace(graph)
         mean_degree = 2 * graph.number_of_edges() / self.n_oscillators
         oscillators = NodeOscillatorElement('oscillators', theta=phases, space=space)
-        edges = EdgeCouplingInteraction('coupling', among='oscillators', K=self.K / mean_degree)
+        edges = EdgeCouplingInteraction('coupling', group='oscillators', K=self.K / mean_degree)
         return System(
             self.label,
             components=[oscillators, rotation, edges],

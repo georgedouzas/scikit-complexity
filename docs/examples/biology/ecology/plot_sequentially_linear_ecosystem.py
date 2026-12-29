@@ -256,7 +256,7 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                 species,
                 influences,
                 LinearGrowthInteraction('growth', species='species', influences='influences', rate=self.rate),
-                EdgeDrawInteraction('draw', among='species'),
+                EdgeDrawInteraction('draw', group='species'),
                 Interaction(
                     'ageing',
                     laws=lambda s: [

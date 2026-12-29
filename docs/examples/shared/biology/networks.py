@@ -18,7 +18,7 @@ from sage.symbolic.expression import Expression
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, neighbors, reduction, where
-from skcomplex.components.spaces import BaseSpace, Neighborhood
+from skcomplex.components.spaces import BaseSpace, CellSpace, Neighborhood
 from skcomplex.errors import ValidationError
 from skcomplex.systems import Element, Interaction
 from skcomplex.types import Array, PerMember, Role
@@ -153,9 +153,8 @@ class EdgeDrawInteraction(Interaction):
         label:
             The label of the interaction.
 
-        among:
-            The path of the group on the nodes of the network. The weight and the mark are values of the group on its
-            edges.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         noise:
             The standard deviation of the drift of a weight in a step, 0 for none.
@@ -169,31 +168,31 @@ class EdgeDrawInteraction(Interaction):
         state:
             The name of the state of the edges that holds the weight.
 
-        along:
-            The edges the laws run on, `'edges'` for the edges of the network the group lives on, of the layer of
-            `along_params`.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
     """
 
     def __init__(
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         noise: Annotated[float, RealSet.closed_open(0, oo)] = 0.0,
         low: float = -1.0,
         high: float = 1.0,
         state: str = 'w',
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.noise = noise
         self.low = low
         self.high = high
         self.state = state
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _get_name(self, draw: str) -> str:
         """Return the name of a random draw of the interaction."""
@@ -207,7 +206,7 @@ class EdgeDrawInteraction(Interaction):
                 The namespace of an edge, with the member `context.edge` of the group on the edges.
         """
         super()._prepare(context)
-        edge = context.edge
+        edge = context.get_value(self.group, at='edge')
         weight = getattr(edge, self.state)
         drawn = draw(self._get_name('draw'), 'uniform', loc=self.low, scale=self.high - self.low)
         kept = weight + context.noise * draw(self._get_name('drift'), 'norm') if self.noise else weight

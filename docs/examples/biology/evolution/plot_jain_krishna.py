@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system, expect_error
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import both, draw, edge, mod, neighbors, node, reduction, where
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -157,22 +157,23 @@ class AutocatalyticGrowthInteraction(Interaction):
     def _get_arrival(self, s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the arrival of a new species with `k` random catalysts at every graph update."""
         update = where(mod(s.t, self.period) > self.period - 3 / 2, 1, 0)
-        return [DynamicLaw(jumps={'arrive': {'probability': update, 'change': {edge(s.created, s.j): self.k}}})]
+        new, drawn = s.get_value(self.target, at='created'), s.get_value(self.target, at='j')
+        return [DynamicLaw(jumps={'arrive': {'probability': update, 'change': {edge(new, drawn): self.k}}})]
 
     def _get_catalysis(self, s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the catalytic link of every species to the new species with probability `p`."""
-        newcomer = where(reduction(s.i.fresh) > 1 / 2, 1, 0) * (1 - s.i.fresh)
-        link = {'probability': self.p * newcomer, 'change': {edge(s.i, s.j): 1}, 'weight': s.j.fresh}
+        start, end = s.get_value(self.target, at='i'), s.get_value(self.target, at='j')
+        newcomer = where(reduction(start.fresh) > 1 / 2, 1, 0) * (1 - start.fresh)
+        link = {'probability': self.p * newcomer, 'change': {edge(start, end): 1}, 'weight': end.fresh}
         return [DynamicLaw(jumps={'link': link})]
 
     def _get_interactions(self) -> list[Interaction]:
         """Return the interactions that add new species and their catalytic links, with updates."""
         if not self.updates:
             return []
-        group = self.target
         return [
-            Interaction(f'{self.label}_arrival', roles={'created': group}, along='pairs', laws=self._get_arrival),
-            Interaction(f'{self.label}_catalysis', among=group, along='pairs', laws=self._get_catalysis),
+            Interaction(f'{self.label}_arrival', space=CellSpace(kind='pairs'), laws=self._get_arrival),
+            Interaction(f'{self.label}_catalysis', space=CellSpace(kind='pairs'), laws=self._get_catalysis),
         ]
 
 

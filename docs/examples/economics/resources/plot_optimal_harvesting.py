@@ -165,10 +165,10 @@ class OptimalHarvestingSystem(DynamicalSystem):
         self.delta = delta
 
     @staticmethod
-    def _get_profit(s: SimpleNamespace) -> Expression:
-        """Return the discounted profit per unit time, `exp(-delta t) (p q x - c) E`."""
-        margin = s.p * s.q * s.target.x - s.c
-        profit: Expression = exp(-s.delta * s.t) * margin * s.target.effort
+    def _get_profit(s: SimpleNamespace, label: str) -> Expression:
+        """Return the discounted profit per unit time, `exp(-delta t) (p q x - c) E`, of the fishery of a label."""
+        margin = s.p * s.q * s.get_value(f'{label}.x') - s.c
+        profit: Expression = exp(-s.delta * s.t) * margin * s.get_value(f'{label}.effort')
         return profit
 
     def _check(self) -> None:
@@ -191,10 +191,12 @@ class OptimalHarvestingSystem(DynamicalSystem):
 
     def _get_interactions(self) -> list[BaseInteraction]:
         """Return the regrowth less the catch, and the profit that the effort maximises."""
+        label = self._get_element_label()
         profit = Interaction(
             'profit',
-            roles={'target': self._get_element_label()},
-            laws=lambda s: [StaticLaw(objective=integral(-self._get_profit(s)), over=[s.target.effort])],
+            laws=lambda s: [
+                StaticLaw(objective=integral(-self._get_profit(s, label)), over=[s.get_value(f'{label}.effort')]),
+            ],
             constants=self._get_constants(),
         )
         return [*super()._get_interactions(), profit]

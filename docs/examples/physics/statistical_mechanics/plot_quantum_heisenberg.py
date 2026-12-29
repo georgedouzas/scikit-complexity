@@ -31,7 +31,7 @@ from shared.physics.quantum import QUBIT, ModeElement, QubitElement, SubsystemEl
 from skcomplex.components.interactions import BaseInteraction
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import local_operator
-from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, LatticeSpace
 from skcomplex.engine._utils import symbol
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile import OperatorCompiler
@@ -197,8 +197,8 @@ class XXZExchangeInteraction(Interaction):
         label:
             The label of the interaction.
 
-        among:
-            The path of the spins.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         J:
             The exchange coupling, antiferromagnetic when positive.
@@ -206,26 +206,27 @@ class XXZExchangeInteraction(Interaction):
         delta:
             The anisotropy `Δ`, 1 for the isotropic chain and 0 for the XX chain.
 
-        along:
-            The pairs the exchange couples, `'edges'` for the neighbours of the space of the spins.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
     """
 
     def __init__(
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         J: float = 1.0,
         delta: float = 1.0,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.J = J
         self.delta = delta
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the exchange Hamiltonian of one pair of neighbours.
@@ -235,7 +236,10 @@ class XXZExchangeInteraction(Interaction):
                 The namespace of the pair, with `source` and `target`, the time `t`, and the constants.
         """
         super()._prepare(context)
-        first, second = context.source.psi, context.target.psi
+        first, second = context.get_value(f'{self.group}.psi', at='source'), context.get_value(
+            f'{self.group}.psi',
+            at='target',
+        )
         exchange = (
             local_operator(first, 'x') * local_operator(second, 'x')
             + local_operator(first, 'y') * local_operator(second, 'y')
@@ -472,7 +476,7 @@ class QuantumHeisenbergSystem(BaseSystem):
         labels = self._get_initial_labels(self.n_sites, self.initial)
         chain = SpinElement('chain', psi=labels, space=space)
         interactions: list[BaseInteraction] = [
-            XXZExchangeInteraction('exchange', among='chain', J=self.J, delta=self.delta),
+            XXZExchangeInteraction('exchange', group='chain', J=self.J, delta=self.delta),
             ZeemanFieldInteraction('field', target='chain', h=self.h),
         ]
         if self.gamma > 0:

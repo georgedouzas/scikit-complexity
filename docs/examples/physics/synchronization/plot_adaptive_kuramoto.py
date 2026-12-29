@@ -23,12 +23,12 @@ from sage.all__sagemath_symbolics import sin
 from shared.checks import check_system
 from shared.physics.oscillators import PhaseOscillatorElement, PhaseRotationInteraction
 from skcomplex.components.laws import DynamicLaw
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Observable, Role, check_random_state
+from skcomplex.types import Observable, check_random_state
 
 
 class AdaptiveLinkElement(Element):
@@ -75,14 +75,11 @@ class AdaptiveCouplingInteraction(Interaction):
         label:
             The label of the interaction, unique among the components of its system.
 
-        among:
-            The path of the group of phase oscillators on the nodes, whose edges hold the adaptive links.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
-        along:
-            `'edges'` for the edges of the network of the oscillators, of the layer of `along_params`.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
 
         K:
             The coupling strength, `1 / N` for the mean coupling of `N` oscillators.
@@ -101,19 +98,23 @@ class AdaptiveCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        group: str,
+        space: CellSpace | None = None,
         K: float = 1.0,
         alpha: float = 0.0,
         beta: float = 0.0,
         epsilon: float = 0.01,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.K = K
         self.alpha = alpha
         self.beta = beta
         self.epsilon = epsilon
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the coupling of every link's target and the adaptation of its weight.
@@ -124,10 +125,16 @@ class AdaptiveCouplingInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        difference = s.target.theta - s.source.theta
+        difference = s.get_value(f'{self.group}.theta', at='target') - s.get_value(f'{self.group}.theta', at='source')
         self.laws_ = [
-            DynamicLaw(target=s.target.theta.diff(s.t), rate=-s.K * s.edge.kappa * sin(difference + s.alpha)),
-            DynamicLaw(target=s.edge.kappa.diff(s.t), rate=-s.epsilon * (s.edge.kappa + sin(difference + s.beta))),
+            DynamicLaw(
+                target=s.get_value(f'{self.group}.theta', at='target').diff(s.t),
+                rate=-s.K * s.get_value(f'{self.group}.kappa', at='edge') * sin(difference + s.alpha),
+            ),
+            DynamicLaw(
+                target=s.get_value(f'{self.group}.kappa', at='edge').diff(s.t),
+                rate=-s.epsilon * (s.get_value(f'{self.group}.kappa', at='edge') + sin(difference + s.beta)),
+            ),
         ]
 
 
@@ -268,7 +275,7 @@ class AdaptiveKuramotoSystem(BaseSystem):
             PhaseRotationInteraction('rotation', target='nodes', omega=self.omega),
             AdaptiveCouplingInteraction(
                 'adaptation',
-                among='nodes',
+                group='nodes',
                 K=1 / self.n_oscillators,
                 alpha=self.alpha,
                 beta=self.beta,

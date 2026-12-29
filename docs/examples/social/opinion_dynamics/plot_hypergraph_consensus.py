@@ -26,7 +26,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -75,8 +75,8 @@ class ThreeBodyConsensusInteraction(Interaction):
         label:
             The label of the interaction, unique among the components of its system.
 
-        among:
-            The path of the group of nodes.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         triangles:
             The path of the group on the hyperedges, one member per triangle.
@@ -87,11 +87,8 @@ class ThreeBodyConsensusInteraction(Interaction):
         period:
             The period of the schedules.
 
-        along:
-            The links the laws run on, `'hyperedges'` for the triangles of the network.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='hyperedges')`.
 
         phase:
             The phase of the schedule of every triangle, in radians.
@@ -101,19 +98,23 @@ class ThreeBodyConsensusInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         triangles: Role,
         reinforcement: float = 0.0,
         period: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        along: str | None = 'hyperedges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
         phase: Annotated[npt.ArrayLike, PerMember('triangles')] = 0.0,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.triangles = triangles
         self.reinforcement = reinforcement
         self.period = period
         self.phase = phase
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='hyperedges')
 
     def _prepare(self, s: SimpleNamespace) -> None:
         """Set the pull of the two other members of an active triangle.
@@ -123,9 +124,9 @@ class ThreeBodyConsensusInteraction(Interaction):
                 The namespace of the elements a binding of the roles names, with the phase of the triangle.
         """
         super()._prepare(s)
-        x = s.member.x
-        first, second = (other.x for other in s.others)
-        active = where(sin(2 * pi * s.t / s.period + s.hyperedge.phase) > 0, 1, 0)
+        x = s.get_value(f'{self.group}.x', at='member')
+        first, second = (other.x for other in s.get_value(self.group, at='others'))
+        active = where(sin(2 * pi * s.t / s.period + s.get_value(f'{self.group}.phase', at='hyperedge')) > 0, 1, 0)
         pull = exp(s.reinforcement * abs(first - second)) * (first + second - 2 * x)
         self.laws_: list[DynamicLaw] = [DynamicLaw(target=x, rate=active * pull)]
 
@@ -259,7 +260,7 @@ class HypergraphConsensusSystem(BaseSystem):
         schedules = Element('triangles', space=space.get_cells('hyperedges'))
         consensus = ThreeBodyConsensusInteraction(
             'consensus',
-            among='nodes',
+            group='nodes',
             triangles='triangles',
             reinforcement=self.reinforcement,
             period=self.period,

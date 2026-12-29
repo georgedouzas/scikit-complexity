@@ -21,7 +21,7 @@ from ..laws import DynamicLaw
 from ..laws.terms import BaseTerm
 from ..laws.utils._counts import _Count, _Links
 from ..spaces import BaseNeighborhood, BaseSpace, CellSpace, Neighborhood
-from ._base import PACKAGE, BaseInteraction
+from ._base import CELL_POSITIONS, PACKAGE, BaseInteraction
 
 ALONG_PARAMS = {
     'edges': ('layer',),
@@ -260,6 +260,22 @@ class GenericInteraction(BaseInteraction):
             )
         return sources
 
+    def _get_cell_heads(self) -> tuple[str, ...]:
+        """Return the groups the laws name when they read only the member of a cell.
+
+        Such laws read no end of the cell, so the group they name, the group on the nodes, gives the cells.
+        """
+        reads = self._get_read_paths()
+        return tuple(dict.fromkeys(head for head, _, at in reads if at in CELL_POSITIONS))
+
+    def _get_cells(self) -> BaseSpace | BaseNeighborhood | None:
+        """Return the cells the laws run over, the space of the interaction.
+
+        A subclass whose laws always run over one kind of cell returns its view, such as
+        `CellSpace(kind='partition', params={'size': self.size})`, built from its params when it is compiled.
+        """
+        return self.space
+
     def _get_created_group(self) -> str | None:
         """Return the group the laws read at `created`, or `None`.
 
@@ -281,7 +297,7 @@ class GenericInteraction(BaseInteraction):
         is the group a jump creates a member of. Pairs that create a member bind the group read at their start `i`,
         and with none, the laws run once per step for one pair.
         """
-        space = self.space
+        space = self._get_cells()
         compiled = copy.copy(self)
         created = None if self._get_binding(CREATED) is not None else self._get_created_group()
         if created is not None:
@@ -289,7 +305,7 @@ class GenericInteraction(BaseInteraction):
         if not isinstance(space, CellSpace | BaseNeighborhood):
             return self if created is None else compiled
         compiled.space = None
-        groups = self._get_cell_groups()
+        groups = self._get_cell_groups() or self._get_cell_heads()
         if isinstance(space, CellSpace) and space._get_kind() == 'pairs' and compiled._get_binding(CREATED) is not None:
             starts = [head for head, _, at in self._get_read_paths() if at == PAIR_START]
             groups = tuple(dict.fromkeys(starts))

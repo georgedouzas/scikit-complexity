@@ -29,7 +29,7 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import where
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.runtime import TrajectoryResult
 from skcomplex.engine.solvers import BaseSolver
@@ -127,8 +127,8 @@ class SimplicialInfectionInteraction(Interaction):
         label:
             The label of the interaction, unique among the components of its system.
 
-        among:
-            The path of the group of nodes.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         beta:
             The rate of infection through a link.
@@ -136,26 +136,27 @@ class SimplicialInfectionInteraction(Interaction):
         beta_triangle:
             The rate of infection through a triangle.
 
-        along:
-            The links of the network the laws run on, `'hyperedges'` for its links and triangles.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='hyperedges')`.
     """
 
     def __init__(
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         beta: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
         beta_triangle: Annotated[float, RealSet.closed_open(0, oo)] = 0.1,
-        along: str | None = 'hyperedges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.beta = beta
         self.beta_triangle = beta_triangle
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='hyperedges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the infection of the focal node, when every other member of its link or triangle is infected.
@@ -165,9 +166,12 @@ class SimplicialInfectionInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        infected = context.member.infected
-        rate = context.beta if len(context.others) + 1 == PAIR else context.beta_triangle
-        exposed = math.prod((other.infected for other in context.others), start=where(infected == 0, 1, 0))
+        infected = context.get_value(f'{self.group}.infected', at='member')
+        rate = context.beta if len(context.get_value(self.group, at='others')) + 1 == PAIR else context.beta_triangle
+        exposed = math.prod(
+            (other.infected for other in context.get_value(self.group, at='others')),
+            start=where(infected == 0, 1, 0),
+        )
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(jumps={'jump': {'frequency': rate * exposed, 'change': {infected: 1}}}),
         ]
@@ -334,7 +338,7 @@ class SimplicialContagionSystem(BaseSystem):
         )
         infection = SimplicialInfectionInteraction(
             'infection',
-            among='nodes',
+            group='nodes',
             beta=self.infectivity * self.recovery / degree,
             beta_triangle=self.triangle_infectivity * self.recovery / shared,
         )

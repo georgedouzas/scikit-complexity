@@ -27,7 +27,7 @@ from shared.biology.epidemiology_adaptive import ContactEdgeElement
 from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, edge, neighbors, where
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -96,10 +96,14 @@ class ActivityFiringInteraction(Interaction):
         a: Annotated[npt.ArrayLike, PerMember('nodes'), RealSet.closed(0, 1)] = 0.1,
         m: int = 2,
     ) -> None:
-        super().__init__(label, among=nodes, along='pairs')
+        super().__init__(label)
         self.nodes = nodes
         self.a = a
         self.m = m
+
+    def _get_cells(self) -> CellSpace:
+        """Return the cells the laws run over, the pairs of nodes."""
+        return CellSpace(kind='pairs')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the new edges of a node that fires at a step with the probability of its activity.
@@ -109,7 +113,8 @@ class ActivityFiringInteraction(Interaction):
                 The namespace of the nodes and the constants.
         """
         super()._prepare(context)
-        fire = {'probability': context.a, 'change': {edge(context.i, context.j): self.m}}
+        start, end = context.get_value(self.nodes, at='i'), context.get_value(self.nodes, at='j')
+        fire = {'probability': context.a, 'change': {edge(start, end): self.m}}
         self.laws_ = [DynamicLaw(jumps={'fire': fire})]
 
 
@@ -236,7 +241,8 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
     @staticmethod
     def _get_expiry(s: SimpleNamespace) -> list[DynamicLaw]:
         """Return the removal of every edge at the next step."""
-        return [DynamicLaw(jumps={'expire': {'probability': 1, 'change': {edge(s.source, s.target): -1}}})]
+        ends = edge(s.get_value('hosts', at='source'), s.get_value('hosts', at='target'))
+        return [DynamicLaw(jumps={'expire': {'probability': 1, 'change': {ends: -1}}})]
 
     @staticmethod
     def _get_infection(s: SimpleNamespace) -> list[DynamicLaw]:
@@ -267,7 +273,7 @@ class ActivityDrivenEpidemicsSystem(BaseSystem):
                 hosts,
                 contacts,
                 ActivityFiringInteraction('firing', nodes='hosts', a=activities, m=self.m),
-                Interaction('expiry', roles={'nodes': 'hosts'}, laws=self._get_expiry, along='edges'),
+                Interaction('expiry', space=CellSpace(kind='edges'), laws=self._get_expiry),
                 Interaction(
                     'infection',
                     laws=self._get_infection,

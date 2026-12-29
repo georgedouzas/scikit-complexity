@@ -187,7 +187,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         master = s.get_value('master')
         return master.x * (1 - s.get_value('u')) / self._get_mean_fitness(master, s.get_value('sigma'))
 
-    def _replicate_mutants(self, s: SimpleNamespace, *, first: bool, last: bool) -> list[DynamicLaw]:
+    def _replicate_mutants(self, s: SimpleNamespace, *, source: str, target: str, last: bool) -> list[DynamicLaw]:
         """Return the update of the share of a class of mutants.
 
         The share is `(u W_{k-1} x_{k-1} + kept (1 - sigma) x_k) / <W>`.
@@ -195,12 +195,12 @@ class EigenQuasispeciesSystem(BaseSystem):
         The sources are the class one mutation closer to the master sequence and the master sequence. The fitness of the
         source is 1 for the first class, whose source is the master sequence, and the last class keeps its own mutants.
         """
-        source, master = s.source, s.master
+        master, share = s.get_value('master'), s.get_value(f'{target}.x')
         u, sigma = s.u, s.sigma
-        source_fitness = 1 if first else 1 - sigma
+        source_fitness = 1 if source == 'master' else 1 - sigma
         kept = 1 if last else 1 - u
-        gained = u * source_fitness * source.x + kept * (1 - sigma) * s.target.x
-        return [DynamicLaw(target=s.target.x, update=gained / self._get_mean_fitness(master, sigma))]
+        gained = u * source_fitness * s.get_value(f'{source}.x') + kept * (1 - sigma) * share
+        return [DynamicLaw(target=share, update=gained / self._get_mean_fitness(master, sigma))]
 
     def _build_system(self) -> System:
         """Return the system of shares of a population around a master sequence."""
@@ -218,8 +218,7 @@ class EigenQuasispeciesSystem(BaseSystem):
         mutations = [
             Interaction(
                 f'mutation_{target}',
-                roles={'target': target, 'source': source, 'master': 'master'},
-                laws=partial(self._replicate_mutants, first=source == 'master', last=target == labels[-1]),
+                laws=partial(self._replicate_mutants, source=source, target=target, last=target == labels[-1]),
                 constants=landscape,
             )
             for source, target in itertools.pairwise(labels)

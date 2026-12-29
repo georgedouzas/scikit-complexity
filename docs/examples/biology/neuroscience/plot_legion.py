@@ -30,7 +30,7 @@ from skcomplex.components.laws.utils import (
     logistic,
     reduction,
 )
-from skcomplex.components.spaces import BaseSpace, LatticeSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver
@@ -472,12 +472,24 @@ class LegionSystem(BaseSystem):
         settings = {'theta_x': s.theta_x, 'kappa': s.kappa, 'W': s.W}
         return [
             DynamicLaw(
-                target=s.target.x,
-                rate=get_excitation(SimpleNamespace(member=s.target, other=s.source, **settings)),
+                target=s.get_value('oscillators', at='target').x,
+                rate=get_excitation(
+                    SimpleNamespace(
+                        member=s.get_value('oscillators', at='target'),
+                        other=s.get_value('oscillators', at='source'),
+                        **settings,
+                    ),
+                ),
             ),
             DynamicLaw(
-                target=s.source.x,
-                rate=get_excitation(SimpleNamespace(member=s.source, other=s.target, **settings)),
+                target=s.get_value('oscillators', at='source').x,
+                rate=get_excitation(
+                    SimpleNamespace(
+                        member=s.get_value('oscillators', at='source'),
+                        other=s.get_value('oscillators', at='target'),
+                        **settings,
+                    ),
+                ),
             ),
         ]
 
@@ -504,9 +516,8 @@ class LegionSystem(BaseSystem):
         )
         excitation = Interaction(
             'excitation',
-            roles={'nodes': 'oscillators'},
+            space=CellSpace(kind='edges'),
             laws=self._get_exchange,
-            along='edges',
             constants={'theta_x': -0.5, 'kappa': 0.02, 'W': self.W},
         )
         drive = InhibitorDriveInteraction('drive', inhibitor='inhibitor', oscillators='oscillators')

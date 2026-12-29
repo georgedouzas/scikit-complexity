@@ -16,7 +16,7 @@ from sage.sets.real_set import RealSet
 
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import edge, neighbors
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.components.types import AgentViewProtocol
 from skcomplex.engine.solvers import SystemView
 from skcomplex.errors import ValidationError
@@ -244,8 +244,8 @@ class SeparationInteraction(Interaction):
         label:
             The label of the interaction.
 
-        among:
-            The path of the voters on the nodes, whose edges the laws run on.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         keep:
             The end of an edge that acts and keeps the edge, `'source'` or `'target'`.
@@ -259,30 +259,31 @@ class SeparationInteraction(Interaction):
         rewiring:
             The probability that an acting end with a discordant neighbour rewires the edge.
 
-        along:
-            The edges the laws run on, `'edges'` for the edges of the network of the voters.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
     """
 
     def __init__(
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         keep: str = 'source',
         opinion: float = 1.0,
         activity: float = ACTIVITY,
         rewiring: float = REWIRING,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.keep = keep
         self.opinion = opinion
         self.activity = activity
         self.rewiring = rewiring
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the jump that rewires an edge, with the probability of its acting end, as the law.
@@ -292,11 +293,18 @@ class SeparationInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        kept = context.source if self.keep == 'source' else context.target
+        kept = (
+            context.get_value(self.group, at='source')
+            if self.keep == 'source'
+            else context.get_value(self.group, at='target')
+        )
         rewire = {
             'probability': self._get_chance(context),
-            'change': {edge(context.source, context.target): -1, edge(kept, context.j): 1},
-            'weight': self._get_weight(context.j),
+            'change': {
+                edge(context.get_value(self.group, at='source'), context.get_value(self.group, at='target')): -1,
+                edge(kept, context.get_value(self.group, at='j')): 1,
+            },
+            'weight': self._get_weight(context.get_value(self.group, at='j')),
         }
         self.laws_: list[DynamicLaw] = [DynamicLaw(jumps={'rewire': rewire})]
 
@@ -312,7 +320,8 @@ class SeparationInteraction(Interaction):
 
         The edge is rewired when the ends hold different opinions.
         """
-        actor, other = (namespace.source, namespace.target)[:: 1 if self.keep == 'source' else -1]
+        ends = (namespace.get_value(self.group, at='source'), namespace.get_value(self.group, at='target'))
+        actor, other = ends[:: 1 if self.keep == 'source' else -1]
         chance = namespace.activity * namespace.rewiring / (actor.degree + SMALLEST_DEGREE)
         if self.opinion == 1:
             return chance * actor.opinion * (1 - other.opinion)
@@ -351,7 +360,7 @@ def get_coevolving(
         *(
             SeparationInteraction(
                 f'separation_{keep}_{int(opinion)}',
-                among='voters',
+                group='voters',
                 keep=keep,
                 opinion=opinion,
                 activity=activity,

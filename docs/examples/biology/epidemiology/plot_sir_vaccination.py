@@ -190,13 +190,13 @@ class SIRVaccinationSystem(DynamicalSystem):
 
     def _get_interactions(self) -> list[BaseInteraction]:
         """Return the flows between the fractions, and the burden that the vaccination rate minimises."""
+        label = self._get_element_label()
         burden = Interaction(
             'burden',
-            roles={'target': self._get_element_label()},
             laws=lambda s: [
                 StaticLaw(
-                    objective=integral(_get_cost(SimpleNamespace(population=s.target, burden=s))),
-                    over=[s.target.u],
+                    objective=integral(_get_cost(SimpleNamespace(population=s.get_value(label), burden=s))),
+                    over=[s.get_value(f'{label}.u')],
                 ),
             ],
             constants={'a': self.a, 'b': self.b},

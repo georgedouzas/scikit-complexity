@@ -265,9 +265,13 @@ class DelayedLIFNetworkSystem(BaseSystem):
         traces = [
             Interaction(
                 f'trace_decay_{index}',
-                roles={'target': neuron.label},
                 constants={'tau_s': TRACE_TIME},
-                laws=lambda s: [DynamicLaw(target=s.target.s, rate=-s.target.s / s.tau_s)],
+                laws=lambda s, label=neuron.label: [
+                    DynamicLaw(
+                        target=s.get_value(f'{label}.s'),
+                        rate=-s.get_value(f'{label}.s') / s.get_value('tau_s'),
+                    ),
+                ],
             )
             for index, neuron in enumerate(neurons)
         ]

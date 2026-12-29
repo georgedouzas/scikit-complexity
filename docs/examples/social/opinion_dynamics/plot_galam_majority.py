@@ -23,6 +23,7 @@ from shared.checks import check_system, expect_error
 from shared.social.opinion_dynamics import get_shares
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import draw, reduction, where
+from skcomplex.components.spaces import CellSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -68,17 +69,22 @@ class DiscussionsInteraction(Interaction):
         label:
             The label of the interaction.
 
-        among:
-            The path of the group of citizens.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         size:
             The number of citizens of every random group of the discussions, such as 3, the last group holding the
             remainder.
     """
 
-    def __init__(self, label: str, *, among: Role, size: int = 3) -> None:
-        super().__init__(label, among=among, along='partition', along_params={'size': size})
+    def __init__(self, label: str, *, group: str, size: int = 3) -> None:
+        super().__init__(label)
+        self.group = group
         self.size = size
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return CellSpace(kind='partition', params={'size': self.size})
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the opinion of every citizen to 1 when most members of its group hold 1, and to 0 otherwise.
@@ -88,8 +94,17 @@ class DiscussionsInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        majority = where(reduction(context.members.opinion, kind='mean', over=context.members) > 1 / 2, 1, 0)
-        self.laws_ = [DynamicLaw(target=context.member.opinion, update=majority)]
+        majority = where(
+            reduction(
+                context.get_value(f'{self.group}.opinion', at='members'),
+                kind='mean',
+                over=context.get_value(self.group, at='members'),
+            )
+            > 1 / 2,
+            1,
+            0,
+        )
+        self.laws_ = [DynamicLaw(target=context.get_value(f'{self.group}.opinion', at='member'), update=majority)]
 
 
 class SampledDiscussionsInteraction(Interaction):
@@ -262,7 +277,7 @@ class GalamMajoritySystem(BaseSystem):
                 The interaction that sets every agent to the majority of its group.
         """
         if self.groups == 'partition':
-            return DiscussionsInteraction('talks', among='citizens', size=self.group_size)
+            return DiscussionsInteraction('talks', group='citizens', size=self.group_size)
         return SampledDiscussionsInteraction('talks', target='citizens', size=self.group_size)
 
 

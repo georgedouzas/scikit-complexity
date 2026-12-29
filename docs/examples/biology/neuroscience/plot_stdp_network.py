@@ -27,7 +27,7 @@ from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import (
     where,
 )
-from skcomplex.components.spaces import BaseSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -166,9 +166,8 @@ class SpikeTimingPlasticityInteraction(Interaction):
         label:
             The label of the interaction.
 
-        among:
-            The path of the group of traced theta neurons on the nodes. The efficacies `kappa` are values of the group
-            of synapses on the edges.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         k:
             The mean in-degree that normalizes the coupling.
@@ -185,32 +184,33 @@ class SpikeTimingPlasticityInteraction(Interaction):
         kappa_max:
             The largest efficacy.
 
-        along:
-            The edges the laws run on, `'edges'` for the edges of the network the neurons live on.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
     """
 
     def __init__(
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         k: Annotated[float, RealSet.open(0, oo)] = 1.0,
         epsilon: Annotated[float, RealSet.closed_open(0, oo)] = 0.01,
         A_plus: Annotated[float, RealSet.closed_open(0, oo)] = 1.0,
         A_minus: Annotated[float, RealSet.closed_open(0, oo)] = 1.05,
         kappa_max: Annotated[float, RealSet.open(0, oo)] = 1.0,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.k = k
         self.epsilon = epsilon
         self.A_plus = A_plus
         self.A_minus = A_minus
         self.kappa_max = kappa_max
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the pulse current into the postsynaptic neuron and the plasticity of the efficacy.
@@ -222,13 +222,20 @@ class SpikeTimingPlasticityInteraction(Interaction):
         """
         super()._prepare(context)
         s = context
-        pre, post, kappa = s.source, s.target, s.edge.kappa
+        pre, post, kappa = (
+            s.get_value(self.group, at='source'),
+            s.get_value(self.group, at='target'),
+            s.get_value(f'{self.group}.kappa', at='edge'),
+        )
         pre_pulse = 2 * (1 - cos(pre.theta)) ** 2 / 3
         post_pulse = 2 * (1 - cos(post.theta)) ** 2 / 3
         change = s.epsilon * (s.A_plus * pre.a * post_pulse - s.A_minus * post.b * pre_pulse)
         bounded = where(change > 0, change * (s.kappa_max - kappa), change * kappa)
         self.laws_: list[DynamicLaw] = [
-            DynamicLaw(target=post.theta, rate=(1 + cos(post.theta)) * kappa * pre_pulse / s.k),
+            DynamicLaw(
+                target=post.theta,
+                rate=(1 + cos(post.theta)) * kappa * pre_pulse / s.get_value(self.group, at='k'),
+            ),
             DynamicLaw(target=kappa, rate=bounded / s.kappa_max),
         ]
 
@@ -377,7 +384,7 @@ class STDPNetworkSystem(BaseSystem):
         synapses = SynapseElement('synapses', kappa=self.kappa, space=space.get_cells('edges'))
         plasticity = SpikeTimingPlasticityInteraction(
             'stdp',
-            among='neurons',
+            group='neurons',
             k=max(self.p * (self.n_neurons - 1), 1.0),
             epsilon=self.epsilon,
             A_plus=self.A_plus,

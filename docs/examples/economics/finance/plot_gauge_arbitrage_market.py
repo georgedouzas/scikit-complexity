@@ -24,13 +24,13 @@ from sage.sets.real_set import RealSet
 from shared.checks import check_system
 from skcomplex.components.laws import DynamicLaw
 from skcomplex.components.laws.utils import codifferential, exterior_derivative
-from skcomplex.components.spaces import BaseSpace, CellComplexSpace, LatticeSpace
+from skcomplex.components.spaces import BaseSpace, CellComplexSpace, CellSpace, LatticeSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.compile._pass_compiler import PassCompiler
 from skcomplex.engine.solvers import BaseSolver, RungeKuttaSolver
 from skcomplex.engine.viz import RerunObserver
 from skcomplex.systems import BaseSystem, Element, Interaction, System
-from skcomplex.types import Array, Observable, Role, check_random_state
+from skcomplex.types import Array, Observable, check_random_state
 
 SOLVER_TOLERANCE = 1e-15
 SOLVER = RungeKuttaSolver(dt=0.02)
@@ -121,9 +121,8 @@ class TraderCurrentInteraction(Interaction):
         label:
             The label of the interaction, unique among the components of its system.
 
-        among:
-            The path of the group on the sites, whose links the laws run on, reading the potential `A` of the element on
-            the links.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         D:
             The diffusivity of the good.
@@ -131,26 +130,27 @@ class TraderCurrentInteraction(Interaction):
         q:
             The charge of the good.
 
-        along:
-            The edges the laws run on, `'edges'` for the links of the space of the sites.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
     """
 
     def __init__(
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         D: Annotated[float, RealSet.closed_open(0, oo)] = 0.5,
         q: float = 0.2,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.D = D
         self.q = q
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of the good at both ends of a link and of its electric field as the laws.
@@ -160,7 +160,11 @@ class TraderCurrentInteraction(Interaction):
                 The namespace of the elements a binding of the roles names.
         """
         super()._prepare(context)
-        source, target, edge = context.source, context.target, context.edge
+        source, target, edge = (
+            context.get_value(self.group, at='source'),
+            context.get_value(self.group, at='target'),
+            context.get_value(self.group, at='edge'),
+        )
         middle = (source.rho + target.rho) / 2
         current = -context.D * (target.rho - source.rho - context.q * edge.A * middle)
         self.laws_: list[DynamicLaw] = [
@@ -360,7 +364,7 @@ class GaugeArbitrageMarketSystem(BaseSystem):
                     DynamicLaw(target=s.get_value('links.E').diff(s.get_value('time')), rate=self._get_field_rate(s)),
                 ],
             ),
-            TraderCurrentInteraction('current', among='sites', D=self.D, q=self.q),
+            TraderCurrentInteraction('current', group='sites', D=self.D, q=self.q),
         ]
         system = System(
             self.label,

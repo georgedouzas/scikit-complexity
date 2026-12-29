@@ -245,7 +245,7 @@ class SoleManrubiaSystem(BaseSystem):
                 species,
                 edge_group,
                 DependencyFieldInteraction('field', species='species', couplings='couplings'),
-                EdgeDrawInteraction('drift', among='species', noise=self.noise),
+                EdgeDrawInteraction('drift', group='species', noise=self.noise),
                 Interaction(
                     'ageing',
                     laws=lambda s: [

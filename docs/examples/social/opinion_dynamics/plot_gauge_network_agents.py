@@ -23,7 +23,7 @@ from sage.all__sagemath_symbolics import sin
 from shared.checks import check_system, expect_error
 from skcomplex.analysis import cell_complex
 from skcomplex.components.laws import DynamicLaw
-from skcomplex.components.spaces import BaseSpace, CellComplexSpace, NetworkSpace
+from skcomplex.components.spaces import BaseSpace, CellComplexSpace, CellSpace, NetworkSpace
 from skcomplex.engine.backends import BaseBackend
 from skcomplex.engine.solvers import BaseSolver
 from skcomplex.engine.viz import RerunObserver
@@ -42,8 +42,8 @@ class TransportedCouplingInteraction(Interaction):
         label:
             The label of the interaction, unique among the components of its system.
 
-        among:
-            The path of the group of agents on the nodes.
+        group:
+            The label of the group the laws read at the positions of a cell.
 
         links:
             The path of the group on the edges, one member per edge.
@@ -51,11 +51,8 @@ class TransportedCouplingInteraction(Interaction):
         K:
             The coupling strength.
 
-        along:
-            The edges the laws run on, `'edges'` for the edges of the network the agents live on.
-
-        along_params:
-            The settings of `along`, as `along_params` of `Interaction` takes them, or `None`.
+        space:
+            The cells the laws run over, or `None` for `CellSpace(kind='edges')`.
 
         A:
             The connection of every edge along its direction.
@@ -65,17 +62,21 @@ class TransportedCouplingInteraction(Interaction):
         self,
         label: str,
         *,
-        among: Role,
+        group: str,
         links: Role,
         K: float = 1.0,
-        along: str | None = 'edges',
-        along_params: dict[str, object] | None = None,
+        space: CellSpace | None = None,
         A: Annotated[npt.ArrayLike, PerMember('links')] = 0.0,
     ) -> None:
-        super().__init__(label, among=among, along=along, along_params=along_params)
+        super().__init__(label, space=space)
+        self.group = group
         self.links = links
         self.K = K
         self.A = A
+
+    def _get_cells(self) -> CellSpace | None:
+        """Return the cells the laws run over."""
+        return self.space if self.space is not None else CellSpace(kind='edges')
 
     def _prepare(self, context: SimpleNamespace) -> None:
         """Set the rates of both ends of an edge, reading the connection along and against its direction.
@@ -85,8 +86,8 @@ class TransportedCouplingInteraction(Interaction):
                 The namespace of the elements a binding of the roles names, with the connection `A` of the edge.
         """
         super()._prepare(context)
-        source, target = context.source, context.target
-        flow = context.K * sin(target.theta - source.theta - context.edge.A)
+        source, target = context.get_value(self.group, at='source'), context.get_value(self.group, at='target')
+        flow = context.K * sin(target.theta - source.theta - context.get_value(f'{self.group}.A', at='edge'))
         self.laws_: list[DynamicLaw] = [
             DynamicLaw(target=source.theta, rate=flow),
             DynamicLaw(target=target.theta, rate=-flow),
@@ -317,7 +318,7 @@ class GaugeNetworkAgentsSystem(BaseSystem):
         phases = check_random_state(self.random_state).uniform(-self.spread, self.spread, space.size_)
         agents = PhaseAgentElement('agents', theta=phases, space=space)
         links = Element('links', space=space.get_cells('edges'))
-        coupling = TransportedCouplingInteraction('coupling', among='agents', links='links', K=self.K, A=connection)
+        coupling = TransportedCouplingInteraction('coupling', group='agents', links='links', K=self.K, A=connection)
         system = System(self.label, components=[agents, links, coupling])
         if self.observables:
             return system
