@@ -211,7 +211,7 @@ class BaseSystem(BaseComponent[None]):
         backend: BaseBackend | str = AUTO,
         backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        """Store the label, values, laws, components, space, and the settings of a run.
+        """Store the label, the values, the laws, the components, and how the system runs.
 
         Args:
             label:

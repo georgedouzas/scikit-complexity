@@ -59,7 +59,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 
 ## 6. Vocabulary of the docstrings
 
-- [ ] 6.1 Reword the docstrings and messages of `systems`, `components`, and `engine` that still say "model constants",
+- [x] 6.1 Reword the docstrings and messages of `systems`, `components`, and `engine` that still say "model constants",
   "settings", or "part", and verify the doctests and the conventions check on `src`
 
 ## 7. Migration

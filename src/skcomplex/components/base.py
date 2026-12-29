@@ -316,7 +316,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
     @staticmethod
     def _is_equal(old: object, new: object) -> bool:
-        """Return whether two values of a model constant are equal by value.
+        """Return whether two values of a constant are equal by value.
 
         Estimators are equal when they have the same class and equal params, sequences and mappings when their
         items are equal, and arrays when they have the same shape and entries, NaN equal to NaN. A value that cannot be

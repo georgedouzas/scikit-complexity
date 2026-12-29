@@ -399,8 +399,8 @@ class _ModuleWriter:
         count = math.ceil(settings.until / settings.save_every - TIME_TOLERANCE)
         return f'append(arange({count}) * SAVE_EVERY, UNTIL)'
 
-    def _write_settings_declarations(self) -> list[str]:
-        """Return the declarations of the label and the settings of the system."""
+    def _write_argument_declarations(self) -> list[str]:
+        """Return the declarations of the arguments of the system that hold no values."""
         self.expressions.imports.update(
             {
                 (SOLVERS_MODULE, 'BaseSolver'),
@@ -421,8 +421,8 @@ class _ModuleWriter:
         ]
 
     @staticmethod
-    def _write_settings_documentation() -> list[str]:
-        """Return the entries of the label and the settings of the system in its docstring."""
+    def _write_argument_documentation() -> list[str]:
+        """Return the docstring entries of the arguments of the system that hold no values."""
         entries = {
             'label': 'The label of the system, which names it when it is nested in another one.',
             'random_state': 'The seed or the generator of the random numbers, or `None` for fresh entropy.',
@@ -446,8 +446,8 @@ class _ModuleWriter:
             f'{INDENT * 2}{key}:\n{INDENT * 3}The constant `{self._get_original(key)}`.' for key, _ in declared
         ]
         declarations = [f'{INDENT * 2}{key}: {annotation},' for key, annotation in declared]
-        declarations += self._write_settings_declarations()
-        documented += self._write_settings_documentation()
+        declarations += self._write_argument_declarations()
+        documented += self._write_argument_documentation()
         return SYSTEM_CLASS.format(
             name=self._get_system_name(),
             stem=self.stem,

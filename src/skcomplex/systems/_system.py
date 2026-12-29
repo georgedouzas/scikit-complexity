@@ -29,7 +29,7 @@ from ..errors import ValidationError
 from ..types import Observable
 from ._base import AUTO, BACKENDS, BaseSystem
 
-SETTINGS = ('space', 'solver', 'backend')
+RUNNERS = ('space', 'solver', 'backend')
 SLOT = re.compile(r'(?<![\w.])(?P<base>\w+?)__(?P<slot>members|member|others?\d*|edge|hyperedge|source)(?!\w)')
 SLOT_INDICES = {'member': 'i', 'other': 'j', 'edge': 'ij', 'hyperedge': 'h', 'source': 'source'}
 
@@ -104,7 +104,7 @@ class System(BaseSystem):
         backend: BaseBackend | str = AUTO,
         backend_params: Mapping[str, object] | None = None,
     ) -> None:
-        """Store the label, the components, and the settings of the system.
+        """Store the label, the components, and the space, solver, and backend.
 
         Args:
             label:
@@ -261,7 +261,7 @@ class System(BaseSystem):
             ValidationError:
                 No setting and no component has the name, with the labels of the components in the message.
         """
-        target = self.get_params(deep=False).get(name) if name in SETTINGS else None
+        target = self.get_params(deep=False).get(name) if name in RUNNERS else None
         target = target or next((component for component in self._get_components() if component.label == name), None)
         if not isinstance(target, BaseComponent | BaseSolver | BaseBackend):
             labels = ', '.join(repr(component.label) for component in self._get_components()) or 'none'
@@ -451,7 +451,7 @@ class System(BaseSystem):
         params = super().get_params(deep=False)
         if not deep:
             return params
-        for name in SETTINGS:
+        for name in RUNNERS:
             value = params[name]
             if isinstance(value, BaseComponent | BaseSolver | BaseBackend):
                 params.update({f'{name}__{key}': item for key, item in value.get_params(deep=True).items()})
