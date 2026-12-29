@@ -114,7 +114,8 @@ position, not a value of its own. One `Interaction` with `among='particles'` and
 force `F(r) = r / core - 1` for `r < core` and `a_ij (1 - |2 r - 1 - core| / (1 - core))` for `core <= r < 1`, in units
 of `cutoff`, along the unit vector between the pair, times `force`, where `a_ij` is the entry of `matrix` at the species
 of the two members, read as a lookup table. The matrix, `core`, and `force` are constants of that interaction. A second
-`Interaction` with one role gives the friction as `DynamicLaw(target=x.diff(t, 2), rate=-friction * x.diff(t))`. A
+`Interaction` whose laws read the particles by path gives the friction as
+`DynamicLaw(target=s.get_value('particles.x', order=2), rate=-friction * s.get_value('particles.x', order=1))`. A
 `matrix` of `None` draws entries uniformly in `[-1, 1]` from `random_state`. The force is not symmetric, so it is a rate
 law and not a pair energy `StaticLaw` objective. If the entry of a matrix constant cannot be read at the species of two
 members, the system is recorded as blocked and a change for that primitive is opened, as the constitution asks.

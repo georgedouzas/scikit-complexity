@@ -6,10 +6,10 @@ missing value, with an example element that keeps the values of the bound elemen
 of a `role-element` issue for a wrong kind of element SHALL name the kinds the role accepts and no example element.
 
 #### Scenario: Missing value
-- **WHEN** an interaction whose laws read `s.target.S` binds its role `target` to
-  `Element('tank', values={'level': 1.0})`
+- **WHEN** an interaction whose laws read `s.get_value(f'{self.target}.S')` binds its role `target` to
+  `Element('tank', constants={'level': 1.0})`
 - **THEN** the fix of the issue names `tank` and `S`, and its example is
-  `Element('tank', values={'level': 1.0, 'S': 0.0})`
+  `Element('tank', states={'S': 0.0}, constants={'level': 1.0})`
 
 #### Scenario: Same fix from both reports
 - **WHEN** the missing value is found by the census of the laws and when it is found by the declared requirements
