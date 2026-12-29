@@ -335,5 +335,5 @@ assert abs(fit.exponent - 3) < 0.4
 # Check that the system holds groups on the nodes, the edges, and the triangles of its network.
 system = GrowingSimplicialComplexSystem().prepare().system_
 nodes, links, triangles = system.components[:3]
-assert (nodes.on, links.space.kind, triangles.on) == (None, 'edges', 'hyperedges')
-assert nodes.space is links.space.space is triangles.space is system.space
+assert (links.space.kind, triangles.space.kind) == ('edges', 'hyperedges')
+assert nodes.space is links.space.space is triangles.space.space is system.space
