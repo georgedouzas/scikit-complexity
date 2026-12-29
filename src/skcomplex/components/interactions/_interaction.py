@@ -231,7 +231,7 @@ class GenericInteraction(BaseInteraction):
             return self.roles[role]
         if self.along == 'pairs' and role == PAIR_START:
             return self.among
-        if self.among is not None and self.within is not None and role in PAIR_ROLES:
+        if self.among is not None and (role == 'among' or (self.within is not None and role in PAIR_ROLES)):
             return self.among
         return super()._get_binding(role)
 
@@ -239,8 +239,9 @@ class GenericInteraction(BaseInteraction):
         """Return the interaction the engine compiles, its cells as bindings.
 
         A space of cells or a neighbourhood binds the group that the laws read at the positions of a cell, so the
-        engine runs the laws along the cells as it runs those of `along` and `within`. Pairs that create a member
-        bind the group read at their start `i`, and with none, the laws run once per step for one pair.
+        engine runs the laws along the cells as it runs those of `along` and `within`. The group read at `created`
+        is the group a jump creates a member of. Pairs that create a member bind the group read at their start `i`,
+        and with none, the laws run once per step for one pair.
         """
         space = self.space
         if not isinstance(space, CellSpace | BaseNeighborhood):
@@ -248,7 +249,10 @@ class GenericInteraction(BaseInteraction):
         compiled = copy.copy(self)
         compiled.space = None
         groups = self._get_cell_groups()
-        if isinstance(space, CellSpace) and space._get_kind() == 'pairs' and self._get_binding('created') is not None:
+        created = next((head for head, _, at in self._get_read_paths() if at == CREATED), None)
+        if created is not None and self._get_binding(CREATED) is None:
+            compiled.roles = {**(self.roles or {}), CREATED: created}
+        if isinstance(space, CellSpace) and space._get_kind() == 'pairs' and compiled._get_binding(CREATED) is not None:
             starts = [head for head, _, at in self._get_read_paths() if at == PAIR_START]
             groups = tuple(dict.fromkeys(starts))
         if compiled.among is None and groups:

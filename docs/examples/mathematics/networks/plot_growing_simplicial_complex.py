@@ -201,7 +201,6 @@ class GrowingSimplicialComplexSystem(BaseSystem):
         triangles = SimplexElement('triangles', space=space)
         growth = Interaction(
             'growth',
-            roles={'created': 'nodes'},
             space=space.get_cells('pairs'),
             laws=lambda s: [
                 DynamicLaw(

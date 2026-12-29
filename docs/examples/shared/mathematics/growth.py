@@ -277,7 +277,6 @@ class BarabasiAlbertSystem(BaseSystem):
         """Return the growth that adds a node with its values and edges, holding the offset of the weight."""
         return Interaction(
             'growth',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             constants={'offset': self.offset},
             laws=self._get_arrival,

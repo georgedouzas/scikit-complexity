@@ -266,7 +266,6 @@ class SequentiallyLinearEcosystemSystem(BaseSystem):
                 Interaction(
                     'extinction',
                     space=CellSpace(kind='pairs'),
-                    roles={'created': 'species'},
                     laws=self._get_extinction,
                     constants={'threshold': self.threshold},
                 ),

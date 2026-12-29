@@ -180,7 +180,6 @@ class NodeMergingSystem(BaseSystem):
         )
         arrival = Interaction(
             'arrival',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(

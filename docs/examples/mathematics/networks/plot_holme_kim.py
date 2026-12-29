@@ -153,7 +153,6 @@ class HolmeKimSystem(BaseSystem):
         nodes = VertexElement('nodes', age=1.0, space=space)
         growth = Interaction(
             'growth',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             laws=self._get_arrival,
         )

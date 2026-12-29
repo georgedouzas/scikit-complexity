@@ -100,7 +100,6 @@ MORE_FORMS = {
     'node in a hyperedge': (
         Interaction(
             'a',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
@@ -133,7 +132,6 @@ MORE_FORMS = {
         Interaction(
             'a',
             space=CellSpace(kind='pairs'),
-            roles={'created': 'nodes'},
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
@@ -167,7 +165,6 @@ MORE_FORMS = {
     'node glued to an edge': (
         Interaction(
             'a',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
@@ -189,7 +186,6 @@ MORE_FORMS = {
     'node in a hyperedge with edges': (
         Interaction(
             'a',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
@@ -223,7 +219,6 @@ MORE_FORMS = {
     'neighbour weight': (
         Interaction(
             'a',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
@@ -254,7 +249,6 @@ MORE_FORMS = {
         Interaction(
             'a',
             space=CellSpace(kind='pairs'),
-            roles={'created': 'nodes'},
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
@@ -377,7 +371,6 @@ FORMS = {
     'growth': (
         Interaction(
             'g',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
@@ -452,7 +445,6 @@ FORMS = {
         Interaction(
             'd',
             space=CellSpace(kind='pairs'),
-            roles={'created': 'nodes'},
             laws=lambda s: [
                 DynamicLaw(
                     jumps={
@@ -481,7 +473,6 @@ FORMS = {
     'holme-kim': (
         Interaction(
             'g',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             laws=lambda s: [
                 DynamicLaw(
@@ -677,7 +668,6 @@ FORMS = {
         Interaction(
             'a',
             space=CellSpace(kind='pairs'),
-            roles={'created': 'nodes'},
             laws=lambda s: [
                 DynamicLaw(
                     jumps={

@@ -255,7 +255,6 @@ class SoleManrubiaSystem(BaseSystem):
                 Interaction(
                     'extinction',
                     space=CellSpace(kind='pairs'),
-                    roles={'created': 'species'},
                     laws=self._get_extinction,
                 ),
             ],

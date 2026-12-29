@@ -156,7 +156,6 @@ class GraphletArrivalSystem(BaseSystem):
         nodes = VertexElement('nodes', age=1.0, space=NetworkSpace(nx.path_graph(2)))
         growth = Interaction(
             'growth',
-            roles={'created': 'nodes'},
             space=CellSpace(kind='pairs'),
             laws=lambda s: [DynamicLaw(jumps={'arrive': {**arrive(s), 'weight': s.get_value('nodes.degree', at='j')}})],
         )

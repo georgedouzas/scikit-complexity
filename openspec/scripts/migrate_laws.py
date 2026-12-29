@@ -624,7 +624,11 @@ def _get_one_off(
     functions: dict[str, ast.FunctionDef],
     uses: Counter[str],
 ) -> _OneOff | None:
-    """Return the edits of the law function of one one-off interaction, or `None` when it stays."""
+    """Return the edits of the law function of one one-off interaction, or `None` when it stays.
+
+    The roles go when the laws name every group they bind, and a role of a position, such as `created`, goes when the
+    interaction runs on a view of cells, whose laws read the group at that position.
+    """
     target, roles = _get_law_function(module, node, functions, uses)
     method = isinstance(target, ast.FunctionDef) and bool(target.args.args) and target.args.args[0].arg == 'self'
     parameter = None if target is None else _get_parameter(target, method=method)
@@ -660,7 +664,9 @@ def _get_one_off(
     named = all(f"'{label}" in source or f'"{label}' in source for label in roles.values())
     given = next((item.value for item in node.keywords if item.arg == 'constants'), None)
     written = (given is None or isinstance(given, ast.Dict)) and all(item.arg is not None for item in node.keywords)
-    if module.drop and not cells and kept == roles and named and written:
+    on_view = any(item.arg == 'space' for item in node.keywords) and set(roles) == CREATED
+    by_position = view is not None and not kept
+    if module.drop and named and written and ((not cells and (kept == roles or on_view)) or by_position):
         result.edits.extend(_get_dropped_roles(module, node, roles))
     return result
 

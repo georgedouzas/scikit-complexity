@@ -413,12 +413,14 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
         A path is `<component>.<value>`, a value of the interaction itself, a component alone, or `time`. `order`
         gives a derivative in time, `lag` the value that many steps back, `member` one member of a group, `offset` the
         member that many places further along the group, and `at` the member at a position of the cell the law runs
-        over, such as `'created'`.
+        over, such as `'created'`. A position of several members, such as `'others'`, gives a tuple of their values.
         """
         time = getattr(namespace, 't', SR.var('t'))
         if path == TIME_PATH:
             return time
         holder, names = self._get_holder_of(namespace, self._get_flat_path(path), member, at)
+        if isinstance(holder, tuple):
+            return tuple(functools.reduce(getattr, names, item) for item in holder)
         value = cast(Expression | FreeModuleElement, functools.reduce(getattr, names, holder))
         if lag:
             value = value.subs({time: time - lag})

@@ -178,7 +178,7 @@ def attach(s):
 
 
 nodes = Element('nodes', values={'k': 0.0}, space=NetworkSpace(nx.empty_graph(1)))
-growth = Interaction('attach', roles={'created': 'nodes'}, space=CellSpace(kind='pairs'), laws=attach)
+growth = Interaction('attach', space=CellSpace(kind='pairs'), laws=attach)
 web = System(components=[nodes, growth], random_state=0).prepare()
 grown = web.simulate(horizon=499).get_network(-1).get_graph()
 grown.number_of_nodes(), max(degree for _, degree in grown.degree())
