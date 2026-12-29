@@ -45,7 +45,7 @@ class _Constant:
     domain: object = RR
     vector: bool = False
     per: str | None = None
-    adaptive: bool = False
+    control: bool = False
     bounds: tuple[float, float] | None = None
     shape: tuple[str, ...] | None = None
     n_dim: int | None = None
@@ -584,7 +584,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
         A declaration is a dict of its kind, `'state'`, `'constant'`, or `'role'`, and its fields. A state gives its
         `domain`, `vector`, `order`, `lags`, `initial`, `period`, `quantity`, `history`, `reference`, `role`,
-        `tensor`, `algebraic`, `group`, and `n_dim`, a constant its `domain`, `vector`, `per`, `adaptive`, `bounds`,
+        `tensor`, `algebraic`, `group`, and `n_dim`, a constant its `domain`, `vector`, `per`, `control`, `bounds`,
         `shape`, `n_dim`, and `tensor`, and a role its `variadic`, `noise`, `optional`, `elements`, `states`, and
         `domains`. A state and a constant also give their `domain_tag`, such as `'real'`. It lists the target of a
         force, the prey of a predator, and the reactants of a reaction.
@@ -756,7 +756,7 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
     def _check_declared_constant(declaration: _Constant) -> None:
         """Raise an error for an invalid constant per role, bad bounds, or a bad shape.
 
-        A constant per role must not be a vector or adaptive.
+        A constant per role must be neither a vector nor a control.
 
         Args:
             declaration:
@@ -764,19 +764,17 @@ class BaseComponent[ContextT](_BaseEstimator[ContextT]):
 
         Raises:
             ValidationError:
-                The constant is per entry of a role and a vector or adaptive, has bounds without being adaptive or
+                The constant is per entry of a role and a vector or a control, has bounds without being a control or
                 with a lower bound above the upper one, or has a shape that is empty, not role names, or combined with
                 `vector` or `per`.
         """
-        if declaration.per is not None and (declaration.vector or declaration.adaptive):
-            error_msg = f'A constant per entry of the role {declaration.per!r} is neither a vector nor adaptive.'
+        if declaration.per is not None and (declaration.vector or declaration.control):
+            error_msg = f'A constant per entry of the role {declaration.per!r} is neither a vector nor a control.'
             raise ValidationError(error_msg)
         if declaration.bounds is not None and not (
-            declaration.adaptive and float(declaration.bounds[0]) <= float(declaration.bounds[1])
+            declaration.control and float(declaration.bounds[0]) <= float(declaration.bounds[1])
         ):
-            error_msg = (
-                f'The bounds {declaration.bounds!r} need an adaptive constant and a lower bound at most the upper one.'
-            )
+            error_msg = f'The bounds {declaration.bounds!r} need a control and a lower bound at most the upper one.'
             raise ValidationError(error_msg)
         if declaration.shape is not None and (
             not declaration.shape

@@ -144,7 +144,7 @@ class PIDInteraction(Interaction):
             The value the measure is kept at.
 
         control:
-            The name of the adaptive constant of the plant that the controller sets.
+            The name of the state of the plant that the controller sets.
 
         measure:
             The name of the measured state of the plant.

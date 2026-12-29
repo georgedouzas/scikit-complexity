@@ -115,8 +115,8 @@ class Simulation(BaseConfig[None, float]):
             such as a forcing that steps at time 10. At every frame the constant takes the value of the last data time
             at or before the frame's time and keeps it until the next frame, and before the first data time it keeps
             the value the system holds. A value outside the domain of its constant, or one that would break a
-            transition or emission matrix, raises an error that names the constant and the time. An adaptive
-            constant, such as a bounded control input, can be driven too, and the trajectory records its driven
+            transition or emission matrix, raises an error that names the constant and the time. A control,
+            such as a bounded control input, can be driven too, and the trajectory records its driven
             values.
 
         observables:
@@ -295,7 +295,7 @@ class Simulation(BaseConfig[None, float]):
         if named is not None and not isinstance(named, BaseSolver):
             error_msg = f'A compiler names a solver, not a {type(named).__name__}.'
             raise TypeError(error_msg)
-        self._adaptive = self.problem_.adaptive_constants
+        self._controls = self.problem_.controls
         if self.solver is not None:
             self.stepper_ = clone(self.solver)
         else:
@@ -424,7 +424,7 @@ class Simulation(BaseConfig[None, float]):
             problem.initial_constants,
         )
         self.problem_ = problem
-        self._adaptive = problem.adaptive_constants
+        self._controls = problem.controls
         self._frame_constants = None
         self.observables_ = ObservableEvaluator(problem).prepare()
         self.stepper_.prepare(problem)
@@ -461,7 +461,7 @@ class Simulation(BaseConfig[None, float]):
             if index < 0:
                 continue
             value = np.asarray(values)[index]
-            if name in self._adaptive:
+            if name in self._controls:
                 entry, indices = self.problem_.states.locate(name)
                 self.state_[indices] = self._check_value(name, entry, value)
                 continue
@@ -471,7 +471,7 @@ class Simulation(BaseConfig[None, float]):
             try:
                 entry, indices = layout.locate(name)
             except KeyError as error:
-                names = ', '.join([*layout.names, *self._adaptive])
+                names = ', '.join([*layout.names, *self._controls])
                 error_msg = f'No constant named {name!r} to drive. Available names are: {names}.'
                 raise ParamError(error_msg) from error
             changes.append((name, indices, self._check_value(name, entry, value)))

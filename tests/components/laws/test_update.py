@@ -86,8 +86,8 @@ class PumpElement(Element):
         self.u = u
 
 
-def test_adaptive_constants_compile_with_their_bounds():
-    """Test that compiling keeps the bounded adaptive constants, the controls, and leaves the form an ODE."""
+def test_controls_compile_with_their_bounds():
+    """Test that compiling keeps the bounded controls and leaves the form an ODE."""
 
     def laws(s):
         """Return the filling of the tank and a cost of the control."""
@@ -99,8 +99,8 @@ def test_adaptive_constants_compile_with_their_bounds():
     rule = Interaction('fill', laws=laws)
     problem = System(components=[PumpElement('pump'), rule]).prepare()._problem
     assert problem.form.name == 'ODE'
-    assert set(problem.adaptive_constants) == {'pump.u'}
-    assert problem.adaptive_constants['pump.u'].bounds == (0.0, 1.0)
+    assert set(problem.controls) == {'pump.u'}
+    assert problem.controls['pump.u'].bounds == (0.0, 1.0)
 
 
 def _counters(laws, initial, until=1):

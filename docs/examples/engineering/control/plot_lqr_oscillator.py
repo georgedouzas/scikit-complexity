@@ -90,7 +90,7 @@ class DrivenOscillatorInteraction(Interaction):
 class StateFeedbackInteraction(Interaction):
     """Linear state feedback `u = -K x` of a control input of a plant.
 
-    It sets the control input from the states of the plant. The control input is an adaptive constant of the plant,
+    It sets the control input from the states of the plant. The control input is a state of the plant,
     which the controller sets after every solver step, so it holds within a step like a sampled controller. A gain from
     `linearization` of the plant makes the controller a linear-quadratic regulator.
 
@@ -102,7 +102,7 @@ class StateFeedbackInteraction(Interaction):
             The path of the element that holds the states and the control input.
 
         control:
-            The name of the adaptive constant of the plant that the controller sets.
+            The name of the state of the plant that the controller sets.
 
         measured:
             The names of the fed back states of the plant, with a prime for a derivative, such as `('x', "x'")` for a

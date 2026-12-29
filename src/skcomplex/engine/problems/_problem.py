@@ -457,15 +457,15 @@ class Problem(BaseProblem):
         return tuple(partition.problem for partition in self.partitions)
 
     @property
-    def adaptive_constants(self) -> dict[str, _Variable]:
-        """Declarations of the adaptive constants of the elements and groups.
+    def controls(self) -> dict[str, _Variable]:
+        """Declarations of the controls of the elements and groups.
 
         They are keyed by dotted state name.
         """
         return {
             compiled.states[name]: declaration
             for compiled in self.elements
-            for name, declaration in compiled.adaptive.items()
+            for name, declaration in compiled.controls.items()
             if name in compiled.states
         }
 

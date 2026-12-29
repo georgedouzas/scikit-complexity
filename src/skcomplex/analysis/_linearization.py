@@ -105,7 +105,7 @@ def linearization(
     """Return the linear state-space system of a system near an operating point.
 
     The system is `x' = A x + B u`, `y = C x + D u`. The matrices are the Jacobians of the rates and of the outputs,
-    derived symbolically and evaluated at the operating point. The controls are constants or adaptive constants,
+    derived symbolically and evaluated at the operating point. The controls are constants or controls of the problem,
     named by their dotted names, such as the force `'cart.force'` that no law of the plant changes, and the outputs are
     states or controls. The system is controllable when the rank of `[B, AB, ..., A^(n-1) B]` equals the number of
     states, and observable when the rank of `[C; CA; ...; C A^(n-1)]` does. With weights of the states and the
@@ -120,8 +120,7 @@ def linearization(
             The system, its compiled problem, or a trajectory of it.
 
         controls:
-            The dotted names of the constants or adaptive constants that are inputs, or `None` for the bounded
-            adaptive constants.
+            The dotted names of the constants or controls that are inputs, or `None` for the bounded controls.
 
         outputs:
             The dotted names of the states and controls that are outputs, or `None` for every state.
@@ -176,13 +175,13 @@ def linearization(
     if problem.form != FormKind.ODE:
         error_msg = f'linearization takes systems under continuous time, but the system is a {problem.form}.'
         raise ValidationError(error_msg)
-    adaptive = problem.adaptive_constants
+    steered = problem.controls
     dynamics = _Dynamics._get_dynamics_of(problem)
     display = Layout.get_display_name
-    internal = {display(name): name for name in [*dynamics.names, *adaptive, *problem.constants.names]}
-    chosen = [name for name, item in adaptive.items() if item.bounds is not None] if controls is None else controls
-    known = [display(name) for name in [*adaptive, *problem.constants.names]]
-    inputs = [internal[name] for name in _checked_names(chosen, known, 'constants or adaptive constants')]
+    internal = {display(name): name for name in [*dynamics.names, *steered, *problem.constants.names]}
+    chosen = [name for name, item in steered.items() if item.bounds is not None] if controls is None else controls
+    known = [display(name) for name in [*steered, *problem.constants.names]]
+    inputs = [internal[name] for name in _checked_names(chosen, known, 'constants or controls')]
     states = [name for name in dynamics.names if name not in inputs]
     named = [display(name) for name in [*states, *inputs]]
     wanted = [display(name) for name in states] if outputs is None else outputs

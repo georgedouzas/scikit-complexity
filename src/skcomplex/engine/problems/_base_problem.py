@@ -235,10 +235,10 @@ class BaseProblem:
         return False
 
     @property
-    def adaptive_constants(self) -> dict[str, _Variable]:
-        """Declarations of the adaptive constants, by dotted state name.
+    def controls(self) -> dict[str, _Variable]:
+        """Declarations of the controls, by dotted state name.
 
-        Adaptive constants are states that a schedule may set.
+        Controls are states that a solver or a schedule sets and no law changes.
         """
         return {}
 

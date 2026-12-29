@@ -166,13 +166,13 @@ class LayoutPass(BasePass):
         states = {} if node.is_agent else declarations_of(node.component_type, VariableKind.STATE)
         shaped = LayoutPass._get_member_shaped(node, groups)
         constants = {**declarations_of(node.component_type, VariableKind.CONSTANT), **shaped}
-        adaptive = {
-            variable: replace(declaration, kind=VariableKind.STATE, adaptive=True)
+        controls = {
+            variable: replace(declaration, kind=VariableKind.STATE, control=True)
             for variable, declaration in constants.items()
             if f'{node.path}.{variable}' in trained
         }
-        states = {**states, **adaptive}
-        constants = {variable: item for variable, item in constants.items() if variable not in adaptive}
+        states = {**states, **controls}
+        constants = {variable: item for variable, item in constants.items() if variable not in controls}
         for variable, declaration in states.items():
             if declaration.shape is None:
                 declarations, block = LayoutPass._declare(declarations, block, variable, declaration, is_state=True)
@@ -413,7 +413,7 @@ class LayoutPass(BasePass):
         if per_member and entries.ndim == MATRIX_AXES and declaration.domain is not CC:
             shape = (shape[0], entries.shape[1])
         value = LayoutPass._coerce_value(name, given, shape, declaration.domain)
-        is_state = declaration.adaptive
+        is_state = declaration.control
         members = shape[0] if per_member else None
         is_complex = declaration.domain is CC and members is not None
         entry = Entry(name, declarations.ends[is_state], shape, declaration.domain, members, is_complex)

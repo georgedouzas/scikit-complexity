@@ -160,7 +160,7 @@ class PassCompiler(BaseCompiler):
 
         trained:
             The dotted paths of the constants a training trains, such as `recurrence.A`, which the compilation makes
-            adaptive states.
+            controls.
 
     Attributes:
         passes_:
@@ -1064,7 +1064,7 @@ class PassCompiler(BaseCompiler):
 
     @staticmethod
     def _get_bound_issues(nodes: list[_Node]) -> list[Issue]:
-        """Return the adaptive constants whose initial values lie outside their bounds."""
+        """Return the controls whose initial values lie outside their bounds."""
         issues = []
         for node in nodes:
             for name, declaration in declarations_of(node.component_type, VariableKind.STATE).items():
@@ -1075,9 +1075,7 @@ class PassCompiler(BaseCompiler):
                 if np.all((value >= lower) & (value <= upper)):
                     continue
                 path = f'{node.path}.{name}'
-                message = (
-                    f'The adaptive constant {path} starts at {value.tolist()}, outside its bounds ({lower}, {upper}).'
-                )
+                message = f'The control {path} starts at {value.tolist()}, outside its bounds ({lower}, {upper}).'
                 fix = f'Give {path} an initial value inside its bounds ({lower}, {upper}).'
                 issues.append(Issue('constant-bounds', path, message, fix, error=ParamError))
         return issues

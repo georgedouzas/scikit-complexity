@@ -41,7 +41,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
 - [x] 4.1 Read the kind of every value from `states` and `constants` or the annotations in the census, make a state that
   no law changes keep its start value, and verify the scenarios "Element stores its arguments" and "Velocity as a
   derivative"
-- [ ] 4.2 Raise `ParamError` at `prepare` for a law that changes a constant, remove the adaptive flag of the layout and
+- [x] 4.2 Raise `ParamError` at `prepare` for a law that changes a constant, remove the adaptive flag of the layout and
   of the declarations, and verify the scenario "A law changes a constant"
 - [x] 4.3 Make `n_members` a reserved value, a constant or a state, read from the sites of the space when it is absent,
   rename the trajectory value `<label>.count` to `<label>.n_members`, and verify the scenarios "Births and deaths" and

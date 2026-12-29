@@ -13,7 +13,7 @@ def test_a_problem_answers_the_runtime_trivially_by_default():
     """A problem without the fields of a form answers the questions of the runtime trivially."""
     layout = Layout(())
     problem = BaseProblem(FormKind.ODE, layout, layout, np.zeros(0), np.zeros(0), symbol('t'))
-    assert (problem.stochastic, problem.adaptive_constants, problem.get_lattice_shape('a.n')) == (False, {}, None)
+    assert (problem.stochastic, problem.controls, problem.get_lattice_shape('a.n')) == (False, {}, None)
 
 
 def test_get_namespace_nests_the_symbols_by_element():

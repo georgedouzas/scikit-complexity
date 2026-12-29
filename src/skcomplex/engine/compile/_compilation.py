@@ -891,7 +891,7 @@ class Compilation:
 
         trained:
             The dotted paths of the constants a training trains, such as `recurrence.A`, which the compilation makes
-            adaptive states.
+            controls.
 
     Attributes:
         nodes:

@@ -375,7 +375,7 @@ class _StateInference:
             return value, {'kind': 'constant', 'domain': domain, 'vector': vector, 'n_dim': n_dim, 'tensor': tensor}
         if control:
             bounds = (float(domain.inf()), float(domain.sup())) if isinstance(domain, RealSet) else None
-            return value, {'kind': 'constant', 'domain': domain, 'adaptive': True, 'bounds': bounds}
+            return value, {'kind': 'constant', 'domain': domain, 'control': True, 'bounds': bounds}
         if order == 0:
             fields: Declaration = {
                 'kind': 'state',

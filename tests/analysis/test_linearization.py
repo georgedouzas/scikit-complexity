@@ -105,7 +105,7 @@ def test_linearize_at_an_operating_point():
 
 def test_linearize_rejects_unknown_controls():
     """Test that a control that is not a constant is rejected."""
-    with pytest.raises(AnalysisError, match='not constants or adaptive constants'):
+    with pytest.raises(AnalysisError, match='not constants or controls'):
         linearization(_pendulum(), controls=['p.theta'])
 
 

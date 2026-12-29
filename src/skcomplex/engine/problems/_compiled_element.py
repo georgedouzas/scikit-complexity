@@ -73,11 +73,11 @@ class _Variable:
         history:
             The values of a state before the start, or `None`.
 
-        adaptive:
-            Whether a constant is adaptive, which laws may change.
+        control:
+            Whether a state is a control, which a solver or a schedule sets.
 
         bounds:
-            The lower and upper bound of an adaptive constant, or `None`.
+            The lower and upper bound of a control, or `None`.
 
         reference:
             The path of the agent group a member of which a state names by its id, or `None`.
@@ -114,7 +114,7 @@ class _Variable:
     per: str | None = None
     quantity: str | None = None
     history: object = None
-    adaptive: bool = False
+    control: bool = False
     bounds: tuple[float, float] | None = None
     reference: str | None = None
     role: str | None = None
@@ -151,7 +151,7 @@ class CompiledElement:
     """An element of a compiled problem, with the names of its values.
 
     It holds the path of the element, the element, and the names its states and constants take in the flat vectors,
-    such as `{'x': 'population.x'}`, with its members, adaptive values, lattice shape, and roles. Observers and visuals
+    such as `{'x': 'population.x'}`, with its members, controls, lattice shape, and roles. Observers and visuals
     read it to find the values of an element, for a population, a magnet, and a flock.
 
     Read more in the user guide, under Extend the library.
@@ -172,8 +172,8 @@ class CompiledElement:
         members:
             The size of a group, or `None` for a single element.
 
-        adaptive:
-            The declarations of the adaptive constants, states that a schedule may set, by state name.
+        controls:
+            The declarations of the controls, states that a solver or a schedule sets, by state name.
 
         lattice_shape:
             The number of sites along every dimension of the lattice the element or group lives on, or `None` off a
@@ -204,6 +204,6 @@ class CompiledElement:
     constants: Mapping[str, str]
     visual: Visual
     members: int | None = None
-    adaptive: Mapping[str, _Variable] = field(default_factory=dict)
+    controls: Mapping[str, _Variable] = field(default_factory=dict)
     lattice_shape: tuple[int, ...] | None = None
     roles: Mapping[str, str] = field(default_factory=dict)

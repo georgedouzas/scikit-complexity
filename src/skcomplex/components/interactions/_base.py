@@ -1444,20 +1444,20 @@ class BaseInteraction(BaseComponent[SimpleNamespace]):
                 raise RoleError(error_msg)
 
     def _check_states(self) -> None:
-        """Raise an error for a type with states or adaptive constants without a shape.
+        """Raise an error for a type with states or controls without a shape.
 
-        The type declares the states or the adaptive constants.
+        The type declares the states or the controls.
         """
         declarations = self._get_annotated_declarations()
         states = [name for name, declaration in declarations.items() if isinstance(declaration, _State)]
-        adaptive = [
+        controls = [
             name
             for name, declaration in declarations.items()
-            if isinstance(declaration, _Constant) and declaration.adaptive and declaration.shape is None
+            if isinstance(declaration, _Constant) and declaration.control and declaration.shape is None
         ]
-        if adaptive:
+        if controls:
             error_msg = (
-                f'{type(self).__name__} declares {", ".join(adaptive)} as constants that laws change, but an '
+                f'{type(self).__name__} declares {", ".join(controls)} as controls, which change, but an '
                 'interaction holds no values that change. Declare them on the element that holds them.'
             )
             raise ValidationError(error_msg)

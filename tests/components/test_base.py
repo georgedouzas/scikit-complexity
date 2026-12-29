@@ -331,16 +331,16 @@ def test_prepare_accepts_fractional_orders_and_lags(declaration):
     ('declaration', 'message'),
     [
         ({'kind': 'constant', 'per': 'inputs', 'vector': True}, 'per entry'),
-        ({'kind': 'constant', 'per': 'inputs', 'adaptive': True}, 'per entry'),
-        ({'kind': 'constant', 'bounds': (0, 1)}, 'adaptive constant'),
-        ({'kind': 'constant', 'adaptive': True, 'bounds': (1, 0)}, 'lower bound at most the upper one'),
+        ({'kind': 'constant', 'per': 'inputs', 'control': True}, 'per entry'),
+        ({'kind': 'constant', 'bounds': (0, 1)}, 'need a control'),
+        ({'kind': 'constant', 'control': True, 'bounds': (1, 0)}, 'lower bound at most the upper one'),
         ({'kind': 'constant', 'shape': ()}, 'nonempty tuple of role names'),
         ({'kind': 'constant', 'shape': ('target',), 'vector': True}, 'neither a vector'),
         ({'kind': 'constant', 'shape': ('target',), 'per': 'inputs'}, 'per entry'),
     ],
 )
 def test_prepare_rejects_an_invalid_constant(declaration, message):
-    """Test that a constant per role that is a vector or adaptive, invalid bounds, and bad shapes are rejected."""
+    """Test that a constant per role that is a vector or a control, invalid bounds, and bad shapes are rejected."""
     with pytest.raises(ValidationError, match=message):
         DeclaringComponent('c', declaration=declaration).prepare()
 
@@ -348,12 +348,12 @@ def test_prepare_rejects_an_invalid_constant(declaration, message):
 @pytest.mark.parametrize(
     'declaration',
     [
-        {'kind': 'constant', 'adaptive': True, 'bounds': (0, 1)},
-        {'kind': 'constant', 'shape': ('target',) * 3, 'adaptive': True},
+        {'kind': 'constant', 'control': True, 'bounds': (0, 1)},
+        {'kind': 'constant', 'shape': ('target',) * 3, 'control': True},
     ],
 )
 def test_prepare_accepts_bounds_and_shapes_of_constants(declaration):
-    """Test that an adaptive constant takes bounds and a constant takes the roles of its shape."""
+    """Test that a control takes bounds and a constant takes the roles of its shape."""
     assert DeclaringComponent('c', declaration=declaration).prepare().declaration is declaration
 
 

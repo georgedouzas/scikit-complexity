@@ -120,10 +120,10 @@ class ProblemPass(BasePass):
                 },
                 visual=ProblemPass._get_visual_of(block.node),
                 members=block.node.members,
-                adaptive={
+                controls={
                     name: declaration
                     for name, declaration in declarations_of(block.node.component_type, VariableKind.STATE).items()
-                    if declaration.adaptive
+                    if declaration.control
                 },
                 lattice_shape=ProblemPass._get_lattice_shape(block.node),
                 roles={

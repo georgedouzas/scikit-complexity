@@ -426,7 +426,7 @@ class Declaration(TypedDict, total=False):
     A component gives it from `get_declarations`, and a component that declares variables from data writes it beside
     each value, such as `(100.0, {'kind': 'state', 'order': 2})` for a state of order 2. A state sets
     `domain`, `vector`, `order`, `lags`, `initial`, `period`, `quantity`, `history`, `reference`, `role`, `tensor`,
-    `algebraic`, `group`, and `n_dim`. A constant sets `domain`, `vector`, `per`, `adaptive`, `bounds`, `shape`,
+    `algebraic`, `group`, and `n_dim`. A constant sets `domain`, `vector`, `per`, `control`, `bounds`, `shape`,
     `n_dim`, and `tensor`. A role sets `variadic`, `noise`, `optional`, `elements`, `states`, and `domains`. It declares
     the number of infected people, the rate of a reaction, and the prey of a predator.
 
@@ -484,11 +484,11 @@ class Declaration(TypedDict, total=False):
         per:
             The variadic role a constant holds one value per entry of, or `None`.
 
-        adaptive:
-            Whether laws may change a constant.
+        control:
+            Whether a constant is a control, a state that a solver sets and no law changes.
 
         bounds:
-            The lower and upper bound of an adaptive constant, or `None`.
+            The lower and upper bound of a control, or `None`.
 
         shape:
             The roles whose group sizes give the shape of a constant, or `None`.
@@ -539,7 +539,7 @@ class Declaration(TypedDict, total=False):
     group: MatrixGroup | None
     n_dim: int | None
     per: str | None
-    adaptive: bool
+    control: bool
     bounds: tuple[float, float] | None
     shape: tuple[str, ...] | None
     variadic: bool

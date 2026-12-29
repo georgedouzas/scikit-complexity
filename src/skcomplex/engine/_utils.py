@@ -271,11 +271,11 @@ def _variable_of(fields: Declaration) -> _Variable:
         )
     if fields['kind'] == 'constant':
         return _Variable(
-            VariableKind.STATE if fields['adaptive'] else VariableKind.CONSTANT,
+            VariableKind.STATE if fields['control'] else VariableKind.CONSTANT,
             fields['domain'],
             fields['vector'],
             per=fields['per'],
-            adaptive=fields['adaptive'],
+            control=fields['control'],
             bounds=fields['bounds'],
             shape=fields['shape'],
             tensor=fields['tensor'],

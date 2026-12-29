@@ -226,12 +226,12 @@ class _LearningCompiler(BaseCompiler):
         return phased
 
     def _get_trained_issues(self, problem: Problem, training: _Training) -> list[Issue]:
-        """Return the trained paths that are not adaptive constants of the nested system."""
-        adaptive = set(problem.adaptive_constants) | (set(training.trained) & set(problem.states.names))
-        constants = sorted(adaptive | set(problem.constants.names))
+        """Return the trained paths that are not controls of the nested system."""
+        steered = set(problem.controls) | (set(training.trained) & set(problem.states.names))
+        constants = sorted(steered | set(problem.constants.names))
         issues = []
         for path in training.trained:
-            if path in adaptive:
+            if path in steered:
                 continue
             message = (
                 f'The solver trains {path}, which is not a constant of {training.system}. Its constants are '

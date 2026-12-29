@@ -68,7 +68,7 @@ class _ControlProblem:
             The symbols of the steered states.
 
         controls:
-            The controls, the bounded adaptive constants.
+            The bounded controls of the problem.
 
         constants:
             The symbols of the constants.
@@ -174,7 +174,7 @@ class OptimalControlSolver(Solver):
 
     A run objective names the controls and the cost, such as
     `StaticLaw(objective=integral(s.plant.x**2 + s.plant.u**2) + final(...), over=[s.plant.u])`, whose running cost adds
-    up over the run and whose terminal cost counts at the end time. Without one, the bounded adaptive constants are the
+    up over the run and whose terminal cost counts at the end time. Without one, the bounded controls are the
     controls and `objective` and `terminal` the costs, minimised for `sense='min'` and maximised for `'max'`. The whole
     run is solved at once and then handed on frame by frame, and the `method` picks the approach. `'collocation'`, the
     default, turns the states and controls on a grid into the unknowns of one optimisation by SciPy's `minimize`, with
@@ -579,21 +579,20 @@ class OptimalControlSolver(Solver):
 
     @staticmethod
     def _controls(problem: Problem, symbols: Sequence[Expression]) -> tuple[_Control, ...]:
-        """Return the bounded adaptive constants of a problem as its controls."""
+        """Return the bounded controls of a problem."""
         controls = []
-        for name, declaration in problem.adaptive_constants.items():
+        for name, declaration in problem.controls.items():
             if declaration.bounds is None:
                 continue
             entry = problem.states.get_entry(name)
             if entry.size != 1:
-                error_msg = f'The control {name} is not a scalar. Declare every control as a scalar adaptive constant.'
+                error_msg = f'The control {name} is not a scalar. Declare every control as a scalar.'
                 raise SolverError(error_msg)
             lower, upper = declaration.bounds
             controls.append(_Control(name, entry.start, symbols[entry.start], lower, upper))
         if not controls:
             error_msg = (
-                'The system has no bounded adaptive constant to control. Give the objective law the control '
-                'inputs with their bounds.'
+                'The system has no bounded control. Give the objective law the control ' 'inputs with their bounds.'
             )
             raise SolverError(error_msg)
         return tuple(controls)

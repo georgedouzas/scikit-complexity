@@ -484,7 +484,7 @@ class TragedyOfTheCommonsSystem(BaseSystem):
     herder, lowered when the grass runs short and raised when it recovers, keeps the meadow from collapse (Hamill and
     Gilbert 2016 sec. 10.2).
 
-    The system has the groups `meadow`, `cows`, and `herders`, whose adaptive constant `quota` the regulator
+    The system has the groups `meadow`, `cows`, and `herders`, whose state `quota` the regulator
     `regulator` changes, and the grazing `grazing`.
 
     Args:
