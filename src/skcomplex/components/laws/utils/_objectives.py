@@ -46,6 +46,13 @@ class _RunObjective:
 
         The objective is a sum of multiples of `integral` and `final` calls, which the costs collect by linearity.
 
+        Args:
+            objective:
+                The objective of a run, an expression or any other value.
+
+        Returns:
+            The running and the terminal cost, or `None` when the objective holds no run calls.
+
         Raises:
             ValidationError:
                 The objective holds `integral` or `final` other than as terms of a sum, or one inside the other.

@@ -675,6 +675,16 @@ class _StateInference:
     def _check_constants(element: GenericElement, path: str, changed: Mapping[str, str]) -> None:
         """Raise an error for a constant of an element that a law changes.
 
+        Args:
+            element:
+                The element whose constants are checked.
+
+            path:
+                The path of the element in the system.
+
+            changed:
+                The label of the law that changes a value, by the path of the value.
+
         Raises:
             ParamError:
                 A law changes a value the element gives in `constants`, named with the law and the fix.

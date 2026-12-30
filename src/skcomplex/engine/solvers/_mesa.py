@@ -107,6 +107,9 @@ class SystemView:
         roles:
             The paths of the elements and groups the owner's roles bind to, by role.
 
+        arguments:
+            The labels of groups the arguments of the owner hold, by argument, such as `{'target': 'cells'}`.
+
     See Also:
         AgentView: The view of one agent.
         MesaSolver: Runs the rules that read it.

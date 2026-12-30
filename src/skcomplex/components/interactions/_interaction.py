@@ -358,6 +358,9 @@ class GenericInteraction(BaseInteraction):
         Args:
             groups:
                 The labels of the elements with one member per site of the space of the system.
+
+        Returns:
+            The interaction among the group of its cells, or the interaction itself.
         """
         runs_on_cells = self.along is not None or self.within is not None
         creates = self.along == 'pairs' and self._get_binding(CREATED) is not None
