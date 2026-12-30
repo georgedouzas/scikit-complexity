@@ -260,7 +260,7 @@ game.simulate(horizon=1).get_values('players.payoff')[-1].round(2).tolist()
 The cooperator in the corner belongs to three groups and earns 1, 0.5, and 1.25 from them, 2.75 in all, while the
 defector in the middle earns 7.35 from five groups without paying anything.
 
-See its [fact sheet](../../../components/interactions.md#interaction) and its [API
+See its [fact sheet](../../../components/systems.md#interaction) and its [API
 entry][skcomplex.systems.Interaction].
 
 ## Random groups

@@ -186,7 +186,7 @@ grown.number_of_nodes(), max(degree for _, degree in grown.degree())
 The network holds 500 nodes, and its largest hub has 24 links, far more than a network whose new nodes link uniformly
 would give.
 
-See its [fact sheet](../../../components/elements.md#element) and its [API
+See its [fact sheet](../../../components/systems.md#element) and its [API
 entry][skcomplex.systems.Element].
 
 ## Quantity
