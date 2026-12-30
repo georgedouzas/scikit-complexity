@@ -84,3 +84,7 @@ replacement. After each group, the tests of the packages it touched, ruff, black
   kind the tests of `engine` and the gallery scripts of that kind
 - [ ] 8.2 Remove the private namespace form and the copy of an interaction per place, and verify the full test suite,
   the markdown tests, and the fast gallery session pass, leaving the full gallery to CI
+- [ ] 8.3 Remove the annotation `Role` from `skcomplex.types`, find the arguments that hold labels from the paths the
+  laws read, so `get_requirements()`, the component finder, a constant per member, and agent rules name labels, rewrite
+  `Role` as `str` in the tests, the user guide, the README, and the gallery, and verify the scenarios "Rebinding a class"
+  and "Requirements read from the paths"

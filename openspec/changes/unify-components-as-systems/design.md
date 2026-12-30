@@ -124,13 +124,15 @@ In the second step, once the gallery runs on `get_value`, the private bindings a
 groups, edges, pairs, hyperedges, partitions, agents, and fields, and the compiler resolves paths itself, with the
 gallery and the tests checking each kind. The public API is the same after both steps.
 
-### Roles become constructor arguments
+### Labels are plain constructor arguments
 
-`roles` and `s` are removed. A class that reuses its laws takes labels as constructor arguments annotated `Role`, so
-`set_params(gravity__body='stone')`, grid searches, and the component finder work on them, and `get_requirements()`
-still names the values each such argument reads. A variadic role is an argument that holds a sequence of labels. A
-one-off component writes its paths directly, and a law function that takes the labels as arguments, wrapped in a small
-function of the view, reuses them without a class.
+`roles`, `s`, and the annotation `Role` are removed. A class that reuses its laws takes labels as plain constructor
+arguments, such as `body: str = 'ball'`, so `set_params(gravity__body='stone')`, grid searches, and the component finder
+work on them. The library finds which arguments hold labels from the paths the laws read: an argument whose value, or
+one item of whose sequence, is the head of a path is a label argument, so `get_requirements()` still names the values
+each one reads, and a constant per member or an agent rule names the group by its label. A variadic argument holds a
+sequence of labels. A one-off component writes its paths directly, and a law function that takes the labels as
+arguments, wrapped in a small function of the view, reuses them without a class.
 
 ### States and constants are declared
 
@@ -184,7 +186,7 @@ interaction is now a `BaseSystem` and its own private methods would otherwise hi
 ## Risks / Trade-offs
 
 - A one-off interaction can no longer be rebound with `set_params`, since its paths name the elements. Reuse goes
-  through a class with a `Role` argument, a function that returns laws, or a nested system.
+  through a class with a label argument, a function that returns laws, or a nested system.
 - With no rule on laws, an element and an interaction can express the same coupling. The choice says what a component
   is, and it decides its lifetime: an interaction ends with its participants, and an element does not.
 - Ending with a participant matters only in runs that remove components, so for most models the two named uses behave

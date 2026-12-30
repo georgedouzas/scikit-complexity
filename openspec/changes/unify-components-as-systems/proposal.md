@@ -35,7 +35,8 @@ places to know what a law acts on, and the binding is a second concept beside th
   symbol, a vector, or a matrix, so every helper, operator, and Python, NumPy, or Sage function reads it. Agent rules
   read values at run time with the same method of their view.
 - **BREAKING** `roles` and the namespace `s` are removed. A class that reuses its laws takes the label of a component as
-  a constructor argument annotated `Role`, such as `Gravity(body='stone')`, and builds its paths from it. Inside a
+  a plain constructor argument, such as `Gravity(body='stone')`, and builds its paths from it. The annotation `Role` is
+  removed, and the library finds the arguments that hold labels from the paths the laws read. Inside a
   nested system, a path resolves among the components of that system first.
 - **BREAKING** `Element(values=...)` splits into `states=` and `constants=`. A state is a value with a trajectory that
   starts from its start value and may change during a run. A constant keeps one value through the run. `prepare`

@@ -33,6 +33,20 @@ be its three named uses, which add no argument, and no class SHALL be chosen by 
 - **WHEN** a test compares the constructor arguments of `Element`, `Interaction`, and `System`
 - **THEN** they are the same arguments, with the same defaults
 
+### Requirement: Values live beside the classes that use them
+No specs package SHALL exist. A value that users build or read SHALL live in the package of the class that uses it, no
+type SHALL mark a constructor argument that holds a label, and no class SHALL declare the states or constants of an
+element, which its laws decide. Engine records SHALL be private dataclasses beside the code that uses them.
+
+#### Scenario: The declarations
+- **WHEN** a user imports `Role` from `skcomplex.types` or anything from `skcomplex.specs`
+- **THEN** both imports fail
+
+#### Scenario: No engine record in the public API
+- **WHEN** a test lists the public classes of `skcomplex`
+- **THEN** no engine record, such as the lowered functions, the draw log, or the event records of a run, is among
+  them, and every public class that ends with `Spec` is a value that a system, a test, or a document builds or reads
+
 ## ADDED Requirements
 
 ### Requirement: Each named use rejects what it does not hold

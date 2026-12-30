@@ -50,16 +50,22 @@ member per cell, and validation SHALL report a view of cells that its space does
 
 ### Requirement: Laws name the components they act on
 A law SHALL name every value it reads or changes by path, so the components it acts on are those its paths name. A
-class that reuses its laws SHALL take the label of each component as a constructor argument annotated `Role`, or a
-sequence of labels for a variadic one, and build its paths from it. An unknown path SHALL raise a named error.
+class that reuses its laws SHALL take the label of each component as a plain constructor argument, a string or a
+sequence of strings for a variadic one, and build its paths from it, with no annotation that marks it. The library
+SHALL find such an argument from the paths its laws read, so `get_requirements()` names the values each one reads. An
+unknown path SHALL raise a named error.
 
 #### Scenario: Path to an unknown element
 - **WHEN** a system holds an interaction whose law reads `get_value('stone.x')` and no component in reach is `stone`
 - **THEN** compiling raises a named error that names the interaction, the law, and the path
 
 #### Scenario: Rebinding a class
-- **WHEN** a `Gravity` class takes `body: Role = 'ball'`, and a user calls `set_params(gravity__body='stone')`
+- **WHEN** a `Gravity` class takes `body: str = 'ball'`, and a user calls `set_params(gravity__body='stone')`
 - **THEN** the next run moves `stone.x` and leaves `ball.x` at its start value
+
+#### Scenario: Requirements read from the paths
+- **WHEN** a `Gravity` class takes `body: str = 'ball'` and its law reads `get_value(f'{self.body}.x', order=2)`
+- **THEN** `get_requirements().roles['body']['states']` is `('x',)`, and `Role` is not in `skcomplex.types`
 
 #### Scenario: Member past the end
 - **WHEN** a law reads `get_value('nodes.x', member=12)` and the group `nodes` has 10 members
@@ -156,7 +162,7 @@ composite SHALL keep its kind wherever a component of that kind is expected. A p
 composite through its labels, and a law inside a composite SHALL resolve a short path in the composite, then outwards.
 
 #### Scenario: A molecule
-- **WHEN** `Element('water', components=[o, h1, h2])` holds three atom elements and a class takes `body: Role` bound to
+- **WHEN** `Element('water', components=[o, h1, h2])` holds three atom elements and a class takes `body: str` set to
   `water`
 - **THEN** the class accepts `water` as an element, and `get_value('water.h1.x')` reads the position of `h1`
 
@@ -206,8 +212,8 @@ cannot express.
 
 ### Requirement: Interactions bind elements through roles
 **Reason**: Laws name the components they act on by path, so the dictionary of roles is a second place for the same
-fact. **Migration**: Read `system.get_value('<label>.<value>')` in the law function, or take the label as a constructor
-argument annotated `Role`. See "Laws name the components they act on".
+fact. **Migration**: Read `system.get_value('<label>.<value>')` in the law function, or take the label as a plain
+constructor argument. See "Laws name the components they act on".
 
 ### Requirement: Interactions bind roles with an arity and a binding
 **Reason**: The cells a law runs over are a view of the space, and the members of a cell are positions of `get_value`,
